@@ -528,6 +528,16 @@ const noteOf = (id: string): string => [...(stays(id) ? [STAYS] : []), ...(id ==
 /** Why nobody can sit down now (joins.ts). */
 const noSeat = (f: Fight, who: string): string => ((n, free) => (free === 0 ? "Every seat in your row is taken." : `${inSentence(who)} takes ${n} seats, and ${free === 1 ? "one is" : `${free} are`} free.`))(seatsOf(f, who), freeSeats(f));
 /** The hand. A card for one of them, or one of his, goes onto that one; every other is let go on his row or anywhere over it. */
+const DAY_OFF = "Started the last fight, and has the day off. Comes up another morning.";
+/** Over the card of somebody who has the day off, in the middle of what one sees of it beside the next. */
+const DayOff = ({ w }: { readonly w: number }) => (
+  <span aria-hidden="true" style={{ position: "absolute", inset: 0, borderRadius: "inherit", background: "color-mix(in srgb, var(--ink) 62%, transparent)", pointerEvents: "none" }}>
+    <span className="display" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: w, color: "var(--paper)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", lineHeight: 1.05, fontSize: Math.min(15, w * 0.32) }}>
+      <span style={{ fontSize: "1.35em" }}>z<span style={{ fontSize: "0.75em" }}>z</span><span style={{ fontSize: "0.55em" }}>z</span></span>
+      <span>DAY</span><span>OFF</span>
+    </span>
+  </span>
+);
 function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can: boolean; /** The turn is over, and plays. */ readonly ends: boolean; readonly over: boolean }) {
   const { model: m, send, l, f, can } = props, { up, first } = m.local, keys = can ? [...m.legal].filter((k) => k.startsWith(`${FIGHT}play:`)).map((k) => k.slice(FIGHT.length)) : [];
   // A turn that ends clears the hand at once; what a card draws comes as it is drawn. With the last who signs there is no hand any more:
@@ -535,9 +545,12 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
   const hand = props.ends || props.over ? [] : f.hand;
   // At a desk a card that was played leaves its place empty until the evening: four players had pulled a second one at once and took the wrong card, for the row had closed up (2026-12-29 and 30). Where they lie over
   // each other they close up all the same, and can be read again; and so they do once he has chosen who starts.
-  const laid = useRef<Seated | null>(null), stood = (laid.current = seated(laid.current, `${f.day}${(f.gratis ?? 0) > 0 ? ", who starts" : ""}`, hand.map(uidOf))), wide = { ...l.card, ...(l.phone ? { raised: 0 } : {}) }, places = layHand(stood.whose.length, l.hand.w, wide);
-  const keeps = !l.phone && places.every((p) => !p.narrow), placed = (uid: string): number => stood.whose.indexOf(uidOf(uid)), row = keeps ? [...hand].sort((a, b) => placed(a) - placed(b)) : hand;
+  // Whoever started the last fight lies among those he chooses from, and has the day off: else one thinks that somebody has got lost (main, 2026-12-30).
+  const off = (f.gratis ?? 0) > 0 && hand.length > 0 ? (f.resting ?? []) : [], his = (uid: string): boolean => whoOf(cardOf(f, uid).id) !== null, shown = off.length === 0 ? hand : [...hand.filter(his), ...off, ...hand.filter((uid) => !his(uid))];
+  const laid = useRef<Seated | null>(null), stood = (laid.current = seated(laid.current, `${f.day}${(f.gratis ?? 0) > 0 ? ", who starts" : ""}`, shown.map(uidOf))), wide = { ...l.card, ...(l.phone ? { raised: 0 } : {}) }, places = layHand(stood.whose.length, l.hand.w, wide);
+  const keeps = !l.phone && places.every((p) => !p.narrow), placed = (uid: string): number => stood.whose.indexOf(uidOf(uid)), row = keeps ? [...shown].sort((a, b) => placed(a) - placed(b)) : shown;
   const cards = row.map((uid): HandCard => {
+    if (off.includes(uid)) return ((face): HandCard => ({ uid: uidOf(uid), face, ways: [], why: DAY_OFF, tip: { title: face.title, line: DAY_OFF }, over: (w) => <DayOff w={w} /> }))(faceOf(cardOf(f, uid).id, cardOf(f, uid).level, uidOf(uid), f.rules));
     const { id, level } = cardOf(f, uid), most = offerNow(f, uid), plainly = faceOf(id, level, uidOf(uid), f.rules), cost = costNow(f, uid), as = cost === plainly.cost ? plainly : { ...plainly, cost, was: { text: plainly.text, cost: plainly.cost, now: true as const } }, who = whoOf(id), mine = keys.filter((k) => k.split(":")[1] === uid), two = dropOn(id) === "two";
     // What it comes to with the row as it is now stands on the card: "I have to count heads and multiply every time" (a player by hand, 2026-12-28).
     const face = who !== null || most === null ? as : { ...as, text: l.phone ? as.text.replace(/at most (\d+) (.*?) for each.*$/, `at most ${most} $2.`) : as.text.replace(/at most (\d+) (.*?) for each/, `at most ${most} $2, $1 for each`) };

@@ -20,7 +20,7 @@ import type { DropOn } from "./cards.ts";
 import { sizeOf, thingOn } from "./act4.ts";
 import { JOBS } from "./jobs.ts";
 import { higherIn, seatsOf } from "./joins.ts";
-import { BOSS_SAYS, type Does, ME, PEOPLE, type Rung, amid, inSentence, numberOf } from "./people.ts";
+import { BOSS_SAYS, type Does, ME, PEOPLE, type Rung, amid, inSentence, numberOf, grown } from "./people.ts";
 import { BOSS_STAYS, Fee, LIFTS, type Lifted, Seats, type Takes, affords, canSeat, pullsAt } from "./seat.tsx";
 import { type Turn, gain, moved, power, withThem } from "./read.ts";
 import { DESKS, DUE, OPENS, TOP, type Fight, type Man, type Side, afterDoug, besides, bites, buildingOf, canGoHome, climbs, fee, feeTo, freeSeats, gateOf, hasSeat, inTrial, isAtIt, isLate, jobIn, laidFor, lastOut, manyOf, names, worksFirst } from "./rules.ts";
@@ -188,8 +188,8 @@ function jobNow(f: Fight, m: Man, side: Side, end: Fight = f): readonly Bit[] {
     case "push": return [{ sign: "hours" }, { n: `+${all}` }];
     case "again": case "again2": case "callsToWork": return [{ sign: "work-again" }];
     case "interns": return [{ sign: "person" }, { n: `+${m.step}` }];
-    case "cans": return [{ sign: "can" }, { n: `+${m.step * higher.cans}` }];
-    case "lift": return [{ sign: "step" }, { n: `+${m.step * higher.raises}` }];
+    case "cans": return [{ sign: "can" }, { n: `+${grown(higher, "cans", m.step)}` }];
+    case "lift": return [{ sign: "step" }, { n: `+${grown(higher, "raises", m.step)}` }];
     default: return JOBS[does]?.now?.(f, m, side, freeSeats(f)) ?? [];
   }
 }

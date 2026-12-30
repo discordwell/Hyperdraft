@@ -13,7 +13,7 @@ import { type Hands, JOBS } from "./jobs.ts";
 import { type Asked, questionOf } from "./survey.ts";
 import { TUNE, higherIn, joinRules, seatsOf, starters, whoOf } from "./joins.ts";
 import type { Building, Does, Person } from "./people.ts";
-import { AGAIN, ALONE_HANDS, BOSS_HANDS, BUILDINGS, DUE, EMAILS, GIVES, ME, OPENS, PEOPLE, SHRUGS, bearing, howMany, isOwner, isSeveral, numberOf, readWho, MONEY_LASTS } from "./people.ts";
+import { AGAIN, ALONE_HANDS, BOSS_HANDS, BUILDINGS, DUE, EMAILS, GIVES, ME, OPENS, PEOPLE, SHRUGS, bearing, howMany, isOwner, isSeveral, numberOf, readWho, MONEY_LASTS, grown } from "./people.ts";
 export { DUE, OPENS } from "./people.ts";
 
 /** Desks in his row, places in the room, rounds in a night, the highest step, and the most jobs a turn does before it is over. */
@@ -833,7 +833,7 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
     }
     case "again2": {
       const two = row.slice(0, row.indexOf(m)).filter((q) => !repeats(f, side, row, q)).slice(-higherIn(f).before);
-      for (let i = 0; i < k * higherIn(f).again; i++) for (const q of two) work(f, side, q, ev, by, m.id);
+      for (let i = 0; i < grown(higherIn(f), "again", k); i++) for (const q of two) work(f, side, q, ev, by, m.id);
       break;
     }
     case "callsToWork": {
@@ -856,11 +856,11 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
         f.fewer = Math.min(FEWER, f.fewer + k);
         break;
       }
-      for (const q of row) if (q !== m) q.cans += k * higherIn(f).cans;
-      ev?.push({ t: "cans", side, by: m.id, n: k * higherIn(f).cans });
+      for (const q of row) if (q !== m) q.cans += grown(higherIn(f), "cans", k);
+      ev?.push({ t: "cans", side, by: m.id, n: grown(higherIn(f), "cans", k) });
       break;
     case "lift":
-      for (let i = 0; i < k * higherIn(f).raises; i++) {
+      for (let i = 0; i < grown(higherIn(f), "raises", k); i++) {
         let low: Man | null = null;
         for (const q of row) if (q !== m && q.top !== true && !isOwner(q.who) && q.step < TOP && (low === null || q.step < low.step)) low = q;
         if (low !== null) up(f, low, 1, ev);

@@ -30,10 +30,11 @@ const rowOf = (f: Fight, side: 0 | 1): readonly Man[] => (side === 0 ? f.crew : 
 export const atTheEnds = (group: string[]): string[] => ((two) => (two.length < 2 ? group : [two[0]!, ...group.filter((x) => !two.includes(x)), two[1]!]))(group.filter((x) => SAME.has(x)));
 /** Whoever says no does it in the morning, or as they are set down: it holds on the day it is said. */
 const refuses = (h: Hands, n: number): void => void (first(h) && h.make("shrug", n));
-/** What The One-Thing Man does, one thing a day and then from the first again, in a word, a sign and its number. The enormous hit is on the fourth, when one has seen it for three days, and it is as large as what is
- * left of his weeks: a hundred that stood there for three days could not be worked on, for nobody keeps a card until then (played by hand, 30 December 2026). */
+/** What The One-Thing Man does, one thing a day and then from the first again, in a word, a sign and its number. The enormous hit is on the third, which one has seen since the first morning, and it is as large as
+ * what is left of his weeks: a hundred that stood there for three days could not be worked on, for nobody keeps a card until then (played by hand, 30 December 2026). On the fourth it never came: whoever knows the game is
+ * through with him on the third. */
 export const THINGS = [
-  { word: "MAIL", sign: "email", n: 90 }, { word: "NO", sign: "shrug", n: 1000 }, { word: "AGAIN", sign: "work-again", n: 3 }, { word: "YOU", sign: "health", n: 150 },
+  { word: "MAIL", sign: "email", n: 90 }, { word: "NO", sign: "shrug", n: 1000 }, { word: "YOU", sign: "health", n: 150 }, { word: "AGAIN", sign: "work-again", n: 3 },
 ] as const;
 /** What he says no to as his second week begins, whatever day it is. */
 const ANEW = 1000;
@@ -152,9 +153,9 @@ export const ACT4_PEOPLE: Readonly<Record<string, Person>> = {
   working: { name: "Working Group", rung: "white", at: "Writing down who is in the working group.", job: "Meets about the hedge", week: 6, does: "replies", n: 1, several: 3 },
   recruiter: { name: "Recruiter", rung: "executive", at: "Hiring whoever comes out of the elevator.", job: "Has found somebody for the other half of the lawn", week: 44, does: "recruits", n: 4 },
   copyowner: { name: "Copy Shop Owner", rung: "executive", at: "Making one more, to be safe.", job: "Mows it twice", week: 44, does: "copies", n: 4 },
-  headofno: { name: "Head of No", rung: "executive", at: "Saying no to somebody who only said good morning.", job: "Tells the weeds no", week: 44, does: "saysno", n: 100, yours: 40 },
+  headofno: { name: "Head of No", rung: "executive", at: "Saying no to somebody who only said good morning.", job: "Tells the weeds no", week: 44, does: "saysno", n: 100, yours: 25 },
   newsletter: { name: "Newsletter Editor", rung: "white", at: "Sending the third one of this morning.", job: "Writes to everybody about the lawn", week: 18, does: "mails", n: 60, yours: 40 },
-  rocket: { name: "Rocket Scientist", rung: "white", at: "At three.", job: "Does nothing for three days, and then there is no hedge", week: 24, does: "counts", n: 90, yours: 120 },
+  rocket: { name: "Rocket Scientist", rung: "white", at: "At three.", job: "Does nothing for three days, and then there is no hedge", week: 24, does: "counts", n: 90, yours: 80 },
   department: { name: "The Department", rung: "white", at: "Doing it from the left.", job: "Mows from the left", week: 26, does: "same", n: 17, yours: 45 },
   otherdept: { name: "The Other Department", rung: "white", at: "Doing it from the right.", job: "Mows from the right", week: 26, does: "same", n: 17, yours: 45 },
   onething: { name: "The One-Thing Man", rung: "owner", at: "Doing one thing.", job: "Does the edge. Only the edge.", week: 1, does: "onething", n: 1 },

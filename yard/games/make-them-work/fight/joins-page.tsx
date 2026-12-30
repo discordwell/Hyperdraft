@@ -47,7 +47,7 @@ export function withOneMore(n: number): string {
   if (n === 1) return "Whoever you take is there as every fight begins, and costs nothing.";
   const has = `With one more you have ${inWords(n)} people.`;
   if (k === n) return `${has} ${n === 2 ? "Both" : "All of them"} are there as every fight begins, for nothing.`;
-  return `${has} As a fight begins you choose ${k === 1 ? "who starts" : `${inWords(k)} who start`}, for nothing${n >= 2 * k ? "; nobody starts two fights in a row" : ""}. Another one comes up every morning.`;
+  return `${has} As a fight begins you choose ${k === 1 ? "who starts" : `${inWords(k)} who start`}, for nothing${n >= 2 * k ? "; whoever started the last one has the day off" : ""}. Another one comes up every morning.`;
 }
 function Signs({ who, w, has }: { readonly who: string; readonly w: number; readonly has: number }) {
   // Two green squares in the picture had said how many seats, and nobody read them so (a player at a desk, 2026-12-30).
@@ -62,7 +62,7 @@ function Signs({ who, w, has }: { readonly who: string; readonly w: number; read
 }
 
 /** Who is not among them, and why. */
-const rests = (f: Fight): string => ((who) => (who.length === 0 ? "" : `${who.map((w, i) => (i === 0 ? inSentence(w) : amid(w))).join(" and ")} started the last fight, and ${who.length === 1 ? "comes" : "come"} later. `))((f.resting ?? []).flatMap((uid) => whoOf(f.cards.find((c) => c.uid === uid)?.id ?? "") ?? []));
+const rests = (f: Fight): string => ((who) => (who.length === 0 ? "" : `${who.map((w, i) => (i === 0 ? inSentence(w) : amid(w))).join(" and ")} started the last fight, and ${who.length === 1 ? "has" : "have"} the day off. `))((f.resting ?? []).flatMap((uid) => whoOf(f.cards.find((c) => c.uid === uid)?.id ?? "") ?? []));
 /** How many he still chooses of those who came up: no more than there are in his hand. */
 const chooses = (f: Fight): number => Math.min(f.gratis ?? 0, f.hand.filter((uid) => whoOf(f.cards.find((c) => c.uid === uid)?.id ?? "") !== null).length);
 /** The seats of his row, one box for each: whoever is higher up takes two of them, and whoever is only on their way home none. */
