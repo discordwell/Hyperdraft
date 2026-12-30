@@ -102,7 +102,8 @@ export const BOSS_SAYS: Readonly<Record<string, { readonly comes?: string; reado
 export const PEOPLE: Readonly<Record<string, Person>> = {
   [ME]: white(HERO, 0, "strike", 2, "Standing there.", "Lies in bed"),
   intern: white("Intern", 8, "strike", 3, "Carrying nine coffees.", "Brings you the tenth"),
-  banker: white("Junior Banker", 13, "emails", 3, "Having dinner at the desk, at eleven at night.", "Does your taxes"),
+  // In his row five: with three, ten emails were worth less than a point of patience, and a run round emails had no beginning (players/notes/ways.md, 30 December 2026).
+  banker: { ...white("Junior Banker", 13, "emails", 3, "Having dinner at the desk, at eleven at night.", "Does your taxes"), yours: 5 },
   consultant: white("Networker", 13, "calls", 3, "First in line at the gate, on a Monday.", "Puts the chairs in a row"),
   lawyer: white("First-Year Lawyer", 22, "perEmail", 3, "Charging somebody for this minute.", "Reads the terms and conditions"),
   hustles: white("Side Hustler", 20, "perCall", 4, "Driving, selling, typing, eating, and on a call.", "Delivers lunch"),

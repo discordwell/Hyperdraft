@@ -566,7 +566,7 @@ const agreed = (f: Pick<Fight, "crew" | "room" | "lift">): boolean => [f.crew, f
 function strike(f: Fight, side: Side, n: number, by: number, ev: Log, at: Man | null = null, due = false, /** So many of them do it at once. */ heads = 1, /** As many hours as they are: nothing comes to them. */ same = false): void {
   if (f.over !== null) return;
   if (!same) n += f.desk[side].push;
-  if (side === 0 && !same) n += f.stands.threes * Math.floor(f.desk[0].emails / 3) + f.stands.twos * Math.floor(f.desk[0].emails / 2);
+  if (side === 0 && !same) n += f.stands.threes * Math.floor(f.desk[0].emails / 3) + f.stands.twos * Math.floor(f.desk[0].emails / 2) + (f.stands.ones ?? 0) * f.desk[0].emails;
   if (side === 0 && !same && f.round !== undefined && f.round >= LATE_NIGHT) n *= 1 + (f.stands.redeye ?? 0);
   const doer = by > 0 ? [...f.crew, ...f.room, ...f.lift].find((q) => q.id === by) : undefined;
   // What has been put off or lent was as large as this when it was; what somebody hands over now is as large as things are here.
@@ -1554,7 +1554,9 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       deal(f, n, ev);
     },
     thread(n, more) {
-      make(f, 0, "emails", n + longer(f), ev);
+      const long = n + longer(f) + louder;
+      strike(f, 0, long, 0, ev, foe);
+      make(f, 0, "emails", long, ev);
       f.thread = (f.thread ?? 0) + more;
     },
     unsubscribe(more) {

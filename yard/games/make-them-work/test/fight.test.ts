@@ -425,7 +425,8 @@ test("The Long Thread gets longer with each time it is played, for the rest of t
   };
   const [says, first, once] = wrote(begin({})), [saysMore, second, twice] = wrote(once), { thread } = door.result(twice).own as { thread: number }, [saysNext, next] = wrote(begin({ thread }));
   expect([says, saysMore, saysNext]).toEqual([first, second, next]);
-  expect([second - first, next - second]).toEqual([2, 2]);
+  const { more } = CARDS["thread"]!.does[0] as unknown as { readonly more: number };
+  expect([second - first, next - second]).toEqual([more, more]);
   expect(begin({}).rules["thread"]).toBeUndefined();
 });
 

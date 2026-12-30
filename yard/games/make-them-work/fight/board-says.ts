@@ -180,7 +180,7 @@ export const muchDue = (d: Due, side: Side): string => `${d.side === 1 ? "−" :
 
 /** What lies on a side's table: what of it there is, whether nobody of his uses it, and what its note says. */
 export function tableOf(f: Fight, side: Side): readonly { readonly k: string; readonly n: number; readonly idle: boolean; readonly plus?: boolean; readonly tip: Note }[] {
-  const T = f.desk[side], used = (k: "emails" | "calls"): boolean => side === 1 || f.crew.some((m) => TAKERS[k].includes(PEOPLE[m.who]!.does)) || (k === "emails" && f.stands.threes + f.stands.twos > 0);
+  const T = f.desk[side], used = (k: "emails" | "calls"): boolean => side === 1 || f.crew.some((m) => TAKERS[k].includes(PEOPLE[m.who]!.does)) || (k === "emails" && f.stands.threes + f.stands.twos + (f.stands.ones ?? 0) + f.stands.receipts > 0);
   const nobody = (k: "emails" | "calls"): string => (used(k) ? "" : "\nNobody in your row uses them.");
   return [
     { k: "email", n: T.emails, idle: !used("emails"), tip: { title: `Emails: ${T.emails}`, line: `${side === 0 ? "Yours pile up, because Doug never answers." : "Theirs are gone every evening."}${nobody("emails")}` } },
