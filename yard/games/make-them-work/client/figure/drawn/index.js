@@ -51,7 +51,7 @@ function dressed(who, { day = 0, gear = {}, grey = 0, tag = true, slippers, ribb
 const shot = (person, c, k) => { const data = new Uint8ClampedArray(k.w * k.h * 4); k.r.paint(data, k.f.draw(person, c)); return { w: k.w, h: k.h, data, feet: [Math.round(k.w / 2), k.r.ground] } }
 
 /** Somebody from head to foot. */
-export function person(who, o = {}) { const k = pen(o.zoom ?? 1, sheetOf(o)); return shot(made(who, o), channels(who, o), k) }
+export function person(who, o = {}) { const k = pen(o.zoom ?? 1, sheetOf(o)), c = channels(who, o); if (o.chair === false) c.chair = false; return shot(made(who, o), c, k) }
 /** Head and shoulders, near. */
 const MOODS = { calm() {}, glad: (c) => { c.face.mouth = { l: 1, r: 1.2, teeth: true, open: 1 }; c.face.brow = 0.5 }, angry: (c) => { c.face.fury = 1; c.face.lid = 1.8; c.face.browA = 1.4; c.face.mouth = { l: -1, r: -1, w: 0.95 } }, grit: (c) => { MOODS.angry(c); c.face.mouth = { open: 1, teeth: true, grit: true, l: -0.5, r: -0.5 } }, asleep: (c) => { c.face.lid = -1; c.headRoll = -12; c.headPitch = 10; c.face.mouth = { open: 0.8, w: 0.5 } }, startled: (c) => { c.face.lid = 1.4; c.face.brow = 1; c.face.mouth = { w: 0.8 } } }
 export const MOODS_DRAWN = Object.keys(MOODS)

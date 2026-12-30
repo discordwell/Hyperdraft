@@ -22,7 +22,7 @@ import { higherIn, seatsOf } from "./joins.ts";
 import { BOSS_SAYS, type Does, ME, PEOPLE, type Rung, amid, inSentence } from "./people.ts";
 import { BOSS_STAYS, Fee, LIFTS, type Lifted, Seats, type Takes, affords, canSeat, pullsAt } from "./seat.tsx";
 import { type Turn, gain, moved, power, withThem } from "./read.ts";
-import { DESKS, DUE, GROWS, OPENS, TOP, type Fight, type Man, type Side, afterDoug, besides, bites, buildingOf, canGoHome, climbs, fee, feeTo, freeSeats, hasSeat, inTrial, isAtIt, isLate, jobIn, laidFor, worksFirst } from "./rules.ts";
+import { DESKS, DUE, GROWS, OPENS, TOP, type Fight, type Man, type Side, afterDoug, besides, bites, buildingOf, canGoHome, climbs, fee, feeTo, freeSeats, hasSeat, inTrial, isAtIt, isLate, jobIn, laidFor, lastOut, worksFirst } from "./rules.ts";
 import { type Bit, aloneOf, hours as hoursOf, jobOf, signsOf } from "./says.ts";
 
 /** A dark edge round what stands over the heads: every city has greys of its own (client/figure/tone.ts), and it has to be read before ice and marble too. Its signs have the same (seat.tsx). */
@@ -99,10 +99,11 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
   const { f, turn } = s;
   if (m.who === ME && f.sits) return { title: PEOPLE[ME]!.name, line: "He sits, and does nothing. It costs him nothing either.\nPress him and he gets up again." };
   const who = PEOPLE[m.who]!, lines = [...(m.who === ME ? [] : [`${RUNGS[who.rung]}.`]), jobOf(m.who, m.step, side === 0 ? 0 : 1, f.rules["comfy"] ?? 0, higherIn(f))], works = turn?.works.get(m.id), hours = turn?.by.get(m.id) ?? 0;
+  const last = lastOut(f, side === 0 ? 0 : 1);
   if (who.does === "next" && side !== "up") {
-    const job = jobIn(side === 1 ? f.room : f.crew, m);
+    const job = jobIn(side === 1 ? f.room : f.crew, m, last);
     lines.push(job === null ? "Nobody is there, so nothing comes of it." : `Now: ${jobOf(job, m.step, side, 1, higherIn(f))}`);
-  }
+  } else if (who.does === "stepsin" && last !== null) lines.push(`Now, for ${amid(last)}: ${jobOf(jobIn(side === 0 ? f.crew : [...f.room.filter((q) => q !== m), m], m, last) ?? m.who, m.step, side === 0 ? 0 : 1, 1, higherIn(f))}`);
   lines.push(...(JOBS[who.does]?.notes?.(f, m, side === 0 ? 0 : 1) ?? []));
   const own = side === 0 ? 0 : besides(f, m), alone = side !== 0 && m.top === true && !bites(f) ? aloneOf(m.who, m.step) : null;
   if (own > 0) lines.push(`Hands you ${hoursOf(own)} besides.`);
@@ -110,7 +111,7 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
   if (side !== 0 && climbs(f, m)) lines.push("Goes up a step every morning.");
   if (side === 1 && isLate(f) && aloneOf(m.who, 1) !== null) lines.push("It is late: hands you an hour a step besides.");
   const fill = m.more > 0 ? `Has ${m.more + 1} weeks, one after the other: fill them all and you have won.` : "Fill that week and you have won.";
-  if (side === "up" && isAtIt(f, m)) lines.push(`Does it from up there already, as the ${worksFirst(m) ? "first" : "last"} in the room.`);
+  if (side === "up" && isAtIt(f, m)) lines.push(m.top !== true ? "At it from up there already." : `Does it from up there already, as the ${worksFirst(f, m) ? "first" : "last"} in the room.`);
   if (side === "up" && m.top === true) lines.push(buildingOf(f).top[1] > f.day ? `The boss. Comes down on day ${buildingOf(f).top[1]}, or sooner if nobody else is left. ${fill}` : `The boss. Comes down once nobody else is left up here. ${fill}`);
   else if (m.top === true && PEOPLE[m.who]!.odd === "opens") lines.push("The boss here. All of them full, and you have won.");
   else if (m.top === true) lines.push(m.more > 0 ? `The boss here. ${m.more} more ${m.more === 1 ? "week" : "weeks"} after this one, and you have won.` : "The boss here. Fill this week and you have won.");
@@ -141,7 +142,7 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
     if (takes !== undefined) lines.push(`${inSentence(takes.who)} takes this one back today: whoever is on the highest step in your row, and of those the last.`);
     if (turn?.goes.has(m.id) === true) lines.push("Goes home this turn: every seat is taken, and somebody who signs needs this one.");
     if (hours > 0 && COUNTS.has(who.does)) lines.push("The number is for this one's turn: it counts what the others do before.");
-    if (m.asleep) lines.push(m.cans > 0 ? "Sleeps today." : "Sleeps today: no can was left after the night.");
+    if (m.asleep && who.does !== "double") lines.push(m.cans > 0 ? "Sleeps today." : "Sleeps today: no can was left after the night.");
     if (who.does === "cans" && bites(f)) lines.push("What is handed out in a night makes it no longer.");
     if (who.does === "interns" && freeSeats(f) < m.step) lines.push(freeSeats(f) < 1 ? "No seat is free, so nobody comes." : `Only ${freeSeats(f) === 1 ? "one seat is" : `${freeSeats(f)} seats are`} free.`);
     if (m.who === ME) lines.push("Press him and he sits down, and works no more.");
@@ -163,8 +164,10 @@ function doesNow(f: Fight, m: Man, hours: number, side: Side): readonly Bit[] {
   if (hours > 0) return side === 1 ? [...(besides(f, m) > 0 ? jobNow(f, m, side).slice(0, 1) : []), { sign: "health" }, { n: `−${hours}` }] : [{ n: `+${count(hours)} h` }];
   return jobNow(f, m, side);
 }
+/** Whom Retired at Forty helps out for, or null: nobody has left yet, or it is somebody else. */
+const standsIn = (f: Fight, m: Man, side: Side): string | null => (PEOPLE[m.who]!.does === "stepsin" && lastOut(f, side) !== null ? jobIn([m], m, lastOut(f, side)) : null);
 function jobNow(f: Fight, m: Man, side: Side): readonly Bit[] {
-  const { does, n } = PEOPLE[m.who]!, all = n * m.step, higher = higherIn(f);
+  const { does, n } = PEOPLE[standsIn(f, m, side) ?? m.who]!, all = n * m.step, higher = higherIn(f);
   if (side === 1 && does === "debt" && f.day < DUE) return [{ mark: `day ${DUE}` }, { sign: "health" }, { n: `−${all}` }];
   if (side === 1 && does === "cans") return [{ sign: "draw" }, { n: `−${Math.min(2, m.step)}` }];
   switch (does) {
@@ -176,7 +179,7 @@ function jobNow(f: Fight, m: Man, side: Side): readonly Bit[] {
     case "interns": return [{ sign: "person" }, { n: `+${m.step}` }];
     case "cans": return [{ sign: "can" }, { n: `+${m.step * higher.cans}` }];
     case "lift": return [{ sign: "step" }, { n: `+${m.step * higher.raises}` }];
-    default: return JOBS[does]?.now?.(f, m, side) ?? [];
+    default: return JOBS[does]?.now?.(f, m, side, freeSeats(f)) ?? [];
   }
 }
 
@@ -193,7 +196,7 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, takes, ghost = f
   // Pressed, whoever upstairs is not the first becomes it. The first one, pressed again, opens nothing: "I only wanted to be sure he was first" (a player by hand, 2026-12-28).
   const tip = useTip(tipOf(s, m, side), side === 1 && order === 0 && f.room.length > 1 ? {} : { page: `e:${m.who}` });
   const key = side === 1 ? (order > 0 ? `f:aim:${m.id}` : null) : m.who === ME ? "f:sit" : null;
-  const sleeps = side === 0 && s.night && turn?.sleeps.has(m.id) === true && turn.end.over === null;
+  const sleeps = side === 0 && turn?.sleeps.has(m.id) === true && turn.end.over === null;
   // What is said of somebody stands right beside their head.
   const narrow = r.w < (l.phone ? 96 : 170), beside = `calc(50% + ${Math.round(l.figure * 0.17)}px)`;
   const row = { display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap" } as const, number = small || (m.who === ME && !f.sits && !l.phone) ? t.number * (small && m.who === ME && !f.sits ? 0.66 : 0.8) : t.number;
@@ -209,11 +212,13 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, takes, ghost = f
   }, [side]);
   // One number is never as wide as to touch the next one.
   const says = side === 1 && f.horn?.now === true ? [{ mark: "huh?" }] : doesNow(f, m, side === 0 && s.by !== null ? (s.by.get(m.id) ?? 0) : hours, side), large = Math.min(number, (r.w * 0.94) / (0.56 * Math.max(1, says.reduce((n, b) => n + ("sign" in b ? 2 : ("n" in b ? b.n : b.mark).length), 0))));
+  // Whose job he will do this evening: also of somebody who signs only as the turn ends.
+  const helps = standsIn(turn?.end ?? f, m, side);
   /** How often they work today. */
   const often = [...(turn?.works.get(m.id)?.values() ?? [])].reduce((a, b) => a + b, 0);
   const under = { alignSelf: "stretch", textAlign: "center", background: THEIRS, color: "var(--paper)", borderRadius: 2, padding: "0 4px" } as const;
   // Whose work it is to set others off sets off nobody today: the sign is there, and pale.
-  const idle = hours === 0 && turn !== null && sets(PEOPLE[jobIn(side === 1 ? f.room : f.crew, m) ?? m.who]!.does) && ![...turn.works.values()].some((by) => by.has(m.id));
+  const idle = hours === 0 && turn !== null && sets(PEOPLE[jobIn(side === 1 ? f.room : f.crew, m, lastOut(f, side)) ?? m.who]!.does) && ![...turn.works.values()].some((by) => by.has(m.id));
   const inner = (
     <>
       <span className="display" data-does="" style={{ ...row, height: l.number, gap: l.phone ? 2 : 4, fontSize: large, lineHeight: 1, color: changed ? "var(--focus)" : side === 1 ? (hours > 0 ? HURTS : "var(--paper)") : HOURS, textShadow: EDGE, position: "relative", zIndex: 1, ...(m.who === ME && !f.sits && !l.phone ? { alignSelf: "stretch", justifyContent: "flex-start", transform: `translate(${-Math.round(l.number * 0.2)}px, ${Math.round(l.number * 0.95)}px)` } : {}) }}>
@@ -222,7 +227,7 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, takes, ghost = f
       </span>
       <span data-figure="" style={{ position: "relative", width: "100%", height: l.figure, flex: "none", transformOrigin: "50% 100%", ...(side === 1 && m.top === true && f.room.filter((x) => x.top === true).findIndex((x) => x.id === m.id) % 2 === 1 ? { scale: "-1 1" } : {}), ...(m.asleep ? { filter: "brightness(.72) saturate(.7)" } : {}) }}>
         {m.who === ME ? me : <One who={m.who} pose={side === 0 ? (m.asleep ? "sleeps" : walks ? "signed" : "wait") : signs ? "signed" : m.top === true && buildingOf(f).mows === true ? "mows" : "work"} wait={side === 0 ? m.cans / 6 : 0} grey={side === 0 ? 0 : m.full ? 0 : Math.max(0.25, left / Math.max(1, m.week))} h={l.figure} dot={dot} seed={m.id} still={m.asleep} />}
-        {(m.asleep || sleeps) && <b className="display" style={{ position: "absolute", right: "12%", top: "12%", fontSize: t.number, color: "var(--paper)", textShadow: "0 0 4px var(--ink), 0 0 3px var(--ink)" }}>z z</b>}
+        {(m.asleep || sleeps) && <b className="display" style={{ position: "absolute", ...(side === 1 ? { left: "12%" } : { right: "12%" }), top: "12%", fontSize: t.number, color: "var(--paper)", textShadow: "0 0 4px var(--ink), 0 0 3px var(--ink)" }}>z z</b>}
         {(pointed || ghost) && !(m.who === ME && f.sits) && <span style={{ position: "absolute", ...(side === 1 ? { right: 0 } : { left: "50%", transform: "translateX(-50%)" }), bottom: 0, zIndex: 2, ...row, gap: 2, fontSize: t.foot, lineHeight: 1, background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", borderRadius: 4, padding: l.phone ? "1px 4px" : "3px 7px" }}><Bits of={signsOf(m.who, m.step, side, f.rules["comfy"] ?? 0, higherIn(f))} size={t.foot} /></span>}
       </span>
       {side === 1 ? (
@@ -251,10 +256,11 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, takes, ghost = f
       {s.first?.id === m.id && <span className="display" style={{ ...tag(l, "var(--focus)", "var(--ink)"), position: "absolute", left: "50%", top: l.number * 0.12, transform: "translateX(-50%)", zIndex: 2, pointerEvents: "none" }}>{s.first.asks}</span>}
       {side === 1 && !signs && !s.late && hours > 0 && m.top !== true && often > 1 && <span style={{ ...tag(l, THEIRS), position: "absolute", ...(narrow ? { left: "50%", top: l.number, transform: "translateX(-50%)" } : { right: beside, top: l.number + l.figure * 0.12 }), zIndex: 2, pointerEvents: "none" }}>{l.phone ? "" : "works "}{often} times</span>}
       {signs && <span style={{ ...tag(l, "var(--game-week)", "var(--ink)"), zIndex: 2, fontSize: l.phone ? 12 : t.tag * 1.35, position: "absolute", left: "50%", top: l.number * 0.12, transform: "translateX(-50%)", pointerEvents: "none" }}>{turn!.fails.has(m.id) && !turn!.signs.has(m.id) ? (who.odd === "fails" ? "starts again" : "one week more") : m.top === true && turn!.end.over !== "won" ? "full" : turn!.goes.has(m.id) ? "signs, goes home" : "signs"}</span>}
-      {side === 1 && m.top === true && !s.goes && <span style={{ ...tag(l, "var(--focus)", "var(--ink)"), flexDirection: "column", alignItems: "flex-end", position: "absolute", right: beside, top: l.number + l.figure * 0.12, zIndex: 2, pointerEvents: "none" }}>BOSS{!signs && !bites(f) && hours > 0 && aloneOf(m.who, 1) !== null && f.horn?.now !== true && <span style={under}>alone</span>}{!signs && !s.late && hours > 0 && often > 1 && <span style={under}>{often} times</span>}{nthOf(f, m) !== null && <span>{nthOf(f, m)}</span>}{PEOPLE[m.who]!.odd === "opens" && f.room.findLast((x) => x.top === true) === m && <span style={{ fontWeight: 400 }}>next: day {f.came + OPENS * (Math.floor((f.day - f.came) / OPENS) + 1)}</span>}{m.more > 0 && <span style={{ fontWeight: 400 }}>+{m.more} {m.more === 1 ? "week" : "weeks"}</span>}</span>}
+      {side === 1 && m.top === true && !s.goes && <span style={{ ...tag(l, "var(--focus)", "var(--ink)"), flexDirection: "column", alignItems: "flex-end", position: "absolute", right: beside, top: l.number + l.figure * 0.12, zIndex: 2, pointerEvents: "none" }}>BOSS{!signs && !bites(f) && hours > 0 && aloneOf(m.who, 1) !== null && f.horn?.now !== true && <span style={under}>alone</span>}{!signs && !s.late && hours > 0 && often > 1 && <span style={under}>{often} times</span>}{nthOf(f, m) !== null && <span>{nthOf(f, m)}</span>}{helps !== null && <span style={{ fontWeight: 400 }}>as {PEOPLE[helps]!.name}</span>}{PEOPLE[m.who]!.odd === "opens" && f.room.findLast((x) => x.top === true) === m && <span style={{ fontWeight: 400 }}>next: day {f.came + OPENS * (Math.floor((f.day - f.came) / OPENS) + 1)}</span>}{m.more > 0 && <span style={{ fontWeight: 400 }}>+{m.more} {m.more === 1 ? "week" : "weeks"}</span>}</span>}
       {side === 0 && s.highest === m.id && <span data-region="highest" style={{ ...tag(l, "var(--focus)", "var(--ink)"), position: "absolute", left: "50%", top: l.number, transform: "translateX(-50%)", zIndex: 3, pointerEvents: "none" }}>{l.phone ? "highest" : "the highest"}</span>}
       {side === 0 && s.out?.id === m.id && <span data-out="" style={{ ...tag(l, "var(--game-kerb)"), position: "absolute", left: "50%", top: l.number + l.figure - 1, transform: "translateX(-50%)", zIndex: 8, pointerEvents: "none" }}>{s.out.says}</span>}
       {side === 0 && !ghost && !s.playing && standsFor(f, m).map((says, i) => <span key={says} style={{ ...tag(l, "var(--game-plum)"), position: "absolute", left: "50%", top: l.number + l.figure - (l.phone ? 13 : 24) * (i + 1), transform: "translateX(-50%)", zIndex: 1, pointerEvents: "none" }}>{says}</span>)}
+      {!s.playing && !ghost && <Later f={s.then ?? f} m={m} side={side} l={l} />}
       {held !== null && <Fee l={l} n={feeTo(f, held.to)} pays={affords(f, held.to)} />}
       {side === 0 && (turn?.poached.has(m.id) === true || turn?.goes.has(m.id) === true) && <span style={{ ...tag(l, turn.poached.has(m.id) ? THEIRS : "var(--game-kerb)"), position: "absolute", left: "50%", top: l.number, transform: "translateX(-50%)", zIndex: 2, pointerEvents: "none" }}>{turn.poached.has(m.id) ? "taken back" : "goes home"}</span>}
     </div>
@@ -266,6 +272,8 @@ const DAYS = ["M", "T", "W", "T", "F", "S", "S"] as const;
 /** Somebody's week as their calendar has it: seven days, which fill with what is handed to them, and over them the hours that are still free. What the turn will put there lies in it paler. */
 function Week({ l, m, left, w }: { readonly l: Lay; readonly m: Man; readonly left: number; readonly w: number }) {
   const { phone } = l, head = phone ? 12 : l.foot * 0.42, days = l.foot - head - (phone ? 3 : 5), in7 = (free: number): number => (7 * (m.week - free)) / Math.max(1, m.week), full = in7(m.free), then = in7(left), t = l.text.foot;
+  // Whoever begins again on the day one of these gets full: which one is next.
+  const wants = m.top === true && PEOPLE[m.who]!.does === "compounds" ? Math.floor(full + 1e-9) : -1;
   const part = (day: number, to: number): string => `${100 * Math.max(0, Math.min(1, to - day))}%`;
   return (
     <span data-week={m.week - m.free} role="img" aria-label={`${m.free} of ${m.week} hours are free`} style={{ position: "relative", width: w, marginTop: phone ? 2 : 4, flex: "none", display: "flex", flexDirection: "column", border: `${phone ? 1 : 2}px solid ${m.top === true ? "var(--focus)" : "var(--ink)"}`, boxSizing: "border-box", borderRadius: 3, overflow: "hidden", background: "var(--ink)" }}>
@@ -274,7 +282,7 @@ function Week({ l, m, left, w }: { readonly l: Lay; readonly m: Man; readonly le
       </span>
       <span style={{ height: days, display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 1 }}>
         {DAYS.map((day, i) => (
-          <span key={i} style={{ position: "relative", background: "var(--paper)", color: "var(--ink)", fontSize: t * 0.72, lineHeight: 1.1, textAlign: "center", overflow: "hidden" }}>
+          <span key={i} style={{ position: "relative", background: "var(--paper)", ...(i === wants ? { outline: `${phone ? 1 : 2}px solid var(--game-red)`, zIndex: 1 } : {}), color: "var(--ink)", fontSize: t * 0.72, lineHeight: 1.1, textAlign: "center", overflow: "hidden" }}>
             <span style={{ position: "absolute", left: 1, right: 1, top: 0, height: part(i, then), background: "var(--game-week)", opacity: 0.6 }} />
             <span style={{ position: "absolute", left: 1, right: 1, top: 0, height: part(i, full), background: "var(--game-moss)", transition: "height .12s" }} />
             {!phone && <span style={{ position: "relative" }}>{day}</span>}
@@ -342,6 +350,7 @@ function Glass({ m, s, l, h, word, door = false }: { readonly m: Man | null; rea
       )}
       {at_it && m.step > 1 && <span style={{ ...tag(l, "var(--ink)", "var(--focus)"), position: "absolute", right: "12%", bottom: plate + (phone ? 4 : 10), zIndex: 1, pointerEvents: "none" }}><Glyph name="step" size={l.text.tag} />{m.step}</span>}
       {at_it && says.length > 0 && <span className="display" data-does="" style={{ position: "absolute", left: 0, right: 0, top: door ? (phone ? 4 : 12) : 0, display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 4, fontSize: large, lineHeight: 1, whiteSpace: "nowrap", color: hours > 0 ? HURTS : "var(--paper)", textShadow: EDGE, zIndex: 1, pointerEvents: "none" }}><Bits of={says} size={large} /></span>}
+      {m !== null && !s.playing && <span style={{ position: "absolute", left: 0, bottom: plate + (phone ? 22 : 90), width: "100%" }}><Later f={s.then ?? s.f} m={m} side={1} l={l} right /></span>}
       {m !== null && !door && (word !== null || m.step > 1) && (
         <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: plate, display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 7, fontSize: l.text.tag * (!phone && s.f.lift.length > 4 ? 0.8 : 0.95), fontWeight: 700, lineHeight: 1, whiteSpace: "nowrap", ...(word !== null ? { background: "var(--focus)", color: "var(--ink)" } : { background: "var(--ink)", color: "var(--focus)" }) }}>
           {(l.phone && m.step > 1 && s.f.lift.length > 4) ? null : word}{m.step > 1 && <span style={{ display: "inline-flex", alignItems: "center" }}><Glyph name="step" size={l.text.tag} />{m.step}</span>}
@@ -382,15 +391,26 @@ function EmptySeat({ l, r, night }: { readonly l: Lay; readonly r: Rect; readonl
   return <span {...tip} data-region="empty-seat" style={{ position: "absolute", left: r.x + (r.w - w) / 2, top: r.y + l.number + l.figure - h, width: w, height: h, zIndex: 2, opacity: night ? 0.45 : 0.9, transition: "opacity .4s" }}><svg viewBox="0 0 27 40" width="100%" height="100%" shapeRendering="crispEdges" aria-hidden="true">{SEAT.map(([x, y, a, b, ink], i) => <rect key={i} x={x} y={y} width={a} height={b} fill={ink} />)}</svg></span>;
 }
 
+/** What somebody has for him or for them on a later day: the day and the number, on whoever it comes from (main, 2026-12-30: "no clock whose end one learns only when it has run out"). */
+function Later({ f, m, side, l, right = false }: { readonly f: Fight; readonly m: Man; readonly side: Side; readonly l: Lay; readonly right?: boolean }) {
+  const all = (f.later ?? []).filter((d) => d.by === m.id && (d.on === true || d.day > f.day)).sort((a, b) => Number(a.on ?? false) - Number(b.on ?? false) || a.day - b.day);
+  if (all.length === 0) return null;
+  return (
+    <span data-region="later" style={{ position: "absolute", [right ? "right" : "left"]: l.phone ? 0 : 4, ...(right ? { bottom: 0 } : { top: l.number + l.figure * 0.36 }), zIndex: 3, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: l.phone ? 1 : 3, pointerEvents: "none" }}>
+      {all.map((d) => <span key={`${d.day} ${d.on} ${d.side}`} style={{ ...tag(l, "var(--paper)", "var(--ink)"), border: "1px solid var(--ink)", padding: l.phone ? "0 3px" : "2px 6px" }}>{d.on === true ? (l.phone ? "daily" : "every day") : d.day === f.day + 1 ? (l.phone ? "tmrw" : "tomorrow") : `day ${d.day}`}<b style={{ color: d.side === 1 ? THEIRS : "var(--game-moss)", marginLeft: 3 }}>{d.side === 1 ? "−" : "+"}{count(d.n)}{side === 0 && d.side === 0 ? " h" : ""}</b></span>)}
+    </span>
+  );
+}
+
 /** Who outdoes whom: a line over their heads from the one to the other, its point at whoever works along. */
-function Lines({ f, l }: { readonly f: Fight; readonly l: Lay }) {
-  const n = laidFor(f, 0), w = l.phone ? 2.5 : 5, ink = "color-mix(in srgb, var(--game-plum) 70%, var(--paper))", over = (i: number): number => l.his.y + l.number + l.figure * (f.crew[i]!.who === ME && !f.sits ? 0.02 : 0.2);
+function Lines({ f, l, side: of }: { readonly f: Fight; readonly l: Lay; readonly side: Side }) {
+  const row = of === 0 ? f.crew : f.room, y0 = (of === 0 ? l.his : l.theirs).y, n = laidFor(f, of), w = l.phone ? 2.5 : 5, ink = "color-mix(in srgb, var(--game-plum) 70%, var(--paper))", over = (i: number): number => y0 + l.number + l.figure * (row[i]!.who === ME && !f.sits ? 0.02 : of === 1 ? 0.06 : 0.2);
   return (
     <svg aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 4 }}>
-      {f.crew.flatMap((m, i) => m.rivals.map((id) => {
-        const j = f.crew.findIndex((q) => q.id === id), side = j > i ? 1 : -1;
+      {row.flatMap((m, i) => m.rivals.map((id) => {
+        const j = row.findIndex((q) => q.id === id), side = j > i ? 1 : -1;
         if (j < 0) return null;
-        const [a, b] = [i, j].map((x) => ((r) => r.x + r.w / 2)(cellOf(l, 0, x, n))) as [number, number], [y, z] = [over(i), over(j)], up = Math.min(y, z) - (l.phone ? 7 : 20) - 3 * Math.abs(j - i), head = w * 2;
+        const [a, b] = [i, j].map((x) => ((r) => r.x + r.w / 2)(cellOf(l, of, x, n))) as [number, number], [y, z] = [over(i), over(j)], up = Math.min(y, z) - (l.phone ? 7 : 20) - 3 * Math.abs(j - i), head = w * 2;
         const [from, to] = [a + side * w * 2, b - side * w * 2];
         return <g key={`${m.id} ${id}`}><path d={`M${from} ${y}C${from} ${up} ${to} ${up} ${to} ${z - head}`} fill="none" stroke={ink} strokeWidth={w} /><path d={`M${to} ${z + 2}l${-head} ${-head * 1.6}h${head * 2}z`} fill={ink} /></g>;
       }))}
@@ -416,7 +436,8 @@ export function Board(props: { readonly s: Scene; readonly l: Lay; readonly wind
       <Tray f={s.then ?? f} side={0} l={l} />
       {f.lift.length > 0 && <Building s={s} l={l} windows={props.windows} />}
       <Noise s={s} l={l} />
-      <Lines f={s.then ?? f} l={l} />
+      <Lines f={s.then ?? f} l={l} side={0} />
+      <Lines f={s.then ?? f} l={l} side={1} />
       {((sit) => Array.from({ length: Math.max(0, desks - sit) }, (_, i) => <EmptySeat key={i} l={l} r={cellOf(l, 0, sit + i, desks)} night={s.night} />))(f.crew.filter((m) => m.going !== true).length)}
       {([0, 1] as const).map((side) => <Seats key={side} l={l} side={side} n={side === 0 ? f.crew.length : f.room.length} of={side === 0 ? desks : f.room.length} held={s.held?.side === side && (s.then !== null || affords(f)) ? s.held : null} />)}
       {all.map(({ m, i, side, of }) => <Somebody key={m.id} s={s} l={l} m={m} side={side} i={i} of={of} me={me} pointed={pointed === m.id && !s.playing} onPoint={onPoint} takes={!s.playing && pullsAt(f, side) ? takes(m.id, side) : undefined} />)}

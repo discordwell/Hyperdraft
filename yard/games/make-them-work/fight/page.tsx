@@ -35,6 +35,7 @@ import { seatOf, Board, type Scene, count, placeOf, placesOf } from "./board.tsx
 import { One, useDot } from "./crowd.tsx";
 import { LATE_NIGHT, dropOn } from "./cards.ts";
 import { ALL as CARDS, alsoSays, higherIn, seatsOf, whoOf } from "./joins.ts";
+import { AskedSheet, type Told } from "./asked.tsx";
 import { SeatsLeft, useTold } from "./joins-page.tsx";
 import { type Shown, signedOf } from "./door.ts";
 import { mayCome } from "./along.ts";
@@ -115,6 +116,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   };
   const each = (e: Ev, v: Fight, late: boolean): void => {
     follows(e, v, shown);
+    if (e.t === "answer") setTold((was) => ({ q: e.q, a: e.a, gnome: e.gnome === true, n: (was?.n ?? 0) + 1 }));
     if (e.t === "strike" && e.side === 1) does(e.n > e.held ? "fed" : "shrug");
     else if (e.t === "card") does(dropOn(cardOf(v, e.uid).id) === "none" ? "shrug" : "give");
     const fly = flying.current;
@@ -152,10 +154,11 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
     else if (e.t === "anew") {
       // Whoever fails is seen to: the word, and a moment in which nothing else happens (pace.ts).
       fly.move(e.id, "fails");
-      call(PEOPLE[find(v, e.id)?.who ?? ME]!.odd === "fails" ? "FAILED. AGAIN!" : "NEXT WEEK", 1900);
+      call(PEOPLE[find(v, e.id)?.who ?? ME]!.odd === "fails" ? "FAILED. AGAIN!" : find(v, e.id)?.who === "retired" ? "OUT OF RETIREMENT!" : "NEXT WEEK", 1900);
     }
     else if (e.t === "tired") fly.count(0, -e.n, spot(0), "var(--game-red)");
   };
+  const [weighs, weigh] = useState<string | null>(null), [told, setTold] = useState<Told | null>(null);
   const [horn, setHorn] = useState(0), worker = useRef<number | null>(null);
   const now = usePlay(shown, each), won = now.fight.over === "won" && !now.playing, [seated, says] = useWon(won, now.night !== null), night = now.night !== null && !seated, f = seated ? withBoss(now.fight) : now.fight, can = !now.playing && !m.shell.busy && m.legal.size > 0 && f.over === null;
 
@@ -164,7 +167,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   const [pointed, point] = useState<number | null>(null), [late, setLate] = useState(false);
   // Or with one of his picked up and held over another place in the row.
   const { held: lifted, takes } = useLifted({ f, l, can: can && !up, give: (k) => send({ kind: "act", key: key(`${FIGHT}${k}`) }) }), seats = lifted !== null && goes(f, lifted) && affords(f, lifted.to) ? tried(f, seatKey(lifted.id, lifted.to!)) : null, hands = up || lifted !== null;
-  const sums: Ahead | null = can ? ahead(f) : null, with_ = seats ?? (can && holds !== null ? tried(f, holds.slice(FIGHT.length)) : null);
+  const sums: Ahead | null = can ? ahead(f) : null, with_ = seats ?? (can && holds !== null ? tried(f, holds.slice(FIGHT.length)) : can && weighs !== null && (f.asks ?? []).length > 0 ? tried(f, weighs) : null), answers = holds === null && seats === null && with_ !== null;
   // Somebody of his who is a card (joins.ts) is held: there is a place more in the row, and over one of them they sit there already.
   const joins = useHandNow((n) => n !== null && n.by !== "read" && n.uid !== null && f.cards.some((c) => uidOf(c.uid) === n.uid && whoOf(c.id) !== null));
   // Whom of his it is held over.
@@ -173,7 +176,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   const at_ = can && !hands && pointed !== null ? f.room.find((x) => x.id === pointed && x.top !== true && !x.full) : undefined;
   const ghost: Man | null = at_ !== undefined && hasSeat(f, at_.who) && PEOPLE[at_.who]!.rung !== "owner" ? { ...at_, id: GHOST, rivals: [] } : null;
   const plain = of(sums), turn = over !== null ? withSigned(of(over)!, f, with_!) : ghost !== null && plain !== null ? withGhost(plain, of(ahead(moved(f, at_!.id)))!, f, at_!.id) : plain;
-  const board = with_ === null || over === null ? null : joins ? { ...f, desk: with_.desk, crew: with_.crew } : withCard(seats === null ? f : there(f, lifted!), with_);
+  const board = with_ === null || over === null ? null : answers ? with_ : joins ? { ...f, desk: with_.desk, crew: with_.crew } : withCard(seats === null ? f : there(f, lifted!), with_);
   const read = useHandNow((n) => n?.uid ?? null), named = can && read !== null ? highestFor(f, f.cards.find((c) => uidOf(c.uid) === read)?.id) : null;
   // In a full row somebody goes home for whoever is held, and it is said who.
   const card = !joins ? undefined : f.cards.find((c) => uidOf(c.uid) === read), roomy = card === undefined || hasSeat(f, whoOf(card.id)!), went = !joins || with_ === null ? [] : f.crew.filter((m) => !with_.crew.some((x) => x.id === m.id));
@@ -222,6 +225,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       {m.obs !== null && m.shell.coached === null && f.over === null && (opened || !opening) && <Says l={l} w={w} model={m} f={f} far={props.looks.far} hidden={night || hands} />}
       {horn > 0 && <Honks key={horn} l={l} />}
       {night && <Night l={l} r={now.night!} total={now.total} times={now.night! >= LATE_NIGHT ? 1 + (f.stands.redeye ?? 0) : 1} />}
+      {!hands && !night && (opened || !opening) && f.over === null && <AskedSheet f={f} l={l} can={can} told={told} weigh={weigh} />}
       <Ends l={l} f={f} sums={sums} over={over} onLate={setLate} night={night} />
       {/* Whatever flies lies over the board and under the hand. */}
       <div ref={layer} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 8 }} />
