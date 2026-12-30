@@ -48,8 +48,7 @@ const act = (n: number, wide: readonly number[], fair: readonly [number, number]
 // "I do like the slightly longer slightly more complicated acts"; docs/yard/balance/pools.md).
 const ACTS: readonly { readonly rows: number; readonly map: MapOf<Mine> }[] = [
   { rows: 7, map: act(7, [2, 3], [2, 5], [2, 3], 2) },
-  // As long as the first since each city has rooms of its own to show (the coordinator, 2026-12-30: "longer and a bit more complicated, as act 1 has become"). Two stops more and not one cost whoever knows
-  // it a fifth of their won runs on Hard.
+  // As long as the first since each city has rooms of its own to show (the coordinator, 2026-12-30: "longer and a bit more complicated, as act 1 has become").
   { rows: 7, map: act(7, [2, 3], [2, 5], [2, 4], 2) },
   { rows: 7, map: act(7, [3], [2, 5], [2, 5]) },
   { rows: 8, map: act(8, [3, 4], [2, 6], [3, 6]) },
