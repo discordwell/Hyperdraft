@@ -34,7 +34,7 @@ import { ASKS, type Heard, Talk } from "../client/talk.tsx";
 import { placeOfFight } from "../client/town.ts";
 import { seatOf, Board, type Scene, count, placeOf, placesOf } from "./board.tsx";
 import { One, useDot } from "./crowd.tsx";
-import { LATE_NIGHT, dropOn, stays } from "./cards.ts";
+import { LATE_NIGHT, dropOn } from "./cards.ts";
 import { ALL as CARDS, alsoSays, higherIn, seatsOf, whoOf } from "./joins.ts";
 import { AskedSheet, type Told } from "./asked.tsx";
 import { SeatsLeft, useTold } from "./joins-page.tsx";
@@ -45,6 +45,7 @@ import { GREAT, GREAT_KEYS } from "./great.ts";
 import { type Lay, cellOf, heart, layOf } from "./lay.ts";
 import { BOSS_SAYS, ME, PEOPLE, amid, inSentence, readWho, worksOf } from "./people.ts";
 import { find, usePlay } from "./play.tsx";
+import { SHOWS, noteOf } from "./notes.ts";
 import { CLOCK_STANDS } from "./pace.ts";
 import { type Ahead, GNOME, type Turn, ahead, now as hoursNow, moved, showsNew, tomorrow, tried, withIt, withPerson } from "./read.ts";
 import { WayHome, affords, goes, there, useLifted } from "./seat.tsx";
@@ -532,12 +533,6 @@ const IDLE: Readonly<Record<Missing | "nobody", string>> = {
   emails: "You have too few emails for it.", desks: "No seat in your row is free.", rivals: "Nobody in your row outdoes anybody.", signed: "Nobody has signed today.", sleepers: "Nobody in your row sleeps.", awake: "Everybody in your row sleeps.",
   steps: "Nobody in your row is on the first step.", cans: "Nobody has cans enough for it.", row: "There are too few in your row for it.", nobody: "There is nobody it would do anything for now.",
 };
-/** What a card says besides that lies on the table from then on; and whom one can't outdo: two players had counted on a chain of three, and two of them had the same job (2026-12-30). On the card it was a line too much for a phone. */
-const ONE_ONLY = "One can only outdo one, and the new one takes the place of whoever it was until now.", STAYS = "It stays until the fight is over.", SAME_JOB = "Nobody outdoes somebody with the same job: then it is the next one before him.";
-const noteOf = (id: string): string => [...(CARDS[id]?.does.some((u) => HIGHEST[u.v] !== undefined) ? [LEFTMOST] : []), ...(stays(id) ? [STAYS] : []), ...(id === "seating" || id === "openplan" ? [SAME_JOB] : []), ...(id === "team" ? [ONE_ONLY] : [])].join(" ");
-const LEFTMOST = "Of several on the same step it is the first from the left.";
-/** Whether it shows him something new, and so can't be taken back: with Fingerless Gloves on the last card of the hand draws one, and nothing had said so before UNDO was gone (a player on Hard, 2026-12-30). */
-const SHOWS = "A new card is drawn then, so you can't undo it.";
 /** Why nobody can sit down now (joins.ts). */
 const noSeat = (f: Fight, who: string): string => ((n, free) => (free === 0 ? "Every seat in your row is taken." : `${inSentence(who)} takes ${n} seats, and ${free === 1 ? "one is" : `${free} are`} free.`))(seatsOf(f, who), freeSeats(f));
 /** The hand. A card for one of them, or one of his, goes onto that one; every other is let go on his row or anywhere over it. */
