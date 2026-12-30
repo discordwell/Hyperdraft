@@ -1,22 +1,23 @@
 // The one skin (packages/shell/src/game.ts `Skin`): plain greys and one red until the owner has picked the hand this
-// game is drawn in. Every colour of the game is here.
+// game is drawn in. Every colour of the game is here and in skin-ink.ts, which Node reads too.
 
 import type { CardFace, Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import { useCardPart } from "../../../packages/shell/src/ui/Words.tsx";
 import { RARITIES } from "../content/words.ts";
+import { INK } from "./skin-ink.ts";
+export { GROUNDS, INK } from "./skin-ink.ts";
 import kalam from "./fonts/kalam-400.woff2";
 import narrow from "./fonts/narrow-400.woff2";
 import narrowBold from "./fonts/narrow-700.woff2";
 
-export const INK = { dark: "#1c1c1c", kerb: "#3c3c3c", ground: "#6f6f6f", land: "#8a8a8a", house: "#7c7c7c", water: "#5a666e", wall: "#a9a9a9", glass: "#cfcfcf", line: "#c4c4c4", paper: "#f2f2f2", red: "#b3261e", amber: "#f0b429", moss: "#5f8f57", slate: "#5c7484", plum: "#7d4f78", lawn: "#94bf6a", list: "#ead798", listed: "#f3e6b8", pencil: "#3d3846", biro: "#2a4a94", dusk: "#3f3a63", door: "#5d5750" } as const;
 
 const BODY = '"Helvetica Neue", Arial, sans-serif';
 /** What is written by hand: his list (list.tsx). */
 export const HAND = '"Kalam", "Comic Sans MS", cursive';
 
 /** The signs of the three rungs in a box of 24: a collar, a tie, a key. Each differs from the others by its shape alone. */
-const SIGNS: Readonly<Record<string, string>> = {
+export const SIGNS: Readonly<Record<string, string>> = {
   common: "M3 4H21L18 15L12 9L6 15Z",
   uncommon: "M9 2H15L14 7L17 18L12 22L7 18L10 7Z",
   rare: "M7 2A6 6 0 1 0 12.2 11H15V14H18V11H21V7H12.2A6 6 0 0 0 7 2ZM7 6A2 2 0 1 1 6.99 6Z",

@@ -8,7 +8,7 @@ import type { Build } from "../fight/cards.ts";
 import { ALL } from "../fight/joins.ts";
 import { PEOPLE } from "../fight/people.ts";
 import { cardPicture, cardStamp, headOf, hung, shownOn } from "./figure/index.tsx";
-import { INK } from "./skin.tsx";
+import { GROUNDS, INK } from "./skin.tsx";
 
 const FINALS: Readonly<Record<string, string>> = {};
 
@@ -19,9 +19,6 @@ function empty(key: string): Drawn {
   lacks(`no drawing for "${key}" in client/art.tsx`);
   return (size) => svg(size.w, size.h, "0 0 100 100", `<path d="M8 8H92V92H8Z" fill="none" stroke="${INK.line}" stroke-width="4" stroke-dasharray="10 8"/>`);
 }
-
-/** What a deck can be built around has a ground of its own, so that cards that want each other are known by it. */
-const GROUNDS: Readonly<Record<Build, string>> = { starter: INK.ground, chores: INK.kerb, people: INK.slate, night: INK.dusk, steps: "#8a6a24", rivals: INK.plum, emails: INK.moss };
 
 /** What he can wear: on him where there is room for it, and else as it hangs on its hook (figure/index.tsx). */
 const piece = (id: string): Drawn => (size) => (Math.min(size.w, size.h) >= 60 ? shownOn(id, size.w, size.h) : hung(id, Math.round(Math.min(size.w, size.h))));
