@@ -362,7 +362,7 @@ function PileButton(props: { readonly glyph: string; readonly n: number; readonl
 function Revisions({ l, f }: { readonly l: Lay; readonly f: Fight }) {
   const uid = useHandNow((n) => (n === null || n.by === "read" ? null : n.uid)), card = uid === null ? undefined : f.cards.find((c) => uidOf(c.uid) === uid), cost = card === undefined ? 0 : (costNow(f, card.uid) ?? 0);
   if (reviewerOf(f) === null || f.hand.length === 0) return null;
-  const says = card === undefined ? "comes back to your hand, and does nothing" : `comes back, and does nothing${cost > 0 ? `, for ${cost} energy` : ""}`;
+  const says = card === undefined ? "comes back and does nothing, and its energy is gone" : `comes back and does nothing${cost > 0 ? `, and ${cost} energy is gone` : ""}`;
   return (
     <div data-region="revisions" style={{ position: "absolute", left: l.hand.x, width: l.hand.w, top: l.hand.y - (l.phone ? 12 : 31), display: "grid", placeItems: "center", zIndex: 8, pointerEvents: "none" }}>
       <span style={{ background: "var(--game-red)", color: "var(--paper)", fontWeight: 700, fontSize: l.phone ? 10.5 : 15, lineHeight: 1.2, borderRadius: 4, padding: l.phone ? "0 6px" : "3px 10px", whiteSpace: "nowrap" }}>{card === undefined ? "Peer review: today's first card" : words.name(card.id)} {says}</span>
