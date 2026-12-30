@@ -199,7 +199,7 @@ export type Ev =
   /** His patience was gone, and somebody goes home in his place: what he is left with. */
   | { readonly t: "chute"; readonly id: number; readonly left: number }
   /** Somebody comes into the room, down from upstairs or, with `man`, from outside. */
-  | { readonly t: "arrive"; readonly id: number; readonly man?: Man; readonly top?: true }
+  | { readonly t: "arrive"; readonly id: number; /** As they come down: whoever a Recruiter has found upstairs may have come and signed within one evening, and stands in neither row before or after it. */ readonly man: Man; readonly top?: true }
   /** Somebody sits down in his row: out of the room, or in from the street. */
   | { readonly t: "join"; readonly man: Man; readonly from: "room" | "street"; /** The place they take, where it is not the last. */ readonly to?: number; /** Who goes home for them, and has stood up already. */ readonly out?: readonly number[] }
   /** Whoever sits at the top: the week is full; he fails and begins the next; it is longer; it is half free again. */
@@ -324,7 +324,7 @@ function arrive(f: Fight, ev: Log, top = false): void {
   f.room.push(m);
   introduces(f.room);
   f.aim.push(m.id);
-  ev?.push({ t: "arrive", id: m.id, ...(m.top === true ? { top: true } : {}) });
+  ev?.push({ t: "arrive", id: m.id, man: { ...m }, ...(m.top === true ? { top: true } : {}) });
   lineUp(f);
   bars(f, ev);
   if (m.top !== true || f.came > 0) return;
