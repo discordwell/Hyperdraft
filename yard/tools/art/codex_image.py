@@ -26,7 +26,8 @@ A job with "key": false is painted without it: the key pictures themselves are.
 Five orders or more
 that are the same words with another thing in them (`same_words`) are refused, for they
 come back as one picture; a table (`yard picture --set` gives each a "row") or a
-reason ("same": "poses of one figure") lets them through. A set that is painted gets
+reason ("same": "poses of one figure") lets them through. So is a set in which more than one, and
+more than a quarter, ask for a row of equal things (`in_rows`; "many": "why" lets one through). A set that is painted gets
 a sheet of its pictures, small and side by side (JOBS.sheet.jpg). After --stop-after jobs in a row
 fail (default 3: a usage limit, or a session with no image tool), the rest are
 not started and the batch exits 1 saying why, rather than spending every job.
@@ -565,6 +566,16 @@ def contact_sheet(jobs, base, jobs_file):
     return to
 
 
+# "It's just golf carts over and over, buildings over and over" (the owner, 2026-12-30): sixty rooms, each a wall with one thing repeated on it from edge to edge and
+# the odd one two thirds to the right. The orders were unlike one another, so `same_words` let them through; what they shared was the row.
+ROWS = re.compile(r"\b(?:rows? (?:of|up ?on)|dozens of|identical|edge to edge|(?:eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|a hundred)(?: \w+){0,2} \w+s)\b", re.I)
+
+
+def in_rows(jobs):
+    """The orders that ask for many of one thing across the picture and do not say why."""
+    return [j for j in jobs if not j.get("many") and ROWS.search(j["prompt"])]
+
+
 def cmd_batch(a):
     base = Path(a.jobs).resolve().parent
     jobs = json.loads(Path(a.jobs).read_text())
@@ -578,6 +589,12 @@ def cmd_batch(a):
         print(f"codex_image: {len(alike)} of these {len(jobs)} orders are the same words with another thing in them. They come back as one picture {len(alike)} times (sixteen rooms of one game, "
               f"28 December 2026: \"samey\"). Give each its own place of the eye, kind of space, light and colour (`pnpm yard picture --set` makes the table; docs/yard/HOW.md, 4), or say in one of them "
               f"why they are alike on purpose: \"same\": \"poses of one figure\". Nothing was painted.", file=sys.stderr)
+        return 2
+    rows = in_rows([j for j in jobs if not (base / j["out"]).exists()])
+    if len(rows) > max(1, len(jobs) // 4):
+        print(f"codex_image: {len(rows)} of these {len(jobs)} orders ask for many of one thing ({', '.join(sorted({ROWS.search(j['prompt']).group(0) for j in rows})[:4])}). \"It's just golf carts over and over\" "
+              f"(the owner, 30 December 2026): a set of such pictures is wallpaper. Order a place: nothing in it more than three times, depth, one large thing, another shape each time; or say in the one "
+              f"where the crowd is the joke \"many\": \"why\". Nothing was painted.", file=sys.stderr)
         return 2
     lock = image_lock(not a.no_wait)
     if lock is None:

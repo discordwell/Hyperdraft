@@ -96,6 +96,17 @@ class Batch(unittest.TestCase):
             code = self.run_batch(f)[0]
             self.assertEqual((code, len(self.calls)), (0 if painted else 2, painted))
 
+    # Regression (the rooms of Make Them Work!, 30 December 2026): each a wall with one thing repeated on it; the owner: "It's just golf carts over and over".
+    def test_a_set_of_rows_of_equal_things_is_not_painted(self):
+        f = self.dir / "jobs.json"
+        self.fake()
+        carts, desks, hall = "A garage. Along both floors a row of golf carts.", "A hall with forty small wooden desks.", "A hall seen from its corner, one long table in it."
+        for prompts, more, painted in (([carts, desks, hall], {}, 0), ([carts, hall, hall + " By night."], {}, 3), ([carts, desks, hall], {"many": "the crowd is the joke"}, 3)):
+            shutil.rmtree(self.dir / "raw", ignore_errors=True)
+            self.calls.clear()
+            f.write_text(json.dumps([{"prompt": p, "out": f"raw/{n}.png", "key": False, **(more if n == 1 else {})} for n, p in enumerate(prompts)]))
+            self.assertEqual((self.run_batch(f)[0], len(self.calls)), (0 if painted else 2, painted))
+
     # Regression (HB): a usage limit failed every one of a batch's jobs in turn, each a session started for nothing.
     def test_stops_after_jobs_in_a_row_fail_and_says_why(self):
         f = self.jobs(400)

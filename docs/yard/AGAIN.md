@@ -17,7 +17,7 @@ A card, a sign, a rule, a person, a sentence squeezed until it only sounds. **Sa
 - **Changed on the 27th:** one look for everything, [`cold.md`](../../yard/tools/lead/cold.md), its reader started outside by `cold.py`. The separate ones are out of `HOW.md`.
 
 ## 2. Not the world he named, but what comes to mind first; or the same everywhere
-Household and Victorian things in space, light out of a parcel, the generic monster, one bust sixteen times. **29 times, 20 after the rule of the 22nd,** mostly when it was painted.
+Household and Victorian things in space, light out of a parcel, the generic monster, one bust sixteen times. **30 times, 21 after the rule of the 22nd,** mostly when it was painted.
 - **Met in:** Harrow 3, 7, 12; Delve! 10, 19; Only Skating 19, 23; the Beast 21, 24; HOLD FAST 22, 23, 26, 27; Moult 23; the monster game 24; Santa Claude 25; every game's pictures 22, 24; the Beast's rooms of act 3 28, and by our own look the same day the sixty-three of its acts 1 and 2.
 - **Made by:** our own orders: all eight for Santa Claude's hero let light come out of the parcel, and the table for a set of pictures wanted another light in every row. And a correction
   reached the thing he pointed at and no other: "Everything Victorian goes" stood in the order with nobody's name beside it, and HOLD FAST's Burning Glass came back as City Mirror. On the 28th, sixteen rooms of the Beast, and
@@ -28,6 +28,9 @@ Household and Victorian things in space, light out of a parcel, the generic mons
 - **Changed on the 28th:** the painting tool refuses five orders or more that are the same words with another thing in them, and after a set it lays all of them small on one sheet. Before a
   set is ordered there is a list with one line for each: what it is for in this world, what shape, what light, what colour; no two alike. Places are drawn as plans in a few flat colours first
   ([`plan.py`](../../yard/tools/art/plan.py)), and what looks alike among them is seen before anything is paid for or placed.
+- **Met again on the 30th:** all rooms and streets of Make Them Work!, each of them another place, and each the same picture: a wall with one thing repeated from edge to edge, the odd one two thirds
+  to the right ("It's just golf carts over and over, buildings over and over"). The plans had been compared by what stood in them and not by their shape, and our own lines asked for it ("forty
+  identical experiments, one of them lunch"). **Changed the same day:** the tool refuses a set that asks for rows of equal things, and plans are compared small and squinting: could two be mistaken for each other?
 
 ## 3. One remark becomes a law, or a detailed order of his is carried out in parts
 **26 times, 21 after the first rule against it.**

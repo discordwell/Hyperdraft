@@ -6969,3 +6969,11 @@ About 04:59 UTC:
 Asked whether they play chess themselves, and told of four toys in a line each:
 
 > yeah I play chess. some chess w/ roguelike deckbuilder elements
+
+### 5.254 Scenes that repeat themselves, and act 4, The Frontier (Make Them Work!, 2026-12-30)
+
+About 06:15 UTC, having seen the rooms, streets and encounters of acts 2 and 3. The names of three houses are left out here, for the game never says them either:
+
+> All right, two things: the drawn scenes are too repetitive. It's just golf carts over and over, buildings over and over. I want you to add a full, proper Act 4 to Make Them Work it will be called The Frontier. A reference to frontier labs, though this is never explicitly stated. There's an [A]-themed biome, [a B]-themed biome, and a [C]-themed biome.
+>
+> [A]'s theme is swarms. [C]'s theme is big numbers. Specialized enemies with massive output in *some* sphere. [B]'s is scaling.
