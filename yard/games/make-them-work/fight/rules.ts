@@ -1377,7 +1377,8 @@ function certain(f: Fight): boolean {
   const x: Fight = { ...clone(f), peeks: { lot: false } };
   morning(x, null);
   if (x.over === null) finish(x, false, null);
-  return isWon(x) && x.peeks!.lot === false;
+  // Nor does it cost him anything on the way there, as an answer of the gnome's does.
+  return isWon(x) && x.peeks!.lot === false && x.patience >= f.patience;
 }
 
 /** Somebody takes the `to`th place in their row, and the others close up. */

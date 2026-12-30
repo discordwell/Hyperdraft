@@ -46,7 +46,8 @@ week is full sits down in his row and does for him, at once, what they did to hi
 `cards.ts` the cards as verbs with numbers. What the page promises is `step` played ahead (`read.ts`), never a second reckoning.
 - A fight is won when the week of the boss is full, in an office as in the last building. Hours that are too much for one go on to the next.
 - **It ends on the evening that decided it** (`certain` in `fight/rules.ts`, 30 December 2026). Where END TURN alone would win tomorrow, whatever comes until then, the boss signs tonight: "wins a day early" on the button, SIGNS A DAY EARLY at the windows. His
-  room has had its evening by then, and what it cost is paid. Not where something falls by lot until then, nor where a week of his is still to come, nor while he is upstairs. The day after the great turn had been played for nothing in 11 of 13 fights.
+  room has had its evening by then, and what it cost is paid. Not where something falls by lot until then, nor where a week of his is still to come, nor on an evening on which one has begun or he has come back (`begun`), for then he has not said his piece ("it felt like being let off"). The day after the great turn had been played
+  for nothing in 11 of 13 fights. Whether OVERTIME alone would win tomorrow ends nothing: the great night is the game's best moment.
 - **Whoever is highest is one person,** for every card (`foremost`): the first from the left, Doug only when nobody else is there. Where that one goes up a step and is on step 5 already, the next one does, and the card's note names both (`highestSays` in `fight/held.ts`).
 - **The boss is met, and not only filled** (30 December 2026). Whoever sits at the top does his job from upstairs, from the first day on, as the last in the room, and what it
   comes to stands on his door (`isAtIt`). From act 2 on he begins on step 1 and goes up one every morning, as Bryce has always done (`climbs`), but for those who have a clock of
