@@ -103,8 +103,15 @@ Counted after, at 20991205e0 on the evening of 30 December, his people as cards,
 | How long, on Hard | a quarter of the last two acts' fights won on the first day | 3 to 4 days; the last boss 5 |
 | Whoever does most of a run's hours | 69 of 100 with the Biohacker | 37; in 120 runs on Hard it is the Lawyer 39 times, the Senior Partner 24, the Assistants 11 |
 
-What a card saves him in a fight, more than a plain line in its place (164 fights, `SAVES` in `players/table.ts`): Folding Chairs 7, Nepotism 5, Employee of the Month 4, Sleep In 3, most others less than 2. 24 of 75 save nothing, plain or
-underlined: those that count emails, or that count who outdoes whom, in a list that does neither. Whether they do in a list that is built on it is the next thing to count (`--round` in `players/bite.ts` and `players/cards.ts`).
+What a card saves him in a fight, more than a plain line in its place, is `SAVES` in `players/table.ts`: Folding Chairs 7, Nepotism 5, Employee of the Month 4, Sleep In 3, most others less than 2. What it saves in a run that is built round one way is `WAYS` there.
+
+### Three ways to win, and not one (the evening of 30 December 2026)
+
+Runs built round emails won 10 of 100 on Hard and round outdoing 23, where a mixed list won 41, and some twenty cards did nothing even in their own list. The whole way there, with what was dropped, is `players/notes/ways.md`. What whoever changes a card has to know:
+- **A card comes up once in a fight,** on day 1 or 2, beside four others and for 3 energy. What only counts emails or pairs is not played then, and does not come again. So every card of a way does a starter's worth alone.
+- **Ten emails on day 1 had been worth less than a point of patience.** Whoever lives on them is one person or two, who rest every second fight on Hard. So there are payoffs that need nobody: Read Receipts, Per My Last Email, Inbox Zero, Forty Voicemails, Cc Everybody.
+- **A pair is worth 5 to 6 on the first day** and nothing on the third. The Group Chat makes two at once, Team Olympics one with steps, Relocation Package one for each energy.
+- `--change` in `players/bite.ts` did nothing for most cards until that evening: the kit keeps each face from the first time it was asked for (`changed`).
 
 - The test player had to learn it anew: what people and cards are worth to him (`POWER`, `SAVES` in `players/table.ts`) was counted under the new rules. Whoever changes a rule counts both again, or he plays yesterday's game.
 - **Whoever reads what each act would do stands well above him.** Three of three such players won the last act on Hard with 57 to 60 patience left, where he had 20 to 43 on the same three runs (`players/notes/act4-hard.md`, before Hard had numbers of

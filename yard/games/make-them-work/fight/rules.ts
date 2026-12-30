@@ -1690,8 +1690,13 @@ export function takes(f: Fight, uid: string, m: Man): boolean {
 }
 /** Whether `a` can be made to outdo `b`. */
 const outdoes = (a: Man, b: Man): boolean => a.who !== b.who && !b.rivals.includes(a.id);
-/** Whether a card for two of his can be let go on `a` and then on `b`. */
-const pairs = (f: Fight, uid: string, a: Man, b: Man): boolean => (useOf(f, uid).v === "mutual" ? a !== b && a.who !== b.who && (outdoes(a, b) || outdoes(b, a)) : useOf(f, uid).v === "swap" ? a !== b && [a, b].some((m) => !m.asleep && !(m.who === ME && f.sits)) : outdoes(a, b));
+/** Whether a card for two of his can be let go on `a` and then on `b`. Of two who are linked already one may still have steps to go up by it. */
+function pairs(f: Fight, uid: string, a: Man, b: Man): boolean {
+  const { v, above = 0 } = useOf(f, uid) as { readonly v: string; readonly above?: number };
+  if (v === "swap") return a !== b && [a, b].some((m) => !m.asleep && !(m.who === ME && f.sits));
+  if (v === "mutual") return a.who !== b.who && (outdoes(a, b) || outdoes(b, a));
+  return outdoes(a, b) || (v === "olympics" && a.who !== b.who && a.step < Math.min(TOP, b.step + above));
+}
 
 export type Do =
   | { readonly key: string; readonly kind: "end" | "overtime" | "sit" | "horn" }
@@ -1709,7 +1714,7 @@ const NEEDS: Readonly<Partial<Record<FightVerb, (f: Fight, p: Asks) => Missing |
   intern: (f) => (hasSeat(f, "intern") ? null : "desks"),
   friends: (f) => (f.today.length === 0 ? "signed" : hasSeat(f, "intern") ? null : "desks"),
   newcans: (f) => (f.today.length === 0 ? "signed" : null),
-  ...(Object.fromEntries((["rivalcans"] as const).map((v) => [v, (f: Fight) => (rivals(f).size === 0 ? "rivals" : null)])) as object),
+  rivalcans: (f) => (rivals(f).size === 0 ? "rivals" : null),
   ...(Object.fromEntries((["everybody", "cans"] as const).map((v) => [v, (f: Fight) => (f.crew.some((m) => !m.asleep && !(m.who === ME && f.sits)) ? null : "awake")])) as object),
   sleepwalk: (f) => (f.crew.some((m) => m.asleep) ? null : "sleepers"),
   titles: (f) => (f.crew.some((m) => m.step === 1) ? null : "steps"),
