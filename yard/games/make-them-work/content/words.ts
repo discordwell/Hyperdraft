@@ -68,6 +68,8 @@ export const NAMES: Readonly<Record<string, string>> = {
   accounts: "Somebody from Accounts", mirror: "The Mirrored Elevator", movers: "Forty Boxes", clipboard: "The Girl with the Clipboard", voice: "Six Lunches",
   pitch: "Stuck with a Founder", leaving: "Somebody's Last Day", alarms: "The Night Shift", retired: "Retired at Forty", sleep: "An App for Sleeping", bet: "The Bet", club: "Have You Two Met?",
   shuttle: "The Company Shuttle", wrongbus: "The Wrong Bus", dayshift: "The Day Shift", seat: "A Free Seat", better: "A Better Offer", outfit: "Nice Outfit", gymbag: "The Gym Bag", interns: "Thirty Interns", race: "The Race", shoulder: "Asleep on Your Shoulder",
+  studio: "A Studio", parkedcar: "The Parked Car", atwork: "At Work",
+  open: "OPEN", tuesday: "Back on Tuesday", daysix: "Day Six", departments: "Two Departments", tennis: "Tennis Balls", cemetery: "The Small Cemetery", rules: "The Rules of This Elevator", cubes: "Iron Cubes", right: "Absolutely Right",
   chairlift: "The Chairlift", soda: "With Cream in It", flag: "The Orange Flag", committee: "The Committee", barbecue: "Which Side Are You On?", doughnuts: "Twelve Doughnuts",
   incline: "An Elevator Up a Hill", cookies: "Three Thousand Cookies", chair: "The Kitchen Chair", microphones: "Two Microphones", pedals: "The Bar with Pedals", brisket: "The Line for the Brisket",
   nearhere: "School Near Here", engineers: "Eleven Engineers", rowers: "The Wrong Boat", members: "Members Only", strangers: "A Stranger's Car", staffcards: "Your Staff Cards",
@@ -228,16 +230,18 @@ export const PICKS = {
 export const GOES = { foe: "one of them", mine: "one of yours", two: "two of yours", seat: "a seat", none: "your row" } as const;
 export const KINDS: Readonly<Record<(typeof GOES)[keyof typeof GOES], string>> = { "one of them": "Let go on one of them.", "one of yours": "Let go on one of yours.", "two of yours": "Let go on one of yours, then on another.", "a seat": "Let go on a place in your row.", "your row": "Let go on your row." };
 /** Money that comes or goes later, by the encounter it was agreed in: whose it is, for the bar over every page and the page after a fight. */
-export const LATER: Readonly<Record<string, string>> = { accounts: "The spreadsheet", sleep: "The sleep app", shuttle: "The shuttle" };
+export const LATER: Readonly<Record<string, string>> = { daysix: "Something new every day", rules: "The rules of the elevator", accounts: "The spreadsheet", sleep: "The sleep app", shuttle: "The shuttle" };
 export const laterSays = (n: number, left: number | undefined): string => (left === undefined ? `You get $${n} once the boss of this city has signed.` : n > 0 ? `You get $${n} after this fight.` : `You pay $${-n} after ${left === 1 ? "your next fight" : `each of your next ${left} fights`}.`);
 /** Of somebody of his who is learning something, for the bar and beside the choice. */
 export const awaySays = (left: number): string => `Back ${left === 1 ? "after your next fight" : `after ${left} more fights`}, and better at it.`;
 /** On the page after the fight that somebody came back with. */
 export const BACK = "is back, and better.";
+/** The same for what came with it: a card, or lines of his list that got better. */
+export const NEW = "is new on your list.", betterNow = (n: number): string => (n === 1 ? "got better." : `${n} lines of your list got better.`);
 /** Of a rest that would give him more than he has lost: "+8" of a bed was taken for all that a bed gives (a player by hand, 2026-12-29). */
 export const onlyMissing = (n: number): string => (n === 0 ? "You have all of it." : `You are only missing ${n}.`);
 /** Of somebody who would come along, by whether a chair of his is free. */
-export const COMES = { list: "Goes onto your list.", gone: "Off your list.", free: "Can come along, if you like.", full: "Can come along if one of yours goes home." } as const;
+export const COMES = { list: "Goes onto your list.", back: "Comes back onto your list.", gone: "Off your list.", free: "Can come along, if you like.", full: "Can come along if one of yours goes home." } as const;
 /** On the map, while the bus takes him to any street. */
 export const ROAMS = "You are still on the bus. Get off wherever you like.";
 /** Why a rest or a choice can't be taken, by the verb of it that can't be done now. */

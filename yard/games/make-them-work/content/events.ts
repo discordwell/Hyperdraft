@@ -10,6 +10,7 @@ import { GROUPS, PEOPLE, amid, inSentence, standsIn } from "../fight/people.ts";
 import { cityOf, elsewhere, moreOf } from "./cities.ts";
 import { GEAR, owns } from "./gear.ts";
 import type { Mine } from "./index.ts";
+import { FRONTIER } from "./frontier.ts";
 import { LOCAL } from "./local.ts";
 import type { Drawn, Kind, Option, Run, Story, Told, Uses } from "./story.ts";
 import { NEARLY, lacks, others } from "./story.ts";
@@ -79,7 +80,7 @@ const EVERYWHERE: Readonly<Record<string, Story>> = {
     { id: "show", word: "Show her how you do it", price: [], gain: [{ v: "card", id: "snooze", up: 1 }], then: "You shut your eyes. She writes down: \"No app?\"" },
   ], { when: (s) => lacks(s) >= 2 * NEARLY }),
   bet: lift("He keeps a treadmill in the elevator. He bets you that he can run longer than you can stand there.", [
-    { id: "stay", word: "Stand there", price: [], gain: [{ v: "chance", of: 60, win: [{ v: "gold", n: 60 }], lose: [{ v: "hurt", n: 12 }] }], then: "By the ninth floor he is out of breath, and you are still standing there. He pays.", lost: "On the top floor he is still running. He is also on a call." },
+    { id: "stay", word: "Stand there", price: [], gain: [{ v: "chance", of: 60, win: [{ v: "gold", n: 60 }], lose: [{ v: "hurt", n: 12 }] }], then: "Nine floors later he is out of breath, and you are still standing there. He pays.", lost: "On the top floor he is still running. He is also on a call." },
     { id: "plug", word: "Pull the plug", price: [{ v: "hurt", n: 5 }], gain: [{ v: "card", id: "treadmill", up: 1 }], then: "The belt stops. \"Keep it,\" he says. \"I have one on every floor.\"" },
   ]),
   club: lift("He owns a club, and keeps looking past you for somebody more important. There is nobody else in the elevator.", (full) => [
@@ -205,7 +206,7 @@ const EVERYWHERE: Readonly<Record<string, Story>> = {
   },
 };
 
-export const EVENTS: Readonly<Record<string, Story>> = { ...EVERYWHERE, ...LOCAL };
+export const EVENTS: Readonly<Record<string, Story>> = { ...EVERYWHERE, ...LOCAL, ...FRONTIER };
 
 // ---------------------------------------------------------------------------
 // The page.
@@ -219,6 +220,8 @@ export type EncounterSeen = {
 };
 type Book = Parameters<PageRules<Encounter, Mine>["legal"]>[0];
 
+/** That a gamble of the encounter he is in went well, where its page has not said so yet: the list opened "without a word that I had won" (a player at a desk, 2026-12-30). */
+export const wonHere = (last: { readonly event: string; readonly choice: string | null } | undefined): string | undefined => (last === undefined || EVENTS[last.event] === undefined ? undefined : toldOf({ id: last.event, drawn: {}, times: 0 }).options.find((o) => o.id === last.choice)?.won);
 export const toldOf = ({ id, drawn, times }: Pick<Encounter, "id" | "drawn" | "times">): Told => EVENTS[id]!.tells({ ...drawn, times });
 /** Why a choice can't be taken, by its verb: of a gamble, what it can't lose or win. */
 const shut = (book: Book, uses: readonly Use[], look: Look): string | null => {
@@ -257,7 +260,7 @@ export const ENCOUNTER: PageRules<Encounter, Mine> = {
       return void s.own.later.push(...o.gain.flatMap((u) => (u.v === "gold" ? [{ by: at.id, n: u.n, left: 1 }] : [])));
     }
     w.say(o.gain);
-    if (o.more === true && !at.done.lost) [at.done, at.times] = [null, at.times + 1];
+    if (at.done.lost ? o.until === true : o.more === true) [at.done, at.times] = [null, at.times + 1];
     // The map is open again at once, with what he can go to now.
     if (o.gain.some((u) => u.v === "roam")) w.leave();
   },
