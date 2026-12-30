@@ -31,7 +31,7 @@ export function hints(): OurHints {
       // players/table.ts: whoever has others work is worth most in a row.
       { name: "Have the best one work again", lines: ["An Accountability Partner makes whoever sits right before him work once more. So put your best one there, and mind who sits down after them."], cards: ["hotdesk"], people: ["partner"] },
       // next.md: 98 of 100 fights end with a night.
-      { name: "Save up for one long evening", lines: ["Press END TURN while the room costs you little, and let the cans add up. Then press OVERTIME once: what the room would have done the day after no longer matters if the boss is full."], cards: ["nightshift", "treadmill"], people: [] },
+      { name: "Save up for one OVERTIME", lines: ["Press END TURN while the room costs you little, and let the cans add up. Then press OVERTIME once: what the room would have done the day after no longer matters if the boss is full."], cards: ["nightshift", "treadmill"], people: [] },
     ],
     mistakes: [
       // F137: pressing the boss turned "113 h left" into WINS.
@@ -49,7 +49,7 @@ export function hints(): OurHints {
       // Rules: `again` with nobody before it does nothing.
       "You leave an Accountability Partner in the first place. He makes whoever sits before him work again, and there is nobody. Drag him behind the one who does most.",
       // F96, F144.
-      "You win as fast as you can. Only those who have signed by then can go on your list. If the evening is cheap, one more day may bring you somebody you want.",
+      "You win as fast as you can. Only somebody who has signed by then can go on your list. If the room costs you little, one more day may bring you somebody you want.",
       // told.md: "nor did I know that the bus fills the patience up again".
       `You lie down in every bed. It gives back ${lying}% of your patience, and ${PARTNER}'s bus gives you all of it after each city. If you lack little, underline a line of your list.`,
       // next.md: in the last act dollars buy nothing once its sale is behind one.
@@ -57,7 +57,7 @@ export function hints(): OurHints {
     ],
     helps: {
       // Counted: he takes four to six days, and is one step higher on each.
-      rival: `He does ${n("rival")} more every day than on the day before. Shrug more on the later days, and have your long evening by the fourth or fifth.`,
+      rival: `He does ${n("rival")} more every day than on the day before. Shrug more on the later days, and press OVERTIME on the fourth or fifth.`,
       // fight/rules.ts `besides`: whoever signs a harmless one last has found the answer to him.
       retired: "He does whatever the last one to sign was doing. So mind whom you sign last.",
       founder: `On his ${["", "first", "second", "third"][MONEY_LASTS]} day with money half of his week is about to be free again. His tag says how much. Fill somebody else that day, or all of it.`,

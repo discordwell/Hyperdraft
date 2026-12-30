@@ -1,13 +1,12 @@
 // Make Them Work! in the wiki every game has (packages/shell/src/wiki/frame/). It is dark as the plates of the game are, and only
 // what is chosen has a colour: the green of a lawn that is mown, and of a day of somebody's week that is full. The shelf at the left
-// is such a week. It has seven sections, a day for each. What is written on paper is his list. It comes with the wiki and not before it.
+// is such a week of seven. What is written on paper is his list. It comes with the wiki and not before it.
 
 import type { WikiFrame } from "../../../packages/shell/src/game.ts";
 import { INK } from "./skin.tsx";
 import { Still, stillOf } from "./stills.tsx";
 
 const LEAF = "#2c2f35", RAISE = "#40444c", QUIET = "#c6cad1", HURTS = "#ef918a", STEEL = "#86a7bd", BRICK = "#d8695f";
-const DAYS = ["M", "T", "W", "T", "F", "S", "S"].map((day, i) => `.wk-root .wk-tab:nth-child(${i + 1})::after { content: "${day}"; }`).join("\n");
 
 export const CSS = `
 .wk {
@@ -19,20 +18,18 @@ export const CSS = `
 }
 .wk-root h1 { font-weight: 400; }
 .wk-root .wk-rar { border-radius: 0; }
-/* The shelf: seven days, the letter of each in its corner as under somebody's feet, and the chosen one is full. */
+/* The shelf: seven days as under somebody's feet, and the chosen one is full. They had the letters of the week, and whoever read the page first took them for keys (2026-12-30). */
 .wk-root .wk-tabs { justify-content: stretch; gap: 3px; padding: 3px 0 0; }
 .wk-root .wk-tab { flex: 1 1 0; margin: 0 7px; padding-bottom: 4px; background: ${INK.paper}; color: ${INK.dark}; }
 .wk-root .wk-tab .wk-pic, .wk-root .wk-tab.wk-on .wk-pic { filter: none; }
 .wk-root .wk-tab .wk-glyph { color: ${INK.dark}; }
 .wk-root .wk-tab-cards .wk-pic { border-radius: 0; background: ${INK.ground}; box-shadow: 0 0 0 2px ${INK.dark}, 6px 5px 0 -1px ${INK.line}, 6px 5px 0 1px ${INK.dark}; }
-.wk-root .wk-tab::after { position: absolute; left: 6px; top: 5px; font: 700 13px/1 var(--w-head); }
-${DAYS}
 .wk-root .wk-tab.wk-on { background: ${INK.lawn}; }
 .wk-root .wk-tab.wk-on::before { display: none; }
 @media (hover: hover) { .wk-root .wk-tab:hover { background: ${INK.glass}; color: ${INK.dark}; } .wk-root .wk-tab.wk-on:hover { background: ${INK.lawn}; } }
 [data-form="phone"].wk-root .wk-tabs { gap: 2px; }
 [data-form="phone"].wk-root .wk-tab { margin: 0 4px; padding-bottom: 1px; }
-[data-form="phone"].wk-root .wk-tab::after { left: 3px; top: 3px; font-size: 12px; }
+[data-form="phone"].wk-root .wk-tab .wk-pic { transform: scale(.86); }
 [data-form="tall"].wk-root .wk-tab { flex: 1 0 auto; min-width: 64px; margin: 5px 1px 0; padding: 0 7px 5px; }
 /* Whoever stands there stands on the road of the town. */
 .wk-root .wk-foe::before { filter: none; height: 7px; border-radius: 0; left: 26%; right: 26%; opacity: .55; }
@@ -63,6 +60,8 @@ ${DAYS}
 .wk-root .wk-wrong > .wk-pic, .wk-root .wk-row .wk-pic { border-radius: 0; }
 .wk-root .wk-ph { border-radius: 0; background: ${INK.dark}; }
 .wk-root .wk-ph .wk-glyph { color: ${INK.lawn}; }
+/* A name in the list of rules is one, and never goes on in the next column. */
+.wk-root .wk-allw a { break-inside: avoid; }
 /* A step's scene is seen whole. */
 .wk-root .wk-steps:has(.wk-ph-scene) .wk-ph.wk-ph { min-height: 0; }
 /* A rule's picture stands beside it and is not the page. */

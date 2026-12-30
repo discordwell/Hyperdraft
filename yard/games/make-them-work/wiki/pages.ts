@@ -23,24 +23,24 @@ export function rulePages(): readonly RulePage[] {
   const [one, two] = [TUNE.takes.white, TUNE.takes.executive].map(inWords), firstOf = TUNE.certain, more = TUNE.certain * TUNE.oneOf + 1;
   return [
     { id: "win", name: "How you win a fight", pic: "how/boss", asks: ["lose", "game over", "beat a fight"], lines: [
-      "Fill the week of the boss: hand over hours until no hour of it is free. The others in the room need not be full.",
-      "Whoever else gets a full week signs, sits down in your row at once and does for you what they did to you.",
-      "The fight is lost, and the run with it, when your patience is at 0."] },
+      "Fill the week of the boss: hand him hours until none is free. The others in the room need not be full.",
+      "Whoever else gets a full week signs. They sit down in your row at once, and from then on they work for you.",
+      "You lose when your patience is at 0. The run is over then."] },
     { id: "boss", name: "The boss's week", pic: "e:rival", asks: ["when does the boss come down", "second week", "upstairs"], lines: [
-      "The boss is upstairs at first. He comes down on a day you are told, or when nobody else is left up there, and only then can you hand him anything.",
-      `He costs you patience from up there already: his number stands on his door. One whose job only helps the others hands you hours himself besides: ${BOSS_HANDS.join(", ")} for each step, act by act.`,
-      "From the second city on most bosses go up a step every morning.",
-      "Some have more than one week. When the first is full he begins the next one a step higher, and two new people come in with him if there is room."] },
+      "Most bosses are upstairs at first. They come down on a day you are told, or when nobody else is left up there. Only then can you hand them anything.",
+      `A boss costs you patience from up there already: the red number is in his window under UPSTAIRS. One whose job only helps the others hands you some hours as well. For each step he is on it is ${BOSS_HANDS[0]} in the first act, and then ${BOSS_HANDS.slice(1, -1).join(", ")} and ${BOSS_HANDS.at(-1)}.`,
+      `After the first act most bosses go up a step every morning. ${RIVAL} does so in the first.`,
+      "Some bosses have more than one week. When the first is full they begin the next one a step higher, and two new people come in with them if there is room."] },
     { id: "fight", name: "A turn", pic: "how/end", lines: [
-      "You play cards for energy. Then you press END TURN: everybody in your row works once, from left to right, and then everybody in the room does.",
+      "You play cards for energy. Then you press END TURN: everybody in your row works once, from left to right, and then everybody up there in the room does.",
       "Your row works for whoever goes first in the room. Press somebody else up there, and they go first. What is too much for one goes on to the next, from left to right.",
-      "Both buttons say beforehand how many hours your row will hand over and how much patience the room will cost you. END TURN also says what tomorrow evening costs, if you play nothing until then.",
+      "Both buttons say beforehand how many hours your row will hand over and how much patience the room will cost you. END TURN also says what the next turn will cost, if you play nothing in it.",
       "In the morning your hand is put away and you draw five new cards. When the pile is empty, all the cards you have used are shuffled into a new one."] },
     { id: "night", name: "When to press OVERTIME", pic: "how/night", asks: ["asleep", "why are they sleeping", "wake up", "rounds"], lines: [
       "Everybody works once, and then once more for every can they have. Whoever is out of cans is asleep at the desk, and nobody can have them work.",
-      `The night has as many rounds as the most cans anybody has who works in it, ${NIGHT} at most. A can handed out in the night makes it no longer, and while ${HERO} sits his cans don't count.`,
+      `It goes on for as many rounds as the most cans anybody has who works in it, ${NIGHT} at most. A can handed out on the way makes it no longer, and while ${HERO} sits his cans don't count.`,
       "Whoever has no can left sleeps the next day too, so your row stands still while the room goes on. On the day somebody sits down they have none yet.",
-      "A night in which the boss's week gets full costs you nothing: the fight is over."] },
+      "If the boss's week gets full on the way, the room costs you nothing: the fight is over."] },
     { id: "chairs", name: "Your people are cards", pic: "how/full", asks: ["day off", "who starts", "who comes along", "start of a fight", "grey", "take somebody along"], lines: [
       "After a fight one of those who signed in it can go on your list.",
       `As a fight begins some of your people come up, and you choose ${inWords(firstOf)} who start, for nothing. From ${inWords(more)} people on you choose one more. The others go back, and may come another morning.`,
@@ -48,10 +48,10 @@ export function rulePages(): readonly RulePage[] {
       "Every morning after that one more comes up, besides your five cards. They cost energy, and work as you set them down.",
       "Whoever sits down stays until the fight is over. Underlined, somebody begins on step 2.",
       "Most owners can go on your list too."] },
-    { id: "desks", name: "Seats", pic: "glyph:person", asks: ["seat", "seats", "desk", "send home", "full row", "goes home", "no seat"], lines: [
-      `Your row has ${TUNE.seats[0]} seats in the first city, and one more in each after it. ${HERO} takes ${one} and so does white collar, everybody higher up ${two}. The empty ones stand in your row.`,
-      "Your own people and whoever signs sit on the same seats. When none is free an Intern goes home for whoever signs, and without an Intern they work once for you and go home. You can still take them after the fight.",
-      `Anybody but ${HERO} can be sent home, for nothing: drag them onto your cards. Your own come again later. You can also set somebody down on another one, who goes home for them.`] },
+    { id: "desks", name: "Seats", pic: "how/seats", asks: ["seat", "seats", "desk", "send home", "full row", "goes home", "no seat"], lines: [
+      `Your row has ${TUNE.seats[0]} seats in the first act, and one more in every act after it. ${HERO} takes ${one}, and so does everybody who is white collar. Executives and owners take ${two}. You see the empty chairs in your row.`,
+      "Whoever signs needs a seat too. When none is free, an Intern goes home and makes room. When there is no Intern either, whoever has just signed works for you once and goes home. After the fight you can still put them on your list.",
+      `You can send anybody home but ${HERO}, and it costs nothing: drag them onto your cards. Those from your list come up again on a later morning. You can also drop somebody new onto one who is sitting there, and that one goes home.`] },
     { id: "relocate", name: "Who sits where", pic: "glyph:before", asks: ["move somebody", "change places", "order", "swap", "position"], lines: [
       "A row works from left to right, so it matters who sits before whom. An Accountability Partner makes whoever sits before him work again, and a Lawyer is worth more once the emails are written.",
       `Everybody is open to relocation. Drag somebody of your row to another place in it, ${HERO} too, for ${MOVING} energy. While you hold them, every number shows the turn as it would be.`,
@@ -59,24 +59,25 @@ export function rulePages(): readonly RulePage[] {
       "Whoever signs sits down at the end of your row."] },
     { id: "doug", name: `${HERO} himself`, pic: `e:${ME}`, asks: ["sit down", "doug loses patience", "why do i lose patience"], lines: [`${HERO} works too, and loses patience by it every time, but not on the evening you win. No shrug helps against that. Press him and he sits down, and does nothing more until you press him again.`] },
     { id: "later", name: "What comes later", pic: "glyph:later", asks: ["tomorrow", "every evening", "loan", "due"], lines: [
-      "Some of them have something for a later evening. It stands on them with its day and its number, and END TURN counts it on the day it comes.",
+      "Some of them have something for a later day. The day and the number are written on them, and END TURN counts it when that day comes.",
       "If they sign before that day, it is off. It is the same with yours: if they go home, nothing more comes of it."] },
     { id: "asked", name: "When somebody asks you something", pic: "glyph:morning", asks: ["question", "answer", "gnome", "no thanks", "refuse"], lines: [
       "Some of them ask you something in the morning. What you answer happens at once, or on the day it says. While the pointer is on an answer, every number shows what would come of it.",
       "Where somebody small stands beside one of the answers, that is the one that counts if you give none.",
       "What you are only offered is off if you say nothing."] },
-    { id: "late", name: "If it takes long", pic: "glyph:step", asks: ["too long", "slow", "day 10"], lines: [`From day ${LATE} on everybody in the room goes up a step every morning, past step ${TOP} too, and whoever only helped the others until then hands you an hour a step besides.`] },
+    { id: "late", name: "If it takes long", pic: "glyph:step", asks: ["too long", "slow", "day 10"], lines: [`From day ${LATE} on everybody in the room goes up a step every morning, past step ${TOP} too, and whoever only helped the others until then hands you an hour for each step as well.`] },
     { id: "gear", name: "What you wear", pic: "r:robe", asks: ["clothes", "bag", "mirror", "equip"], lines: [
       `You can wear one thing in each of five places: ${Object.values(SLOT_NAMES).map((s) => s.toLowerCase()).join(", ").replace(/, ([^,]+)$/, " and $1")}. Each does one small thing while you wear it.`,
       "Drag it onto yourself to put it on. What you wore there goes into the bag.", "Press yourself on the map to change."] },
     { id: "rarity", name: "White collar, executive, owner", pic: "glyph:step", asks: ["rarity", "rare", "common"], lines: [
+      "Every card and everybody you meet is one of the three. A card has a sign for it in its corner: a collar, a tie or a key. Your own first cards have none.",
       `Most cards you are offered are ${RARITIES["common"]!.toLowerCase()}, fewer are ${RARITIES["uncommon"]!.toLowerCase()}, and ${RARITIES["rare"]!.toLowerCase()} is the fewest.`, "In a luxury apartment you are offered more of the last two."] },
     { id: "bus", name: "The night bus", pic: "glyph:bus", asks: ["tess", "horn", "girlfriend"], lines: [
-      `Once in each city the night bus is parked outside a fight. ${PARTNER} fights that one beside you.`, "Once in that fight she can lean on the horn: nobody costs you any patience that turn.",
-      `Between two cities she drives you, and you get all your patience back.`] },
+      `Once in every act the night bus is parked outside a fight. ${PARTNER} fights that one beside you.`, "Once in that fight she can lean on the horn: nobody costs you any patience that turn.",
+      `Between two acts she drives you on, and you get all your patience back.`] },
     { id: "random", name: "Random encounters", pic: "glyph:unknown", asks: ["event", "events", "question mark"], lines: [
       `${STOPS.unknown.name}: somebody in an elevator has something to say about your list or your money.`, `${STOPS.ride.name}: people who come along or go home, clothes, a fight, another street.`,
-      "Every city after the first has some of its own, and one of them comes first there.", "None comes twice in a run, and those you have not met yet come first.", "What luck has decided there stands: UNDO does not take it back."] },
+      "Every city after the first has some of its own, and one of them comes first there.", "None comes twice in a run, and those you have not met yet come first.", "UNDO can't take back what luck has decided there."] },
     { id: "chairs-before", name: "A run with three chairs", met: ON_CHAIRS, lines: [
       `A run begun before 30 December 2026 goes on as it began. After a fight one of those who signed in it may come along, on step 1. There are ${CHAIRS} chairs, and whoever sits there works for you from the first day of every fight.`,
       `They are hard to bear: each costs you ${bearing("intern")} patience as a fight begins, and whoever is higher up ${bearing("vest")}. A chair may stay empty.`,
@@ -96,9 +97,9 @@ export function doing(who: string): string {
 }
 /** Their rung, and what it takes to have them: where they are cards of his list. */
 export function having(who: string): string {
-  const rung = RARITIES[RUNGS[PEOPLE[who]!.rung]]!, card = PERSONS[cardOfWho(who)], seats = seatsTaken(who), many = PEOPLE[who]!.several;
+  const rung = { white: "White collar", executive: "An executive", owner: "An owner" }[PEOPLE[who]!.rung], card = PERSONS[cardOfWho(who)], seats = seatsTaken(who), many = PEOPLE[who]!.several;
   if (card === undefined) return `${rung}. Does not go on your list.`;
-  return `${rung}. On your list: costs ${card.cost} energy and takes ${["no seat", "one seat", "two seats", "three seats"][seats]}.${many === undefined ? "" : ` ${cap(inWords(many))} of them come at once, on the same seat.`}`;
+  return `${rung}. On your list, as a card: costs ${card.cost} energy and takes ${["no seat", "one seat", "two seats", "three seats"][seats]}.${many === undefined ? "" : ` ${cap(inWords(many))} of them come at once, on the same seat.`}`;
 }
 
 // ---- where -----------------------------------------------------------------------------------------------------------

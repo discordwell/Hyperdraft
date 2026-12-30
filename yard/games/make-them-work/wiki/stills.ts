@@ -117,6 +117,8 @@ type Stage = {
   button(x: number, y: number, name: string, ground: string, gives: number, costs: number): void;
   card(x: number, y: number, id: string): void;
   arrow(x: number, y: number, long: number): void;
+  /** A seat nobody sits on. */
+  seat(x: number): void;
 };
 function scene(draw: (s: Stage) => void): Dots {
   const out = new Sheet(STEP.w, STEP.h), p = new Pen(out as never, 0, 0) as unknown as Pen;
@@ -170,6 +172,10 @@ function scene(draw: (s: Stage) => void): Dots {
       middle(`${numberOn(id)}${CARDS[id]!.does[0]!.v === "hand" ? " H" : ""}`, x + 25, y + 47, INK.dark, 2);
     },
     arrow: (x, y, long) => (p.rect(x, y - 1, long, 3, INK.amber), p.poly([[x + long, y - 6], [x + long + 8, y + 0.5], [x + long, y + 7]], INK.amber)),
+    seat(x) {
+      const top = STEP.floor - 23, left = x - 7, wood = "#7a4f39", steel = "#3a3f58";
+      for (const [a, b, w, h, ink] of [[1, 5, 2, 8, steel], [8, 5, 2, 8, steel], [0, 0, 11, 6, wood], [0, 12, 14, 3, wood], [1, 15, 2, 9, steel], [5, 15, 2, 7, steel], [11, 15, 2, 9, steel]] as const) p.rect(left + a, top + b, w, h, ink);
+    },
   });
   return out;
 }
@@ -177,12 +183,14 @@ function scene(draw: (s: Stage) => void): Dots {
 function steps(): Readonly<Record<string, (s: Stage) => void>> {
   const does = PEOPLE["intern"]!.n, his = PEOPLE[ME]!.n, free = 14, line = numberOn("lawn");
   return {
-    hand: (s) => (s.card(28, 12, "lawn"), s.arrow(88, 46, 28), s.stands("intern", 158, { costs: does }), s.week(158, free, 0)),
+    hand: (s) => (s.card(38, 12, "lawn"), s.arrow(97, 46, 26), s.stands("intern", 166, { costs: does }), s.week(166, free, 0)),
     full: (s) => (s.stands("intern", 58), s.week(58, 0, 7), s.arrow(92, 46, 22), s.stands(ME, 146), s.stands("intern", 184, { gives: does, sits: true })),
-    costs: (s) => (s.stands("intern", 50, { costs: does }), s.week(50, free - line, 3), s.stands("banker", 112), s.week(112, 18, 0), s.card(154, 12, "duck")),
+    costs: (s) => (s.stands("intern", 50, { costs: does }), s.week(50, free - line, 3), s.stands("lawyer", 112, { costs: PEOPLE["lawyer"]!.n }), s.week(112, 18, 0), s.card(154, 12, "duck")),
     end: (s) => (s.button(52, 34, "END TURN", INK.dark, his + does, does + TIRED), s.stands(ME, 128, { gives: his }), s.stands("intern", 176, { gives: does, sits: true })),
-    night: (s) => (s.button(56, 34, "OVERTIME", NIGHT, 3 * does, does), s.stands("intern", 134, { gives: does, sits: true }), [0, 1].forEach((i) => s.can(125 + i * 10, STEP.floor + 6)), s.stands("intern", 184, { asleep: true })),
-    boss: (s) => (s.p.box(44, 40, 27, 10, INK.amber, INK.dark), s.p.text("BOSS", 50, 43, INK.dark), s.stands("rival", 108), s.week(108, 0, 7), s.p.box(146, 38, 44, 16, INK.lawn, INK.dark), s.p.text("WINS", 153, 41, INK.dark, 2)),
+    // With two cans he works three times, and then he sleeps.
+    night: (s) => (s.button(52, 34, "OVERTIME", NIGHT, 3 * does, does), s.stands("intern", 126, { gives: 3 * does, sits: true }), [0, 1].forEach((i) => s.can(117 + i * 10, STEP.floor + 6)), s.arrow(146, 56, 12), s.stands("intern", 184, { asleep: true })),
+    boss: (s) => (s.p.box(44, 40, 27, 10, INK.amber, INK.dark), s.p.text("BOSS", 50, 43, INK.dark), s.stands("rival", 108), s.week(108, 0, 7), s.p.box(142, 38, 64, 16, INK.lawn, INK.dark), s.p.text("YOU WIN", 147, 41, INK.dark, 2)),
+    seats: (s) => (s.stands(ME, 28), s.stands("intern", 64, { sits: true }), s.stands("vest", 112, { sits: true }), [156, 188].forEach((x) => s.seat(x))),
   };
 }
 
