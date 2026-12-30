@@ -202,6 +202,8 @@ export function cardStamp(id: string, side: number, ground: string): string | nu
 export const Money = ({ days, w }: { readonly days: number; readonly w: number }) => (
   <span aria-hidden="true" style={{ display: "block", width: w, height: (w * 36) / 84 }} dangerouslySetInnerHTML={{ __html: once(`money ${days} ${w}`, () => ((p) => `<svg ${crisp} width="100%" height="100%" viewBox="0 10 84 36">${paths(p.w, p.h, (x, y) => inkOf(p.data, (y * p.w + x) * 4))}</svg>`)(thing("money", { left: Math.min(3, days) }))) }} />
 );
+/** The tree of Careful, in a pot that stays as small as it is: 0 a seedling, 8 the last building's. No text says a word about it after the first morning. */
+export const Tree = ({ grown, h }: { readonly grown: number; readonly h: number }) => ((p) => <span aria-hidden="true" data-tree={grown} style={{ display: "block", height: h, width: (h * p.w) / p.h }} dangerouslySetInnerHTML={{ __html: once(`tree ${grown}`, () => `<svg ${crisp} width="100%" height="100%" viewBox="0 0 ${p.w} ${p.h}">${paths(p.w, p.h, (x, y) => inkOf(p.data, (y * p.w + x) * 4))}</svg>`) }} />)(thing("tree", { grown }));
 /** A piece by itself, on its hook. */
 export function hung(id: string, high: number | string = "100%"): string {
   return `<svg ${crisp} width="${high}" height="${high}"${once(id, () => {

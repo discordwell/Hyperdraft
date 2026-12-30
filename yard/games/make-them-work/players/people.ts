@@ -24,7 +24,7 @@ export const POWER: Readonly<Record<string, number>> = { night: 10.1, poster: 8.
   // Act 3: counted the same way on 135 fights of acts 2 to 4, the same day, and brought to the scale of the others.
   fund: 8.5, podcast: 7.5, lobbyist: 6.4, coach: 6.3, angel: 5.9, valedictorian: 5.2, survey: 4.7, club: 4.5, kinder: 4.5, press: 4.3, remote: 4,
   // The Frontier: guesses until they are counted.
-  yesman: 6, rulekeeper: 6, gardener: 7 };
+  yesman: 6, bridge: 5, rulekeeper: 6, gardener: 7 };
 
 export type Whole = { readonly seed: number; readonly won: boolean; readonly act: number; readonly lostTo: string | null; readonly people: readonly string[]; readonly things: number; readonly fights: readonly { readonly act: number; readonly rank: string; readonly won: boolean; readonly days: number; readonly cost: number; readonly days1: number; readonly end: number; readonly free: number; readonly home: number; /** Who was set down, and on which day. */ readonly sat: readonly (readonly [string, number])[]; readonly left: number }[] };
 

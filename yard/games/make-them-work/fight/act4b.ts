@@ -8,7 +8,7 @@ import type { Fight, Man } from "./rules.ts";
 import type { Bit } from "./says.ts";
 import type { Question } from "./survey.ts";
 
-export type DoesInAct4B = "agrees" | "rulesheet" | "waters" | "builds";
+export type DoesInAct4B = "agrees" | "bridge" | "rulesheet" | "waters" | "builds";
 
 const hours = (n: number): string => `${n} hour${n === 1 ? "" : "s"}`;
 const g = (sign: Extract<Bit, { sign: string }>["sign"]): Bit => ({ sign }), t = (n: number | string): Bit => ({ n: String(n) }), o = (mark: string): Bit => ({ mark });
@@ -25,6 +25,9 @@ const rulesOf = (m: Pick<Man, "grown" | "step">, n: number): number => n * m.ste
 /** Whom the Gardener waters: whoever stands after her, on a higher step more of them. */
 const watered = (row: readonly Man[], m: Man): readonly Man[] => ((i) => (i < 0 ? [] : row.slice(i + 1, i + 1 + m.step).filter((q) => q.top !== true)))(row.indexOf(m));
 
+/** Everybody in a row who talks about the bridge. */
+const talking = (row: readonly Man[]): readonly Man[] => row.filter((q) => q.who === "bridge" || q.talks !== undefined);
+
 export const ACT4B_JOBS: Readonly<Record<DoesInAct4B, Job>> = {
   agrees: {
     hands: true,
@@ -35,6 +38,19 @@ export const ACT4B_JOBS: Readonly<Record<DoesInAct4B, Job>> = {
     says: ({ hand, k }) => `"You're absolutely right." ${hand} as much as the two before this one together have just handed over${k > 1 ? `, ${k} times` : ""}.`,
     brief: ({ k }) => `As much as the two before together${k > 1 ? `, ${k} times` : ""}.`,
     signs: ({ k }) => [g("hours"), o("= the 2 before"), ...(k > 1 ? [o(`×${k}`)] : [])],
+  },
+  // Whoever stands beside somebody who talks about it does so too from the next morning on: one, three, five of them.
+  bridge: {
+    hands: true,
+    run: ({ n, k, row, hand }) => hand(n * k * talking(row).length),
+    morning({ f, m, row }) {
+      const i = row.indexOf(m);
+      if ((m.talks ?? 0) < f.day) for (const q of [row[i - 1], row[i + 1]]) if (q !== undefined && q.top !== true && q.id !== 1 && q.who !== "bridge") q.talks ??= f.day;
+    },
+    says: ({ n, side, row, hand }) => `Can only talk about one bridge. ${hand} ${hours(n)} for everybody in ${row} who talks about it. By the next morning whoever ${side === 1 ? "stands" : "sits"} beside this one does nothing else either.`,
+    brief: ({ n }) => `${hours(n)} for everybody who talks about the bridge. By morning the two beside this one do nothing else.`,
+    signs: ({ n }) => [g("hours"), t(`${n}×`), g("person"), o("bridge")],
+    notes: (f, m, side) => ((all) => (all > 1 ? [`${all} of them talk about it now.`] : []))(talking(side === 0 ? f.crew : f.room).length),
   },
   rulesheet: {
     hands: true,
@@ -78,6 +94,7 @@ export const BUILDS: Readonly<Record<string, Question>> = {
 const at = (name: string, rung: Person["rung"], week: number, does: DoesInAct4B, n: number, is: string, job: string, more: Partial<Person> = {}): Person => ({ name, rung, week, does, n, at: is, job, ...more });
 export const ACT4B_PEOPLE: Readonly<Record<string, Person>> = {
   yesman: at("Yes-Man", "white", 20, "agrees", 0, "Agreeing with somebody who hasn't said anything yet.", "Agrees that it needs mowing"),
+  bridge: at("Man With the Bridge", "white", 18, "bridge", 3, "Telling the coffee machine about a bridge.", "Builds one over your flower bed"),
   rulekeeper: at("Rule Keeper", "executive", 44, "rulesheet", 2, "Adding a rule about adding rules.", "Has a rule for which way the grass lies"),
   gardener: at("Gardener", "executive", 40, "waters", 4, "Watering somebody at a desk.", "Waters whoever is mowing"),
   worried: at("The Worried Builder", "owner", 1, "builds", 8, "Worrying, and carrying up the next beam.", "Measures the lawn every hour, and it worries him"),
@@ -92,7 +109,7 @@ const office = of("fight", [3.9, 7.2]), flat = of("hard", [4.4, 7.5]), last = of
 export const ACT4B_BUILDINGS: Readonly<Record<string, Building>> = {
   offchart: office({ soft: true, who: [["banker", "yesman", "lawyer"], ["hustles", "consultant*2", "yesman"]], top: ["gardener", 2, 1800] }),
   longlist: office({ who: [["poster", "intern*2", "yesman"], ["growth", "lawyer*2", "banker*2"]], top: ["rulekeeper", 2, 1900] }),
-  onebridge: office({ who: [["consultant", "hustles", "yesman"], ["partner", "hustles*2", "yesman"]], top: ["chief", 2, 2000] }),
+  onebridge: office({ who: [["bridge", "intern", "consultant"], ["banker", "bridge", "hustles*2", "partner"]], top: ["chief", 2, 2000] }),
   cubes: office({ who: [["gardener", "poster", "intern*2"], ["banker*2", "lawyer*2", "yesman"]], top: ["brand", 2, 2000] }),
   roundhouse: flat({ who: [["gardener", "podcast", "intern*2"], ["yesman", "morning*2", "lawyer*2"]], top: ["rulekeeper", 2, 2200] }),
   greenhouse: flat({ who: [["gardener", "triathlon", "yesman"], ["gardener", "podcast", "recovery*2"]], top: ["night", 2, 2200] }),

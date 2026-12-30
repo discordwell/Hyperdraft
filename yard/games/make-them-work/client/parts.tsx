@@ -28,7 +28,7 @@ import { terms } from "../wiki/terms.ts";
 import type { Model, Shape } from "./engine.ts";
 import type { Looks, PlaceName } from "./figure/index.tsx";
 import { cityOf } from "../content/cities.ts";
-import { Board, Place, groundOf } from "./figure/index.tsx";
+import { Board, Place, Tree, groundOf } from "./figure/index.tsx";
 import { townOf } from "./town.ts";
 
 export type Props = ViewProps<Shape>;
@@ -159,12 +159,18 @@ export function Page(props: Props & Before & { readonly region: string; readonly
   );
 }
 
+/** In Careful a tree stands before every page, larger at each stop (the stories, 30 December 2026). */
+function Grows({ obs, h }: { readonly obs: NonNullable<Props["model"]["obs"]>; readonly h: number }) {
+  if (cityOf(obs.chart) !== "careful") return null;
+  const grown = Math.max(0, ...obs.chart.stops.filter((s) => s.been === "taken").map((s) => s.row + 1));
+  return <span style={{ position: "absolute", right: "3%", bottom: 0 }}><Tree grown={Math.min(8, grown)} h={h * 0.62} /></span>;
+}
 /** The place of the town a page stands before. `part`: what of it has to be in sight. */
 type Before = { readonly at: PlaceName; /** The building, where it is a fight's. */ readonly building?: string; readonly clear?: true; readonly part?: Parameters<typeof Place>[0]["part"]; /** What lies over the place, and under everything else. */ readonly over?: ReactNode };
 export function Behind({ model: { obs }, box: { size: { w, h } }, at, part, over, building, clear }: Props & Before) {
   const tight = useForm() === "phone", top = barOf(tight);
   if (obs === null) return null;
-  return <div aria-hidden="true" style={{ position: "absolute", left: 0, top }}><Place at={at} town={{ ...townOf(obs), tight, ...(building === undefined ? {} : { building }), ...(clear === undefined ? {} : { clear }) }} part={part} w={w} h={h - top} />{over}</div>;
+  return <div aria-hidden="true" style={{ position: "absolute", left: 0, top }}><Place at={at} town={{ ...townOf(obs), tight, ...(building === undefined ? {} : { building }), ...(clear === undefined ? {} : { clear }) }} part={part} w={w} h={h - top} />{over}{building === undefined && at !== "closet" && <Grows obs={obs} h={h - top} />}</div>;
 }
 
 /** A button that is only what it holds: a card, a picture. */
