@@ -39,21 +39,23 @@ export function floorAt(l: Lay, side: Side, i: number | null, of: number): { rea
   return { right, w: i === null || i === 0 ? right - 2 : r.w - l.figure * BOTH[side], y: r.y + l.number + l.figure };
 }
 
+/** Of what it is so many, where there is room for that: "+4" had not said that it is hours (five of seven readers who did not know the game, 30 December 2026). */
+const hoursOf = (n: number, side: Side): string => (side === 0 && n < 1000 ? " h" : "");
 type Unit = { readonly id: Lies; /** So many of them, where there are more than are drawn, and so many more come today. */ readonly n?: number; readonly more?: number; readonly says?: ReactNode; readonly pale?: boolean; readonly rings?: boolean };
-export const worthSays = (w: Worth, side: Side, size: number): ReactNode => (w.sign === "hours" ? `${side === 1 ? "−" : "+"}${count(w.n)}` : <><Glyph name={w.sign} size={size} />{w.sign === "work-again" && w.n === 1 ? "" : `${w.sign === "email" ? "+" : ""}${count(w.n)}`}</>);
+export const worthSays = (w: Worth, side: Side, size: number, h = false): ReactNode => (w.sign === "hours" ? `${side === 1 ? "−" : "+"}${count(w.n)}${h ? hoursOf(w.n, side) : ""}` : <><Glyph name={w.sign} size={size} />{w.sign === "work-again" && w.n === 1 ? "" : `${w.sign === "email" ? "+" : ""}${count(w.n)}`}</>);
 
 /** The phones of one heap: those that lie there, and pale those that come today; each by itself, or in one. */
-function phones({ lie, come, each, when }: Heap, side: Side, size: number, apart: boolean): readonly Unit[] {
-  const id: Lies = when === "never" ? "dead" : "phone", says = when === "today" && each !== null ? worthSays(each, side, size) : null, rings = when !== "never";
+function phones({ lie, come, each, when }: Heap, side: Side, size: number, wide: boolean, apart: boolean): readonly Unit[] {
+  const id: Lies = when === "never" ? "dead" : "phone", says = when === "today" && each !== null ? worthSays(each, side, size, wide) : null, rings = when !== "never";
   if (apart) return Array.from({ length: lie + come }, (_, i) => ({ id, says, pale: i >= lie, rings: i < lie && rings })).reverse();
   return [...(come > 0 ? [{ id, n: come, says, pale: true }] : []), ...(lie > 0 ? [{ id, n: lie, says, rings }] : [])];
 }
 /** The paper somebody reads: a pile for each so many of it that make one more, or one pile of all. */
-function papers({ n, every, more }: Reads, there: number, side: Side, apart: boolean): readonly Unit[] {
-  const piles = Math.floor(n / every), sign = side === 1 ? "−" : "+";
+function papers({ n, every, more }: Reads, there: number, side: Side, wide: boolean, apart: boolean): readonly Unit[] {
+  const piles = Math.floor(n / every), says = (k: number): string => `${side === 1 ? "−" : "+"}${count(k)}${wide ? hoursOf(k, side) : ""}`;
   if (n === 0) return [];
-  if (!apart) return [{ id: `letters ${Math.min(there > 0 ? there : n, PILED)}`, n: there > 0 ? there : n, ...(there > 0 && n > there ? { more: n - there } : {}), says: more > 0 ? `${sign}${count(more)}` : null, pale: there === 0 }];
-  return [...(n % every > 0 ? [{ id: `letters ${n % every}` as Lies, pale: n > there }] : []), ...Array.from({ length: piles }, (_, i): Unit => ({ id: `letters ${every}`, says: `${sign}${count(more / piles)}`, pale: (i + 1) * every > there })).reverse()];
+  if (!apart) return [{ id: `letters ${Math.min(there > 0 ? there : n, PILED)}`, n: there > 0 ? there : n, ...(there > 0 && n > there ? { more: n - there } : {}), says: more > 0 ? says(more) : null, pale: there === 0 }];
+  return [...(n % every > 0 ? [{ id: `letters ${n % every}` as Lies, pale: n > there }] : []), ...Array.from({ length: piles }, (_, i): Unit => ({ id: `letters ${every}`, says: says(more / piles), pale: (i + 1) * every > there })).reverse()];
 }
 const wideOf = (u: Unit, dot: number, size: number): number => onFloor(u.id).w * dot + (u.n === undefined ? 0 : (1 + count(u.n).length + (u.more === undefined ? 0 : 1 + count(u.more).length)) * size * 0.52);
 /** So many dots what lies there may reach over the feet of the one beside them. */
@@ -95,7 +97,7 @@ export function Floor(props: Asks) {
   // What lies in one place, phones and paper together.
   const places = [...new Set([...heaps.map((h) => at(h.at)), ...(ear === null ? [] : [at(ear)]), ...reads.map((r) => r.i), ...(side === 0 && now.emails > 0 && reads.length === 0 ? [null] : [])])].map((i) => {
     const heap = heaps.filter((h) => at(h.at) === i), read = reads.find((r) => r.i === i), where = floorAt(l, side, i, of), unread = i === null && reads.length === 0 && side === 0 && now.emails > 0;
-    const rows = lay([...(read === undefined ? [] : [(apart: boolean) => papers(read.x, has, side, apart)]), ...(unread ? [() => [{ id: `letters ${Math.min(PILED, now.emails)}` as Lies, n: now.emails, pale: has === 0 }]] : []), ...heap.map((h) => (apart: boolean) => phones(h, side, size, apart)), ...(ear !== null && at(ear) === i ? [() => [{ id: "offhook" as Lies }]] : [])], where.w, dot, size);
+    const rows = lay([...(read === undefined ? [] : [(apart: boolean) => papers(read.x, has, side, !phone, apart)]), ...(unread ? [() => [{ id: `letters ${Math.min(PILED, now.emails)}` as Lies, n: now.emails, pale: has === 0 }]] : []), ...heap.map((h) => (apart: boolean) => phones(h, side, size, !phone, apart)), ...(ear !== null && at(ear) === i ? [() => [{ id: "offhook" as Lies }]] : [])], where.w, dot, size);
     return { i, rows, where, end: where.right - (rows[0] ?? []).reduce((n, u) => n + wideOf(u, dot, size) + dot, 0), later: heap.some((h) => h.when === "tomorrow") };
   });
   const call = heaps.find((h) => h.when === "today" && h.at !== null && h.lie + h.come > 0), mail = reads.find((r) => r.x.more > 0 && has > 0);
@@ -143,7 +145,7 @@ function Pile({ f, l, side, where, rows, dot, size, ink, edge, lands, under, up 
         {rows.map((units, y) => (
           <span key={y} style={{ display: "flex", alignItems: "flex-end", gap: dot, position: "relative", zIndex: 3 - y }}>
             {units.map((u, i) => (
-              <span key={i} {...tips[u.id.startsWith("letters") ? "email" : "call"]} {...(lands ? { "data-lands": "" } : {})} style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-start", pointerEvents: "auto" }}>
+              <span key={/* Counted from his feet, so that what is put down comes on the far side of what lies there, and nothing that lies there moves. */ units.length - i} {...tips[u.id.startsWith("letters") ? "email" : "call"]} {...(lands ? { "data-lands": "" } : {})} style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-start", pointerEvents: "auto" }}>
                 {u.says != null && <b className="display" style={{ minWidth: onFloor(u.id).w * dot, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: size, lineHeight: 1, color: ink, textShadow: edge, whiteSpace: "nowrap" }}>{u.says}</b>}
                 <span style={{ display: "inline-flex", alignItems: "flex-end" }}>
                   <span {...(u.rings === true ? { "data-rings": "" } : {})} style={{ display: "block", opacity: u.pale === true ? 0.42 : 1, animationDelay: `${-(i + y * 3) * 0.7}s` }}><OnFloor id={u.id} dot={dot} /></span>

@@ -19,26 +19,32 @@ export type Lying = { readonly rings: readonly [readonly Rings[], readonly Rings
 /** `on`: what it came by, a phone or the paper that lies there; null: they do it anyway. */
 export type Job = Worth & { readonly on: "call" | "email" | null };
 /** Who has a receiver at their ear, how many they have picked up before it, and what came of each time those with phones or paper have done their job. */
-export type Calls = { readonly ear: number | null; readonly nth: number; readonly jobs: ReadonlyMap<number, readonly Job[]> };
-export const NO_CALLS: Calls = { ear: null, nth: 0, jobs: new Map() };
+export type Calls = { readonly ear: number | null; readonly nth: number; readonly jobs: ReadonlyMap<number, readonly Job[]>;
+  /** Whose job is not over yet: hours that are too much for one go on to the next, and are one number all the same. */
+  readonly at: number | null;
+};
+export const NO_CALLS: Calls = { ear: null, nth: 0, jobs: new Map(), at: null };
 export const takersIn = (events: readonly Ev[]): ReadonlySet<number> => new Set(events.flatMap((e) => (e.t === "picks" ? [e.by] : [])));
 /** How many of the hours that somebody hands over at once come of the paper that lies there. */
 export const paperOf = (reads: Reads | undefined, emails: number, step: number): number => (reads === undefined ? 0 : Math.floor(emails / reads.every) * step);
 /** What an event does to that. `takes`: who picks up in this turn. `paper`: `paperOf` whoever it is asked of. */
 export function called(was: Calls, e: Ev, takes: ReadonlySet<number>, paper: (id: number) => number): Calls {
-  const { ear, nth, jobs } = was, more = (id: number, ...w: readonly Job[]): Calls => ({ ear, nth, jobs: new Map([...jobs, [id, [...(jobs.get(id) ?? []), ...w]]]) }), on = (id: number): Job["on"] => (ear === id ? "call" : null);
+  const { ear, jobs, at } = was, had = (id: number): readonly Job[] => jobs.get(id) ?? [], on = (id: number): Job["on"] => (ear === id ? "call" : null);
+  const has = (id: number, all: readonly Job[]): Calls => ({ ...was, jobs: new Map([...jobs, [id, all]]), at: id });
   switch (e.t) {
-    case "work": return ear === null || e.why === ear ? was : { ear: null, nth: 0, jobs };
-    case "picks": return { ear: e.by, nth: ear === e.by ? nth + 1 : 0, jobs };
-    case "make": return e.what === "emails" && e.n > 0 && takes.has(e.by) ? more(e.by, { sign: "email", n: e.n, on: on(e.by) }) : was;
+    // Whoever is set off by a call works while it is still on.
+    case "work": return { ...was, ...(ear === null || e.why === ear || e.id === ear ? {} : { ear: null }), ...(e.id === at ? { at: null } : {}) };
+    case "picks": return { ...was, ear: e.by, nth: was.nth + 1, at: null };
+    case "make": return e.what === "emails" && e.n > 0 && takes.has(e.by) ? has(e.by, [...had(e.by), { sign: "email", n: e.n, on: on(e.by) }]) : was;
     case "strike": {
       if (e.by <= 0) return was;
-      if (takes.has(e.by)) return more(e.by, { sign: "hours", n: e.n, on: on(e.by) });
-      const read = Math.min(e.n, paper(e.by));
-      return read > 0 ? more(e.by, { sign: "hours", n: e.n - read, on: null }, { sign: "hours", n: read, on: "email" }) : was;
+      const goes = at === e.by, of = had(e.by);
+      if (takes.has(e.by)) return has(e.by, goes ? [...of.slice(0, -1), { ...of.at(-1)!, n: of.at(-1)!.n + e.n }] : [...of, { sign: "hours", n: e.n, on: on(e.by) }]);
+      const read = paper(e.by), n = e.n + (goes ? of.at(-1)!.n + of.at(-2)!.n : 0);
+      return read > 0 ? has(e.by, [...(goes ? of.slice(0, -2) : of), { sign: "hours", n: Math.max(0, n - read), on: null }, { sign: "hours", n: Math.min(read, n), on: "email" }]) : was;
     }
     // What came of the phones is still seen while theirs are at it.
-    case "theirs": return { ear: null, nth: 0, jobs };
+    case "theirs": return { ...was, ear: null, at: null };
     case "round": case "evening": case "morning": return NO_CALLS;
     default: return was;
   }
@@ -91,13 +97,15 @@ export function lying(f: Fight, events: readonly Ev[], over: boolean): Lying {
         }
     } else if (e.t === "work") {
       const m = (e.side === 0 ? f.crew : [...f.room, ...f.lift]).find((x) => x.id === e.id), does = m === undefined ? null : doesIn(f, e.side, m);
-      if (now !== null && (e.why === now.to || e.id === now.to)) now.each = { sign: "work-again", n: (now.each?.n ?? 0) + 1 };
+      if (now?.each?.sign === "hours" && e.id === now.to) now = null;
+      if (now !== null && now.each?.sign !== "hours" && (e.why === now.to || e.id === now.to)) now.each = { sign: "work-again", n: (now.each?.n ?? 0) + 1 };
       if (m !== undefined && does !== null && TAKERS.emails.includes(does) && !reads.has(e.id)) {
         const n = mail[e.side]!, every = does === "perEmail" ? EMAILS.every : 1;
         reads.set(e.id, { n, every, more: Math.floor(n / every) * m.step, from: [...new Set(wrote[e.side])] });
       }
     } else if (e.t === "strike") {
-      if (now !== null && now.each === null && e.by === now.to) ((now.each = { sign: "hours", n: e.n }), (now = null));
+      // Hours that are too much for one go on to the next, and are one number all the same.
+      if (now !== null && now.each?.sign !== "work-again" && e.by === now.to) now.each = { sign: "hours", n: (now.each?.n ?? 0) + e.n };
     }
   }
   // Whoever was at it when the fight was over had taken all of them.
