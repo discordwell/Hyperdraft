@@ -1,6 +1,7 @@
 // A random encounter (content/events.ts): at the left the elevator or the bus and who is in it, at the right what they say and what he
 // can do. A choice shows all it takes and gives, a gamble both ways with their odds. Then what came of it stands there until he goes on.
 
+import { cityOf } from "../content/cities.ts";
 import type { ReactNode } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -165,7 +166,7 @@ const INSIDE = { x0: 104, x1: 264 } as const, /** At the race the traffic light,
 export function EncounterPage(props: Props) {
   const { model, box: { size: { w, h } } } = props, at = model.obs?.page, page = at !== undefined && "at" in at && at.at === "encounter" ? at : null, him = looksOf(model), phone = useForm() === "phone", adds = useAdds();
   if (page === null || him === null) return null;
-  const { id, kind, drawn, done } = page, top = barOf(phone), wide = Math.round(w * WIDE[phone ? "phone" : "desk"]), pad = phone ? 10 : 32, box = { him, w: wide, h: h - top, part: id === "race" ? RACE : INSIDE };
+  const { id, kind, drawn, done } = page, top = barOf(phone), wide = Math.round(w * WIDE[phone ? "phone" : "desk"]), pad = phone ? 10 : 32, box = { him, city: cityOf(model.obs!.chart), w: wide, h: h - top, part: id === "race" ? RACE : INSIDE };
   // A gamble that was lost has a picture of its own, or none.
   const chosen = done === null ? page.again : done.lost ? `${done.choice}-lost` : done.choice;
   return (

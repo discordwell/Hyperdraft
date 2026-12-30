@@ -34,6 +34,10 @@ export function people(): readonly string[];
 export function person(who: string, ask?: PersonAsk): Picture;
 export function portrait(who: string, ask?: PersonAsk & { readonly mood?: Mood; readonly w?: number; readonly h?: number; readonly workShirt?: boolean }): Picture;
 export function piece(gearId: string, ask?: { readonly zoom?: number; readonly day?: number }): Picture;
+export type ThingName = "gnome" | "money";
+export const THINGS_DRAWN: readonly ThingName[];
+/** A thing of somebody's that stands by itself. "gnome": Surveygirl's, `writes` with his board (default) or without. "money": the Serial Founder's, `left` 3 (large), 2 (half), 1 (a few notes) or 0 (none). */
+export function thing(id: ThingName, ask?: { readonly zoom?: number; readonly grey?: number; readonly t?: number; readonly writes?: boolean; readonly left?: number }): Picture;
 export function scene(name: SceneName, ask?: SceneAsk): Picture;
 export function paint(canvas: HTMLCanvasElement, picture: Pick<Picture, "w" | "h" | "data">, k?: number): void;
 export function drawPerson(canvas: HTMLCanvasElement, who: string, ask?: PersonAsk & { readonly k?: number }): boolean;

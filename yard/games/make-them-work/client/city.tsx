@@ -127,7 +127,7 @@ export function CityPlan(props: { readonly map: MapFacts; readonly city: string;
   const here = map.at === null ? null : laid.at(map.at!);
   return (
     <div {...points} style={{ position: "relative", width: w, height: props.h }}>
-      <Ground ground={laid.ground} cell={CELL} w={w} h={h} />
+      <Ground ground={laid.ground} city={props.city} cell={CELL} w={w} h={h} />
       <svg aria-hidden="true" width={w} height={h} style={{ position: "absolute", inset: 0 }} fill="none" strokeLinecap="round" strokeLinejoin="round">
         {laid.ways.map((x) => <path key={`${x.from}>${x.to}`} d={d(x.line)} stroke="var(--game-kerb)" strokeWidth={16} />)}
         {laid.ways.map((x) => ((l) => <path key={`${x.from}>${x.to}`} d={d(x.line)} stroke={l.ink} strokeWidth={l.w} opacity={l.dim} />)(look(x.from, x.to)))}

@@ -2,7 +2,7 @@
 // same picture, in a page or in node. Nothing is kept but the last drawing of each canvas, to know whether a new one is due.
 import { Raster } from './raster.js'; import { Figure } from './body.js'; import { hero } from './hero.js'; import { GEAR, FOUND } from './gear.js'
 import { blank, POSES, ACTS, stand, walk, run } from './pose.js'; import { weight } from './actor.js'; import { First, Last, Tag, Bus, Lost, Pass, inWorkShirt } from './scene.js'; import { drawn, entry, someone, cardsOf } from './who.js'
-import { MOW, mowing } from './cast.js'; import { waits, cheers } from './strivers.js'; import { TESS, tessIdle } from './tess.js'; import { greyed } from './colour.js'; import { hash, clamp, smooth, len, sub } from './math.js'; import { soft } from './soft.js'
+import { MOW, mowing } from './cast.js'; import { waits, cheers } from './strivers.js'; import { TESS, tessIdle } from './tess.js'; import { greyed, hexRgb, palette, toLab } from './colour.js'; import { THINGS } from './stand.js'; import { hash, clamp, smooth, len, sub } from './math.js'; import { soft } from './soft.js'
 
 export const HERO = 'doug'
 export const PLACES = ['head', 'torso', 'pants', 'feet', 'gloves']
@@ -33,7 +33,7 @@ function channels(who, o) {
   if (pose === 'run') run(c, (t / 0.62) % 1)
   else if (pose === 'walk') walk(c, (t / (0.95 - 0.17 * style)) % 1, style)
   else if (!him && pose === 'wait') waits(c, t, wait, seed)
-  else if (!him && pose === 'signed') cheers(c, t)
+  else if (!him && pose === 'signed') (one?.signed ?? cheers)(c, t)
   else { stand(c, t + 20, style, seed * 1.37)
     if (act) act.run(c, Math.min(t, act.T - 0.01), act.T, day)
     else if (!him && pose === 'work' && one?.doing) { c.hipX = 0; one.doing(c, t) }
@@ -67,6 +67,12 @@ export function piece(id, o = {}) {
   k.f.draw(bare, c); const had = [...k.f.mats], s = shot(it, c, k), mats = k.f.mats; let x0 = k.w, x1 = 0, y0 = k.h, y1 = 0
   for (let i = 0; i < k.r.idx.length; i++) { const v = k.r.idx[i]; if (v && had.includes(mats[(v - 1) >> 3])) s.data[i * 4 + 3] = 0; if (s.data[i * 4 + 3]) { const x = i % k.w, y = Math.floor(i / k.w); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y) } }
   const w = x1 - x0 + 1, h = y1 - y0 + 1, data = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) data.set(s.data.subarray(((y + y0) * k.w + x0) * 4, ((y + y0) * k.w + x0 + w) * 4), y * w * 4); return { w, h, data, feet: [w >> 1, h] }
+}
+/** A thing of somebody's that stands by itself, or lies there: its middle and its foot are where a person's feet are on their sheet. */
+export const THINGS_DRAWN = Object.keys(THINGS)
+export function thing(id, o = {}) {
+  const T = THINGS[id], { zoom = 1, grey = 0 } = o, w = Math.round(T.w * zoom), h = Math.round(T.h * zoom), r = new Raster(w, h, Math.round(T.feet * zoom), { zoom }), f = new Figure(r); r.begin(); f.mats = []; f.after = []; T.draw(f, o); r.resolve(); for (const g of f.after) g()
+  const all = palette(greyed({ colours: Object.fromEntries(Object.entries(T.colours).map(([k, v]) => [k, toLab(hexRgb(v))])) }, grey).colours), data = new Uint8ClampedArray(w * h * 4); r.paint(data, f.mats.map((m) => all[m])); return { w, h, data, feet: [w >> 1, Math.round(T.feet * zoom)] }
 }
 const SCENE = { first: First, last: Last, tag: Tag, bus: Bus, lost: Lost, pass: Pass }
 export const SCENES = Object.keys(SCENE), SCENE_SIZE = { w: 375, h: 203 }
