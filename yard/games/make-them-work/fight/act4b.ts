@@ -95,7 +95,7 @@ export const ACT4B_JOBS: Readonly<Record<DoesInAct4B, Job>> = {
     brief: ({ n }) => `${hours(n)}. Everything is larger every morning, on both sides.`,
     signs: ({ n, side }) => [g(side === 0 ? "hours" : "health"), t(side === 0 ? n : `−${n}`), o("+"), o("everything ×")],
     // While he asks, the row counts as if he had been told No already, and the note was a day behind it (a player on Hard, 2026-12-30).
-    notes: (f, _m, side) => (side === 0 ? [] : [((now, then) => ((f.asks ?? []).some((x) => x.q === "stop") ? `Everything is ${now}. If you say No, it is ${then} from now on.` : `Everything is ${now} today.`))(factor(larger(f)), factor(larger({ grew: (f.grew ?? 0) + 1 })))]),
+    notes: (f, _m, side) => (side === 0 ? [] : [((now, then) => ((f.asks ?? []).some((x) => x.q === "stop") ? `Everything is ${now}, and ${then} from now on if you say No. Until you answer the numbers you see count ${(f.asks ?? []).some((x) => x.q === "stop" && x.silent === 1) ? "a No" : "a Yes"}.` : `Everything is ${now} today.`))(factor(larger(f)), factor(larger({ grew: (f.grew ?? 0) + 1 })))]),
   },
 };
 
@@ -123,11 +123,11 @@ type Lay = Pick<Building, "who" | "top"> & Partial<Building>;
 const of = (rank: Building["rank"], weeks: Building["weeks"]) => (lay: Lay): Building => ({ act: 4, rank, weeks, first: 3, least: 5, city: "careful", ...lay });
 const office = of("fight", [3.9, 7.2]), flat = of("hard", [4.4, 7.5]), last = of("boss", [3.6, 6.9, 12.6]);
 export const ACT4B_BUILDINGS: Readonly<Record<string, Building>> = {
-  offchart: office({ soft: true, who: [["banker", "yesman", "lawyer"], ["hustles", "consultant*2", "yesman"]], top: ["gardener", 2, 1800] }),
-  longlist: office({ who: [["poster", "intern*2", "yesman"], ["growth", "lawyer*2", "banker*2"]], top: ["rulekeeper", 2, 1900] }),
+  offchart: office({ soft: true, who: [["banker*2", "lawyer*2", "yesman"], ["hustles", "consultant*2", "yesman"]], top: ["gardener", 2, 1800] }),
+  longlist: office({ who: [["poster*2", "intern", "yesman"], ["growth", "lawyer*2", "banker*2"]], top: ["rulekeeper", 2, 1900] }),
   onebridge: office({ who: [["bridge", "intern", "consultant"], ["banker", "bridge", "hustles*2", "partner"]], top: ["chief", 2, 2000] }),
   cubes: office({ who: [["poster", "intern", "banker*2"], ["gardener", "yesman", "lawyer*2"]], top: ["brand", 2, 2000] }),
-  roundhouse: flat({ who: [["gardener", "podcast", "intern*2"], ["yesman", "morning*2", "lawyer*2"]], top: ["rulekeeper", 2, 2200] }),
-  greenhouse: flat({ who: [["gardener", "triathlon", "yesman"], ["gardener", "podcast", "recovery*2"]], top: ["night", 2, 2200] }),
+  roundhouse: flat({ who: [["gardener", "podcast*2", "intern*3"], ["yesman", "morning*2", "lawyer*2"]], top: ["rulekeeper", 2, 2200] }),
+  greenhouse: flat({ who: [["gardener", "triathlon*2", "yesman"], ["gardener", "podcast", "recovery*2"]], top: ["night", 2, 2200] }),
   bigtree: last({ who: [["poster", "yesman", "intern*2"], ["gardener", "lawyer*2", "banker*2", "yesman"], ["rulekeeper", "chief"]], top: ["worried", 1, 1000], again: 2, brings: [["lawyer", "intern"], ["gardener", "lawyer", "intern*2", "intern*2"]] }),
 };

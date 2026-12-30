@@ -23,3 +23,20 @@ What did:
 - **A new week begins from the ground.** With ×3 from the days before, END TURN filled the last one. At ×1 again one needs the growth, and his worry grows with it.
 - **The NO is for whoever hands over the most that day,** by what they did hand over, card for card: all counts but the largest heap. It is on day 1, on day 4, and at once when his second week begins.
 - He has three things and not four, so that the three days on his board are all of him. AGAIN had come in none of eight fights.
+
+## Round 1, three players (on 9fd986f989; reports `*-hard-3.md`)
+
+| Place | Rooms, patience day by day | The last boss | What he cost |
+|---|---|---|---|
+| Open Range (725) | 60 59 59; 60 60 50 50; 58 58 54 54; 60 60 60 60; 60 60 60 60 | The Man Who Came Back: 60 60 60 | 0 |
+| Grand Total (726) | 60 59 57 54 54; 60 60 54 54 54; 60 59 59; 55 54 54 54 | The One-Thing Man: 60 60 43 | 17 |
+| Careful (746) | 66 66; 66 66 66; 66 66 66 | The Worried Builder: 66 56 37 37 | 29 |
+
+All three won. A day on which END TURN would have won from the first moment came once in 15 fights (the Builder's last morning); a last day without a card, mostly an OVERTIME, in half of them.
+- **The Builder is understood without a word from us:** "my filling the week was the dangerous part, since four people walk in at once. Then I said Yes, to keep the newcomers at ×1, and played Shrug+."
+- **Signing a day early swallowed the best moments.** "It felt like being let off, not like finishing him" (his second week had begun that evening); "his whole trick ran past in one log line" (he had come back that evening and signed in the same one). So nobody signs early on an evening on which a week of his has begun or he has come back (`begun`).
+- With his second week The One-Thing Man begins from the front: the NO holds at once and all of the next day, and MAIL finds a Lawyer.
+- The Man Who Came Back has two Lawyers in the room on the first morning, and is a step higher on Hard, as other bosses are. What he does is as it was.
+- Whether OVERTIME alone would win tomorrow does not end a fight: it would take the great night away, and that is the game's best moment.
+- Said wrong, and mended: hours that counted under the NO were told as those of whoever had just been refused; "you give in, −0"; "because of the Chief of Staff" twice for two of them; a crowd that joined his own "goes home"; a Brand Coach with nobody left to raise said nothing; which numbers the Builder's question counts.
+- Careful's rooms cost nothing at all in either round, and ask a little more on the first evening now (24 to 42 at the worst, it was 12 to 34).

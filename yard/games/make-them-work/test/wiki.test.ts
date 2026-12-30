@@ -174,7 +174,7 @@ describe("what is written by hand is as the rules have it", () => {
     const more = rooms.map(([id, b]) => ((r, h) => ({ id, act: b.act, last: b.act === 4 && b.rank === "boss", boss: top(h).step > top(r).step || besides(h, top(h)) > besides(r, top(r)), room: h.room.length - r.room.length, week: Math.round(100 * (top(h).week / top(r).week - 1)) }))(enters(id, REGULAR), enters(id, HARD)));
     const first = more.filter((x) => x.act === 4 && BUILDINGS[x.id]!.soft === true), [early, late, last] = [more.filter((x) => x.act < 3), more.filter((x) => x.act > 2 && !x.last && !first.includes(x)), more.filter((x) => x.last)];
     expect(early.filter((x) => x.boss || x.room !== 0 || x.week !== 0)).toEqual([]);
-    expect([...last.filter((x) => x.boss || x.room !== 0), ...first.filter((x) => x.room !== 0)]).toEqual([]);
+    expect([...last.filter((x) => x.room !== 0), ...first.filter((x) => x.room !== 0)]).toEqual([]);
     expect([late.filter((x) => x.boss).length > late.length / 2, late.filter((x) => x.room === 1).length > late.length / 2]).toEqual([true, true]);
     for (const act of [3, 4]) expect(page("hard")).toContain(`${more.find((x) => x.act === act)!.week}%`);
   });

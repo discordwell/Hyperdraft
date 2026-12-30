@@ -40,6 +40,7 @@ export function rulePages(): readonly RulePage[] {
       "Most bosses are upstairs at first. They come down on a day you are told, or when nobody else is left up there. Only then can you hand them anything.",
       `A boss costs you patience from up there already: the red number is in his window under UPSTAIRS. One whose job only helps the others hands you some hours as well. For each step he is on it is ${BOSS_HANDS[0]} in the first act, and then ${BOSS_HANDS.slice(1, -1).join(", ")} and ${BOSS_HANDS.at(-1)}.`,
       `After the first act most bosses go up a step every morning. ${RIVAL} does so in the first.`,
+      "A fight can end a day early. When END TURN alone would fill the boss's last week tomorrow, whatever comes until then, the boss signs this evening, after everybody up there has worked. The button says so before you press it.",
       "Some bosses have more than one week. When the first is full they begin the next one, most of them a step higher, and two new people come in with it if there is room."] },
     { id: "fight", name: "A turn", pic: "how/end", lines: [
       "You play cards for energy. Then you press END TURN: everybody in your row works once, from left to right, and then everybody up there in the room does.",
@@ -80,7 +81,7 @@ export function rulePages(): readonly RulePage[] {
     { id: "hard", name: "What Hard adds", pic: "glyph:boss", asks: ["difficulty", "hard mode", "regular"], lines: [
       `You have ${PATIENCE.hard} patience, and ${PATIENCE.regular} on Regular. UNDO goes less far back. In the first two acts nothing else is different.`,
       `From the third act on everybody up there has a longer week: ${longer(3)}% more hours in that act, and ${longer(4)}% in the last.`,
-      "Most bosses begin a step higher from then on, or hand you more hours besides, and in most rooms one more of their people is there on the first morning. The last boss of the run has neither, and in the first room of the last act there is nobody more.",
+      "Most bosses begin a step higher from then on, or hand you more hours besides, and in most rooms one more of their people is there on the first morning, but not in the first room of the last act nor in the last one.",
       "Everybody of yours who sat down in a fight has the day off in the next one, and not only those who started it."] },
     { id: "gear", name: "What you wear", pic: "r:robe", asks: ["clothes", "bag", "mirror", "equip"], lines: [
       `You can wear one thing in each of five places: ${Object.values(SLOT_NAMES).map((s) => s.toLowerCase()).join(", ").replace(/, ([^,]+)$/, " and $1")}. Each does one small thing while you wear it.`,

@@ -9,7 +9,7 @@ import { higherIn, inWords } from "./joins.ts";
 import { BOSS_STAYS, canSeat, pullsAt } from "./moving.ts";
 import { BOSS_SAYS, type Does, ME, PEOPLE, type Rung, amid, grown, inSentence, numberOf, readWho } from "./people.ts";
 import { type Turn, withThem } from "./read.ts";
-import { DESKS, DUE, type Due, type Fight, LATE, type Man, OPENS, type Side, afterDoug, besides, bites, buildingOf, canGoHome, climbs, comeWith, fee, freeSeats, inTrial, isAtIt, isLate, jobIn, lastOut, manyOf, names, refused, repeats, wentHome, worksFirst, yoursSign } from "./rules.ts";
+import { DESKS, DUE, TOP, type Due, type Fight, LATE, type Man, OPENS, type Side, afterDoug, besides, bites, buildingOf, canGoHome, climbs, comeWith, fee, freeSeats, inTrial, isAtIt, isLate, jobIn, lastOut, manyOf, names, refused, repeats, wentHome, worksFirst, yoursSign } from "./rules.ts";
 import { PASSES } from "./act3.ts";
 import { type Bit, aloneOf, hours as hoursOf, jobOf } from "./says.ts";
 import { TAKERS, inYourRow } from "./yours.ts";
@@ -55,7 +55,7 @@ export function tipOf(s: Told, m: Man, side: Side | "up"): Note {
   // "Then he is back in the morning" and "fill that week and you have won" stood under one another (a player at a desk, 2026-12-30).
   const letter = PEOPLE[m.who]!.odd === "returns" ? "When nobody signs any more, you have won." : null, fill = letter ?? (m.more > 0 ? `Has ${m.more + 1} weeks, one after the other: fill them all and you have won.` : "Fill that week and you have won.");
   if (side !== 0 && letter !== null) lines.push(whoSigns(f));
-  if (side === "up" && isAtIt(f, m)) lines.push(m.top !== true ? "Works from up there already." : `Does it from up there already, as the ${worksFirst(f, m) ? "first" : "last"} in the room.`);
+  if (side === "up" && isAtIt(f, m)) lines.push(m.top !== true ? "Works from up there already." : `Works from up there already, ${worksFirst(f, m) ? "before" : "after"} everybody in the room.`);
   if (side === "up" && m.top === true) lines.push(buildingOf(f).top[1] > f.day ? `The boss. Comes down on day ${buildingOf(f).top[1]}, or sooner if nobody else is left. ${fill}` : `The boss. Comes down once nobody else is left up here. ${fill}`);
   else if (m.top === true && PEOPLE[m.who]!.odd === "opens") lines.push("The boss here. All of them full, and you have won.");
   else if (m.top === true) lines.push(m.more > 0 ? `The boss here. ${m.more} more ${m.more === 1 ? "week" : "weeks"} after this one, and you have won.` : `The boss here. ${letter ?? "Fill this week and you have won."}`);
@@ -70,7 +70,10 @@ export function tipOf(s: Told, m: Man, side: Side | "up"): Note {
   if (opens && works?.size === 1 && cards === 0) lines.push("The first to work today, and so twice.");
   else if (works !== undefined && (cards > 0 || [...works.keys()].some((id) => id > 0))) {
     const name = (id: number): string => ((q) => amid(q?.who ?? "intern"))([...f.crew, ...f.room, ...f.lift].find((x) => x.id === id));
-    const all = [...works].flatMap(([id, n]) => (id === 0 ? [opens ? "twice as the first today" : "once by themselves", ...(cards > 0 ? [`${times(cards)} because of what you have out`] : [])] : [`${times(n)} ${id === m.id ? "more in the corner office" : `because of ${name(id)}`}`]));
+    // "5 times because of the Chief of Staff, once because of the Chief of Staff": there were two of them (a player on Hard, 2026-12-30).
+    const twins = new Map<number, number>([...works].map(([id, n]) => [id, n])), first_ = new Map<string, number>();
+    for (const [id, n] of works) if (id > 0 && id !== m.id) ((had) => (had === undefined ? first_.set(name(id), id) : (twins.set(had, twins.get(had)! + n), twins.delete(id))))(first_.get(name(id)));
+    const all = [...twins].flatMap(([id, n]) => (id === 0 ? [opens ? "twice as the first today" : "once by themselves", ...(cards > 0 ? [`${times(cards)} because of what you have out`] : [])] : [`${times(n)} ${id === m.id ? "more in the corner office" : `because of ${name(id)}`}`]));
     lines.push(`Works ${[...works.values()].reduce((n, k) => n + k, 0)} times: ${all.join(", ")}.`);
   }
   if (side === 1 && m.top !== true && !m.full && m.met !== true && turn !== null) lines.push(inYourRow(f, m));
@@ -95,6 +98,7 @@ export function tipOf(s: Told, m: Man, side: Side | "up"): Note {
     if (wentHome(m)) lines.push("Has done enough for today, and takes nothing more. The next week begins in the morning.");
     else if (m.asleep && who.does !== "double") lines.push(m.cans > 0 ? "Sleeps today." : "Sleeps today: no can was left after the night.");
     if (who.does === "cans" && bites(f)) lines.push("Cans handed out during Overtime don't make it longer: its rounds are counted when you press the button.");
+    if (who.does === "lift" && !f.crew.some((q) => q !== m && q.step < TOP && !(q.who === ME && f.sits) && !repeats(f, 0, f.crew, q))) lines.push("Nobody is left who could go up, so nothing comes of it.");
     if (who.does === "interns" && freeSeats(f) < m.step) lines.push(freeSeats(f) < 1 ? "No seat is free, so nobody comes." : `Only ${freeSeats(f) === 1 ? "one seat is" : `${freeSeats(f)} seats are`} free.`);
     if (m.who === ME) lines.push("Press him and he sits down, and works no more.");
     else lines.push(m.cans === 0 ? "No can, so no more rounds in Overtime." : `${m.cans === 1 ? "One can: one more round" : `${m.cans} cans: ${m.cans} more rounds`} in Overtime.`);

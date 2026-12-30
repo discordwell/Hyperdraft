@@ -33,6 +33,8 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
   let doing: Doing | null = null, round = 0, hours = 0, night = 0, held = 0, back = 0;
   /** Whom The One-Thing Man says no to, and how many hours it is by now. */
   const no = new Map<number, number>();
+  // Of the whole day, as his seat says it: what he had refused before the evening is in it.
+  let before = was.no === was.day ? Math.max(0, ...Object.values(was.heaps ?? {})) : 0;
   // What comes of a round of the night is told after its hours.
   const rounds: Part[] = [];
   const say = (x: Part): void => void (round > 0 ? rounds : all.at(-1)!.parts).push(x);
@@ -84,10 +86,10 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
       case "home": what(`${name(e.id)} goes home`); break;
       case "many": flush(); say(e.signs === true ? { place: e.id, n: 1, left: e.many } : `${name(e.id)} ×${e.many}`); break;
       case "full": what(e.early === true ? `Tomorrow evening would fill the week without another card: ${name(e.id)} signs a day early` : `${name(e.id)}: the week is full`); break;
-      case "no": ((n) => (no.clear(), no.set(e.id, n + e.n)))([...no.values()][0] ?? 0); break;
+      case "no": ((n) => (no.clear(), no.set(e.id, n + e.n)))([...no.values()][0] ?? before); break;
       case "done": what(`${name(e.id)} is done for today`); break;
       // Another week of his begins with another no.
-      case "anew": denied(); what(`${name(e.id)}: next week, ${count(e.free)} h free, step ${e.step}`); break;
+      case "anew": denied(); before = 0; what(`${name(e.id)}: next week, ${count(e.free)} h free, step ${e.step}`); break;
       case "closes": what(`${name(e.id)} is out of money: ${count(e.free)} h free again, step ${e.step}`); break;
       case "reopen": what(`${name(e.id)}: ${count(e.free)} h free again`); break;
       case "letter": what(`He's back! ${e.names} signed for ${name(e.id)}: ${count(e.free)} h${(e.with ?? []).length > 0 ? `, and with him ${list(e.with!.map((m) => `${name(m.id)}${g.rules.manyOf(m) > 1 ? ` ×${m.many}` : ""}`))}` : ""}`); break;

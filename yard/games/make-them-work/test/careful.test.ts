@@ -7,7 +7,7 @@ import { PEOPLE } from "../fight/people.ts";
 import { ahead } from "../fight/read.ts";
 import { type Fight, apply, clone, start, step } from "../fight/rules.ts";
 
-const RULES = { ...game.content.numbers.rules, offer: 0 };
+const RULES = { ...game.content.numbers.rules, offer: 0, mends: 0, price: 1, rest: 1 };
 
 const begun = (seed: number): Fight => start({ seed, group: "bigtree", deck: [], rules: { offer: 0, mends: 0, price: 1, rest: 1, foeHits: 1, energy: 3, cards: 5, on: 2 }, patience: 9000, most: 9000, along: ["lawyer", "vest", "chief", "poster"] });
 

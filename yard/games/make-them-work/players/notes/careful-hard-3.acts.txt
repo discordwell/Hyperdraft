@@ -1,0 +1,91 @@
+1 Go to 1a, Off the Chart
+2 Doug sits down
+3 Set down Lobbyist at the front
+4 Set down Brand Coach+ behind Doug
+5 Set down Chief of Staff+ behind the Junior Banker
+6 Somebody's Wedding+
+7 Everybody, Now
+8 Promotion+ on the Chief of Staff
+9 End turn
+10 Take Quick Call
+11 Junior Banker goes on your list
+12 Go to 2a, Sold at a Loss
+13 Shrug+
+14 Doug sits down
+15 Press the Thought Leader
+16 Set down Biohacker+ at the front
+17 Set down Brand Coach+ behind Doug
+18 Press the Intern
+19 Set down Chief of Staff behind the Thought Leader
+20 Somebody's Wedding+
+21 Headcount
+22 Healthy Competition+: the Chief of Staff outdoes the Thought Leader
+23 Promotion+ on the Chief of Staff
+24 Nepotism+
+25 Send the Intern home
+26 The Drawer Nobody Opens+ on the Junior Banker
+27 End turn
+28 Mine Too on the Thought Leader
+29 End turn
+30 Take Healthy Competition
+31 Thought Leader goes on your list
+32 Go to 3a, Ride the Bus
+33 Say that something on your list is done
+34 Cross off The Gutters+
+35 Go on
+36 Go to 4a, A bed
+37 Go over your list
+38 Underline Chief of Staff
+39 Go to 5a, The Greenhouse
+40 Doug sits down
+41 Press the Yes-Man
+42 Set down Lobbyist at the front
+43 Set down Brand Coach+ behind Doug
+44 Undo
+45 Undo
+46 Set down Lobbyist behind Doug
+47 Set down Brand Coach+ at the front
+48 Set down Thought Leader behind the Lobbyist
+49 Headcount
+50 Quick Call on the Brand Coach
+51 The Red-Eye+
+52 Move Gardener B behind Doug
+53 Undo
+54 Mine Too on the Yes-Man
+55 Lean on the horn
+56 Sleep In+ on Gardener G
+57 End turn
+58 Overtime
+59 Take Welcome Pack+
+60 Yes-Man goes on your list
+61 Put on: Work Gloves
+62 Go on
+63 Go to 6a, Closing-down sale
+64 Buy Per My Last Email
+65 Buy Stand-Up
+66 Cross a line off your list
+67 Cross off The Drawer Nobody Opens+
+68 Go on
+69 Go to 7b, Elevator Pitch
+70 Become a member
+71 Go on
+72 Go to 8b, A bed
+73 Go over your list
+74 Underline Yes-Man
+75 Go to 9a, The Tree
+76 Doug sits down
+77 Press the Thought Leader
+78 Set down Bryce+ behind Doug
+79 Set down Brand Coach+ at the front
+80 Set down Chief of Staff+ behind the Brand Coach
+81 Answer: No: everything is larger today, yours too
+82 Promotion+ on Chief of Staff N
+83 Quick Call on Chief of Staff N
+84 End turn
+85 Healthy Competition+: Chief of Staff N outdoes Yes-Man D
+86 Welcome Pack+
+87 Answer: Yes: nothing grows today
+88 Shrug+
+89 The Red-Eye+
+90 End turn
+91 End turn

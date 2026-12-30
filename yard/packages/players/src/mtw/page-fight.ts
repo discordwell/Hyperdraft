@@ -29,7 +29,7 @@ export function someone(g: Mtw, f: Fight, m: Man, side: Side | "up", turn: Turn 
     if (side === 1) {
       put(n.nextOne(f, m));
       if (m.money !== undefined && !m.full) put(n.moneySays(turn, m, false).join(" "));
-      if (who.odd === "returns") put(n.letterSays(f, turn, m, false).join(" "));
+      if (who.odd === "returns") put(n.letterSays(f, turn, m, false).join(" ").replace(" they take", ": they take"));
     }
   }
   if (side === 1 && !m.full && f.room.length > 1 && order === 0) put(r.gateOf(f) === m ? "nobody gets past" : "goes first");
@@ -103,7 +103,7 @@ export function changes(g: Mtw, f: Fight, w: Fight): readonly string[] {
   if (lost !== 0) out.push(`patience ${sign(-lost)}, ${w.patience} left`);
   if (w.energy !== f.energy) out.push(`energy ${f.energy} › ${w.energy}`);
   for (const [k, says] of [["emails", "emails"], ["calls", "calls"], ["shrug", "shrug"], ["push", "more hours each"]] as const) for (const side of [0, 1] as const) if (w.desk[side][k] !== f.desk[side][k]) out.push(`${side === 1 ? "theirs: " : ""}${says} ${f.desk[side][k]} › ${w.desk[side][k]}`);
-  for (const m of f.room) if (!is(w.room, m.id)) out.push(`${amid(m.id)} signs${is(w.crew, m.id) ? "" : " and goes home"}`);
+  for (const m of f.room) if (!is(w.room, m.id)) out.push(`${amid(m.id)} signs${is(w.crew, m.id) ? "" : w.crew.some((q) => q.who === m.who && g.rules.manyOf(q) > 1) ? " and sits down with the others" : " and goes home"}`);
   for (const m of w.crew) if (!is(f.crew, m.id) && !is(f.room, m.id)) out.push(`${amid(m.id)} sits down`);
   for (const m of f.crew) if (!is(w.crew, m.id)) out.push(`${amid(m.id)} goes home`);
   for (const m of w.room) if (!is(f.room, m.id)) out.push(`${amid(m.id)} comes down`);

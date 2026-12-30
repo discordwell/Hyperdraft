@@ -160,6 +160,8 @@ export type Fight = {
   grew?: number;
   /** The day on which The One-Thing Man has said no (act4.ts): of whoever hands over the most that day nothing counts. `heaps`: what each of his has handed over since he said it, by id. */
   no?: number; heaps?: Readonly<Record<number, number>>;
+  /** The last day on which another week of whoever sits at the top has begun, or he has come back. */
+  begun?: number;
   /** What everything was worth yesterday, on a morning on which it has grown. */
   before?: number;
   /** How often everybody works this evening, where somebody has decided it: not at all, or twice. */
@@ -518,6 +520,7 @@ const nobodyTakes = (f: Pick<Fight, "aim" | "room">): boolean => !f.aim.some((id
 function nextWeek(f: Fight, m: Man, ev: Log): void {
   const { doubles } = JOBS[PEOPLE[m.who]!.does] ?? {};
   m.more--;
+  f.begun = f.day;
   // Twice as large, and from the ground again: with what had grown until then END TURN alone filled the last week of whoever had come so far.
   if (doubles === true) ((m.week *= 2), (m.before ??= m.times ?? 1), (m.times = (m.times ?? 1) * 2), delete f.grew);
   m.free += m.week;
@@ -602,9 +605,13 @@ function strike(f: Fight, side: Side, n: number, by: number, ev: Log, at: Man | 
   if (side === 1) n -= takenBy(f, n, ev);
   if (n <= 0) return;
   if (side === 0 && doer !== undefined && !due) {
-    const all = n;
+    const all = n, ahead = refused(f);
     n = pastNo(f, by, n);
-    if (n < all) ev?.push({ t: "no", id: by, n: all - n });
+    if (n < all) {
+      ev?.push({ t: "no", id: by, n: all - n });
+      // What counts now is what whoever was ahead until then had handed over: 981 hours of a week were told as those of the one he had just said no to (a player on Hard, 2026-12-30).
+      by = ahead ?? by;
+    }
     if (n <= 0) return;
   }
   // A Press Secretary on the other side gets back to them on that tomorrow; what was put off once is not put off again.
@@ -1268,6 +1275,7 @@ function comesAgain(f: Fight, ev: Log): void {
   m.full = false;
   m.free = m.week = LETTER * some;
   m.returned = (m.returned ?? 0) + 1;
+  f.begun = f.day;
   f.aim.push(m.id);
   delete f.gone;
   f.lift.unshift(...back);
@@ -1350,6 +1358,8 @@ function finish(f: Fight, late: boolean, ev: Log): void {
         ev?.push({ t: "sleep", id: m.id });
       }
   if (certain(f)) {
+    // Whoever has not come down yet does it for this.
+    while (f.lift.some((m) => m.top === true)) arrive(f, ev, true);
     for (const m of f.room) if (m.top === true && !m.full) ((m.full = true), (m.free = 0), ev?.push({ t: "full", id: m.id, early: true }));
     f.over = "won";
     f.early = true;
@@ -1358,11 +1368,12 @@ function finish(f: Fight, late: boolean, ev: Log): void {
   morning(f, ev);
 }
 /**
- * Whether END TURN wins tomorrow whatever comes until then, without a card: nothing of it falls by lot, and whoever sits at the top has no week after this one. The day after the great turn was played for nothing in 11 of 13
+ * Whether END TURN wins tomorrow whatever comes until then, without a card: nothing of it falls by lot, and whoever sits at the top has no week after this one, and has not begun this one, or come back, only today: then he has not
+ * said his piece yet. "His whole trick ran past in one log line", and "it felt like being let off, not like finishing him" (two players on Hard, the same day). The day after the great turn was played for nothing in 11 of 13
  * fights: "The button already said 'wins', and half my hand did not matter" (three players on Hard, 30 December 2026). So he signs on the evening that decided it. What that evening costs is paid.
  */
 function certain(f: Fight): boolean {
-  if ((f.rules["on"] ?? 0) < SEES || f.peeks !== undefined || f.lift.some((m) => m.top === true) || f.room.some((m) => m.top === true && m.more > 0)) return false;
+  if ((f.rules["on"] ?? 0) < SEES || f.peeks !== undefined || f.begun === f.day || [...f.room, ...f.lift].some((m) => m.top === true && m.more > 0)) return false;
   const x: Fight = { ...clone(f), peeks: { lot: false } };
   morning(x, null);
   if (x.over === null) finish(x, false, null);
@@ -1665,8 +1676,8 @@ export function start({ seed, group, deck, patience, most, along = [], bears = f
   const [who, , week] = B.top, top = man(f, ...readWho(who), 1);
   top.free = top.week = Math.round(week * size);
   top.top = true;
-  // On Hard he stands higher from the first day on, but for the last one of a run, who has enough of his own. Whoever makes the whole room more does not, for a step of his is many hours of theirs; he hands over more himself (`besides`).
-  if (climbs(f, top) && !theLast(f)) top.step = Math.min(TOP, top.step + hardBy(rules, B.act).boss);
+  // On Hard he stands higher from the first day on. Whoever makes the whole room more does not, for a step of his is many hours of theirs; he hands over more himself (`besides`).
+  if (climbs(f, top)) top.step = Math.min(TOP, top.step + hardBy(rules, B.act).boss);
   top.more = oddOf(top) === "fails" ? WEEKS - 1 : (B.again ?? 0);
   f.lift.push(top);
   f.draw = shuffle(f, deck.map((c) => c.uid));

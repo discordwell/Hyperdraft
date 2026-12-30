@@ -1,0 +1,138 @@
+1 Look in the mirror
+2 Put on: Overalls
+3 Go on
+4 Go to 1a, The Weather Room
+5 Press the Newsletter Editor
+6 Set down Bryce+ behind Doug
+7 Set down Senior Partner behind Bryce
+8 Set down Receptionist behind the Senior Partner
+9 Promotion+ on the Receptionist
+10 The Recycling on the Newsletter Editor
+11 Mine Too on Bryce
+12 End turn
+13 Employee of the Month
+14 So What+
+15 Sleep In on the Chief Efficiency Officer
+16 End turn
+17 Mine Too on the Newsletter Editor
+18 Vending Machine+
+19 Move the Newsletter Editor behind Bryce
+20 The Treadmill+ on the Chief Efficiency Officer
+21 End turn
+22 Doug sits down
+23 Press the First-Year Lawyer
+24 End turn
+25 Take Forty Voicemails
+26 Newsletter Editor goes on your list
+27 Put on: Rubber Boots
+28 Go on
+29 Go to 2a, The Graveyard of Good Ideas
+30 Doug sits down
+31 Press the Thought Leader
+32 Set down King of the Car Washes behind Doug
+33 Set down Bryce+ behind the King of the Car Washes
+34 Set down Chief of Staff behind Bryce
+35 Mine Too on the Chief of Staff
+36 Forty Voicemails
+37 The Drawer Nobody Opens+ on the Thought Leader
+38 End turn
+39 Promotion+ on the Chief of Staff
+40 Mine Too on the Chief of Staff
+41 Press the Rocket Scientist
+42 The Recycling on the Newsletter Editor
+43 End turn
+44 Vending Machine+
+45 Press the Head of No
+46 Doug gets up
+47 Doug sits down
+48 The Recycling+ on the Head of No
+49 So What+
+50 Overtime
+51 Shrug+
+52 End turn
+53 Take Same Title+
+54 Rocket Scientist goes on your list
+55 Go to 3a, Closing-down sale
+56 Buy One More Thing+
+57 Buy Inbox Zero
+58 Buy The Seating Plan
+59 Buy Golden Parachute
+60 Cross a line off your list
+61 Cross off The Drawer Nobody Opens+
+62 Go on
+63 Go to 4a, Ride the Bus
+64 Bury something of yours
+65 Cross off Unpaid Internship
+66 Cross off The Recycling
+67 Go on
+68 Go to 5a, Keep Me Posted
+69 Press the Newsletter Editor
+70 Set down Bryce+ behind Doug
+71 Set down Newsletter Editor behind Doug
+72 Employee of the Month
+73 Set down Senior Partner behind Newsletter Editor I
+74 Same Title+ on the Senior Partner
+75 Mine Too on the Senior Partner
+76 Move the Morning Person behind Newsletter Editor E
+77 Vending Machine+
+78 Sleep In on the Morning Person
+79 End turn
+80 Overtime
+81 Take Headcount+
+82 Newsletter Editor goes on your list
+83 Put on: Red Beret
+84 Go on
+85 Go to 6a, Elevator Pitch
+86 Don't say anything
+87 Write again Senior Partner
+88 Go on
+89 Go to 7a, The Power Station
+90 Press the Rocket Scientist
+91 Set down Bryce+ behind Doug
+92 Nepotism+
+93 The Attic+
+94 Set down Morning Person behind Bryce
+95 Set down Biohacker behind Morning Person I
+96 Set down Rocket Scientist behind the Biohacker
+97 The Recycling+ on Rocket Scientist C
+98 Press the Intern
+99 End turn
+100 Headcount+
+101 Promotion+ on Rocket Scientist K
+102 Employee of the Month
+103 Doug sits down
+104 So What+
+105 Mine Too on Rocket Scientist K
+106 End turn
+107 Vending Machine+
+108 Same Title+ on the Biohacker
+109 Move Morning Person D behind Morning Person I
+110 Shrug
+111 One More Thing+ on Morning Person D
+112 Press the Networker
+113 Overtime
+114 Take Read Receipts+
+115 Networker goes on your list
+116 Put on: Fleece Vest
+117 Go on
+118 Go to 8a, A bed
+119 Go over your list
+120 Underline Newsletter Editor
+121 Go to 9a, Hundred Zeros
+122 Doug sits down
+123 Set down Senior Partner behind Doug
+124 Employee of the Month
+125 Set down Newsletter Editor behind Doug
+126 Set down Networker behind the Senior Partner
+127 Set down Bryce+ behind the Networker
+128 Move the Morning Person behind the Other Department
+129 Headcount+
+130 Golden Parachute
+131 End turn
+132 Read Receipts+
+133 Nepotism+
+134 Same Title+ on Newsletter Editor M
+135 Move the Networker behind Newsletter Editor M
+136 Press the One-Thing Man
+137 Press the Department
+138 End turn
