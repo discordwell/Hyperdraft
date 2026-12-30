@@ -144,6 +144,10 @@ Hard: 60 to 54, 54 to 28, 36 to 30, Bryce 59 to 28, 60 to 28 with "28 coming and
 - F255. ~~On a day of Tess's horn a Dean still had two of them work, 16 patience.~~ mended, with a test
 - F256. ~~Retired at Forty did a Junior Banker's job, as was planned, and handed over nine hours besides.~~ mended
 - F257. No card says on its face that it stays until the fight is over, only its note does (three players).
+- F258. ~~Red Beret, "Your cards hand over 3 more hours", and All Hands+ still gave 9 each.~~ mended for All Hands and the Parking Space, with a test for every card that says how many hours it hands over
+- F259. ~~Without the Track Pants he lost 14 patience on the first day "only by setting people down", and had not seen it coming.~~ whoever is held over the row shows on Doug what it takes of him at once
+- F260. ~~"Once the button says it wins there is no reason to let Doug work."~~ an evening he wins costs him nothing
+- F261. On Regular nobody who knew what he was doing was in danger in the last act (two players by hand, 140 to 100 and 130 to 105): counted, and its weeks are longer since
 
 ## The fight: not understood
 
