@@ -416,14 +416,13 @@ const HANDS: ReadonlySet<Does> = new Set<Does>(["strike", "perEmail", "perCall",
 const FEWER = 2;
 
 /** What set somebody off: a rival, who sets off nobody else, or a Chief of Staff, whom no other one sets off, or whoever makes a whole room work again, which happens once. */
-type By = { readonly rival: boolean; readonly chief: boolean; readonly crunch: boolean; /** With FOMO out: whoever this one pull has reached already. */ readonly had?: Set<number> };
+type By = { readonly rival: boolean; readonly chief: boolean; readonly crunch: boolean; /** They joined in (FOMO), and nobody joins in with them. */ readonly joined?: true };
 const ALONE: By = { rival: false, chief: false, crunch: false };
 
 /** Whoever works with calls takes all there are. */
 function take(f: Fight, side: Side, by: Man, ev: Log): number {
   const T = f.desk[side], n = T.calls, hold = side === 0 ? (f.stands.hold ?? 0) : 0;
-  // With Please Hold out they all stay, and once it is better there is one more each time; where there was none, there is none.
-  T.calls = hold > 0 && n > 0 ? n + hold - 1 : 0;
+  T.calls = hold > 0 ? n : 0;
   if (T.calls !== n) ev?.push({ t: "make", side, by: by.id, what: "calls", n: T.calls - n });
   return n;
 }
@@ -436,6 +435,10 @@ function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): v
   const more = side === 0 && f.crew.at(-1) === m ? (f.stands.corner ?? 0) : 0;
   once(f, side, m, ev, by, why);
   for (let i = 0; i < more; i++) once(f, side, m, ev, by, m.id);
+  // FOMO: whoever sits after somebody who was set off cannot sit still either.
+  if (side === 1 || why === 0 || by.joined === true) return;
+  const at = f.crew.indexOf(m);
+  for (const q of at < 0 ? [] : f.crew.slice(at + 1, at + 1 + (f.stands.fomo ?? 0))) work(f, 0, q, ev, { ...by, joined: true }, m.id);
 }
 /** Somebody does their job once. */
 function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void {
@@ -545,16 +548,11 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
   // A boss whose job is to set others off, or to put something there for them, does something himself once nobody else is left.
   if (side === 1 && m.top === true && f.rules["on"] !== undefined && !HANDS.has(does) && f.room.every((q) => q === m || q.full)) hand(ALONE_HANDS * k);
   else if (side === 1 && isLate(f) && !HANDS.has(does)) hand(k);
-  const goesOn = side === 0 && (f.stands.fomo ?? 0) > 0;
-  if ((!by.rival || goesOn) && m.rivals.length > 0 && f.over === null) {
-    const had = goesOn ? (by.had ?? new Set([m.id])) : undefined;
+  if (!by.rival && m.rivals.length > 0 && f.over === null)
     for (const id of m.rivals.slice()) {
       const q = row.find((x) => x.id === id);
-      if (q === undefined || had?.has(id) === true) continue;
-      had?.add(id);
-      work(f, side, q, ev, { ...by, rival: true, ...(had === undefined ? {} : { had }) }, m.id);
+      if (q !== undefined) work(f, side, q, ev, { ...by, rival: true }, m.id);
     }
-  }
   for (let i = 0; i < opens; i++) work(f, side, m, ev, by, why);
 }
 
@@ -713,6 +711,8 @@ export function seat(f: Pick<Fight, "crew" | "room">, id: number, to: number): v
   const row = f.crew.some((m) => m.id === id) ? f.crew : f.room, i = row.findIndex((m) => m.id === id);
   if (i >= 0) row.splice(to, 0, ...row.splice(i, 1));
 }
+/** What it costs to have somebody go there: home for nothing. */
+export const feeTo = (f: Pick<Fight, "moved" | "rules">, to: number | typeof HOME | null): number => (to === HOME ? 0 : fee(f));
 /** What it costs him now: with the Work Gloves on the first one of a day is for nothing. */
 export const fee = (f: Pick<Fight, "moved" | "rules">): number => ((f.moved ?? 0) < (f.rules["carries"] ?? 0) ? 0 : (f.rules["moving"] ?? MOVING));
 /** One of his has been relocated: with Relocation Package out they work there at once. */
@@ -758,6 +758,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       }
     },
     sign: () => foe !== null && filled(f, foe, ev),
+    calls: (n) => make(f, 0, "calls", n, ev),
     cans(n, who) {
       const some = who === "rivals" ? rivals(f) : null;
       for (const m of f.crew) if (who === "all" ? !m.asleep : who === "new" ? f.today.includes(m.id) : some!.has(m.id)) m.cans += n;
@@ -1044,7 +1045,7 @@ export function legal(f: Fight): readonly Do[] {
   if (f.room.length > 1) for (const m of f.room) if (!m.full && m.id !== f.aim[0]) out.push({ key: `aim:${m.id}`, kind: "aim", at: m.id });
   if (f.horn?.left === true) out.push({ key: "horn", kind: "horn" });
   if (f.energy >= fee(f)) for (const row of [f.crew, f.room]) row.forEach((m, i) => m.top !== true && row.forEach((_, to) => to !== i && out.push({ key: seatKey(m.id, to), kind: "seat", at: m.id, to })));
-  if (f.energy >= fee(f)) for (const m of f.crew) if (canGoHome(f, m)) out.push({ key: seatKey(m.id, HOME), kind: "seat", at: m.id, to: HOME });
+  for (const m of f.crew) if (canGoHome(f, m)) out.push({ key: seatKey(m.id, HOME), kind: "seat", at: m.id, to: HOME });
   return out;
 }
 
@@ -1074,13 +1075,13 @@ export function apply(f: Fight, key: string, ev: Log = null): Fight {
     }
     case "seat": {
       const m = f.crew.find((p) => p.id === Number(x));
-      f.energy -= fee(f);
-      f.moved = (f.moved ?? 0) + 1;
       if (a === HOME) {
         settles(f, m!, ev);
         goesHome(f, m!, ev);
         break;
       }
+      f.energy -= fee(f);
+      f.moved = (f.moved ?? 0) + 1;
       seat(f, Number(x), Number(a));
       f.aim = inOrder(f, f.aim[0]);
       ev?.push({ t: "seat", id: Number(x), to: Number(a) });

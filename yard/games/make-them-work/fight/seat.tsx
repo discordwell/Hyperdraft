@@ -12,7 +12,7 @@ import { OVER_FINGER, refusals } from "../../../packages/shell/src/ui/refused.ts
 import { tips } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useQuiet } from "../client/carry.ts";
 import { type Lay, cellOf } from "./lay.ts";
-import { type Fight, HOME, type Man, type Side, canGoHome, clone, fee, seat, seatKey } from "./rules.ts";
+import { type Fight, HOME, type Man, type Side, canGoHome, clone, feeTo, seat, seatKey } from "./rules.ts";
 
 /** The row with whoever is held on the place they are held over, and nothing paid. Whoever is on the way home stands in it still. */
 export function there(f: Fight, held: Lifted): Fight {
@@ -40,7 +40,7 @@ export const canSeat = (f: Fight, side: Side, m: Man): boolean => pullsAt(f, sid
 const stays = (side: Side, m: Man): boolean => side === 1 && m.top === true;
 export const BOSS_STAYS = "The boss can't be relocated.";
 /** Whether it can be paid. */
-export const affords = (f: Fight): boolean => f.energy >= fee(f);
+export const affords = (f: Fight, to: Lifted["to"] = null): boolean => f.energy >= feeTo(f, to);
 
 export function useLifted({ f, l, can, give }: { readonly f: Fight; readonly l: Lay; readonly can: boolean; readonly give: (key: string) => void }) {
   const [held, hold] = useState<Lifted | null>(null), took = useRef<Took | null>(null), dragged = useRef(false), now = useRef({ f, l, give });
@@ -79,7 +79,7 @@ export function useLifted({ f, l, can, give }: { readonly f: Fight; readonly l: 
       if (t === null || !pulled) return;
       const { f, give } = now.current, held = lies(t, e), { id, to } = held, p = designPoint(e.clientX, e.clientY);
       if (to === null || !rowOf(f, t.side).some((m) => m.id === id) || !goes(f, held)) return;
-      const dear = tooDear(fee(f), f.energy);
+      const dear = tooDear(feeTo(f, to), f.energy);
       if (dear === undefined) give(seatKey(id, to));
       else refusals.say(dear, { x: p.x, y: p.y - (t.finger ? OVER_FINGER : 0) });
     };
@@ -126,7 +126,7 @@ export function Seats({ l, side, n, held }: { readonly l: Lay; readonly side: Si
 
 /** Where whoever is let go goes home, with Exit Interview out: over his hand, for as long as one of his is held. */
 export function WayHome({ f, l, held }: { readonly f: Fight; readonly l: Lay; readonly held: Lifted | null }) {
-  const m = held === null || held.side !== 0 ? undefined : f.crew.find((q) => q.id === held.id), on = m !== undefined && canGoHome(f, m) && affords(f), over = held?.to === HOME, { phone } = l;
+  const m = held === null || held.side !== 0 ? undefined : f.crew.find((q) => q.id === held.id), on = m !== undefined && canGoHome(f, m), over = held?.to === HOME, { phone } = l;
   if ((f.stands.exit ?? 0) === 0) return null;
   return <div data-seat={`0:${HOME}`} aria-hidden="true" style={{ ...at(l.hand), pointerEvents: "none", zIndex: 30, boxSizing: "border-box", display: "flex", alignItems: "center", paddingLeft: phone ? 14 : 28, borderRadius: 6, border: `${phone ? 2 : 3}px ${over ? "solid" : "dashed"} var(--focus)`, background: `color-mix(in srgb, var(--focus) ${over ? 34 : 14}%, var(--ground))`, opacity: on ? 1 : 0, transition: "opacity .12s", fontSize: phone ? 16 : 28 }}><span className="display">HOME, AFTER {f.stands.exit} LAST JOBS</span></div>;
 }

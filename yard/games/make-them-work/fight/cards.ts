@@ -40,13 +40,13 @@ export type Stands = {
   // The ten of 30 December 2026, each absent as `moves` is until its card is out.
   /** How often more whoever sits last does all they do. */
   corner?: number;
-  /** Whoever signs starts so near the highest: 1 on the same step, 2 a step over it. */
+  /** Whoever signs starts on the step of the highest. */
   nepotism?: number;
   /** Jobs for whoever goes home, before they go; and he can have any of his go home. */
   exit?: number;
   /** From the second round of a night on all that his hand over is so many times more: 1 doubled, 2 three times. */
   redeye?: number;
-  /** Whoever takes calls leaves all of them there: 1, and 2 one more besides. */
+  /** Whoever takes calls leaves all of them there. */
   hold?: number;
   /** How often what is shrugged off goes back up. */
   returns?: number;
@@ -56,7 +56,7 @@ export type Stands = {
   tomorrow?: number;
   /** The patience that is left to him when somebody goes home in his place. */
   parachute?: number;
-  /** Whoever is pulled along pulls along the next. */
+  /** How many after them in the row join in where somebody works because of another. */
   fomo?: number;
 };
 export const NOTHING: Stands = { firstday: 0, noclocks: 0, month: 0, openplan: 0, copier: 0, threes: 0, twos: 0, halves: 0, doubles: 0, party: 0, bar: 0, options: 0, trophy: 0, receipts: 0, referral: 0 };
@@ -90,6 +90,7 @@ export type Work = {
   wake(): void;
   everybody(): void;
   highest(times: number): void;
+  calls(n: number): void;
   titles(): void;
   rival(): void;
   rivalsWork(times: number): void;
@@ -198,15 +199,15 @@ export const FIGHT_VERBS = {
   receipts: verb<N, Work>({ run: (c, p) => c.stand("receipts", p.n), words: (p) => `Every morning you get ${one(p.n, "call")} for every 5 emails`, worth: (p) => 14 * p.n, reads: ["emails"], makes: ["calls"] }),
   referral: verb<N, Work>({ run: (c, p) => c.stand("referral", p.n), words: (p) => `Whenever somebody signs, you get ${p.n} energy`, worth: (p) => 18 * p.n }),
   corner: verb<N, Work>({ run: (c, p) => c.stand("corner", p.n), words: (p) => `Whoever sits last in your row does everything ${p.n === 1 ? "twice" : `${p.n + 1} times`}`, worth: (p) => 22 * p.n, reads: ["people"] }),
-  nepotism: verb<N, Work>({ run: (c, p) => c.stand("nepotism", p.n), words: (p) => (p.n === 1 ? "Whoever signs starts on the step of your highest" : "Whoever signs starts one step over your highest"), worth: (p) => 16 + 4 * p.n, reads: ["steps", "people"], makes: ["steps"] }),
-  exit: verb<N, Work>({ run: (c, p) => c.stand("exit", p.n), words: (p) => `Relocate yours home: whoever goes home works ${p.n} times first`, worth: (p) => 5 * p.n, reads: ["people"] }),
-  redeye: verb<N, Work>({ run: (c, p) => c.stand("redeye", p.n), words: (p) => `From the second round of Overtime on, whatever yours hand over is ${p.n === 1 ? "doubled" : p.n === 2 ? "tripled" : `${p.n + 1} times as much`}`, worth: (p) => 18 * p.n, reads: ["cans"] }),
-  hold: verb<N, Work>({ run: (c, p) => c.stand("hold", p.n), words: (p) => `Whoever takes your calls leaves them all there${p.n === 1 ? "" : `, and ${p.n - 1 === 1 ? "one" : p.n - 1} more`}`, worth: (p) => 10 + 6 * p.n, reads: ["calls"], makes: ["calls"] }),
+  nepotism: verb<N, Work>({ run: (c, p) => { for (let i = 0; i < p.n; i++) c.highest(0); c.stand("nepotism", 1); }, words: (p) => `Your highest goes up ${one(p.n, "step")}. Whoever signs starts on the same one`, worth: (p) => 14 + 7 * p.n, reads: ["steps", "people"], makes: ["steps"] }),
+  exit: verb<N, Work>({ run: (c, p) => c.stand("exit", p.n), words: (p) => `Relocate yours home, for nothing. Whoever goes home works ${p.n} times first`, worth: (p) => 5 * p.n, reads: ["people"] }),
+  redeye: verb<N, Work>({ run: (c, p) => { c.cans(1, "all"); c.stand("redeye", p.n); }, words: (p) => `Everybody awake gets a can. After the first round of Overtime all hours count ${p.n === 1 ? "double" : p.n === 2 ? "three times" : `${p.n + 1} times`}`, worth: (p) => 6 + 16 * p.n, makes: ["cans"], reads: ["cans"] }),
+  hold: verb<N, Work>({ run: (c, p) => { c.calls(p.n); c.stand("hold", 1); }, words: (p) => `Make ${one(p.n, "call")}. Whoever takes your calls leaves them there`, worth: (p) => 12 + 4 * p.n, reads: ["calls"], makes: ["calls"] }),
   returns: verb<N, Work>({ run: (c, p) => c.stand("returns", p.n), words: (p) => `Whatever you shrug off goes back up to them as hours${times(p.n).replace(/^ /, ", ")}`, worth: (p) => 15 * p.n }),
   micro: verb<N, Work>({ run: (c, p) => c.stand("micro", p.n), words: (p) => `Pay energy for a card: whoever sits after ${HERO} works${times(p.n)}`, worth: (p) => 20 * p.n, reads: ["people"] }),
   tomorrow: verb<N, Work>({ run: (c, p) => c.stand("tomorrow", p.n), words: (p) => (p.n === 1 ? "The day's last card comes back tomorrow, free" : `The day's last ${p.n} cards come back tomorrow, free`), worth: (p) => 14 * p.n }),
   parachute: verb<N, Work>({ run: (c, p) => c.stand("parachute", p.n), words: (p) => `Out of patience? Your highest goes home. Keep ${p.n}`, worth: (p) => 14 + p.n, reads: ["steps", "people"] }),
-  fomo: verb<N, Work>({ run: (c, p) => c.stand("fomo", p.n), words: () => "Whoever is pulled along pulls along whoever outdoes them, and nobody twice", worth: () => 18, reads: ["rivals"] }),
+  fomo: verb<N, Work>({ run: (c, p) => c.stand("fomo", p.n), words: (p) => `When one of yours works because of another, ${p.n === 1 ? "the next in the row joins" : `the next ${p.n} in the row join`} in`, worth: (p) => 18 * p.n, reads: ["people"] }),
   sleepIn: verb<{}, Work>({ ...on("foe"), run: (c) => c.sleepIn(), words: () => "Somebody up there does nothing today", worth: () => 9 }),
   archive: verb<{ readonly all: boolean }, Work>({ run: (c, p) => c.stand(p.all ? "doubles" : "halves", 1), words: (p) => (p.all ? "Every morning your emails double" : "Every morning your emails grow by half"), worth: (p) => (p.all ? 16 : 10), makes: ["emails"], reads: ["emails"] }),
 };
@@ -310,10 +311,10 @@ export const CARDS: Readonly<Record<string, Card>> = {
   parachute: card("rare", "people", 1, [{ v: "parachute", n: 1 }], { does: [{ v: "parachute", n: 10 }] }),
   redeye: card("rare", "night", 1, [{ v: "redeye", n: 1 }], { does: [{ v: "redeye", n: 2 }] }),
   nepotism: card("rare", "steps", 1, [{ v: "nepotism", n: 1 }], { does: [{ v: "nepotism", n: 2 }] }),
-  fomo: card("rare", "rivals", 1, [{ v: "fomo", n: 1 }], { cost: 0 }),
-  hold: card("rare", "emails", 1, [{ v: "hold", n: 1 }], { does: [{ v: "hold", n: 2 }] }),
+  fomo: card("rare", "rivals", 1, [{ v: "fomo", n: 1 }], { does: [{ v: "fomo", n: 2 }] }),
+  hold: card("rare", "emails", 1, [{ v: "hold", n: 2 }], { does: [{ v: "hold", n: 4 }] }),
   returns: card("rare", "chores", 1, [{ v: "returns", n: 2 }], { does: [{ v: "returns", n: 3 }] }),
-  micro: card("rare", "chores", 2, [{ v: "micro", n: 1 }], { does: [{ v: "micro", n: 2 }] }),
+  micro: card("rare", "chores", 1, [{ v: "micro", n: 1 }], { does: [{ v: "micro", n: 2 }] }),
   tomorrow: card("rare", "chores", 1, [{ v: "tomorrow", n: 1 }], { does: [{ v: "tomorrow", n: 2 }] }),
   receipts: card("rare", "emails", 1, [{ v: "receipts", n: 1 }], { does: [{ v: "receipts", n: 2 }] }),
 };
