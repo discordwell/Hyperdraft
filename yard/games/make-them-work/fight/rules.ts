@@ -655,11 +655,13 @@ const REPEATS: ReadonlySet<Does> = new Set<Does>(["again", "again2", "callsToWor
  */
 export const repeats = (f: Pick<Fight, "left">, side: Side, row: readonly Man[], m: Man): boolean => REPEATS.has(PEOPLE[jobIn(row, m, lastOut(f, side)) ?? m.who]!.does);
 
+/** The most cans of anybody who works tonight. */
+export const mostCans = (f: Pick<Fight, "crew" | "sits">): number => Math.max(0, ...f.crew.filter((m) => !m.asleep && !(m.who === ME && f.sits)).map((m) => m.cans));
 /**
  * How many rounds a night has that begins now: as many as the most cans of anybody who works in it, and what is handed out in it is for the next one. Before that a Chief Efficiency Officer made twelve
  * rounds of the first day. Whoever sleeps does not count, nor does Doug while he sits: he kept his cans and held the night open for the others (a player on Hard, 30 December 2026).
  */
-export const roundsOf = (f: Pick<Fight, "crew" | "sits">): number => Math.min(NIGHT, Math.max(0, ...f.crew.filter((m) => !m.asleep && !(m.who === ME && f.sits)).map((m) => m.cans)));
+export const roundsOf = (f: Pick<Fight, "crew" | "sits">): number => Math.min(NIGHT, mostCans(f));
 
 /** What set somebody off: a rival, who sets off nobody else, or a Chief of Staff, whom no other one sets off, or whoever makes a whole room work again, which happens once. */
 type By = { readonly rival: boolean; readonly chief: boolean; readonly crunch: boolean; /** They joined in (FOMO), and nobody joins in with them. */ readonly joined?: true };
