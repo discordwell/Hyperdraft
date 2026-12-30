@@ -5,7 +5,7 @@ import { RARITIES } from "../content/words.ts";
 import { sizeOf, thingOn } from "./act4.ts";
 import { bridged, larger } from "./act4b.ts";
 import { JOBS } from "./jobs.ts";
-import { higherIn } from "./joins.ts";
+import { higherIn, inWords } from "./joins.ts";
 import { BOSS_STAYS, canSeat, pullsAt } from "./moving.ts";
 import { BOSS_SAYS, type Does, ME, PEOPLE, type Rung, amid, grown, inSentence, numberOf, readWho } from "./people.ts";
 import { type Turn, withThem } from "./read.ts";
@@ -172,7 +172,7 @@ export const oftenOf = (f: Fight, turn: Turn | null, m: Man): { readonly often: 
 /** What stands over whoever gets a full week in this turn. */
 export function signsAs(turn: Turn, m: Man, phone: boolean): string {
   const { odd } = PEOPLE[m.who]!;
-  if (turn.fails.has(m.id) && !turn.signs.has(m.id)) return odd === "fails" ? "starts again" : phone ? "one week more" : "one week more, and two new ones";
+  if (turn.fails.has(m.id) && !turn.signs.has(m.id)) return odd === "fails" ? "starts again" : phone ? "one week more" : `one week more, and ${((n) => (n === 1 ? "a new one" : `${inWords(n)} new ones`))(comeWith(turn.end, m)?.length ?? 2)}`;
   return m.top === true && turn.end.over !== "won" ? (odd === "returns" ? "let go" : "full") : manyOf(m) > 1 ? `all ${manyOf(m)} sign` : turn.goes.has(m.id) ? "signs, goes home" : "signs";
 }
 /** On whoever is let go and comes back, line by line: how many would sign for him, or how many do and what he is back with. */
