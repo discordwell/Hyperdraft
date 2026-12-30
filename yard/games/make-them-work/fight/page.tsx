@@ -272,13 +272,20 @@ function BossSays({ l, f, won, hidden, asks, signed }: { readonly l: Lay; /** Wh
   const boss = (won ? f.crew : f.room).findLast((m) => m.top === true && BOSS_SAYS[m.who] !== undefined) ?? (asks === null ? undefined : f.room[0]), [quiet, setQuiet] = useState(false), { phone } = l;
   // As it was when the fight began: he counts among them himself as soon as he has signed.
   const [before] = useState(signed), met = boss !== undefined && before.includes(boss.who);
-  const side = won ? 0 : 1, row = won ? f.crew : f.room, words = boss === undefined ? undefined : ((said) => ((x) => (won ? x?.signs : asks !== null ? asks : row.filter((m) => m.top === true).length > 1 ? (x?.next ?? x?.comes) : x?.comes))(met && said?.again !== undefined ? { ...said, ...said.again } : said))(BOSS_SAYS[boss.who]);
+  // Whoever starts again says so: his money was gone, or his week was full.
+  const [line, setLine] = useState<"closes" | "anew" | null>(null), was = useRef(boss);
+  useEffect(() => {
+    const had = was.current;
+    was.current = boss;
+    if (boss?.money !== undefined && had?.id === boss.id && (had.more !== boss.more || had.step !== boss.step)) setLine(had.more !== boss.more ? "anew" : "closes");
+  }, [boss?.id, boss?.more, boss?.step]);
+  const side = won ? 0 : 1, row = won ? f.crew : f.room, own = boss === undefined || won || line === null ? undefined : BOSS_SAYS[boss.who]?.[line], words = own !== undefined ? own : boss === undefined ? undefined : ((said) => ((x) => (won ? x?.signs : asks !== null ? asks : row.filter((m) => m.top === true).length > 1 ? (x?.next ?? x?.comes) : x?.comes))(met && said?.again !== undefined ? { ...said, ...said.again } : said))(BOSS_SAYS[boss.who]);
   useEffect(() => {
     if (boss === undefined) return;
     setQuiet(false);
     const wait = setTimeout(() => setQuiet(true), asks === null ? heardFor(words ?? "") : ASKS);
     return () => clearTimeout(wait);
-  }, [asks === null ? boss?.id : "asks", won]);
+  }, [asks === null ? boss?.id : "asks", won, line, line === null ? 0 : boss?.step]);
   if (boss === undefined || words === undefined || hidden) return null;
   return (
     <span data-region="boss-says" data-words="story" style={{ position: "absolute", ...onBody(l, cellOf(l, side, row.indexOf(boss), laidFor(f, side)), l.his.w, won ? 0.72 : LOW.has(boss.who) ? 0.61 : undefined), zIndex: 7, pointerEvents: "none", opacity: quiet ? 0 : 1, transition: "opacity .5s" }}>

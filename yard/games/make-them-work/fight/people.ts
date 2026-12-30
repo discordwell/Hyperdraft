@@ -62,9 +62,9 @@ export const ME = "doug";
  * a Networker makes 3 calls, a Side Hustler hands over 4 hours for each, a Speaker adds 2 and a Thought Leader hands over 2 for each.
  */
 /** What a boss says as he comes down, and as he signs. */
-export const BOSS_SAYS: Readonly<Record<string, { readonly comes?: string; readonly signs: string; /** Where another one like him comes: what they are called each, and what the next one says. */ readonly each?: string; readonly next?: string; /** Who is met in two acts has other words the second time. */ readonly again?: { readonly comes: string; readonly signs: string } }>> = {
+export const BOSS_SAYS: Readonly<Record<string, { readonly comes?: string; readonly signs: string; /** Where another one like him comes: what they are called each, and what the next one says. */ readonly each?: string; readonly next?: string; /** What the Serial Founder says when his money is gone, and when he starts again because his week was full. */ readonly closes?: string; readonly anew?: string; /** Who is met in two acts has other words the second time. */ readonly again?: { readonly comes: string; readonly signs: string } }>> = {
   rival: { comes: "Morning, neighbor! Been up since four.", signs: "Honestly? I love this. What's next?" },
-  founder: { comes: "I've failed twice. Best years of my life.", signs: "Third time. This is the one." },
+  founder: { comes: "I've failed twice. Best years of my life.", closes: "That's the money. I've never felt better.", anew: "New idea. Same chairs.", signs: "Third time. This is the one." },
   carwash: { comes: "Thirteen locations. I open them all myself.", signs: "I'll do your windshield too.", each: "wash", next: "Fourteen locations." },
   retired: { comes: "I'm retired. I'm only helping out until you find somebody.", signs: "Four years of golf. Thank you. Really." },
   angel: { signs: "Put me down for all of it." },

@@ -71,7 +71,7 @@ export const ACT2_JOBS: Readonly<Record<DoesInAct2, Job>> = {
   },
   gate: {
     hands: true, gate: true, run: (h) => h.hand(h.n * h.k), takes: (m) => DESK * m.step,
-    says: ({ hand, n, k, side }) => (side === 1 ? `${hand} ${hours(n)}. Nobody gets past her: until she signs, all your hours go to her, and no card can be let go on anybody else.` : `${hand} ${hours(n)}. The first ${hours(DESK * k)} a day that are meant for you go to her, and she writes an email about each.`),
+    says: ({ hand, n, k, side }) => (side === 1 ? `${hand} ${hours(n)}. Nobody gets past her: until she signs, nothing of yours reaches anybody else.` : `${hand} ${hours(n)}. The first ${hours(DESK * k)} a day that are meant for you go to her, and she writes an email about each.`),
     brief: ({ n, k }) => `${hours(n)}. Takes the first ${DESK * k} a day that are meant for you, and writes an email about each.`,
     signs: ({ n, k, side }) => [{ sign: "hours" }, { n: String(n) }, ...(side === 1 ? [] : [{ mark: "+" }, { sign: "shrug" as const }, { n: String(DESK * k) }])],
   },
@@ -90,8 +90,8 @@ export const ACT2_JOBS: Readonly<Record<DoesInAct2, Job>> = {
   // What she sends back is rules.ts `play` for a card of his, and `finish` for theirs.
   sends: {
     hands: true, run: (h) => h.hand(h.n * h.k),
-    says: ({ hand, n, side }) => `${hand} ${hours(n)}. ${side === 1 ? "The first card you play each day comes back to your hand, and has done nothing." : "Whoever of theirs is the first to work each evening gets it back, and has done nothing."}`,
-    brief: ({ n }) => `${hours(n)}. Whoever of theirs works first each evening gets it back.`,
+    says: ({ hand, n, side }) => `${hand} ${hours(n)}. ${side === 1 ? "The first card you play each day comes back to your hand, and has done nothing." : "The first of theirs to work each evening gets it back, and has done nothing."}`,
+    brief: ({ n }) => `${hours(n)}. The first of theirs to work each evening has done nothing.`,
     signs: ({ n, side }) => [{ sign: "hours" }, { n: String(n) }, { mark: "+" }, side === 1 ? { sign: "draw" } : { sign: "shrug" }],
   },
 };
@@ -99,12 +99,12 @@ export const ACT2_JOBS: Readonly<Record<DoesInAct2, Job>> = {
 export const ACT2_PEOPLE: Readonly<Record<string, Person>> = {
   interim: { name: "Interim Manager", rung: "white", at: "Carrying somebody else's plant to somebody else's desk.", job: "Holds your place in the line", week: 18, does: "interim", n: 2 },
   doctor: { name: "Doctor in Training", rung: "white", at: "Asleep standing up, in an elevator.", job: "Sleeps in your garden", week: 22, does: "double", n: 3 },
-  middleman: { name: "Middleman", rung: "white", at: "On two phones, passing one sheet of paper from the left hand to the right.", job: "Hands the hose to whoever holds the hose", week: 16, does: "cut", n: 2 },
+  middleman: { name: "Middleman", rung: "white", at: "On two phones, passing one sheet of paper from the left hand to the right.", job: "Takes a cut of the lawn", week: 16, does: "cut", n: 2 },
   reception: { name: "Receptionist", rung: "white", at: "Holding up one finger.", job: "Tells the neighbors that you are in a meeting", week: 24, does: "gate", n: 2 },
   door: { name: "Door-to-Door Guy", rung: "white", at: "With one foot in the door.", job: "Rings your bell, and mows", week: 12, does: "knocks", n: 3 },
   earlybird: { name: "Early Bird", rung: "white", at: "Back from the mountain, in ski boots. It is six.", job: "Has mowed before you ask", week: 18, does: "early", n: 2 },
-  review: { name: "Peer Reviewer", rung: "white", at: "Reading while she walks, with a red pen behind each ear.", job: "Reads your letters, and sends them back", week: 20, does: "sends", n: 2 },
-  dean: { name: "Dean", rung: "executive", at: "Behind an empty chair, looking for whoever sits in it next.", job: "Hands out the rakes", week: 44, does: "cover", n: 4 },
+  review: { name: "Peer Reviewer", rung: "white", at: "Reading while she walks, with a red pen behind each ear.", job: "Sends the lawn back with comments", week: 20, does: "sends", n: 2 },
+  dean: { name: "Dean", rung: "executive", at: "Holding an empty chair for somebody who hasn't said yes.", job: "Forms a committee about the hedge", week: 44, does: "cover", n: 4 },
   retired: { name: "Retired at Forty", rung: "owner", at: "Following his retirement schedule. It starts at 4:30.", job: "Waters whatever somebody else forgot", week: 1, does: "stepsin", n: 4 },
 };
 
