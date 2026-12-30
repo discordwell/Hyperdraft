@@ -49,6 +49,8 @@ export const PLANS: Readonly<Record<string, Plan>> = {
   boston: { way: [0.4, 0.46, 0.5, 0.54, 0.5, 0.44], wet: all(river(0.04, [-0.1, 0.72], [0.2, 0.86], [0.44, 0.78], [0.6, 0.3], [0.82, 0.12], [1.1, 0.16]), (x, y) => x > 0.985 + 0.02 * Math.sin(y * 13)), block: [4, 3] },
   washington: { way: "ring", wet: river(0.035, [0.12, -0.1], [0.3, 0.3], [0.44, 0.56], [0.48, 1.1]), block: [6, 4] },
   sanfrancisco: { way: [0.62, 0.58, 0.54, 0.5, 0.46, 0.42], wet: (x, y) => y < 0.06 + 0.03 * Math.sin(x * 12) || x > 0.975 + 0.02 * Math.sin(y * 9) || (x > 0.7 && y > 1.24 - x * 0.36), block: [5, 4] },
+  // One very large square, and everything else round it.
+  grandtotal: { way: "ring", wet: () => false, block: [10, 10] },
   // Wide open, with the streets staked out as far as one can see.
   openrange: { way: [0.5, 0.48, 0.52, 0.5, 0.46, 0.5], wet: () => false, block: [12, 8] },
   newyork: { way: [0.54, 0.52, 0.5, 0.5, 0.48, 0.46], wet: (x, y) => y > 0.96 - x * 0.07 + 0.012 * Math.sin(x * 22) || y < 0.1 - x * 0.05 + 0.012 * Math.sin(x * 17), block: [9, 3] },

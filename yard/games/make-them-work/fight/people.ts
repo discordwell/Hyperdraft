@@ -88,6 +88,7 @@ export const BOSS_SAYS: Readonly<Record<string, { readonly comes?: string; reado
   mail: { comes: "pls fix", signs: "thx. on it" },
   admissions: { comes: "We had nine thousand applicants.", signs: "Oh, I got in? I got in!" },
   investor: { signs: "Love this. Keep me busy." },
+  onething: { comes: "I do one thing a day. Today it's you.", signs: "Which thing?" },
   cameback: { comes: "They fired me on Friday. It's fine. I've brought my things back.", signs: "Is there a letter I can sign?", returns: ["They all signed. I cried a little.", "I've left the box by the door.", "I didn't even get to the car."], nobody: "Oh. Nobody signed." },
   twelve: { comes: "One of us is always up.", signs: "We'll take turns.", each: "shift", next: "My shift. You can go to bed." },
 };

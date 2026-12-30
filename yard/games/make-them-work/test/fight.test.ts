@@ -90,6 +90,16 @@ test("while somebody is held over his row nobody stands in both rows", () => {
   expect([after.crew.some((m) => m.id === signs), shown.crew.some((m) => m.who === "vest"), shown.room.some((m) => m.id === signs), new Set(ids).size]).toEqual([true, true, true, ids.length]);
 });
 
+/** 2026-12-30, a player by hand: the harmless Banker signed last, so that the boss would have his job, and he handed over 9 hours besides, which nothing had said: "cheated of a good idea". */
+test("Retired at Forty costs nothing on an evening on which he does the job of somebody who hands over nothing", () => {
+  const f = start({ seed: 1, group: "cartbarn", deck: [], rules: RULES, patience: 150, most: 150 });
+  f.left = [null, "banker"];
+  f.room = [];
+  f.aim = [];
+  const { events } = step(f, "end"), theirs = events.slice(events.findIndex((e) => e.t === "theirs"), events.findIndex((e) => e.t === "morning"));
+  expect([theirs.some((e) => e.t === "work"), theirs.some((e) => e.t === "strike")]).toEqual([true, false]);
+});
+
 /** 2026-12-27: a Crate of Cans threw in the hands of a test player, for its verb had the name of a glove's. */
 test("whatever is played: what the page says before a press is what happens, no step touches what it was given, and every fight ends", () => {
   const played = new Set<string>(), ids = Object.keys(CARDS), ends = new Set<string>();

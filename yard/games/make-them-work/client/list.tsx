@@ -77,6 +77,8 @@ const Large = (props: { readonly face: CardFace | null; readonly w: number; read
   return <span style={{ flex: "none", display: "block", width: props.w, height: h }}><span style={{ display: "block", width: CARD.w, transformOrigin: "0 0", transform: `scale(${by})` }}><Card face={props.face} {...CARD} zone={`${props.zone}-large`} read tips kindWord={false} /></span></span>;
 };
 
+/** How far a list was scrolled when it went: whoever has one line more to pick finds the next one where he was (a player by hand, 2026-12-30). */
+const WAS = new Map<string, { readonly top: number; readonly at: number }>();
 /** The whole list, in all the room it is given. */
 export function TheList(props: { readonly deck: readonly CardInDeck[]; readonly crossed: readonly CardInDeck[]; readonly zone: string; readonly deed?: Deed; readonly back?: ReactNode; readonly style?: CSSProperties }) {
   const { deed, zone } = props, adds = useAdds(), phone = useForm() === "phone", z = SIZES[phone ? "phone" : "desk"], px = useTextPx();
@@ -90,6 +92,12 @@ export function TheList(props: { readonly deck: readonly CardInDeck[]; readonly 
   const at = (uid: string | null) => lines.find((l) => !l.crossed && l.uid === uid);
   const up = at(picked), large = up ?? at(pointed) ?? (deed === undefined ? lines.find((l) => !l.crossed) : undefined) ?? null;
   usePutBack(up !== undefined, () => setPicked(null));
+  useLayoutEffect(() => {
+    const paper = scroll.current, had = WAS.get(zone);
+    if (paper === null) return;
+    if (had !== undefined && performance.now() - had.at < 1000) paper.scrollTop = had.top;
+    return () => void WAS.set(zone, { top: paper.scrollTop, at: performance.now() });
+  }, [zone]);
   const two = deed?.becomes !== undefined, w = two ? z.two : phone ? 118 : z.large, side = two ? 2 * w + 26 : phone && !narrow ? 172 : w;
   // The pencil first, and then the page goes on: the press waits for it, and nothing else takes one meanwhile.
   const [drawn, draw] = useState(false), sent = useRef(false), calm = levelOf(useSnap().shell.settings.motion) === "off";

@@ -96,6 +96,8 @@ export type Job = {
   readonly signs: (x: Say) => readonly Bit[];
   /** What stands over them as the turn is now, where they hand over no hours; absent: nothing. */
   readonly now?: (f: Fight, m: Man, side: Side, /** The free seats of his row. */ free: number) => readonly Bit[];
+  /** What they say aloud, as the row is now. */
+  readonly aside?: (f: Fight, m: Man, side: Side) => string | null;
   /** What their note says besides, of this very moment. */
   readonly notes?: (f: Fight, m: Man, side: Side) => readonly string[];
 };
