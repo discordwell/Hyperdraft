@@ -39,7 +39,6 @@ export function questions(): readonly Ask[] {
     { id: "too-much", on: "t:hours", q: "Are hours lost that are too much for somebody?", a: "No. They go on to the next one in the room, from left to right. When nobody there has a free hour left, the next one comes down from upstairs at once.", also: ["overflow", "excess hours"] },
     // A player had taken it for a gap that nothing was said of tomorrow (players/notes/act4-hard.md, 9).
     { id: "wins-tomorrow", on: "u:fight", q: "What does it mean that it \"wins tomorrow\"?", a: "Press that button now and END TURN tomorrow, and you have won, even if you play no card in between.", also: ["wins tomorrow", "what does the button say of tomorrow"] },
-    { id: "no-hours", on: "u:fight", q: "What does it mean that somebody \"adds no hours today\"?", a: "If they sat in your row now, it would hand over no more hours this turn. Whoever writes emails or makes calls may still be worth a lot, once somebody beside them uses those.", also: ["adds no hours"] },
     // Emails and calls.
     // "I refused the card because of it" (players/notes/open-range-hard.md).
     { id: "emails-whose", on: "t:email", q: "Do my emails help the people up there too?", a: "No. Your row and the room each have their own. Yours count for your people and your cards alone, and it is the same with calls.", also: ["who reads my emails", "do their lawyers use my emails"] },
