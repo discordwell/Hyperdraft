@@ -1,14 +1,14 @@
 {
- "commit": "50342963baba85b1a242c6d3a1b55b322663c6fe",
+ "commit": "b64132fedd079812d52ca70b21e237f5c11e301e",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "Yeah go ahead and do that.",
   "at": "2026-12-29T20:08:00Z"
  },
- "moved": "2026-12-30T08:33:10Z",
+ "moved": "2026-12-30T14:43:59Z",
  "news": {
-  "said": "Your people are cards now, and you choose who starts. They share one row of seats with everybody you beat. Each of the six cities of acts 2 and 3 now has its own boss, rooms and people.",
-  "at": "2026-12-30T08:33:10Z"
+  "said": "A new last act, The Frontier: three places, each with its own last boss. New York is in Act 3 now, and whoever starts a fight has the next one off.",
+  "at": "2026-12-30T14:43:59Z"
  }
 }
