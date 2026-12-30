@@ -481,7 +481,7 @@ function EndButton(props: { readonly act: "end" | "ot"; readonly word: string; r
 
 /** Why a card that can be paid for can't be played now. */
 const IDLE: Readonly<Record<Missing | "nobody", string>> = {
-  emails: "You have too few emails for it.", desks: "No desk in your row is free.", rivals: "Nobody in your row outdoes anybody.", signed: "Nobody has signed today.", sleepers: "Nobody in your row sleeps.", awake: "Everybody in your row sleeps.",
+  emails: "You have too few emails for it.", desks: "No seat in your row is free.", rivals: "Nobody in your row outdoes anybody.", signed: "Nobody has signed today.", sleepers: "Nobody in your row sleeps.", awake: "Everybody in your row sleeps.",
   steps: "Nobody in your row is on the first step.", cans: "Nobody has cans enough for it.", row: "There are too few in your row for it.", nobody: "There is nobody it would do anything for now.",
 };
 /** Why nobody can sit down now (joins.ts). */
