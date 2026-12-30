@@ -967,7 +967,7 @@ function morning(f: Fight, ev: Log): void {
     f.hand = [];
   }
   if (f.free !== undefined && f.day > 1) f.free = [];
-  if (f.day > 1) delete f.gratis;
+  if (f.day > 1 && f.gratis !== undefined) f.gratis = 0;
   if (f.day > 1 && f.rules["people"] !== undefined) comes(f, TUNE.apart, ev);
   const back = f.last ?? [];
   if (back.length > 0) {

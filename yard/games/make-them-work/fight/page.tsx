@@ -230,7 +230,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       {!now.playing && f.over === null && <Revisions l={l} f={f} />}
       {f.day < DUE && !night && (opened || !opening) && <Gift l={l} f={f} late={f.day === 1 && m.obs !== null && m.shell.coached === null} />}
       {opening && <Opens l={l} w={w} f={f} last={m.obs?.act === DEPTHS.length} gone={opened} />}
-      {(opened || !opening) && <BossSays l={l} f={f} signed={m.obs?.own.signed ?? []} won={seated} hidden={night || hands} asks={m.obs !== null && m.shell.coached === null && f.day === 1 ? saidAt(beginsWith(nth(m.obs), m.obs.act, opening), 0).asks : null} />}
+      {(opened || !opening) && <BossSays l={l} f={f} signed={m.obs?.own.signed ?? []} won={seated} hidden={night || hands || now.playing} asks={m.obs !== null && m.shell.coached === null && f.day === 1 ? saidAt(beginsWith(nth(m.obs), m.obs.act, opening), 0).asks : null} />}
       {m.obs !== null && m.shell.coached === null && f.over === null && (opened || !opening) && <Says l={l} w={w} model={m} f={f} far={props.looks.far} hidden={night || hands} />}
       {horn > 0 && <Honks key={horn} l={l} />}
       {night && <Night l={l} r={now.night!} total={now.total} times={now.night! >= LATE_NIGHT ? 1 + (f.stands.redeye ?? 0) : 1} />}
