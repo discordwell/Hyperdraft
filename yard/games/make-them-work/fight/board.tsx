@@ -12,7 +12,7 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { type TipWords, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { RARITIES } from "../content/words.ts";
 import type { Looks } from "../client/figure/index.tsx";
-import { Money, roomIsPainted } from "../client/figure/index.tsx";
+import { Beside, Money, roomIsPainted } from "../client/figure/index.tsx";
 import { Me, One, useDot } from "./crowd.tsx";
 import { type Lay, cellOf, isTight } from "./lay.ts";
 import { noiseOf, whatOf } from "./noise.ts";
@@ -67,8 +67,14 @@ export function dropOf(key: string, /** It is somebody who sits down. */ seat = 
 
 /** His numbers stand on a lawn, and are lighter than it. */
 const HOURS = "color-mix(in srgb, var(--game-week) 45%, var(--paper))", THEIRS = "var(--game-red)", HURTS = "color-mix(in srgb, var(--game-red) 45%, var(--paper))";
+/** How large the plant beside somebody is, from 1 to 4: a size for each morning they were watered. */
+const watered = (m: Man): number => Math.max(1, Math.min(4, Math.round(Math.log(m.times ?? 1) / Math.log(1.5))));
 /** What a number was yesterday, crossed out as on the sign at the edge of that town. */
-const Old = ({ n, size }: { readonly n: number; readonly size: number }) => <s data-old={n} style={{ fontSize: size * 0.6, opacity: 0.8, textDecorationThickness: "0.14em" }}>{count(n)}</s>;
+const Old = ({ n, size }: { readonly n: number; readonly size: number }) => (
+  <span data-old={n} aria-label={`${n} yesterday`} style={{ position: "relative", fontSize: size * 0.68, color: "var(--paper)", marginRight: size * 0.08 }}>
+    {count(n)}<span aria-hidden="true" style={{ position: "absolute", left: "-12%", right: "-12%", top: "46%", height: Math.max(2, size * 0.075), background: "var(--game-red)", rotate: "-14deg" }} />
+  </span>
+);
 export const Bits = ({ of, size }: { readonly of: readonly Bit[]; readonly size: number }) => of.map((b, i) => ("sign" in b ? <Glyph key={i} name={b.sign} size={size * 1.05} /> : <span key={i} style={{ fontWeight: "n" in b ? 700 : 400 }}>{"n" in b ? b.n : b.mark}</span>));
 
 /** Of several bosses of one kind, which one this is: "shift 2". They look alike, and have to be told from each other. */
@@ -258,8 +264,11 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, takes, ghost = f
         {m.full && <span style={tag(l, HOURS, "var(--ink)")}>full</span>}
       </span>
       <span data-figure="" style={{ position: "relative", width: "100%", height: l.figure, flex: "none", transformOrigin: "50% 100%", ...(m.asleep ? { filter: "brightness(.72) saturate(.7)" } : {}) }}>
+        {/* What has grown is seen beside them, and not only read: the plant next to whoever is watered, and behind whoever builds a storey more for each time. */}
+        {(m.times ?? 1) > 1 && <span style={{ position: "absolute", left: "50%", bottom: 0, marginLeft: l.figure * 0.08, zIndex: 0 }}><Beside id="sprout" much={watered(m)} h={l.figure} dot={dot} /></span>}
+        {who.does === "builds" && side === 1 && <span style={{ position: "absolute", right: "50%", bottom: 0, marginRight: l.figure * 0.02, zIndex: 0 }}><Beside id="storeys" much={Math.min(5, (s.then ?? f).grew ?? 0)} h={l.figure} dot={dot} /></span>}
         {/* The second of two is turned round, and nothing that is written beside him: his number had stood as in a mirror (a player at a desk, 2026-12-30). */}
-        <span style={{ position: "absolute", inset: 0, ...(side === 1 && m.top === true && f.room.filter((x) => x.top === true).findIndex((x) => x.id === m.id) % 2 === 1 ? { scale: "-1 1" } : {}) }}>{m.who === ME ? me : Array.from({ length: Math.min(CROWDED, manyOf(m)) }, (_, k) => Math.min(CROWDED, manyOf(m)) - 1 - k).map((k) => <span key={k} style={{ position: "absolute", inset: 0, ...(k === 0 ? {} : { transform: `translate(${CLOSE[k - 1]![0]}%, ${CLOSE[k - 1]![1]}%)`, filter: "brightness(.86)" }) }}><One who={m.who} pose={side === 0 ? (m.asleep ? "sleeps" : walks ? "signed" : "wait") : signs ? "signed" : m.top === true && buildingOf(f).mows === true ? "mows" : "work"} wait={side === 0 ? m.cans / 6 : 0} grey={side === 0 ? 0 : m.full ? 0 : Math.max(0.25, left / Math.max(1, m.week))} h={l.figure} dot={dot} seed={m.id + k} still={m.asleep || k > 1} /></span>)}</span>
+        <span style={{ position: "absolute", inset: 0, ...(side === 1 && m.top === true && f.room.filter((x) => x.top === true).findIndex((x) => x.id === m.id) % 2 === 1 ? { scale: "-1 1" } : {}) }}>{m.who === ME ? me : Array.from({ length: Math.min(CROWDED, manyOf(m)) }, (_, k) => Math.min(CROWDED, manyOf(m)) - 1 - k).map((k) => <span key={k} style={{ position: "absolute", inset: 0, ...(k === 0 ? {} : { transform: `translate(${CLOSE[k - 1]![0]}%, ${CLOSE[k - 1]![1]}%)`, filter: "brightness(.86)" }) }}><One who={m.who} pose={side === 0 ? (m.asleep ? "sleeps" : walks ? "signed" : "wait") : signs ? "signed" : m.top === true && buildingOf(f).mows === true ? "mows" : "work"} wait={side === 0 ? m.cans / 6 : 0} {...(who.does === "rulesheet" ? { long: Math.min(4, 1 + (m.grown ?? 0)) } : {})} grey={side === 0 ? 0 : m.full ? 0 : Math.max(0.25, left / Math.max(1, m.week))} h={l.figure} dot={dot} seed={m.id + k} still={m.asleep || k > 1} /></span>)}</span>
         {(m.asleep || sleeps) && <b className="display" style={{ position: "absolute", ...(side === 1 && m.top !== true ? { left: "12%" } : { right: "12%" }), top: "12%", fontSize: t.number, color: "var(--paper)", textShadow: "0 0 4px var(--ink), 0 0 3px var(--ink)" }}>z z</b>}
         {(pointed || ghost) && !(m.who === ME && f.sits) && <span style={{ position: "absolute", ...(side === 1 ? { right: 0 } : { left: "50%", transform: "translateX(-50%)" }), /* Over the step they are on, which stands in the same corner. */ bottom: side === 1 && m.step > 1 ? (l.phone ? 16 : 28) : 0, zIndex: 2, ...row, gap: 2, fontSize: t.foot, lineHeight: 1, background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", borderRadius: 4, padding: l.phone ? "1px 4px" : "3px 7px" }}><Bits of={signsOf(m.who, m.step, side, f.rules["comfy"] ?? 0, higherIn(f))} size={t.foot} /></span>}
       </span>

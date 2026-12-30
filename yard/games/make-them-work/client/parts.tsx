@@ -161,18 +161,18 @@ export function Page(props: Props & Before & { readonly region: string; readonly
 }
 
 /** In Careful a tree stands before every page, larger at each stop (the stories, 30 December 2026). */
-function Grows({ obs, h }: { readonly obs: NonNullable<Props["model"]["obs"]>; readonly h: number }) {
+function Grows({ obs, h, tight }: { readonly obs: NonNullable<Props["model"]["obs"]>; readonly h: number; readonly tight: boolean }) {
   if (cityOf(obs.chart) !== "careful") return null;
   const grown = Math.max(0, ...obs.chart.stops.filter((s) => s.been === "taken").map((s) => s.row + 1));
-  // At the edge, where no card lies; what has grown too large for that goes out of the page.
-  return <span style={{ position: "absolute", right: 0, bottom: 0, transform: `translateX(${Math.max(0, grown - 4) * 9}%)` }}><Tree grown={Math.min(8, grown)} dot={h * 0.002} /></span>;
+  // At the edge, where no card lies, and a little way off, so that the pot stands over UNDO and not on it; what has grown too large for that goes out of the page.
+  return <span style={{ position: "absolute", right: 0, bottom: h * (tight ? 0.17 : 0.1), transform: `translateX(${Math.max(0, grown - 4) * 9}%)` }}><Tree grown={Math.min(8, grown)} dot={h * 0.002} /></span>;
 }
 /** The place of the town a page stands before. `part`: what of it has to be in sight. */
 type Before = { readonly at: PlaceName; /** The building, where it is a fight's. */ readonly building?: string; readonly clear?: true; readonly part?: Parameters<typeof Place>[0]["part"]; /** What lies over the place, and under everything else. */ readonly over?: ReactNode };
 export function Behind({ model: { obs }, box: { size: { w, h } }, at, part, over, building, clear }: Props & Before) {
   const tight = useForm() === "phone", top = barOf(tight);
   if (obs === null) return null;
-  return <div aria-hidden="true" style={{ position: "absolute", left: 0, top }}><Place at={at} town={{ ...townOf(obs), tight, ...(building === undefined ? {} : { building }), ...(clear === undefined ? {} : { clear }) }} part={part} w={w} h={h - top} />{over}{building === undefined && at !== "closet" && <Grows obs={obs} h={h - top} />}</div>;
+  return <div aria-hidden="true" style={{ position: "absolute", left: 0, top }}><Place at={at} town={{ ...townOf(obs), tight, ...(building === undefined ? {} : { building }), ...(clear === undefined ? {} : { clear }) }} part={part} w={w} h={h - top} />{over}{building === undefined && at !== "closet" && <Grows obs={obs} h={h - top} tight={tight} />}</div>;
 }
 
 /** A button that is only what it holds: a card, a picture. */
