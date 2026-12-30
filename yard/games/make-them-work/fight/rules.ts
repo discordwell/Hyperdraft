@@ -391,7 +391,7 @@ export const jobIn = (row: readonly Man[], m: Man): string | null => row.slice(r
 /** Somebody does their job once. */
 function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): void {
   if (f.over !== null || m.asleep || m.full || (m.who === ME && f.sits) || f.works >= MOST_WORKS || (side === 0 && !f.crew.includes(m))) return;
-  const row = side === 1 ? f.room : f.crew, T = f.desk[side], { does, n } = PEOPLE[jobIn(row, m) ?? m.who]!, k = m.step;
+  const row = side === 0 ? f.crew : f.room.includes(m) ? f.room : [...f.room, m], T = f.desk[side], { does, n } = PEOPLE[jobIn(row, m) ?? m.who]!, k = m.step;
   const opens = side === 0 && f.works === 0 ? (f.rules["opens"] ?? 0) : 0;
   if (side === 0) f.works++;
   ev?.push({ t: "work", side, id: m.id, why });
@@ -420,7 +420,12 @@ function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): v
     case "push": make("push", n * k); break;
     case "perEmail": hand((n + Math.floor(T.emails / EMAILS.every)) * k); break;
     case "perCall": for (let i = take(f, side, m, ev) + 1; i > 0 && f.over === null; i--) hand(n * k); break;
-    case "perShrug": hand((n + T.shrug) * k); break;
+    case "perShrug": {
+      const counts = T.shrug;
+      hand((n + counts) * k);
+      if (side === 0 && f.rules["uses"] !== undefined) T.shrug -= Math.min(T.shrug, Math.ceil(counts / f.rules["uses"]));
+      break;
+    }
     case "perHead": hand(n * k * row.length); break;
     case "perDay": hand(n * k * f.day); break;
     case "emailsPerCall": for (let i = take(f, side, m, ev) + 1; i > 0 && f.over === null; i--) hand((n + T.emails) * k); break;
@@ -573,6 +578,10 @@ function morning(f: Fight, ev: Log): void {
     if (m !== null) up(f, m, 1, ev);
   }
   if (f.day > 1) for (const m of [...f.crew, ...f.room]) if (oddOf(m) === "rises") for (const q of higherIn(f).row > 0 && f.crew.includes(m) ? f.crew : [m]) up(f, q, 1, ev);
+  if (f.day > 1 && f.rules["climbs"] !== undefined) for (const m of [...f.room, ...f.lift]) if (m.top === true && oddOf(m) !== "rises" && m.step < f.rules["climbs"]) {
+    m.step++;
+    ev?.push({ t: "step", id: m.id, step: m.step });
+  }
   if (isLate(f))
     for (const m of f.room) {
       m.step++;
@@ -617,11 +626,16 @@ function morning(f: Fight, ev: Log): void {
   }
 }
 
+/** Whether somebody upstairs is at it from there: whoever sits at the top is, from the first day on. */
+export const isAtIt = (f: Pick<Fight, "lift" | "rules">, m: Man): boolean => f.rules["upstairs"] !== undefined && m.top === true && f.lift.includes(m);
+/** From up there he counts as the last in the room, and as the first where what he does is for whoever comes after him. */
+export const worksFirst = (m: Pick<Man, "who">): boolean => PEOPLE[m.who]!.does === "push";
 function finish(f: Fight, night: boolean, ev: Log): void {
+  const long = f.rules["saved"] === undefined ? NIGHT : Math.min(NIGHT, Math.max(...f.crew.map((m) => m.cans)));
   round(f, ev, false);
   if (night) {
     ev?.push({ t: "night" });
-    for (let r = 1; r <= NIGHT && f.over === null; r++) {
+    for (let r = 1; r <= long && f.over === null; r++) {
       ev?.push({ t: "round", r });
       if (!round(f, ev, true)) break;
     }
@@ -630,7 +644,12 @@ function finish(f: Fight, night: boolean, ev: Log): void {
   const slept = f.crew.filter((p) => p.asleep);
   f.desk[1] = table();
   ev?.push({ t: "theirs" });
-  if (f.horn?.now !== true) for (const m of f.room.slice()) if (f.over === null && f.room.includes(m)) work(f, 1, m, ev);
+  const up = f.lift.find((m) => isAtIt(f, m));
+  if (f.horn?.now !== true) {
+    if (up !== undefined && worksFirst(up)) work(f, 1, up, ev);
+    for (const m of f.room.slice()) if (f.over === null && f.room.includes(m)) work(f, 1, m, ev);
+    if (up !== undefined && !worksFirst(up) && f.over === null) work(f, 1, up, ev);
+  }
   if (f.over !== null) return;
   for (const m of f.room) m.asleep = false;
   const [, theirs] = f.desk;
@@ -873,6 +892,7 @@ export function start({ seed, group, deck, patience, most, along = [], bears = f
   const [who, , week] = B.top, top = man(f, ...readWho(who), 1);
   top.free = top.week = Math.round(week * size);
   top.top = true;
+  top.step = Math.max(1, top.step - (rules["low"] ?? 0));
   top.more = oddOf(top) === "fails" ? WEEKS - 1 : (B.again ?? 0);
   f.lift.push(top);
   f.draw = shuffle(f, deck.map((c) => c.uid));

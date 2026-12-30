@@ -21,7 +21,7 @@ import { higherIn } from "./joins.ts";
 import { BOSS_SAYS, type Does, type Higher, ME, PEOPLE, type Rung, amid, inSentence } from "./people.ts";
 import { BOSS_STAYS, Fee, LIFTS, type Lifted, Seats, type Takes, affords, canSeat, pullsAt } from "./seat.tsx";
 import { type Turn, gain, moved, power, withThem } from "./read.ts";
-import { DESKS, DUE, GROWS, OPENS, TOP, type Fight, type Man, type Side, buildingOf, fee, freeSeats, isLate, jobIn } from "./rules.ts";
+import { DESKS, DUE, GROWS, OPENS, TOP, type Fight, type Man, type Side, buildingOf, fee, freeSeats, isAtIt, isLate, jobIn, worksFirst } from "./rules.ts";
 import { type Bit, aloneOf, hours as hoursOf, jobOf, signsOf } from "./says.ts";
 
 const RUNGS: Readonly<Record<Rung, string>> = { white: RARITIES["common"]!, executive: RARITIES["uncommon"]!, owner: RARITIES["rare"]! };
@@ -95,6 +95,7 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
   if (alone !== null) lines.push(alone);
   if (side === 1 && isLate(f) && aloneOf(m.who, 1) !== null) lines.push("It is late: hands you an hour a step besides.");
   const fill = m.more > 0 ? `Has ${m.more + 1} weeks, one after the other: fill them all and you have won.` : "Fill that week and you have won.";
+  if (side === "up" && isAtIt(f, m)) lines.push(`Does it from up there already, as the ${worksFirst(m) ? "first" : "last"} in the room.`);
   if (side === "up" && m.top === true) lines.push(buildingOf(f).top[1] > f.day ? `The boss. Comes down on day ${buildingOf(f).top[1]}, or sooner if nobody else is left. ${fill}` : `The boss. Comes down once nobody else is left up here. ${fill}`);
   else if (m.top === true && PEOPLE[m.who]!.odd === "opens") lines.push("The boss here. All of them full, and you have won.");
   else if (m.top === true) lines.push(m.more > 0 ? `The boss here. ${m.more} more ${m.more === 1 ? "week" : "weeks"} after this one, and you have won.` : "The boss here. Fill this week and you have won.");
@@ -305,13 +306,16 @@ function Building({ s, l, windows }: { readonly s: Scene; readonly l: Lay; reado
 }
 function Glass({ m, s, l, h, word, door = false }: { readonly m: Man | null; readonly s: Scene; readonly l: Lay; readonly h: number; readonly word: string | null; readonly door?: boolean }) {
   const tip = useTip(m === null ? { title: "Nobody", line: "" } : tipOf(s, m, "up"), m === null ? {} : { page: `e:${m.who}` }), dot = useDot(l.phone ? 1 : 2), { phone } = l, plate = door ? (phone ? 30 : 62 * (l.building.h / 260)) : phone ? 13 : 20, pane = h - plate;
+  // Whoever sits at the top is at it from his door, and what it comes to today stands there as it stands over everybody's head.
+  const at_it = m !== null && isAtIt(s.f, m), hours = m === null ? 0 : (s.turn?.by.get(m.id) ?? 0), says = !at_it ? [] : s.f.horn?.now === true ? [{ mark: "huh?" }] : doesNow(m, hours, 1, s.f.day, higherIn(s.f)), large = phone ? 15 : 32 * (l.building.h / 260);
   return (
-    <div {...(m === null ? {} : tip)} {...(m === null ? {} : { "data-upstairs": m.who })} style={{ position: "relative", height: h, minWidth: 0, boxSizing: "border-box", border: `${phone ? 1 : 3}px solid var(--game-kerb)`, background: door ? "var(--game-door)" : "var(--game-kerb)", overflow: "hidden" }}>
+    <div {...(m === null ? {} : tip)} {...(m === null ? {} : { "data-upstairs": m.who })} {...(at_it ? { "data-man": m.id } : {})} style={{ position: "relative", height: h, minWidth: 0, boxSizing: "border-box", border: `${phone ? 1 : 3}px solid var(--game-kerb)`, background: door ? "var(--game-door)" : "var(--game-kerb)", overflow: "hidden" }}>
       {m !== null && (
-        <span style={{ position: "absolute", left: door ? "10%" : 0, right: door ? "10%" : 0, top: door ? (phone ? 3 : 8) : 0, height: pane - (door ? (phone ? 5 : 14) : 6), overflow: "hidden", background: "linear-gradient(115deg, var(--game-glass) 0 38%, var(--paper) 38% 46%, var(--game-glass) 46% 54%, var(--paper) 54% 57%, var(--game-glass) 57%)" }}>
+        <span data-figure="" style={{ position: "absolute", left: door ? "10%" : 0, right: door ? "10%" : 0, top: door ? (phone ? 3 : 8) : 0, height: pane - (door ? (phone ? 5 : 14) : 6), overflow: "hidden", background: "linear-gradient(115deg, var(--game-glass) 0 38%, var(--paper) 38% 46%, var(--game-glass) 46% 54%, var(--paper) 54% 57%, var(--game-glass) 57%)" }}>
           <One who={m.who} pose="work" wait={0} grey={1} h={(pane - (door ? 14 : 6)) * 0.94} dot={dot} seed={m.id} still={!door} shape />
         </span>
       )}
+      {at_it && says.length > 0 && <span className="display" data-does="" style={{ position: "absolute", left: 0, right: 0, top: door ? (phone ? 4 : 12) : 0, display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 4, fontSize: large, lineHeight: 1, whiteSpace: "nowrap", color: hours > 0 ? HURTS : "var(--paper)", textShadow: "0 0 4px var(--ink), 0 0 4px var(--ink), 0 1px 2px var(--ink)", zIndex: 1, pointerEvents: "none" }}><Bits of={says} size={large} /></span>}
       {m !== null && !door && (word !== null || m.step > 1) && (
         <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: plate, display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 7, fontSize: l.text.tag * (!phone && s.f.lift.length > 4 ? 0.8 : 0.95), fontWeight: 700, lineHeight: 1, whiteSpace: "nowrap", ...(word !== null ? { background: "var(--focus)", color: "var(--ink)" } : { background: "var(--ink)", color: "var(--focus)" }) }}>
           {(l.phone && m.step > 1 && s.f.lift.length > 4) ? null : word}{m.step > 1 && <span style={{ display: "inline-flex", alignItems: "center" }}><Glyph name="step" size={l.text.tag} />{m.step}</span>}

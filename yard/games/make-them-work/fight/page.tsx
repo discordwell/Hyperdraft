@@ -46,7 +46,7 @@ import { find, usePlay } from "./play.tsx";
 import { CLOCK_STANDS } from "./pace.ts";
 import { type Ahead, type Turn, ahead, now as hoursNow, moved, tried } from "./read.ts";
 import { affords, there, useLifted } from "./seat.tsx";
-import { DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, buildingOf, cardOf, costOf as costNow, foremost, freeSeats, highest, hasSeat, idle, isLate, offerNow, seatKey } from "./rules.ts";
+import { DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, buildingOf, cardOf, costOf as costNow, foremost, freeSeats, highest, hasSeat, idle, isAtIt, isLate, offerNow, seatKey } from "./rules.ts";
 import { stoppedOf } from "./noise.ts";
 import type { Sign } from "./says.ts";
 
@@ -65,6 +65,8 @@ const nth = (o: NonNullable<Model["obs"]>): number => o.tally.won.fight + o.tall
 function spotOf(f: Fight, l: Lay, id: number): readonly [number, number] {
   if (id === 0) return [l.side.x + l.side.w + (l.phone ? 22 : 46), l.side.y + (l.phone ? 30 : 44)];
   const i = f.crew.findIndex((m) => m.id === id), j = f.room.findIndex((m) => m.id === id);
+  // Whoever is at it from upstairs stands behind his door.
+  if (i < 0 && j < 0 && f.lift.some((m) => m.id === id)) return [l.building.x + l.building.w - l.building.h * 0.4, l.building.y + l.building.h * 0.45];
   return i >= 0 ? heart(l, cellOf(l, 0, i, f.crew.length)) : j >= 0 ? heart(l, cellOf(l, 1, j, f.room.length)) : [l.hand.x + l.hand.w / 2, l.hand.y];
 }
 
@@ -425,7 +427,7 @@ const leadsTo = (t: Turn | undefined, f: Fight): string => (t?.end.over !== "won
 function costOf(t: Turn | undefined, f: Fight): string {
   if (t === undefined || (t.end.over !== "lost" && t.end.patience >= f.patience)) return "";
   const all = [...f.room, ...f.lift, ...t.end.room, ...t.end.lift];
-  const by = [...t.costs].flatMap(([id, n]) => ((m) => (m === undefined || n === 0 ? [] : [{ n, says: `${amid(m.who)} ${count(n)}${f.room.includes(m) ? "" : ", who comes down in the night"}` }]))(all.find((x) => x.id === id))).sort((a, b) => b.n - a.n);
+  const by = [...t.costs].flatMap(([id, n]) => ((m) => (m === undefined || n === 0 ? [] : [{ n, says: `${amid(m.who)} ${count(n)}${f.room.includes(m) ? "" : t.end.lift.some((x) => x.id === id) || isAtIt(f, m) ? ", from upstairs" : ", who comes down in the night"}` }]))(all.find((x) => x.id === id))).sort((a, b) => b.n - a.n);
   return `${by.length === 0 ? "" : `\nWhat they do to you: ${by.slice(0, 4).map((x) => x.says).join("; ")}${by.length > 4 ? `; the others ${count(by.slice(4).reduce((n, x) => n + x.n, 0))}` : ""}.${t.held > 0 ? ` You shrug off ${count(t.held)} of it.` : ""}`}${t.tired > 0 ? `\nDoug's own work: ${t.tired}, and no shrug helps.${f.sits ? "" : " Press him and he sits, and it costs nothing."}` : ""}`;
 }
 
