@@ -103,6 +103,8 @@ export type Job = {
   readonly landed?: (h: Hands) => void;
   /** At the top, with a full week: whether something is still to come before they sign. */
   readonly holds?: (f: Fight, m: Man) => boolean;
+  /** At the top: when a week of theirs is full they go home for the day, and the next one begins in the morning. */
+  readonly daily?: true;
   /** Somebody else in their row has just done their job once. */
   readonly worked?: (h: Hands, who: Man) => void;
   /** What they do, as a sentence; in as few words as say it, for the card they are in his hand; and in signs. */

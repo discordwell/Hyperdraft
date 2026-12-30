@@ -41,13 +41,15 @@ export function AskedSheet({ f, l, can, told, weigh, hidden, spot }: { readonly 
     const [x, y] = spot(who.id), size = phone ? 26 : 44;
     return <span style={{ ...at({ x: x - size / 2, y: y - size, w: size, h: size }), zIndex: 12 }}><UiButton control="asked:open" label={`${name} has a question`} onClick={() => put(null)} style={{ width: "100%", height: "100%", minHeight: 0, minWidth: 0, padding: 0, fontSize: phone ? 18 : 30, lineHeight: 1, background: "var(--focus)", color: "var(--ink)" }}>?</UiButton></span>;
   }
-  const gnome = phone ? 32 : 78;
+  const gnome = phone ? 32 : 78, next = f.lift.find((m) => m.top !== true);
   return (
     <div data-region="asked" data-q={ask.q} style={{ ...place(l), ...PAPER, gap: phone ? 3 : 10, padding: phone ? "3px 5px 5px" : "12px 14px 14px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: phone ? 4 : 10, flex: "none" }}>
         <span data-words="story" style={{ fontSize: phone ? 12 : 21, lineHeight: 1.1, fontWeight: 700, textWrap: "balance" }}>{asks}</span>
         <UiButton control="asked:away" label="Put it away" onClick={() => put(id)} style={{ flex: "none", width: phone ? 30 : 34, height: phone ? 22 : 34, minHeight: 0, minWidth: 0, padding: 0, fontSize: phone ? 14 : 20, lineHeight: 1 }}>–</UiButton>
       </div>
+      {/* The form lies over the windows, and who comes down next is behind it (a player by hand, 2026-12-30). */}
+      {(next !== undefined || (phone && ask.silent !== undefined)) && <span data-region="asked-next" style={{ flex: "none", fontSize: phone ? 9 : 14, lineHeight: 1.1, opacity: 0.75, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{[...(phone && ask.silent !== undefined ? [`No answer is the ${ask.silent === 0 ? "first" : "second"}.`] : []), ...(next === undefined ? [] : [`Next down here: ${PEOPLE[next.who]!.name}${next.step > 1 ? `, step ${next.step}` : ""}`])].join(" ")}</span>}
       <div style={{ display: "grid", gridTemplateRows: "1fr 1fr", gap: phone ? 3 : 10, flex: 1, minHeight: 0 }}>
         {words.map((word, a) => {
           const k = `answer:${ask.by}:${a}`;
@@ -55,7 +57,7 @@ export function AskedSheet({ f, l, can, told, weigh, hidden, spot }: { readonly 
             <span key={k} style={{ position: "relative", display: "flex", minHeight: 0 }} onPointerEnter={(e) => e.pointerType === "mouse" && weigh(k)} onPointerLeave={() => weigh(null)}>
               <ActionButton actionKey={key(`${FIGHT}${k}`)} control={`answer:${a}`} tip={null} onPressed={() => weigh(null)} style={{ flex: 1, minHeight: 0, padding: ask.gnome === a ? `0 ${gnome * 0.62}px 0 ${phone ? 6 : 12}px` : phone ? "0 6px" : "0 12px", fontSize: phone ? 12 : 19, lineHeight: 1.08, textTransform: "none", letterSpacing: 0, whiteSpace: "normal", textWrap: "balance" }}>{word}</ActionButton>
               {ask.gnome === a && <Stands a={a} h={gnome} phone={phone} />}
-              {ask.silent === a && <b data-region="silent" style={{ position: "absolute", right: phone ? 4 : 10, bottom: phone ? 2 : 6, background: "var(--focus)", color: "var(--ink)", borderRadius: 3, padding: phone ? "0 4px" : "2px 7px", fontSize: phone ? 9.5 : 14, lineHeight: 1.15, pointerEvents: "none" }}>if you don't answer</b>}
+              {ask.silent === a && !phone && <b data-region="silent" style={{ position: "absolute", right: phone ? 4 : 10, bottom: phone ? 2 : 6, background: "var(--focus)", color: "var(--ink)", borderRadius: 3, padding: phone ? "0 4px" : "2px 7px", fontSize: phone ? 9.5 : 14, lineHeight: 1.15, pointerEvents: "none" }}>if you don't answer</b>}
             </span>
           );
         })}

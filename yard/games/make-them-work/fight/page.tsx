@@ -152,6 +152,10 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       fly.move(e.id, "step");
     }
     else if (e.t === "arrive" && e.top === true) call("THE BOSS");
+    else if (e.t === "done") {
+      fly.move(e.id, "fails");
+      call("DONE FOR TODAY", 1500);
+    }
     else if (e.t === "anew") {
       // Whoever fails is seen to: the word, and a moment in which nothing else happens (pace.ts).
       fly.move(e.id, "fails");
