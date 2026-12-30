@@ -18,15 +18,15 @@ export const IN_TRIAL = "people-as-cards";
 
 /** All that the counts turn. */
 export const TUNE = {
+  /** How many of his people come up as a fight begins, and are set down for nothing that day: at the least so many. */
+  certain: 1,
+  /** And one of so many of them, rounded up, so that his crew grows with the run and the sixth is worth having too; 0: never more. */
+  oneOf: 3,
   /**
-   * How many of his people come up as a fight begins, and are set down for nothing that day. The one dial of the trial: on Hard one, two and three
-   * of them win 16, 47 and 70 of 100 (29 December 2026).
+   * How many come up every morning after that, besides the cards of the day; 0: they lie among his cards and are drawn like them. So it was until 30 December 2026, and then
+   * no other card was worth taking, for each kept his people in the pile: with good cards he won 80 of 100, with none 70, and now 62 and 27.
    */
-  certain: 2,
-  /** Or one of so many of his people, where that is more than those; 0: never more. */
-  oneOf: 0,
-  /** How many of his people come up every morning after the first, besides the cards of the day; 0: they lie among his cards and are drawn like them. */
-  apart: 0,
+  apart: 1,
   /** The seats of his row, Doug's among them, and how many somebody takes. */
   seats: 10, takes: { white: 1, executive: 2, owner: 3 } as Record<Rung, number>,
   /** What it costs to set somebody down whom he has drawn. */
@@ -35,8 +35,8 @@ export const TUNE = {
   cans: 1 as number | "days",
   /** How often whoever he has drawn works as they sit down. */
   works: 1,
-  /** The cards he draws for setting somebody down whom he has drawn: whoever comes late is worth less than half of whoever was there from the first day (counted), and so he costs no card. */
-  draws: 1,
+  /** The cards he draws for setting somebody down who came later. */
+  draws: 0,
 };
 
 const PRE = "who:";

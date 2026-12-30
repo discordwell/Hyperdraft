@@ -35,12 +35,14 @@ export function JoinsPage(props: Props) {
         <div className="row" data-region="options" style={{ gap: GAP, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap" }}>
           {page.from.map((who) => <Signs key={who} who={who} w={wide} has={has.filter((x) => x === who).length} />)}
         </div>
-        {!phone && <span style={{ ...PLATE, fontSize: 17 }}>{TUNE.certain === 1 ? "One" : TUNE.certain === 2 ? "Two" : "Three"} of your people, drawn by lot, are there as a fight begins. The others come as you draw them: each works at once and brings you a card.</span>}
+        {!phone && <span style={{ ...PLATE, fontSize: 17 }}>{COMES}</span>}
       </div>
       <div className="row" style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"], gap: 10, flexWrap: "nowrap", alignItems: "flex-end" }}><GoOn at="done" word="NOBODY" /><UndoButton /></div>
     </div>
   );
 }
+/** Who of them is there, and when: the page and the wiki say the same. */
+export const COMES = `One in ${["", "", "two", "three", "four"][TUNE.oneOf]} of your people is there as a fight begins, drawn by lot, and costs nothing that day. Then one more comes up every morning, and works as you set them down.`;
 function Signs({ who, w, has }: { readonly who: string; readonly w: number; readonly has: number }) {
   const face = faceOf(cardOfWho(who), 0), tip = useTip({ title: PEOPLE[who]!.name, line: `${jobOf(who, 1, 0, 0, HIGHER_THERE)}${alsoSays(who)}` }, { page: `e:${who}` });
   return (
