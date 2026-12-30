@@ -90,7 +90,7 @@ export const ACT2_JOBS: Readonly<Record<DoesInAct2, Job>> = {
   // What she sends back is rules.ts `play` for a card of his, and `finish` for theirs.
   sends: {
     hands: true, run: (h) => h.hand(h.n * h.k),
-    says: ({ hand, n, side }) => `${hand} ${hours(n)}. ${side === 1 ? "The first card you play each day comes back to your hand, and has done nothing." : "The first of theirs to work each evening gets it back, and has done nothing."}`,
+    says: ({ hand, n, side }) => `${hand} ${hours(n)}. ${side === 1 ? "The first card you play each day comes back to your hand and has done nothing, and its energy is gone." : "The first of theirs to work each evening gets it back, and has done nothing."}`,
     brief: ({ n }) => `${hours(n)}. The first of theirs to work each evening has done nothing.`,
     signs: ({ n, side }) => [{ sign: "hours" }, { n: String(n) }, { mark: "+" }, side === 1 ? { sign: "draw" } : { sign: "shrug" }],
   },
