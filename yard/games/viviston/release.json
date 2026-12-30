@@ -1,14 +1,14 @@
 {
- "commit": "3412a7147b70d1f8dc171574147782c8a66b58ec",
+ "commit": "c7f6a2f8a2335f0c7e5c5c65128a86a8a984fc9f",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "yes, send HOLD FAST. I'm going to play it right now!",
   "at": "2026-12-22T16:49:00Z"
  },
- "moved": "2026-12-28T12:33:13Z",
+ "moved": "2026-12-30T00:23:00Z",
  "news": {
-  "said": "A run you lost now waits on the title until you begin another. Look at it, keep it.",
-  "at": "2026-12-28T12:33:13Z"
+  "said": "Starts in browsers that block storage too, and a bad connection no longer throws you back to the title.",
+  "at": "2026-12-30T00:23:00Z"
  }
 }
