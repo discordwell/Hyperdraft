@@ -48,7 +48,7 @@ export type Stands = {
   exit?: number;
   /** From the second round of a night on all that his hand over is so many times more: 1 doubled, 2 three times. */
   redeye?: number;
-  /** Whoever takes calls leaves all of them there. */
+  /** Whoever picks up leaves all of them ringing. */
   hold?: number;
   /** How often what is shrugged off goes back up. */
   returns?: number;
@@ -207,7 +207,7 @@ export const FIGHT_VERBS = {
   nepotism: verb<N, Work>({ run: (c, p) => { for (let i = 0; i < p.n; i++) c.highest(0); c.stand("nepotism", 1); }, words: (p) => `Your highest goes up ${one(p.n, "step")}. Whoever signs starts on the same one`, worth: (p) => 14 + 7 * p.n, reads: ["steps", "people"], makes: ["steps"] }),
   exit: verb<N, Work>({ run: (c, p) => c.stand("exit", p.n), words: (p) => `From now on whoever goes home works ${p.n} times first`, worth: (p) => 5 * p.n, reads: ["people"] }),
   redeye: verb<N, Work>({ run: (c, p) => { c.cans(1, "all"); c.stand("redeye", p.n); }, words: (p) => `Everybody awake gets a can. After one round of Overtime hours count ${p.n === 1 ? "double" : p.n === 2 ? "triple" : `${p.n + 1} times`}`, worth: (p) => 6 + 16 * p.n, makes: ["cans"], reads: ["cans"] }),
-  hold: verb<N, Work>({ run: (c, p) => { c.calls(p.n); c.stand("hold", 1); }, words: (p) => `Make ${one(p.n, "call")}. Whoever takes your calls leaves them there`, worth: (p) => 12 + 4 * p.n, reads: ["calls"], makes: ["calls"] }),
+  hold: verb<N, Work>({ run: (c, p) => { c.calls(p.n); c.stand("hold", 1); }, words: (p) => `Make ${one(p.n, "call")}. Whoever picks up leaves them ringing`, worth: (p) => 12 + 4 * p.n, reads: ["calls"], makes: ["calls"] }),
   returns: verb<N, Work>({ run: (c, p) => c.stand("returns", p.n), words: (p) => `Whatever you shrug off goes back up to them as hours${times(p.n).replace(/^ /, ", ")}`, worth: (p) => 10 * p.n }),
   micro: verb<N, Work>({ run: (c, p) => c.stand("micro", p.n), words: (p) => `Pay energy for a card: whoever sits after ${HERO} works${times(p.n)}`, worth: (p) => 20 * p.n, reads: ["people"] }),
   tomorrow: verb<N, Work>({ run: (c, p) => c.stand("tomorrow", p.n), words: (p) => (p.n === 1 ? "The day's last card comes back tomorrow, free" : `The day's last ${p.n} cards come back tomorrow, free`), worth: (p) => 14 * p.n }),

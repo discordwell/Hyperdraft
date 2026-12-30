@@ -838,7 +838,7 @@ const ALONE: By = { rival: false, chief: false, crunch: false };
 
 /** With Please Hold out his calls stay where they are, whoever picks them up. */
 const holds = (f: Fight, side: Side): boolean => side === 0 && (f.stands.hold ?? 0) > 0;
-/** Whoever works with calls takes all there are. */
+/** Whoever picks up takes all the calls there are. */
 function take(f: Fight, side: Side): number {
   const T = f.desk[side], n = T.calls;
   if (!holds(f, side)) T.calls = 0;
@@ -947,7 +947,7 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
     }
     case "callsToWork": {
       if (by.chief) break;
-      // One of the row works once anyway, as whoever else takes calls does their job without one (main, 2026-12-28).
+      // One of the row works once anyway, as whoever else picks up does their job without a call (main, 2026-12-28).
       const { calls: least } = higherIn(f), taken = take(f, side), rest = row.filter((q) => q !== m && !repeats(f, side, row, q)), calls = least === "all" ? rest.length + taken : Math.max(least, taken);
       if (rest.length === 0) picks(f, side, m, ev, taken);
       // What they do without any call comes first.

@@ -1,7 +1,7 @@
 // What lies on the floor of a row (lying.ts): phones that ring with whoever will pick them up, each with what it is worth to them, and paper with whoever reads it. What is still to come today is pale, and a line on the floor
 // says who puts it there. A phone that nobody picks up lies at the end of the row without its plug.
 
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { type Lies, PILED, onFloor } from "../client/figure/floor.ts";
 import { OnFloor } from "../client/figure/index.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -9,7 +9,8 @@ import { type TipWords, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { count, tableOf } from "./board-says.ts";
 import { useDot } from "./crowd.tsx";
 import { type Lay, cellOf } from "./lay.ts";
-import { type Heap, type Lying, type Reads, type Worth, heapsOf } from "./lying.ts";
+import { isTaught, taught } from "../client/taught.ts";
+import { type Heap, type Lying, type Reads, type Worth, firstCall, firstMail, heapsOf } from "./lying.ts";
 import type { Fight, Side } from "./rules.ts";
 
 /** While a turn plays: what lies is what the board has now, and who picks up next on either side, or null. */
@@ -22,18 +23,20 @@ type Asks = {
   readonly there: { readonly calls: number; readonly emails: number };
   /** The turn as it would go; null while one plays, and `plays` says how. */
   readonly turn: { readonly lies: Lying; readonly end: Fight } | null; readonly plays: Plays | null;
+  /** A line may be said here that is said once in a player's life: it is his row, in a fight of his own, and nothing is held. */
+  readonly teaches: boolean;
   /** The colour of the numbers of this side, and the edge they have. */
   readonly ink: string; readonly edge: string;
 };
 
 /** So many phones in one place are seen each by itself at the most, in two rows; of more there is one, and their number. */
 const EACH = 6;
-/** How far the figures of a row reach to the left of their middle, of their height, and how much of that is taken from the room between two of them. */
-const BODY = [0.23, 0.27] as const, BOTH = [1.9, 1.75] as const;
+/** How far the figures of a row reach to the left of their middle, of their height, and to the left and the right together. */
+const BODY = [0.18, 0.22] as const, BOTH = [0.4, 0.44] as const;
 /** Where the things of somebody lie, on their left, up to their feet: its right edge, how much room there is, and the floor. `null`: at the left end of the row. */
 export function floorAt(l: Lay, side: Side, i: number | null, of: number): { readonly right: number; readonly w: number; readonly y: number } {
   const r = cellOf(l, side, i ?? 0, of), right = r.x + r.w / 2 - l.figure * BODY[side];
-  return { right, w: i === null || i === 0 ? right - 2 : r.w - l.figure * BODY[side] * BOTH[side], y: r.y + l.number + l.figure };
+  return { right, w: i === null || i === 0 ? right - 2 : r.w - l.figure * BOTH[side], y: r.y + l.number + l.figure };
 }
 
 type Unit = { readonly id: Lies; /** So many of them, where there are more than are drawn, and so many more come today. */ readonly n?: number; readonly more?: number; readonly says?: ReactNode; readonly pale?: boolean; readonly rings?: boolean };
@@ -76,7 +79,8 @@ function lay(of: readonly ((apart: boolean) => readonly Unit[])[], w: number, do
   return [];
 }
 
-const RINGS = "@keyframes rings { 0%, 88% { transform: none } 89.5%, 92.5%, 95.5% { transform: rotate(-7deg) } 91%, 94%, 97% { transform: rotate(7deg) } 98.5%, 100% { transform: none } } @media (prefers-reduced-motion: no-preference) { [data-rings] { animation: rings 5.2s steps(1) infinite; transform-origin: 50% 100% } [data-lies]:hover [data-rings] { animation: none } }";
+/** While a turn plays what is put down is not there before it has flown there (page.tsx). */
+const RINGS = "@keyframes lands { from, to { opacity: 0 } } [data-lands] { animation: lands .3s } @keyframes rings { 0%, 88% { transform: none } 89.5%, 92.5%, 95.5% { transform: rotate(-7deg) } 91%, 94%, 97% { transform: rotate(7deg) } 98.5%, 100% { transform: none } } @media (prefers-reduced-motion: no-preference) { [data-rings] { animation: rings 5.2s steps(1) infinite; transform-origin: 50% 100% } [data-lies]:hover [data-rings] { animation: none } }";
 /** The cord to a phone, and what a letter goes along. */
 const CORD = { call: "#cc4433", email: "#f4f0e6" } as const;
 
@@ -92,6 +96,8 @@ export function Floor(props: Asks) {
     const rows = lay([...(read === undefined ? [] : [(apart: boolean) => papers(read.x, has, side, apart)]), ...(unread ? [() => [{ id: `letters ${Math.min(PILED, now.emails)}` as Lies, n: now.emails, pale: has === 0 }]] : []), ...heap.map((h) => (apart: boolean) => phones(h, side, size, apart))], where.w, dot, size);
     return { i, rows, where, end: where.right - (rows[0] ?? []).reduce((n, u) => n + wideOf(u, dot, size) + dot, 0), later: heap.some((h) => h.when === "tomorrow") };
   });
+  const call = heaps.find((h) => h.when === "today" && h.at !== null && h.lie + h.come > 0), mail = reads.find((r) => r.x.more > 0 && has > 0);
+  const says = useFirst(props.teaches && turn !== null, f.day, [...(call === undefined ? [] : [{ what: "calls", i: at(call.at), says: firstCall(row[at(call.at)!]!.who, call.each) }]), ...(mail === undefined ? [] : [{ what: "emails", i: mail.i, says: firstMail(row[mail.i]!.who, mail.x) }])]);
   const lines = [...heaps.flatMap((h) => h.from.map((by) => ({ from: at(by), to: at(h.at), kind: "call" as const }))), ...(turn === null ? [] : reads.flatMap(({ i, x }) => x.from.map((by) => ({ from: at(by), to: i as number | null, kind: "email" as const }))))];
   return (
     <>
@@ -103,12 +109,30 @@ export function Floor(props: Asks) {
           return <g key={`${kind} ${from} ${to}`}><path d={`M${a} ${y}H${b}`} stroke="var(--ink)" strokeWidth={dot * 3} /><path d={`M${b + dot * 4} ${y}l${-dot * 5} ${-dot * 3}v${dot * 6}z`} fill={CORD[kind]} stroke="var(--ink)" strokeWidth={dot} /><path d={`M${a} ${y}H${b}`} stroke={CORD[kind]} strokeWidth={dot} /></g>;
         })}
       </svg>
-      {places.map(({ i, rows, where, later }) => <Pile key={i === null ? "end" : (row[i]?.id ?? i)} l={l} side={side} f={f} where={where} rows={rows} dot={dot} size={size} ink={ink} edge={edge} under={later ? "tomorrow" : null} up={side === 1 && (i === null || row[i]?.id === f.aim[0])} />)}
+      {places.map(({ i, rows, where, later }) => <Pile key={i === null ? "end" : (row[i]?.id ?? i)} l={l} side={side} f={f} where={where} rows={rows} dot={dot} size={size} ink={ink} edge={edge} lands={plays !== null} under={later ? "tomorrow" : null} up={side === 1 && (i === null || row[i]?.id === f.aim[0])} />)}
+      {says !== null && <First l={l} right={floorAt(l, 0, says.i, of).right} says={says.says} />}
     </>
   );
 }
 
-function Pile({ f, l, side, where, rows, dot, size, ink, edge, under, up }: { readonly f: Fight; readonly l: Lay; readonly side: Side; readonly where: ReturnType<typeof floorAt>; readonly rows: readonly (readonly Unit[])[]; readonly dot: number; readonly size: number; readonly ink: string; readonly edge: string; readonly under: string | null; /** Over "goes first", which stands on that floor. */ readonly up: boolean }) {
+type Said = { readonly what: string; readonly i: number | null; readonly says: string };
+/** The first of them that this player has never been told: it stands until the day is over, and is not said again; one thing a day. */
+function useFirst(on: boolean, day: number, all: readonly Said[]): Said | null {
+  const [said, say] = useState<{ readonly what: string; readonly day: number } | null>(null), next = said === null || said.day !== day ? all.find((x) => !isTaught(x.what)) : undefined;
+  useEffect(() => {
+    if (!on || next === undefined) return;
+    taught(next.what);
+    say({ what: next.what, day });
+  }, [on, next?.what, day]);
+  return on && said?.day === day ? (all.find((x) => x.what === said.what) ?? null) : null;
+}
+
+/** It stands under the thing it is about, between the seats and the cards. */
+const First = ({ l, right, says }: { readonly l: Lay; readonly right: number; readonly says: string }) => (
+  <span data-first="" data-words="story" style={{ position: "absolute", left: Math.max(l.phone ? 150 : 280, right - (l.phone ? 40 : 60)), top: l.his.y + l.his.h - (l.phone ? 13 : -3), transform: "translateX(-50%)", zIndex: 8, whiteSpace: "nowrap", fontSize: l.phone ? 11 : 16, lineHeight: 1.15, background: "var(--paper)", color: "var(--ink)", borderRadius: 5, padding: l.phone ? "0 6px" : "3px 10px", pointerEvents: "none" }}>{says}</span>
+);
+
+function Pile({ f, l, side, where, rows, dot, size, ink, edge, lands, under, up }: { readonly f: Fight; readonly l: Lay; readonly side: Side; readonly where: ReturnType<typeof floorAt>; readonly rows: readonly (readonly Unit[])[]; readonly dot: number; readonly size: number; readonly ink: string; readonly edge: string; readonly lands: boolean; readonly under: string | null; /** Over "goes first", which stands on that floor. */ readonly up: boolean }) {
   const table = tableOf(f, side), tipOf = (k: "call" | "email"): TipWords => table.find((x) => x.k === k)?.tip ?? { title: k === "call" ? "Calls" : "Emails", line: "" };
   const tips = { call: useTip(tipOf("call"), { page: "t:call" }), email: useTip(tipOf("email"), { page: "t:email" }) } as const;
   return (
@@ -117,7 +141,7 @@ function Pile({ f, l, side, where, rows, dot, size, ink, edge, under, up }: { re
         {rows.map((units, y) => (
           <span key={y} style={{ display: "flex", alignItems: "flex-end", gap: dot, position: "relative", zIndex: 3 - y }}>
             {units.map((u, i) => (
-              <span key={i} {...tips[u.id.startsWith("letters") ? "email" : "call"]} style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-start", pointerEvents: "auto" }}>
+              <span key={i} {...tips[u.id.startsWith("letters") ? "email" : "call"]} {...(lands ? { "data-lands": "" } : {})} style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-start", pointerEvents: "auto" }}>
                 {u.says != null && <b className="display" style={{ minWidth: onFloor(u.id).w * dot, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: size, lineHeight: 1, color: ink, textShadow: edge, whiteSpace: "nowrap" }}>{u.says}</b>}
                 <span style={{ display: "inline-flex", alignItems: "flex-end" }}>
                   <span {...(u.rings === true ? { "data-rings": "" } : {})} style={{ display: "block", opacity: u.pale === true ? 0.55 : 1, animationDelay: `${-(i + y * 3) * 0.7}s` }}><OnFloor id={u.id} dot={dot} /></span>

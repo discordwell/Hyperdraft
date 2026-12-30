@@ -1,7 +1,7 @@
 // What lies on the floor of a side, and who uses it: phones that ring, and paper. Read off a turn as the rules played it (read.ts, play.tsx), and never reckoned a second time: who picks up which phone, what it is worth to
 // them, and how much paper somebody has read by then. The page draws it (floor.tsx).
 
-import { EMAILS, type Does, ME, PEOPLE } from "./people.ts";
+import { EMAILS, type Does, ME, PEOPLE, inSentence } from "./people.ts";
 import { type Ev, type Fight, type Man, type Side, jobIn, lastOut } from "./rules.ts";
 
 /** Who does something with the calls and the emails that lie on a table, and with what is shrugged off. */
@@ -73,6 +73,10 @@ export function lying(f: Fight, events: readonly Ev[], over: boolean): Lying {
   }
   return { rings, reads };
 }
+
+/** What is said once in a player's life beside the first phones of his that somebody will pick up, and beside the first paper somebody reads: short, for from then on the picture says it. */
+export const firstCall = (who: string, each: Worth | null): string => `${inSentence(who)} picks up${each?.sign === "hours" ? `: ${each.n} more hours for each call` : " every phone"}.`;
+export const firstMail = (who: string, { n, every, more }: Reads): string => ((each) => `${inSentence(who)} reads them: ${each} more ${each === 1 ? "hour" : "hours"} for ${every > 1 ? `every ${every} emails` : "each email"}.`)(more / Math.floor(n / every));
 
 /** Phones in one place: with whoever picks them up, with whoever puts them down after that one has worked, or at the left end of the row (`at` null). */
 export type Heap = {

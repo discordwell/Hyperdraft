@@ -104,7 +104,7 @@ export type Scene = {
   /** While a turn plays: what each of his has handed over in it so far. */
   readonly by: ReadonlyMap<number, number> | null;
   /** The phones and the paper of a turn that plays, and what of both lies there now, whatever the card that is held would add. */
-  readonly plays: Plays | null; readonly calls: Calls; readonly there: Fight["desk"];
+  readonly teaches: boolean; readonly plays: Plays | null; readonly calls: Calls; readonly there: Fight["desk"];
   /** Somebody who is a card is held over somebody in a full row (joins.ts): who they are, and who goes home for them. */
   readonly out: { readonly id: number; readonly says: string } | null;
   /** It is won, and whoever has not signed goes home. */
@@ -422,7 +422,7 @@ export function Board(props: { readonly s: Scene; readonly l: Lay; readonly wind
       {/* Once the Twelve Founders are won all twelve stand along the whole room, and there is no upstairs any more (a player on Hard, 2026-12-30). */}
       {f.lift.length > 0 && !(s.goes && f.crew.some((m) => m.who === "twelve")) && <Building s={s} l={l} windows={props.windows} />}
       <Noise s={s} l={l} />
-      {([0, 1] as const).map((side) => <Floor key={side} f={s.then ?? f} l={l} side={side} of={side === 0 ? desks : f.room.length} there={s.there[side]} turn={s.turn} plays={s.plays} ink={side === 0 ? HOURS : HURTS} edge={EDGE} />)}
+      {([0, 1] as const).map((side) => <Floor key={side} f={s.then ?? f} l={l} side={side} of={side === 0 ? desks : f.room.length} there={s.there[side]} turn={s.turn} plays={s.plays} teaches={side === 0 && s.teaches} ink={side === 0 ? HOURS : HURTS} edge={EDGE} />)}
       <Lines f={s.then ?? f} l={l} side={0} />
       <Lines f={s.then ?? f} l={l} side={1} />
       {((sit) => Array.from({ length: Math.max(0, desks - sit) }, (_, i) => <EmptySeat key={i} l={l} r={cellOf(l, 0, sit + i, desks)} night={s.night} />))(f.crew.filter((m) => m.going !== true).length)}

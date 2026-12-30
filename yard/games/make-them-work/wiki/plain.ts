@@ -26,7 +26,7 @@ export function plains(): Readonly<Record<string, Plain>> {
     step: { plain: `How far up somebody is, and so how much they do. An Intern does ${intern} on step 1, ${2 * intern} on step 2 and ${3 * intern} on step 3.`, group: "row", sign: "step", first: 8, shows: "c:promotion", asks: ["level", "arrow", "strength"] },
     outdo: { plain: "One of yours can't watch another one work without doing more. If the Intern outdoes the Lawyer, the Intern works too, each time the Lawyer does.", group: "row", sign: "rival", shows: "c:team", asks: ["rival", "chain", "link"] },
     email: { plain: `Some people write them, and others do more the more of them there are. With ${six} of them the First-Year Lawyer does ${lawyer + Math.floor(six / EMAILS.every)} and not ${lawyer}.`, group: "desk", sign: "email", shows: "e:banker" },
-    call: { plain: "It rings until somebody picks up who does that. With 2 of them waiting, a Side Hustler does the whole job three times.", group: "desk", sign: "call", shows: "e:consultant", asks: ["phone"] },
+    call: { plain: "A phone that rings until somebody picks up who does that. With 2 of them ringing, a Side Hustler does the whole job three times.", group: "desk", sign: "call", shows: "e:consultant", asks: ["phone"] },
     list: { plain: `All the cards you have, a line each. ${HERO} takes it off his fridge on the first morning, and nothing on it is done.`, group: "list", sign: "deck", asks: ["deck", "this weekend"] },
     underline: { plain: `It makes a card better for the rest of the run. ${words.card("lawn", 0).name} hands over ${line}, and ${onCard("lawn", 1)} once it is done.`, group: "list", sign: "upgrade", shows: "c:lawn", asks: ["upgrade", "plus", "improve"] },
   };

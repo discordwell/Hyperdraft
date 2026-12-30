@@ -27,20 +27,20 @@ export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Hig
     switch (does) {
       case "strike": return `${hand} ${hours(n)}.`;
       case "emails": return `Writes ${many(n, "email")}.`;
-      case "calls": return `Makes ${many(n, "call")}.`;
+      case "calls": return `Makes ${many(n, "call")}. ${n > 1 ? "They ring" : "It rings"} until somebody ${side === 1 ? "up there picks up" : "in your row picks up, overnight too"}.`;
       case "shrug": return `Shrugs off ${n}.`;
       case "push": return `Everybody who hands over hours after this one hands over ${n} more for the rest of the day, and ${n} more again each time this one works.`;
       case "perEmail": return `${hand} ${hours(n)}, and ${k} more for every ${EMAILS.every} emails${side === 1 ? " the room writes that evening" : ""}.`;
-      case "perCall": return `Takes all calls. ${hand} ${hours(n)}, and the same again for each call.`;
+      case "perCall": return `Picks up every phone. ${hand} ${hours(n)}, and ${n} more for each call.`;
       case "perShrug": return `${hand} ${hours(n)}, and ${k} more for every ${SHRUGS.every} ${side === 1 ? "they shrug" : "you shrug"} off.`;
       case "perHead": return `${hand} ${hours(n)}, and ${k} more for everybody in ${row}.`;
       case "perDay": return `${hand} ${hours(n)} for every day this fight has lasted.`;
-      case "emailsPerCall": return `Takes all calls. ${hand} ${hours(n)} and ${k} more for each email${side === 1 ? " of theirs" : ""}, and the same again for each call.`;
-      case "callsToEmails": return `Takes all calls. Writes ${n} emails for each one, and at least ${n}.`;
+      case "emailsPerCall": return `Picks up every phone. ${hand} ${hours(n)} and ${k} more for each email${side === 1 ? " of theirs" : ""}, and all of that again for each call.`;
+      case "callsToEmails": return `Picks up every phone. Writes ${n} emails for each call, and ${n} when there is none.`;
       case "again": return `Whoever stands before this one works again${times(k)}.${PASSES}`;
       case "again2": return `The ${["", "one", "two", "three", "four"][higher.before]} before this one work again${times(grown(higher, "again", k))}.${PASSES}`;
-      case "callsToWork": if (higher.calls === "all") return `Everybody else in ${row} works again${times(k)}. Takes all calls: for each one, ${k > 1 ? `${k} of them work` : "one of them works"} once more, from left to right.${PASSES}`;
-        return `Takes all calls. For each one, and at least ${["", "once", "twice", "three times", "four times"][higher.calls]}, somebody works again${times(k)}, from the first in ${row} on.`;
+      case "callsToWork": if (higher.calls === "all") return `Everybody else in ${row} works again${times(k)}. Picks up every phone: for each call ${k > 1 ? `${k} of them work` : "one of them works"} once more, from left to right.${PASSES}`;
+        return `Picks up every phone. For each call, and at least ${["", "once", "twice", "three times", "four times"][higher.calls]}, somebody works again${times(k)}, from the first in ${row} on.`;
       // "Once, or every day?" (a player by hand, 2026-12-29).
       case "interns": return `Brings ${k > 1 ? `${k} Interns` : "an Intern"} along${side === 1 ? ", with a short week" : " each time this one works"}.`;
       case "cans": return side === 1 ? `Tomorrow you draw ${k > 1 ? "two cards" : "a card"} less.` : ((n) => `Everybody else gets ${n > 1 ? `${n} cans` : "a can"}${higher.works ? ", once a day, however often this one works" : ""}.`)(grown(higher, "cans", k));
@@ -77,13 +77,14 @@ function shortly(who: string, k: number, higher: Higher): string {
   switch (does) {
     case "push": return `Everybody after this one hands over ${n} more hours. It adds up each time this one works.`;
     case "perEmail": return `${hours(n)}, and ${k} more for every ${EMAILS.every} emails.`;
-    case "perCall": return `Takes calls. ${hours(n)}, and again for each call.`;
+    case "calls": return `Makes ${many(n, "call")}, for whoever picks up.`;
+    case "perCall": return `Picks up every phone. ${hours(n)}, and ${n} more for each call.`;
     case "perShrug": return `${hours(n)}, and ${k} more for every ${SHRUGS.every} you shrug off.`;
     case "perHead": return `${hours(n)}, and ${k} more for everybody in your row.`;
     case "perDay": return `${hours(n)} for every day of this fight.`;
-    case "emailsPerCall": return `${hours(n)}, ${k} more for each email, and all again for each call.`;
-    case "callsToEmails": return `Takes calls. ${n} emails for each, at least ${n}.`;
-    case "callsToWork": return higher.calls === "all" ? `Everybody else works again${times(k)}. Takes calls: for each, ${k > 1 ? `${k} of them work` : "one of them works"} once more.` : whole();
+    case "emailsPerCall": return `${hours(n)}, ${k} more for each email, and all of it again for each call.`;
+    case "callsToEmails": return `Picks up every phone. ${n} emails for each call, or ${n} for none.`;
+    case "callsToWork": return higher.calls === "all" ? `Everybody else works again${times(k)}. Picks up every phone: for each call ${k > 1 ? `${k} of them work` : "one of them works"} once more.` : whole();
     case "cans": return whole().replace(", however often this one works", "");
     case "next": return k > 1 ? `Does what whoever sits after this one does, on step ${k}.` : whole();
     case "interns": return `${k > 1 ? `${k} Interns come` : "An Intern comes"} along each time this one works.`;

@@ -195,7 +195,7 @@ test("whoever hands over no hours themselves is told of by what they would do in
   const f = start({ seed: 1, group: "cartbarn", deck: [], rules: RULES, patience: 150, most: 150, along: ["night", "poster"] }), one = f.room[0]!;
   const note = (who: string, crew = f.crew): string => ((g) => tipOf({ f: g, turn: ahead(g)!.end, late: false }, g.room[0]!, 1).line.split("\n").find((x) => x.startsWith("In your row"))!)({ ...f, crew, room: [{ ...one, who }, ...f.room.slice(1)] });
   expect([note("consultant"), note("newsletter")].map((x) => [/\d+ (calls|emails), for the Senior Partner/.test(x)])).toEqual([[true], [true]]);
-  expect(note("consultant", f.crew.filter((m) => m.who !== "night"))).toContain("for whoever takes calls");
+  expect(note("consultant", f.crew.filter((m) => m.who !== "night"))).toContain("for whoever picks up");
   for (const who of ["headofno", "efficiency", "growth", "partner", "brand"]) expect(note(who)).not.toMatch(/^In your row: \d+ hours? more today\.$/);
 });
 

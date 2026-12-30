@@ -216,8 +216,6 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   // In a full row somebody goes home for whoever is held, and it is said who.
   const card = !joins ? undefined : f.cards.find((c) => uidOf(c.uid) === read), roomy = card === undefined || hasSeat(f, whoOf(card.id)!), went = !joins || with_ === null ? [] : f.crew.filter((m) => !with_.crew.some((x) => x.id === m.id));
   const out = went.length === 0 || at_held === null ? null : { id: at_held, says: `${went.map((m) => PEOPLE[m.who]!.name).join(", ")} ${went.length === 1 ? "goes" : "go"} home` };
-  const scene: Scene = { plays: now.playing ? now.lies : null, calls: now.calls, there: f.desk, signing: now.evening, highest: named?.id ?? null, places: joins && board === null && roomy ? f.crew.length + 1 : null, out, f: board ?? f, turn, plain: turn === plain ? null : plain, then: board, held: lifted, ghost, night, playing: now.playing || !can, first: can && m.local.first !== null ? { id: m.local.first, asks: swaps(f, f.cards.find((c) => uidOf(c.uid) === m.local.up)?.uid) ? "trades places with?" : "outdoes whom?" } : null, goes: seated, by: now.playing || won ? now.by : null, late, now: with_ !== null && at_held !== null ? { id: at_held, n: hoursNow(f, did!) } : null, tires: with_ === null ? 0 : Math.max(0, f.patience - with_.patience) };
-
   // The last building of a city: first it says so, and only then does anybody speak.
   const opening = m.obs !== null && m.shell.coached === null && page !== undefined && "at" in page && page.at === "fight" && page.rank === "boss" && f.day === 1, [opened, open] = useState(false);
   useEffect(() => {
@@ -225,6 +223,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
     const wait = setTimeout(() => open(true), OPENS_MS);
     return () => clearTimeout(wait);
   }, [opening]);
+  const scene: Scene = { teaches: can && !hands && m.shell.coached === null && (opened || !opening), plays: now.playing ? now.lies : null, calls: now.calls, there: f.desk, signing: now.evening, highest: named?.id ?? null, places: joins && board === null && roomy ? f.crew.length + 1 : null, out, f: board ?? f, turn, plain: turn === plain ? null : plain, then: board, held: lifted, ghost, night, playing: now.playing || !can, first: can && m.local.first !== null ? { id: m.local.first, asks: swaps(f, f.cards.find((c) => uidOf(c.uid) === m.local.up)?.uid) ? "trades places with?" : "outdoes whom?" } : null, goes: seated, by: now.playing || won ? now.by : null, late, now: with_ !== null && at_held !== null ? { id: at_held, n: hoursNow(f, did!) } : null, tires: with_ === null ? 0 : Math.max(0, f.patience - with_.patience) };
 
   // What those who came along cost him, over each of them one after the other, before anything else happens.
   const pays = f.bore !== undefined && f.day === 1 && f.handed === 0 && !quiet && (opened || !opening);

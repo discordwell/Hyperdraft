@@ -10,7 +10,7 @@ import { PASSES, jobOf } from "./says.ts";
 
 /** What somebody makes for the others. */
 const MAKES: Readonly<Partial<Record<Does, "calls" | "emails">>> = { emails: "emails", callsToEmails: "emails", mails: "emails", replies: "emails", calls: "calls" };
-const FOR = { emails: "whoever works with emails", calls: "whoever takes calls" } as const;
+const FOR = { emails: "whoever reads them", calls: "whoever picks up" } as const;
 /** Whose work is about whoever sits after them. */
 const AFTER: ReadonlySet<Does> = new Set<Does>(["push", "waters", "cut", "next"]);
 const LAST = "needs somebody after this one. Whoever signs sits down last, so relocate this one further left";
@@ -36,7 +36,7 @@ export function inYourRow(f: Fight, m: Man): string {
   const set = stay.filter((q) => b.sets.get(m.id)?.has(q.id) === true), before = stay.at(-1), says: string[] = [];
   if (AFTER.has(job)) says.push(LAST);
   else if (what !== undefined) {
-    // The first who takes calls takes them all.
+    // The first who picks up picks up every phone.
     const n = b.makes.get(m.id)?.[what] ?? number, all = takers(what), some = what === "emails" || (f.stands.hold ?? 0) > 0 ? all : all.slice(0, 1);
     const whom = what === "emails" && f.stands.threes + f.stands.twos > 0 ? ["everybody who hands over hours"] : names(some), today = out === null || all.some((q) => (b.by.get(q.id) ?? 0) > (a.by.get(q.id) ?? 0));
     says.push(`${what === "calls" ? "makes" : "writes"} ${count(n)} ${what.slice(0, -1)}${n === 1 ? "" : "s"}, for ${whom.length === 0 ? `${FOR[what]}. Nobody there does yet` : `${list(whom)}${today ? "" : ", from tomorrow on"}`}`);
