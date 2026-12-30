@@ -8,7 +8,7 @@ import type { CardInDeck, Rules } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
 import type { FightVerb, Stands, Work } from "./cards.ts";
 import { LATE_NIGHT, NOTHING, dropOn, stays } from "./cards.ts";
-import { atTheEnds } from "./act4.ts";
+import { LETTER, atTheEnds } from "./act4.ts";
 import { type Hands, JOBS } from "./jobs.ts";
 import { larger } from "./act4b.ts";
 import { type Asked, questionOf } from "./survey.ts";
@@ -279,10 +279,11 @@ const theirKind = (f: Pick<Fight, "crew">, who: string): Man | undefined => (isS
 /** The last building of all: nobody comes along any more after it. */
 export const theLast = (f: Pick<Fight, "group">): boolean => ((b) => b.act === ACTS && b.rank === "boss")(BUILDINGS[f.group]!);
 const ACTS = Math.max(...Object.values(BUILDINGS).map((b) => b.act));
-/** How many names there would be under a letter: everybody up there but whoever sits at the top. */
-export const names = (f: Pick<Fight, "room" | "lift">): number => [...f.room, ...f.lift].reduce((n, m) => n + (m.top === true ? 0 : manyOf(m)), 0);
-/** So many hours are free again in the week of The Man Who Came Back for each name. */
-export const LETTER = 150;
+/** The first letter for The Man Who Came Back is signed by everybody, his own people too: whoever knows the game took the others first and never saw him come back, and a crowd in his row was only a gift. */
+export const yoursSign = (f: Pick<Fight, "room" | "lift">): boolean => [...f.room, ...f.lift].some((m) => m.top === true && oddOf(m) === "returns" && m.returned === undefined);
+/** How many names there would be under a letter: everybody up there but whoever sits at the top, and his own people where they sign. */
+export const names = (f: Pick<Fight, "room" | "lift" | "crew">): number => [...f.room, ...f.lift, ...(yoursSign(f) ? f.crew.filter((m) => m.who !== ME) : [])].reduce((n, m) => n + (m.top === true ? 0 : manyOf(m)), 0);
+export { LETTER } from "./act4.ts";
 /** Whoever nobody gets past, if there is one in the room (act2.ts). */
 /** Whoever talks about the bridge, and does nothing else any more (act4b.ts). */
 const BRIDGE = "bridge";

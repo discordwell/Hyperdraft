@@ -172,7 +172,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   };
   const [weighs, weigh] = useState<string | null>(null), [told, setTold] = useState<Told | null>(null);
   const [horn, setHorn] = useState(0), worker = useRef<number | null>(null);
-  const now = usePlay(shown, each), won = now.fight.over === "won" && !now.playing, [seated, says] = useWon(won, now.night !== null), night = now.night !== null && !seated, f = seated ? withBoss(now.fight) : now.fight, can = !now.playing && !m.shell.busy && m.legal.size > 0 && f.over === null;
+  const now = usePlay(shown, each), won = now.fight.over === "won" && !now.playing, [seated, says, alone] = useWon(won, now.night !== null, BOSS_SAYS[readWho(buildingOf(now.fight).top[0])[0]]?.nobody !== undefined), night = now.night !== null && !seated && !alone, f = seated ? withBoss(now.fight) : now.fight, can = !now.playing && !m.shell.busy && m.legal.size > 0 && f.over === null;
 
   // What would happen: with the card that is held, or with whoever is pointed at next to the others in his row.
   const holds = useHandNow((n) => (n === null || n.by === "read" ? null : (n.key as string | null))), up = useHandNow((n) => n !== null && n.by !== "read");
@@ -253,15 +253,15 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
 }
 
 /** A won fight ends with whoever it was about: he gets up, comes over and sits down (`seated`), and only then the words are there. */
-const GETS_UP = 420, IS_SAID = 1650;
-function useWon(won: boolean, night: boolean): readonly [seated: boolean, said: boolean] {
+const GETS_UP = 420, IS_SAID = 1650, ALONE = 2600;
+function useWon(won: boolean, night: boolean, /** He has something to say first, up there, with nothing over it. */ speaks: boolean): readonly [seated: boolean, said: boolean, alone: boolean] {
   const [at, set] = useState(0);
   useEffect(() => {
     if (!won) return set(0);
-    const stands = night ? CLOCK_STANDS : 0, waits = [setTimeout(() => set(1), GETS_UP + stands), setTimeout(() => set(2), IS_SAID + stands)];
+    const clock = night ? CLOCK_STANDS : 0, stands = clock + (speaks ? ALONE : 0), waits = [...(speaks ? [setTimeout(() => set(0.5), clock)] : []), setTimeout(() => set(1), GETS_UP + stands), setTimeout(() => set(2), IS_SAID + stands)];
     return () => waits.forEach(clearTimeout);
   }, [won]);
-  return [at > 0, at > 1];
+  return [at >= 1, at > 1, at === 0.5];
 }
 const withBoss = (f: Fight): Fight => ({ ...f, crew: [...f.crew, ...f.room.filter((m) => m.top === true).map((m) => ({ ...m, full: false, asleep: false, cans: 0 }))], room: f.room.filter((m) => m.top !== true) });
 

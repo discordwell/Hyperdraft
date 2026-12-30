@@ -36,6 +36,8 @@ const refuses = (h: Hands, n: number): void => void (first(h) && h.make("shrug",
 export const THINGS = [
   { word: "NO", sign: "shrug", n: 1000 }, { word: "MAIL", sign: "email", n: 90 }, { word: "YOU", sign: "health", n: 300 }, { word: "AGAIN", sign: "work-again", n: 3 },
 ] as const;
+/** So many hours are free again in the week of The Man Who Came Back for each name. His first week is short: with 6,500 hours in it he was let go only when nobody was left to sign, and came back in none of 24 fights (30 December 2026). */
+export const LETTER = 150;
 /** What he says no to as his second week begins, whatever day it is. */
 const ANEW = 1000;
 /** What one of his things comes to, as he is now: of the last one, an hour for every so many that are free in all of his weeks. */
@@ -142,7 +144,7 @@ export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
   },
   returns: {
     hands: true, run: (h) => h.hand(h.n * h.k),
-    says: ({ n, hand }) => `${hand} ${hours(n)}. When his week is full he is let go, and everybody who is left, upstairs too, signs a letter: then he is back in the morning. He is the last in line, if you do not press him.`,
+    says: ({ n, hand }) => `${hand} ${hours(n)}. When his week is full he is let go, and everybody who is left up there signs a letter, the first time yours too: then he is back in the morning, with ${LETTER} free hours for each name. He is the last in line, if you do not press him.`,
     brief: ({ n }) => `${hours(n)}.`,
     signs: ({ n }) => [g("hours"), t(n)],
   },
@@ -168,16 +170,16 @@ const office = of("fight", [3.9, 7.2]), flat = of("hard", [4.4, 7.5]), last = of
 
 // Nobody meets the same boss twice on one way (`met` in content/cities.ts), so a room whose boss another room of its place has too is drawn for only one of them: each has its own here.
 export const ACT4_BUILDINGS: Readonly<Record<string, Building>> = {
-  openhouse: office({ city: "openrange", soft: true, who: [["assistant x6", "banker*2", "lawyer*2"], ["working x4", "morning*2"]], top: ["night", 2, 2000] }),
-  theletter: office({ city: "openrange", soft: true, who: [["working x5", "lawyer*2", "intern*2"], ["assistant x4", "hand*2"]], top: ["recruiter", 2, 1800] }),
-  copyshop: office({ city: "openrange", who: [["assistant x4", "consultant", "intern*2"], ["hustles", "partner"]], top: ["copyowner", 2, 2400] }),
-  twelvedays: office({ city: "openrange", who: [["runclub*2", "assistant x5", "growth"], ["poster", "intern*2"]], top: ["brand", 2, 2400] }),
+  openhouse: office({ city: "openrange", soft: true, who: [["assistant x10", "banker*2", "lawyer*2"], ["working x4", "morning*2"]], top: ["night", 2, 2000] }),
+  theletter: office({ city: "openrange", soft: true, who: [["working x5", "lawyer*2", "intern*2"], ["assistant x6", "hand*2"]], top: ["recruiter", 2, 1800] }),
+  copyshop: office({ city: "openrange", who: [["assistant x6", "consultant", "intern*2"], ["hustles", "partner"]], top: ["copyowner", 2, 2400] }),
+  twelvedays: office({ city: "openrange", who: [["runclub*2", "assistant x8", "growth"], ["poster", "intern*2"]], top: ["brand", 2, 2400] }),
   // Whoever is called works: the Networkers call, and the Chief of Staff has somebody work for each call.
-  rollcall: office({ city: "openrange", who: [["consultant", "assistant x6", "intern*2"], ["working x3", "consultant*2"]], top: ["chief", 2, 2300] }),
-  everyroom: flat({ city: "openrange", who: [["assistant x8", "recovery*2", "morning*2"], ["working x6", "lawyer*2", "poster*2"]], top: ["vest", 2, 3400] }),
+  rollcall: office({ city: "openrange", who: [["consultant", "assistant x10", "intern*2"], ["working x3", "consultant*2"]], top: ["chief", 2, 2300] }),
+  everyroom: flat({ city: "openrange", who: [["assistant x14", "recovery*2", "morning*2"], ["working x6", "lawyer*2", "poster*2"]], top: ["vest", 2, 3400] }),
   // The house of before, with its twelve founders, in this city and as an apartment.
-  nightlight: flat({ city: "openrange", who: [["assistant x5", "consultant", "intern*2"], ["growth", "hustles"]], top: ["twelve", 1, 1000], first: 2 }),
-  lobby: last({ city: "openrange", who: [["assistant x6", "banker*2", "intern*2"], ["working x5", "lawyer*2", "poster"], ["recruiter", "copyowner"]], top: ["cameback", 2, 6500] }),
+  nightlight: flat({ city: "openrange", who: [["assistant x8", "consultant", "intern*2"], ["growth", "hustles"]], top: ["twelve", 1, 1000], first: 2 }),
+  lobby: last({ city: "openrange", who: [["assistant x12", "banker*2", "intern*2"], ["working x5", "lawyer*2", "poster"], ["recruiter", "copyowner"]], top: ["cameback", 2, 1500] }),
   // Grand Total. The two Departments stand at the two ends from the first morning, with one person between them: when the second came a day later, the first had signed, and in 4 of 5 fights nobody had anything to bring together (30 December 2026).
   launchpad: office({ city: "grandtotal", soft: true, who: [["rocket", "intern*2", "banker*2"], ["morning*2", "lawyer*2"]], top: ["night", 2, 2100] }),
   weatherroom: office({ city: "grandtotal", soft: true, who: [["newsletter", "morning*2", "intern*2"], ["lawyer*2", "hand*2"]], top: ["efficiency", 2, 2200] }),
@@ -187,5 +189,5 @@ export const ACT4_BUILDINGS: Readonly<Record<string, Building>> = {
   powerplant: office({ city: "grandtotal", who: [["rocket", "intern*2", "morning*2"], ["consultant", "newsletter"]], top: ["chief", 2, 2200] }),
   finishedgame: flat({ city: "grandtotal", who: [["department", "lawyer*2", "otherdept"], ["newsletter", "hand*2", "morning*2"]], top: ["headofno", 2, 2300] }),
   keepposted: flat({ city: "grandtotal", who: [["banker*2", "morning*2", "lawyer*2"], ["newsletter", "recovery*2"]], top: ["investor", 1, 5500] }),
-  hundredzeros: last({ city: "grandtotal", who: [["department", "lawyer", "otherdept"], ["headofno", "newsletter", "morning*2"], ["rocket", "banker*2", "intern*2"]], top: ["onething", 2, 5800], again: 1 }),
+  hundredzeros: last({ city: "grandtotal", who: [["department", "morning*2", "otherdept"], ["headofno", "newsletter", "lawyer"], ["rocket", "banker*2", "intern*2"]], top: ["onething", 2, 5800], again: 1 }),
 };
