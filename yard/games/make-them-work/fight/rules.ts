@@ -269,7 +269,10 @@ function hasLeft(f: Fight, side: Side, m: Man, ev: Log): void {
 const atWork = (f: Fight, side: Side): readonly Man[] => (side === 0 ? f.crew.slice() : [...f.room, ...f.lift.filter((m) => isAtIt(f, m))]);
 /** How many seats of his row are free, and whether there are enough for somebody (joins.ts `seatsOf`: elsewhere everybody takes one). */
 export const freeSeats = (f: Row): number => f.crew.reduce((n, m) => n - seatsOf(f, m.who), (f.rules["seats"] ?? DESKS) + (f.stands.chairs ?? 0));
-export const hasSeat = (f: Row, who: string): boolean => freeSeats(f) >= seatsOf(f, who);
+export const hasSeat = (f: Row, who: string): boolean => freeSeats(f) >= seatsOf(f, who) && !isCrowded(f, who);
+/** So many stand in his row at the most, whoever needs no seat among them: more of them a page does not show. */
+const CROWD = 12;
+const isCrowded = (f: Row, who: string): boolean => seatsOf(f, who) === 0 && f.crew.length >= CROWD;
 type Row = Pick<Fight, "crew" | "rules" | "stands">;
 /** For how many a row is laid out on the page: in his the empty seats are places too, so that nobody goes aside when somebody sits down, and whoever stands there only for a moment has none. */
 export const laidFor = (f: Row & Pick<Fight, "room">, side: Side): number => (side === 1 ? f.room.length : ((crew) => crew.length + (inTrial(f) ? Math.max(0, freeSeats({ ...f, crew })) : 0))(f.crew.filter((m) => m.going !== true)));
@@ -289,6 +292,7 @@ function goesHome(f: Fight, m: Man, ev: Log): void {
 export function makesRoom(f: Row, who: string, out?: Man): readonly Man[] | null {
   const lacks = seatsOf(f, who) - freeSeats(f) - (out === undefined ? 0 : seatsOf(f, out.who));
   if (out !== undefined) return ((more) => (more === null ? null : [out, ...more]))(lacks <= 0 ? [] : makesRoom({ ...f, crew: f.crew.filter((q) => q !== out) }, who));
+  if (isCrowded(f, who)) return null;
   if (lacks <= 0) return [];
   const weak = who === "intern" ? [] : f.crew.filter((q) => q.who === "intern" && q.going !== true).sort((a, b) => a.step - b.step || a.cans - b.cans).slice(0, lacks);
   return weak.length < lacks ? null : weak;
@@ -636,7 +640,8 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
     case "perEmail": hand((n + Math.floor(T.emails / EMAILS.every)) * k); break;
     case "perCall": for (let i = take(f, side, m, ev) + 1; i > 0 && f.over === null; i--) hand(n * k); break;
     case "perShrug": hand((n + Math.floor(T.shrug / (bites(f) ? SHRUGS.every : 1))) * k); break;
-    case "perHead": hand(n * k * row.length); break;
+    // Before 30 December 2026 two hours for everybody.
+    case "perHead": hand(bites(f) ? (n + row.length) * k : 2 * k * row.length); break;
     case "perDay": hand(n * k * f.day); break;
     case "emailsPerCall": for (let i = take(f, side, m, ev) + 1; i > 0 && f.over === null; i--) hand((n + T.emails) * k); break;
     case "callsToEmails": make("emails", n * k * Math.max(1, take(f, side, m, ev))); break;

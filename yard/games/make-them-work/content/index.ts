@@ -64,7 +64,7 @@ const CHAIRS_ASKED: PageRules<ChairsAsk, Mine> = {
 export { STARTER };
 
 /** How much patience he has, and nothing else differs between Hard and Regular. */
-export const PATIENCE = { hard: 55, regular: 100 } as const;
+export const PATIENCE = { hard: 70, regular: 150 } as const;
 
 export const book: Book<Mine> = {
   tongue: words, cards: ALL, groups: GROUPS, door, map,

@@ -136,4 +136,5 @@ export const Fee = ({ l, n, pays }: { readonly l: Lay; readonly n: number; reado
 
 /** That somebody can be picked up is seen: they come up a little under the pointer, and more as they are pressed. */
 export const LIFTS = `[data-lifts] { cursor: grab } [data-lifts] button, [data-lifts] [data-tip] { cursor: inherit } [data-lifts="held"] { cursor: grabbing } [data-lifts="held"] button { outline: none !important } [data-lifts] [data-figure] { transition: translate .12s, filter .12s }
+[data-does] svg { filter: drop-shadow(1.5px 0 0 var(--ink)) drop-shadow(-1.5px 0 0 var(--ink)) drop-shadow(0 1.5px 0 var(--ink)) drop-shadow(0 -1.5px 0 var(--ink)); }
 @media (hover: hover) { [data-lifts="up"]:hover [data-figure] { translate: 0 -3% } } [data-lifts="up"]:active [data-figure] { translate: 0 -5% } [data-lifts="held"] [data-figure] { translate: 0 -5%; filter: drop-shadow(0 .5em .3em color-mix(in srgb, var(--ink) 60%, transparent)) }`;

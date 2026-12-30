@@ -178,19 +178,19 @@ const flat = (lay: Lay): Building => ({ act: 3, rank: "hard", weeks: [3.8, 6.6],
 const last = (lay: Lay): Building => ({ act: 3, rank: "boss", weeks: [3.4, 6.1, 11], first: 3, least: 5, ...lay });
 export const ACT3_BUILDINGS: Readonly<Record<string, Building>> = {
   // Austin: they ask, they record, they work from home.
-  studio: office({ city: "austin", soft: true, who: [["podcast", "morning", "growth"], ["intern*2", "podcast", "partner"]], top: ["brand", 2, 1380] }),
-  sleeplab: office({ city: "austin", who: [["recovery", "triathlon", "morning"], ["recovery*2", "morning*2", "remote*2"]], top: ["efficiency", 2, 1500] }),
+  studio: office({ city: "austin", soft: true, who: [["podcast", "morning", "growth"], ["intern*2", "podcast", "partner"]], top: ["brand", 2, 1200] }),
+  sleeplab: office({ city: "austin", who: [["recovery", "triathlon", "morning"], ["recovery*2", "morning*2", "remote*2"]], top: ["efficiency", 2, 1250] }),
   coworking: office({ city: "austin", who: [["hustles", "consultant", "intern*2"], ["remote*2", "remote*2", "remote*2", "podcast"]], top: ["chief", 2, 1500] }),
   heights: flat({ city: "austin", who: [["banker*2", "consultant", "remote*2"], ["hand*2", "morning*2", "lawyer*2", "hustles"]], top: ["passive", 1, 1920] }),
   questions: last({ city: "austin", who: [["podcast", "consultant", "intern*2"], ["recovery*2", "growth", "hand*2", "remote*2"], ["brand", "chief"]], top: ["survey", 2, 4200] }),
   // Boston: everything is planned, and the boat is full.
-  boathouse: office({ city: "boston", soft: true, who: [["coach", "runclub", "intern*2"], ["intern*2", "partner", "intern*2"]], top: ["vest", 2, 1500], first: 3, least: 6 }),
-  places: office({ city: "boston", who: [["morning*2", "recovery", "hand"], ["valedictorian", "intern*2", "partner"]], top: ["kinder", 2, 1500] }),
-  screens: office({ city: "boston", who: [["banker*2", "lawyer", "intern"], ["banker*2", "kinder", "valedictorian"]], top: ["night", 2, 1500] }),
+  boathouse: office({ city: "boston", soft: true, who: [["coach", "runclub", "intern*2"], ["intern*2", "partner", "intern*2"]], top: ["vest", 2, 1400], first: 3, least: 6 }),
+  places: office({ city: "boston", who: [["morning*2", "recovery", "hand"], ["valedictorian", "intern*2", "partner"]], top: ["kinder", 2, 1850] }),
+  screens: office({ city: "boston", who: [["banker*2", "lawyer", "intern"], ["banker*2", "kinder", "valedictorian"]], top: ["night", 2, 1700] }),
   members: flat({ city: "boston", who: [["poster", "growth", "banker*2"], ["lawyer", "valedictorian", "intern*3"]], top: ["club", 2, 1700] }),
   market: last({ city: "boston", who: [["banker*2", "lawyer", "intern*2"], ["valedictorian", "lawyer*2", "coach", "hand*2"], ["kinder", "night"]], top: ["fund", 1, 4200] }),
   // Washington: everything is a favor, and everything takes until tomorrow.
-  corridor: office({ city: "washington", who: [["consultant", "press", "partner"], ["hustles", "hand", "lobbyist"]], top: ["chief", 2, 1500] }),
+  corridor: office({ city: "washington", who: [["consultant", "press", "partner"], ["hustles", "hand", "lobbyist"]], top: ["chief", 2, 1800] }),
   glassfloor: office({ city: "washington", soft: true, who: [["banker", "lawyer", "press"], ["hand*2", "lawyer*2", "banker*2"]], top: ["night", 2, 1380] }),
   briefing: office({ city: "washington", who: [["press", "poster", "intern*2"], ["press*2", "consultant", "hustles", "intern*3"]], top: ["lobbyist", 2, 1500] }),
   embassy: flat({ city: "washington", who: [["poster", "growth", "banker*2"], ["lobbyist", "partner", "press*2"]], top: ["philanthropist", 3, 1320] }),
