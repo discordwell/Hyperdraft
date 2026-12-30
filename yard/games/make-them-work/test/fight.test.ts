@@ -10,7 +10,6 @@ import { tipOf } from "../fight/board-says.ts";
 import { door } from "../fight/door.ts";
 import { comesTo } from "../fight/ends.ts";
 import { BUILDINGS, PEOPLE, canCome, isOwner } from "../fight/people.ts";
-import { tipOf } from "../fight/board-says.ts";
 import { ahead, tomorrow, type Turn, withIt, withPerson } from "../fight/read.ts";
 import { cardOfWho } from "../fight/joins.ts";
 import { DESKS, type Fight, LETTER, PLACES, apply, clone, freeSeats, legal, offToday, start, step } from "../fight/rules.ts";
