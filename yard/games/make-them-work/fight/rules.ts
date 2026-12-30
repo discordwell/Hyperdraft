@@ -235,6 +235,8 @@ function leave(f: Fight, m: Man): void {
 export const freeSeats = (f: Row): number => f.crew.reduce((n, m) => n - seatsOf(f, m.who), (f.rules["seats"] ?? DESKS) + (f.stands.chairs ?? 0));
 export const hasSeat = (f: Row, who: string): boolean => freeSeats(f) >= seatsOf(f, who);
 type Row = Pick<Fight, "crew" | "rules" | "stands">;
+/** For how many a row is laid out on the page: in his the empty seats are places too, so that nobody goes aside when somebody sits down, and whoever stands there only for a moment has none. */
+export const laidFor = (f: Row & Pick<Fight, "room">, side: Side): number => (side === 1 ? f.room.length : ((crew) => crew.length + (inTrial(f) ? Math.max(0, freeSeats({ ...f, crew })) : 0))(f.crew.filter((m) => m.going !== true)));
 /** Whether his people are cards of his list, and the row has the seats of joins.ts. */
 const inTrial = (f: Pick<Fight, "rules">): boolean => f.rules["people"] !== undefined;
 /** One of his goes home; whoever came by a card may come again by it. */
@@ -270,6 +272,7 @@ function sit(f: Fight, m: Man, ev: Log, from: "room" | "street"): boolean {
     // Whoever finds no seat does one thing for him, standing, and goes home (main, 2026-12-30: "or the best moment gets quieter"); with Exit Interview out as many as that says.
     if ((f.stands.exit ?? 0) > 0 || (from === "room" && inTrial(f))) {
       m.free = m.week;
+      m.going = true;
       f.crew.push(m);
       ev?.push({ t: "join", man: { ...m, rivals: [] }, from });
       if ((f.stands.exit ?? 0) === 0) work(f, 0, m, ev);
