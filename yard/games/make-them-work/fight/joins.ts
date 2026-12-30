@@ -13,6 +13,8 @@ import { CARDS } from "./cards.ts";
 import { HIGHER_THERE, HIGHER_TODAY, type Higher, ME, PEOPLE, type Rung, isOwner } from "./people.ts";
 
 export const VARIANT = "people";
+/** By this name the wiki is told that a run is played so, as it is told whom he has met: its pages of the trial open then (wiki/pages.ts). */
+export const IN_TRIAL = "people-as-cards";
 
 /** All that the counts turn. */
 export const TUNE = {
@@ -21,6 +23,8 @@ export const TUNE = {
    * of them win 16, 47 and 70 of 100 (29 December 2026).
    */
   certain: 2,
+  /** Or one of so many of his people, where that is more than those; 0: never more. */
+  oneOf: 0,
   /** The seats of his row, Doug's among them, and how many somebody takes. */
   seats: 10, takes: { white: 1, executive: 2, owner: 3 } as Record<Rung, number>,
   /** What it costs to set somebody down whom he has drawn. */
@@ -60,14 +64,7 @@ export const seatsOf = (f: Ruled, who: string): number => (f.rules["people"] ===
 /** How many seats somebody takes where his people are cards. */
 export const seatsTaken = (who: string): number => TUNE.takes[PEOPLE[who]!.rung];
 /** What is to say of them beside their job. `now`: they are one of those who came up as the fight began. */
-export const alsoSays = (who: string, now = false): string => ((n) => `${n > 1 ? ` Takes ${n} seats.` : ""}${now ? "" : `${TUNE.works > 0 ? " Works as you set them down." : ""}`}${TUNE.draws === 0 || now ? "" : TUNE.draws === 1 ? " Draw a card." : ` Draw ${TUNE.draws} cards.`}`)(seatsTaken(who));
-
-/** The two longest jobs in fewer words, for a phone's card; null for every other. */
-export function briefly(who: string, k: number): string | null {
-  const { does, n } = PEOPLE[who]!;
-  if (does === "emailsPerCall") return `Takes calls. ${n * k} hours, ${k} more for each email, and again for each call.`;
-  return does === "callsToWork" ? `Takes calls. Everybody else works again${k > 1 ? `, ${k} times` : ""}, somebody once more for each call.` : null;
-}
+export const alsoSays = (who: string, now = false): string => ((n) => `${n > 1 ? ` Takes ${n} seats.` : ""}${now ? "" : `${TUNE.works > 0 ? " Works as you set them down." : ""}`}${now ? " Came up by lot, and costs nothing today." : TUNE.draws === 0 ? "" : TUNE.draws === 1 ? " Draw a card." : ` Draw ${TUNE.draws} cards.`}`)(seatsTaken(who));
 
 /** The page after a fight: one of those who signed goes onto his list, or nobody. */
 export type JoinsAsk = { readonly ask: "joins"; readonly from: readonly string[] };

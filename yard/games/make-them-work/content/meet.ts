@@ -4,7 +4,7 @@
 import type { Doing, Look, Sold, Use } from "../../../packages/run/src/index.ts";
 import { pick, some, verb, whole } from "../../../packages/run/src/index.ts";
 import { canCome } from "../fight/door.ts";
-import { hisPeople, whoOf } from "../fight/joins.ts";
+import { cardOfWho, hisPeople, whoOf } from "../fight/joins.ts";
 import { PEOPLE, inSentence } from "../fight/people.ts";
 import { findAny } from "./gear.ts";
 import type { Mine } from "./index.ts";
@@ -82,6 +82,8 @@ export const meetHands = (w: Doing<Mine>): MeetHands => ({
   },
   signs(who) {
     w.s.own.signed.push(who);
+    // He has chosen them already: where his people are cards no page asks a second time (a player by hand, 2026-12-29).
+    if (w.s.own.people === "cards") return void (canCome(who) && w.addCard(cardOfWho(who), 0, false));
     if (canCome(who)) asks(w, [who]);
   },
   quits(who) {

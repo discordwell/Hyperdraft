@@ -2,7 +2,7 @@
 // what the row alone would make of the days after it. How many plans are kept and how many days are looked at makes one a newcomer and another an expert.
 
 import { whoOf } from "../fight/joins.ts";
-import { type Does, PEOPLE } from "../fight/people.ts";
+import { type Does, ME, PEOPLE } from "../fight/people.ts";
 import { type Do, type Fight, apply, cardOf, clone, legal } from "../fight/rules.ts";
 
 export type Sight = {
@@ -55,6 +55,9 @@ function seats(f: Fight, a: Extract<Do, { kind: "seat" }>): boolean {
 /** The places worth a look for somebody who is a card: any for one of those, and for anybody else beside one of them, or first, or last. */
 const places = (f: Fight, who: string, to: number): boolean => BESIDE.has(PEOPLE[who]!.does) || to === 0 || to === f.crew.length || [f.crew[to - 1], f.crew[to], f.crew[to + 1]].some((m) => m !== undefined && BESIDE.has(PEOPLE[m.who]!.does));
 
+/** Whom one would send home in a full row: one of the four on the lowest steps. */
+const lowest = (f: Fight, id: number): boolean => f.crew.filter((m) => m.who !== ME).sort((a, b) => a.step - b.step).slice(0, 4).some((m) => m.id === id);
+
 /** The keys of the best turn it finds, its end the last of them. */
 export function think(was: Fight, { beam, deep, long = 8, still = false }: Sight): readonly string[] {
   const judge = (x: Fight): readonly [number, string] => ["end", "ot"].map((k) => [worth(apply(clone(x), k), deep), k] as const).reduce((a, b) => (b[0] > a[0] ? b : a));
@@ -71,7 +74,7 @@ export function think(was: Fight, { beam, deep, long = 8, still = false }: Sight
         if (a.kind === "aim" && p.keys.at(-1)?.startsWith("aim") === true) continue;
         if (a.kind === "play") {
           const c = cardOf(p.f, a.uid), who = whoOf(c.id);
-          if (who !== null && !places(p.f, who, a.a!)) continue;
+          if (who !== null && (a.b === null ? !places(p.f, who, a.a!) : !lowest(p.f, a.b))) continue;
           const same = `${c.id}+${c.level}:${a.a}:${a.b}`;
           if (seen.has(same)) continue;
           seen.add(same);

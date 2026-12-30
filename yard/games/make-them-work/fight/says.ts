@@ -28,9 +28,10 @@ export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Hig
       case "callsToEmails": return `Takes all calls. Writes ${n} emails for each one, and at least ${n}.`;
       case "again": return `Whoever stands before this one works again${times(k)}.`;
       case "again2": return `The ${["", "one", "two", "three", "four"][higher.before]} before this one work again${times(k * higher.again)}.`;
-      case "callsToWork": if (higher.calls === "all") return `Takes all calls. Everybody else in ${row} works again${times(k)}, and somebody once more for each call.`;
+      case "callsToWork": if (higher.calls === "all") return `Takes all calls. Everybody else in ${row} works again${times(k)}, and for each call one of them once more, from the first on.`;
         return `Takes all calls. For each one, and at least ${["", "once", "twice", "three times", "four times"][higher.calls]}, somebody works again${times(k)}, from the first in ${row} on.`;
-      case "interns": return `Brings ${k > 1 ? `${k} Interns` : "an Intern"} along${side === 1 ? ", with a short week" : ""}.`;
+      // "Once, or every day?" (a player by hand, 2026-12-29).
+      case "interns": return `Brings ${k > 1 ? `${k} Interns` : "an Intern"} along${side === 1 ? ", with a short week" : " each time this one works"}.`;
       case "cans": return side === 1 ? `Tomorrow you draw ${k > 1 ? "two cards" : "a card"} less.` : ((n) => `Everybody else gets ${n > 1 ? `${n} cans` : "a can"}.`)(k * higher.cans);
       case "lift": if (higher.works) return `Whoever is on the lowest step goes up a step and works${times(k * higher.raises)}.`;
         return `Whoever is on the lowest step goes up ${k > 1 ? `${k} steps, one by one` : "a step"}.`;
@@ -45,6 +46,29 @@ export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Hig
   if (side === 1 && odd === "fails") return `When his week is full he starts again at once. He does that twice, each time a step higher, and two new people come in if there is room. ${says} Every morning the week gets longer, by a third of all its hours.`;
   if (side === 1 && odd === "opens") return `${says} There are two of them, and another one every ${OPENS === 3 ? "third" : `${OPENS}th`} day. All of them have to be full on the same day, or in the morning the full ones are half free again.`;
   return says;
+}
+
+/**
+ * The same in his own row in as few words as say it, for the card somebody is where his people are cards (joins.ts): with seven of them in the hand
+ * their words were too small to read, and the picture was a strip (a player by hand, 2026-12-29).
+ */
+export function briefly(who: string, k: number, higher: Higher): string {
+  const { does, n: one, odd } = PEOPLE[who]!, n = one * k;
+  if (odd === "rises") return `Hands over ${hours(higher.row * k)}. Every morning your whole row goes up a step.`;
+  switch (does) {
+    case "push": return `Everybody after this one hands over ${n} more hours.`;
+    case "perEmail": return `${hours(n)}, and ${k} more for every ${EMAILS.every} emails.`;
+    case "perCall": return `Takes calls. ${hours(n)}, and again for each call.`;
+    case "perShrug": return `${hours(n)}, and ${k} more for each 1 you shrug off.`;
+    case "perHead": return `${hours(n)} for everybody in your row.`;
+    case "perDay": return `${hours(n)} for every day of this fight.`;
+    case "emailsPerCall": return `Takes calls. ${hours(n)}, ${k} more for each email, and all again for each call.`;
+    case "callsToEmails": return `Takes calls. ${n} emails for each, at least ${n}.`;
+    case "callsToWork": return higher.calls === "all" ? `Takes calls. Everybody else works again${times(k)}. Each call: ${k > 1 ? k : "one"} of them once more.` : jobOf(who, k, 0, 0, higher);
+    case "next": return k > 1 ? `Does what whoever sits after this one does, on step ${k}.` : jobOf(who, k, 0, 0, higher);
+    case "interns": return `${k > 1 ? `${k} Interns come` : "An Intern comes"} along each time this one works.`;
+    default: return jobOf(who, k, 0, 0, higher);
+  }
 }
 
 /** What a boss with such a job hands over for each step when nobody else is left in the room; null for one who hands over anyway. */
