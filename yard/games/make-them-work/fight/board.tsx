@@ -415,7 +415,7 @@ export function Board(props: { readonly s: Scene; readonly l: Lay; readonly wind
       {f.lift.length > 0 && <Building s={s} l={l} windows={props.windows} />}
       <Noise s={s} l={l} />
       <Lines f={s.then ?? f} l={l} />
-      {Array.from({ length: Math.max(0, desks - f.crew.filter((m) => m.going !== true).length) }, (_, i) => <EmptySeat key={i} l={l} r={cellOf(l, 0, f.crew.length + i, desks)} night={s.night} />)}
+      {((sit) => Array.from({ length: Math.max(0, desks - sit) }, (_, i) => <EmptySeat key={i} l={l} r={cellOf(l, 0, sit + i, desks)} night={s.night} />))(f.crew.filter((m) => m.going !== true).length)}
       {([0, 1] as const).map((side) => <Seats key={side} l={l} side={side} n={side === 0 ? f.crew.length : f.room.length} of={side === 0 ? desks : f.room.length} held={s.held?.side === side && (s.then !== null || affords(f)) ? s.held : null} />)}
       {all.map(({ m, i, side, of }) => <Somebody key={m.id} s={s} l={l} m={m} side={side} i={i} of={of} me={me} pointed={pointed === m.id && !s.playing} onPoint={onPoint} takes={!s.playing && pullsAt(f, side) ? takes(m.id, side) : undefined} />)}
       {s.ghost !== null && (f.crew.length < desks || cellOf(l, 0, desks, desks).x >= cellOf(l, 0, desks - 1, desks).x + cellOf(l, 0, 0, desks).w * 0.9) && <Somebody key="ghost" s={s} l={l} m={{ ...s.ghost, cans: 0 }} side={0} i={f.crew.length} of={desks} me={null} pointed={false} onPoint={() => {}} ghost />}
