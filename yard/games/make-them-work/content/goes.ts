@@ -42,6 +42,7 @@ const READS: Readonly<Record<string, readonly What[]>> = {
 const JOBS: Readonly<Partial<Record<Does, readonly [makes: readonly What[], reads: readonly What[]]>>> = {
   emails: [["emails"], []], calls: [["calls"], []], shrug: [["shrugs"], []], cans: [["cans"], []], interns: [["row"], []], lift: [["ups"], []], again: [["work", "again"], []], again2: [["work", "again"], []],
   perEmail: [[], ["emails"]], perCall: [[], ["calls"]], perShrug: [[], ["shrugs"]], perHead: [[], ["row"]], rent: [[], ["row"]],
+  introduces: [["rivals", "again"], []], fullboat: [["work", "again"], ["row"]], levels: [[], ["steps"]], episodes: [[], ["work"]], books: [[], ["work"]],
   emailsPerCall: [[], ["emails", "calls"]], callsToEmails: [["emails"], ["calls"]], callsToWork: [["work", "again"], ["calls"]],
 };
 

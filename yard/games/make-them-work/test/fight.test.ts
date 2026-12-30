@@ -7,7 +7,7 @@ import { words } from "../content/words.ts";
 import { CARDS } from "../fight/cards.ts";
 import { door } from "../fight/door.ts";
 import { BUILDINGS, PEOPLE } from "../fight/people.ts";
-import { ahead } from "../fight/read.ts";
+import { ahead, withPerson } from "../fight/read.ts";
 import { cardOfWho } from "../fight/joins.ts";
 import { DESKS, type Fight, PLACES, apply, clone, freeSeats, legal, start, step } from "../fight/rules.ts";
 
@@ -63,6 +63,18 @@ test("who goes first is all there is to press: whom he pressed before makes no d
   f.room = ["lawyer", "banker", "morning"].map((who, i) => ({ ...f.room[0]!, id: 50 + i, who }));
   f.aim = [50, 51, 52];
   expect(["aim:52", "aim:51"].reduce((g, key) => step(g, key).state, f).aim).toEqual(step(f, "aim:51").state.aim);
+});
+
+/** 2026-12-30, a run on the page: a Team Lead was held over the row, the Lawyer worked at once because of him and a Banker signed, and as long as he was held the Banker stood in both rows. */
+test("while somebody is held over his row nobody stands in both rows", () => {
+  const f = start({ seed: 1, group: "study", deck: [{ uid: "c1", id: "who:vest", level: 0 }, { uid: "c2", id: "who:lawyer", level: 0 }], rules: RULES, patience: 45, most: 45, people: true });
+  f.free = [];
+  f.crew.push({ ...f.room[0]!, id: 90, who: "lawyer", card: "c2" });
+  f.hand = ["c1"];
+  f.room = f.room.map((m, i) => ({ ...m, free: i === 0 ? 1 : 500 }));
+  f.aim = f.room.map((m) => m.id);
+  const signs = f.room[0]!.id, after = step({ ...f, energy: 9 }, `play:c1:${f.crew.length}`).state, shown = withPerson(f, after), ids = [...shown.crew, ...shown.room].map((m) => m.id);
+  expect([after.crew.some((m) => m.id === signs), shown.crew.some((m) => m.who === "vest"), shown.room.some((m) => m.id === signs), new Set(ids).size]).toEqual([true, true, true, ids.length]);
 });
 
 /** 2026-12-27: a Crate of Cans threw in the hands of a test player, for its verb had the name of a glove's. */
