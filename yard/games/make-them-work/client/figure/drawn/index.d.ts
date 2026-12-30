@@ -12,6 +12,7 @@ export type PersonAsk = {
   /** 0 to 1: how much of the colour is gone. Whoever works for him has all of his. For him, over 0 means: on the first day only the hoodie has colour. */ readonly grey?: number;
   /** Turned further, in degrees; -60 looks to the left. */ readonly yaw?: number;
   /** The head so far down. */ readonly nod?: number;
+  /** Sitting: false where there is something to sit on already. */ readonly chair?: false;
   /** Waiting on the chair: 0 just sat down, 1 for ages. */ readonly wait?: number;
   /** Two of a kind that should not move alike; for "mow" also the colour of the mower. */ readonly seed?: number;
   /** Him only: false leaves the sign, or the tag, away. */ readonly sign?: boolean; readonly tag?: boolean;
