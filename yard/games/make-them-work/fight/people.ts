@@ -134,7 +134,7 @@ export const readWho = (who: Who): readonly [id: string, step: number] => ((at) 
 type Lay = Pick<Building, "who" | "top"> & Partial<Pick<Building, "weeks" | "first" | "least" | "soft" | "mows" | "again">>;
 const of = (act: number, rank: Group["rank"], usual: Pick<Building, "weeks" | "first" | "least">) => (lay: Lay): Building => ({ act, rank, ...usual, ...lay });
 
-const office1 = of(1, "fight", { weeks: [1.4, 1.8], first: 3, least: 4 }), flat1 = of(1, "hard", { weeks: [1.6, 2.1], first: 3, least: 4 }), last1 = of(1, "boss", { weeks: [1.6, 2.2, 3.2], first: 4, least: 5 });
+const office1 = of(1, "fight", { weeks: [1.4, 1.8], first: 3, least: 4 }), flat1 = of(1, "hard", { weeks: [1.6, 2.1], first: 3, least: 4 }), last1 = of(1, "boss", { weeks: [2.1, 2.9, 4.2], first: 4, least: 5 });
 const office2 = of(2, "fight", { weeks: [2.3, 3.5], first: 4, least: 5 }), flat2 = of(2, "hard", { weeks: [2.5, 3.8], first: 4, least: 5 }), last2 = of(2, "boss", { weeks: [2.2, 3.5, 6], first: 4, least: 5 });
 const office3 = of(3, "fight", { weeks: [2.7, 4.7], first: 4, least: 5 }), flat3 = of(3, "hard", { weeks: [2.9, 5.1], first: 4, least: 5 }), last3 = of(3, "boss", { weeks: [2.6, 4.7, 8.5], first: 4, least: 5 });
 const office4 = of(4, "fight", { weeks: [2.6, 4.8], first: 4, least: 5 }), flat4 = of(4, "hard", { weeks: [2.9, 5], first: 4, least: 5 }), last4 = of(4, "boss", { weeks: [2.4, 4.6, 8.4], first: 4, least: 5 });
@@ -154,7 +154,7 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   // All five who are higher up can be met in the first act: whoever finds one early may build the whole run on them.
   phones: flat1({ who: [["consultant", "intern"], ["hustles", "intern*2", "hand"]], top: ["chief", 0, 210] }),
   boxes: flat1({ who: [["runclub", "intern"], ["growth", "intern*2", "partner"]], top: ["vest", 0, 210] }),
-  lunch: last1({ who: [["intern", "banker", "intern"], ["lawyer", "banker*2", "partner", "intern*2"], ["vest"]], top: ["rival", 1, 650] }),
+  lunch: last1({ who: [["intern", "banker", "intern"], ["lawyer", "banker*2", "partner", "intern*2"], ["vest"]], top: ["rival", 1, 1050] }),
   // Act 2, one of three cities.
   lawoffice: office2({ soft: true, who: [["banker", "lawyer", "intern"], ["hand", "lawyer"]], top: ["night", 0, 430] }),
   nightdesk: office2({ soft: true, who: [["banker", "banker", "intern"], ["partner", "lawyer"]], top: ["vest", 0, 430] }),

@@ -1,6 +1,6 @@
 // Which place of the town a page stands before (figure/places.ts), and how much of it is mown by now.
 
-import { DEPTHS, HOURS, cityOf } from "../content/cities.ts";
+import { DEPTHS, cityOf, hourOf } from "../content/cities.ts";
 import { GROUPS } from "../fight/people.ts";
 import type { Turn } from "../content/words.ts";
 import type { Model } from "./engine.ts";
@@ -19,7 +19,7 @@ export const signedAt = (o: Obs): readonly Stop[] => o.chart.stops.filter((s) =>
 export const turnOf = (o: Obs): Turn => ({ act: o.act, nth: Math.max(0, signedAt(o).length - 1), run: [...o.chart.stops.map((s) => `${s.id}${s.group ?? s.kind}`).join()].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7) });
 
 /** The town as it is today: a lawn is mown for everybody who has signed in this city. */
-export const townOf = (o: Obs): Scenery => ({ city: cityOf(o.chart), act: o.act, hour: HOURS[o.act - 1]?.[o.chart.stops.find((s) => s.id === o.chart.at)?.row ?? -1] ?? "", mown: signedAt(o).reduce((n, s) => n + metAt(o, s).length, 0) });
+export const townOf = (o: Obs): Scenery => ({ city: cityOf(o.chart), act: o.act, hour: ((s) => (s === undefined ? "" : hourOf(o.act, s)))(o.chart.stops.find((s) => s.id === o.chart.at)), mown: signedAt(o).reduce((n, s) => n + metAt(o, s).length, 0) });
 
 /** The night before the last building of all: from the bed he is at, the way goes to whoever owns everything. */
 export const lastNight = ({ act, chart: { at, stops } }: Obs): boolean => act === DEPTHS.length && stops.some((s) => s.id === at && s.next.some((id) => stops.some((x) => x.id === id && x.kind === "boss")));

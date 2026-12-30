@@ -29,6 +29,8 @@ function met(runs: number, each: (s: S) => void): void {
   }
 }
 
+/** Whether anything but beds lies on some way from here to the last building: a bed in the middle of a street has more behind it. */
+const more = (s: S, from: readonly string[]): boolean => from.some((id) => ((x) => x.kind !== "boss" && (x.kind !== "rest" || more(s, x.next)))(s.chart.stops.find((y) => y.id === id)!));
 // The owner, 29 December 2026 (BRIEF 5.249): "Moving the player should be an optional thing", "It only makes sense if you have multiple paths",
 // "with the chance to take more encounters, but on a different path than the one that you had chosen".
 test("a bus that goes somewhere else is a choice, passes nothing over, and comes only where there is another street with more on it", () => {
@@ -41,7 +43,7 @@ test("a bus that goes somewhere else is a choice, passes nothing over, and comes
     for (const x of others) {
       expect(at.next).not.toContain(x.id);
       expect(x.row).toBe(at.row + 1);
-      expect(x.next.some((id) => !["rest", "boss"].includes(s.chart.stops.find((y) => y.id === id)!.kind))).toBe(true);
+      expect(more(s, x.next)).toBe(true);
     }
     const goes = (then: S): string[] => rules.legal(then).flatMap((a) => (a.do === "go" ? [a.stop] : [])).sort();
     expect(keys).toContain("leave");

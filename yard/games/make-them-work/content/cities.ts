@@ -35,17 +35,19 @@ export const CITIES: Readonly<Record<string, City>> = {
   sanfrancisco: { act: 4, name: "San Francisco" },
 };
 
-const promised = (fights: number, most: number) => [{ kinds: ["fight", "hard"] as const, least: fights, most }, { kinds: ["unknown", "ride"] as const, least: 1, most: 3 }];
-/** What the acts have in common: offices everywhere, a closing-down sale on every way, a bed before the last building. `unknown` is an elevator, `ride` a bus (events.ts). */
-const act = (n: number, wide: readonly number[], fair: readonly [number, number], fights: readonly [number, number]): MapOf<Mine> =>
+const promised = (fights: readonly [number, number], met: number) => [{ kinds: ["fight", "hard"] as const, least: fights[0], most: fights[1] }, { kinds: ["unknown", "ride"] as const, least: met, most: 3 }];
+/** What the acts have in common: offices everywhere, a closing-down sale on every way, a bed before the last building. `unknown` is an elevator, `ride` a bus (events.ts). `met`: how many of those any way has at the least. */
+const act = (n: number, wide: readonly number[], fair: readonly [number, number], fights: readonly [number, number], met = 1): MapOf<Mine> =>
   rows<Mine>({
     rows: n, ends: wide.slice(0, 2), wide, ways: { apart: 2, fork: 2, join: 1 }, whole: { 0: "fight", [n - 1]: "rest" }, across: [{ kind: "shop", from: fair[0], to: fair[1] }],
     others: { fight: { weight: 5 }, unknown: { weight: 2.2 }, ride: { weight: 2 }, hard: { weight: 3, from: 2 }, rest: { weight: 1, from: 3 } },
-    promises: promised(...fights), once: ["shop", "hard", "rest"], forks: "differ",
+    promises: promised(fights, met), once: ["shop", "hard", "rest"], forks: "differ",
   });
 
+// The first act was the shortest of all our games: four offers, and five cards joined in it. Now it has a fight and an encounter more (main, 2026-12-29, after the owner's
+// "I do like the slightly longer slightly more complicated acts"; docs/yard/balance/pools.md).
 const ACTS: readonly { readonly rows: number; readonly map: MapOf<Mine> }[] = [
-  { rows: 5, map: act(5, [2, 3], [2, 3], [1, 3]) },
+  { rows: 7, map: act(7, [2, 3], [2, 5], [2, 3], 2) },
   { rows: 6, map: act(6, [2, 3], [2, 4], [2, 4]) },
   { rows: 7, map: act(7, [3], [2, 5], [2, 5]) },
   { rows: 8, map: act(8, [3, 4], [2, 6], [3, 6]) },
@@ -55,11 +57,13 @@ export const DEPTHS: readonly number[] = ACTS.map((a) => a.rows + 1);
 
 /** The hours of each act's appointments, stop by stop. The first act is the rival's Saturday; every one after begins earlier than a person should be up. */
 export const HOURS: readonly (readonly string[])[] = [
-  ["7:00", "7:40", "8:30", "10:00", "11:00", "12:00"],
+  ["7:00", "7:40", "8:20", "9:00", "9:45", "10:30", "11:15", "12:00"],
   ["5:30", "7:00", "8:30", "10:00", "12:00", "2:00", "4:00"],
   ["4:30", "6:00", "7:30", "9:00", "11:00", "1:00", "3:00", "5:00"],
   ["3:00", "4:30", "6:00", "8:00", "10:00", "12:00", "2:00", "4:00", "6:00"],
 ];
+/** The hour of an appointment. A calendar that an earlier build wrote may have fewer, and its last building has the last hour all the same. */
+export const hourOf = (act: number, s: { readonly row: number; readonly kind: string }): string => (s.kind === "boss" ? HOURS[act - 1]?.at(-1) : HOURS[act - 1]?.[s.row]) ?? "";
 export const DAYS: readonly string[] = ["Saturday", "Tuesday", "Thursday", "Friday"];
 
 /** What the plan puts on a stop beside its kind. `bus`: the night bus is parked outside this fight, and she fights it beside him; one in each act. */
