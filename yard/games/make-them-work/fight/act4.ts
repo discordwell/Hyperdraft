@@ -154,7 +154,7 @@ export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
     says: () => `Goes first. Does one thing a day, and nothing else that day. You see today's, tomorrow's and the one after that. When his first week is full the second begins the same moment, whatever day it is, and with a NO that counts from then on.`,
     brief: () => "Does one thing a day.",
     signs: () => [o("one thing a day")],
-    now: (f, m) => ((x) => (x.word === "NO" ? [o("NO")] : [g(x.sign), t(x.sign === "health" ? `−${sizeOf(x, m)}` : `+${x.n.toLocaleString("en-US")}`)]))(thingOn(f)),
+    now: (f, m, side) => ((x) => (side === 0 ? [] : x.word === "NO" ? [o("NO")] : [g(x.sign), t(x.sign === "health" ? `−${sizeOf(x, m)}` : `+${x.n.toLocaleString("en-US")}`)]))(thingOn(f)),
     notes: (f, m) => ["Today", "Tomorrow", "In two days"].map((when, i) => `${when}: ${((x) => ({ NO: "no to whoever in your row hands over the most that day. None of that one's hours count, and everybody else's do", MAIL: `${x.n} emails`, YOU: `${sizeOf(x, m)} of your patience, and no shrug helps: one for every ${x.n} hours that are free in his weeks` })[x.word])(thingOn(f, i))}.`),
   },
   returns: {
