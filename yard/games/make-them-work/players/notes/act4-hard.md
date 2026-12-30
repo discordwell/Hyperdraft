@@ -48,6 +48,9 @@ It is easy for somebody who reads what each act would do.
     played by `pilots.knows`, 90 acts on from the map, "Press the Newsletter Editor": −4, and with other dice −7 or −21. The page does this too.
 15. **The last page's record is of the whole run.** "In one day they did 7,540 hours" was from before act 4, and the player had never seen more than 4,438.
 
+Mended the same day, on the page and at the interface: 5 and 6 (said anew, and asked of one reader who has not seen the game, who answered every question on them right), 9 ("wins tomorrow" on the button, and in its note),
+10 and 11 (in the Rule Keeper's note, and under CROSS A LINE OFF), 15 ("On the best day of the whole run").
+
 ## What was the interface's own fault, and is mended
 
 - It showed a cost over somebody who was about to sign ("patience −345"); the page shows none there. Two players were frightened or puzzled by it.

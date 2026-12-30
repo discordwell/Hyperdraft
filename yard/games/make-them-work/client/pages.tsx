@@ -26,7 +26,7 @@ import { FRIDGE } from "../content/index.ts";
 import { CITIES, DAYS, HOURS, cityOf } from "../content/cities.ts";
 import { wornOf } from "../content/gear.ts";
 import { wonHere } from "../content/events.ts";
-import { BACK, NEW, betterNow, ENDINGS, FIRST_RIDE, LAST_NIGHT, LATER, MENTORS, PICKS, QUIET, RARE, RARITIES, REST_SAYS, RIDES, ROAMS, SALES, SHUT, STOPS, WAY, farOf, homeRide, mowsNow, onlyMissing, postOf, wonBy, words } from "../content/words.ts";
+import { BACK, NEW, betterNow, ENDINGS, FIRST_RIDE, LAST_NIGHT, LATER, MENTORS, ONE_LINE, PICKS, QUIET, RARE, RARITIES, REST_SAYS, RIDES, ROAMS, SALES, SHUT, STOPS, WAY, farOf, homeRide, mowsNow, onlyMissing, postOf, wonBy, words } from "../content/words.ts";
 import { TUNE, hisPeople } from "../fight/joins.ts";
 import { CARDS } from "../fight/cards.ts";
 import { GROUPS, PEOPLE, inSentence, worksOf } from "../fight/people.ts";
@@ -337,7 +337,7 @@ export function ShopPage(props: Props) {
         {artifacts.length > 0 && <Things ids={artifacts} at="buy" model={props.model} />}
       </div>
       <div className="row" style={{ gap: 16, justifyContent: "center" }}>
-        {page.removal !== null && <ActionButton actionKey="remove" reason={SHUT["pay"]} control={TAKE_OUT.open} style={{ minHeight: 52 }}><span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}><Glyph name="fire" size={22} />CROSS A LINE OFF <Gold n={page.removal.price} /></span></ActionButton>}
+        {page.removal !== null && <ActionButton actionKey="remove" reason={SHUT["pay"]} control={TAKE_OUT.open} style={{ minHeight: 52 }}><span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}><Glyph name="fire" size={22} /><span className="col" style={{ gap: 0, alignItems: "flex-start", lineHeight: 1.15 }}><span>CROSS A LINE OFF</span><span style={{ fontSize: phone ? 12 : 14, fontWeight: 400, textTransform: "none", letterSpacing: 0 }}>{ONE_LINE}</span></span><Gold n={page.removal.price} /></span></ActionButton>}
         <GoOn at="leave" word="GO ON" />
       </div>
     </Page>

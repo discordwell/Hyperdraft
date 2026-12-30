@@ -448,7 +448,7 @@ function Night({ l, r, total, times }: { readonly l: Lay; readonly r: number; re
 
 /** What a turn comes to, on its button: the hours it hands over and what is then left of the boss's week; and under them what it costs, his patience and who sleeps the day after, or what the day after costs. */
 function Comes({ t, f, phone, w, bossFirst, late }: { readonly t: Turn; readonly f: Fight; readonly phone: boolean; readonly w: number; /** It would win if everybody went for the boss first. */ readonly bossFirst: boolean; /** It is a night. */ readonly late: boolean }) {
-  const { gives, left, costs, sleep, won } = comesTo(t, f, { phone, bossFirst, late });
+  const { gives, left, costs, sleep, won, soon } = comesTo(t, f, { phone, bossFirst, late });
   // Each line is as large as its button lets it be.
   const line = (long: number) => ({ display: "inline-flex", alignItems: "center", gap: phone ? 4 : 9, fontSize: Math.min(phone ? 10.5 : 15, (w - (phone ? 10 : 24)) / (long * 0.62)), lineHeight: 1.1, whiteSpace: "nowrap" }) as const;
   return (
@@ -456,7 +456,7 @@ function Comes({ t, f, phone, w, bossFirst, late }: { readonly t: Turn; readonly
       <span style={line(gives.length + left.length + 1)}><span>{gives}</span><span style={won || bossFirst ? { color: "var(--game-week)" } : undefined}>{left}</span></span>
       <span style={line(costs.length + sleep.length + 4)}>
         {costs !== "" && <span style={{ display: "inline-flex", alignItems: "center", gap: 2, background: "var(--game-red)", color: "var(--paper)", borderRadius: 3, padding: "0 5px", fontWeight: 700 }}><Glyph name="health" size={phone ? 10.5 : 15} />{costs}</span>}
-        {sleep !== "" && <span style={{ color: "var(--focus)" }}>{sleep}</span>}
+        {sleep !== "" && <span style={{ color: soon ? "var(--game-week)" : "var(--focus)" }}>{sleep}</span>}
       </span>
     </>
   );

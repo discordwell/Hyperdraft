@@ -12,12 +12,14 @@ export type Which = "end" | "night";
 export const saysEnd = (which: Which, f: Fight): string => (which === "end" ? "Everybody in your row works once, from left to right. Then theirs do." : `Everybody works once, and then once more for each can. ${f.rules["people"] === undefined ? "" : "Whoever is out of cans is asleep, and nobody can have them work. "}${bites(f) ? ((n) => n === 0 ? "Nobody who works has one today." : mostCans(f) > NIGHT ? `${NIGHT} rounds tonight, and no night has more.` : `${n === 1 ? "One round" : `${n} rounds`} tonight: nobody who works has more than ${n === 1 ? "one can" : `${n} cans`}.`)(roundsOf(f)) : `It has ${NIGHT} rounds at the most.`} ${f.rules["people"] === undefined ? "Whoever signs in the night works along. " : ""}${f.alarm ? "Nobody sleeps tomorrow, for the alarm is set." : "Whoever has no can left sleeps the next day, all but Doug."}`);
 
 /** What a turn comes to, on its button: the hours it hands over and what is then left of the boss's week; and what it costs, his patience and who sleeps the day after, or what the day after costs. */
-export function comesTo(t: Turn, f: Fight, { phone, bossFirst, late }: { readonly phone: boolean; /** It would win if everybody went for the boss first. */ readonly bossFirst: boolean; /** It is a night. */ readonly late: boolean }): { readonly gives: string; readonly left: string; readonly costs: string; readonly sleep: string; readonly won: boolean } {
+export function comesTo(t: Turn, f: Fight, { phone, bossFirst, late }: { readonly phone: boolean; /** It would win if everybody went for the boss first. */ readonly bossFirst: boolean; /** It is a night. */ readonly late: boolean }): { readonly gives: string; readonly left: string; readonly costs: string; readonly sleep: string; readonly won: boolean; /** The evening after it does, if he plays nothing until then. */ readonly soon: boolean } {
   // Written shorter once it is long: 12.5k.
   const few = (n: number): string => (n >= (phone ? 1000 : 10_000) ? `${(Math.round(n / 100) / 10).toLocaleString("en-US")}k` : count(n));
   const won = t.end.over === "won", lost = t.end.over === "lost", less = f.patience - t.end.patience, asleep = t.end.crew.filter((m) => m.asleep && f.crew.find((x) => x.id === m.id)?.asleep !== true).length;
-  const gives = `+${few(t.hours)} h`, left = won ? (t.rounds > 0 ? `wins in round ${t.rounds}` : "wins") : bossFirst ? "boss first: wins" : `boss › ${few(t.top)} h`, costs = lost ? `you give in${phone ? "" : `, −${count([...t.costs.values()].reduce((a, b) => a + b, 0) - t.held + t.tired)}`}` : less > 0 ? `−${count(less)}` : "", sleep = won ? (theLast(f) ? "" : ((n) => (n === 0 ? "" : `${n} could join${phone ? "" : " you"}`))(mayCome(signedOf(t.end)).length)) : lost ? "" : asleep > 0 ? (phone ? `${asleep} sleep` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"}`) : late ? "" : ((n) => (n > 0 ? `tomorrow −${count(n)}` : ""))(tomorrow(t));
-  return { gives, left, costs, sleep, won };
+  // It said nothing at all where tomorrow's evening wins: "−5, and nothing more", with the best news on the board behind it (a player on Hard, 2026-12-30).
+  const soon = !won && !lost && tomorrowBy(t).wins;
+  const gives = `+${few(t.hours)} h`, left = won ? (t.rounds > 0 ? `wins in round ${t.rounds}` : "wins") : bossFirst ? "boss first: wins" : `boss › ${few(t.top)} h`, costs = lost ? `you give in${phone ? "" : `, −${count([...t.costs.values()].reduce((a, b) => a + b, 0) - t.held + t.tired)}`}` : less > 0 ? `−${count(less)}` : "", sleep = won ? (theLast(f) ? "" : ((n) => (n === 0 ? "" : `${n} could join${phone ? "" : " you"}`))(mayCome(signedOf(t.end)).length)) : lost ? "" : soon ? "wins tomorrow" : asleep > 0 ? (phone ? `${asleep} sleep` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"}`) : late ? "" : ((n) => (n > 0 ? `tomorrow −${count(n)}` : ""))(tomorrow(t));
+  return { gives, left, costs, sleep, won, soon };
 }
 
 /** What a turn that wins leads to: "7 to pick" was read by two players and understood by neither (2026-12-28), and "4 to pick from" by three more as cards, until the page came (2026-12-30). */
@@ -37,6 +39,7 @@ export function costOf(t: Turn | undefined, f: Fight): string {
 /** What the evening after it costs, and who makes it so, for the same note. Whoever he can't know of yet is somebody new. */
 export function nextOf(t: Turn | undefined, f: Fight): string {
   const next = t === undefined ? undefined : tomorrowBy(t);
+  if (next?.wins === true) return "\nTomorrow evening wins, if you play nothing until then.";
   if (next === undefined || next.n === 0) return "";
   const known = [...f.room, ...f.lift, ...f.crew], some = [...t!.end.room, ...t!.end.lift];
   const by = [...next.by].map(([id, k]) => ({ n: k, says: `${id === GNOME ? "the gnome" : ((m) => (m === undefined ? "somebody new" : `${amid(m.who)}${grown(m, t!.end)}`))(known.find((x) => x.id === id) ?? (some.some((x) => x.id === id && known.some((q) => q.who === x.who)) ? some.find((x) => x.id === id) : undefined))} ${count(k)}` })).sort((a, b) => b.n - a.n);

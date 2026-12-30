@@ -74,7 +74,7 @@ export function tipOf(s: Told, m: Man, side: Side | "up"): Note {
   }
   if (side === 0) {
     const over = f.crew.filter((q) => q.rivals.includes(m.id)).map((q) => amid(q.who)), by = m.rivals.map((id) => amid(f.crew.find((q) => q.id === id)?.who ?? ME));
-    if (over.length > 0) lines.push(`Outdoes ${over.join(" and ")}: works each time they do, but for what this one set off. Whoever is pulled along pulls nobody else along.`);
+    if (over.length > 0) lines.push(outdoesSays(f, m, over));
     // A player by hand, 30 December 2026: with the whole row at it the second of two Side Hustlers outdid Doug, and nothing said why.
     if (over.length > 0 && f.crew[f.crew.indexOf(m) - 1]?.who === m.who) lines.push("Two with the same job never outdo each other, so this one outdoes whoever sits before them both.");
     if (by.length > 0) lines.push(`Is outdone by ${by.join(" and ")}.`);
@@ -84,7 +84,7 @@ export function tipOf(s: Told, m: Man, side: Side | "up"): Note {
     if (hours > 0 && COUNTS.has(who.does)) lines.push("The number is for this one's turn: it counts what the others do before.");
     if (wentHome(m)) lines.push("Has done enough for today, and takes nothing more. The next week begins in the morning.");
     else if (m.asleep && who.does !== "double") lines.push(m.cans > 0 ? "Sleeps today." : "Sleeps today: no can was left after the night.");
-    if (who.does === "cans" && bites(f)) lines.push("What is handed out in a night makes it no longer.");
+    if (who.does === "cans" && bites(f)) lines.push("Cans handed out during Overtime don't make it longer: its rounds are counted when you press the button.");
     if (who.does === "interns" && freeSeats(f) < m.step) lines.push(freeSeats(f) < 1 ? "No seat is free, so nobody comes." : `Only ${freeSeats(f) === 1 ? "one seat is" : `${freeSeats(f)} seats are`} free.`);
     if (m.who === ME) lines.push("Press him and he sits down, and works no more.");
     else lines.push(m.cans === 0 ? "No can, so no more rounds in Overtime." : `${m.cans === 1 ? "One can: one more round" : `${m.cans} cans: ${m.cans} more rounds`} in Overtime.`);
@@ -93,6 +93,14 @@ export function tipOf(s: Told, m: Man, side: Side | "up"): Note {
   const several = manyOf(m) > 1 ? ` ×${manyOf(m)}` : "";
   if (several !== "") lines.splice(1, 0, side === 0 ? `${manyOf(m)} of them, on one seat.` : `${manyOf(m)} of them stand here. Each has a week of ${count(m.week)} hours, and what is too much for one goes on to the next.`);
   return { title: m.who === ME || m.step === 1 ? `${who.name}${several}` : `${who.name}${several}, step ${m.step}`, line: lines.join("\n") };
+}
+/** That somebody works whenever another one does, and where it ends, said only of whom it can happen to: "works each time they do, but for what this one set off. Whoever is pulled along pulls nobody else along" two of three
+ *  players could not use, and read the numbers instead (on Hard, 2026-12-30). */
+function outdoesSays(f: Fight, m: Man, over: readonly string[]): string {
+  const does = PEOPLE[jobIn(f.crew, m, lastOut(f, 0)) ?? m.who]!.does, them = f.crew.filter((q) => q.rivals.includes(m.id));
+  const others = f.crew.filter((p) => them.some((q) => p.rivals.includes(q.id))).map((p) => amid(p.who));
+  const not = [...(others.length > 0 ? [`when they are only joining in with ${others.join(" or ")}`] : []), ...(sets(does) || does === "crunch" ? ["when this one made them work"] : [])];
+  return `Outdoes ${over.join(" and ")}: joins in and works too whenever they work${not.length === 0 ? "" : `, but not ${not.join(", or ")}`}.`;
 }
 /** What can be done with somebody by hand, as their note says it. */
 export function byHand(f: Fight, m: Man, side: Side | "up"): readonly string[] {

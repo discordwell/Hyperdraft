@@ -94,7 +94,7 @@ export function betweenOf(g: Mtw, s: RunState, o: Seen): Between {
       const price = (x: { readonly price: number; readonly open: boolean; readonly sale?: boolean }): object => ({ price: x.price, ...(x.sale === true ? { sale: true } : {}), ...(x.open ? {} : { cannot: w.SHUT["pay"] }) }), ware = (id: string) => (a: Does): boolean => a.do === "buy" && a.id === id;
       return { place: "shop", title: w.STOPS.shop.name, says: [...(w.SALES[o.act - 1] === undefined ? [] : [w.SALES[o.act - 1]!]), ...wearing("price").map((x) => `${w.words.name(x.id)} −${Math.round(-x.n * 100)}%`)], offers: [
         ...page.cards.map((c) => only<Offer>({ act: act(ware(c.id)), name: cardName(g, c), card: cardOn(g, o, c, { offered: true }), ...price(c) })), ...page.artifacts.map((x) => wear(x.id, ware(x.id), price(x))),
-        ...(page.removal === null ? [] : [only<Offer>({ act: act((a) => a.do === "remove"), name: "Cross a line off your list", says: [w.PICKS.remove.gone], ...price(page.removal) })]), leave("Go on", (a) => a.do === "leave")] };
+        ...(page.removal === null ? [] : [only<Offer>({ act: act((a) => a.do === "remove"), name: "Cross a line off your list", says: [w.PICKS.remove.gone, w.ONE_LINE], ...price(page.removal) })]), leave("Go on", (a) => a.do === "leave")] };
     }
     case "rest": {
       const last = says.lastNight(o), bed = last ? w.LAST_NIGHT.says : g.cities.CITIES[g.cities.cityOf(o.chart)]?.land?.bed;
