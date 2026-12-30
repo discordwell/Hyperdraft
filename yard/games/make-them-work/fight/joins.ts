@@ -68,7 +68,7 @@ export const seatsOf = (f: Ruled, who: string): number => (f.rules["people"] ===
 /** How many seats somebody takes where his people are cards. */
 export const seatsTaken = (who: string): number => TUNE.takes[PEOPLE[who]!.rung];
 /** What is to say of them beside their job. `now`: they are one of those who came up as the fight began. */
-export const alsoSays = (who: string, now = false): string => ((n) => `${n > 1 ? ` Takes ${n} seats.` : ""}${now ? "" : `${TUNE.works > 0 ? " Works as you set them down." : ""}`}${now ? " Came up by lot, and costs nothing today." : TUNE.draws === 0 ? "" : TUNE.draws === 1 ? " Draw a card." : ` Draw ${TUNE.draws} cards.`}`)(seatsTaken(who));
+export const alsoSays = (who: string, now = false): string => ((n) => `${n > 1 ? ` Takes ${n} seats.` : ""}${now ? "" : `${TUNE.works > 0 ? " Works as you set them down." : ""}`}${now ? " Costs nothing today. Works when the turn ends, not yet as you set them down." : TUNE.draws === 0 ? "" : TUNE.draws === 1 ? " Draw a card." : ` Draw ${TUNE.draws} cards.`}`)(seatsTaken(who));
 
 /** The page after a fight: one of those who signed goes onto his list, or nobody. */
 export type JoinsAsk = { readonly ask: "joins"; readonly from: readonly string[] };

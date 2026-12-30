@@ -128,6 +128,8 @@ export type Work = {
   /** So many emails go. */
   spend(n: number): void;
   sleepIn(): void;
+  /** So many of his people come up besides, and cost nothing today (joins.ts). */
+  brings(n: number): void;
 };
 type N = { readonly n: number };
 const one = (n: number, what: string, many = `${what}s`): string => (n === 1 ? (/^[aeiou]/.test(what) ? `an ${what}` : `a ${what}`) : `${n} ${many}`);
@@ -201,7 +203,7 @@ export const FIGHT_VERBS = {
   receipts: verb<N, Work>({ run: (c, p) => c.stand("receipts", p.n), words: (p) => `You get ${one(p.n, "call")} for every 5 emails, now and every morning`, worth: (p) => 14 * p.n, reads: ["emails"], makes: ["calls"] }),
   referral: verb<N, Work>({ run: (c, p) => c.stand("referral", p.n), words: (p) => `Whenever somebody signs, you get ${p.n} energy`, worth: (p) => 18 * p.n }),
   corner: verb<N, Work>({ run: (c, p) => c.stand("corner", p.n), words: (p) => `Whoever sits last in your row does everything ${p.n === 1 ? "twice" : `${p.n + 1} times`}`, worth: (p) => 22 * p.n, reads: ["people"] }),
-  chairs: verb<N, Work>({ run: (c, p) => c.stand("chairs", p.n), words: (p) => `There ${p.n === 1 ? "is one more seat" : `are ${p.n} more seats`} in your row`, worth: (p) => 9 * p.n, makes: ["people"] }),
+  chairs: verb<N, Work>({ run: (c, p) => { c.stand("chairs", p.n); c.brings(p.n); }, words: (p) => `There are ${p.n} more seats in your row. ${["", "One", "Two", "Three", "Four"][p.n]} of yours come up for them, and cost nothing today`, worth: (p) => 12 * p.n, makes: ["people"] }),
   nepotism: verb<N, Work>({ run: (c, p) => { for (let i = 0; i < p.n; i++) c.highest(0); c.stand("nepotism", 1); }, words: (p) => `Your highest goes up ${one(p.n, "step")}. Whoever signs starts on the same one`, worth: (p) => 14 + 7 * p.n, reads: ["steps", "people"], makes: ["steps"] }),
   exit: verb<N, Work>({ run: (c, p) => c.stand("exit", p.n), words: (p) => `Send anybody home, free. Whoever goes works ${p.n} times`, worth: (p) => 5 * p.n, reads: ["people"] }),
   redeye: verb<N, Work>({ run: (c, p) => { c.cans(1, "all"); c.stand("redeye", p.n); }, words: (p) => `Everybody awake gets a can. After one round of Overtime hours count ${p.n === 1 ? "double" : p.n === 2 ? "triple" : `${p.n + 1} times`}`, worth: (p) => 6 + 16 * p.n, makes: ["cans"], reads: ["cans"] }),
@@ -314,7 +316,7 @@ export const CARDS: Readonly<Record<string, Card>> = {
   parachute: card("rare", "people", 1, [{ v: "parachute", n: 1 }], { does: [{ v: "parachute", n: 10 }] }),
   redeye: card("rare", "night", 1, [{ v: "redeye", n: 1 }], { does: [{ v: "redeye", n: 2 }] }),
   // His people and theirs share the seats, and here are two more of them (main, 30 December 2026: "a card, a piece of clothing or an act that brings one more chair is a find worth having").
-  chairs: card("rare", "people", 0, [{ v: "chairs", n: 2 }], { does: [{ v: "chairs", n: 3 }, { v: "draw", n: 1 }] }),
+  chairs: card("rare", "people", 1, [{ v: "chairs", n: 2 }], { does: [{ v: "chairs", n: 3 }] }),
   nepotism: card("rare", "steps", 1, [{ v: "nepotism", n: 1 }], { does: [{ v: "nepotism", n: 2 }] }),
   fomo: card("rare", "rivals", 1, [{ v: "fomo", n: 2 }], { does: [{ v: "fomo", n: 4 }] }),
   hold: card("rare", "emails", 1, [{ v: "hold", n: 2 }], { does: [{ v: "hold", n: 4 }] }),

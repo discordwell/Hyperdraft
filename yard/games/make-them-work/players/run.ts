@@ -55,7 +55,7 @@ const POINTS: Readonly<Record<string, number>> = {
   fasttrack: 10, month: 9.3, titles: 9.3, copier: 9.2, seating: 9.2, team: 8.6, openplan: 8, sowhat: 8, dayoff: 7.6, alarm: 7.6, headcount: 7.4, passwords: 7.1, treadmill: 7,
   conference: 7, attic: 7, corner: 7, nightshift: 6.9, snooze: 6.9, quick: 6.7, firstday: 6.6, gossip: 6.6, olympics: 6.6, sleepin: 6.6, cake: 6.5, ooo: 6.5, openbar: 6.4,
   urgent: 6.3, carpool: 6.3, party: 6.2, letgo: 6.2, welcome: 6.1, swap: 6.1, agency: 6, demotion: 6, sametitle: 5.9, offer: 5.9, wedding: 5.8, everyone: 5.8, everybody: 5.7,
-  readout: 5.7, hotdesk: 5.6, nepotism: 5.5, chairs: 6, noclocks: 5.4, returns: 5.4, hold: 5.4, groupchat: 5.2, thread: 5.2, unsubscribe: 5.2, inboxzero: 5.2, receipts: 5.1, meeting: 5.1,
+  readout: 5.7, hotdesk: 5.6, nepotism: 5.5, chairs: 7, noclocks: 5.4, returns: 5.4, hold: 5.4, groupchat: 5.2, thread: 5.2, unsubscribe: 5.2, inboxzero: 5.2, receipts: 5.1, meeting: 5.1,
   sleepwalk: 5.1, redeye: 5, allhands: 5, archive: 5, fomo: 5, referral: 5, parachute: 5, micro: 4.9, parking: 4.8, overqualified: 4.8, options: 4.7, bookcase: 4.6, hedge: 4.6,
   package: 4.6, voicemail: 4.4, trophy: 4.2, friends: 4.2, recycling: 3.9, tomorrow: 3.4, exit: 3,
 };

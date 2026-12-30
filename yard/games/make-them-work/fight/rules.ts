@@ -852,6 +852,11 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
     },
     shrug, shrugEmails: (n, every) => shrug(n + Math.floor(f.desk[0].emails / every)),
     draw: (n) => deal(f, n, ev),
+    brings(n) {
+      const had = f.hand.length;
+      comes(f, n, ev);
+      if (f.hand.length > had) f.free = [...(f.free ?? []), ...f.hand.slice(had)];
+    },
     energy: (n) => void (f.energy += n),
     works: (times) => again(mine(a), times),
     step: (n) => up(f, mine(a), n, ev),
