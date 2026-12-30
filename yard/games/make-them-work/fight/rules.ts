@@ -1099,7 +1099,7 @@ function daily(f: Fight, what: keyof Stands, n: number, ev: Log): void {
       for (const m of f.crew) if (!m.asleep) m.cans += n;
       break;
     case "month": for (let i = n; i > 0; i--) ((m) => m !== null && up(f, m, 1, ev))(highest(f)); break;
-    case "trophy": for (const m of outdoing(f)) for (let i = n * buildingOf(f).act; i > 0 && f.crew.includes(m) && f.over === null; i--) work(f, 0, m, ev);
+    case "trophy": for (const m of outdoing(f)) if (f.crew.includes(m) && f.over === null) up(f, m, n, ev);
   }
 }
 

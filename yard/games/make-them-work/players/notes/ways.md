@@ -59,3 +59,16 @@ What each email card saves plain and underlined in fights of email runs then (82
 2.0, Forty Voicemails 1.0 and 1.4, The Passwords 0.5 and 1.1, Reply All 0.5 and 1.8, URGENT 0.4 and 2.1, Inbox Zero 0.2 and 0.9, Unsubscribe 0 and 1.2, Quick Call −0.6 and 1.6, Open Bar −0.8 and −0.6.
 - Open Bar's emails come in the night that ends the fight. It has another job since: nobody sleeps after Overtime any more.
 - Trophy Shelf as a chain that goes on from one who outdoes somebody to the next was hard to say and hard to see. It works every morning now, once for each city: the one card of outdoing that grows over the run.
+
+## He learns the list
+
+`WAYS` in `players/table.ts` (30 December 2026) is what cards are worth in runs built round one way, counted in such runs, and `way` in a `--round` has the player go by it when he picks, buys, underlines and crosses off. With it, and nothing else changed:
+
+| Hard, seeds 1 to 60 | |
+|---|---|
+| emails, before | 10 |
+| emails, new cards, a player who takes them for what they were | 32 |
+| emails, the same cards, a player who knows them | 40 |
+
+**Outdoing adds and does not multiply.** The first count in its own fights (82, ±2): Team Olympics 1.8 and 2.8, Open Plan 1.2 and 2.7, The Parking Space 0.9, Seating Plan 0.7 and 1.5, The Group Chat 0.6 and 1.4, and nothing else more than 0.5. A link at most doubles one person, a step makes a job of 5 one of
+10, and a job more on day 1 is five hours against a week of a hundred. So Stand-Up as "once, twice, three times along the chain" was worth −0.2, and is a step for the highest and for everybody who outdoes somebody; Relocation Package (0.4) makes relocating free, and whoever moves outdoes whoever sits before them.

@@ -7,7 +7,7 @@ import { ALL as CARDS, alsoSays, higherIn, seatsOf, whoOf } from "./joins.ts";
 import { amid, inSentence } from "./people.ts";
 import { SHOWS, noteOf } from "./notes.ts";
 import { showsNew } from "./read.ts";
-import { type Fight, type Man, type Missing, allRest, buildingOf, cardOf, costOf as costNow, foremost, forNothing, freeSeats, highest, hasSeat, idle, offerNow, reviewerOf, toRead } from "./rules.ts";
+import { type Fight, type Man, type Missing, allRest, cardOf, costOf as costNow, foremost, forNothing, freeSeats, highest, hasSeat, idle, offerNow, reviewerOf, toRead } from "./rules.ts";
 import { jobOf } from "./says.ts";
 
 /** Of whom a card speaks that says "the highest": of several who are level it is one, and he is shown (two players by hand, 2026-12-29). */
@@ -38,7 +38,6 @@ export const restsNext = (f: Fight): string => (allRest(f) ? " Has the day off i
 const NOW: Readonly<Record<string, (f: Fight, uid: string, text: string, phone: boolean) => string>> = {
   offer: (f, uid, text, phone) => ((most) => (phone ? text.replace(/at most (\d+) (.*?) for each.*$/, `at most ${most} $2.`) : text.replace(/at most (\d+) (.*?) for each/, `at most ${most} $2, $1 for each`)))(offerNow(f, uid)),
   thread: (f, _uid, text) => text.replace(/\d+/, (n) => String(Number(n) + (f.thread ?? 0))),
-  trophy: (f, _uid, text, phone) => text.replace(/works (once|twice) for each city so far/, (_, each: string) => ((n) => `works ${n === 1 ? "once" : n === 2 ? "twice" : `${n} times`}${phone ? "" : `, ${each} for each city`}`)(buildingOf(f).act * (each === "twice" ? 2 : 1))),
 };
 export const textNow = (f: Fight, uid: string, text: string, phone: boolean): string => ((c) => (whoOf(c.id) !== null ? text : (NOW[CARDS[c.id]!.does[0]!.v]?.(f, uid, text, phone) ?? text)))(cardOf(f, uid));
 /** Why a card that nothing can be done with now can't be played. */

@@ -29,7 +29,7 @@ export type Stands = {
   bar: number;
   /** Jobs for whoever goes up a step. */
   options: number;
-  /** Jobs for each who outdoes somebody, now and each morning, for each city he has come to. */
+  /** Steps for each who outdoes somebody, now and every morning. */
   trophy: number;
   /** Hours for everybody up there for each email, every evening. */
   receipts: number;
@@ -209,7 +209,7 @@ export const FIGHT_VERBS = {
   shrugRivals: verb<N & { readonly each: number }, Work>({ run: (c, p) => c.shrugRivals(p.n, p.each), words: (p) => `Shrug off ${p.n}, and ${p.each} for each of yours who outdoes somebody`, worth: (p) => p.n + p.each, reads: ["rivals"] }),
   olympics: verb<{ readonly above: number }, Work>({ ...on("mine"), run: (c, p) => c.podium(p.above), words: (p) => `One of yours outdoes another, and goes up to ${p.above === 1 ? "a step" : `${p.above} steps`} above him`, worth: (p) => 14 + 5 * p.above, makes: ["steps", "rivals"] }),
   seating: verb<{}, Work>({ run: (c) => c.seating(), words: () => "Everybody now in your row outdoes the one before him", worth: () => 22, reads: ["people"], makes: ["rivals"] }),
-  trophy: verb<N, Work>({ run: (c, p) => c.stand("trophy", p.n), words: (p) => `Now and every morning whoever outdoes somebody works ${p.n === 1 ? "once" : "twice"} for each city so far`, worth: (p) => 18 * p.n, reads: ["rivals"] }),
+  trophy: verb<N, Work>({ run: (c, p) => c.stand("trophy", p.n), words: (p) => `Now and every morning, whoever outdoes somebody goes up ${one(p.n, "step")}`, worth: (p) => 18 * p.n, reads: ["rivals"], makes: ["steps"] }),
   inboxZero: verb<{ readonly every: number }, Work>({ run: (c, p) => c.inboxZero(p.every), words: (p) => `All your emails go. Get 1 energy and a card for every ${p.every} of them`, worth: (p) => 100 / p.every, reads: ["emails"] }),
   thread: verb<N & { readonly more: number }, Work>({ ...on("foe"), run: (c, p) => c.thread(p.n, p.more), words: (p) => `Hand somebody ${p.n} hours and write as many emails. ${p.more} more each time, for the whole run`, worth: (p) => 2 * p.n + 3 * p.more, makes: ["emails"] }),
   unsubscribe: verb<{ readonly more: number }, Work>({ run: (c, p) => c.unsubscribe(p.more), words: (p) => `What you hold from your fridge is out of this fight. Draw as many${p.more > 0 ? `, and ${p.more}` : ""}`, worth: (p) => 9 + 3 * p.more }),
