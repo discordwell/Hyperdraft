@@ -21,7 +21,7 @@ import { higherIn } from "./joins.ts";
 import { BOSS_SAYS, type Does, type Higher, ME, PEOPLE, type Rung, amid, inSentence } from "./people.ts";
 import { BOSS_STAYS, Fee, LIFTS, type Lifted, Seats, type Takes, affords, canSeat, pullsAt } from "./seat.tsx";
 import { type Turn, gain, moved, power, withThem } from "./read.ts";
-import { DESKS, DUE, afterDoug, GROWS, OPENS, TOP, type Fight, type Man, type Side, buildingOf, fee, feeTo, freeSeats, isLate, jobIn } from "./rules.ts";
+import { DESKS, DUE, afterDoug, canGoHome, GROWS, OPENS, TOP, type Fight, type Man, type Side, buildingOf, fee, feeTo, freeSeats, isLate, jobIn } from "./rules.ts";
 import { type Bit, aloneOf, hours as hoursOf, jobOf, signsOf } from "./says.ts";
 
 const RUNGS: Readonly<Record<Rung, string>> = { white: RARITIES["common"]!, executive: RARITIES["uncommon"]!, owner: RARITIES["rare"]! };
@@ -132,6 +132,7 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
   }
   if (side !== "up" && canSeat(f, side, m)) lines.push(m.who === ME ? `Drag him, and he works from another place in the row: ${fee(f)} energy.` : `Open to relocation: drag them to another place in ${side === 0 ? "your row" : "the room"}, ${fee(f)} energy.`);
   else if (side === 1 && m.top === true && pullsAt(f, 1)) lines.push(BOSS_STAYS);
+  if (side === 0 && canGoHome(f, m)) lines.push(`Drag them onto your cards, and they work ${f.stands.exit} times and go home.`);
   return { title: m.who === ME || m.step === 1 ? who.name : `${who.name}, step ${m.step}`, line: lines.join("\n") };
 }
 

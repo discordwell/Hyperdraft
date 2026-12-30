@@ -1076,7 +1076,6 @@ export function apply(f: Fight, key: string, ev: Log = null): Fight {
     case "seat": {
       const m = f.crew.find((p) => p.id === Number(x));
       if (a === HOME) {
-        settles(f, m!, ev);
         goesHome(f, m!, ev);
         break;
       }
