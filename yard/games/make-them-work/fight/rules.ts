@@ -609,6 +609,25 @@ function deal(f: Fight, n: number, ev: Log): void {
   }
 }
 
+/** What of the cards that stay is done every morning, and once as the card is played. */
+const DAILY: ReadonlySet<keyof Stands> = new Set<keyof Stands>(["halves", "doubles", "noclocks", "trophy", "receipts", "month"]);
+function daily(f: Fight, what: keyof Stands, n: number, ev: Log): void {
+  if (n <= 0) return;
+  const { emails } = f.desk[0];
+  switch (what) {
+    case "halves": for (let i = n; i > 0; i--) make(f, 0, "emails", Math.ceil(f.desk[0].emails / 2), ev); break;
+    case "doubles": make(f, 0, "emails", emails * (2 ** n - 1), ev); break;
+    case "noclocks":
+      for (const m of f.crew) if (!m.asleep) m.cans += n;
+      break;
+    case "trophy":
+      for (const m of outdoing(f)) if (!m.asleep) m.cans += n;
+      break;
+    case "receipts": make(f, 0, "calls", n * Math.floor(emails / RECEIPT), ev); break;
+    case "month": for (let i = n; i > 0; i--) ((m) => m !== null && up(f, m, 1, ev))(highest(f));
+  }
+}
+
 function morning(f: Fight, ev: Log): void {
   f.day++;
   f.energy = f.rules["energy"]! + (f.rules["keeps-energy"] === undefined ? 0 : f.energy);
@@ -621,16 +640,11 @@ function morning(f: Fight, ev: Log): void {
   const [mine] = f.desk, B = buildingOf(f), late = B.top[1] > 0;
   mine.push = 0;
   mine.shrug = f.day === 1 ? (f.rules["ready"] ?? 0) : f.rules["keeps-shrugs"] === undefined ? 0 : mine.shrug;
-  for (let i = f.stands.halves; i > 0; i--) mine.emails += Math.ceil(mine.emails / 2);
-  for (let i = f.stands.doubles; i > 0; i--) mine.emails *= 2;
+  daily(f, "halves", f.stands.halves, null);
+  daily(f, "doubles", f.stands.doubles, null);
   ev?.push({ t: "morning", day: f.day });
-  for (const m of f.crew) if (!m.asleep) m.cans += 1 + f.stands.noclocks + (f.day === 1 ? (f.rules["cans"] ?? 0) : 0);
-  if (f.stands.trophy > 0) for (const m of outdoing(f)) if (!m.asleep) m.cans += f.stands.trophy;
-  if (f.stands.receipts > 0) make(f, 0, "calls", f.stands.receipts * Math.floor(mine.emails / RECEIPT), ev);
-  for (let i = f.stands.month; i > 0; i--) {
-    const m = highest(f);
-    if (m !== null) up(f, m, 1, ev);
-  }
+  for (const m of f.crew) if (!m.asleep) m.cans += 1 + (f.day === 1 ? (f.rules["cans"] ?? 0) : 0);
+  for (const what of ["noclocks", "trophy", "receipts", "month"] as const) daily(f, what, f.stands[what], ev);
   if (f.day > 1) for (const m of [...f.crew, ...f.room]) if (oddOf(m) === "rises") for (const q of higherIn(f).row > 0 && f.crew.includes(m) ? f.crew : [m]) up(f, q, 1, ev);
   if (f.day > 1) for (const m of [...f.room, ...f.lift]) if (climbs(f, m)) up(f, m, 1, ev);
   if (isLate(f))
@@ -849,7 +863,10 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       if (f.over === null) deal(f, TUNE.draws, ev);
     },
     // A fight that was begun before there was such a card knows nothing of it.
-    stand: (what, n) => void (f.stands[what] = (f.stands[what] ?? 0) + n),
+    stand(what, n) {
+      f.stands[what] = (f.stands[what] ?? 0) + n;
+      if (DAILY.has(what)) daily(f, what, n, ev);
+    },
     perPeople(what, every) {
       const n = Math.floor(f.crew.length / every);
       if (what === "energy") f.energy += n;
