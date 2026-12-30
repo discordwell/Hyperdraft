@@ -2,6 +2,7 @@
 
 import { expect, test } from "vitest";
 import { engine } from "../client/engine.ts";
+import { faceOf } from "../client/parts.tsx";
 import { game, withChairs } from "../content/index.ts";
 import { words } from "../content/words.ts";
 import { CARDS } from "../fight/cards.ts";
@@ -58,6 +59,20 @@ test("he chooses who starts for nothing, the others go back, and nobody starts t
   for (const uid of ["c1", "c3"]) f = step(f, legal(f).find((a) => a.kind === "play" && a.uid === uid)!.key).state;
   expect([up(f), f.energy, f.crew.map((m) => m.who).sort()]).toEqual([[], energy, ["banker", "doug", "intern"]]);
   expect(up(begin(door.result(f).own as object))).toEqual(["c0", "c2", "c4"]);
+});
+
+/** 2026-12-30, a player at a desk with the Red Beret, "Your cards hand over 3 more hours": All Hands had everybody hand over 9 as before. */
+test("what makes his cards hand over more counts for every card that says how many hours it hands over, and stands on it", () => {
+  const says = Object.keys(CARDS).filter((id) => /\b[Hh]ands? (?:somebody|over) \d+ hours/.test(words.card(id, 0).text));
+  const most = (id: string, louder: number): number => {
+    const f = start({ seed: 2, group: "triplex", deck: [{ uid: "c1", id, level: 0 }], rules: { ...RULES, louder }, patience: 400, most: 400, along: ["intern", "poster", "banker"] });
+    f.hand = ["c1"];
+    f.energy = 9;
+    f.crew = f.crew.map((m) => ({ ...m, cans: 2, rivals: f.crew.filter((q) => q.id !== m.id).map((q) => q.id) }));
+    return Math.max(...legal(f).filter((a) => a.kind === "play").map((a) => step(f, a.key).events.reduce((n, e) => n + (e.t === "strike" && e.side === 0 ? e.n : 0), 0)));
+  };
+  expect(says.length).toBeGreaterThan(8);
+  for (const id of says) expect([id, most(id, 3) > most(id, 0), faceOf(id, 0, 0, { ...RULES, louder: 3 }).text !== faceOf(id, 0).text]).toEqual([id, true, true]);
 });
 
 /** 2026-12-30: a Chief of Staff, a Networker, a Team Lead and an Accountability Partner, as they come and without a card, set each other off 2,745 times in one evening. */
