@@ -3,7 +3,8 @@
 import type { Die, RunState, UseOf } from "../../../packages/run/src/index.ts";
 import { pick } from "../../../packages/run/src/index.ts";
 import { hisPeople, whoOf } from "../fight/joins.ts";
-import { PEOPLE } from "../fight/people.ts";
+import { BUILDINGS, PEOPLE, readWho } from "../fight/people.ts";
+import { cityOf } from "./cities.ts";
 import type { Mine } from "./index.ts";
 import type { VERBS } from "./words.ts";
 
@@ -39,11 +40,10 @@ export type Story = {
 export const NEARLY = 8;
 export const lacks = (s: Pick<Run, "health" | "healthMax">): number => s.healthMax - s.health;
 
-/** Who lives in one city alone, by the names of fight/people.ts: nobody meets them anywhere else. */
-const LIVES: Readonly<Record<string, readonly string[]>> = { austin: ["podcast", "remote"], boston: ["coach", "alum"], washington: ["press", "lobbyist"], pittsburgh: ["doctor", "reception"] };
-const elsewhereAtHome = (who: string, city: string): boolean => Object.entries(LIVES).some(([c, of]) => c !== city && of.includes(who));
-/** Whoever of a rung is not his yet and can be met in this city. */
-export const others = (s: Run, rung: string, city = ""): readonly string[] => Object.keys(PEOPLE).filter((id) => PEOPLE[id]!.rung === rung && PEOPLE[id]!.week > 0 && !hisPeople(s).includes(id) && !elsewhereAtHome(id, city));
+/** The cities whose buildings somebody is in; null: they are met in every one. */
+const homes = (who: string): readonly string[] | null => ((of) => (of.length === 0 || of.some((b) => b.city === undefined) ? null : of.map((b) => b.city!)))(Object.values(BUILDINGS).filter((b) => [...b.who.flat(), b.top[0]].some((x) => readWho(x)[0] === who)));
+/** Whoever of a rung is not his yet and is met in the city he is in: whoever lives in one city is met nowhere else. */
+export const others = (s: Run, rung: string): readonly string[] => ((city) => Object.keys(PEOPLE).filter((id) => PEOPLE[id]!.rung === rung && PEOPLE[id]!.week > 0 && !hisPeople(s).includes(id) && homes(id)?.includes(city) !== false))(cityOf(s.chart));
 /** Somebody of this name, or whoever else of a rung there is while nobody has it. */
 export const somebody = (s: Run, d: Die, name: string, rung = "white", but: readonly string[] = []): string => (PEOPLE[name] !== undefined && !hisPeople(s).includes(name) ? name : pick(d, others(s, rung).filter((id) => !but.includes(id))));
 /** While this one is not his: a story is about them and nobody else. */
