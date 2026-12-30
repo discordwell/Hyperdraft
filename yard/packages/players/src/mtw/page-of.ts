@@ -17,8 +17,8 @@ export type PageOptions = {
   /** His whole list, the calendar and the rules, wherever he is. */ readonly all?: boolean;
   /** What each way to relocate somebody would do, too, and each pair for a card that takes two of a long row: there are up to a hundred of them. */ readonly moves?: boolean;
 };
-/** What is said to whoever plays without a pointer, once: how to name what the page has by hand. */
-export const rulesOf = (g: Mtw): readonly Thing[] => g.ask.pages.filter((p) => p.kind === "rule").map((p) => ({ name: p.title, says: p.text }));
+/** How it goes, and what the game's own words mean: the page says the second wherever one points at such a word. */
+const saysAll = (g: Mtw, kind: "rule" | "term"): readonly Thing[] => g.ask.pages.filter((p) => p.kind === kind).map((p) => ({ name: p.title, says: p.text }));
 
 function actsOf(g: Mtw, way: Way, f: Fight | null, offers: readonly Offer[], moves: boolean): readonly Act[] {
   const back = undoOn(g, way);
@@ -39,7 +39,7 @@ export function mtwPage(g: Mtw, way: Way, { line, all = false, moves = false }: 
       starts: ((n) => (o.own.people === "cards" && n > 0 ? g.joins.startsOf(n) : undefined))(o.deck.filter((c) => g.joins.whoOf(c.id) !== null).length),
     }),
     at: f !== null ? fightPart(g, f, "at" in page && page.at === "fight" ? page.rank : "") : betweenOf(g, s, o),
-    acts: actsOf(g, way, f, offersOn(g, way, o), moves), map: at === "chart" || (all && at !== "end") ? calendarOf(g, s, o) : undefined, rules: all ? rulesOf(g) : undefined,
+    acts: actsOf(g, way, f, offersOn(g, way, o), moves), map: at === "chart" || (all && at !== "end") ? calendarOf(g, s, o) : undefined, rules: all ? saysAll(g, "rule") : undefined, words: all ? saysAll(g, "term") : undefined,
   });
 }
 

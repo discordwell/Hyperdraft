@@ -12,7 +12,7 @@ export const nameOf = (g: Mtw, f: Fight, m: Pick<Man, "id" | "who">): string => 
 /** The same in a sentence: "the Lawyer", "Doug", "Intern G". */
 export const amidOf = (g: Mtw, f: Fight, m: Pick<Man, "id" | "who">): string => (everybody(f).some((x) => x.who === m.who && x.id !== m.id) ? nameOf(g, f, m) : g.people.amid(m.who));
 /** All that somebody may be called by whoever types: the letter goes with the name also where it is not needed. */
-export const calledOf = (g: Mtw, f: Fight, m: Pick<Man, "id" | "who">): readonly string[] => ((n) => [amidOf(g, f, m), n, `${n} ${letterOf(m.id)}`, ...(g.people.PEOPLE[m.who]!.several === undefined ? [] : [`${n}s`])])(g.people.PEOPLE[m.who]!.name);
+export const calledOf = (g: Mtw, f: Fight, m: Pick<Man, "id" | "who">): readonly string[] => ((n) => [amidOf(g, f, m), n, `${n}+`, `${n} ${letterOf(m.id)}`, ...(g.people.PEOPLE[m.who]!.several === undefined ? [] : [`${n}s`])])(g.people.PEOPLE[m.who]!.name);
 
 /** A card with the mark of its level. */
 export const cardName = (g: Mtw, c: { readonly id: string; readonly level: number }): string => g.cardName(c.id, c.level);

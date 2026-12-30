@@ -53,7 +53,7 @@ export type FightPage = {
   /** What makes the noise of this fight. */ readonly noise?: string;
   readonly late?: string;
   readonly patience: { readonly now: number; readonly most: number; readonly then?: number; readonly note: string }; readonly shrug?: number;
-  readonly energy: { readonly now: number; readonly turn: number };
+  readonly energy: { readonly now: number; readonly turn: number; /** What it costs to relocate somebody now. */ readonly relocates: number };
   /** The night bus is outside. */ readonly horn?: { readonly can: boolean; readonly note: string };
   readonly end?: Button; readonly night?: Button;
   readonly upstairs?: { readonly says: string; readonly boss?: Someone & { readonly comes: string }; /** The first of them comes down next. */ readonly others: readonly Someone[] };
@@ -94,5 +94,5 @@ export type MtwPage = {
     readonly wears: readonly Thing[]; readonly bag?: readonly Thing[]; /** What still comes or goes: money, somebody who is learning something, what the next fight begins with. */ readonly later?: readonly Thing[];
     readonly deck: number; readonly list?: readonly Line[]; readonly crossed?: readonly string[]; readonly starts?: string;
   };
-  readonly at: FightPage | Between; readonly acts: readonly Act[]; readonly map?: Calendar; readonly rules?: readonly Thing[];
+  readonly at: FightPage | Between; readonly acts: readonly Act[]; readonly map?: Calendar; readonly rules?: readonly Thing[]; /** What the game's own words mean. */ readonly words?: readonly Thing[];
 };

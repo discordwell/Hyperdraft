@@ -35,15 +35,16 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
   const rounds: Part[] = [];
   const say = (x: Part): void => void (round > 0 ? rounds : all.at(-1)!.parts).push(x);
   const closes = (): void => { if (round > 0) all.at(-1)!.parts.push(`round ${round} +${count(night)} h`, ...rounds.splice(0)); (round = 0), (night = 0); };
-  const flush = (): void => {
-    if (doing !== null && (doing.times > 0 || doing.hours.size > 0 || doing.made.size > 0 || doing.cost > 0)) say(doing);
+  // `more`: what is told next came of it, as cans for everybody do, so that it is not said that nothing did.
+  const flush = (more = false): void => {
+    if (doing !== null && (doing.hours.size > 0 || doing.made.size > 0 || doing.cost > 0 || (doing.times > 0 && !more))) say(doing);
     doing = null;
   };
   // What somebody else writes while one is at it (a Receptionist, of what is meant for him) is told after the others: it had cut what that one did in two.
   const beside = (): void => { for (const [id, made] of aside) say({ id, times: 0, hours: new Map(), made, cost: 0, sets: false }); aside.clear(); };
   const at = (id: number): Doing => { if (doing?.id !== id) { flush(); doing = { id, times: 0, hours: new Map(), made: new Map(), cost: 0, sets: false }; } return doing!; };
   const head = (h: string): void => { flush(); beside(); all.push({ head: h, parts: [] }); };
-  const what = (x: string): void => { flush(); say(x); };
+  const what = (x: string): void => { flush(true); say(x); };
   const says = (x: Part): string => {
     if (typeof x === "string") return x;
     if ("place" in x) return `${name(x.place)}: ${x.n === 1 ? "one signs" : `${count(x.n)} sign`}, ×${x.left} left`;

@@ -48,7 +48,7 @@ function fightOffers(g: Mtw, f: Fight): Offer[] {
         if (g.joins.whoOf(g.rules.cardOf(f, a.uid).id) !== null) {
           if (a.b !== null) return play(`Set down ${name} in place of ${amid(a.b)}`, called(a.b).flatMap((n) => [`in place of ${n}`, `on ${n}`, `for ${n}`]));
           const before = f.crew[a.a! - 1], after = f.crew[a.a!];
-          const where = [...(before === undefined ? ["in front", "at the front", "first"] : calledOf(g, f, before).flatMap((n) => [`behind ${n}`, `after ${n}`])), ...(after === undefined ? ["at the end", "last"] : calledOf(g, f, after).flatMap((n) => [`in front of ${n}`, `before ${n}`])), `on place ${a.a! + 1}`, `place ${a.a! + 1}`];
+          const where = [...(before === undefined ? ["in front", "at the front", "to the front", "first"] : calledOf(g, f, before).flatMap((n) => [`behind ${n}`, `after ${n}`])), ...(after === undefined ? ["at the end", "to the end", "last"] : calledOf(g, f, after).flatMap((n) => [`in front of ${n}`, `before ${n}`])), `on place ${a.a! + 1}`, `place ${a.a! + 1}`];
           const o = play(`Set down ${name} ${before === undefined ? "at the front" : `behind ${amidOf(g, f, before)}`}`, where);
           return { ...o, also: [...o.also, ...says.flatMap((c) => where.map((w) => `set down ${c} ${w}`)), ...(after === undefined ? says.flatMap((c) => [c, `play ${c}`, `set down ${c}`]) : [])] };
         }

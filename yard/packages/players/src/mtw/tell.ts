@@ -76,7 +76,7 @@ function fight(f: FightPage, acts: readonly Act[]): readonly string[] {
     ...(f.stays === undefined ? [] : ["", "Until you have won:", ...f.stays.map((x) => `  ${thing(x)}`)]),
     "", ...hand(f, acts), `Draw pile, in no order: ${f.piles.draw.length === 0 ? "empty" : counted(f.piles.draw)}. Discard pile: ${f.piles.gone.length === 0 ? "empty" : counted(f.piles.gone)}.`,
     "", "What else you can do:", ...ends.map((a) => act(n(a), a)), ...others.filter((a) => a.kind !== "answer").map((a) => act(n(a), a)),
-    ...(moves && kind("move").length === 0 ? ['  Relocate anybody but the boss, in either row: "move the Lawyer behind Doug", "move the Lawyer to the front". "try" says what one of them would change, and show --moves what each would.'] : []),
+    ...(moves && kind("move").length === 0 ? [`  Relocate anybody but the boss, in either row (${f.energy.relocates} energy): "move the Lawyer behind Doug", "move the Lawyer to the front". "try" says what one of them would change, and show --moves what each would.`] : []),
   ];
 }
 const counted = (names: readonly string[]): string => [...names.reduce((by, x) => by.set(x, (by.get(x) ?? 0) + 1), new Map<string, number>())].map(([x, k]) => (k === 1 ? x : `${k} ${x}`)).join(", ");
@@ -107,7 +107,7 @@ export function tell(page: MtwPage): string {
     ...(r.wears.length === 0 ? [] : [`You wear: ${r.wears.map(thing).join(" ")}`]), ...(r.bag === undefined || f !== null ? [] : [`In your bag: ${r.bag.map(thing).join(" ")}`]), ...of(r.later).map((x) => `Still to come: ${thing(x)}`), "",
     ...(f !== null ? fight(f, acts) : [...(at.place === "map" && map !== undefined ? calendar(map) : []), ...between(at as Between, acts)]),
     ...(r.list === undefined ? [] : ["", "Your list:", ...r.list.map(inList), ...(r.crossed === undefined ? [] : [`  Crossed off: ${r.crossed.join(", ")}.`])]), ...(map !== undefined && at.place !== "map" ? ["", ...calendar(map)] : []),
-    ...(page.rules === undefined ? [] : ["", "The rules:", ...page.rules.map((x) => `${x.name}. ${x.says.replace(/\n/g, " ")}`)]),
+    ...(page.rules === undefined ? [] : ["", "The rules:", ...page.rules.map((x) => `${x.name}. ${x.says.replace(/\n/g, " ")}`)]), ...(page.words === undefined ? [] : ["", "The words:", ...page.words.map((x) => `${x.name}. ${x.says.replace(/\n/g, " ")}`)]),
   ].join("\n");
 }
 /** What `try` says. */

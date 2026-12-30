@@ -18,7 +18,7 @@ function button(g: Mtw, f: Fight, t: Turn, which: Which, full: boolean): Button 
 /** Somebody as the board has them, with this turn. */
 export function someone(g: Mtw, f: Fight, m: Man, side: Side | "up", turn: Turn | null, late: boolean): Someone {
   const { note: n, rules: r, people: { PEOPLE, ME, BOSS_SAYS: _ } } = g, own = side === 0, at = own ? 0 : 1, who = PEOPLE[m.who]!, end = turn?.end ?? f, on: string[] = [], put = (x: string | null | false | undefined): void => void (typeof x === "string" && x !== "" && on.push(x));
-  const hours = turn?.by.get(m.id) ?? 0, { often, covers } = n.oftenOf(f, turn, m), signs = side === 1 && turn !== null && (turn.signs.has(m.id) || turn.fails.has(m.id)), order = f.aim.indexOf(m.id), top = m.top === true && !own, idle = m.asleep || m.full || (m.who === ME && f.sits);
+  const hours = turn?.by.get(m.id) ?? 0, { often, covers } = n.oftenOf(f, turn, m), signs = side === 1 && turn !== null && (turn.signs.has(m.id) || turn.fails.has(m.id)), order = f.aim.indexOf(m.id), top = m.top === true && !own, idle = m.asleep || m.full || signs || (m.who === ME && f.sits);
   const bits = idle || (side === "up" && !r.isAtIt(f, m)) ? [] : side !== 0 && f.horn?.now === true ? [{ mark: "huh?" }] : n.doesNow(f, m, hours, at, end), nobody = bits.length > 0 && hours === 0 && turn !== null && (n.fornobody(f, at, who.does) || (n.sets(PEOPLE[r.jobIn(own ? f.crew : f.room, m, r.lastOut(f, at)) ?? m.who]!.does) && ![...turn.works.values()].some((by) => by.has(m.id))));
   if (top) {
     put("BOSS");
@@ -84,7 +84,7 @@ export function fightPart(g: Mtw, f: Fight, rank: string): FightPage {
   return only<FightPage>({
     place: "fight", name: g.words.GROUP_NAMES[f.group] ?? f.group, day: f.day, boss: PEOPLE[g.people.readWho(r.buildingOf(f).top[0])[0]]!.name, last: rank === "boss" && r.theLast(f) ? true : undefined,
     noise: noise === null || over ? undefined : `${noise}${what === null ? "" : ` (${what})`}`, late: r.isLate(f) ? n.LATE_NOW : undefined,
-    patience: only({ now: f.patience, most: f.most, then: end === null ? undefined : end.end.patience, note: n.patienceNote(f).line }), shrug: f.desk[0].shrug > 0 ? f.desk[0].shrug : undefined, energy: { now: f.energy, turn: f.rules["energy"]! },
+    patience: only({ now: f.patience, most: f.most, then: end === null ? undefined : end.end.patience, note: n.patienceNote(f).line }), shrug: f.desk[0].shrug > 0 ? f.desk[0].shrug : undefined, energy: { now: f.energy, turn: f.rules["energy"]!, relocates: r.fee(f) },
     horn: f.horn === null ? undefined : { can: f.horn.left, note: n.hornNote(f) }, end: sums === null ? undefined : button(g, f, sums.end, "end", true), night: sums === null ? undefined : button(g, f, sums.night, "night", true),
     upstairs: f.lift.length === 0 ? undefined : only<NonNullable<FightPage["upstairs"]>>({ says: n.upstairsSays(comes), boss: top === undefined ? undefined : { ...someone(g, f, top, "up", end, false), comes: n.doorSays(f, boss) }, others: others.map((m) => someone(g, f, m, "up", end, false)) }),
     ...rowsOf(g, f, end, false),
