@@ -57,13 +57,14 @@ export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
     notes: (_f, m) => [`Tomorrow there are ${2 * (m.many ?? 1)} of them.`],
     signs: ({ n }) => [g("hours"), t(n), o("each")],
   },
+  // Up there to one another; in his row to everybody else who sits in it, or it is six emails a day that nobody reads (counted 30 December 2026: worth nothing there).
   replies: {
-    run: (h) => h.make("emails", h.many * (h.many - 1) * h.n * h.k),
-    says: ({ n }) => `Each of them writes ${n === 1 ? "an email" : `${n} emails`} to each of the others.`,
-    brief: ({ n }) => `Each of them writes ${n === 1 ? "an email" : `${n} emails`} to each of the others.`,
-    signs: ({ n }) => [g("email"), t(n), o("to each other")],
-    now: (_f, m) => ((many) => [g("email"), t(`+${many * (many - 1) * m.step}`)])(m.many ?? 1),
-    notes: (_f, m) => ((many) => [many < 2 ? "Alone there is nobody to write to." : `${many} of them: ${many * (many - 1) * m.step} emails. With one fewer it is ${(many - 1) * (many - 2) * m.step}.`])(m.many ?? 1),
+    run: (h) => h.make("emails", h.many * (h.side === 1 ? h.many - 1 : h.row.length - 1) * h.n * h.k),
+    says: ({ n, side }) => `Each of them writes ${n === 1 ? "an email" : `${n} emails`} to ${side === 1 ? "each of the others" : "everybody else in your row"}.`,
+    brief: ({ n }) => `Each of them writes ${n === 1 ? "an email" : `${n} emails`} to everybody else in your row.`,
+    signs: ({ n, side }) => [g("email"), t(n), o(side === 1 ? "to each other" : "to everybody")],
+    now: (f, m, side) => [g("email"), t(`+${(m.many ?? 1) * ((side === 1 ? (m.many ?? 1) : f.crew.length) - 1) * m.step}`)],
+    notes: (f, m, side) => ((many, rest) => [side === 0 ? `${many} of them and ${rest} others: ${many * rest * m.step} emails.` : many < 2 ? "Alone there is nobody to write to." : `${many} of them: ${many * (many - 1) * m.step} emails. With one fewer it is ${(many - 1) * (many - 2) * m.step}.`])(m.many ?? 1, f.crew.length - 1),
   },
   // An Assistant who leaves is not replaced, or every hit on a crowd would make it larger.
   recruits: {
@@ -93,7 +94,7 @@ export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
     now: (_f, m, side) => [g("shrug"), t(numberFor(m, side) * m.step)],
   },
   mails: {
-    hands: true, run: (h) => void (first(h) && h.make("emails", h.n * h.k)),
+    hands: true, once: true, run: (h) => void (first(h) && h.make("emails", h.n * h.k)),
     says: ({ n }) => `Writes ${n} emails, to everybody: ${ONCE} he works.`,
     brief: ({ n }) => `Writes ${n} emails, once a day.`,
     signs: ({ n }) => [g("email"), t(n), o("a day")],
@@ -114,7 +115,7 @@ export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
   },
   // They have never met. Once they have, neither does it again, wherever they stand then.
   same: {
-    hands: true,
+    hands: true, once: true,
     run(h) {
       if (besideSame(h.row, h.m)) for (const q of h.row) if (SAME.has(q.who)) q.met = true;
       if (h.m.met !== true && first(h)) h.hand(h.n * h.k);
