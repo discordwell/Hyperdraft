@@ -112,11 +112,12 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
   if (alone !== null) lines.push(alone);
   if (side !== 0 && climbs(f, m)) lines.push("Goes up a step every morning.");
   if (side === 1 && isLate(f) && aloneOf(m.who, 1) !== null) lines.push("It is late: hands you an hour a step besides.");
-  const fill = m.more > 0 ? `Has ${m.more + 1} weeks, one after the other: fill them all and you have won.` : "Fill that week and you have won.";
+  // "Then he is back in the morning" and "fill that week and you have won" stood under one another (a player at a desk, 2026-12-30).
+  const when = PEOPLE[m.who]!.odd === "returns" ? " when nobody else is left" : "", fill = m.more > 0 ? `Has ${m.more + 1} weeks, one after the other: fill them all and you have won.` : `Fill that week${when} and you have won.`;
   if (side === "up" && isAtIt(f, m)) lines.push(m.top !== true ? "Works from up there already." : `Does it from up there already, as the ${worksFirst(f, m) ? "first" : "last"} in the room.`);
   if (side === "up" && m.top === true) lines.push(buildingOf(f).top[1] > f.day ? `The boss. Comes down on day ${buildingOf(f).top[1]}, or sooner if nobody else is left. ${fill}` : `The boss. Comes down once nobody else is left up here. ${fill}`);
   else if (m.top === true && PEOPLE[m.who]!.odd === "opens") lines.push("The boss here. All of them full, and you have won.");
-  else if (m.top === true) lines.push(m.more > 0 ? `The boss here. ${m.more} more ${m.more === 1 ? "week" : "weeks"} after this one, and you have won.` : "The boss here. Fill this week and you have won.");
+  else if (m.top === true) lines.push(m.more > 0 ? `The boss here. ${m.more} more ${m.more === 1 ? "week" : "weeks"} after this one, and you have won.` : `The boss here. Fill this week${when} and you have won.`);
   if (m.top === true && m.more > 0) lines.push("The buttons count all of them together.");
   // Somebody on step 5 stood in the room and nothing had said so (a player by hand, 2026-12-30).
   if (m.top === true && m.more > 0 && who.odd !== "fails") lines.push("With each new week he goes up a step, and two new people come in with him, on his step, if there is room.");

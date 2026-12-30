@@ -10,9 +10,9 @@ import type { Mine } from "./index.ts";
 import { RIVAL } from "./who.ts";
 
 /** `sight`: what is going on there as he gets up, where it is funny. */
-export type City = { readonly act: number; readonly name: string; readonly sight?: string; /** What the whole act is called, where it is not only a city, and what is said of it as it begins. */ readonly land?: { readonly name: string; readonly says: string } };
+export type City = { readonly act: number; readonly name: string; readonly sight?: string; /** What the whole act is called, where it is not only a city, what is said of it as it begins, and of every bed there but the last. */ readonly land?: { readonly name: string; readonly says: string; readonly bed: string } };
 /** Act 4 has a name of its own (the owner, 2026-12-30: "it will be called The Frontier"), and one of its places is drawn. */
-const FRONTIER = { name: "The Frontier", says: "The road ends here. They have started without it." } as const;
+const FRONTIER = { name: "The Frontier", says: "The road ends here. They have started without it.", bed: "The hotel isn't finished. Your room has three walls and a very good view." } as const;
 
 export const CITIES: Readonly<Record<string, City>> = {
   dayton: { act: 1, name: "Dayton, Ohio" },

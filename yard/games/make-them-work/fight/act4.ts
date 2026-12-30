@@ -133,7 +133,7 @@ export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
   },
   returns: {
     hands: true, run: (h) => h.hand(h.n * h.k),
-    says: ({ n, hand }) => `${hand} ${hours(n)}. When his week is full he is let go, and everybody who is still up there signs a letter: then he is back in the morning. He is the last in line, if you do not press him.`,
+    says: ({ n, hand }) => `${hand} ${hours(n)}. When his week is full he is let go, and everybody who is left, upstairs too, signs a letter: then he is back in the morning. He is the last in line, if you do not press him.`,
     brief: ({ n }) => `${hours(n)}.`,
     signs: ({ n }) => [g("hours"), t(n)],
   },

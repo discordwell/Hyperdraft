@@ -377,7 +377,7 @@ export function PickPage(props: Props) {
 export function RestPage(props: Props) {
   const { box: { size: { w, h } } } = props, page = placeOf(props.model, "rest"), him = looksOf(props.model), phone = useForm() === "phone", [lies, lie] = useState(false);
   if (page === null || him === null) return null;
-  const last = lastNight(props.model.obs!), town = townOf(props.model.obs!);
+  const last = lastNight(props.model.obs!), town = townOf(props.model.obs!), says = last ? LAST_NIGHT.says : CITIES[town.city]?.land?.bed;
   return (
     <div data-region="rest" onClickCapture={(e) => void ((e.target as Element).closest(`[data-rest="lie"]`) !== null && lie(true))}>
       <Told w={w} h={h} top={barOf(phone)} right={<Way at="leave" />} picture={(w, h) => ((part) => (last ? <Shift w={w} h={h} him={him} hour={town.hour ?? ""} part={part} /> : <Bedroom town={town} w={w} h={h} him={him} lies={lies} part={part} />))(phone ? (last ? LOW_SHIFT : LOW_NIGHT) : undefined)}>
@@ -390,7 +390,7 @@ export function RestPage(props: Props) {
           ))}
         </div>
       </Told>
-      {last && <p data-words="story" style={{ position: "absolute", left: 0, right: 0, bottom: phone ? 94 : 206, margin: 0, textAlign: "center", fontSize: phone ? 15 : 22, lineHeight: 1.6 }}><span style={PLATE}>{LAST_NIGHT.says}</span></p>}
+      {says !== undefined && <p data-words="story" style={{ position: "absolute", left: 0, right: 0, bottom: phone ? 94 : 206, margin: 0, textAlign: "center", fontSize: phone ? 15 : 22, lineHeight: 1.6 }}><span style={PLATE}>{says}</span></p>}
       <Bar {...props} />
     </div>
   );
