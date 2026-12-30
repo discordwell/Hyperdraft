@@ -3,6 +3,7 @@
 
 import { ACT2_JOBS } from "./act2.ts";
 import { ACT3_JOBS } from "./act3.ts";
+import { ACT4_JOBS } from "./act4.ts";
 import type { Due, Fight, Log, Man, Side, Table } from "./rules.ts";
 import type { Bit } from "./says.ts";
 import type { Asked } from "./survey.ts";
@@ -16,6 +17,12 @@ export type Hands = {
   readonly row: readonly Man[];
   readonly ev: Log;
   hand(hours: number): void;
+  /** How many of them stand on this place, and so many hours from each of them. */
+  readonly many: number;
+  handEach(hours: number): void;
+  /** So many more of somebody on the place they have, and so many new ones of a kind that comes in numbers, with those who are there already. */
+  gains(q: Man, n: number): void;
+  brings(who: string, n: number): void;
   make(what: keyof Table, n: number): void;
   /** Has somebody of the row work, because of them. */
   works(q: Man): void;
@@ -92,4 +99,4 @@ export type Job = {
   /** What their note says besides, of this very moment. */
   readonly notes?: (f: Fight, m: Man, side: Side) => readonly string[];
 };
-export const JOBS: Readonly<Record<string, Job>> = { ...ACT2_JOBS, ...ACT3_JOBS };
+export const JOBS: Readonly<Record<string, Job>> = { ...ACT2_JOBS, ...ACT3_JOBS, ...ACT4_JOBS };

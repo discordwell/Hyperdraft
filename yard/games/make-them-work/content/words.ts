@@ -77,7 +77,7 @@ export const SLOT_NAMES: Readonly<Record<Slot, string>> = { head: "Head", torso:
 /** The building a fight is in. */
 export const GROUP_NAMES: Readonly<Record<string, string>> = {
   lawn: "Two Lawns", recoveryroom: "The Recovery Room", smoothie: "The House with the Blender", slides: "Consulting, Second Floor", kitchen: "The Office Kitchen", study: "The Study Room", errands: "The Run Club's Office", golfhouse: "The House on the Golf Course", homeoffice: "The House with the Home Office", sauna: "The House with the Sauna", phones: "The House with the Three Phones", boxes: "The House with the Moving Boxes", lunch: "Lunch with Dad",
-  lawoffice: "The Law Office", nightdesk: "The Night Desk", nightward: "The Night Shift", mill: "The Old Steel Mill", slopehouse: "The House at the Top of the Steps", farewell: "The Farewell Party", lab: "The Laboratory", liftlot: "The Parking Lot at the Lift", porch: "Nine Front Doors", cartbarn: "The Golf Cart Garage", garage: "The Garage", longtable: "The Long Table", thesis: "The Doctorate Office", penthouse: "The Penthouse", triplex: "The Triplex", retreat: "The Writing Retreat", thirteenth: "The Thirteenth Car Wash", villa: "The Retirement Villa",
+  lawoffice: "The Law Office", nightdesk: "The Night Desk", nightward: "The Night Shift", mill: "The Old Steel Mill", slopehouse: "The House at the Top of the Steps", farewell: "The Farewell Party", lab: "The Laboratory", liftlot: "The Parking Lot at the Lift", porch: "Nine Front Doors", cartbarn: "The Golf Cart Garage", openhouse: "Open House", copyshop: "The Copy Shop", theletter: "The Letter", twelvedays: "The Twelve Days", everyroom: "The Apartment With Somebody in Every Room", nightlight: "The House Where the Light Is Always On", lobby: "The Lobby on a Friday", garage: "The Garage", longtable: "The Long Table", thesis: "The Doctorate Office", penthouse: "The Penthouse", triplex: "The Triplex", retreat: "The Writing Retreat", thirteenth: "The Thirteenth Car Wash", villa: "The Retirement Villa",
   studio: "The Podcast Studio", glassfloor: "The Glass Floor", corridor: "The Corridor", boathouse: "The Boathouse", places: "The Kindergarten Office", members: "The Members' Club", heights: "Marina Heights", breakfast: "Second Breakfast", questions: "Nine Hundred Questions", market: "The Trading Floor", embassy: "The Embassy", coworking: "The Coworking Space", briefing: "The Briefing Room", screens: "Eight Screens", sleeplab: "The Sleep Lab", standing: "The Standing Desks", gym: "The House with the Gym", helpline: "The Help Line", plunge: "The Cold Plunge", winewall: "The Apartment with the Wine Wall",
   quiet: "The Quiet Floor", tower: "The Tower", gala: "The Charity Run", summit: "The Summit", waiting: "The Waiting List", pool: "The Apartment with the Pool", garden: "The Garden on the Roof",
   rooflawn: "The Lawn on the Roof", plsfix: "Pls Fix", smalltable: "The Very Small Table", calmvoice: "The Calm Voice", posted: "Keep Me Posted", lighthouse: "The House Where the Light Is Always On",
@@ -107,6 +107,7 @@ const POSTS = [
 ] as const;
 /** Whoever sat at the top of an act has a post of their own. */
 const TOPS: Readonly<Record<string, string>> = {
+  cameback: "I have been let go. I have been hired back. I have been mowing.",
   rival: `Taking a step up. It is ${HERO}'s front step. I'm sweeping it.`,
   founder: "Big news: we're pivoting. To a lawn.",
   carwash: "Big announcement: I'm in lawns now. I don't own a single one.",
@@ -157,6 +158,10 @@ const HARD_TO_BEAR: Readonly<Record<string, string>> = {
   reception: "asks whether you have an appointment, on your own bus",
   door: "rings, although the door is open",
   dean: "gives you a grade",
+  assistant: "asks who your assistant is",
+  working: "takes a vote on where to sit",
+  recruiter: "offers your seat to two people",
+  copyowner: "says everything twice",
   earlybird: "is back before you are awake, and tells you what you missed",
   review: "has a few comments",
   hand: "reads your own words back to you",

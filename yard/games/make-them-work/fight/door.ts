@@ -7,7 +7,7 @@ import { whoOf } from "./joins.ts";
 import { msOf } from "./pace.ts";
 import { askedNow } from "./survey.ts";
 import { ME, PEOPLE, amid, isOwner, readWho } from "./people.ts";
-import { HOME, type Do, type Ev, type Fight, apply, buildingOf, cardOf, clone, legal, start, step } from "./rules.ts";
+import { HOME, type Do, type Ev, type Fight, apply, buildingOf, cardOf, clone, freeOf, legal, manyOf, start, step } from "./rules.ts";
 
 export type { Fight } from "./rules.ts";
 export { cardOf } from "./rules.ts";
@@ -45,7 +45,7 @@ export function signedOf(f: Fight): readonly string[] {
 }
 export { canCome } from "./people.ts";
 
-const free = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + m.free + m.more * m.week, 0);
+const free = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + freeOf(m), 0);
 
 export const door: FightDoor<Fight> = {
   start({ seed, group, deck, health, healthMax, rules, begins, own }) {
@@ -61,7 +61,7 @@ export const door: FightDoor<Fight> = {
   },
   forecast: (f) => apply(clone(f), "end"),
   over: (f) => f.over,
-  health: (f) => ({ you: f.patience, youMax: f.most, foes: free(f), foesMax: [...f.room, ...f.lift].reduce((n, m) => n + m.week * (1 + m.more), 0) }),
+  health: (f) => ({ you: f.patience, youMax: f.most, foes: free(f), foesMax: [...f.room, ...f.lift].reduce((n, m) => n + m.week * (manyOf(m) + m.more), 0) }),
   value: (f) => 1.5 * f.patience - free(f) / 2,
   guess: (f, seed) => ({ ...clone(f), rng: seed | 0, draw: some(loose(seed), f.draw, Infinity) }),
   see,

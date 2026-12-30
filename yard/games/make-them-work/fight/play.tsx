@@ -65,6 +65,17 @@ export function tell(v: Fight, e: Ev, end: Fight): void {
       break;
     }
     case "anew": ((m) => m !== undefined && Object.assign(m, { more: e.more, step: e.step, free: e.free }))(find(v, e.id)); break;
+    case "many": ((m) => {
+      if (m === undefined) return;
+      if (e.many > 1) m.many = e.many;
+      else delete m.many;
+      if (e.free !== undefined) m.free = e.free;
+      if (e.from !== undefined) v.lift = v.lift.filter((x) => x.id !== e.from);
+    })(find(v, e.id)); break;
+    case "letter":
+      ((m) => m !== undefined && Object.assign(m, { full: false, free: e.free, week: e.free, returned: e.nth }))(find(v, e.id));
+      if (!v.aim.includes(e.id)) v.aim = [...v.aim, e.id];
+      break;
     case "closes": ((m) => m !== undefined && Object.assign(m, { free: e.free, step: e.step, money: end.room.find((x) => x.id === e.id)?.money ?? m.money }))(find(v, e.id)); break;
     case "back": v.sent = true; break;
     case "reopen": {

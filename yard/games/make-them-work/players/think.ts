@@ -5,7 +5,7 @@ import { whoOf } from "../fight/joins.ts";
 import { words } from "../content/words.ts";
 import { FIGHT_VERBS } from "../fight/cards.ts";
 import { type Does, ME, PEOPLE } from "../fight/people.ts";
-import { type Do, type Fight, HOME, apply, cardOf, clone, freeSeats, legal, stoodOver } from "../fight/rules.ts";
+import { type Do, type Fight, HOME, apply, cardOf, clone, freeSeats, legal, manyOf, stoodOver } from "../fight/rules.ts";
 
 export type Sight = {
   /** How many plans go on after each card, and how many days are looked at. */
@@ -17,7 +17,7 @@ export type Sight = {
 };
 export const EXPERT: Sight = { beam: 5, deep: 3 }, NEWCOMER: Sight = { beam: 1, deep: 1 };
 
-const left = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + (m.top === true ? 1 : 0.6) * m.free + m.more * m.week, 0);
+const left = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + (m.top === true ? 1 : 0.6) * (m.free + (manyOf(m) - 1) * m.week) + m.more * m.week, 0);
 /** A plain day's worth of his own hands, for a day whose cards nobody knows. */
 function hands(f: Fight): void {
   f.desk[0].shrug += 8;
