@@ -52,7 +52,7 @@ What was changed, each counted alone first:
   rares: whatever pays from tomorrow on is late in a fight of three days.
 - **His row has 6, 7, 8 and 9 seats** in the four acts, not ten, and his people and theirs share them (`TUNE.seats` in `fight/joins.ts`), after the owner's "maybe we can only take some of their people to our
   side, even for the fight". The empty ones stand in his row. Whoever signs and finds none works once and goes home; anybody of his can be sent home for nothing.
-- **Whoever starts is chosen.** One in four of his people, rounded up, is set down for nothing as a fight begins, and two more than that come up for him to choose among (`TUNE.oneOf`, `TUNE.more`); one more comes up
+- **Whoever starts is chosen.** One in four of his people, rounded up, is set down for nothing as a fight begins, and one more than that comes up for him to choose among (`TUNE.oneOf`, `TUNE.more`); one more comes up
   every morning besides the five cards. While they lay in the pile each other card kept them there, and a run without a card was as good as any. While they were drawn by lot, one in three, each weak one made it less
   likely that the best was there: a player on Hard turned everybody down eleven times running. Counted on Hard, 60 runs each with 60 patience (±13), eight people on the list and four at the most:
 
@@ -64,6 +64,9 @@ What was changed, each counted alone first:
   | One in four, among two more | 62 | |
   | One in four, among one more | 40 | |
   | One in five, among two more | 57 | |
+
+  With all three acts new and the links curbed (below), one in four: among two more 70 of 100 on Hard with eight people and 48 with four, 95 on Regular; among one more 48 on Hard, and so it is. A Senior Partner of 3 hours
+  in place of 4 left it at 67, weeks longer by an eighth at 63.
 
 - **White collar is weaker:** the Biohacker counts every second shrug, the Thought Leader hands over 3 and 1 for everybody (it was 2 for each), the Morning Person shrugs off 3 (4). Whoever is higher up
   takes two seats, Bryce too (three), and is worth them.
@@ -167,7 +170,7 @@ The owner: "place your dudes and have them fight their dudes. They do an initial
 stands in `fight/joins.ts` and `fight/joins-page.tsx`, its numbers in `TUNE`, and what whoever is higher up does there in `HIGHER_THERE` (`fight/people.ts`). A run begun with three chairs goes on
 with them (`own.people`, `onChairs` in `client/engine.ts`; `withChairs` for a count).
 
-- After a fight one of those who signed goes onto his list, or nobody; whoever was sent home or found no seat may too. As a fight begins he sets one in four down for nothing, chosen among two more. Then one
+- After a fight one of those who signed goes onto his list, or nobody; whoever was sent home or found no seat may too. As a fight begins he sets one in four down for nothing, chosen among one more. Then one
   more comes up every morning, for 1 energy (2 from an executive on). Whoever is set down works at once.
 - White collar takes one seat, whoever is higher up two. Whoever signs needs a seat too, and an Intern makes room for them. In a full row he sets
   somebody down on another one, who goes home and comes again by their card (`makesRoom` in `fight/rules.ts`), or drags somebody home.

@@ -25,9 +25,9 @@ export const TUNE = {
   oneOf: 4,
   /**
    * How many more come up as a fight begins than may be set down for nothing: whoever starts is chosen among them, and not drawn. While they were drawn each weak one made it less likely that the best was
-   * there, and a player on Hard turned everybody down eleven times running for it (30 December 2026). Counted on Hard, eight people and four: by lot 45 and 10 of 100 won, chosen among two more 82 and 62.
+   * there, and a player on Hard turned everybody down eleven times running for it (30 December 2026). Among two more whoever knows the game won 70 of 100 on Hard, among one 48, and that is what Hard is to be.
    */
-  more: 2,
+  more: 1,
   /**
    * How many come up every morning after that, besides the cards of the day; 0: they lie among his cards and are drawn like them. So it was until 30 December 2026, and then
    * no other card was worth taking, for each kept his people in the pile: with good cards he won 80 of 100, with none 70, and now 62 and 27.
