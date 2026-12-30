@@ -43,24 +43,24 @@ const DISC = 26;
  * be condensed past reading goes on in the next line. `plus`: an upgraded card's, in the ink it has on a whole face. Regression (a new
  * player's hand of thirteen on a phone, 2026-12-28): with 43 px of each in sight none had a name, and no two could be told apart.
  */
-function Name(props: { readonly title: string; readonly plus: string; readonly room: number; readonly lines: number; readonly least: number }) {
+function Name(props: { readonly title: string; readonly plus: string; readonly room: number; readonly lines: number; readonly least: number; /** How high it may be, on a card whose signs take a part of its height. */ readonly high?: number | undefined }) {
   const ref = useRef<HTMLSpanElement>(null);
   const fonts = useFontsIn();
-  const how = `${props.title} ${props.plus} ${props.room} ${fonts}`, [long, setLong] = useState<string | null>(null), breaks = long === how;
+  const how = `${props.title} ${props.plus} ${props.room} ${props.high ?? ""} ${fonts}`, [long, setLong] = useState<string | null>(null), breaks = long === how;
   useLayoutEffect(() => {
     const el = ref.current;
     if (el === null) return;
     Object.assign(el.style, { transform: "", width: `${props.room}px` });
     const stands = (px: number): boolean => {
       el.style.fontSize = `${px}px`;
-      return el.scrollWidth <= props.room + 0.5 && el.scrollHeight <= Math.ceil(px * NAME_LINE * props.lines) + 1;
+      return el.scrollWidth <= props.room + 0.5 && el.scrollHeight <= Math.min(props.high ?? Infinity, Math.ceil(px * NAME_LINE * props.lines)) + 1;
     };
     const smaller = [14, 13, 12, 11, 10].filter((px) => px < 14 && px >= props.least);
     if ([...NAME_PX, ...smaller].some(stands)) return;
     const by = Math.min(1, props.room / el.scrollWidth);
     if (by < SQUEEZED && !breaks) return setLong(how);
     Object.assign(el.style, { width: `${props.room / by}px`, transform: `scaleX(${by})` });
-  }, [how, breaks, props.room, props.lines, props.least]);
+  }, [how, breaks, props.room, props.lines, props.least, props.high]);
   return (
     <span ref={ref} data-card-name="true" className="display" style={{ alignSelf: "flex-start", marginLeft: 2, width: props.room, fontSize: 14, lineHeight: NAME_LINE, letterSpacing: 0, textAlign: "center", textWrap: "balance", transformOrigin: "left center" }}>
       {breaks ? mayBreak(props.title) : props.title}
@@ -76,17 +76,19 @@ const LOW_CARD = 150;
 /** Of a letter and of a sign, how wide it is at a size of 1; and between two marks, and a sign and its number, in px. */
 const LETTER = 0.52, ICON = 1.02, APART = 6, BESIDE = 1;
 
+/** Of a card as low as a phone's, the most its signs are drawn at in two lines: larger, they left its name no room, and "SO WHAT+" was cut through its second line (the coordinator on a phone, 2026-12-30). */
+const TWO_LINES = 15;
 /** How a card's signs stand in `room` px: in one line where that is readable, else in two, at the largest size at which each stands whole. */
-export function signsIn(marks: readonly CardMark[], room: number, sizes: readonly number[]): { readonly px: number; readonly lines: readonly (readonly CardMark[])[] } {
+export function signsIn(marks: readonly CardMark[], room: number, low: boolean): { readonly px: number; readonly lines: readonly (readonly CardMark[])[]; /** How much of the card's height they take. */ readonly high: number } {
+  const sizes: readonly number[] = SIGN_PX[low ? "low" : "tall"];
   const wide = (m: CardMark, px: number): number => (m.glyph === undefined ? 0 : px * ICON) + (m.text === undefined ? 0 : BESIDE + m.text.length * px * LETTER);
   const line = (of: readonly CardMark[], px: number): number => of.reduce((n, m) => n + wide(m, px), APART * (of.length - 1));
   const broken = (px: number): readonly (readonly CardMark[])[] => marks.reduce<CardMark[][]>((all, m) => ((last) => (last !== undefined && line([...last, m], px) <= room ? [...all.slice(0, -1), [...last, m]] : [...all, [m]]))(all.at(-1)), []);
   const stands = (most: number): number | undefined => sizes.find((px) => ((lines) => lines.length <= most && lines.every((of) => line(of, px) <= room))(broken(px)));
-  const px = stands(1) ?? stands(2) ?? sizes.at(-1)!;
-  return { px, lines: broken(px) };
+  const px = stands(1) ?? Math.min(stands(2) ?? sizes.at(-1)!, low ? TWO_LINES : Infinity), lines = broken(px);
+  return { px, lines, high: lines.length * (px + 1) - 1 };
 }
-function Signs(props: { readonly marks: readonly CardMark[]; readonly room: number; readonly low: boolean }) {
-  const { px, lines } = signsIn(props.marks, props.room, SIGN_PX[props.low ? "low" : "tall"]);
+function Signs({ px, lines }: ReturnType<typeof signsIn>) {
   return (
     <div data-card-marks="" aria-hidden="true" style={{ flex: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 1, fontSize: px, lineHeight: 1, fontWeight: 700, whiteSpace: "nowrap" }}>
       {lines.map((line, i) => (
@@ -164,8 +166,8 @@ export function NarrowFace(props: {
   const inSight = Math.min(w, props.inSight);
   const room = Math.max(DISC, inSight - 2 * PAD);
   const marksAt = useRef<HTMLDivElement>(null), costAt = useRef<HTMLSpanElement>(null);
-  const signs = (f.marks ?? []).flat();
-  useOffCost(marksAt, costAt, signs.length > 0);
+  const signs = (f.marks ?? []).flat(), given = signs.length === 0 ? null : signsIn(signs, room, h < LOW_CARD), gap = given !== null && given.lines.length > 1 ? 3 : 5;
+  useOffCost(marksAt, costAt, given !== null);
   const says = props.says === null || props.says === undefined ? {} : saysAttrs(props.says);
   const cost = slots?.cost !== undefined ? slots.cost(f, at) : f.cost === null ? null : (
     <span className="card-cost display" data-playable={props.playable ? "true" : "false"} aria-label={`costs ${f.cost}${props.playable ? "" : ", cannot be played now"}`} style={{ width: DISC, height: DISC, fontSize: 20 }}>
@@ -197,13 +199,13 @@ export function NarrowFace(props: {
             {f.upgraded && <path d={framePath(w - 10, h - 10, 1.5, Math.max(1, radius - 4))} transform="translate(5 5)" style={{ fill: "none", stroke: "var(--card-better, var(--card-frame))", strokeWidth: 1.5 }} />}
           </svg>
           {slots?.rarity === undefined && <RarityCorner rarity={f.rarity} w={w} radius={radius + 1.5} words={false} />}
-          <div style={{ position: "absolute", left: PAD, width: room, top: PAD, bottom: PAD + 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }}>
+          <div style={{ position: "absolute", left: PAD, width: room, top: PAD, bottom: PAD + 2, display: "flex", flexDirection: "column", alignItems: "center", gap }}>
             {/* Asked for in a card picture's own shape, twice as wide as high: a game that draws to the size asked for squeezed it into the window. */}
             <div className="card-window" style={{ position: "relative", width: room, flex: 1, minHeight: DISC, overflow: "hidden", borderRadius: 2 }}>
               {f.art !== null ? <Art artKey={f.art} w={2 * h} h={h} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /> : f.glyph !== null && <Glyph name={f.glyph} size={Math.min(40, room - 6)} />}
             </div>
-            {signs.length > 0 && <Signs marks={signs} room={room} low={h < LOW_CARD} />}
-            <Name title={f.title} plus={plusesOf(f)} room={room - 4} lines={inSight < NAME_ROOM ? NAME_LINES + 1 : NAME_LINES} least={props.least ?? 14} />
+            {given !== null && <Signs {...given} />}
+            <Name title={f.title} plus={plusesOf(f)} room={room - 4} lines={inSight < NAME_ROOM ? NAME_LINES + 1 : NAME_LINES} least={props.least ?? 14} high={given === null ? undefined : h - 2 * PAD - 2 - DISC - 2 * gap - given.high} />
           </div>
           {/* Over the picture, and in what is in sight. Regression (a lead's film, 2026-12-23): the picture lay over a creature's numbers, and in a hand of twelve they lay on its cost. */}
           {slots?.rarity !== undefined && <div ref={marksAt} data-corner-marks="" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: inSight }}>{slots.rarity(f, at)}</div>}

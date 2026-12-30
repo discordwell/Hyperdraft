@@ -10,7 +10,7 @@ import type { Card, Rules } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import type { PageRules } from "../../../packages/run/src/index.ts";
 import { CARDS } from "./cards.ts";
-import { HIGHER_THERE, HIGHER_TODAY, type Higher, PEOPLE, type Rung, canCome } from "./people.ts";
+import { HIGHER_THERE, HIGHER_TODAY, type Higher, PEOPLE, isSeveral, type Rung, canCome } from "./people.ts";
 
 /** The name by which the shell keeps such runs. It is the game itself since 30 December 2026 (main, on the owner's "I think one in a bigger crew would actually be nice"), and the three chairs (along.ts) are only for a run that was begun with them. */
 export const VARIANT = "people";
@@ -78,7 +78,7 @@ export const starters = (n: number): number => Math.min(n, Math.max(TUNE.certain
 /** What becomes of the others once so many have sat down. */
 export const CHOICE = (k: number): string => `${k === 1 ? "Set down whoever starts today, for nothing." : `Set down ${k} who start today, for nothing.`} The others go back then, and may come another morning.`;
 /** What is to say of them beside their job. `now`: they are one of those who came up as the fight began. */
-export const alsoSays = (who: string, now = false): string => ((n) => `${n > 1 ? ` Takes ${n} seats.` : ""}${TUNE.works > 0 && (!now || TUNE.atOnce) ? " Works as you set them down." : ""}${now ? " Costs nothing today." : TUNE.draws === 0 ? "" : TUNE.draws === 1 ? " Draw a card." : ` Draw ${TUNE.draws} cards.`}`)(seatsTaken(who));
+export const alsoSays = (who: string, now = false): string => ((n) => `${isSeveral(who) ? ` ${PEOPLE[who]!.several} of them come, on one seat, with those who sit there already.` : ""}${n > 1 ? ` Takes ${n} seats.` : ""}${TUNE.works > 0 && (!now || TUNE.atOnce) ? " Works as you set them down." : ""}${now ? " Costs nothing today." : TUNE.draws === 0 ? "" : TUNE.draws === 1 ? " Draw a card." : ` Draw ${TUNE.draws} cards.`}`)(seatsTaken(who));
 
 /** The page after a fight: one of those who signed goes onto his list, or nobody. */
 export type JoinsAsk = { readonly ask: "joins"; readonly from: readonly string[] };

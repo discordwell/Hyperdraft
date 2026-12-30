@@ -9,7 +9,7 @@ import { door } from "../fight/door.ts";
 import { BUILDINGS, PEOPLE, canCome, isOwner } from "../fight/people.ts";
 import { ahead, withIt, withPerson } from "../fight/read.ts";
 import { cardOfWho } from "../fight/joins.ts";
-import { DESKS, type Fight, PLACES, apply, clone, freeSeats, legal, start, step } from "../fight/rules.ts";
+import { DESKS, type Fight, LETTER, PLACES, apply, clone, freeSeats, legal, start, step } from "../fight/rules.ts";
 
 const freeze = <T>(x: T): T => (typeof x === "object" && x !== null && !Object.isFrozen(x) && Object.values(Object.freeze(x)).forEach(freeze), x);
 const dice = (seed: number) => (n: number): number => (seed = (seed * 16807) % 2147483647) % n;
@@ -145,6 +145,15 @@ test("Retired at Forty costs nothing on an evening on which he does the job of s
   f.aim = [];
   const { events } = step(f, "end"), theirs = events.slice(events.findIndex((e) => e.t === "theirs"), events.findIndex((e) => e.t === "morning"));
   expect([theirs.some((e) => e.t === "work"), theirs.some((e) => e.t === "strike")]).toEqual([true, false]);
+});
+
+/** The coordinator, 2026-12-30: "if nobody is left to sign, you have won is a fight one understands at once". As long as somebody is, he is back in the morning with so many hours for each of them. */
+test("The Man Who Came Back is back in the morning as long as somebody is there to sign for him, and else he is beaten", () => {
+  const f = start({ seed: 1, group: "lobby", deck: [], rules: RULES, patience: 150, most: 150 }), boss = f.lift.find((m) => m.top === true)!, [group] = f.room;
+  const alone = (left: typeof f.room): Fight => ({ ...f, lift: [], room: [{ ...boss, free: 1 }, ...left], aim: [boss.id, ...left.map((m) => m.id)] });
+  const back = step(alone([{ ...group!, who: "assistant", many: 4, week: 900, free: 900 }]), "end").state, he = back.room.find((m) => m.top === true)!;
+  expect([back.over, he.full, he.free, he.returned]).toEqual([null, false, 4 * LETTER, 1]);
+  expect(step(alone([]), "end").state.over).toBe("won");
 });
 
 /** 2026-12-27: a Crate of Cans threw in the hands of a test player, for its verb had the name of a glove's. */

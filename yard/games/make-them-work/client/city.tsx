@@ -80,7 +80,7 @@ function lay(from: Plan, map: MapFacts, w: number, h: number, act: number, mown:
   const wet = (cx: number, cy: number): boolean => plan.wet(((cx + 0.5) * CELL) / w, ((cy + 0.5) * CELL) / h) && !stand.some(([x, y]) => ((cx + 0.5 - x / CELL) / lawn[0]) ** 4 + ((cy + 0.5 - y / CELL) / lawn[1]) ** 4 < 1.1);
   return {
     at, ways,
-    ground: { wide, high, block: plan.block, act, lawn, wet, kept: (cx, cy) => kept[cy * wide + cx] === 1, mown: mown.map((id) => (([x, y]) => [x / CELL, y / CELL] as const)(at(id))) },
+    ground: { wide, high, block: plan.block, act, ...(plan.staked === true ? { staked: true as const } : {}), lawn, wet, kept: (cx, cy) => kept[cy * wide + cx] === 1, mown: mown.map((id) => (([x, y]) => [x / CELL, y / CELL] as const)(at(id))) },
   };
 }
 

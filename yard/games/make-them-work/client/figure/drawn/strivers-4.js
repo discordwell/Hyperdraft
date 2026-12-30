@@ -1,15 +1,15 @@
 // Whoever comes with the second and the third act (30 December 2026). Each has one thing one sees first, and it goes on for as long as they are at it.
 import { M, W, H, T, L, S, at, bv, part, tip, fwd, up, rod, cup, slate, ground, box, laptop, wave, glad, mk } from './strivers.js'
 import { walk } from './pose.js'; import { slab } from './things.js'; import { add, mul, norm, apply } from './math.js'; import { glasses, lanyard } from './people.js'; import { headphones } from './cast.js'
-const X1 = [1, 0, 0], pelvis = (B, x, y, z) => [B.pelvis.o[0] + x, y, B.pelvis.o[2] + z], step = (t, hz) => Math.floor(t * hz) % 2
+export const X1 = [1, 0, 0], pelvis = (B, x, y, z) => [B.pelvis.o[0] + x, y, B.pelvis.o[2] + z], step = (t, hz) => Math.floor(t * hz) % 2
 // a thing that looks straight at us, however whoever has it is turned
-const seen = (f, name, m, c, w, h, d = 1.2, o) => slab(f, part(f, name, m, { noShadow: true, tones: [-9, -8, 2], ...o }), c, X1, up, fwd, w, h, d)
+export const seen = (f, name, m, c, w, h, d = 1.2, o) => slab(f, part(f, name, m, { noShadow: true, tones: [-9, -8, 2], ...o }), c, X1, up, fwd, w, h, d)
 // a cap or a hat is a few rings about the head: [how high, how wide, how far to the front, to the back]
-const hat = (m, rings, brim) => ({ draw(f, N, B) { const h = B.head, k = N.headS, R = ([y, w, a, b]) => ({ c: h.at([0, y * k, (a - b) / 2 * k]), X: h.m[0], Z: h.m[2], w: w * k, f: (a + b) / 2 * k, b: (a + b) / 2 * k, e: 2.1 }); f.loft(part(f, 'hat', m), rings.map(R), 18); if (brim) f.loft(part(f, 'brim', brim[0]), [R([brim[1], brim[2], brim[3], brim[4]]), R([brim[1] + 0.9, brim[2] - 0.4, brim[3] - 0.4, brim[4]])], 18) } })
-const CAP = [[12.2, 7.3, 7.2, 7.8], [14.6, 7.3, 7.2, 7.9], [17.4, 6.2, 5.6, 7], [19.2, 3.4, 2.6, 4.2], [19.8, 0.6, 0.3, 0.9]]
-const onHead = (B, N, x, y, z) => B.head.at([x * N.headS, y * N.headS, z * N.headS])
+export const hat = (m, rings, brim) => ({ draw(f, N, B) { const h = B.head, k = N.headS, R = ([y, w, a, b]) => ({ c: h.at([0, y * k, (a - b) / 2 * k]), X: h.m[0], Z: h.m[2], w: w * k, f: (a + b) / 2 * k, b: (a + b) / 2 * k, e: 2.1 }); f.loft(part(f, 'hat', m), rings.map(R), 18); if (brim) f.loft(part(f, 'brim', brim[0]), [R([brim[1], brim[2], brim[3], brim[4]]), R([brim[1] + 0.9, brim[2] - 0.4, brim[3] - 0.4, brim[4]])], 18) } })
+export const CAP = [[12.2, 7.3, 7.2, 7.8], [14.6, 7.3, 7.2, 7.9], [17.4, 6.2, 5.6, 7], [19.2, 3.4, 2.6, 4.2], [19.8, 0.6, 0.3, 0.9]]
+export const onHead = (B, N, x, y, z) => B.head.at([x * N.headS, y * N.headS, z * N.headS])
 // a tie, or two of them: so many degrees from the middle, in this colour
-const tie = (...l) => ({ after(f, N, B, ch, person) { for (const [d, m] of l) for (const e of [-3, 0, 3]) f.r.stroke([[N.neckH - 3, d * 0.4 + e * 0.4], [N.chestH, d + e], [N.waistH + 2, d + e]].map(([h, a]) => f.onTop(N, B, person.wear.top[0], h, a, ch, 0.7)), f.code(m, e ? 1 : 2), 2.2, 'shirt') } })
+export const tie = (...l) => ({ after(f, N, B, ch, person) { for (const [d, m] of l) for (const e of [-3, 0, 3]) f.r.stroke([[N.neckH - 3, d * 0.4 + e * 0.4], [N.chestH, d + e], [N.waistH + 2, d + e]].map(([h, a]) => f.onTop(N, B, person.wear.top[0], h, a, ch, 0.7)), f.code(m, e ? 1 : 2), 2.2, 'shirt') } })
 
 export const NEW_WHITE = {
   // ---- the second act
