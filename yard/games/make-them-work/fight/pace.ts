@@ -45,6 +45,7 @@ export function lay(ev: readonly Ev[], over: "won" | "lost" | null): Laid {
       case "sits": t += 150; break;
       case "aim": t += 60; break;
       case "answer": t += 420; break;
+      case "off": t += b * 0.4; break;
       case "seat": t += i === 0 && at.length === 1 ? 0 : 260; break;
       case "full": t += night ? 260 : 420; break;
       case "anew": hold += SEEN * 1.6; break;

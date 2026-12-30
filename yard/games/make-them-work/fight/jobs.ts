@@ -26,6 +26,14 @@ export type Hands = {
   books(what: Omit<Due, "by">): void;
   /** Asks him something (survey.ts). */
   ask(what: Asked): void;
+  /** Whether nobody has a place there any more: all of the room's taken, or no seat of his row free. */
+  full(): boolean;
+  /** Has everybody else in the row work so many times. That happens once: whoever they set off with it has nobody work this way. */
+  everyone(times: number): void;
+  /** Whatever comes at this side is put off until tomorrow, up to so many hours. */
+  putsOff(side: Side, n: number): void;
+  /** Whoever is highest on that side: but for Doug, and for the boss. */
+  highest(side: Side): Man | null;
   /** A number under `n`, by the dice of the fight. */
   chance(n: number): number;
 
@@ -41,6 +49,8 @@ export type Hands = {
   /** One of his and one of theirs change places. */
   swaps(his: Man | null, theirs: Man | null): void;
   home(m: Man): void;
+  /** They do nothing for the rest of the day. */
+  sleeps(m: Man): void;
   /** So many hours for each in the room, and for him. */
   everybody(n: number): void;
 };
@@ -53,6 +63,8 @@ export type Job = {
   readonly hands?: true;
   /** It grows with the days by itself: a boss with it does not go up a step every morning. */
   readonly clock?: true;
+  /** They work from home: in the room's building from upstairs too, before anybody can hand them anything. */
+  readonly home?: true;
   /** It sets others off: where there is nobody to set off, its sign is pale. */
   readonly sets?: true;
   /** Every morning, the first too, once everybody is there and the cards are dealt: what they ask him. */
@@ -70,7 +82,7 @@ export type Job = {
   readonly brief: (x: Say) => string;
   readonly signs: (x: Say) => readonly Bit[];
   /** What stands over them as the turn is now, where they hand over no hours; absent: nothing. */
-  readonly now?: (f: Fight, m: Man, side: Side) => readonly Bit[];
+  readonly now?: (f: Fight, m: Man, side: Side, /** The free seats of his row. */ free: number) => readonly Bit[];
   /** What their note says besides, of this very moment. */
   readonly notes?: (f: Fight, m: Man, side: Side) => readonly string[];
 };

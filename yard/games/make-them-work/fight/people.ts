@@ -25,6 +25,8 @@ export type Person = {
   /** The hours in their week, before the building makes them more. */
   readonly week: number;
   readonly does: Does; readonly n: number; readonly odd?: Odd;
+  /** The seats they take in his row, where it is not what their rung takes (joins.ts). */
+  readonly seats?: number;
   /** An owner who can be hired, as Bryce can, for three seats (the owner, 2026-12-30: "the ability to hire bosses"). */
   readonly hired?: true;
 };
@@ -103,7 +105,6 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   rival: owner(RIVAL, 1, "strike", 3, "Mowing.", "Mows the other lawn too", "rises"),
   founder: owner("Serial Founder", 1, "strike", 5, "Writing his book about failing.", "Proofreads it", "fails"),
   carwash: owner("King of the Car Washes", 1, "strike", 5, "Opening the thirteenth.", "Washes the bus", "opens"),
-  angel: owner("Angel Investor", 1, "debt", 12, "At his second breakfast.", "Makes breakfast", "lends"),
   passive: owner("Passive Income Man", 1, "rent", 3, "Explaining it, for the ninth hour.", "Rakes the leaves"),
   philanthropist: owner("Philanthropist", 1, "poach", 7, "Running for a cause. It is printed on the back.", "Does the dishes"),
   father: owner(NY.father, 1, "strike", 4, "Mowing the lawn on the roof of his tower.", "Has the ride-on mower", "rises"),

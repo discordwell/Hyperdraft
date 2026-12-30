@@ -82,7 +82,13 @@ export const GOOD: Readonly<Record<string, Question>> = {
   quiet: { asks: "How do you like your evenings?", answers: [{ word: ({ k }) => `Quiet: shrug off ${10 * k}`, does: (h, k) => h.make("shrug", 10 * k) }, { word: "Long: a can for everybody", does: (h) => h.cans(1) }] },
   whose: { asks: "Whose day is it today?", answers: [{ word: ({ f, name }) => `${large(name(best(f)))} goes up a step`, does: ({ f, up }) => ((m) => m !== null && up(m, 1))(best(f)) }, { word: ({ k }) => `Theirs: ${20 * k} hours for whoever goes first`, does: (h, k) => h.hand(20 * k) }], can: (f) => best(f) !== null },
 };
-export const questionOf = (q: string): Question => QUESTIONS[q] ?? GOOD[q]!;
+/** What he is only offered, by whoever would like something for it: he may say no, and saying nothing is no. [words] */
+const NO: Answer = { word: "No, thanks", does: () => {} };
+export const OFFERS: Readonly<Record<string, Question>> = {
+  loan: { asks: "Take it. We're friends.", answers: [{ word: ({ k }) => `3 energy and 2 cards now. ${WORK(k)} hours back every evening from tomorrow on`, does: (h, k) => (h.energy(3), h.cards(2), h.books({ day: h.f.day + 1, side: 1, n: WORK(k), on: true })) }, NO] },
+  lunch: { asks: ({ f, name }) => `May I take ${name(best(f))} out to lunch?`, can: (f) => best(f) !== null, answers: [{ word: "Yes: 2 energy, and no work from them today", does: (h) => (h.energy(2), ((m) => m !== null && h.sleeps(m))(best(h.f))) }, NO] },
+};
+export const questionOf = (q: string): Question => QUESTIONS[q] ?? GOOD[q] ?? OFFERS[q]!;
 const said = (w: string | ((x: Moment) => string), x: Moment): string => (typeof w === "string" ? w : w(x));
 /** What she says, and what stands on the two buttons. */
 export function askedNow(f: Fight, a: Asked, called: (who: string) => string): { readonly asks: string; readonly words: readonly [string, string] } {
