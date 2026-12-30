@@ -119,20 +119,6 @@ test("a card that wins the fight as it is let go is seen to win it while it is h
   expect([ahead(f)!.end.end.over, held.end.end.over, held.night.end.over, held.end.hours]).toEqual(["lost", "won", "won", 2]);
 });
 
-/** 2026-12-29, read off the cards: "Whenever somebody drinks a can, he also writes an email", and nobody wrote one for the cans that a card has him drink. */
-test("with Open Bar out every can that is drunk is an email, whichever card hands it out", () => {
-  const drunk = Object.keys(CARDS).filter((id) => id !== "openbar" && /\bdrinks\b/.test(words.card(id, 0).text));
-  expect(drunk.length).toBeGreaterThan(0);
-  for (const id of drunk) for (const level of [0, 1]) {
-    const f = start({ seed: 1, group: "study", deck: [{ uid: "c1", id, level }], rules: RULES, patience: 45, most: 45, along: ["intern"], bears: false, horn: false }), cans = (x: Fight): number => x.crew.reduce((n, m) => n + m.cans, 0);
-    f.stands.bar = 1;
-    f.crew[1]!.cans = 3;
-    const { state } = step(f, legal(f).find((a) => a.key.startsWith("play:c1"))!.key);
-    expect(cans(f) - cans(state), id).toBeGreaterThan(0);
-    expect(state.desk[0].emails, id).toBe(cans(f) - cans(state));
-  }
-});
-
 /** 2026-12-27, two players by hand: with ten in the row END TURN counted 3 h less for every Intern who went home, for whoever came after somebody who signed was passed over. */
 test("whoever makes room for somebody who signs takes nobody's turn away", () => {
   const f = start({ seed: 1, group: "study", deck: [], rules: RULES, patience: 45, most: 45, along: ["intern", "hustles", "intern", "intern", "intern", "intern", "intern", "intern", "intern"] });

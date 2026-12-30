@@ -25,7 +25,7 @@ export type Stands = {
   halves: number; doubles: number;
   /** Jobs for whoever is highest, each time somebody signs. */
   party: number;
-  /** Emails that come of each can that is drunk. */
+  /** Nobody sleeps any more after a night. */
   bar: number;
   /** Jobs for whoever goes up a step. */
   options: number;
@@ -197,7 +197,7 @@ export const FIGHT_VERBS = {
   shrugSteps: verb<N & { readonly each: number }, Work>({ run: (c, p) => c.shrugBy("highest", p.each, 0), words: (p) => (p.n > 0 ? `Shrug off ${p.n}, and ${p.each} for each step of the highest` : `Shrug off ${p.each} for each step of the highest`), worth: (p) => 2.2 * p.each, reads: ["steps"] }),
   shrugSleep: verb<N & { readonly each: number; readonly least: number }, Work>({ run: (c, p) => c.shrugBy("sleepers", p.each, p.least), words: (p) => `Shrug off ${p.each} for each of yours who sleeps, at least ${p.least}${p.n > 0 ? `, and ${p.n} more` : ""}`, worth: (p) => p.least + p.each, reads: ["cans", "people"] }),
   sleepwalk: verb<{ readonly times: number }, Work>({ run: (c, p) => c.sleepwalk(p.times), words: (p) => `Everybody who sleeps works${times(p.times)} now, and sleeps on`, worth: (p) => 7 * p.times, reads: ["cans", "people"] }),
-  openbar: verb<N, Work>({ run: (c, p) => c.stand("bar", p.n), words: (p) => `Whenever somebody drinks a can, he also writes ${one(p.n, "email")}`, worth: (p) => 14 * p.n, reads: ["cans"], makes: ["emails"] }),
+  openbar: verb<{}, Work>({ run: (c) => { c.wake(); c.stand("bar", 1); }, words: () => "Sleepers wake up. Nobody sleeps after Overtime any more", worth: () => 20, reads: ["cans"] }),
   dayOff: verb<N, Work>({ ...on("mine"), run: (c, p) => c.dayOff(p.n), words: (p) => `One of yours sleeps until tomorrow and goes up ${one(p.n, "step")}`, worth: (p) => 5 * p.n, reads: ["cans"], makes: ["steps"] }),
   emailSteps: verb<N, Work>({ run: (c, p) => c.emails(p.n, "steps"), words: (p) => `Write ${one(p.n, "email")} for each step in your row`, worth: (p) => 8 * p.n, reads: ["steps", "people"], makes: ["emails"] }),
   mutual: verb<{ readonly works: number }, Work>({ ...on("mine"), run: (c, p) => c.mutual(p.works), words: (p) => `Two in your row: each outdoes the other${p.works > 0 ? `. Both work${times(p.works)} now` : ""}`, worth: (p) => 18 + 8 * p.works, makes: ["rivals"] }),
@@ -304,7 +304,7 @@ export const CARDS: Readonly<Record<string, Card>> = {
   sleepwalk: card("common", "night", 1, [{ v: "sleepwalk", times: 2 }], { does: [{ v: "sleepwalk", times: 4 }] }),
   snooze: card("common", "night", 1, [{ v: "shrugSleep", n: 0, each: 3, least: 5 }], { does: [{ v: "shrugSleep", n: 0, each: 5, least: 8 }] }),
   dayoff: card("uncommon", "night", 0, [{ v: "dayOff", n: 1 }], { does: [{ v: "dayOff", n: 2 }] }),
-  openbar: card("rare", "night", 1, [{ v: "openbar", n: 4 }], { does: [{ v: "openbar", n: 8 }] }),
+  openbar: card("rare", "night", 1, [{ v: "openbar" }], { cost: 0 }),
 
   attic: card("common", "steps", 1, [{ v: "shrugSteps", n: 0, each: 4 }], { does: [{ v: "shrugSteps", n: 0, each: 6 }] }),
   bookcase: card("common", "steps", 1, [{ v: "handSteps", n: 0, each: 12 }], { does: [{ v: "handSteps", n: 0, each: 20 }] }),

@@ -324,9 +324,7 @@ who is at the end of which city.
 6. What is not crossed out in `hands.md` besides these is small.
 7. The small number on whatever is on offer, how many of his cards interact with it (BRIEF 5.237), goes by the verbs since 29 December (`content/goes.ts`): what
    a verb makes and what it counts, and only where its sentence names it, so that Referral Bonus and the five plain pieces of clothing tell nothing. What he
-   wears and whoever sits on his chairs count with the cards, and whoever may come along has the number too. With **Open Bar** out every can that is drunk is an email since the same day, those of One More Thing
-   and Birthday Cake too, as the card says (`fight/rules.ts` `drink`). Counted on 90 starts, that bundle in the deck from the beginning, before and after: 16
-   and 17 of 100 won on Hard, 22 and 27 on Regular, and 22 and 33 with no card added.
+   wears and whoever sits on his chairs count with the cards, and whoever may come along has the number too.
 
 ## What was tried and did not work
 

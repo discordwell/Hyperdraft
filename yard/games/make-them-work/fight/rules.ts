@@ -1026,11 +1026,6 @@ function make(f: Fight, by: number, what: keyof Table, n: number, ev: Log): void
   f.desk[0][what] += n;
   ev?.push({ t: "make", side: 0, by, what, n });
 }
-/** One of his row drinks so many cans, whoever handed them out: with Open Bar out he writes an email for each. */
-function drink(f: Fight, m: Man, n: number, ev: Log): void {
-  m.cans -= n;
-  if (f.stands.bar > 0 && n > 0) make(f, m.id, "emails", f.stands.bar * n, ev);
-}
 /** Everybody in his row works once, from left to right; `paid`: for a can. Whoever signs meanwhile sits down at its end and works along, and an Intern may leave the row for it, so nobody is counted by their place. */
 function round(f: Fight, ev: Log, paid: boolean): boolean {
   let any = false;
@@ -1044,7 +1039,7 @@ function round(f: Fight, ev: Log, paid: boolean): boolean {
       if (m.cans < 1) continue;
       ev?.push({ t: "pay", id: m.id });
       f.paid?.push(m.id);
-      drink(f, m, 1, ev);
+      m.cans--;
     }
     any = true;
     work(f, 0, m, ev);
@@ -1309,7 +1304,7 @@ function finish(f: Fight, late: boolean, ev: Log): void {
   if (f.over !== null) return;
   const [, theirs] = f.desk;
   theirs.emails = theirs.calls = theirs.push = 0;
-  if (night && !f.alarm)
+  if (night && !f.alarm && f.stands.bar < 1)
     for (const m of f.crew)
       if (m.cans < 1 && m.who !== ME && !slept.includes(m) && !m.asleep) {
         m.asleep = true;
@@ -1420,7 +1415,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
     },
     sip(times) {
       const m = mine(a);
-      drink(f, m, 1, ev);
+      m.cans--;
       again(m, times);
     },
     wake() {
@@ -1531,7 +1526,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
     worksBySteps: () => ((m) => again(m, m.step))(mine(a)),
     cake(every) {
       const m = f.crew.reduce((x, y) => (y.cans > x.cans ? y : x)), n = Math.floor(m.cans / every);
-      drink(f, m, m.cans, ev);
+      m.cans = 0;
       up(f, m, n, ev);
     },
     podium(above) {
