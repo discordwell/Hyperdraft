@@ -61,7 +61,7 @@ export function briefly(who: string, k: number, higher: Higher): string {
     case "push": return `Everybody after this one hands over ${n} more hours.`;
     case "perEmail": return `${hours(n)}, and ${k} more for every ${EMAILS.every} emails.`;
     case "perCall": return `Takes calls. ${hours(n)}, and again for each call.`;
-    case "perShrug": return `${hours(n)}, and ${k} more for each 1 you shrug off.`;
+    case "perShrug": return `${hours(n)}, and ${k} more for every ${SHRUGS.every} you shrug off.`;
     case "perHead": return `${hours(n)}, and ${k} more for everybody in your row.`;
     case "perDay": return `${hours(n)} for every day of this fight.`;
     case "emailsPerCall": return `Takes calls. ${hours(n)}, ${k} more for each email, and all again for each call.`;
