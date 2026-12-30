@@ -48,15 +48,16 @@ function seats(s: S, never: ReadonlySet<string>, round: Round | null, how: How):
 }
 
 /**
- * What a card is worth to whoever has played a while: how much more often the decks with it won (players' counts of 27 December, in points
- * of a hundred), more with others of its kind, and less the more cards there are to draw it from.
+ * What a card is worth to whoever has played a while: how much less patience a fight costs with it than with a plain line in its place (players/cards.ts, 156 fights of
+ * 30 December 2026, ±1.5 before the scale), more with others of its kind, and less the more cards there are to draw it from.
  */
 const POINTS: Readonly<Record<string, number>> = {
-  team: 12, copier: 11, sleepin: 10, attic: 10, snooze: 9, seating: 9, nightshift: 8, voicemail: 8, quick: 8, swap: 7, package: 6, corner: 8, nepotism: 7, exit: 6, redeye: 7, hold: 6, returns: 7, micro: 8, tomorrow: 7, parachute: 7, fomo: 6, titles: 8, urgent: 8, hotdesk: 7, sametitle: 8,
-  passwords: 8, carpool: 7, sowhat: 7, welcome: 7, everybody: 7, letgo: 7, meeting: 6, openplan: 6, conference: 6, alarm: 6, noclocks: 6, fasttrack: 6,
-  ooo: 6, bookcase: 6, recycling: 5, offer: 5, archive: 5, party: 5, cake: 5, parking: 5, thread: 5, inboxzero: 5, hedge: 5, sleepwalk: 5,
-  dayoff: 5, openbar: 5, allhands: 4, overqualified: 4, groupchat: 4, agency: 4, month: 4, everyone: 4, demotion: 4, wedding: 4, treadmill: 4, options: 4,
-  receipts: 4, unsubscribe: 3, gossip: 3, friends: 3, trophy: 3, readout: 3, olympics: 3, headcount: 5, firstday: 5, referral: 5,
+  fasttrack: 10, month: 9.3, titles: 9.3, copier: 9.2, seating: 9.2, team: 8.6, openplan: 8, sowhat: 8, dayoff: 7.6, alarm: 7.6, headcount: 7.4, passwords: 7.1, treadmill: 7,
+  conference: 7, attic: 7, corner: 7, nightshift: 6.9, snooze: 6.9, quick: 6.7, firstday: 6.6, gossip: 6.6, olympics: 6.6, sleepin: 6.6, cake: 6.5, ooo: 6.5, openbar: 6.4,
+  urgent: 6.3, carpool: 6.3, party: 6.2, letgo: 6.2, welcome: 6.1, swap: 6.1, agency: 6, demotion: 6, sametitle: 5.9, offer: 5.9, wedding: 5.8, everyone: 5.8, everybody: 5.7,
+  readout: 5.7, hotdesk: 5.6, nepotism: 5.5, noclocks: 5.4, returns: 5.4, hold: 5.4, groupchat: 5.2, thread: 5.2, unsubscribe: 5.2, inboxzero: 5.2, receipts: 5.1, meeting: 5.1,
+  sleepwalk: 5.1, redeye: 5, allhands: 5, archive: 5, fomo: 5, referral: 5, parachute: 5, micro: 4.9, parking: 4.8, overqualified: 4.8, options: 4.7, bookcase: 4.6, hedge: 4.6,
+  package: 4.6, voicemail: 4.4, trophy: 4.2, friends: 4.2, recycling: 3.9, tomorrow: 3.4, exit: 3,
 };
 const LEAST = 4, THIN = 14;
 /** Whom a run is built round, who sits beside them, and the cards that go with them, by kind or by name. */

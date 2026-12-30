@@ -25,7 +25,7 @@ export type Person = {
   readonly does: Does; readonly n: number; readonly odd?: Odd;
 };
 /** The day a gift is wanted back; every so many days another one opens; and what a boss who hands over nothing by himself hands over for each step when he is alone. */
-export const DUE = 3, OPENS = 3, ALONE_HANDS = 5;
+export const DUE = 2, OPENS = 3, ALONE_HANDS = 5;
 /**
  * How much of their one job those higher up do. `before`, `again`: how many before him a Team Lead makes work again, and how often. `calls`: how often a Chief of
  * Staff has somebody work without any call, or everybody else once and one more for each call. `raises`, `works`: how many a Brand Coach raises, and whether
@@ -93,13 +93,13 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   rival: owner(RIVAL, 1, "strike", 3, "Mowing.", "Mows the other lawn too", "rises"),
   founder: owner("Serial Founder", 1, "strike", 5, "Writing his book about failing.", "Proofreads it", "fails"),
   carwash: owner("King of the Car Washes", 1, "strike", 5, "Opening the thirteenth.", "Washes the bus", "opens"),
-  angel: owner("Angel Investor", 1, "debt", 15, "At his second breakfast.", "Makes breakfast", "lends"),
+  angel: owner("Angel Investor", 1, "debt", 12, "At his second breakfast.", "Makes breakfast", "lends"),
   passive: owner("Passive Income Man", 1, "rent", 3, "Explaining it, for the ninth hour.", "Rakes the leaves"),
   philanthropist: owner("Philanthropist", 1, "poach", 7, "Running for a cause. It is printed on the back.", "Does the dishes"),
   father: owner(NY.father, 1, "strike", 4, "Mowing the lawn on the roof of his tower.", "Has the ride-on mower", "rises"),
   mail: owner(NY.mail, 1, "crunch", 5, "Writing \"pls fix\", at three in the morning.", "Fixes it"),
   admissions: owner("The Admissions Lady", 1, "poach", 5, "Behind a very small table.", "Lets everybody in"),
-  investor: owner("The Investor", 1, "debt", 18, "Saying \"Love this. Keep me posted.\"", "Says no", "lends"),
+  investor: owner("The Investor", 1, "debt", 15, "Saying \"Love this. Keep me posted.\"", "Says no", "lends"),
   twelve: owner("Twelve Founders", 1, "strike", 5, "Sleeping in turns, so that one is always awake.", "Trim the edges", "opens"),
 };
 /** Those who are called by a name of their own; every other one is "the" somebody in a sentence. */
@@ -155,7 +155,7 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   errands: office1({ who: [["runclub", "morning"], ["partner", "triathlon"]], top: ["poster", 0, 125] }),
   golfhouse: flat1({ who: [["banker", "lawyer"], ["intern*2", "hand", "intern"]], top: ["night", 0, 210] }),
   homeoffice: flat1({ who: [["intern", "banker"], ["poster", "intern*2", "banker"]], top: ["brand", 0, 210] }),
-  sauna: flat1({ who: [["morning", "intern"], ["recovery", "partner", "morning"]], top: ["efficiency", 0, 210] }),
+  sauna: flat1({ who: [["morning", "intern"], ["recovery", "partner", "intern*2"]], top: ["efficiency", 0, 210] }),
   // All five who are higher up can be met in the first act: whoever finds one early may build the whole run on them.
   phones: flat1({ who: [["consultant", "intern"], ["hustles", "intern*2", "hand"]], top: ["chief", 0, 210] }),
   boxes: flat1({ who: [["runclub", "intern"], ["growth", "intern*2", "partner"]], top: ["vest", 0, 210] }),
@@ -188,10 +188,10 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   quiet: office4({ soft: true, who: [["banker*2", "lawyer*2", "hand*2"], ["lawyer*2", "banker*2", "partner"]], top: ["night", 2, 1620] }),
   tower: office4({ soft: true, who: [["consultant", "intern*3", "intern*2"], ["hustles", "consultant*2", "growth*2"]], top: ["chief", 2, 1620] }),
   gala: office4({ soft: true, who: [["runclub*2", "poster", "growth"], ["poster*2", "intern*3", "partner"]], top: ["philanthropist", 3, 1440] }),
-  summit: office4({ who: [["growth", "poster", "intern*3"], ["partner*2", "intern*3", "growth"]], top: ["vest", 2, 1920] }),
+  summit: office4({ who: [["growth", "poster", "intern*3"], ["partner*2", "intern*2", "growth"]], top: ["vest", 2, 1920] }),
   waiting: office4({ who: [["morning*2", "recovery*2", "hand*2"], ["triathlon*2", "morning*2", "intern*3"]], top: ["efficiency", 2, 1920] }),
   helpline: office4({ who: [["consultant", "consultant", "intern*2"], ["consultant*2", "hustles", "covers*2"]], top: ["chief", 2, 1920] }),
-  plunge: office4({ who: [["poster", "recovery*2", "morning"], ["growth", "poster*2", "lawyer*2"]], top: ["brand", 2, 1920] }),
+  plunge: office4({ who: [["poster", "recovery*2", "morning"], ["growth", "banker*2", "lawyer*2"]], top: ["brand", 2, 1920] }),
   winewall: flat4({ who: [["lawyer*2", "hand*2", "banker*2"], ["partner", "lawyer*2", "intern*3"]], top: ["night", 2, 2400] }),
   pool: flat4({ who: [["banker*2", "consultant", "lawyer*2"], ["intern*3", "lawyer*2", "hand*2"]], top: ["passive", 1, 2400], first: 3 }),
   garden: flat4({ who: [["poster", "growth", "runclub*2"], ["vest", "intern*3", "partner"]], top: ["philanthropist", 3, 1920] }),
