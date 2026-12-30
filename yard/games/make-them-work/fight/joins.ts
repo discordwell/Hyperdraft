@@ -29,6 +29,10 @@ export const TUNE = {
    * fight. Counted on Hard with five, six, seven and eight people at the most: 22, 37, 48 and 47 of 100 won (30 December 2026).
    */
   most: 6,
+  /**
+   * How many times as long every week of an act is as its table says. Whoever knows the game was through with a room of the last act in two or three days, and with one of the first in four or five: what somebody up there does
+   * from the third day on nobody ever saw (30 December 2026).
+   */
   size: [1, 1, 1.25, 1.6] as readonly number[],
   /**
    * How many come up every morning after that, besides the cards of the day; 0: they lie among his cards and are drawn like them. So it was until 30 December 2026, and then
@@ -65,7 +69,7 @@ export const ALL: Readonly<Record<string, Card>> = { ...CARDS, ...PERSONS };
 export const hisPeople = (s: { readonly deck: readonly { readonly id: string }[]; readonly own?: unknown }): readonly string[] => ((own) => (own?.people === "cards" ? s.deck.flatMap((c) => whoOf(c.id) ?? []) : (own?.along ?? [])))(s.own as Partial<Mine["own"]> | undefined);
 
 /** What the fight's rules hold more in such a run. */
-export const joinRules = (rules: Rules, act: number): Rules => ({ ...rules, ...(TUNE.size[act - 1] === 1 ? {} : { size: (rules["size"] ?? 1) * TUNE.size[act - 1]! }), people: 1, seats: TUNE.seats[act - 1]!, certain: TUNE.certain });
+export const joinRules = (rules: Rules, act: number): Rules => ({ ...rules, people: 1, seats: TUNE.seats[act - 1]!, certain: TUNE.certain });
 type Ruled = { readonly rules: Rules };
 /** What whoever is higher up does in this fight, on either side of it. */
 export const higherIn = (f: Ruled): Higher => (f.rules["people"] === undefined ? HIGHER_TODAY : HIGHER_THERE);

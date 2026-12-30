@@ -1514,7 +1514,7 @@ export function start({ seed, group, deck, patience, most, along = [], bears = f
   for (const who of along) f.crew.push(man(f, who, 1, 1));
   // Nobody gives in at the door.
   if (bears && along.length > 0) f = { ...f, bore: Object.fromEntries(f.crew.slice(1).map((m) => [m.id, bearing(m.who)])), patience: Math.max(1, patience - along.reduce((n, who) => n + bearing(who), 0)) };
-  const size = rules["size"] ?? 1;
+  const size = (rules["size"] ?? 1) * (people ? TUNE.size[B.act - 1]! : 1);
   B.who.forEach((group, i) => {
     for (const who of atTheEnds(shuffle(f, group.slice()))) f.lift.push({ ...man(f, ...readWho(who), (B.weeks[i] ?? 1) * size), ...(howMany(who) > 1 ? { many: howMany(who) } : {}) });
   });
