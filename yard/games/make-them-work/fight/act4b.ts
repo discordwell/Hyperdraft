@@ -25,6 +25,8 @@ const rulesOf = (m: Pick<Man, "grown" | "step">, n: number): number => n * m.ste
 /** Whom the Gardener waters: whoever stands after her, on a higher step more of them. A Yes-Man has nothing of his own that could grow: he repeats what has grown already. */
 const watered = (row: readonly Man[], m: Man): readonly Man[] => ((i) => (i < 0 ? [] : row.slice(i + 1, i + 1 + m.step).filter((q) => q.top !== true && q.who !== "yesman")))(row.indexOf(m));
 
+/** What somebody hands over by talking about it: so much for each of them who does. */
+export const bridged = (row: readonly Man[], n: number, k: number): number => n * k * talking(row).length;
 /** Everybody in a row who talks about the bridge. */
 const talking = (row: readonly Man[]): readonly Man[] => row.filter((q) => q.who === "bridge" || q.talks !== undefined);
 
@@ -37,16 +39,16 @@ export const ACT4B_JOBS: Readonly<Record<DoesInAct4B, Job>> = {
     brief: ({ k }) => `As much as the two before together${k > 1 ? `, ${k} times` : ""}.`,
     signs: ({ k }) => [g("hours"), o("= the 2 before"), ...(k > 1 ? [o(`×${k}`)] : [])],
   },
-  // Whoever stands beside somebody who talks about it does so too from the next morning on: one, three, five of them.
+  // Whoever stands beside somebody who talks about it does so too from the next morning on, besides what they do anyway (rules.ts `once`): one, three, five of them.
   bridge: {
     hands: true,
-    run: ({ n, k, row, hand }) => hand(n * k * talking(row).length),
+    run: ({ n, k, row, hand }) => hand(bridged(row, n, k)),
     morning({ f, m, row }) {
       const i = row.indexOf(m);
       if ((m.talks ?? 0) < f.day) for (const q of [row[i - 1], row[i + 1]]) if (q !== undefined && q.top !== true && q.id !== 1 && q.who !== "bridge") q.talks ??= f.day;
     },
-    says: ({ n, side, row, hand }) => `Can only talk about one bridge. ${hand} ${hours(n)} for everybody in ${row} who talks about it. By the next morning whoever ${side === 1 ? "stands" : "sits"} beside this one does nothing else either.`,
-    brief: ({ n }) => `${hours(n)} for everybody who talks about the bridge. By morning the two beside this one do nothing else.`,
+    says: ({ n, side, row, hand }) => `Can only talk about one bridge. ${hand} ${hours(n)} for everybody in ${row} who talks about it. By the next morning whoever ${side === 1 ? "stands" : "sits"} beside this one talks about it too, besides their own job.`,
+    brief: ({ n }) => `${hours(n)} for everybody who talks about the bridge. By morning the two beside this one do too, besides their own job.`,
     signs: ({ n }) => [g("hours"), t(`${n}×`), g("person"), o("bridge")],
     notes: (f, m, side) => ((all) => (all > 1 ? [`${all} of them talk about it now.`] : []))(talking(side === 0 ? f.crew : f.room).length),
   },
@@ -62,10 +64,15 @@ export const ACT4B_JOBS: Readonly<Record<DoesInAct4B, Job>> = {
   },
   waters: {
     hands: true, clock: true,
-    run: ({ n, k, hand }) => hand(n * k),
-    morning: ({ m, row }) => watered(row, m).forEach((q) => ((q.before ??= q.times ?? 1), (q.times = (q.times ?? 1) * WATERS))),
-    says: ({ n, k, side, hand }) => `${hand} ${hours(n)}. Waters ${k > 1 ? `the ${k}` : "whoever"} ${side === 1 ? (k > 1 ? "who stand" : "stands") : k > 1 ? "who sit" : "sits"} after this one: every morning ${k > 1 ? "they hand" : "that one hands"} over half as much again, for good.`,
-    brief: ({ n, k }) => `${hours(n)}. ${k > 1 ? `The ${k} after this one hand` : "Whoever sits after this one hands"} over half as much again every morning, for good.`,
+    // The first time she works on a day, and so on the day she is set down too: a fight in this place lasts three, and whoever only begins to grow the next morning was hardly worth a seat.
+    run({ f, m, n, k, row, hand }) {
+      hand(n * k);
+      if (m.marks === f.day) return;
+      m.marks = f.day;
+      watered(row, m).forEach((q) => ((q.before ??= q.times ?? 1), (q.times = (q.times ?? 1) * WATERS)));
+    },
+    says: ({ n, k, side, hand }) => `${hand} ${hours(n)}. Waters ${k > 1 ? `the ${k}` : "whoever"} ${side === 1 ? (k > 1 ? "who stand" : "stands") : k > 1 ? "who sit" : "sits"} after this one, once a day: ${k > 1 ? "they hand" : "that one hands"} over half as much again from then on.`,
+    brief: ({ n, k }) => `${hours(n)}. ${k > 1 ? `The ${k} after this one hand` : "Whoever sits after this one hands"} over half as much again each day.`,
     signs: ({ n }) => [g("hours"), t(n), o("+"), g("after"), o("×1.5 a day")],
   },
   builds: {

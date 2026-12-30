@@ -10,7 +10,7 @@ import type { FightVerb, Stands, Work } from "./cards.ts";
 import { LATE_NIGHT, NOTHING, dropOn, stays } from "./cards.ts";
 import { LETTER, atTheEnds } from "./act4.ts";
 import { type Hands, JOBS } from "./jobs.ts";
-import { larger } from "./act4b.ts";
+import { bridged, larger } from "./act4b.ts";
 import { type Asked, questionOf } from "./survey.ts";
 import { TUNE, higherIn, joinRules, seatsOf, starters, whoOf } from "./joins.ts";
 import type { Building, Does, Person } from "./people.ts";
@@ -77,7 +77,7 @@ export type Man = {
   times?: number; gave?: number;
   /** What `times` was yesterday, on a morning on which it has grown: the page crosses the old number out. */
   before?: number;
-  /** They can talk about nothing but one bridge any more, and that is all they do: since this day (act4b.ts). */
+  /** Since this day they talk about one bridge, besides what they do (act4b.ts). */
   talks?: number;
 };
 /**
@@ -289,10 +289,8 @@ export const yoursSign = (f: Pick<Fight, "room" | "lift">): boolean => [...f.roo
 export const names = (f: Pick<Fight, "room" | "lift" | "crew">): number => [...f.room, ...f.lift, ...(yoursSign(f) ? f.crew.filter((m) => m.who !== ME) : [])].reduce((n, m) => n + (m.top === true ? 0 : manyOf(m)), 0);
 export { LETTER } from "./act4.ts";
 /** Whoever nobody gets past, if there is one in the room (act2.ts). */
-/** Whoever talks about the bridge, and does nothing else any more (act4b.ts). */
-const BRIDGE = "bridge";
 /** What somebody's job does besides being done, now. */
-const jobNow = (m: Pick<Man, "who" | "talks">) => JOBS[PEOPLE[m.talks !== undefined ? BRIDGE : m.who]!.does];
+const jobNow = (m: Pick<Man, "who">) => JOBS[PEOPLE[m.who]!.does];
 export const gateOf = (f: Pick<Fight, "room">): Man | null => f.room.find((m) => jobNow(m)?.gate === true && !m.full) ?? null;
 /** And they go first. */
 function bars(f: Fight, ev: Log): void {
@@ -803,7 +801,6 @@ const after = (row: readonly Man[], m: Man): string | null => row.slice(row.inde
  * does that of whoever left their row last (`left`), and his own until somebody has.
  */
 export function jobIn(row: readonly Man[], m: Man, left: string | null = null): string | null {
-  if (m.talks !== undefined) return BRIDGE;
   const own = PEOPLE[m.who]!.does, stands = (who: string): string => (PEOPLE[who]!.does !== "stepsin" || left === null || ["stepsin", "next"].includes(PEOPLE[left]!.does) ? who : left);
   if (own === "next") return ((q) => (q === null ? null : stands(q)))(after(row, m));
   return own === "stepsin" && left !== null && PEOPLE[left]!.does === "next" ? (after(row, m) ?? m.who) : stands(m.who);
@@ -941,7 +938,8 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
     case "next": break;
     default: JOBS[does]!.run(handsFor(f, side, m, ev, by, n));
   }
-  for (const q of row) if (q !== m && HEARS.has(q.who) && q.talks === undefined && f.over === null) jobNow(q)!.worked!(handsFor(f, side, q, ev), m);
+  if (m.talks !== undefined) hand(bridged(row, numberOf("bridge", side), k));
+  for (const q of row) if (q !== m && HEARS.has(q.who) && f.over === null) jobNow(q)!.worked!(handsFor(f, side, q, ev), m);
   // Before 30 December 2026 a boss whose job is to set others off did something himself only once nobody else was left.
   if (side === 1 && !bites(f) && m.top === true && f.rules["on"] !== undefined && !handsOver(does) && f.room.every((q) => q === m || q.full)) hand(ALONE_HANDS * k);
   else if (side === 1 && isLate(f) && !handsOver(does)) hand(k);

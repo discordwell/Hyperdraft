@@ -242,9 +242,12 @@ who is at the end of which city.
 `fight/act4b.ts`. Everything there is larger every morning, on both sides, and nobody grows alone: by whoever stands beside them, by the order they stand in, or all at once.
 - **The Worried Builder** (boss): `f.grew` counts how often everything has grown, `larger(f)` is the factor for both rows (×1, ×1.5, ×2, ×3, ×4 ...). Every morning he asks whether to stop for a day; no
   answer is no (`silent` on a question: what counts where no gnome stands beside it). With the pointer on an answer every number on the board is what comes of it.
-- **Yes-Man:** as much as the two before him together have handed over the last time they worked (`Man.gave`, kept only where somebody agrees). **Man With the Bridge:** whoever sits beside him does his job from the next
-  morning on (`Man.talks`, the day it began, so that it does not run through a whole row in one morning). **Rule Keeper:** hours off each thing handed over (`less`), twice as many every morning. **Gardener:** a
-  factor of its own on whoever sits after her (`Man.times`), which stays with them on whichever side they are.
+- **Yes-Man:** as much as the two before him together have handed over the last time they worked (`Man.gave`, kept only where somebody agrees); he passes over any other Yes-Man. **Man With the Bridge:** whoever sits
+  beside him talks about it too from the next morning on, besides their own job (`Man.talks`, the day it began, so that it does not run through a whole row in one morning). At first they did nothing else any more,
+  and whoever hired him in act 4 did worse than without him. **Rule Keeper:** hours off each thing handed over (`less`), twice as many every morning. **Gardener:** once a day, the first time she works, whoever sits after
+  her hands over half as much again (`Man.times`), which stays with them on whichever side they are.
+- What has grown is seen: yesterday's number under a red stroke beside the new one (`yesterday` in `fight/read.ts`, `before` on a person and on the fight), her list in four lengths, a plant beside whoever is
+  watered, a storey more behind the Builder. A player by hand had "seen them grow in tooltips more than I felt them".
 - All of it is reckoned in `strike`, in this order: what lies on the table, their own factor, everybody's, and then what a Rule Keeper takes off.
 - A tree stands before every page there, larger at each stop (`Grows` in `client/parts.tsx`). Nothing says why.
 - Counted by nobody yet.

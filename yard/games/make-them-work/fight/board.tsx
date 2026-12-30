@@ -19,7 +19,7 @@ import { noiseOf, whatOf } from "./noise.ts";
 import type { DropOn } from "./cards.ts";
 import { sizeOf, thingOn } from "./act4.ts";
 import { JOBS } from "./jobs.ts";
-import { factor, larger } from "./act4b.ts";
+import { bridged, factor, larger } from "./act4b.ts";
 import { higherIn, seatsOf } from "./joins.ts";
 import { BOSS_SAYS, type Does, ME, PEOPLE, type Rung, amid, inSentence, numberOf, grown } from "./people.ts";
 import { BOSS_STAYS, Fee, LIFTS, type Lifted, Seats, type Takes, affords, canSeat, pullsAt } from "./seat.tsx";
@@ -123,7 +123,7 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
   const who = PEOPLE[m.who]!, lines = [...(m.who === ME ? [] : [`${RUNGS[who.rung]}.`]), jobOf(m.who, m.step, side === 0 ? 0 : 1, f.rules["comfy"] ?? 0, higherIn(f))], works = turn?.works.get(m.id), hours = turn?.by.get(m.id) ?? 0;
   // Whom Retired at Forty helps out for this evening: also of somebody who signs only as the turn ends, as his badge has it.
   const last = lastOut(turn?.end ?? f, side === 0 ? 0 : 1);
-  if (m.talks !== undefined) lines.splice(m.who === ME ? 0 : 1, lines.length, `Can talk about nothing but one bridge any more: ${jobOf("bridge", m.step, side === 0 ? 0 : 1, 1, higherIn(f))}`);
+  if (m.talks !== undefined && side !== "up") lines.push(`Talks about the bridge too, besides this: ${hoursOf(bridged(side === 0 ? f.crew : f.room, numberOf("bridge", side), m.step))} more each time.`);
   if (who.does === "next" && side !== "up") {
     const job = jobIn(side === 1 ? f.room : f.crew, m, last);
     lines.push(job === null ? "Nobody is there, so nothing comes of it." : `Now: ${jobOf(job, m.step, side, 1, higherIn(f))}`);
@@ -460,7 +460,7 @@ function Later({ f, m, side, l, right = false }: { readonly f: Fight; readonly m
   // What they hand over is so many times as much; and over whoever builds, what everything is worth here on both sides (act4b.ts).
   const times = m.times ?? 1, whole = PEOPLE[m.who]!.does === "builds" ? larger(f) : 1;
   // How much comes off each thing that is handed to their side, and what it was yesterday.
-  const off = m.talks === undefined && !m.asleep ? (JOBS[PEOPLE[m.who]!.does]?.less?.(m, numberOf(m.who, side)) ?? 0) : 0;
+  const off = !m.asleep ? (JOBS[PEOPLE[m.who]!.does]?.less?.(m, numberOf(m.who, side)) ?? 0) : 0;
   if (all.length === 0 && times === 1 && whole === 1 && m.talks === undefined && off === 0) return null;
   const grown = (x: number, says: string) => <span style={{ ...tag(l, "var(--game-week)", "var(--ink)"), padding: l.phone ? "0 3px" : "2px 6px", fontWeight: 700 }}>{factor(x)}{says}</span>;
   return (
