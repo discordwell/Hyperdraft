@@ -47,7 +47,7 @@ import { find, usePlay } from "./play.tsx";
 import { CLOCK_STANDS } from "./pace.ts";
 import { type Ahead, GNOME, type Turn, ahead, now as hoursNow, moved, tomorrow, tried, withIt, withPerson } from "./read.ts";
 import { WayHome, affords, goes, there, useLifted } from "./seat.tsx";
-import { DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, bites, buildingOf, cardOf, costOf as costNow, foremost, forNothing, freeSeats, highest, hasSeat, idle, isAtIt, isLate, laidFor, names, offerNow, seatKey, reviewerOf } from "./rules.ts";
+import { DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, bites, buildingOf, cardOf, costOf as costNow, foremost, forNothing, freeSeats, highest, hasSeat, idle, isAtIt, isLate, laidFor, names, offerNow, seatKey, reviewerOf, theLast } from "./rules.ts";
 import { stoppedOf } from "./noise.ts";
 import { type Sign, jobOf } from "./says.ts";
 
@@ -171,7 +171,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   };
   const [weighs, weigh] = useState<string | null>(null), [told, setTold] = useState<Told | null>(null);
   const [horn, setHorn] = useState(0), worker = useRef<number | null>(null);
-  const now = usePlay(shown, each), won = now.fight.over === "won" && !now.playing, [seated, says] = useWon(won, now.night !== null), night = now.night !== null && !seated, f = seated ? withBoss(now.fight) : now.fight, can = !now.playing && !m.shell.busy && m.legal.size > 0 && f.over === null;
+  const now = usePlay(shown, each), won = now.fight.over === "won" && !now.playing, [seated, says, alone] = useWon(won, now.night !== null, BOSS_SAYS[readWho(buildingOf(now.fight).top[0])[0]]?.nobody !== undefined), night = now.night !== null && !seated && !alone, f = seated ? withBoss(now.fight) : now.fight, can = !now.playing && !m.shell.busy && m.legal.size > 0 && f.over === null;
 
   // What would happen: with the card that is held, or with whoever is pointed at next to the others in his row.
   const holds = useHandNow((n) => (n === null || n.by === "read" ? null : (n.key as string | null))), up = useHandNow((n) => n !== null && n.by !== "read");
@@ -193,7 +193,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   // In a full row somebody goes home for whoever is held, and it is said who.
   const card = !joins ? undefined : f.cards.find((c) => uidOf(c.uid) === read), roomy = card === undefined || hasSeat(f, whoOf(card.id)!), went = !joins || with_ === null ? [] : f.crew.filter((m) => !with_.crew.some((x) => x.id === m.id));
   const out = went.length === 0 || at_held === null ? null : { id: at_held, says: `${went.map((m) => PEOPLE[m.who]!.name).join(", ")} ${went.length === 1 ? "goes" : "go"} home` };
-  const scene: Scene = { highest: named?.id ?? null, places: joins && board === null && roomy ? f.crew.length + 1 : null, out, f: board ?? f, turn, plain: turn === plain ? null : plain, then: board, held: lifted, ghost, night, playing: now.playing || !can, first: can && m.local.first !== null ? { id: m.local.first, asks: swaps(f, m.local.up) ? "trades places with?" : "outdoes whom?" } : null, goes: seated, by: now.playing || won ? now.by : null, late, now: with_ !== null && at_held !== null ? { id: at_held, n: hoursNow(f, did!) } : null };
+  const scene: Scene = { wins: shown.fight.over === "won", highest: named?.id ?? null, places: joins && board === null && roomy ? f.crew.length + 1 : null, out, f: board ?? f, turn, plain: turn === plain ? null : plain, then: board, held: lifted, ghost, night, playing: now.playing || !can, first: can && m.local.first !== null ? { id: m.local.first, asks: swaps(f, m.local.up) ? "trades places with?" : "outdoes whom?" } : null, goes: seated, by: now.playing || won ? now.by : null, late, now: with_ !== null && at_held !== null ? { id: at_held, n: hoursNow(f, did!) } : null };
 
   // The last building of a city: first it says so, and only then does anybody speak.
   const opening = m.obs !== null && m.shell.coached === null && page !== undefined && "at" in page && page.at === "fight" && page.rank === "boss" && f.day === 1, [opened, open] = useState(false);
@@ -252,15 +252,15 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
 }
 
 /** A won fight ends with whoever it was about: he gets up, comes over and sits down (`seated`), and only then the words are there. */
-const GETS_UP = 420, IS_SAID = 1650;
-function useWon(won: boolean, night: boolean): readonly [seated: boolean, said: boolean] {
+const GETS_UP = 420, IS_SAID = 1650, ALONE = 2600;
+function useWon(won: boolean, night: boolean, /** He has something to say first, up there, with nothing over it. */ speaks: boolean): readonly [seated: boolean, said: boolean, alone: boolean] {
   const [at, set] = useState(0);
   useEffect(() => {
     if (!won) return set(0);
-    const stands = night ? CLOCK_STANDS : 0, waits = [setTimeout(() => set(1), GETS_UP + stands), setTimeout(() => set(2), IS_SAID + stands)];
+    const clock = night ? CLOCK_STANDS : 0, stands = clock + (speaks ? ALONE : 0), waits = [...(speaks ? [setTimeout(() => set(0.5), clock)] : []), setTimeout(() => set(1), GETS_UP + stands), setTimeout(() => set(2), IS_SAID + stands)];
     return () => waits.forEach(clearTimeout);
   }, [won]);
-  return [at > 0, at > 1];
+  return [at >= 1, at > 1, at === 0.5];
 }
 const withBoss = (f: Fight): Fight => ({ ...f, crew: [...f.crew, ...f.room.filter((m) => m.top === true).map((m) => ({ ...m, full: false, asleep: false, cans: 0 }))], room: f.room.filter((m) => m.top !== true) });
 
@@ -444,14 +444,12 @@ function Night({ l, r, total, times }: { readonly l: Lay; readonly r: number; re
   );
 }
 
-/** After the last building of all nobody comes along any more. */
-const THE_LAST = (f: Fight): boolean => buildingOf(f).act === DEPTHS.length && buildingOf(f).rank === "boss";
 /** What a turn comes to, on its button: the hours it hands over and what is then left of the boss's week; and under them what it costs, his patience and who sleeps the day after, or what the day after costs. */
 function Comes({ t, f, phone, w, bossFirst, late }: { readonly t: Turn; readonly f: Fight; readonly phone: boolean; readonly w: number; /** It would win if everybody went for the boss first. */ readonly bossFirst: boolean; /** It is a night. */ readonly late: boolean }) {
   // Written shorter once it is long: 12.5k.
   const few = (n: number): string => (n >= (phone ? 1000 : 10_000) ? `${(Math.round(n / 100) / 10).toLocaleString("en-US")}k` : count(n));
   const won = t.end.over === "won", lost = t.end.over === "lost", less = f.patience - t.end.patience, asleep = t.end.crew.filter((m) => m.asleep && f.crew.find((x) => x.id === m.id)?.asleep !== true).length;
-  const gives = `+${few(t.hours)} h`, left = won ? (t.rounds > 0 ? `wins in round ${t.rounds}` : "wins") : bossFirst ? "boss first: wins" : `boss › ${few(t.top)} h`, costs = lost ? "you give in" : less > 0 ? `−${count(less)}` : "", sleep = won ? (THE_LAST(f) ? "" : ((n) => (n === 0 ? "" : `${n} could join${phone ? "" : " you"}`))(mayCome(signedOf(t.end)).length)) : lost ? "" : asleep > 0 ? (phone ? `${asleep} sleep` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"}`) : late ? "" : ((n) => (n > 0 ? `tomorrow −${count(n)}` : ""))(tomorrow(t));
+  const gives = `+${few(t.hours)} h`, left = won ? (t.rounds > 0 ? `wins in round ${t.rounds}` : "wins") : bossFirst ? "boss first: wins" : `boss › ${few(t.top)} h`, costs = lost ? "you give in" : less > 0 ? `−${count(less)}` : "", sleep = won ? (theLast(f) ? "" : ((n) => (n === 0 ? "" : `${n} could join${phone ? "" : " you"}`))(mayCome(signedOf(t.end)).length)) : lost ? "" : asleep > 0 ? (phone ? `${asleep} sleep` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"}`) : late ? "" : ((n) => (n > 0 ? `tomorrow −${count(n)}` : ""))(tomorrow(t));
   // Each line is as large as its button lets it be.
   const line = (long: number) => ({ display: "inline-flex", alignItems: "center", gap: phone ? 4 : 9, fontSize: Math.min(phone ? 10.5 : 15, (w - (phone ? 10 : 24)) / (long * 0.62)), lineHeight: 1.1, whiteSpace: "nowrap" }) as const;
   return (
@@ -466,7 +464,7 @@ function Comes({ t, f, phone, w, bossFirst, late }: { readonly t: Turn; readonly
 }
 
 /** What a turn that wins leads to: "7 to pick" was read by two players and understood by neither (2026-12-28), and "4 to pick from" by three more as cards, until the page came (2026-12-30). */
-const leadsTo = (t: Turn | undefined, f: Fight): string => (t?.end.over !== "won" || THE_LAST(f) ? "" : ((n) => (n === 0 ? "\nIt wins." : `\nIt wins. Then one of the ${n} people who could join you goes on your list, or nobody.`))(mayCome(signedOf(t.end)).length));
+const leadsTo = (t: Turn | undefined, f: Fight): string => (t?.end.over !== "won" || theLast(f) ? "" : ((n) => (n === 0 ? "\nIt wins." : `\nIt wins. Then one of the ${n} people who could join you goes on your list, or nobody.`))(mayCome(signedOf(t.end)).length));
 
 /** What a turn costs him, by whom, for the note on its button. */
 function costOf(t: Turn | undefined, f: Fight): string {

@@ -52,7 +52,7 @@ export function worth(f: Fight, deep: number): number {
 }
 
 /** Whose job hangs on who sits beside them, or begins at the left. */
-const BESIDE: ReadonlySet<Does> = new Set<Does>(["again", "again2", "callsToWork", "next"]);
+const BESIDE: ReadonlySet<Does> = new Set<Does>(["again", "again2", "callsToWork", "next", "same"]);
 /** The rows worth a look: one of those anywhere, and anybody else next to one of them, or first, or last. Of two who change places one goes. */
 function seats(f: Fight, a: Extract<Do, { kind: "seat" }>): boolean {
   // Nobody is sent home while there is a seat for whoever comes, but by Exit Interview, for the work.

@@ -64,4 +64,32 @@ const ring = ([y, w]) => ({ c: [0, y, 0], X: X1, Z: [0, 0, 1], w, f: w, b: w, e:
     f.after.push(() => { const r = f.r, k = Math.max(1, Math.round(r.zoom)), sign = (x, y, z, w, n) => { let X = Math.round(r.sx([x, y, z])), Y = Math.round(r.sy([x, y, z])); for (let i = 0; i < w * k; i++) { const h = Math.round(Math.sin(i / k * (1.3 + (n * 7 % 5) * 0.3) + n) * k * 0.9); r.stamp(X + i, Y + h, r.sz([x, y, z]) + 5, f.code(n % 9 === 4 ? 'inkB' : 'ink', 2)) } }
       let n = 0; for (let y = 60; y > bottom + 3; y -= 4.6) { const two = (n * 5) % 3 > 0; sign(-8 + (n * 3) % 3, y, 1.6, two ? 6 + n % 3 : 9 + (n * 5) % 6, n); if (two) sign(1 + (n % 3), y - 0.6, 1.6, 5 + (n * 3) % 4, n + 5); n++ } })
   } },
+  /** What comes up beside whoever is watered: no pot, no label. `grown`: 1 a hand high, 2 to the knee and over it, 3 to the chest, 4 higher than somebody who stands. */
+  sprout: { sheet: ({ grown = 1 }) => ({ w: 40 + grown * 12, h: [32, 32, 66, 108, 154][grown] ?? 154, feet: [26, 26, 60, 102, 148][grown] ?? 148 }), colours: { soil: '#5a4638', stem: '#7a9a4c', stemB: '#69883f', leaf: '#8ab45a', leafB: '#6f9a48', leafC: '#a2c46c', vein: '#567a38' }, draw(f, { grown = 1 }) {
+    const g = Math.max(1, Math.min(4, grown)), h = [0, 13, 42, 80, 122][g], at = (u) => [Math.sin(u * 5.2) * h * 0.045, 1.5 + h * u, 0], Z = [0, 0, 1]
+    f.tube(part(f, 'soil', 'soil'), [[[-6 - g, 0.8, 1], 1.4], [[0, 1.8, 1], 2.6 + g * 0.4], [[6 + g, 0.8, 1], 1.4]], up, { cols: 10 })
+    f.tube(part(f, 'stem', 'stem'), [0, 0.2, 0.4, 0.6, 0.8, 1].map((u) => [at(u), Math.max(0.6, (0.7 + g * 0.55) * (1 - u * 0.7))]), Z, { cols: 8 })
+    // Leaves like a hand of cards, larger from below up to the middle, each with its rib.
+    const n = [0, 2, 5, 8, 11][g]
+    for (let i = 0; i < n; i++) {
+      const u = g === 1 ? 1 : 0.16 + (0.84 * i) / (n - 1), side = i % 2 ? 1 : -1, l = g === 1 ? 9 : (8 + g * 4.4) * (1.1 - Math.abs(u - 0.45) * 0.8), a = Math.PI / 2 - side * (1.32 - u * 0.62), p = at(Math.min(1, u)), U = [Math.cos(a), Math.sin(a), 0], Y = norm([-Math.sin(a), Math.cos(a), 0.4]), q = (k, z = 1.4) => [p[0] + U[0] * l * k, p[1] + U[1] * l * k - k * k * l * 0.26, z + (i % 3)]
+      f.loft(part(f, 'leaf' + i, ['leaf', 'leafB', 'leafC'][i % 3], { line: 0.6 }), [[0.08, 0.2], [0.34, 0.9], [0.6, 1], [0.84, 0.6], [1, 0.08]].map(([k, w]) => ({ c: q(k), X: Y, Z, w: l * 0.34 * w, f: 0.6, b: 0.6, e: 2 })), 10)
+      f.tube(part(f, 'rib' + i, 'vein', { noLine: true }), [[q(0.1, 2.4), 0.3], [q(0.5, 2.4), 0.3], [q(0.86, 2.4), 0.22]], Z, { cols: 4 })
+    }
+    if (g > 2) for (const [u, s] of [[0.52, 1], [0.86, -1]]) { const p = at(u); f.tube(part(f, 'runner' + u, 'stemB', { noLine: true }), [[p, 0.5], [[p[0] + s * 7, p[1] + 5, 2], 0.5], [[p[0] + s * 10, p[1] + 1, 2], 0.45], [[p[0] + s * 8, p[1] - 1.4, 2], 0.4]], Z, { cols: 5 }) }
+  } },
+  /** What the Worried Builder is building: a narrow scaffold of new wood, one storey more each time everything grows. `high`: 0 only its four pegs, the string and the first planks, to 5, which is higher than the room. */
+  storeys: { sheet: ({ high = 0 }) => ({ w: 78, h: 44 + high * 31 + (high ? 22 : 0), feet: 34 + high * 31 + (high ? 22 : 0) }), colours: { pole: '#d8ab68', poleB: '#b88a4c', plank: '#ecc88c', plankB: '#d2a864', string: '#efe6d0', peg: '#8a6238', iron: '#7c828c', bucket: '#8a929c', cloth: '#cf5a3c' }, draw(f, { high = 0 }) {
+    const n = Math.max(0, Math.min(5, high)), H = 31, F1 = [0, 0, 1], X1 = [1, 0, 0], W = 19, rod = (k, m, a, b, r = 1.1, o) => f.tube(part(f, k, m, o), [[a, r], [b, r]], Math.abs(a[1] - b[1]) > Math.abs(a[0] - b[0]) ? F1 : up, { cols: 6 })
+    if (n === 0) { for (const [x, z] of [[-W, 4], [W, 4], [-W + 4, -8], [W + 4, -8]]) rod('peg' + x + z, 'peg', [x, 0, z], [x, 8, z], 1); rod('string', 'string', [-W, 6.4, 4], [W, 6.4, 4], 0.35); rod('string back', 'string', [-W + 4, 6.4, -8], [W + 4, 6.4, -8], 0.35); rod('string side', 'string', [W, 6.4, 4], [W + 4, 6.4, -8], 0.35); for (const [i, x] of [[0, -4], [1, 3]]) slab(f, part(f, 'lies' + i, i ? 'plank' : 'plankB'), [x, 1 + i * 2, 9], norm([1, i ? 0.05 : -0.03, 0]), up, F1, 34, 1.8, 5); return }
+    for (const z of [-7, 5]) for (const s of [-1, 1]) for (let i = 0; i < n; i++) rod('pole' + z + s + i, z < 0 ? 'poleB' : 'pole', [s * (W + (i % 2 ? 0.8 : 0)), i * H, z], [s * (W + (i % 2 ? 0.8 : 0)), (i + 1) * H + (i === n - 1 ? 15 + (s + z) % 5 : 3), z], z < 0 ? 1 : 1.3)
+    for (let i = 0; i < n; i++) {
+      const y = (i + 1) * H, a = i % 2 ? 1 : -1
+      slab(f, part(f, 'floor' + i, 'plank'), [(i % 3 - 1) * 1.6, y, -1], norm([1, a * 0.012, 0]), up, F1, W * 2 + 9, 2.4, 15); rod('beam' + i, 'poleB', [-W - 3, y - 2.6, 5.4], [W + 3, y - 2.6, 5.4], 1); rod('brace' + i, 'pole', [-a * W, i * H + 3, 5.8], [a * W, y - 4, 5.8], 0.8)
+      for (const s of [-1, 1]) f.tube(part(f, 'knot' + i + s, 'iron', { noLine: true }), [[[s * W, y - 4, 6.4], 1.7], [[s * W, y - 1, 6.4], 1.7]], F1, { cols: 6 })
+    }
+    // The ladder to the topmost floor, and what has been left up there.
+    const from = [9, (n - 1) * H + (n > 1 ? 1.4 : 0), 8.4], to = [15, n * H + 10, 7.4]; for (const s of [-1, 1]) rod('rail' + s, 'poleB', [from[0] + s * 3.4, from[1], from[2]], [to[0] + s * 3.4, to[1], to[2]], 0.7); for (let i = 1; i < 6; i++) rod('rung' + i, 'pole', [from[0] - 3.4 + i, from[1] + i * 6.6, 8.6], [from[0] + 3.4 + i, from[1] + i * 6.6, 8.6], 0.55)
+    const y = n * H + 1.4; f.tube(part(f, 'bucket', 'bucket'), [[[-9, y, 1], 3], [[-9, y + 6.4, 1], 3.9]], F1, { cols: 10 }); slab(f, part(f, 'next', 'plankB'), [-1, y + 1.2, 6], norm([1, 0.04, 0]), up, F1, 26, 1.6, 4); slab(f, part(f, 'rag', 'cloth'), [W + 5.4, n * H + 12, 5.4], X1, up, F1, 8, 5, 0.6)
+  } },
 }

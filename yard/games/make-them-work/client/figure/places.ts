@@ -574,7 +574,7 @@ export function paintElevator(canvas: HTMLCanvasElement, t: number, w: number, h
   if (stale(canvas, w, h, holds, chosen, him, who, Math.floor(t * 4))) elevator(sheet(canvas, w, h, PLACE), t, holds, chosen, him, who);
 }
 /** Where the painted grass is one meadow, and no path goes through it to a door. */
-const MEADOWS: ReadonlySet<string> = new Set(["sanfrancisco", "raleigh", "washington", "saltlake", "boston", "binghamton", "yakima", "lincoln", "mobile", "pueblo", "altoona", "openrange", "grandtotal", "careful"]);
+const MEADOWS: ReadonlySet<string> = new Set(["sanfrancisco", "raleigh", "washington", "saltlake", "boston", "binghamton", "yakima", "lincoln", "mobile", "pueblo", "altoona", "openrange", "grandtotal", "careful", "akron", "dayton", "duluth", "madison", "muncie", "syracuse"]);
 /** Over a painted street, where every garden is still wild: the lawns that are mown by now, each as wide as its plot and with its path left free. Before the plot nobody has built on stands the town's one true thing, and it stays. */
 function mown(p: Pen, at: Scenery): void {
   for (const n of PLOTS.filter((n) => n !== FREE).slice(0, at.mown)) {
@@ -582,7 +582,6 @@ function mown(p: Pen, at: Scenery): void {
     lawn(p, x + 2, FOOT, PLOT - 3, 24, true, n + 20);
     if (!MEADOWS.has(at.city)) p.to.clearRect(x + 40 + p.x, FOOT + p.y, 14, 24);
   }
-  if (at.city === "akron" && at.mown > 0) lawn(p, ALL.x0, FOOT + 36, W, 7, true, 77);
 }
 /** Over a painting of the street or of a shop: what is of today. */
 export function paintOver(canvas: HTMLCanvasElement, w: number, h: number, name: "street" | "shop", at: Scenery): void {
