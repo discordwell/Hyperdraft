@@ -897,6 +897,9 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
   const row = side === 0 ? f.crew : f.room.includes(m) ? f.room : [...f.room, m], T = f.desk[side], whose = jobIn(row, m, lastOut(f, side)) ?? m.who, { does } = PEOPLE[whose]!, n = numberOf(whose, side), k = m.step;
   const opens = side === 0 && f.works === 0 ? (f.rules["opens"] ?? 0) : 0;
   if (side === 0) f.works++;
+  // What others have him do while an URGENT is played is not what he was asked for: with all of it 27 hours had been 636 emails (a player on Hard, 30 December 2026).
+  const asked = f.urgent;
+  if (why !== 0) delete f.urgent;
   if (m.gave !== undefined) m.gave = 0;
   ev?.push({ t: "work", side, id: m.id, why });
   // Whoever up there signs by what comes back to them hands him nothing more.
@@ -1005,6 +1008,7 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
     default: JOBS[does]!.run(handsFor(f, side, m, ev, by, n));
   }
   if (m.talks !== undefined) hand(bridged(row, numberOf("bridge", side), k));
+  if (asked !== undefined) f.urgent = asked;
   for (const q of row) if (q !== m && HEARS.has(q.who) && f.over === null) jobNow(q)!.worked!(handsFor(f, side, q, ev), m);
   // Before 30 December 2026 a boss whose job is to set others off did something himself only once nobody else was left.
   if (side === 1 && !bites(f) && m.top === true && f.rules["on"] !== undefined && !handsOver(does) && f.room.every((q) => q === m || q.full)) hand(ALONE_HANDS * k);
@@ -1371,10 +1375,10 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
     energy: (n) => void (f.energy += n),
     works: (times) => again(mine(a), times),
     urgent(times) {
-      f.urgent = { by: a!, hours: 0 };
-      again(mine(a), times);
-      make(f, a!, "emails", f.urgent.hours, ev);
+      const m = mine(a), asked = { by: m.id, hours: 0 };
+      for (let i = 0; i < times && f.crew.includes(m); i++) ((f.urgent = asked), work(f, 0, m, ev));
       delete f.urgent;
+      make(f, m.id, "emails", asked.hours, ev);
     },
     step: (n) => up(f, mine(a), n, ev),
     same: () => ((m) => up(f, m, Math.max(...f.crew.map((p) => p.step)) - m.step, ev))(mine(a)),
@@ -1533,7 +1537,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       const n = Math.floor(f.desk[0].emails / every);
       make(f, 0, "emails", -f.desk[0].emails, ev);
       f.energy += n;
-      deal(f, n, ev);
+      deal(f, 1, ev);
     },
     thread(n, more) {
       const long = n + longer(f) + louder;
@@ -1701,7 +1705,6 @@ const NEEDS: Readonly<Partial<Record<FightVerb, (f: Fight, p: Asks) => Missing |
   sleepwalk: (f) => (f.crew.some((m) => m.asleep) ? null : "sleepers"),
   titles: (f) => (f.crew.some((m) => m.step === 1) ? null : "steps"),
   unsubscribe: (f, p) => (p.more! < 1 && fridge(f).length === 0 ? "fridge" : null),
-  inboxZero: (f, p) => (f.desk[0].emails < p.every! ? "emails" : null),
   cake: (f, p) => (Math.max(...f.crew.map((m) => m.cans)) < p.every! ? "cans" : null),
   headcount: (f, p) => (f.crew.length < p.every! ? "row" : null),
   seating: (f) => (f.crew.length < 2 ? "row" : null),

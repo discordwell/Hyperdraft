@@ -77,7 +77,7 @@ export type Work = {
   draw(n: number): void;
   energy(n: number): void;
   works(times: number): void;
-  /** The same, and he writes an email for each hour he hands over by it. */
+  /** The same, and he writes an email for each hour he hands over by it, but not for what others have him do meanwhile. */
   urgent(times: number): void;
   step(n: number): void;
   same(): void;
@@ -131,7 +131,7 @@ export type Work = {
   /** One of his outdoes another, and goes up until he is so many steps above him. */
   podium(above: number): void;
   seating(): void;
-  /** All emails go: an energy and a card for every so many. */
+  /** A card, and all emails go: an energy for every so many. While it drew a card for each energy too, 1,012 emails had been 253 of both, the whole list again and again, and five fights of an act were won on their first day (a player on Hard, 30 December 2026). */
   inboxZero(every: number): void;
   /** The one long thread of the run: so many hours for somebody and as many emails, and both get longer by so many. */
   thread(n: number, more: number): void;
@@ -210,7 +210,7 @@ export const FIGHT_VERBS = {
   olympics: verb<{ readonly above: number }, Work>({ ...on("mine"), run: (c, p) => c.podium(p.above), words: (p) => `One of yours outdoes another, and goes up to ${p.above === 1 ? "a step" : `${p.above} steps`} above him`, worth: (p) => 14 + 5 * p.above, makes: ["steps", "rivals"] }),
   seating: verb<{}, Work>({ run: (c) => c.seating(), words: () => "Everybody now in your row outdoes the one before him", worth: () => 22, reads: ["people"], makes: ["rivals"] }),
   trophy: verb<N, Work>({ run: (c, p) => c.stand("trophy", p.n), words: (p) => `Now and every morning, whoever outdoes somebody goes up ${one(p.n, "step")}`, worth: (p) => 18 * p.n, reads: ["rivals"], makes: ["steps"] }),
-  inboxZero: verb<{ readonly every: number }, Work>({ run: (c, p) => c.inboxZero(p.every), words: (p) => `All your emails go. Get 1 energy and a card for every ${p.every} of them`, worth: (p) => 100 / p.every, reads: ["emails"] }),
+  inboxZero: verb<{ readonly every: number }, Work>({ run: (c, p) => c.inboxZero(p.every), words: (p) => `Draw a card. All your emails go, and you get 1 energy for every ${p.every} of them`, worth: (p) => 3 + 60 / p.every, reads: ["emails"] }),
   thread: verb<N & { readonly more: number }, Work>({ ...on("foe"), run: (c, p) => c.thread(p.n, p.more), words: (p) => `Hand somebody ${p.n} hours and write as many emails. ${p.more} more each time, for the whole run`, worth: (p) => 2 * p.n + 3 * p.more, makes: ["emails"] }),
   unsubscribe: verb<{ readonly more: number }, Work>({ run: (c, p) => c.unsubscribe(p.more), words: (p) => `What you hold from your fridge is out of this fight. Draw as many${p.more > 0 ? `, and ${p.more}` : ""}`, worth: (p) => 9 + 3 * p.more }),
   receipts: verb<N, Work>({ run: (c, p) => c.stand("receipts", p.n), words: (p) => `Each evening everybody up there reads all your emails, ${one(p.n, "hour")} an email`, worth: (p) => 16 * p.n, reads: ["emails"] }),
@@ -276,8 +276,8 @@ export const CARDS: Readonly<Record<string, Card>> = {
   meeting: card("uncommon", "rivals", 1, [{ v: "standup", n: 1 }], { does: [{ v: "standup", n: 2 }] }),
   openplan: card("rare", "rivals", 1, [{ v: "openplan", n: 1 }], { cost: 0 }),
 
-  readout: card("common", "emails", 1, [{ v: "perEmail", n: 14, each: 8 }], { does: [{ v: "perEmail", n: 14, each: 16 }] }),
-  ooo: card("common", "emails", 1, [{ v: "outOfOffice", n: 7, each: 1 }], { does: [{ v: "outOfOffice", n: 7, each: 2 }] }),
+  readout: card("common", "emails", 1, [{ v: "perEmail", n: 14, each: 5 }], { does: [{ v: "perEmail", n: 14, each: 10 }] }),
+  ooo: card("common", "emails", 1, [{ v: "outOfOffice", n: 6, each: 1 }], { does: [{ v: "outOfOffice", n: 6, each: 2 }] }),
   conference: card("uncommon", "emails", 1, [{ v: "call", n: 2 }], { does: [{ v: "call", n: 4 }] }),
   copier: card("rare", "emails", 1, [{ v: "copier", n: 1 }], { does: [{ v: "copier", n: 2 }] }),
   everybody: card("rare", "emails", 1, [{ v: "each", every: 1 }], { cost: 0 }),
