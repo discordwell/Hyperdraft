@@ -55,15 +55,15 @@ week is full sits down in his row and does for him, at once, what they did to hi
   step besides, so that no fight stands still for ever. Being slow is never charged for (the owner).
 - What stays on the table is an owner's card; what makes somebody else work, an executive's.
 - Thirty of the cards count what another kind has made (`reads` of their verbs), so that a deck of several kinds beats one of a single kind.
-- His people are cards of his list (the owner, 29 and 30 December). After a fight one of those who signed goes onto it, or nobody; of the owners only Bryce does, until acts 2 and 3 have theirs. One in three
-  of them is there as a fight begins, and one more comes up every morning. His row has 6 seats in the first act and one more in each after it; they are his people's and theirs, the empty ones are seen,
+- His people are cards of his list (the owner, 29 and 30 December). After a fight one of those who signed goes onto it, or nobody; of the owners only Bryce does, until acts 2 and 3 have theirs. As a fight begins he
+  sets one in four of them down for nothing, chosen among two more, and one more comes up every morning. His row has 6 seats in the first act and one more in each after it; they are his people's and theirs, the empty ones are seen,
   whoever signs and finds none works once and goes home, and anybody of his can be sent home for nothing (`fight/joins.ts`).
 - Anybody can be relocated: picked up by hand and set down on another place in their own row, for 1 energy however far (`MOVING`, `seat`; `fight/seat.tsx`).
   It goes for his row, him included, and for the room, where only whoever sits at the top stays where he is. While somebody is held every number is that of
   the turn with them there. Relocation Package, Job Swap and the Work Gloves make something of it; Hot Desk relocates too.
 - Whoever upstairs is pressed goes first, and after them the others from left to right. No press before that counts.
 - The night is the game's great moment and is played so that each round can be followed: each begins slower than the last one ended (`fight/pace.ts`).
-- Regular and Hard differ in his patience, 130 and 60, and in nothing else. A Hard run begun with 45 gets the 15 more (`asHard` in `client/engine.ts`), and a fight begun by the rules
+- Regular and Hard differ in his patience, 110 and 50, and in nothing else. A Hard run begun with 45 gets the 5 more (`asHard` in `client/engine.ts`), and a fight begun by the rules
   of before is fought to its end by them (`bites`: `on` in its rules is 1, and 2 in a new one).
 - A run begun before 30 December goes on with three chairs: whoever sits on one costs him patience once as each fight begins, 2, and 4 for whoever is higher up, and a chair may stay empty.
 - Whoever sits at the top of an office comes down by day 2 in acts 3 and 4.

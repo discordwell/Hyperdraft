@@ -255,7 +255,8 @@ export const CARDS: Readonly<Record<string, Card>> = {
   sametitle: card("uncommon", "steps", 1, [{ v: "same" }], { cost: 0 }),
   month: card("rare", "steps", 1, [{ v: "month", n: 1 }], { cost: 0 }),
 
-  team: card("common", "rivals", 1, [{ v: "rival" }], { cost: 0 }),
+  // Made better it cost nothing, and with somebody who has others work again it won whole fights of acts 3 and 4 on the first day, one after the other (a player on Hard, 30 December 2026).
+  team: card("common", "rivals", 1, [{ v: "rival" }], { does: [{ v: "rival" }, { v: "draw", n: 1 }] }),
   gossip: card("common", "rivals", 0, [{ v: "drawRivals", more: 0 }], { does: [{ v: "drawRivals", more: 1 }] }),
   carpool: card("common", "rivals", 0, [{ v: "rivalcans", n: 2 }], { does: [{ v: "rivalcans", n: 3 }] }),
   meeting: card("uncommon", "rivals", 1, [{ v: "rivalsWork", times: 2 }], { does: [{ v: "rivalsWork", times: 3 }] }),
@@ -318,7 +319,7 @@ export const CARDS: Readonly<Record<string, Card>> = {
   // His people and theirs share the seats, and here are two more of them (main, 30 December 2026: "a card, a piece of clothing or an act that brings one more chair is a find worth having").
   chairs: card("rare", "people", 2, [{ v: "chairs", n: 2 }], { cost: 1 }),
   nepotism: card("rare", "steps", 1, [{ v: "nepotism", n: 1 }], { does: [{ v: "nepotism", n: 2 }] }),
-  fomo: card("rare", "rivals", 1, [{ v: "fomo", n: 2 }], { does: [{ v: "fomo", n: 4 }] }),
+  fomo: card("rare", "rivals", 1, [{ v: "fomo", n: 2 }], { does: [{ v: "fomo", n: 3 }] }),
   hold: card("rare", "emails", 1, [{ v: "hold", n: 2 }], { does: [{ v: "hold", n: 4 }] }),
   returns: card("rare", "chores", 0, [{ v: "returns", n: 2 }], { does: [{ v: "returns", n: 3 }] }),
   micro: card("rare", "chores", 1, [{ v: "micro", n: 1 }], { does: [{ v: "micro", n: 2 }] }),
