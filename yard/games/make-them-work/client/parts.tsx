@@ -160,11 +160,11 @@ export function Page(props: Props & Before & { readonly region: string; readonly
   );
 }
 
-/** In Careful a tree stands before every page, larger at each stop (the stories, 30 December 2026). */
-function Grows({ obs, h }: { readonly obs: NonNullable<Props["model"]["obs"]>; readonly h: number }) {
+/** In Careful a tree stands before every page, larger at each stop (the stories, 30 December 2026). `at`: where on it, absent: at its right. */
+export function Grows({ obs, h, at = { right: "3%" } }: { readonly obs: NonNullable<Props["model"]["obs"]>; readonly h: number; readonly at?: CSSProperties }) {
   if (cityOf(obs.chart) !== "careful") return null;
   const grown = Math.max(0, ...obs.chart.stops.filter((s) => s.been === "taken").map((s) => s.row + 1));
-  return <span style={{ position: "absolute", right: "3%", bottom: 0 }}><Tree grown={Math.min(8, grown)} h={h * 0.62} /></span>;
+  return <span aria-hidden="true" style={{ position: "absolute", bottom: 0, pointerEvents: "none", ...at }}><Tree grown={Math.min(8, grown)} h={h * 0.62} /></span>;
 }
 /** The place of the town a page stands before. `part`: what of it has to be in sight. */
 type Before = { readonly at: PlaceName; /** The building, where it is a fight's. */ readonly building?: string; readonly clear?: true; readonly part?: Parameters<typeof Place>[0]["part"]; /** What lies over the place, and under everything else. */ readonly over?: ReactNode };
