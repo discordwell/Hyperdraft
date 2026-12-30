@@ -1,14 +1,14 @@
 {
- "commit": "aae99409d01c9f746a8c2f235398bfbedf4946dc",
+ "commit": "da688e474276f0100a22590c2d075383b180ba67",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "Yeah go ahead and do that.",
   "at": "2026-12-29T20:08:00Z"
  },
- "moved": "2026-12-30T19:05:41Z",
+ "moved": "2026-12-30T19:59:10Z",
  "news": {
-  "said": "On a phone the letters are as narrow as they should be, and a hand of nine cards or more lies in two lines, with every name whole.",
-  "at": "2026-12-30T19:05:41Z"
+  "said": "END TURN says WINS TOMORROW when the next evening would win, even if you play nothing until then.",
+  "at": "2026-12-30T19:59:10Z"
  }
 }
