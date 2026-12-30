@@ -84,7 +84,7 @@ export type Calendar = { readonly city: string; readonly land?: Thing; readonly 
 export type Between = { readonly place: string; readonly title: string; readonly says?: readonly string[]; readonly offers?: readonly Offer[]; readonly list?: readonly Line[] };
 export type Act = {
   readonly id: string; readonly says: string; readonly kind: string; /** The card it plays, by its id in the hand. */ readonly card?: string;
-  /** Not in the text's list: just like one of it, or one of many ways to relocate somebody. */ readonly unlisted?: true;
+  /** Not in the text's list, and without a number there: just like one of it, or one of many ways to relocate somebody or to pair two of a long row. Those many have a `tried` where it was asked for. */ readonly unlisted?: true;
   /** For UNDO: what it takes back. */ readonly undoes?: string; readonly tried?: Tried;
 };
 export type MtwPage = {

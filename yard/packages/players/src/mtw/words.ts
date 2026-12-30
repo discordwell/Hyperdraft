@@ -16,11 +16,13 @@ export type Kind = "end" | "overtime" | "card" | "answer" | "press" | "sit" | "h
 /** `id`: how the page's data gives it out: the run's own key, always with a ":" in it, so that no words of an act are one. `uid`: the card that it plays. */
 export type Offer = Said & { readonly id: string; readonly kind: Kind; readonly uid?: string };
 export const idOf = (key: string): string => (key.includes(":") ? key : `${key}:`);
+/** A card for two has a way for each pair of a row: more of them than this are not listed one by one, as the ways to relocate somebody are not. */
+const PAIRS = 30;
 const low = (x: string): string => x.charAt(0).toLowerCase() + x.slice(1);
 
 function fightOffers(g: Mtw, f: Fight): Offer[] {
   const card = handNames(g, f), who = (id: number): Man => [...f.crew, ...f.room].find((m) => m.id === id)!, amid = (id: number): string => amidOf(g, f, who(id)), called = (id: number): readonly string[] => calledOf(g, f, who(id));
-  const make = (key: string, kind: Kind, words: string, also: readonly string[], listed = true): Offer => ({ key: `f:${key}`, id: idOf(`f:${key}`), kind, words, also, listed });
+  const make = (key: string, kind: Kind, words: string, also: readonly string[], listed = true, other = false): Offer => ({ key: `f:${key}`, id: idOf(`f:${key}`), kind, words, also, listed, ...(other ? { other } : {}) });
   const legal = g.rules.legal(f), plays = (uid: string): readonly string[] => legal.flatMap((a) => (a.kind === "play" && a.uid === uid ? [a.key] : []));
   return legal.map((a): Offer => {
     switch (a.kind) {
@@ -38,11 +40,11 @@ function fightOffers(g: Mtw, f: Fight): Offer[] {
         if (a.to === g.rules.HOME) return make(a.key, "home", `Send ${amid(a.at)} home`, its.flatMap((n) => [`send ${n} home`, `send home ${n}`, `${n} goes home`, `${n} home`]));
         const row = f.crew.some((m) => m.id === a.at) ? f.crew : f.room, rest = row.filter((m) => m.id !== a.at), to = Number(a.to), before = rest[to - 1], after = rest[to];
         const where = [...(before === undefined ? ["to the front", "to the left end"] : calledOf(g, f, before).flatMap((n) => [`behind ${n}`, `after ${n}`])), ...(after === undefined ? ["to the end", "to the right end"] : calledOf(g, f, after).flatMap((n) => [`in front of ${n}`, `before ${n}`])), `to place ${to + 1}`];
-        return make(a.key, "move", `Move ${amid(a.at)} ${before === undefined ? "to the front" : `behind ${amidOf(g, f, before)}`}`, its.flatMap((n) => where.flatMap((w) => [`move ${n} ${w}`, `relocate ${n} ${w}`, `${n} ${w}`])), false);
+        return make(a.key, "move", `Move ${amid(a.at)} ${before === undefined ? "to the front" : `behind ${amidOf(g, f, before)}`}`, its.flatMap((n) => where.flatMap((w) => [`move ${n} ${w}`, `relocate ${n} ${w}`, `${n} ${w}`])), false, true);
       }
       case "play": {
         const { name, also, first } = card(a.uid), says = [name, ...also], mine = first === a.uid;
-        const play = (words: string, to: readonly string[], listed = true): Offer => ({ ...make(a.key, "card", words, says.flatMap((c) => (to.length === 0 ? [c, `play ${c}`] : to.flatMap((t) => [`${c} ${t}`, `play ${c} ${t}`]))), listed && mine), uid: a.uid });
+        const play = (words: string, to: readonly string[], few = true): Offer => ({ ...make(a.key, "card", words, says.flatMap((c) => (to.length === 0 ? [c, `play ${c}`] : to.flatMap((t) => [`${c} ${t}`, `play ${c} ${t}`]))), few && mine, !few && mine), uid: a.uid });
         if (g.joins.whoOf(g.rules.cardOf(f, a.uid).id) !== null) {
           if (a.b !== null) return play(`Set down ${name} in place of ${amid(a.b)}`, called(a.b).flatMap((n) => [`in place of ${n}`, `on ${n}`, `for ${n}`]));
           const before = f.crew[a.a! - 1], after = f.crew[a.a!];
@@ -53,8 +55,8 @@ function fightOffers(g: Mtw, f: Fight): Offer[] {
         if (a.a === null) return play(name, []);
         // Named alone it goes where it would if it were let go on nobody.
         if (a.b === null) { const o = play(`${name} on ${amid(a.a)}`, called(a.a).flatMap((n) => [`on ${n}`, `at ${n}`, n])); return g.held.aimsAt(f, a.uid, plays(a.uid)) === a.key ? { ...o, also: [...o.also, ...says.flatMap((c) => [c, `play ${c}`])] } : o; }
-        const both = called(a.a).flatMap((x) => called(a.b!).map((y) => [x, y] as const));
-        return g.held.swaps(f, a.uid) ? play(`${name}: ${amid(a.a)} and ${amid(a.b)}`, both.flatMap(([x, y]) => [`${x} and ${y}`, `on ${x} and ${y}`, `on ${x} with ${y}`, `${x} trades places with ${y}`])) : play(`${name}: ${amid(a.a)} outdoes ${amid(a.b)}`, both.flatMap(([x, y]) => [`${x} outdoes ${y}`, `on ${x} over ${y}`]));
+        const few = plays(a.uid).length <= PAIRS, both = called(a.a).flatMap((x) => called(a.b!).map((y) => [x, y] as const));
+        return g.held.swaps(f, a.uid) ? play(`${name}: ${amid(a.a)} and ${amid(a.b)}`, both.flatMap(([x, y]) => [`${x} and ${y}`, `on ${x} and ${y}`, `on ${x} with ${y}`, `${x} trades places with ${y}`]), few) : play(`${name}: ${amid(a.a)} outdoes ${amid(a.b)}`, both.flatMap(([x, y]) => [`${x} outdoes ${y}`, `on ${x} over ${y}`]), few);
       }
     }
   });

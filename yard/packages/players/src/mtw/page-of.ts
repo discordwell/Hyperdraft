@@ -15,7 +15,7 @@ import type { Offer } from "./words.ts";
 export type PageOptions = {
   /** How many things have been done in the run. */ readonly line?: number;
   /** His whole list, the calendar and the rules, wherever he is. */ readonly all?: boolean;
-  /** What each way to relocate somebody would do, too: there are up to a hundred of them. */ readonly moves?: boolean;
+  /** What each way to relocate somebody would do, too, and each pair for a card that takes two of a long row: there are up to a hundred of them. */ readonly moves?: boolean;
 };
 /** What is said to whoever plays without a pointer, once: how to name what the page has by hand. */
 export const rulesOf = (g: Mtw): readonly Thing[] => g.ask.pages.filter((p) => p.kind === "rule").map((p) => ({ name: p.title, says: p.text }));
@@ -23,8 +23,8 @@ export const rulesOf = (g: Mtw): readonly Thing[] => g.ask.pages.filter((p) => p
 function actsOf(g: Mtw, way: Way, f: Fight | null, offers: readonly Offer[], moves: boolean): readonly Act[] {
   const back = undoOn(g, way);
   return offers.map((o) => {
-    const plays = f !== null && f.over === null && o.kind !== "end" && o.kind !== "overtime" && o.kind !== "undo" && (o.listed || (moves && o.kind === "move"));
-    return only<Act>({ id: o.id, says: o.words, kind: o.kind, card: o.uid, unlisted: o.listed || (moves && o.kind === "move") ? undefined : true, undoes: o.kind === "undo" && back !== null ? back.named.words : undefined, tried: plays ? triedOf(g, f, o.key.slice(2)) : undefined });
+    const plays = f !== null && f.over === null && o.kind !== "end" && o.kind !== "overtime" && o.kind !== "undo" && (o.listed || (moves && o.other === true));
+    return only<Act>({ id: o.id, says: o.words, kind: o.kind, card: o.uid, unlisted: o.listed ? undefined : true, undoes: o.kind === "undo" && back !== null ? back.named.words : undefined, tried: plays ? triedOf(g, f, o.key.slice(2)) : undefined });
   });
 }
 

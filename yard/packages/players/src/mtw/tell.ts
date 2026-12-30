@@ -40,29 +40,31 @@ function tried(a: Act, t: Tried): string {
 }
 
 const cost = (n: number | undefined): string => (n === undefined ? "can't be played" : `${n} energy`);
-const numbered = (acts: readonly Act[]): ((a: Act) => string) => { const listed = acts.filter((a) => a.unlisted === undefined); return (a) => `${listed.indexOf(a) + 1}.`; };
+const numbered = (acts: readonly Act[]): ((a: Act) => string) => { const listed = acts.filter((a) => a.unlisted === undefined); return (a) => (a.unlisted === true ? "-" : `${listed.indexOf(a) + 1}.`); };
+const shown = (a: Act): boolean => a.unlisted === undefined || a.tried !== undefined;
 const act = (n: string, a: Act): string => ` ${n} ${a.says}${a.undoes === undefined ? "" : ` (takes back "${a.undoes}")`}${a.tried === undefined ? "" : `: ${tried(a, a.tried)}`}`;
 
 /** The ways to play one card. Those that come to the same stand on one line, the first with what they come to: a row of eight has nine places to sit down on. */
 function ways(all: readonly Act[], n: (a: Act) => string): readonly string[] {
   const by = new Map<string, Act[]>();
   for (const a of all) { const to = a.tried === undefined ? a.says : tried(a, a.tried); by.set(to, [...(by.get(to) ?? []), a]); }
-  const short = (a: Act, first: Act): string => { let i = 0; while (i < first.says.length && first.says[i] === a.says[i]) i++; const from = first.says.lastIndexOf(" ", i) + 1; return a.says.slice(a.says.slice(0, from).endsWith(" the ") ? from - 4 : from); };
+  // Of a second way only what is otherwise, from its "behind", "on" or "outdoes" on.
+  const short = (a: Act, first: Act): string => { let i = 0; while (i < first.says.length && first.says[i] === a.says[i]) i++; const from = first.says.lastIndexOf(" ", i - 1) + 1, whole = a.says.slice(0, from), lead = /(?:(?:behind|on|outdoes|and|in place of) )?(?:the )?$/.exec(whole)![0]; return a.says.slice(from - lead.length); };
   return [...by.values()].map(([first, ...rest]) => `   ${act(n(first!), { ...first!, says: `${first!.says}${rest.length === 0 ? "" : `, or ${rest.map((a) => `${n(a)} ${short(a, first!)}`).join(", ")}`}` })}`);
 }
 function hand(f: FightPage, acts: readonly Act[]): readonly string[] {
-  const n = numbered(acts), its = (c: HandCard): readonly Act[] => acts.filter((a) => a.card === c.id && a.unlisted === undefined), more = (c: HandCard): number => f.hand.filter((x) => x.like === c.id).length;
+  const n = numbered(acts), its = (c: HandCard): readonly Act[] => acts.filter((a) => a.card === c.id && shown(a)), many = (c: HandCard): readonly string[] => ((some) => (some.length === 0 || some.some(shown) ? [] : [`    Name two of them, as in "${some[0]!.says}". "try" says what one pair would change, and show --moves what each would.`]))(acts.filter((a) => a.card === c.id)), more = (c: HandCard): number => f.hand.filter((x) => x.like === c.id).length;
   const first = (c: HandCard): HandCard => f.hand.find((x) => x.like === undefined && x.cost === c.cost && x.says === c.says && x.note === c.note && x.cannot === c.cannot)!;
   if (f.hand.length === 0) return ["Your hand is empty."];
   return [
     `Your hand${f.review === undefined ? "" : `. ${f.review}`}`,
     // Of several that do the same under other names the ways to play one of them are told.
-    ...f.hand.filter((c) => c.like === undefined && first(c) === c).flatMap((c) => ((all) => [line(`  ${list(all.map((x) => `${more(x) > 0 ? `${more(x) + 1} × ` : ""}${x.name}`))} (${cost(c.cost)}${all.length > 1 ? " each" : ""}):`, c.says, c.note, c.cannot === undefined ? undefined : `Not now: ${c.cannot}`), ...ways(its(c), n)])(f.hand.filter((x) => x.like === undefined && first(x) === c))),
+    ...f.hand.filter((c) => c.like === undefined && first(c) === c).flatMap((c) => ((all) => [line(`  ${list(all.map((x) => `${more(x) > 0 ? `${more(x) + 1} × ` : ""}${x.name}`))} (${cost(c.cost)}${all.length > 1 ? " each" : ""}):`, c.says, c.note, c.cannot === undefined ? undefined : `Not now: ${c.cannot}`), ...ways(its(c), n), ...many(c)])(f.hand.filter((x) => x.like === undefined && first(x) === c))),
     ...of(f.off).map((x) => `  ${thing(x)}`),
   ];
 }
 function fight(f: FightPage, acts: readonly Act[]): readonly string[] {
-  const { upstairs: up, asked } = f, n = numbered(acts), others = acts.filter((a) => a.card === undefined && a.unlisted === undefined && a.kind !== "end" && a.kind !== "overtime"), kind = (k: string): readonly Act[] => others.filter((a) => a.kind === k), moves = acts.some((a) => a.kind === "move"), ends = acts.filter((a) => a.kind === "end" || a.kind === "overtime");
+  const { upstairs: up, asked } = f, n = numbered(acts), others = acts.filter((a) => a.card === undefined && shown(a) && a.kind !== "end" && a.kind !== "overtime"), kind = (k: string): readonly Act[] => others.filter((a) => a.kind === k), moves = acts.some((a) => a.kind === "move"), ends = acts.filter((a) => a.kind === "end" || a.kind === "overtime");
   return [
     line(`${f.name}, day ${f.day}.`, f.late === undefined ? undefined : `${f.late}.`, `The boss here: ${f.boss}.`, f.last === true && "The last boss.", f.noise === undefined ? undefined : `The noise: ${f.noise}.`),
     line(`Patience ${f.patience.now} of ${f.patience.most}${f.patience.then === undefined || f.patience.then === f.patience.now ? "" : `, to ${f.patience.then} with END TURN`}.`, f.shrug === undefined ? undefined : `Shrug ${f.shrug}.`, `Energy ${f.energy.now} of ${f.energy.turn}.`, f.patience.note),

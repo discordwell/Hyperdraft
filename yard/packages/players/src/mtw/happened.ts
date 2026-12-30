@@ -4,8 +4,14 @@ import { list } from "../hold/say.ts";
 import type { Ev, Fight, Man, Mtw, Shown } from "./game.ts";
 import { cardName, everybody, letterOf } from "./names.ts";
 
-type Told = { readonly head: string; readonly parts: string[] };
-type Doing = { id: number; times: number; hours: Map<number, number>; made: Map<string, number>; cost: number };
+/** What somebody has done, one after the other or, in a long evening, in all of it. `sets`: somebody else worked because of them. */
+type Doing = { readonly id: number; times: number; readonly hours: Map<number, number>; readonly made: Map<string, number>; cost: number; sets: boolean };
+/** So many on one place have signed, and so many are left there. */
+type Signed = { readonly place: number; n: number; left: number };
+type Part = string | Doing | Signed;
+type Told = { readonly head: string; readonly parts: Part[] };
+/** With more than so many things in one evening it is told what each of them did in all of it. */
+const FEW = 10;
 const MADE = { emails: "emails", calls: "calls", push: "more hours each for whoever comes after", shrug: "shrug" } as const;
 
 /** Whoever is in it at any moment, by their id: some come and go within one evening. */
@@ -25,20 +31,22 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
   const aside = new Map<number, Map<string, number>>();
   const by = new Map<number, number>();
   let doing: Doing | null = null, round = 0, hours = 0, night = 0, held = 0, back = 0;
-  const say = (x: string): void => void all.at(-1)!.parts.push(x);
-  const madeSays = (made: ReadonlyMap<string, number>): string => [...made].map(([k, n]) => `${n > 0 ? "+" : "−"}${count(Math.abs(n))} ${MADE[k as keyof typeof MADE]}`).join(", ");
+  const say = (x: Part): void => void all.at(-1)!.parts.push(x);
   const flush = (): void => {
-    if (doing === null) return;
-    const { id, times, hours: to, made, cost } = doing, says = [...[...to].map(([at, n]) => `${count(n)} h to ${name(at)}`), ...(made.size === 0 ? [] : [madeSays(made)]), ...(cost > 0 ? [`−${count(cost)}`] : [])];
-    if (says.length > 0 || times > 0) say(`${id === 0 ? "" : `${name(id)}${times > 1 ? ` works ${times} times` : ""}: `}${says.length === 0 ? "nothing comes of it" : says.join(", ")}`);
+    if (doing !== null && (doing.times > 0 || doing.hours.size > 0 || doing.made.size > 0 || doing.cost > 0)) say(doing);
     doing = null;
   };
   // What somebody else writes while one is at it (a Receptionist, of what is meant for him) is told after the others: it had cut what that one did in two.
-  const beside = (): void => { for (const [id, made] of aside) say(`${name(id)}: ${madeSays(made)}`); aside.clear(); };
-  const at = (id: number): Doing => { if (doing?.id !== id) { flush(); doing = { id, times: 0, hours: new Map(), made: new Map(), cost: 0 }; } return doing!; };
+  const beside = (): void => { for (const [id, made] of aside) say({ id, times: 0, hours: new Map(), made, cost: 0, sets: false }); aside.clear(); };
+  const at = (id: number): Doing => { if (doing?.id !== id) { flush(); doing = { id, times: 0, hours: new Map(), made: new Map(), cost: 0, sets: false }; } return doing!; };
   const head = (h: string): void => { flush(); beside(); all.push({ head: h, parts: [] }); };
   const what = (x: string): void => { flush(); say(x); };
-  const add = <K,>(m: Map<K, number>, k: K, n: number): void => void m.set(k, (m.get(k) ?? 0) + n);
+  const says = (x: Part): string => {
+    if (typeof x === "string") return x;
+    if ("place" in x) return `${name(x.place)}: ${x.n === 1 ? "one signs" : `${count(x.n)} sign`}, ×${x.left} left`;
+    const did = [...[...x.hours].map(([to, n]) => `${count(n)} h to ${name(to)}`), ...[...x.made].map(([k, n]) => `${n > 0 ? "+" : "−"}${count(Math.abs(n))} ${MADE[k as keyof typeof MADE]}`), ...(x.cost > 0 ? [`−${count(x.cost)}`] : [])];
+    return `${x.id === 0 ? "" : `${name(x.id)}${x.times > 1 ? ` works ${count(x.times)} times` : ""}: `}${did.length > 0 ? did.join(", ") : x.sets ? "work again" : "nothing comes of it"}`;
+  };
   for (const e of ev) {
     // Of a night it is told round by round what it came to, and who signed in it: twelve rounds of nine people would be a page.
     const late = round > 0;
@@ -48,7 +56,11 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
       case "round": if (round > 0) say(`round ${round} +${count(night)} h`); (round = e.r), (night = 0); break;
       case "theirs": if (round > 0) say(`round ${round} +${count(night)} h`); round = 0; head("Theirs"); break;
       case "morning": head(`Day ${e.day}`); break;
-      case "work": if (!late) at(e.id).times++; break;
+      case "work":
+        if (late) break;
+        ((d: Doing | null) => { if (d !== null && d.id === e.why) d.sets = true; })(doing);
+        at(e.id).times++;
+        break;
       case "strike":
         if (e.side === 0) { add(by, e.by, e.n - e.held); hours += e.n - e.held; back += e.held; if (late) night += e.n - e.held; else add(at(e.by).hours, e.at, e.n - e.held); }
         else { at(e.by).cost += e.n; held += e.held; }
@@ -56,9 +68,13 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
       case "make": if (!late && e.n !== 0) add(doing !== null && (doing as Doing).id !== e.by ? (aside.get(e.by) ?? aside.set(e.by, new Map()).get(e.by)!) : at(e.by).made, e.what, e.n); break;
       case "tired": if (e.n > 0) at(everybody(fight).find((m) => m.who === g.people.ME)?.id ?? 1).cost += e.n; else what(`${g.who.HERO}'s own work is forgotten, +${-e.n} patience`); break;
       case "signs": what(`${name(e.id)} signs`); break;
-      case "join": if (e.from === "street" || late || ended) what(`${name(e.man.id)} sits down`); break;
+      case "join":
+        if (e.from !== "street" && !late && !ended) break;
+        flush();
+        if (all.at(-1)!.parts.at(-1) === `${name(e.man.id)} signs`) all.at(-1)!.parts.pop(), say(`${name(e.man.id)} signs and sits down`); else say(`${name(e.man.id)} sits down`);
+        break;
       case "home": what(`${name(e.id)} goes home`); break;
-      case "many": what(e.signs === true ? `${name(e.id)}: one signs, ×${e.many} left` : `${name(e.id)} ×${e.many}`); break;
+      case "many": flush(); say(e.signs === true ? { place: e.id, n: 1, left: e.many } : `${name(e.id)} ×${e.many}`); break;
       case "full": what(`${name(e.id)}: the week is full`); break;
       case "done": what(`${name(e.id)} is done for today`); break;
       case "anew": what(`${name(e.id)}: next week, ${count(e.free)} h free, step ${e.step}`); break;
@@ -85,19 +101,38 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
   flush();
   beside();
   if (round > 0) say(`round ${round} +${count(night)} h`);
-  const out = all.filter((x) => x.parts.length > 0).map(({ head: h, parts }) => `${h === "" ? "" : `${h}: `}${big(together(parts))}.`);
+  const out = all.filter((x) => x.parts.length > 0).map(({ head: h, parts }) => `${h === "" ? "" : `${h}: `}${big(together((parts.length > FEW ? inAll(parts) : parts).map(says)))}.`);
   if (!ended) return out;
   const cost = was.patience - fight.patience;
   // Who did it: the numbers that run up over their heads while it plays.
   const most = [...by].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]), who = most.length < 2 ? "" : ` (${most.slice(0, 5).map(([id, n]) => `${id === 0 ? "cards" : name(id)} ${count(n)}`).join(", ")}${most.length > 5 ? `, the others ${count(most.slice(5).reduce((n, x) => n + x[1], 0))}` : ""})`;
   return [...out, `In all: ${count(hours)} ${hours === 1 ? "hour" : "hours"} handed over${who}${back > 0 ? `, ${count(back)} they shrugged off` : ""}. Patience ${was.patience} › ${fight.patience}${cost > 0 && held > 0 ? `, and ${count(held)} shrugged off` : ""}.`, ...endsWith(g, fight)];
 }
+const add = <K,>(m: Map<K, number>, k: K, n: number): void => void m.set(k, (m.get(k) ?? 0) + n);
+/** A long evening by who did what in all of it, in the order in which they began. Of a number that went up (×2, ×3) the last is told. */
+function inAll(parts: readonly Part[]): readonly Part[] {
+  const out = new Map<string, Part>();
+  for (const x of parts) {
+    const k = typeof x === "string" ? x.replace(/ ×\d+$/, " ×") : "place" in x ? `place ${x.place}` : `by ${x.id}`, had = out.get(k);
+    if (typeof x === "string") out.set(k, x);
+    else if ("place" in x) out.set(k, { ...x, n: x.n + (had === undefined ? 0 : (had as Signed).n) });
+    else {
+      const all: Doing = had === undefined ? { id: x.id, times: 0, hours: new Map(), made: new Map(), cost: 0, sets: false } : (had as Doing);
+      (all.times += x.times), (all.cost += x.cost), (all.sets ||= x.sets);
+      for (const [to, n] of x.hours) add(all.hours, to, n);
+      for (const [what, n] of x.made) add(all.made, what, n);
+      out.set(k, all);
+    }
+  }
+  return [...out.values()];
+}
 /** Draws of a morning, and steps, are one thing each. */
 function together(parts: readonly string[]): string {
   const draws = parts.filter((x) => x.startsWith("you draw ")).map((x) => x.slice(9)), rest = parts.filter((x) => !x.startsWith("you draw "));
   const ups = new Map<string, string>();
   const some = rest.flatMap((x) => ((m) => (m === null ? [x] : ups.has(m[1]!) ? (ups.set(m[1]!, m[2]!), []) : (ups.set(m[1]!, m[2]!), [`@${m[1]}`])))(/^(.*) on step (\d+)$/.exec(x))).map((x) => (x.startsWith("@") && ups.has(x.slice(1)) ? `${x.slice(1)} goes to step ${ups.get(x.slice(1))}` : x));
-  return [...some, ...(draws.length === 0 ? [] : [`you draw ${draws.join(", ")}`])].join("; ");
+  const asleep = some.filter((x) => x.endsWith(" sleeps")).map((x) => x.slice(0, -7)), told = asleep.length < 2 ? some : [...some.filter((x) => !x.endsWith(" sleeps")), `${list(asleep)} sleep`];
+  return [...told, ...(draws.length === 0 ? [] : [`you draw ${draws.join(", ")}`])].join("; ");
 }
 /** The words over a fight that is over. */
 function endsWith(g: Mtw, f: Fight): readonly string[] {
