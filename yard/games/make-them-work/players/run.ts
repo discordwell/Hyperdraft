@@ -49,7 +49,7 @@ function seats(s: S, never: ReadonlySet<string>, round: Round | null, how: How):
 
 /**
  * What a card is worth to whoever has played a while: how much less patience a fight costs with it than with a plain line in its place (players/cards.ts, 156 fights of
- * 30 December 2026, ±1.5 before the scale), more with others of its kind, and less the more cards there are to draw it from.
+ * 30 December 2026, ±1.5 before the scale), more with others of its kind, and less the more cards there are to draw it from, his people among them.
  */
 const POINTS: Readonly<Record<string, number>> = {
   fasttrack: 10, month: 9.3, titles: 9.3, copier: 9.2, seating: 9.2, team: 8.6, openplan: 8, sowhat: 8, dayoff: 7.6, alarm: 7.6, headcount: 7.4, passwords: 7.1, treadmill: 7,
@@ -64,7 +64,7 @@ const LEAST = 4, THIN = 14;
 export type Round = { readonly who: string; readonly mates: readonly string[]; readonly cards: readonly string[] };
 function points(id: string, level: number, deck: S["deck"], round: Round | null): number {
   const { build } = CARDS[id]!, things = deck.filter((c) => whoOf(c.id) === null), kin = things.filter((c) => CARDS[c.id]!.build === build).length;
-  return (POINTS[id] ?? -5) + (round !== null && (round.cards.includes(id) || round.cards.includes(build)) ? 8 : 0) + 2 * level + Math.min(3, kin) * 0.8 - Math.max(0, things.length - THIN) * 0.35 - (deck.filter((c) => c.id === id).length > 1 ? 2 : 0);
+  return (POINTS[id] ?? -5) + (round !== null && (round.cards.includes(id) || round.cards.includes(build)) ? 8 : 0) + 2 * level + Math.min(3, kin) * 0.8 - Math.max(0, deck.length - THIN) * 0.35 - (deck.filter((c) => c.id === id).length > 1 ? 2 : 0);
 }
 /** Takes, buys and leaves cards by that; null where no card is in question. `most`: of how many kinds at the most, for a count of what one kind alone is worth. */
 function cards(s: S, most: number, never: ReadonlySet<string>, round: Round | null): string | null {

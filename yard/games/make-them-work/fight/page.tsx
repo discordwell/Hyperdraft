@@ -464,7 +464,7 @@ function Ends({ l, f, sums, over, onLate, night }: { readonly l: Lay; readonly f
   );
   return (
     <div className="col" data-region="ends" style={at(l.buttons, { gap, alignItems: "stretch", zIndex: 9, opacity: night ? 0.35 : 1, transition: "opacity .4s" })}>
-      {button("night", "OVERTIME", `Everybody works once, and then once more for each can. ${bites(f) ? ((n) => `That is ${n === 0 ? "no round" : n === 1 ? "one round" : `${n} rounds`} tonight, for nobody has more cans now.`)(Math.min(NIGHT, Math.max(...f.crew.map((m) => m.cans)))) : `It has ${NIGHT} rounds at the most.`} Whoever signs in the night works along. ${f.alarm ? "Nobody sleeps tomorrow, for the alarm is set." : "Whoever has no can left sleeps the next day, all but Doug."}`)}
+      {button("night", "OVERTIME", `Everybody works once, and then once more for each can. ${bites(f) ? ((n) => n === 0 ? "Nobody has one today." : `${n === 1 ? "One round" : `${n} rounds`} tonight: nobody has more.`)(Math.min(NIGHT, Math.max(...f.crew.map((m) => m.cans)))) : `It has ${NIGHT} rounds at the most.`} Whoever signs in the night works along. ${f.alarm ? "Nobody sleeps tomorrow, for the alarm is set." : "Whoever has no can left sleeps the next day, all but Doug."}`)}
       {button("end", "END TURN", "Everybody in your row works once, from left to right. Then theirs do.")}
       <UndoButton style={{ ...small, height: undo, padding: 0, width: "100%", flex: "none", flexDirection: "row", fontSize: phone ? 12 : 16 }} />
     </div>
