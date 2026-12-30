@@ -73,7 +73,7 @@ export const SLOT_NAMES: Readonly<Record<Slot, string>> = { head: "Head", torso:
 /** The building a fight is in. */
 export const GROUP_NAMES: Readonly<Record<string, string>> = {
   lawn: "Two Lawns", recoveryroom: "The Recovery Room", smoothie: "The House with the Blender", slides: "Consulting, Second Floor", kitchen: "The Office Kitchen", study: "The Study Room", errands: "The Run Club's Office", golfhouse: "The House on the Golf Course", homeoffice: "The House with the Home Office", sauna: "The House with the Sauna", phones: "The House with the Three Phones", boxes: "The House with the Moving Boxes", lunch: "Lunch with Dad",
-  lawoffice: "The Law Office", nightdesk: "The Night Desk", garage: "The Garage", longtable: "The Long Table", thesis: "The Doctorate Office", penthouse: "The Penthouse", triplex: "The Triplex", retreat: "The Writing Retreat", thirteenth: "The Thirteenth Car Wash", villa: "The Retirement Villa",
+  lawoffice: "The Law Office", nightdesk: "The Night Desk", nightward: "The Night Shift", lab: "The Laboratory", liftlot: "The Parking Lot at the Lift", cartbarn: "The Golf Cart Garage", garage: "The Garage", longtable: "The Long Table", thesis: "The Doctorate Office", penthouse: "The Penthouse", triplex: "The Triplex", retreat: "The Writing Retreat", thirteenth: "The Thirteenth Car Wash", villa: "The Retirement Villa",
   studio: "The Podcast Studio", glassfloor: "The Glass Floor", corridor: "The Corridor", boathouse: "The Boathouse", places: "The Kindergarten Office", members: "The Members' Club", heights: "Marina Heights", breakfast: "Second Breakfast", questions: "Nine Hundred Questions", market: "Before the Bell", embassy: "The Embassy", screens: "Eight Screens", sleeplab: "The Sleep Lab", standing: "The Standing Desks", gym: "The House with the Gym", helpline: "The Help Line", plunge: "The Cold Plunge", winewall: "The Apartment with the Wine Wall",
   quiet: "The Quiet Floor", tower: "The Tower", gala: "The Charity Run", summit: "The Summit", waiting: "The Waiting List", pool: "The Apartment with the Pool", garden: "The Garden on the Roof",
   rooflawn: "The Lawn on the Roof", plsfix: "Pls Fix", smalltable: "The Very Small Table", calmvoice: "The Calm Voice", posted: "Keep Me Posted", lighthouse: "The House Where the Light Is Always On",
@@ -113,6 +113,7 @@ const STAYS: Readonly<Record<string, string>> = {
   rival: "Go without me. It's my turn on the mower.",
   founder: "Go without me. I'm about to start something. I'm always about to.",
   carwash: "Go without me. Tomorrow I open the fourteenth.",
+  retired: "Go without me. I'm retired. Unless you need somebody. Do you need somebody?",
   angel: "Go without me. I'll have a small percentage of how it was.",
   passive: "I'd come along. But then I'd be doing something.",
   philanthropist: "Go without me. I'm giving a dinner for those who can't come.",
@@ -135,6 +136,8 @@ const HARD_TO_BEAR: Readonly<Record<string, string>> = {
   poster: "films you eating",
   triathlon: "does push‑ups at red lights",
   covers: "sits in your seat",
+  interim: "says that all of this is only for now",
+  doctor: "falls asleep on your shoulder, and snores",
   hand: "reads your own words back to you",
   vest: "wants everybody to say their name first, every morning",
   night: "bills you for the ride",

@@ -63,6 +63,7 @@ export const BOSS_SAYS: Readonly<Record<string, { readonly comes?: string; reado
   rival: { comes: "Morning, neighbor! Been up since four.", signs: "Honestly? I love this. What's next?" },
   founder: { comes: "I've failed twice. Best years of my life.", signs: "Third time. This is the one." },
   carwash: { comes: "Thirteen locations. I open them all myself.", signs: "I'll do your windshield too.", each: "wash", next: "Fourteen locations." },
+  retired: { comes: "I'm retired. I'm only helping out until you find somebody.", signs: "Four years of golf. Thank you. Really." },
   angel: { signs: "Put me down for all of it." },
   // Surveygirl's two lines are the stories'. [words] the others
   survey: { comes: "Hi! It's only nine hundred questions.", signs: "You're asking me? Nobody ever asks me anything." },
@@ -154,7 +155,6 @@ const of = (act: number, rank: Group["rank"], usual: Pick<Building, "weeks" | "f
 
 // From act 2 on three are there on the first morning and more come each day; what they are at grows with the days, and not all of it falls on the first (30 December 2026).
 const office1 = of(1, "fight", { weeks: [1.4, 1.8], first: 3, least: 4 }), flat1 = of(1, "hard", { weeks: [1.6, 2.1], first: 3, least: 4 }), last1 = of(1, "boss", { weeks: [2.1, 2.9, 4.2], first: 4, least: 5 });
-const office2 = of(2, "fight", { weeks: [2.8, 4.2], first: 3, least: 5 }), flat2 = of(2, "hard", { weeks: [3, 4.6], first: 3, least: 5 }), last2 = of(2, "boss", { weeks: [2.6, 4.2, 7.2], first: 3, least: 5 });
 const office4 = of(4, "fight", { weeks: [3.9, 7.2], first: 3, least: 5 }), flat4 = of(4, "hard", { weeks: [4.4, 7.5], first: 3, least: 5 }), last4 = of(4, "boss", { weeks: [3.6, 6.9, 12.6], first: 3, least: 5 });
 
 export const BUILDINGS: Readonly<Record<string, Building>> = {
@@ -173,18 +173,6 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   phones: flat1({ who: [["consultant", "intern"], ["hustles", "intern*2", "hand"]], top: ["chief", 0, 210] }),
   boxes: flat1({ who: [["runclub", "intern"], ["growth", "intern*2", "partner"]], top: ["vest", 0, 210] }),
   lunch: last1({ who: [["intern", "banker", "intern"], ["lawyer", "banker*2", "partner", "intern*2"], ["vest"]], top: ["rival", 1, 1050] }),
-  // Act 2, one of three cities.
-  lawoffice: office2({ soft: true, who: [["banker", "lawyer", "intern"], ["hand", "lawyer"]], top: ["night", 0, 520] }),
-  nightdesk: office2({ soft: true, who: [["banker", "banker", "intern"], ["partner", "lawyer"]], top: ["vest", 0, 520] }),
-  garage: office2({ who: [["intern", "runclub", "growth"], ["intern*2", "partner"]], top: ["vest", 0, 620] }),
-  longtable: office2({ who: [["consultant", "intern", "covers"], ["growth", "hustles", "poster"]], top: ["chief", 0, 620] }),
-  thesis: office2({ soft: true, who: [["hand", "banker", "partner"], ["lawyer", "banker*2"]], top: ["night", 0, 620] }),
-  standing: office2({ who: [["morning", "intern", "poster"], ["banker*2", "triathlon"]], top: ["efficiency", 0, 620] }),
-  villa: flat2({ who: [["recovery", "banker", "intern"], ["lawyer*2", "morning*2", "hand"]], top: ["night", 2, 1020] }),
-  penthouse: flat2({ who: [["consultant", "intern*2", "morning"], ["hustles", "partner", "poster"]], top: ["chief", 2, 1020] }),
-  triplex: flat2({ who: [["morning", "recovery", "intern"], ["recovery", "morning*2", "growth"]], top: ["efficiency", 2, 1020] }),
-  retreat: last2({ who: [["intern", "runclub", "poster"], ["intern*2", "partner", "growth", "banker*2"], ["brand", "lawyer*2"]], top: ["founder", 2, 450] }),
-  thirteenth: last2({ who: [["consultant", "intern", "intern"], ["intern*2", "hustles", "growth", "runclub"], ["chief", "poster*2"]], top: ["carwash", 1, 1250], first: 3 }),
   // Act 4, New York or San Francisco.
   quiet: office4({ soft: true, who: [["banker*2", "lawyer*2", "hand*2"], ["lawyer*2", "banker*2", "partner"]], top: ["night", 2, 1620] }),
   tower: office4({ soft: true, who: [["consultant", "intern*3", "intern*2"], ["hustles", "consultant*2", "growth*2"]], top: ["chief", 2, 1620] }),
