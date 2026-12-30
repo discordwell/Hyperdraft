@@ -6959,3 +6959,9 @@ About 02:49 UTC, to a page with the six cities of acts 2 and 3 and a line on eac
 > Okay make it an [...] reference, like the woman who sells rest makes no fucking sense.
 
 (Left out is the name of somebody known online for asking everybody odd questions. It stays a wink: no name, no likeness, nothing private.)
+
+### 5.253 Chess (a new roguelike deckbuilder, 2026-12-30)
+
+About 04:59 UTC:
+
+> So I would like another game, roguelike deckbuilder chess!
