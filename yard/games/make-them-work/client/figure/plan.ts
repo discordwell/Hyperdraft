@@ -13,6 +13,8 @@ export type GroundFacts = {
   readonly high: number;
   readonly block: readonly [w: number, h: number];
   readonly act: number;
+  /** The road ends here: hardly a house, but plots staked out with string as far as one can see, and here and there something begun. */
+  readonly staked?: true;
   readonly wet: (cx: number, cy: number) => boolean;
   /** Nothing is built here: a street runs over it or a stop stands on it. */
   readonly kept: (cx: number, cy: number) => boolean;
@@ -41,6 +43,25 @@ function house(p: Pen, x: number, y: number, w: number, over: number, n: number)
   for (let b = y - h + 5; b < y - 3; b += 3) for (let a = x + 3; a < x + w - 3; a += 2) p.rect(a, b, 1, 2, lot(n, a * 31 + b) > 0.94 ? G.stone : PANE);
 }
 
+const STAKE = "#c9c4b4", STRING = "#a5a294", EARTH = "#75705f", BEAM = "#a39a80", CLOTH = "#b3b0a6";
+/** A plot with its middle at x, y: only its stakes and string, or what has been begun on it, no two beside each other alike. */
+function plot(p: Pen, x: number, y: number, w: number, h: number, n: number): void {
+  const what = Math.floor(lot(n, 21) * 11), l = x - w / 2, t = y - h / 2;
+  for (let a = l; a < l + w; a += 4) (p.rect(a, t, 3, 1, STRING), p.rect(a, t + h, 3, 1, STRING));
+  for (let b = t; b < t + h; b += 4) (p.rect(l, b, 1, 3, STRING), p.rect(l + w, b, 1, 3, STRING));
+  for (const [a, b] of [[l, t], [l + w, t], [l, t + h], [l + w, t + h]] as const) (p.rect(a - 1, b - 4, 2, 6, EDGE), p.rect(a - 1, b - 4, 1, 5, STAKE));
+  // A pit, and the heap that came out of it.
+  if (what === 0) (p.box(x - 9, y - 5, 17, 9, EARTH, EDGE), p.rect(x - 7, y - 3, 13, 5, EDGE), p.poly([[x + 11, y + 4], [x + 15, y - 3], [x + 20, y + 4]], EARTH));
+  // The frame of a house that has a door already.
+  if (what === 1) { for (const a of [-12, -4, 4, 12]) p.rect(x + a, y - 9, 1, 14, BEAM); p.rect(x - 12, y - 9, 25, 1, BEAM); p.line(x - 12, y - 9, x, y - 17, BEAM); p.line(x, y - 17, x + 12, y - 9, BEAM); p.box(x - 3, y - 4, 6, 9, G.white2, EDGE); }
+  // A tent with somebody's light in it.
+  if (what === 2) (p.poly([[x - 9, y + 4], [x, y - 8], [x + 9, y + 4]], EDGE), p.poly([[x - 7, y + 3], [x, y - 6], [x + 7, y + 3]], CLOTH), p.poly([[x - 2, y + 3], [x, y - 3], [x + 2, y + 3]], EDGE));
+  // A wagon that has come a long way.
+  if (what === 3) (p.box(x - 9, y - 9, 18, 8, CLOTH, EDGE), p.rect(x - 9, y - 2, 19, 3, BEAM), p.disc(x - 6, y + 2, 3, EDGE), p.disc(x + 6, y + 2, 3, EDGE), p.disc(x - 6, y + 2, 1, STAKE), p.disc(x + 6, y + 2, 1, STAKE));
+  // One street lamp, and no street.
+  if (what === 4) (p.rect(x, y - 16, 1, 20, EDGE), p.rect(x, y - 16, 5, 1, EDGE), p.rect(x + 4, y - 15, 3, 2, STAKE));
+}
+
 export function paintPlan(to: CanvasRenderingContext2D, g: GroundFacts): void {
   const p = new Pen(to, 0, 0), all = (f: (cx: number, cy: number) => void): void => {
     for (let cy = 0; cy < g.high; cy++) for (let cx = 0; cx < g.wide; cx++) f(cx, cy);
@@ -66,7 +87,7 @@ export function paintPlan(to: CanvasRenderingContext2D, g: GroundFacts): void {
     const [x, y] = [cx * CELL, cy * CELL], n = cy * 977 + cx, long = lot(n, 2) > 0.6 ? 3 : 2;
     const fits = (w: number): boolean => Array.from({ length: w }, (_, i) => built(cx + i, cy) && built(cx + i, cy + 1)).every(Boolean);
     const w = fits(long) ? long : fits(2) ? 2 : 0;
-    if (w > 0) {
+    if (w > 0 && !(g.staked === true && lot(n, 4) > 0.05)) {
       for (let i = 0; i < w; i++) taken[cy * g.wide + cx + i] = taken[(cy + 1) * g.wide + cx + i] = 1;
       // It stands over what is behind it, but never over a street.
       const clear = [1, 2, 3, 4, 5].findIndex((up) => !Array.from({ length: w }, (_, i) => free(cx + i, cy - up)).every(Boolean)), room = (clear < 0 ? 5 : clear) * CELL;
@@ -74,4 +95,11 @@ export function paintPlan(to: CanvasRenderingContext2D, g: GroundFacts): void {
     }
     if (taken[cy * g.wide + cx] === 0 && free(cx, cy) && !mown(cx, cy) && lot(n, 9) > 0.93) (p.disc(x + 2, y + 1, 2, EDGE), p.disc(x + 2, y + 1, 1, G.grass2), p.rect(x + 2, y + 4, 1, 1, EDGE));
   });
+  if (g.staked !== true) return;
+  // Plots of three sizes, laid as the ground is free: nobody has agreed on where the streets will be.
+  for (let cy = 1; cy < g.high - bh; cy += bh) for (let cx = 1 + ((cy * 3) % 5); cx < g.wide - bw; cx += bw) {
+    const n = cy * 977 + cx, w = Math.max(5, bw - 2 - Math.floor(lot(n, 22) * 4)), h = Math.max(3, bh - 2 - Math.floor(lot(n, 23) * 3));
+    if (lot(n, 24) > 0.72 || !Array.from({ length: w + 2 }, (_, i) => Array.from({ length: h + 2 }, (_x, j) => free(cx + i, cy + j) && !mown(cx + i, cy + j)).every(Boolean)).every(Boolean)) continue;
+    plot(p, Math.round((cx + 1 + w / 2) * CELL), Math.round((cy + 1 + h / 2) * CELL), w * CELL, h * CELL, n);
+  }
 }
