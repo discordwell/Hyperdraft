@@ -57,7 +57,7 @@ export const LOCAL: Readonly<Record<string, Story>> = {
     tells: ({ who, full }) => ({
       says: "Three professors are in the elevator. They think that you are their two o'clock.",
       options: [
-        { id: "defend", word: "Defend your list", price: [], gain: [{ v: "chance", of: 55, win: [{ v: "upgrade", n: 2 }], lose: [{ v: "hurt", n: 10 }] }], then: "You pass. They ask what it is good for, and you say that you don't know.", lost: "They would like to see you again in four years." },
+        { id: "defend", word: "Defend your list", price: [], gain: [{ v: "chance", of: 55, win: [{ v: "upgrade", n: 2 }], lose: [{ v: "hurt", n: 10 }] }], then: "You pass. They ask what it is good for, and you say that you don't know.", won: "You pass.", lost: "They would like to see you again in four years." },
         who !== undefined
           ? { id: "send", word: `Send in ${amid(who)}`, price: [{ v: "lends", who, fights: 2 }], gain: [], then: "Here a doctorate takes two fights. Everywhere else it takes six years." }
           : { id: "ask", word: "Ask them the first question", price: [], ...(full ? { gain: [{ v: "remove", n: 1 }] } : { gain: [{ v: "heal", n: 12 }] }), then: "None of them has the answer. They think about it for six floors." },
@@ -79,12 +79,12 @@ export const LOCAL: Readonly<Record<string, Story>> = {
   doughnuts: {
     kind: "ride", city: "raleigh",
     tells: () => ({
-      says: "The street is closed for a race. They run two and a half miles, eat twelve doughnuts, and run back.",
+      says: "The bus has to wait for a race. They run two and a half miles, eat twelve doughnuts, and run back.",
       options: [
         { id: "eat", word: "Do the middle part", price: [], gain: [{ v: "healthMax", n: 6 }], then: "Nobody asks whether you ran." },
         { id: "sign", word: "Hold the sign at the turn", price: [], gain: [{ v: "gold", n: 30 }], then: "It says TURN HERE. All of them do." },
       ],
-      leave: "GO ON",
+      leave: "GET BACK ON",
     }),
   },
 

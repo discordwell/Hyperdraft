@@ -109,6 +109,7 @@ export function Bar(props: Props) {
           <span className="row" style={{ gap: "inherit", flexWrap: "nowrap", alignItems: "center", visibility: phone && changed !== null ? "hidden" : undefined }}>{[...o.artifacts].sort((a, b) => SLOTS.indexOf(slotOf(a.id)) - SLOTS.indexOf(slotOf(b.id))).map((a) => <ThingHeld key={a.id} thing={thingOf(a.id)} size={28} />)}
             {o.own.later.map(({ by, n, left }, i) => <BarItem key={i} valueOf={undefined} glyph="later" n={`${n < 0 ? "−" : "+"}$${Math.abs(n)}${left === undefined ? "" : ` ×${left}`}`} label={`${LATER[by] ?? ""}: ${laterSays(n, left)}`} tip={{ title: LATER[by] ?? "", line: laterSays(n, left) }} />)}
             {(Object.entries(o.own.soon) as [Soon, number][]).map(([rule, n]) => ((line) => <BarItem key={rule} valueOf={undefined} glyph={SOONS[rule]} n={`+${n}`} label={line} tip={{ title: "Your next fight", line }} />)(`${words.words([{ v: "soon", rule, n }])}.`))}
+            {o.own.due.map((x, i) => ((line) => <BarItem key={i} valueOf={undefined} glyph={x.gives === "card" ? "deck" : "upgrade"} n={x.gives === "card" ? `+1${x.each.length > 1 ? ` ×${x.each.length}` : ""}` : x.each.join(" · ")} label={`${LATER[x.by] ?? ""}: ${line}`} tip={{ title: LATER[x.by] ?? "", line }} />)(`${words.words([{ v: "due", ...x }])}.`))}
             {o.own.away.map(({ id, left }, i) => ((name) => <BarItem key={id + i} valueOf={undefined} glyph="later" n={name} label={`${name}: ${awaySays(left)}`} tip={{ title: name, line: awaySays(left) }} />)(words.name(id)))}</span>
         </>
       }

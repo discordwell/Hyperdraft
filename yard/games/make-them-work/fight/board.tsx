@@ -15,7 +15,7 @@ import type { Looks } from "../client/figure/index.tsx";
 import { Money, roomIsPainted } from "../client/figure/index.tsx";
 import { Me, One, useDot } from "./crowd.tsx";
 import { type Lay, cellOf, isTight } from "./lay.ts";
-import { noiseOf } from "./noise.ts";
+import { noiseOf, whatOf } from "./noise.ts";
 import type { DropOn } from "./cards.ts";
 import { JOBS } from "./jobs.ts";
 import { higherIn, seatsOf } from "./joins.ts";
@@ -380,6 +380,8 @@ function Noise({ s, l }: { readonly s: Scene; readonly l: Lay }) {
     <span aria-hidden="true" data-region="noise" className="display loud" style={{ position: "absolute", ...(r !== null ? { left, top: r.y + l.number + l.figure * 0.3 } : { right: l.theirs.w - b.x - b.w + (l.phone ? 6 : 14), top: b.y + (l.phone ? 1 : 3) }), zIndex: 4, pointerEvents: "none", opacity: s.by === null ? 1 : 0, transition: "opacity .2s", whiteSpace: "nowrap", fontStyle: "italic", fontSize: fits, lineHeight: 1, color: "var(--focus)", WebkitTextStroke: `${l.phone ? 3 : 6}px var(--ink)`, paintOrder: "stroke fill" }}>
       <style>{"@keyframes loud { 0% { transform: rotate(-7deg) translate(0,0) } 25% { transform: rotate(-5deg) translate(2px,-2px) } 50% { transform: rotate(-8deg) translate(-2px,1px) } 75% { transform: rotate(-6deg) translate(1px,2px) } } @media (prefers-reduced-motion: no-preference) { .loud { animation: loud .34s steps(4) infinite } }"}</style>
       {word}
+      {/* On the first morning, under it and small, what it is. */}
+      {f.day === 1 && r !== null && whatOf(f.group) !== null && <span style={{ display: "block", marginTop: 1, textAlign: "center", fontStyle: "normal", fontSize: Math.max(l.phone ? 10.5 : 15, fits * 0.5), color: "var(--paper)" }}>{whatOf(f.group)}</span>}
     </span>
   );
 }

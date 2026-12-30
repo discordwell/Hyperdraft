@@ -38,6 +38,14 @@ const cup = (p: Pen, x: number, y: number): void => (p.poly([[x, y], [x + 13, y]
 
 /** Where it is, in the place of the elevator or the bus. */
 export const PLACES_OF: Readonly<Record<string, Draws>> = {
+  cemetery(p, _t, { chosen }) {
+    p.rect(ALL.x0, -300, W, 900, G.sky), p.rect(ALL.x0, 110, W, 500, G.grass);
+    for (let x: number = ALL.x0; x < ALL.x1; x += 16) p.box(x, 92, 3, 26, G.dark, G.dark);
+    p.rect(ALL.x0, 98, W, 2, G.dark);
+    // No two stones alike, and flowers at every one.
+    for (let i = 0; i < 9; i++) ((x, y, w, h) => (p.box(x, y - h, w, h, i % 2 ? G.stone : G.white2, G.line), p.rect(x + 5, y - h + 9, w - 10, 1, G.near), p.rect(x + 5, y - h + 14, w - 14, 1, G.near), [0, 1, 2].forEach((n) => p.disc(x + 4 + n * 6, y - 2, 2, G.snow))))(170 + (i % 3) * 38 + Math.round(lot(6, i) * 10), 138 + Math.floor(i / 3) * 30, 20 + Math.round(lot(7, i) * 10), 22 + Math.round(lot(8, i) * 16));
+    if (chosen === "bury") p.box(150, 172, 26, 30, G.white, G.line);
+  },
   chairlift(p, t) {
     p.rect(ALL.x0, -300, W, 900, G.far);
     p.poly([[ALL.x0, 120], [-60, 30], [60, 96], [190, 14], [330, 92], [ALL.x1, 40], [ALL.x1, 600], [ALL.x0, 600]], G.snow);
@@ -112,6 +120,26 @@ export const PLACES_OF: Readonly<Record<string, Draws>> = {
 
 /** Who is there, beside him, with their things: over a room of ours, and nothing over a painting but whoever is drawn by lot. */
 export const BESIDE: Readonly<Record<string, Draws>> = {
+  // On The Frontier.
+  open(p, t, { chosen }) {
+    p.box(190, 66, 56, 34, G.white2, G.line), p.text("OPEN", 218 - 15, 74, chosen === "press" ? G.lit : G.dark, 2), p.disc(218, 92, 3, chosen === "press" ? G.lit : G.near);
+    if (chosen === "press") p.box(176, 14, 86, 118, G.lit, G.line);
+    [204, 230, 254].forEach((x, i) => put(p, "intern", t + i * 2, x, { zoom: 0.96 + i * 0.03, grey: chosen === "ask" ? 0 : 1 }));
+  },
+  tuesday: (p, t) => (put(p, "stand-2", t, 224), p.box(206, 132, 32, 22, G.stone, G.line), p.rect(206, 142, 32, 2, G.stone2), p.line(214, 132, 211, 118, G.long), p.line(214, 132, 218, 120, G.long), p.box(224, 124, 9, 8, G.white, G.line)),
+  daysix: (p, t) => (p.box(196, 34, 50, 140, G.dark, G.line), p.box(200, 38, 20, 130, G.glass, G.line), p.box(223, 38, 20, 130, G.glass, G.line), ["stand-1", "poster"].forEach((who, i) => put(p, who, t, 200 + i * 48, { zoom: 1.35, pose: "thumb" }))),
+  departments: (p, t, { chosen }) => (put(p, "stand-1", t, 204, { yaw: chosen === "meet" ? 60 : -60 }), put(p, "stand-2", t, 244, { yaw: chosen === "meet" ? -60 : 60 })),
+  tennis: (p, t) => (put(p, "stand-2", t, 222, { zoom: NEAR }), p.box(188, 112, 22, 28, G.white, G.line), [0, 1, 2, 3].forEach((n) => p.rect(191, 117 + n * 5, 14 - (n % 2) * 4, 1, G.near)), p.disc(258, 190, 5, G.lit)),
+  rules(p, t, { chosen }) {
+    for (let i = 0; i < (chosen === "read" ? 6 : 5); i++) (p.box(196 + (i % 3) * 21, 30 + Math.floor(i / 3) * 32, 17, 27, G.white, G.line), Array.from({ length: 6 }, (_, n) => p.rect(199 + (i % 3) * 21, 34 + Math.floor(i / 3) * 32 + n * 4, 11 - ((n * 3) % 5), 1, G.near)));
+    put(p, "hand", t, 228);
+  },
+  cubes(p) {
+    p.box(196, 58, 58, 138, G.near, G.line), p.box(202, 64, 34, 82, G.glass, G.line), p.box(241, 74, 8, 14, G.lit, G.line), p.box(202, 156, 34, 16, G.dark, G.line);
+    for (let i = 0; i < 9; i++) p.box(205 + (i % 3) * 10, 72 + Math.floor(i / 3) * 26, 8, 8, G.steel, G.line);
+    p.box(172, 186, 11, 11, G.steel, G.line);
+  },
+  right: (p, t, { chosen, with: who = "stand-1" }) => put(p, who, t, 220, { zoom: NEAR, grey: chosen === "yours" ? 0 : 1, nod: 8 }),
   // In an elevator.
   chairlift: (p, t, { chosen }) => (put(p, "hustles", t, 226, { pose: "sit", y: 194 }), chosen !== "jump" && p.box(204, 146, 24, 3, G.dark, G.line)),
   soda: (p, t) => [["morning", 206], ["stand-1", 232], ["intern", 256]].forEach(([who, x], i) => (put(p, String(who), t, Number(x)), cup(p, Number(x) - 20, 134 + (i % 2) * 5))),
@@ -144,6 +172,7 @@ export const BESIDE: Readonly<Record<string, Draws>> = {
 };
 /** Over a painting, as large as he is in it: whoever is drawn by lot. All the others are painted. */
 export const BY_LOT: Readonly<Record<string, Draws>> = {
+  right: (p, t, { chosen, with: who = "stand-1" }) => put(p, who, t, 220, { zoom: NEAR, grey: chosen === "yours" ? 0 : 1, nod: 8 }),
   microphones: (p, t, { with: who = "poster", chosen }) => put(p, who, t, 226, { zoom: 1.6, pose: chosen === "guest" ? "signed" : "stand", grey: chosen === "guest" ? 0 : 1 }),
   nearhere: (p, t, { with: who = "consultant" }) => put(p, who, t, 224, { zoom: 1.6 }),
   // The line is painted; whoever he has sided with is there alone.
@@ -154,4 +183,4 @@ export const BY_LOT: Readonly<Record<string, Draws>> = {
 /** Where the painting has something for him to sit on. */
 export const SEAT_THERE: ReadonlySet<string> = new Set(["chairlift", "rowers", "strangers", "pedals"]);
 /** How he is there, where he does not stand: he sits, or he lies. */
-export const HE_THERE: Readonly<Record<string, "sit" | "lie" | "stand">> = { chairlift: "sit", "chairlift jump": "lie", rowers: "sit", "rowers lie": "lie", strangers: "sit", pedals: "sit", "pedals steer": "stand", "chair sit": "sit" };
+export const HE_THERE: Readonly<Record<string, "sit" | "lie" | "stand">> = { "right lie": "lie", chairlift: "sit", "chairlift jump": "lie", rowers: "sit", "rowers lie": "lie", strangers: "sit", pedals: "sit", "pedals steer": "stand", "chair sit": "sit" };
