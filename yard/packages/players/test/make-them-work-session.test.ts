@@ -48,7 +48,7 @@ describe.skipIf(!existsSync(new URL("fight/door.ts", GAME)))("a model's run of M
       for (const o of offers) for (const [typed, first] of [[o.words, false], [o.id, false], ...(o.listed ? [[String(listed.indexOf(o) + 1), true] as const] : [])] as const) { const r = readOf(offers, typed, first); if (!r.ok || r.offer.key !== o.key) lost.push(`${o.key}: ${typed}`); }
       const text = tell(mtwPage(g, way));
       // With the way there left out of it, for the twin has none: UNDO is the last of the list.
-      if (line % 5 === 0) { const its = text.split("\n").filter((x) => !/ Undo \(/.test(x)); expect(tell(mtwPage(g, { ...way, start: twin(s), steps: [], back: undefined })).split("\n")).toEqual(its); }
+      if (line % 5 === 0) { const its = text.split("\n").filter((x) => !/ Undo \(/.test(x)); expect(tell(mtwPage(g, { difficulty: "hard", start: twin(s), steps: [] })).split("\n")).toEqual(its); }
       const ends = mine.kind === "end" || mine.kind === "overtime", tried = f === null ? null : triedPage(g, f, mine).tried, said = mine.kind === "overtime" ? tried?.night : tried?.end;
       const done = play(g, way, [mine.words], ++line);
       expect(done.lines.map((l) => l.key)).toEqual([key]);
@@ -81,14 +81,17 @@ describe.skipIf(!existsSync(new URL("fight/door.ts", GAME)))("a model's run of M
     expect(mtw("try", "run", card.says)).toMatchObject({ ok: true, said: expect.stringContaining("Nothing is done yet") });
     const did = mtw("act", "run", `${card.says}; dance; end turn`);
     expect(did.said).toMatch(/Not done, "dance": .*"end turn"/);
-    const day = (): unknown => JSON.parse(mtw("show", "run", "--json").out).at, before = mtwPage(g, way).at;
+    // Two things are done, and one of them is taken back.
+    const day = (): unknown => JSON.parse(mtw("show", "run", "--json").out).at, before = day();
+    expect(before).not.toEqual(JSON.parse(JSON.stringify(mtwPage(g, way).at)));
+    expect(mtw("act", "run", page.acts.find((a) => a.kind === "sit")!.says).ok).toBe(true);
     expect(day()).not.toEqual(before);
     expect(mtw("act", "run", "undo").ok).toBe(true);
-    expect(day()).toEqual(JSON.parse(JSON.stringify(before)));
+    expect(day()).toEqual(before);
     const ends = mtw("act", "run", "end turn").out;
     for (const part of ["Your row", "Theirs", "Day 2", "In all"]) expect(ends).toContain(`> ${part}`);
     expect(mtw("act", "run", "undo").said).toMatch(/^Not done, "undo"/m);
-    expect(JSON.parse(mtw("summary", "run").out)).toMatchObject({ result: "in progress", lines: 3, rejected: 2, fights: [{ days: 2 }] });
+    expect(JSON.parse(mtw("summary", "run").out)).toMatchObject({ result: "in progress", lines: 4, rejected: 2, fights: [{ days: 2 }] });
     for (const name of readdirSync(join(root, "run"))) expect(readFileSync(join(root, "run", name), "utf8")).not.toMatch(/"seed"|"dice"|"rng"/);
   }, 60_000);
 });
