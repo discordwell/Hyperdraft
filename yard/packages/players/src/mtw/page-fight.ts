@@ -118,7 +118,7 @@ export function changes(g: Mtw, f: Fight, w: Fight): readonly string[] {
     for (const id of m.rivals) if (!had.rivals.includes(id)) says.push(`outdone by ${amid(id)}`);
     if (says.length > 0) out.push(`${amid(m.id)}: ${says.join(", ")}`);
   }
-  if (w.aim[0] !== f.aim[0] && is(f.room, f.aim[0] ?? 0) && w.aim[0] !== undefined && w.room.length > 1) out.push(`${amid(w.aim[0])} goes first`);
+  if (w.over === null && w.aim[0] !== f.aim[0] && is(f.room, f.aim[0] ?? 0) && w.aim[0] !== undefined && w.room.length > 1) out.push(`${amid(w.aim[0])} goes first`);
   if (w.sits !== f.sits) out.push(w.sits ? `${g.who.HERO} sits` : `${g.who.HERO} is up`);
   if (w.alarm && !f.alarm) out.push("nobody sleeps tomorrow");
   return out;

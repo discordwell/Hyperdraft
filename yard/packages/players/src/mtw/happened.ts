@@ -23,6 +23,7 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
   const name = whoIn(g, was, ev, fight), { count } = g.note, big = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1), card = (uid: string): string => cardName(g, g.rules.cardOf(fight, uid));
   const ended = ev.some((e) => e.t === "evening"), all: Told[] = [{ head: "", parts: [] }];
   const aside = new Map<number, Map<string, number>>();
+  const by = new Map<number, number>();
   let doing: Doing | null = null, round = 0, hours = 0, night = 0, held = 0, back = 0;
   const say = (x: string): void => void all.at(-1)!.parts.push(x);
   const madeSays = (made: ReadonlyMap<string, number>): string => [...made].map(([k, n]) => `${n > 0 ? "+" : "−"}${count(Math.abs(n))} ${MADE[k as keyof typeof MADE]}`).join(", ");
@@ -49,7 +50,7 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
       case "morning": head(`Day ${e.day}`); break;
       case "work": if (!late) at(e.id).times++; break;
       case "strike":
-        if (e.side === 0) { hours += e.n - e.held; back += e.held; if (late) night += e.n - e.held; else add(at(e.by).hours, e.at, e.n - e.held); }
+        if (e.side === 0) { add(by, e.by, e.n - e.held); hours += e.n - e.held; back += e.held; if (late) night += e.n - e.held; else add(at(e.by).hours, e.at, e.n - e.held); }
         else { at(e.by).cost += e.n; held += e.held; }
         break;
       case "make": if (!late && e.n !== 0) add(doing !== null && (doing as Doing).id !== e.by ? (aside.get(e.by) ?? aside.set(e.by, new Map()).get(e.by)!) : at(e.by).made, e.what, e.n); break;
@@ -87,7 +88,9 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
   const out = all.filter((x) => x.parts.length > 0).map(({ head: h, parts }) => `${h === "" ? "" : `${h}: `}${big(together(parts))}.`);
   if (!ended) return out;
   const cost = was.patience - fight.patience;
-  return [...out, `In all: ${count(hours)} hours handed over${back > 0 ? `, ${count(back)} they shrugged off` : ""}. Patience ${was.patience} › ${fight.patience}${cost > 0 && held > 0 ? `, and ${count(held)} shrugged off` : ""}.`, ...endsWith(g, fight)];
+  // Who did it: the numbers that run up over their heads while it plays.
+  const most = [...by].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]), who = most.length < 2 ? "" : ` (${most.slice(0, 5).map(([id, n]) => `${id === 0 ? "cards" : name(id)} ${count(n)}`).join(", ")}${most.length > 5 ? `, the others ${count(most.slice(5).reduce((n, x) => n + x[1], 0))}` : ""})`;
+  return [...out, `In all: ${count(hours)} ${hours === 1 ? "hour" : "hours"} handed over${who}${back > 0 ? `, ${count(back)} they shrugged off` : ""}. Patience ${was.patience} › ${fight.patience}${cost > 0 && held > 0 ? `, and ${count(held)} shrugged off` : ""}.`, ...endsWith(g, fight)];
 }
 /** Draws of a morning, and steps, are one thing each. */
 function together(parts: readonly string[]): string {

@@ -30,9 +30,9 @@ const rows = ({ room, row }: Pick<FightPage, "room" | "row">): readonly string[]
 
 /** What an act would do: at once, and then what the buttons say where that is something else. */
 function tried(t: Tried): string {
-  if (t.wins === true) return [...of(t.now), "it wins"].join("; ");
   // The energy it takes stands with the card.
   const now = of(t.now).filter((x) => !/^energy \d+ › \d+$/.test(x) || Number(/› (\d+)/.exec(x)![1]) > Number(/^energy (\d+)/.exec(x)![1])), buttons = [...(t.end === undefined ? [] : [`END TURN ${brief(t.end)}`]), ...(t.night === undefined ? [] : [`OVERTIME ${brief(t.night)}`])];
+  if (t.wins === true) return [...now, "it wins"].join("; ");
   return [...(now.length === 0 ? [] : [now.join("; ")]), ...buttons, ...(buttons.length === 0 ? ["both buttons as they are"] : []), ...(t.draws === undefined ? [] : [t.draws])].join(" | ");
 }
 
@@ -42,10 +42,12 @@ const act = (n: string, a: Act): string => ` ${n} ${a.says}${a.undoes === undefi
 
 function hand(f: FightPage, acts: readonly Act[]): readonly string[] {
   const n = numbered(acts), its = (c: HandCard): readonly Act[] => acts.filter((a) => a.card === c.id && a.unlisted === undefined), more = (c: HandCard): number => f.hand.filter((x) => x.like === c.id).length;
+  const first = (c: HandCard): HandCard => f.hand.find((x) => x.like === undefined && x.cost === c.cost && x.says === c.says && x.note === c.note && x.cannot === c.cannot)!;
   if (f.hand.length === 0) return ["Your hand is empty."];
   return [
     `Your hand${f.review === undefined ? "" : `. ${f.review}`}`,
-    ...f.hand.filter((c) => c.like === undefined).flatMap((c) => [line(`  ${more(c) > 0 ? `${more(c) + 1} × ` : ""}${c.name} (${cost(c.cost)}):`, c.says, c.note, c.cannot === undefined ? undefined : `Not now: ${c.cannot}`), ...its(c).map((a) => `   ${act(n(a), a)}`)]),
+    // Of several that do the same under other names the ways to play one of them are told.
+    ...f.hand.filter((c) => c.like === undefined && first(c) === c).flatMap((c) => ((all) => [line(`  ${list(all.map((x) => `${more(x) > 0 ? `${more(x) + 1} × ` : ""}${x.name}`))} (${cost(c.cost)}${all.length > 1 ? " each" : ""}):`, c.says, c.note, c.cannot === undefined ? undefined : `Not now: ${c.cannot}`), ...its(c).map((a) => `   ${act(n(a), a)}`)])(f.hand.filter((x) => x.like === undefined && first(x) === c))),
     ...of(f.off).map((x) => `  ${thing(x)}`),
   ];
 }

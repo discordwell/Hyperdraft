@@ -2,6 +2,7 @@
 
 import { tooDear } from "../../../packages/shell/src/ui/hand/words.ts";
 import { words } from "../content/words.ts";
+import { dropOn } from "./cards.ts";
 import { ALL as CARDS, alsoSays, higherIn, seatsOf, whoOf } from "./joins.ts";
 import { amid, inSentence } from "./people.ts";
 import { SHOWS, noteOf } from "./notes.ts";
@@ -19,6 +20,9 @@ const IDLE: Readonly<Record<Missing | "nobody", string>> = {
 };
 /** Why nobody can sit down now (joins.ts). */
 const noSeat = (f: Fight, who: string): string => ((n, free) => (free === 0 ? "Every seat in your row is taken." : `${inSentence(who)} takes ${n} seats, and ${free === 1 ? "one is" : `${free} are`} free.`))(seatsOf(f, who), freeSeats(f));
+/** Where a card for somebody goes that is let go on nobody: to the only one there is, or to whoever goes first. `plays`: the ways to play it. */
+export const aimsAt = (f: Fight, uid: string, plays: readonly string[]): string | undefined =>
+  whoOf(cardOf(f, uid).id) !== null || dropOn(cardOf(f, uid).id) === "two" || plays.length === 0 || plays.some((k) => k.split(":").length === 2) ? undefined : plays.length === 1 ? plays[0] : plays.find((k) => f.room.some((m) => m.id === f.aim[0]) && Number(k.split(":").at(-1)) === f.aim[0]);
 /** Whether a card has two of his trade places, and not one outdo the other. */
 export const swaps = (f: Fight, uid: string | undefined): boolean => uid !== undefined && CARDS[cardOf(f, uid).id]!.does[0]!.v === "swap";
 /** What is said besides of a card, where it is somebody: that no seat is free for them. */

@@ -21,7 +21,8 @@ const low = (x: string): string => x.charAt(0).toLowerCase() + x.slice(1);
 function fightOffers(g: Mtw, f: Fight): Offer[] {
   const card = handNames(g, f), who = (id: number): Man => [...f.crew, ...f.room].find((m) => m.id === id)!, amid = (id: number): string => amidOf(g, f, who(id)), called = (id: number): readonly string[] => calledOf(g, f, who(id));
   const make = (key: string, kind: Kind, words: string, also: readonly string[], listed = true): Offer => ({ key: `f:${key}`, id: idOf(`f:${key}`), kind, words, also, listed });
-  return g.rules.legal(f).map((a): Offer => {
+  const legal = g.rules.legal(f), plays = (uid: string): readonly string[] => legal.flatMap((a) => (a.kind === "play" && a.uid === uid ? [a.key] : []));
+  return legal.map((a): Offer => {
     switch (a.kind) {
       case "end": return make(a.key, "end", "End turn", ["end", "end the turn", "end your turn"]);
       case "overtime": return make(a.key, "overtime", "Overtime", ["ot", "night"]);
@@ -50,7 +51,8 @@ function fightOffers(g: Mtw, f: Fight): Offer[] {
           return { ...o, also: [...o.also, ...says.flatMap((c) => where.map((w) => `set down ${c} ${w}`)), ...(after === undefined ? says.flatMap((c) => [c, `play ${c}`, `set down ${c}`]) : [])] };
         }
         if (a.a === null) return play(name, []);
-        if (a.b === null) return play(`${name} on ${amid(a.a)}`, called(a.a).flatMap((n) => [`on ${n}`, `at ${n}`, n]));
+        // Named alone it goes where it would if it were let go on nobody.
+        if (a.b === null) { const o = play(`${name} on ${amid(a.a)}`, called(a.a).flatMap((n) => [`on ${n}`, `at ${n}`, n])); return g.held.aimsAt(f, a.uid, plays(a.uid)) === a.key ? { ...o, also: [...o.also, ...says.flatMap((c) => [c, `play ${c}`])] } : o; }
         const both = called(a.a).flatMap((x) => called(a.b!).map((y) => [x, y] as const));
         return g.held.swaps(f, a.uid) ? play(`${name}: ${amid(a.a)} and ${amid(a.b)}`, both.flatMap(([x, y]) => [`${x} and ${y}`, `on ${x} and ${y}`, `on ${x} with ${y}`, `${x} trades places with ${y}`])) : play(`${name}: ${amid(a.a)} outdoes ${amid(a.b)}`, both.flatMap(([x, y]) => [`${x} outdoes ${y}`, `on ${x} over ${y}`]));
       }
@@ -105,6 +107,8 @@ export function whyNot(g: Mtw, way: Way, typed: string, why: string): string {
   if (/^undo\b/.test(said)) return low(endsWith(begins(way), way.difficulty)).replace(/\.$/, "");
   if (s.place.at === "end") return "the run is over";
   if (f === null) return why;
+  const pressed = /^press /.test(said) ? f.room.find((m) => calledOf(g, f, m).some((n) => said === `press ${n.toLowerCase()}`)) : undefined, gate = g.rules.gateOf(f);
+  if (pressed !== undefined) return gate !== null && gate !== pressed ? `nobody gets past ${amidOf(g, f, gate)}` : pressed.full ? `${amidOf(g, f, pressed)}: the week is full` : `${amidOf(g, f, pressed)} goes first already`;
   const names = handNames(g, f), meant = f.hand.filter((uid) => [names(uid).name, ...names(uid).also].some(says)), can = g.rules.legal(f);
   const shut = meant.find((uid) => !can.some((a) => a.kind === "play" && a.uid === uid));
   if (shut !== undefined) return `${names(shut).name} can't be played now: ${low(g.held.whyNow(f, shut)).replace(/\.$/, "")}`;

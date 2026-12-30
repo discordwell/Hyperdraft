@@ -48,7 +48,7 @@ import { CLOCK_STANDS } from "./pace.ts";
 import { type Ahead, type Turn, ahead, now as hoursNow, moved, showsNew, tried, withIt, withPerson } from "./read.ts";
 import { affords, goes, there } from "./moving.ts";
 import { comesTo, endNote, firstWins, saysEnd } from "./ends.ts";
-import { DAY_OFF, highestFor, moreNow, noSeatFor, reviewSays, ruleNow, stayNote, swaps, textNow, whyNow } from "./held.ts";
+import { DAY_OFF, aimsAt, highestFor, moreNow, noSeatFor, reviewSays, ruleNow, stayNote, swaps, textNow, whyNow } from "./held.ts";
 import { LATE_NOW, hornNote, patienceNote } from "./board-says.ts";
 import { WayHome, useLifted } from "./seat.tsx";
 import { DUE, type Ev, type Fight, type Man, NIGHT, buildingOf, cardOf, costOf as costNow, forNothing, freeSeats, hasSeat, isLate, laidFor, offToday, offerNow, seatKey, names } from "./rules.ts";
@@ -526,7 +526,7 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
     const starts = two ? [...new Set(mine.map((k) => Number(k.split(":")[2])))] : [], begun = two && up === face.uid && first !== null && starts.includes(first);
     const ways = (two ? (begun ? mine.filter((k) => Number(k.split(":")[2]) === first) : []) : mine).map((k): Way => ((at) => ({ key: key(`${FIGHT}${k}`), at }))(((p) => (p.length === 2 ? TABLE : who !== null && p.length === 3 ? seatOf(Number(p[2])) : placeOf(Number(p.at(-1)))))(k.split(":"))));
     // "Hand somebody" let go on the open table goes to whoever goes first, or to the only one there is: it had gone back into the hand without a word (The Treadmill, a player on Hard, 2026-12-30).
-    const aims = who === null && !two && mine.length > 0 && !mine.some((k) => k.split(":").length === 2) ? (mine.length === 1 ? mine[0] : mine.find((k) => f.room.some((m) => m.id === f.aim[0]) && Number(k.split(":").at(-1)) === f.aim[0])) : undefined;
+    const aims = aimsAt(f, uid, mine);
     if (aims !== undefined) ways.push({ key: key(`${FIGHT}${aims}`), at: TABLE });
     const none = mine.length === 0 && can, shows = mine.length > 0 && showsNew(f, mine[0]!), more = moreNow(f, uid, mine[0]), rule = ruleNow(f, uid, face.text, none ? undefined : mine[0]);
     return {
