@@ -1,6 +1,7 @@
 // What somebody does, as a sentence and as signs, by the step they are on. Both are made from the numbers the rules read
 // (people.ts). A sign is a glyph's name, a number or a small mark between two of them.
 
+import { JOBS } from "./jobs.ts";
 import type { Side } from "./rules.ts";
 import { ALONE_HANDS, DUE, EMAILS, HIGHER_TODAY, type Higher, ME, OPENS, PEOPLE, SHRUGS } from "./people.ts";
 
@@ -40,6 +41,7 @@ export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Hig
       case "poach": return `${hand} ${hours(n)}. Then whoever is on the highest step in your row changes sides.`;
       case "next": return `Does what whoever ${side === 1 ? "stands" : "sits"} after this one does.`;
       case "crunch": return `${hand} ${hours(n)}. Then everybody else in the room works again.`;
+      default: return JOBS[does]!.says({ k, n, one, side, row, hand });
     }
   })();
   if (odd === "rises") return side === 0 && higher.row > 0 ? `${hand} ${hours(higher.row * k)}. Every morning everybody in your row goes up a step.` : `${says} Goes up a step every morning.`;
@@ -67,7 +69,7 @@ export function briefly(who: string, k: number, higher: Higher): string {
     case "callsToWork": return higher.calls === "all" ? `Takes calls. Everybody else works again${times(k)}. Each call: ${k > 1 ? k : "one"} of them once more.` : jobOf(who, k, 0, 0, higher);
     case "next": return k > 1 ? `Does what whoever sits after this one does, on step ${k}.` : jobOf(who, k, 0, 0, higher);
     case "interns": return `${k > 1 ? `${k} Interns come` : "An Intern comes"} along each time this one works.`;
-    default: return jobOf(who, k, 0, 0, higher);
+    default: return JOBS[does]?.brief({ k, n, one, side: 0, row: "your row", hand: "Hands over" }) ?? jobOf(who, k, 0, 0, higher);
   }
 }
 
@@ -108,5 +110,6 @@ export function signsOf(who: string, k: number, side: Side, eased = 0, higher: H
     case "poach": return [g("hours"), t(n), o("+"), g("person")];
     case "next": return [o("="), g("after")];
     case "crunch": return [g("hours"), t(n), o("+"), g("work-again")];
+    default: return JOBS[does]!.signs({ k, n, one, side, row: side === 1 ? "the room" : "your row", hand: side === 1 ? "Hands you" : "Hands over" });
   }
 }

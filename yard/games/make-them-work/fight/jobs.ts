@@ -1,0 +1,53 @@
+// What the people of acts 2 and 3 do. Whoever came later than the first days has their job here and not in the long lists of rules.ts and says.ts: one entry
+// for each, with its rule, its words and its signs. The people themselves, and the buildings they are in, stand in act2.ts and act3.ts.
+
+import { ACT2_JOBS } from "./act2.ts";
+import { ACT3_JOBS } from "./act3.ts";
+import type { Fight, Log, Man, Side, Table } from "./rules.ts";
+import type { Bit } from "./says.ts";
+
+/** What a job acts with: whoever does it, on which side, on which step, and the hands of the rules. */
+export type Hands = {
+  readonly f: Fight; readonly side: Side; readonly m: Man;
+  /** The step they are on, and their number for one step (people.ts `n`). */
+  readonly k: number; readonly n: number;
+  /** Everybody on their side, in order; whoever is at it from upstairs is the last. */
+  readonly row: readonly Man[];
+  readonly ev: Log;
+  hand(hours: number): void;
+  make(what: keyof Table, n: number): void;
+  /** Has somebody of the row work, because of them. */
+  works(q: Man): void;
+  up(q: Man, n: number): void;
+  /** From now on `b` works whenever `a` does. */
+  pair(a: Man, b: Man): void;
+};
+/** What its words are made of: `n` is their number for the step they are on, `one` for one step. */
+export type Say = { readonly k: number; readonly n: number; readonly one: number; readonly side: Side; readonly row: "the room" | "your row"; readonly hand: "Hands you" | "Hands over" };
+export type Job = {
+  /** What they do each time they work. */
+  readonly run: (h: Hands) => void;
+  /** It hands over hours by itself: a boss with it hands over none besides (`BOSS_HANDS`). */
+  readonly hands?: true;
+  /** It grows with the days by itself: a boss with it does not go up a step every morning. */
+  readonly clock?: true;
+  /** It sets others off: where there is nobody to set off, its sign is pale. */
+  readonly sets?: true;
+  /** Every morning but the first, before anything is dealt; also from upstairs, if they are at it from there. */
+  readonly morning?: (h: Hands) => void;
+  /** At the end of the day, once theirs have worked; not for those upstairs and in the room on a day the horn has taken from them. */
+  readonly evening?: (h: Hands) => void;
+  /** Somebody else has just left their row for good: in the room whoever signs, in his row whoever goes home or is taken back. */
+  readonly leaves?: (h: Hands, gone: Man) => void;
+  /** Somebody else in their row has just done their job once. */
+  readonly worked?: (h: Hands, who: Man) => void;
+  /** What they do, as a sentence; in as few words as say it, for the card they are in his hand; and in signs. */
+  readonly says: (x: Say) => string;
+  readonly brief: (x: Say) => string;
+  readonly signs: (x: Say) => readonly Bit[];
+  /** What stands over them as the turn is now, where they hand over no hours; absent: nothing. */
+  readonly now?: (f: Fight, m: Man, side: Side) => readonly Bit[];
+  /** What their note says besides, of this very moment. */
+  readonly notes?: (f: Fight, m: Man, side: Side) => readonly string[];
+};
+export const JOBS: Readonly<Record<string, Job>> = { ...ACT2_JOBS, ...ACT3_JOBS };
