@@ -9,10 +9,11 @@ import { CARDS } from "../fight/cards.ts";
 import { tipOf } from "../fight/board-says.ts";
 import { door } from "../fight/door.ts";
 import { comesTo } from "../fight/ends.ts";
+import { highestSays } from "../fight/held.ts";
 import { BUILDINGS, PEOPLE, canCome, isOwner } from "../fight/people.ts";
 import { ahead, tomorrow, type Turn, withIt, withPerson } from "../fight/read.ts";
 import { cardOfWho } from "../fight/joins.ts";
-import { DESKS, type Fight, LETTER, PLACES, apply, clone, freeSeats, legal, offToday, start, step } from "../fight/rules.ts";
+import { DESKS, type Fight, LETTER, type Man, PLACES, TOP, apply, clone, freeSeats, legal, offToday, start, step, weeksAfter } from "../fight/rules.ts";
 
 const freeze = <T>(x: T): T => (typeof x === "object" && x !== null && !Object.isFrozen(x) && Object.values(Object.freeze(x)).forEach(freeze), x);
 const dice = (seed: number) => (n: number): number => (seed = (seed * 16807) % 2147483647) % n;
@@ -199,14 +200,33 @@ test("whoever hands over no hours themselves is told of by what they would do in
   for (const who of ["headofno", "efficiency", "growth", "partner", "brand"]) expect(note(who)).not.toMatch(/^In your row: \d+ hours? more today\.$/);
 });
 
-/** 2026-12-30, a player on Hard in Careful: END TURN said "−5" and nothing more, with the boss at 625 hours and an evening that would do them the day after. */
-test("a turn says that tomorrow's evening wins, and only when it does", () => {
+/**
+ * 2026-12-30: the day after the great turn was played for nothing in 11 of 13 fights, "The button already said 'wins', and half my hand did not matter" (three players on Hard). So a boss whom END TURN alone would fill tomorrow
+ * signs tonight, once his room has had its evening; and not while he has a week after this one. Before that END TURN said "−5" of such an evening and nothing more.
+ */
+test("an evening after which END TURN alone would win tomorrow ends the fight, at the price it said, and no other one does", () => {
   const f = start({ seed: 1, group: "cartbarn", deck: [], rules: RULES, patience: 150, most: 150, along: ["lawyer", "banker"] }), boss = [...f.room, ...f.lift].find((m) => m.top === true)!;
-  const left = (free: number): Fight => ({ ...f, lift: [], room: [{ ...boss, more: 0, free }], aim: [boss.id] });
-  const says = (g: Fight) => ((t) => ((c) => [c.won, c.soon, c.sleep.includes("wins")])(comesTo(t, g, { phone: false, bossFirst: false, late: false })))(ahead(g)!.end), wins = (g: Fight): string | null => step(step(g, "end").state, "end").state.over;
-  const evening = ahead(left(100_000))!.end.hours;
-  expect([says(left(evening)), says(left(evening + 1)), says(left(100_000))]).toEqual([[true, false, false], [false, true, true], [false, false, false]]);
-  expect([wins(left(evening + 1)), wins(left(100_000))]).toEqual(["won", null]);
+  const left = (free: number, more = 0): Fight => ({ ...f, lift: [], room: [{ ...boss, more, week: 1, free }], aim: [boss.id] });
+  const says = (g: Fight) => ((t) => ((c) => [c.won, t.early, c.soon])(comesTo(t, g, { phone: false, bossFirst: false, late: false })))(ahead(g)!.end), evening = ahead(left(100_000))!.end.hours;
+  expect([says(left(evening)), says(left(evening + 1)), says(left(evening + 1, 1)), says(left(100_000))]).toEqual([[true, false, false], [true, true, false], [false, false, true], [false, false, false]]);
+  const said = ahead(left(evening + 1))!.end, then = step(left(evening + 1), "end").state;
+  expect([then.over, then.day, then.patience]).toEqual(["won", f.day, said.end.patience]);
+  // He pays for that evening, as for any that does not win by itself.
+  expect(then.patience).toBeLessThan(150);
+});
+
+/** 2026-12-30, a player on Hard in Careful: a Brand Coach raised Doug, who sat, and passed over the King of the Car Washes on step 1, and neither was said. */
+test("a Brand Coach raises whoever is lowest, an owner too, and nobody who sits", () => {
+  const f = start({ seed: 1, group: "openhouse", deck: [], rules: RULES, patience: 150, most: 150, people: true }), [doug] = f.crew, who = (id: number, name: string, step_: number): Man => ({ ...doug!, id, who: name, step: step_ });
+  const up = (sits: boolean, crew: readonly Man[]): readonly number[] => step({ ...f, sits, crew: [doug!, ...crew] }, "end").events.flatMap((e) => (e.t === "step" ? [e.id] : []));
+  expect(up(true, [who(80, "carwash", 1), who(81, "brand", 1), who(82, "intern", 3)])[0]).toBe(80);
+  expect(up(true, [who(80, "intern", 3), who(81, "brand", 1)])).not.toContain(doug!.id);
+});
+
+/** 2026-12-30, a player on Hard: "The highest is Bryce now" stood on one card and "The highest is the Peer Reviewer now" on the one beside it. */
+test("the highest is one person for every card, and where somebody else goes up it is said", () => {
+  const f = start({ seed: 1, group: "openhouse", deck: [], rules: RULES, patience: 150, most: 150, people: true }), [doug] = f.crew, crew = [doug!, { ...doug!, id: 80, who: "intern", step: TOP }, { ...doug!, id: 81, who: "lawyer", step: 2 }];
+  expect(["party", "fasttrack", "month"].map((id) => highestSays({ ...f, crew }, id)).map((x) => [x!.includes("The highest is the Intern"), x!.includes("Lawyer")])).toEqual([[true, false], [true, true], [true, true]]);
 });
 
 /** The coordinator, 2026-12-30: "if nobody is left to sign, you have won is a fight one understands at once". As long as somebody is, he is back the same evening with so many hours for each of them. */
@@ -275,7 +295,7 @@ test("whatever is played: what the page says before a press is what happens, no 
           const said = act.kind === "end" ? seen.end : seen.night;
           expect([said.end.patience, said.end.over, said.end.room.map((m) => [m.who, m.free])], says).toEqual([state.patience, state.over, state.room.map((m) => [m.who, m.free])]);
           // What the button leaves of the boss's week is what he says himself (a player at a desk, 2026-12-30).
-          if (said.end.over === null && said.fails.size === 0) expect(said.top, says).toBe([...f.room, ...f.lift].reduce((k, m) => k + (m.top !== true ? 0 : (said.letter.get(m.id)?.free ?? (said.signs.has(m.id) ? 0 : (said.free.get(m.id) ?? m.free))) + m.more * m.week), 0));
+          if (said.end.over === null && said.fails.size === 0) expect(said.top, says).toBe([...f.room, ...f.lift].reduce((k, m) => k + (m.top !== true ? 0 : (said.letter.get(m.id)?.free ?? (said.signs.has(m.id) ? 0 : (said.free.get(m.id) ?? m.free))) + weeksAfter(m)), 0));
         }
         expect(freeSeats(state) >= 0 && state.crew.filter((m) => PEOPLE[m.who]!.seats !== 0).length <= DESKS + (state.stands.chairs ?? 0) && state.room.length <= PLACES && state.energy >= 0, says).toBe(true);
         keys.push(act.key);

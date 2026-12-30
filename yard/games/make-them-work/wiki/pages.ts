@@ -80,7 +80,7 @@ export function rulePages(): readonly RulePage[] {
     { id: "hard", name: "What Hard adds", pic: "glyph:boss", asks: ["difficulty", "hard mode", "regular"], lines: [
       `You have ${PATIENCE.hard} patience, and ${PATIENCE.regular} on Regular. UNDO goes less far back. In the first two acts nothing else is different.`,
       `From the third act on everybody up there has a longer week: ${longer(3)}% more hours in that act, and ${longer(4)}% in the last.`,
-      "Most bosses begin a step higher from then on, or hand you more hours besides, and in most rooms one more of their people is there on the first morning. Only the last boss of the run has neither.",
+      "Most bosses begin a step higher from then on, or hand you more hours besides, and in most rooms one more of their people is there on the first morning. The last boss of the run has neither, and in the first room of the last act there is nobody more.",
       "Everybody of yours who sat down in a fight has the day off in the next one, and not only those who started it."] },
     { id: "gear", name: "What you wear", pic: "r:robe", asks: ["clothes", "bag", "mirror", "equip"], lines: [
       `You can wear one thing in each of five places: ${Object.values(SLOT_NAMES).map((s) => s.toLowerCase()).join(", ").replace(/, ([^,]+)$/, " and $1")}. Each does one small thing while you wear it.`,
@@ -143,7 +143,8 @@ export function moreOf(who: string): readonly string[] {
       "Whoever signed with you in this fight and has gone home since comes back with him, against you, the first time. Nobody does who came from your own list. On Hard they work that same evening, as he does, and on Regular they begin the day after."];
     case "worried": return [
       `Every morning he asks you: "${BUILDS["stop"]!.asks}" You can say "${BUILDS["stop"]!.answers.map((a) => a.word).join('", or "')}".`,
-      "If you say nothing, that is a yes on the first morning, and a no on every one after it."];
+      "If you say nothing, that is a yes on the first morning, and a no on every one after it.",
+      ((brings) => `He has ${brings.length + 1} weeks. The evening one is full the people for the next come in and work at once, on Hard ${brings.map((x) => inWords(x.length)).join(" and then ")} of them, on Regular ${brings.map((x) => inWords(Math.ceil(x.length / 2))).join(" and then ")}. You can leave his week open for a day if you are not ready for them.`)(BUILDINGS["bigtree"]!.brings!)];
     // "I could not work out which two he meant" (players/notes/careful-hard.md).
     case "yesman": return ["The two are those right before this one, and any other Yes-Man is passed over. It counts what each of them handed over the last time they worked, and whoever only writes emails or makes calls hands over nothing."];
     default: return [];

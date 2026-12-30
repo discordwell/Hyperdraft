@@ -22,10 +22,11 @@ import { factor } from "./act4b.ts";
 import { higherIn, seatsOf } from "./joins.ts";
 import { ME, PEOPLE, amid, inSentence } from "./people.ts";
 import { affords, canSeat, pullsAt } from "./moving.ts";
-import { comesDown, count, doesNow, doorSays, fornobody, laterOf, letterSays, moneySays, muchDue, nextOne, nthOf, oftenOf, sets, signsAs, standsFor, standsIn, tableOf, thingsOf, tipOf, upstairsSays, whenDue } from "./board-says.ts";
+import { highestTag } from "./held.ts";
+import { comesDown, count, doesNow, doorSays, fornobody, laterOf, letterSays, moneySays, muchDue, nextOne, nthOf, oftenOf, refusedNow, sets, signsAs, standsFor, standsIn, tableOf, thingsOf, tipOf, upstairsSays, whenDue } from "./board-says.ts";
 import { Fee, LIFTS, type Lifted, Seats, type Takes } from "./seat.tsx";
 import { type Turn, gain, yesterday } from "./read.ts";
-import { TOP, type Fight, type Man, type Side, bites, buildingOf, feeTo, gateOf, hasSeat, isAtIt, jobIn, laidFor, lastOut, manyOf, refused, yoursSign } from "./rules.ts";
+import { TOP, type Fight, type Man, type Side, bites, buildingOf, feeTo, gateOf, hasSeat, isAtIt, jobIn, laidFor, lastOut, manyOf, yoursSign } from "./rules.ts";
 import { type Bit, aloneOf, signsOf } from "./says.ts";
 
 /** A dark edge round what stands over the heads: every city has greys of its own (client/figure/tone.ts), and it has to be read before ice and marble too. Its signs have the same (seat.tsx). */
@@ -158,7 +159,7 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, takes, ghost = f
   // Beside yesterday's number today's stands without its "h", and both have to go over one person: in a full row they had run into the next one's.
   const says: readonly Bit[] = old === null ? now : now.map((b) => ("n" in b ? { n: b.n.replace(/ h$/, "") } : b)), large = Math.min(number, (r.w * 0.94) / (0.56 * Math.max(1, says.reduce((n, b) => n + ("sign" in b ? 2 : ("n" in b ? b.n : b.mark).length), old === null ? 0 : 0.5 + 0.68 * count(old).length))));
   // Whose job he will do this evening: also of somebody who signs only as the turn ends.
-  const helps = standsIn(turn?.end ?? f, m, side);
+  const helps = standsIn(turn?.end ?? f, m, side), no = side === 0 ? refusedNow(f, turn) : null;
   /** How often they work today. */
   const { often, covers } = oftenOf(f, turn, m);
   const under = { alignSelf: "stretch", textAlign: "center", background: THEIRS, color: "var(--paper)", borderRadius: 2, padding: "0 4px" } as const;
@@ -215,8 +216,8 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, takes, ghost = f
       {side === 1 && !signs && (turn?.some.get(m.id) ?? 0) > 0 && <span style={{ ...tag(l, "var(--game-week)", "var(--ink)"), position: "absolute", left: "50%", top: l.number, transform: "translateX(-50%)", zIndex: 3, pointerEvents: "none" }}>{turn!.some.get(m.id)} sign</span>}
       {(side === 1 ? m.top !== true : m.who !== ME && yoursSign(f)) && s.signing === true && f.room.some((x) => x.top === true && x.full && PEOPLE[x.who]!.odd === "returns") && <span style={{ ...tag(l, "var(--paper)", "var(--ink)"), position: "absolute", left: "50%", top: l.number + l.figure * 0.5, transform: "translateX(-50%)", zIndex: 6, pointerEvents: "none" }}>{manyOf(m) > 1 ? "sign the letter" : "signs the letter"}</span>}
       {!ghost && ((says) => says !== null && <span style={{ ...tag(l, "var(--paper)", "var(--ink)"), position: "absolute", left: "50%", top: l.number + l.figure * 0.3, transform: "translateX(-50%)", zIndex: 6, pointerEvents: "none" }}>{says}</span>)(JOBS[who.does]?.aside?.(f, m, side) ?? null)}
-      {side === 0 && !ghost && !s.playing && refused(f)?.id === m.id && <span data-region="no" className="display" style={{ ...tag(l, "var(--game-red)"), position: "absolute", zIndex: 4, pointerEvents: "none", fontSize: l.phone ? 13 : t.tag * 1.35, ...(s.highest === m.id ? { left: 3, top: l.number + l.figure * 0.14 } : { left: "50%", top: l.number * 0.86, transform: "translateX(-50%)" }) }}>NO</span>}
-      {side === 0 && s.highest === m.id && <span data-region="highest" style={{ ...tag(l, "var(--focus)", "var(--ink)"), position: "absolute", left: "50%", top: l.number, transform: "translateX(-50%)", zIndex: 3, pointerEvents: "none" }}>{l.phone ? "highest" : "the highest"}</span>}
+      {side === 0 && !ghost && !s.playing && no?.id === m.id && <span data-region="no" className="display" style={{ ...tag(l, "var(--game-red)"), position: "absolute", zIndex: 4, pointerEvents: "none", fontSize: l.phone ? 13 : t.tag * 1.35, ...(s.highest === m.id ? { left: 3, top: l.number + l.figure * 0.14 } : { left: "50%", top: l.number * 0.86, transform: "translateX(-50%)" }) }}>NO, −{count(no.n)}{l.phone ? "" : " h"}</span>}
+      {side === 0 && s.highest === m.id && <span data-region="highest" style={{ ...tag(l, "var(--focus)", "var(--ink)"), position: "absolute", left: "50%", top: l.number, transform: "translateX(-50%)", zIndex: 3, pointerEvents: "none" }}>{highestTag(f, m, l.phone)}</span>}
       {side === 0 && s.out?.id === m.id && <span data-out="" style={{ ...tag(l, "var(--game-kerb)"), position: "absolute", left: "50%", top: l.number + l.figure - 1, transform: "translateX(-50%)", zIndex: 8, pointerEvents: "none" }}>{s.out.says}</span>}
       {/* Every number is that of the turn with them here, and nothing had said so (a player at a desk, 2026-12-30). */}
       {ghost && <span style={{ ...tag(l, "var(--paper)", "var(--ink)"), position: "absolute", left: "50%", top: l.number, transform: "translateX(-50%)", zIndex: 2, pointerEvents: "none" }}>if they sat here</span>}

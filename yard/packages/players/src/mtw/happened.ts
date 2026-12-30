@@ -31,6 +31,8 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
   const aside = new Map<number, Map<string, number>>();
   const by = new Map<number, number>();
   let doing: Doing | null = null, round = 0, hours = 0, night = 0, held = 0, back = 0;
+  /** Whom The One-Thing Man says no to, and how many hours it is by now. */
+  const no = new Map<number, number>();
   // What comes of a round of the night is told after its hours.
   const rounds: Part[] = [];
   const say = (x: Part): void => void (round > 0 ? rounds : all.at(-1)!.parts).push(x);
@@ -51,7 +53,9 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
     const did = [...[...x.hours].map(([to, n]) => `${count(n)} h to ${name(to)}`), ...[...x.made].map(([k, n]) => `${n > 0 ? "+" : "−"}${count(Math.abs(n))} ${MADE[k as keyof typeof MADE]}`), ...(x.cost > 0 ? [`−${count(x.cost)}`] : [])];
     return `${x.id === 0 ? "" : `${name(x.id)}${x.times > 1 ? ` works ${count(x.times)} times` : ""}: `}${did.length > 0 ? did.join(", ") : x.sets ? "work again" : "nothing comes of it"}`;
   };
+  const denied = (): void => { for (const [id, n] of no) what(`NO to ${name(id)}, who handed over the most: ${count(n)} hours don't count`); no.clear(); };
   for (const e of ev) {
+    if (e.t === "theirs" || e.t === "morning") denied();
     // Of a night it is told round by round what it came to, and who signed in it: twelve rounds of nine people would be a page.
     const late = round > 0;
     switch (e.t) {
@@ -79,9 +83,11 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
         break;
       case "home": what(`${name(e.id)} goes home`); break;
       case "many": flush(); say(e.signs === true ? { place: e.id, n: 1, left: e.many } : `${name(e.id)} ×${e.many}`); break;
-      case "full": what(`${name(e.id)}: the week is full`); break;
+      case "full": what(e.early === true ? `Tomorrow evening would fill the week without another card: ${name(e.id)} signs a day early` : `${name(e.id)}: the week is full`); break;
+      case "no": ((n) => (no.clear(), no.set(e.id, n + e.n)))([...no.values()][0] ?? 0); break;
       case "done": what(`${name(e.id)} is done for today`); break;
-      case "anew": what(`${name(e.id)}: next week, ${count(e.free)} h free, step ${e.step}`); break;
+      // Another week of his begins with another no.
+      case "anew": denied(); what(`${name(e.id)}: next week, ${count(e.free)} h free, step ${e.step}`); break;
       case "closes": what(`${name(e.id)} is out of money: ${count(e.free)} h free again, step ${e.step}`); break;
       case "reopen": what(`${name(e.id)}: ${count(e.free)} h free again`); break;
       case "letter": what(`He's back! ${e.names} signed for ${name(e.id)}: ${count(e.free)} h${(e.with ?? []).length > 0 ? `, and with him ${list(e.with!.map((m) => `${name(m.id)}${g.rules.manyOf(m) > 1 ? ` ×${m.many}` : ""}`))}` : ""}`); break;
@@ -105,6 +111,7 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
   flush();
   closes();
   beside();
+  denied();
   const out = all.filter((x) => x.parts.length > 0).map(({ head: h, parts }) => `${h === "" ? "" : `${h}: `}${big(together((parts.length > FEW ? inAll(parts) : parts).map(says)))}.`);
   if (!ended) return out;
   const cost = was.patience - fight.patience;

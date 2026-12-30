@@ -5,7 +5,8 @@ import { higherIn } from "./joins.ts";
 import { type Does, ME, PEOPLE, amid, numberOf } from "./people.ts";
 import { power } from "./read.ts";
 import { type Fight, type Man, clone, makesRoom } from "./rules.ts";
-import { PASSES, jobOf } from "./says.ts";
+import { PASSES } from "./act3.ts";
+import { jobOf } from "./says.ts";
 
 /** Who does something with the calls and the emails that lie on a table, and with what is shrugged off. */
 export const TAKERS: Readonly<Record<"calls" | "emails" | "shrug", readonly Does[]>> = { calls: ["perCall", "emailsPerCall", "callsToEmails", "callsToWork"], emails: ["perEmail", "emailsPerCall"], shrug: ["perShrug"] };

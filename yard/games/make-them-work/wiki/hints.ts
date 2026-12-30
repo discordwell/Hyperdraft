@@ -73,9 +73,9 @@ export function hints(): OurHints {
       // came from his list does not come back with him (rules.ts `remembers`).
       cameback: `Every name under his letter is ${LETTER} more hours. On the day you let him go, send home whoever of your own list does little for you: that is a name less, and they don't come back with him. After that only those up there count, so clear the room before you fill him again.`,
       // players/notes/act4-hard.md: three of three won with one person pushed up the steps, and his NO is for that one.
-      onething: "On a day he says no, let somebody else be the highest in your row, or do without that one. And hand him all you can before the day that says YOU: the less is left of his weeks, the less it costs.",
+      onething: "On a day he says no, two or three who hand over about as much as each other lose you half or a third of it, and one who does it all loses you everything. Hand him all you can before the day that says YOU: no shrug helps, but the less is left of his weeks, the less it costs.",
       // players/notes/careful-hard.md, and next.md: he works also on a day on which his week is full.
-      worried: "Everything gets larger on your side too, so say no on a day on which your row does more than theirs. A full week does not send him home: he works that evening all the same, and what is too much for him goes to the others up there.",
+      worried: "Everything gets larger on your side too, so say no when it wins you a day, and yes when it only makes his worry larger. Before you fill a week of his look at what END TURN says: the people for the next one come that same evening. Keep your shrugs for it, or leave the week open for a day.",
       // players/notes/careful-hard.md: the one fight in which somebody was afraid.
       rulekeeper: "Each rule takes something off everything you hand over, every single time. One who hands over a lot at once loses little by it, and many who hand over a little lose nearly all. Put him to sleep, and none of his rules counts that day.",
       // next.md: they double every morning.

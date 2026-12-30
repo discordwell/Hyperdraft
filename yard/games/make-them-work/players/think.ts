@@ -5,7 +5,7 @@ import { whoOf } from "../fight/joins.ts";
 import { words } from "../content/words.ts";
 import { FIGHT_VERBS } from "../fight/cards.ts";
 import { type Does, ME, PEOPLE } from "../fight/people.ts";
-import { type Do, type Fight, HOME, apply, cardOf, clone, freeSeats, legal, manyOf, stoodOver } from "../fight/rules.ts";
+import { type Do, type Fight, HOME, apply, cardOf, clone, freeSeats, legal, manyOf, stoodOver, weeksAfter } from "../fight/rules.ts";
 
 export type Sight = {
   /** How many plans go on after each card, and how many days are looked at. */
@@ -14,10 +14,15 @@ export type Sight = {
   readonly long?: number;
   /** Has nobody relocated: to count what that is worth. */
   readonly still?: boolean;
+  /**
+   * Counts what is left up there in days of his own row and not in hours. By hours alone a last boss with ten thousand of them was worth more to him lost than still standing (`left(x) / 4` against `left(x) / 2`), and he let the
+   * Worried Builder grow every morning until it killed him (30 December 2026). Only for the last fights (doors.ts): all counts of whole runs are by the one without it.
+   */
+  readonly lives?: boolean;
 };
 export const EXPERT: Sight = { beam: 5, deep: 3 }, NEWCOMER: Sight = { beam: 1, deep: 1 };
 
-const left = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + (m.top === true ? 1 : 0.6) * (m.free + (manyOf(m) - 1) * m.week) + m.more * m.week, 0);
+const left = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + (m.top === true ? 1 : 0.6) * (m.free + (manyOf(m) - 1) * m.week) + weeksAfter(m), 0);
 /** A plain day's worth of his own hands, for a day whose cards nobody knows. */
 function hands(f: Fight): void {
   f.desk[0].shrug += 8;
@@ -34,15 +39,18 @@ function hands(f: Fight): void {
 function overTheWall(f: Fight): void {
   if ([...f.room, ...f.lift].some((m) => PEOPLE[m.who]!.does === "saysno")) f.desk[1].shrug = Math.max(0, f.desk[1].shrug - 100);
 }
-export function worth(f: Fight, deep: number): number {
-  const val = (x: Fight, off: number): number => (x.over === "won" ? 1000 - 25 * off + 2 * x.patience : x.over === "lost" ? -600 + 40 * off - left(x) / 4 : 1.5 * x.patience - left(x) / 2 + 60);
+export function worth(f: Fight, deep: number, lives = false): number {
+  /** What his row hands over in a day, as the last one had it that was looked at. */
+  let day = 1;
+  const val = (x: Fight, off: number): number => lives ? (x.over === "won" ? 1000 - 25 * off + 4 * x.patience : x.over === "lost" ? -1000 + 40 * off : 4 * x.patience - 60 * Math.log2(1 + left(x) / day)) : (x.over === "won" ? 1000 - 25 * off + 2 * x.patience : x.over === "lost" ? -600 + 40 * off - left(x) / 2 : 1.5 * x.patience - left(x) / 2 + 60);
   if (f.over !== null) return val(f, 0);
   let best = -Infinity, at = f;
   for (let d = 1; d <= deep; d++) {
     const x = clone(at);
     overTheWall(x);
     hands(x);
-    const night = apply(clone(x), "ot");
+    const night = apply(clone(x), "ot"), had = left(x);
+    day = Math.max(day, had - left(night));
     best = Math.max(best, val(night, d));
     if (night.over === "won") return best;
     at = apply(x, "end");
@@ -77,8 +85,10 @@ const kept = (f: Fight): number => (f.last ?? []).reduce((n, uid) => n + ((c) =>
 /** Whoever is sent home is missed for longer than three days tell, but where the fight is won by it. */
 const MISSED = 10, WINS = 900;
 /** The keys of the best turn it finds, its end the last of them. */
-export function think(was: Fight, { beam, deep, long = 8, still = false }: Sight): readonly string[] {
-  const judge = (x: Fight): readonly [number, string] => ["end", "ot"].map((k) => [worth(apply(clone(x), k), deep), k] as const).reduce((a, b) => (b[0] > a[0] ? b : a));
+export function think(now: Fight, { beam, deep, long = 8, still = false, lives = false }: Sight): readonly string[] {
+  // He looks at the days after this one himself, and nobody has to look at tomorrow for him in each of his plans.
+  const was: Fight = { ...now, peeks: { lot: false } };
+  const judge = (x: Fight): readonly [number, string] => ["end", "ot"].map((k) => [worth(apply(clone(x), k), deep, lives), k] as const).reduce((a, b) => (b[0] > a[0] ? b : a));
   type Plan = { readonly f: Fight; readonly keys: readonly string[]; readonly v: number };
   const [v0, k0] = judge(was);
   let best = { v: v0, keys: [k0] as readonly string[] }, front: readonly Plan[] = [{ f: was, keys: [], v: v0 }];
@@ -99,7 +109,7 @@ export function think(was: Fight, { beam, deep, long = 8, still = false }: Sight
         }
         const f = apply(clone(p.f), a.key), keys = [...p.keys, a.key];
         if (f.over !== null) {
-          const v = worth(f, deep);
+          const v = worth(f, deep, lives);
           if (v > best.v) best = { v, keys };
           continue;
         }

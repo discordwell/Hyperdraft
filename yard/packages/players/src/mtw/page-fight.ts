@@ -42,6 +42,7 @@ export function someone(g: Mtw, f: Fight, m: Man, side: Side | "up", turn: Turn 
   else if (own && turn?.goes.has(m.id) === true) put("goes home");
   if (side !== "up") put(g.jobs.JOBS[who.does]?.aside?.(f, m, at));
   if (own) n.standsFor(f, m).forEach(put);
+  if (own) ((no) => no?.id === m.id && put(`NO: ${n.count(no.n)} h don't count`))(n.refusedNow(f, turn));
   if (m.asleep) put("z z, asleep today");
   else if (own && turn?.sleeps.has(m.id) === true && end.over === null) put("z z tomorrow");
   const { due, times, whole, off } = n.laterOf(f, m, at);
@@ -66,12 +67,12 @@ export const rowsOf = (g: Mtw, f: Fight, turn: Turn | null, late: boolean): Pick
 });
 
 function handCard(g: Mtw, f: Fight, uid: string, plays: string | undefined): HandCard {
-  const { id, level } = g.rules.cardOf(f, uid), face = g.faces.faceOf(id, level, 0, f.rules), who = g.joins.whoOf(id), { name, first } = handNames(g, f)(uid), says = g.held.textNow(f, uid, face.text, false), him = g.held.highestFor(f, id);
+  const { id, level } = g.rules.cardOf(f, uid), face = g.faces.faceOf(id, level, 0, f.rules), who = g.joins.whoOf(id), { name, first } = handNames(g, f)(uid), says = g.held.textNow(f, uid, face.text, false), him = g.held.highestSays(f, id, (m) => amidOf(g, f, m));
   const rule = g.held.ruleNow(f, uid, "", plays)?.trim(), seat = plays === undefined ? null : g.held.noSeatFor(f, uid);
   // Of somebody the note says all that the card says, and whatever is the same for all of them.
   return only<HandCard>({
     name, id: uid, like: first === uid ? undefined : first, cost: g.rules.costOf(f, uid) ?? undefined, says: who === null ? says : rule!,
-    note: some([...(who === null && rule !== undefined ? [rule] : []), ...(him === null ? [] : [`The highest is ${amidOf(g, f, him)} now.`]), ...(seat === null ? [] : [seat]), ...(((x) => (x === null ? [] : [`${x}.`]))(g.held.reviewSays(f, uid)))])?.join(" "),
+    note: some([...(who === null && rule !== undefined ? [rule] : []), ...(him === null ? [] : [him]), ...(seat === null ? [] : [seat]), ...(((x) => (x === null ? [] : [`${x}.`]))(g.held.reviewSays(f, uid)))])?.join(" "),
     cannot: plays === undefined && f.over === null ? g.held.whyNow(f, uid) : undefined,
   });
 }

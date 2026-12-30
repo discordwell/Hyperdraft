@@ -132,7 +132,7 @@ const IN_A_LINE: Readonly<Record<string, string>> = {
   survey: "She asks you five questions, each worse than the one before, and signs when all of them are answered.",
   cameback: "When his week is full he is let go, everybody signs a letter, and the same evening he is back.",
   onething: "He does one thing a day, and you see what it is today and on the next two days.",
-  worried: "Every morning he makes everything larger, on your side too, if you don't stop him.",
+  worried: "Every morning he makes everything larger, on your side too, if you don't stop him, and each week of his is twice the last one.",
 };
 const inALine = (who: string): string => IN_A_LINE[who] ?? jobOf(who, 1, 1);
 const roomIn = (room: string, m: Marker): Way => ({

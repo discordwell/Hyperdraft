@@ -79,7 +79,7 @@ export const ME = "doug";
  * a Networker makes 3 calls, a Side Hustler hands over 4 hours for each, a Speaker adds 2 and a Thought Leader hands over 2 for each.
  */
 /** What a boss says as he comes down, and as he signs. */
-export const BOSS_SAYS: Readonly<Record<string, { readonly comes?: string; readonly signs: string; /** Where another one like him comes: what they are called each, and what the next one says. */ readonly each?: string; readonly next?: string; /** What the Serial Founder says when his money is gone, and when he starts again because his week was full. */ readonly closes?: string; readonly anew?: string; /** What The Man Who Came Back says each time he is back, and when nobody has signed for him. */ readonly returns?: readonly string[]; readonly nobody?: string; /** Who is met in two acts has other words the second time. */ readonly again?: { readonly comes: string; readonly signs: string } }>> = {
+export const BOSS_SAYS: Readonly<Record<string, { readonly comes?: string; readonly signs: string; /** Where another one like him comes: what they are called each, and what the next one says. */ readonly each?: string; readonly next?: string; /** What the Serial Founder says when his money is gone, and when he starts again because his week was full. */ readonly closes?: string; readonly anew?: string; /** What The Man Who Came Back says each time he is back, when nobody has signed for him, and when he sees a day before that nobody would. */ readonly returns?: readonly string[]; readonly nobody?: string; readonly early?: string; /** Who is met in two acts has other words the second time. */ readonly again?: { readonly comes: string; readonly signs: string } }>> = {
   rival: { comes: "Morning, neighbor! Been up since four.", signs: "Honestly? I love this. What's next?" },
   founder: { comes: "I've failed twice. Best years of my life.", closes: "That's the money. I've never felt better.", anew: "New idea. Same chairs.", signs: "Third time. This is the one." },
   carwash: { comes: "Thirteen locations. I open them all myself.", signs: "I'll do your windshield too.", each: "wash", next: "Fourteen locations." },
@@ -96,7 +96,7 @@ export const BOSS_SAYS: Readonly<Record<string, { readonly comes?: string; reado
   admissions: { comes: "We had nine thousand applicants.", signs: "Oh, I got in? I got in!" },
   investor: { signs: "Love this. Keep me busy." },
   onething: { comes: "I do one thing a day. Today it's you.", signs: "Which thing?" },
-  cameback: { comes: "They fired me on Friday. It's fine. I've brought my things back.", signs: "Is there a letter I can sign?", returns: ["They all signed. I cried a little.", "I've left the box by the door.", "I didn't even get to the car."], nobody: "Oh. Nobody signed." },
+  cameback: { comes: "They fired me on Friday. It's fine. I've brought my things back.", signs: "Is there a letter I can sign?", returns: ["They all signed. I cried a little.", "I've left the box by the door.", "I didn't even get to the car."], nobody: "Oh. Nobody signed.", early: "Nobody is going to sign, are they?" },
   twelve: { comes: "One of us is always up.", signs: "We'll take turns.", each: "shift", next: "My shift. You can go to bed." },
 };
 export const PEOPLE: Readonly<Record<string, Person>> = {
@@ -173,6 +173,8 @@ export type Building = {
   readonly mows?: true;
   /** So many more weeks after the first: with each the boss is a step higher and two new people come in, and what was too much for one week counts for the next. */
   readonly again?: number;
+  /** Who comes in with each of those weeks, where it is not two by lot: seen ahead, and on Regular the first half of them (rules.ts `comeWith`). */
+  readonly brings?: readonly (readonly Who[])[];
 };
 export const readWho = (who: Who): readonly [id: string, step: number] => (([one]) => ((at) => (at < 0 ? [one!, 1] : [one!.slice(0, at), Number(one!.slice(at + 1))] as const))(one!.indexOf("*")))(who.split(" x"));
 /** How many of them stand on that place: "assistant x3". */
@@ -209,10 +211,10 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   tower: office4({ past: true, soft: true, who: [["consultant", "intern*2", "intern*2"], ["hustles", "consultant*2", "growth*2"]], top: ["chief", 2, 1800] }),
   gala: office4({ past: true, soft: true, who: [["runclub*2", "poster", "growth"], ["poster*2", "intern*3", "partner"]], top: ["philanthropist", 3, 1440] }),
   // The Speaker comes with the second group: with ten Assistants beside him on the first morning the first evening took 97, at the worst 157, and that is the one number nobody can see a day before (30 December 2026). In no room is it more than 50 now.
-  summit: office4({ who: [["poster", "assistant x8", "banker*2"], ["growth", "working x4"]], top: ["vest", 2, 2500] }),
+  summit: office4({ who: [["poster", "assistant x5", "banker*2"], ["growth", "working x4"]], top: ["vest", 2, 2500] }),
   waiting: office4({ past: true, who: [["morning*2", "recovery*2", "hand*2"], ["triathlon*2", "morning*2", "intern*3"]], top: ["efficiency", 2, 2300] }),
   helpline: office4({ who: [["consultant", "assistant x6", "intern*2"], ["hustles", "covers*2", "rocket"]], top: ["chief", 2, 2300] }),
-  plunge: office4({ who: [["assistant x6", "morning*2", "intern*2"], ["poster", "lawyer"]], top: ["brand", 2, 2000] }),
+  plunge: office4({ who: [["assistant x4", "morning*2", "intern*2"], ["poster", "lawyer"]], top: ["brand", 2, 2000] }),
   winewall: flat4({ past: true, who: [["lawyer*2", "hand*2", "banker*2"], ["partner", "lawyer*2", "intern*3"]], top: ["night", 2, 2400] }),
   pool: flat4({ who: [["newsletter", "lawyer*2", "consultant"], ["working x4", "hand*2", "rocket"]], top: ["passive", 1, 2400], first: 3 }),
   garden: flat4({ past: true, who: [["poster", "growth", "runclub*2"], ["vest", "intern*3", "partner"]], top: ["philanthropist", 3, 2200] }),
