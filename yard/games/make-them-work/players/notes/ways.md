@@ -49,3 +49,13 @@ Read Receipts 0.1, Inbox Zero −0.1, Forty Voicemails −0.1, The Long Thread �
 - So in such a list the good cards of the mixed one are no better than its own best, and what drags it down are pure makers and thin payoffs: The Passwords writes ten emails on day 1, and that is worth less than a point of patience. The pile is about 12 on day 2 and 30 on day 3.
 - And whoever lives on emails is one person or two, who rest every second fight on Hard. With only the Senior Partner, the Lawyer and the Newsletter Editor forced, and everybody else by what they are worth, it was 15 of 56, no better than with all five.
 - Hence, by multiples: Cc Everybody an hour for each email and not for two, Read Receipts two hours each, Inbox Zero an energy and a card for every 4, Per My Last Email 14 and 8 for each, The Junior Banker five in his row (three upstairs as before).
+
+## Whole runs with an email worth more, still by a player who does not know the cards (60 each)
+
+Emails 32 of 100 with the Senior Partner, the Lawyer and the Newsletter Editor (25 before the change), outdoing 33. Room by room both cost what the mixed list costs: in act 3 an email run loses 17.6 a fight and a mixed one 19.1, in act 4 17.0 and 18.9. 62 of 100 come to the last
+act, as with the mixed list. **All of the gap is the last boss:** outdoing beats him 59 times of 100, the mixed list 81.
+
+What each email card saves plain and underlined in fights of email runs then (82 fights, ±1.5 to 2): Read Receipts 3.3 and 5.3, The Long Thread 2.4 and 2.4, Cc Everybody 1.9 and 3.3, Out of Office 1.7 and 3.7, Per My Last Email 1.7 and 2.3, 4,000 Unread 1.2 and 3.0, Please Hold 1.1 and
+2.0, Forty Voicemails 1.0 and 1.4, The Passwords 0.5 and 1.1, Reply All 0.5 and 1.8, URGENT 0.4 and 2.1, Inbox Zero 0.2 and 0.9, Unsubscribe 0 and 1.2, Quick Call −0.6 and 1.6, Open Bar −0.8 and −0.6.
+- Open Bar's emails come in the night that ends the fight. It has another job since: nobody sleeps after Overtime any more.
+- Trophy Shelf as a chain that goes on from one who outdoes somebody to the next was hard to say and hard to see. It works every morning now, once for each city: the one card of outdoing that grows over the run.
