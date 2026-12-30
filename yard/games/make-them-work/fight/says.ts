@@ -66,6 +66,10 @@ export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Hig
  * their words were too small to read, and the picture was a strip (a player by hand, 2026-12-29).
  */
 export function briefly(who: string, k: number, higher: Higher): string {
+  // Three players took one and found three in their row (2026-12-30).
+  return PEOPLE[who]!.several === undefined ? shortly(who, k, higher) : `${["", "", "Two", "Three", "Four", "Five"][PEOPLE[who]!.several!] ?? PEOPLE[who]!.several} of them. ${shortly(who, k, higher)}`;
+}
+function shortly(who: string, k: number, higher: Higher): string {
   const { does, odd } = PEOPLE[who]!, one = numberOf(who, 0), n = one * k, /* What is the same for all who have others work stands in the note. */ whole = (): string => jobOf(who, k, 0, 0, higher).replace(PASSES, "");
   if (odd === "rises") return `Hands over ${hours(higher.row * k)}. Every morning your whole row goes up a step.`;
   if (hired(who, n, k) !== undefined) return hired(who, n, k)![1];

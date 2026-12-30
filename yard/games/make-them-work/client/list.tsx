@@ -26,13 +26,13 @@ import { faceOf, uidOf, useAdds } from "./parts.tsx";
 import { HAND, INK } from "./skin.tsx";
 
 /** A line of the list: equal cards that were written with the same pen stand on one, by the first of them. */
-export type Line = CardInDeck & { readonly n: number; readonly pen: "first" | "later"; readonly crossed: boolean; readonly uids: readonly string[] };
-export function linesOf(deck: readonly CardInDeck[], crossed: readonly CardInDeck[] = []): readonly Line[] {
+export type Line = CardInDeck & { readonly n: number; readonly pen: "first" | "later"; readonly crossed: boolean; /** They have the day off as the next fight begins (fight/joins.ts `restsNext`): a player underlined one of two and found him resting while the last boss was there (2026-12-30). */ readonly off: boolean; readonly uids: readonly string[] };
+export function linesOf(deck: readonly CardInDeck[], crossed: readonly CardInDeck[] = [], off: readonly string[] = []): readonly Line[] {
   const lines = new Map<string, Line>();
   const all = [...deck.map((c) => ({ ...c, crossed: false })), ...crossed.map((c) => ({ ...c, crossed: true }))].sort((a, b) => uidOf(a.uid) - uidOf(b.uid));
   for (const c of all) {
-    const pen = uidOf(c.uid) <= STARTER.length ? "first" : "later", same = `${c.id} ${c.level} ${pen} ${c.crossed}`, had = lines.get(same);
-    lines.set(same, had === undefined ? { ...c, pen, n: 1, uids: [c.uid] } : { ...had, n: had.n + 1, uids: [...had.uids, c.uid] });
+    const pen = uidOf(c.uid) <= STARTER.length ? "first" : "later", rests = !c.crossed && off.includes(c.uid), same = `${c.id} ${c.level} ${pen} ${c.crossed} ${rests}`, had = lines.get(same);
+    lines.set(same, had === undefined ? { ...c, pen, off: rests, n: 1, uids: [c.uid] } : { ...had, n: had.n + 1, uids: [...had.uids, c.uid] });
   }
   return [...lines.values()];
 }
@@ -80,11 +80,11 @@ const Large = (props: { readonly face: CardFace | null; readonly w: number; read
 /** How far a list was scrolled when it went: whoever has one line more to pick finds the next one where he was (a player by hand, 2026-12-30). */
 const WAS = new Map<string, { readonly top: number; readonly at: number }>();
 /** The whole list, in all the room it is given. */
-export function TheList(props: { readonly deck: readonly CardInDeck[]; readonly crossed: readonly CardInDeck[]; readonly zone: string; readonly deed?: Deed; readonly back?: ReactNode; readonly style?: CSSProperties }) {
+export function TheList(props: { readonly deck: readonly CardInDeck[]; readonly crossed: readonly CardInDeck[]; readonly off: readonly string[]; readonly zone: string; readonly deed?: Deed; readonly back?: ReactNode; readonly style?: CSSProperties }) {
   const { deed, zone } = props, adds = useAdds(), phone = useForm() === "phone", z = SIZES[phone ? "phone" : "desk"], px = useTextPx();
   // A phone's drawer has no room for two columns of words: what a card does stands under its name.
   const narrow = phone && deed === undefined;
-  const all = linesOf(props.deck, deed === undefined ? props.crossed : []), scroll = useRef<HTMLDivElement>(null);
+  const all = linesOf(props.deck, deed === undefined ? props.crossed : [], props.off), scroll = useRef<HTMLDivElement>(null);
   const [picked, setPicked] = useState<string | null>(null), [pointed, setPointed] = useState<string | null>(null);
   const keyed = (l: Line): string | null => (l.crossed ? null : (deed?.keyOf(l.uid) ?? null));
   // Where a line is to be picked, those that can be stand first: five lines are all a phone shows, and half of them were done with already (a player by hand, 2026-12-28).
@@ -158,12 +158,15 @@ function Row({ line, z, px, narrow, act, takes, shown, picked, drawn, stays, onP
     <span data-list-card="" onPointerMove={(e) => void (e.pointerType === "mouse" && (e.movementX !== 0 || e.movementY !== 0) && !shown && onPoint())} onFocus={onPoint} style={{ display: "block" }}>
       <UiButton
         control={act !== undefined && takes ? LISTS.pick(uid) : `${LISTS.reads}${uid}`} selected={picked} tip={tip} attrs={{ [TAP_WHOLE]: "", ...(can ? {} : { "data-stays-in": "" }) }}
-        label={`${act !== undefined && takes ? "Pick" : "Read"} ${face.title}${line.n > 1 ? `, ${line.n} of them` : ""}. ${face.text}${can || stays === null ? "" : ` ${stays}`}`}
+        label={`${act !== undefined && takes ? "Pick" : "Read"} ${face.title}${line.n > 1 ? `, ${line.n} of them` : ""}. ${face.text}${line.off ? " Has the day off next time." : ""}${can || stays === null ? "" : ` ${stays}`}`}
         onClick={onPick}
         style={{ ...bare, ...laid, outlineOffset: -4, minHeight: z.row, borderRadius: 0, color: INK.pencil, background: picked ? INK.paper : shown ? INK.listed : "transparent", opacity: can ? 1 : 0.55, boxShadow: picked ? `inset 0 0 0 3px ${INK.red}` : "none" }}
       >
         <span className="card-cost display" style={{ width: 26, height: 26, fontSize: 16 }}>{face.cost}</span>
-        <Name line={line} size={px(z.name)} under={picked && act === "upgrade" ? "one" : line.level > 0} struck={picked && act === "remove" ? "one" : undefined} drawn={drawn ? act : undefined} within={{ w: z.name * 12, h: z.row - 6 }} />
+        <span>
+          <Name line={line} size={px(z.name)} under={picked && act === "upgrade" ? "one" : line.level > 0} struck={picked && act === "remove" ? "one" : undefined} drawn={drawn ? act : undefined} within={{ w: z.name * 12, h: z.row - 6 }} />
+          {line.off && <span style={{ display: "block", fontFamily: "var(--font-body)", fontSize: px(z.words - 3), lineHeight: 1.1, opacity: 0.75 }}>day off next time</span>}
+        </span>
         <span className="card-text" data-words="rules" style={{ gridColumn: narrow ? 2 : undefined, fontFamily: "var(--font-body)", fontSize: px(z.words), lineHeight: 1.2 }}>{/* Marked, they say what they mean here too, and not on the large card alone (a player at a desk, 2026-12-29). */}<RulesText text={face.text} size={px(z.words)} tips={!narrow} /></span>
       </UiButton>
     </span>

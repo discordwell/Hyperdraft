@@ -10,7 +10,7 @@ import { FRIDGE, OPENING, PATIENCE } from "../content/index.ts";
 import { CITIES, cityOf } from "../content/cities.ts";
 import { GROUP_NAMES, KINDS, WAY, words } from "../content/words.ts";
 import { dropOf } from "../fight/board.tsx";
-import { ALL, whoOf } from "../fight/joins.ts";
+import { ALL, whoOf, restsNext } from "../fight/joins.ts";
 import type { Fight } from "../fight/rules.ts";
 import { terms } from "../wiki/terms.ts";
 import { art, stage } from "./art.tsx";
@@ -57,7 +57,7 @@ function gesture(at: string, o: Pick<NonNullable<Model["obs"]>, "deck" | "page">
   if (at.startsWith("pick:") && "ask" in o.page && o.page.ask === "pick") {
     const { cards } = o.page;
     // Equal cards stand on one line, by the first of them.
-    const line = linesOf(o.deck).find((l) => l.uids.includes(at.slice(5)));
+    const line = linesOf(o.deck, [], restsNext(o.deck, o.own)).find((l) => l.uids.includes(at.slice(5)));
     if (line !== undefined && cards.includes(line.uid)) return pickThen(uidOf(line.uid), `pick:${line.uid}`);
   }
   return { kind: "click", at: at === "back" ? `[data-control="${WAY_BACK}"]` : press };

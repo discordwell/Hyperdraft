@@ -5,6 +5,7 @@
 import type { CardMark } from "../../../packages/shell/src/game.ts";
 import type { UseOf } from "../../../packages/run/src/index.ts";
 import type { FIGHT_VERBS, FightVerb } from "./cards.ts";
+import { PEOPLE } from "./people.ts";
 import { signsOf } from "./says.ts";
 
 type Signs = readonly CardMark[] | null;
@@ -107,7 +108,7 @@ const SIGNS: { readonly [V in FightVerb]: (p: Extract<UseOf<typeof FIGHT_VERBS>,
 const SAID: Readonly<Record<string, string>> = { day: "morning", tomorrow: "later" };
 /** What stands over somebody who works, as marks: each sign with whatever is written after it. */
 function peopleSigns(who: string, step: number): readonly CardMark[] {
-  const marks: CardMark[] = [];
+  const marks: CardMark[] = PEOPLE[who]!.several === undefined ? [] : [s("person", `×${PEOPLE[who]!.several}`)];
   for (const bit of signsOf(who, step, 0)) {
     if ("sign" in bit) marks.push(s(bit.sign));
     else {
