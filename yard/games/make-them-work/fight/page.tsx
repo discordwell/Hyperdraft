@@ -445,7 +445,7 @@ function Comes({ t, f, phone, w, bossFirst, late }: { readonly t: Turn; readonly
   // Written shorter once it is long: 12.5k.
   const few = (n: number): string => (n >= (phone ? 1000 : 10_000) ? `${(Math.round(n / 100) / 10).toLocaleString("en-US")}k` : count(n));
   const won = t.end.over === "won", lost = t.end.over === "lost", less = f.patience - t.end.patience, asleep = t.end.crew.filter((m) => m.asleep && f.crew.find((x) => x.id === m.id)?.asleep !== true).length;
-  const gives = `+${few(t.hours)} h`, left = won ? (t.rounds > 0 ? `wins in round ${t.rounds}` : "wins") : bossFirst ? "boss first: wins" : `boss › ${few(t.top)} h`, costs = lost ? "you give in" : less > 0 ? `−${count(less)}` : "", sleep = won ? (THE_LAST(f) ? "" : `${mayCome(signedOf(t.end)).length} to pick${phone ? "" : " from"}`) : lost ? "" : asleep > 0 ? (phone ? `${asleep} sleep` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"}`) : late ? "" : ((n) => (n > 0 ? `tomorrow −${count(n)}` : ""))(tomorrow(t));
+  const gives = `+${few(t.hours)} h`, left = won ? (t.rounds > 0 ? `wins in round ${t.rounds}` : "wins") : bossFirst ? "boss first: wins" : `boss › ${few(t.top)} h`, costs = lost ? "you give in" : less > 0 ? `−${count(less)}` : "", sleep = won ? (THE_LAST(f) ? "" : ((n) => (n === 0 ? "" : `${n} could join${phone ? "" : " you"}`))(mayCome(signedOf(t.end)).length)) : lost ? "" : asleep > 0 ? (phone ? `${asleep} sleep` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"}`) : late ? "" : ((n) => (n > 0 ? `tomorrow −${count(n)}` : ""))(tomorrow(t));
   // Each line is as large as its button lets it be.
   const line = (long: number) => ({ display: "inline-flex", alignItems: "center", gap: phone ? 4 : 9, fontSize: Math.min(phone ? 10.5 : 15, (w - (phone ? 10 : 24)) / (long * 0.62)), lineHeight: 1.1, whiteSpace: "nowrap" }) as const;
   return (
@@ -459,8 +459,8 @@ function Comes({ t, f, phone, w, bossFirst, late }: { readonly t: Turn; readonly
   );
 }
 
-/** What a turn that wins leads to: "7 to pick" was read by two players and understood by neither (2026-12-28). */
-const leadsTo = (t: Turn | undefined, f: Fight): string => (t?.end.over !== "won" || THE_LAST(f) ? "" : ((n) => (n === 0 ? "\nIt wins." : `\nIt wins. Then one of those who signed can come along, and there are ${n} to pick from.`))(mayCome(signedOf(t.end)).length));
+/** What a turn that wins leads to: "7 to pick" was read by two players and understood by neither (2026-12-28), and "4 to pick from" by three more as cards, until the page came (2026-12-30). */
+const leadsTo = (t: Turn | undefined, f: Fight): string => (t?.end.over !== "won" || THE_LAST(f) ? "" : ((n) => (n === 0 ? "\nIt wins." : `\nIt wins. Then one of the ${n} people who could join you goes on your list, or nobody.`))(mayCome(signedOf(t.end)).length));
 
 /** What a turn costs him, by whom, for the note on its button. */
 function costOf(t: Turn | undefined, f: Fight): string {

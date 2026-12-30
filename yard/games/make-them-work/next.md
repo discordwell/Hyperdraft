@@ -34,8 +34,20 @@ What was changed, each counted alone first:
 - **A night is as long as the most cans on one desk when it begins** (`finish`). It took away every win on the first day: they were a quarter of all in acts 3 and 4, 99 of 100 of them with the Chief
   Efficiency Officer. He is as good as before beside two others, for after his nights nobody sleeps.
 - **Rooms from act 2 on** begin with three people, not four, and the weeks of the others are a fifth to a half longer (`office2` to `last4`), the bosses' a fifth. A room of act 4 had been no larger than one of act 3.
-- **A Brand Coach and a Chief of Staff who are the boss stay on their step** (`CLOCKS`), for what they do makes the whole room more: going up every morning too, a single day of theirs took 80 to 107, three times
+- **A Brand Coach, a Chief of Staff and a Team Lead who are the boss stay on their step** (`CLOCKS`), for what they do makes the whole room more: going up every morning too, a single day of theirs took 80 to 107, three times
   the day before. And **END TURN says what tomorrow evening costs** if he plays nothing until then (`tomorrow` in `fight/read.ts`): the number is seen a day before.
+- **No first evening asks for nearly everything.** It is the one number nobody can see a day before. At the worst of 60 shuffles it is 41 now (The Tower), and it had been 79 (The Summit, where a player on Hard
+  stood before two red buttons on the first morning).
+- **Nobody is pulled along by what they set off themselves, and whoever joins in with FOMO does so once a round** (`work`, `once`). A player who had never seen the game won the whole of Hard at the first try with four
+  people: somebody who hands hours over, somebody who has them work again, Healthy Competition between the two, and FOMO. How often the first one works in a day, by a count of every job:
+
+  | An Intern beside | alone | linked | all linked, and FOMO |
+  |---|---|---|---|
+  | a Partner on step 2 | 3 | 9, now 5 | 33, now 5 |
+  | a Banker and a Team Lead on step 2 | 5 | 25, now 9 | 381, now 13 |
+  | a Partner and a Team Lead, both on step 2 | 15 | 45, now 25 | 2,093, now 51 |
+
+  Healthy Competition made better costs 1 as before and draws a card; it had cost nothing.
 - **27 cards that saved no more than a plain line do half as much again or more** (`players/cards.ts` counts what a card saves), and what a rare does every morning it does at once too. That was the half of the
   rares: whatever pays from tomorrow on is late in a fight of three days.
 - **His row has 6, 7, 8 and 9 seats** in the four acts, not ten, and his people and theirs share them (`TUNE.seats` in `fight/joins.ts`), after the owner's "maybe we can only take some of their people to our
