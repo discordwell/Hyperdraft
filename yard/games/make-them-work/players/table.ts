@@ -36,5 +36,8 @@ export const WAYS: Readonly<Record<"emails" | "outdoing", Readonly<Record<string
     receipts: [2.9, 4.4], thread: [1.9, 1.9], everybody: [1.7, 2.7], archive: [1.4, 2.5], ooo: [1.4, 2.9], readout: [1, 1.5], voicemail: [0.9, 1.1], hold: [0.7, 1.6], copier: [0.5, 2],
     inboxzero: [0.5, 1.1], urgent: [0.3, 1.6], passwords: [0.2, 1], unsubscribe: [0, 1], conference: [-0.6, 1],
   },
-  outdoing: {},
+  outdoing: {
+    olympics: [1.5, 2.2], meeting: [1.3, 2.2], trophy: [1, 1], openplan: [0.9, 2.1], package: [0.8, 1.9], parking: [0.7, 0.7], groupchat: [0.5, 1.1], seating: [0.5, 1.2], gossip: [0.4, 0.5],
+    carpool: [0.1, 0.5], team: [0.1, 0.2], fomo: [-0.7, 0],
+  },
 };
