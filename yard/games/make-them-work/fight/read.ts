@@ -23,8 +23,8 @@ export type Turn = {
   readonly signs: ReadonlySet<number>; readonly goes: ReadonlySet<number>; readonly fails: ReadonlySet<number>; readonly poached: ReadonlySet<number>; readonly sleeps: ReadonlySet<number>;
   /** Where several stand on one place: how many of them sign. */
   readonly some: ReadonlyMap<number, number>;
-  /** Whoever is let go and back in the morning: how many sign for him, and how many hours are free in his week then. */
-  readonly letter: ReadonlyMap<number, { readonly names: number; readonly free: number; /** Who had gone home and comes back with him. */ readonly others: number }>;
+  /** Whoever is let go and back the same evening: how many sign for him, and how many hours are free in his week then. */
+  readonly letter: ReadonlyMap<number, { readonly names: number; readonly free: number; /** Who had gone home and comes back with him. */ readonly others: number; /** What he and they take that evening. */ readonly costs: number }>;
   /** Whose money is gone in the morning, and how many hours are free in his week then. */
   readonly closes: ReadonlyMap<number, number>;
   /** How often each works, and set off by whom. */
@@ -38,7 +38,7 @@ export type Turn = {
  * While he is still asked whether to stop for a day, the numbers on the board are those of a day that grows, and so the old one is today's.
  */
 export function yesterday(f: Fight, m: Man, hours: number): number | null {
-  const open = (f.asks ?? []).some((x) => x.q === "stop"), now = larger(open ? { grew: (f.grew ?? 0) + 1 } : f), then = open ? larger(f) : (f.before ?? now), times = m.times ?? 1;
+  const open = (f.asks ?? []).some((x) => x.q === "stop" && x.silent === 1), now = larger(open ? { grew: (f.grew ?? 0) + 1 } : f), then = open ? larger(f) : (f.before ?? now), times = m.times ?? 1;
   const n = Math.round((hours * then * (m.before ?? times)) / (now * times));
   return n > 0 && n < hours ? n : null;
 }
@@ -52,7 +52,7 @@ const ENDLESS = 1e9;
 function turn(f: Fight, key: string): Turn {
   const { state: end, events } = step(f, key), all = end.over === "lost" ? step({ ...f, patience: ENDLESS }, key).events : events, by = new Map<number, number>(), free = new Map<number, number>(), works = new Map<number, Map<number, number>>();
   const signs = new Set<number>(), fails = new Set<number>(), goes = new Set<number>(), poached = new Set<number>();
-  const costs = new Map<number, number>(), closes = new Map<number, number>(), some = new Map<number, number>(), letter = new Map<number, { readonly names: number; readonly free: number; readonly others: number }>();
+  const costs = new Map<number, number>(), closes = new Map<number, number>(), some = new Map<number, number>(), letter = new Map<number, { readonly names: number; readonly free: number; readonly others: number; readonly costs: number }>(), with_ = new Map<number, readonly number[]>();
   let hours = 0, theirs = 0, tired = 0, held = 0, top = topOf(f);
   // What the next morning does to a week (longer, half free again) is not yet said at the end of this one; what his row hands over in it is, and the button and the boss say the same:
   // "END TURN says 392, the boss himself says 132. Two numbers for the same thing" (Stock Options, a player at a desk, 2026-12-30).
@@ -74,7 +74,7 @@ function turn(f: Fight, key: string): Turn {
     // Whoever goes home with a full week begins the next one in the morning: said today, and not of the week that begins then.
     else if (e.t === "done" || (e.t === "anew" && !night)) fails.add(e.id);
     else if (e.t === "closes") closes.set(e.id, e.free);
-    else if (e.t === "letter") letter.set(e.id, { names: e.names, free: e.free, others: (e.with ?? []).reduce((n, m) => n + manyOf(m), 0) });
+    else if (e.t === "letter") (letter.set(e.id, { names: e.names, free: e.free, others: (e.with ?? []).reduce((n, m) => n + manyOf(m), 0), costs: 0 }), with_.set(e.id, [e.id, ...(e.with ?? []).map((m) => m.id)]));
     else if (e.t === "many" && e.signs === true) (add(some, e.id, 1), free.set(e.id, e.free!));
     else if (e.t === "home") goes.add(e.id);
     else if (e.t === "poach") poached.add(e.man.id);
@@ -84,6 +84,7 @@ function turn(f: Fight, key: string): Turn {
   for (const e of all)
     if (e.t === "strike" && e.side === 1) ((held += e.held), add(costs, e.gnome ? GNOME : e.by, e.n), add(by, e.gnome ? GNOME : e.by, e.n));
     else if (e.t === "tired") tired += e.n;
+  for (const [id, x] of letter) letter.set(id, { ...x, costs: with_.get(id)!.reduce((n, q) => n + (costs.get(q) ?? 0), 0) });
   if (end.over === "won") top = 0;
   else if (!night) top = topOf(end);
   else top = topAfter(f, events);
@@ -96,12 +97,13 @@ function topAfter(f: Fight, events: readonly Ev[]): number {
   for (const e of events) {
     if (e.t === "morning") night = true;
     if (night && e.t !== "strike") continue;
-    const of = e.t === "strike" ? left.get(e.at) : e.t === "anew" || e.t === "full" || e.t === "done" ? left.get(e.id) : undefined;
+    const of = e.t === "strike" ? left.get(e.at) : e.t === "anew" || e.t === "full" || e.t === "done" || e.t === "letter" ? left.get(e.id) : undefined;
     if (of === undefined) continue;
     if (e.t === "strike") of.free = night ? Math.max(0, of.free - (e.n - e.held)) : e.left;
     else if (e.t === "anew") ((of.free = e.free), (of.more = e.more));
     else if (e.t === "full") ((of.free = 0), (of.more = 0));
     else if (e.t === "done") of.free = 0;
+    else if (e.t === "letter") of.free = e.free;
   }
   return [...left.values()].reduce((n, x) => n + x.free + x.more * x.week, 0);
 }
@@ -199,7 +201,13 @@ export function withThem(f: Fight, id: number): Fight | null {
   return ahead(x)?.end.end ?? null;
 }
 
-export type Power = { readonly hours: number; readonly shrug: number; readonly by: ReadonlyMap<number, number> };
+export type Power = {
+  readonly hours: number; readonly shrug: number; readonly by: ReadonlyMap<number, number>;
+  /** Whom each has work, and what each writes and calls. */
+  readonly sets: ReadonlyMap<number, ReadonlySet<number>>; readonly makes: ReadonlyMap<number, Readonly<Record<"emails" | "calls", number>>>;
+};
+/** What one more of them would add. */
+type Gain = Pick<Power, "hours" | "shrug">;
 /** What his row hands over in one plain turn, if nobody it reaches signs. */
 export function power(f: Fight): Power {
   const x = clone(f);
@@ -209,20 +217,22 @@ export function power(f: Fight): Power {
   x.desk[1].shrug = 0;
   x.patience = 1e9;
   let hours = 0, shrug = 0;
-  const by = new Map<number, number>();
+  const by = new Map<number, number>(), sets = new Map<number, Set<number>>(), makes = new Map<number, Record<"emails" | "calls", number>>();
   for (const e of step(x, "end").events) {
     if (e.t === "theirs") break;
+    if (e.t === "work" && e.why > 0) sets.set(e.why, (sets.get(e.why) ?? new Set()).add(e.id));
+    if (e.t === "make" && (e.what === "emails" || e.what === "calls") && e.n > 0) makes.set(e.by, ((had) => ({ ...had, [e.what]: had[e.what] + e.n }))(makes.get(e.by) ?? { emails: 0, calls: 0 }));
     if (e.t === "strike") {
       hours += e.n;
       by.set(e.by, (by.get(e.by) ?? 0) + e.n);
     } else if (e.t === "make" && e.what === "shrug") shrug += e.n;
   }
-  return { hours, shrug, by };
+  return { hours, shrug, by, sets, makes };
 }
-const gains = new WeakMap<Fight, Map<string, Omit<Power, "by">>>();
+const gains = new WeakMap<Fight, Map<string, Gain>>();
 /** What one of theirs would add to it from the next desk. */
-export function gain(f: Fight, m: Man): Omit<Power, "by"> {
-  const of = gains.get(f) ?? new Map<string, Omit<Power, "by">>(), key = `${m.who}*${m.step}`, had = of.get(key);
+export function gain(f: Fight, m: Man): Gain {
+  const of = gains.get(f) ?? new Map<string, Gain>(), key = `${m.who}*${m.step}`, had = of.get(key);
   if (had !== undefined) return had;
   const now = of.get("now") ?? power(f), then = power(moved(f, m.id)), more = { hours: then.hours - now.hours, shrug: then.shrug - now.shrug };
   gains.set(f, of.set("now", now).set(key, more));

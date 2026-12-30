@@ -49,7 +49,8 @@ It is easy for somebody who reads what each act would do.
 15. **The last page's record is of the whole run.** "In one day they did 7,540 hours" was from before act 4, and the player had never seen more than 4,438.
 
 Mended the same day, on the page and at the interface: 5 and 6 (said anew, and asked of one reader who has not seen the game, who answered every question on them right), 9 ("wins tomorrow" on the button, and in its note),
-10 and 11 (in the Rule Keeper's note, and under CROSS A LINE OFF), 15 ("On the best day of the whole run").
+10 and 11 (in the Rule Keeper's note, and under CROSS A LINE OFF), 15 ("On the best day of the whole run"). 7 too: the note says first whom somebody would work for in his row, "makes 6 calls, for the Senior Partner", and then
+the hours of today, if there are any (`fight/yours.ts`). A reader who does not know the game now wants the Newsletter Editor most of five.
 
 ## What was the interface's own fault, and is mended
 

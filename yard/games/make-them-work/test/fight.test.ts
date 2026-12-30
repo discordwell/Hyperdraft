@@ -6,6 +6,7 @@ import { faceOf } from "../client/parts.tsx";
 import { game, withChairs } from "../content/index.ts";
 import { words } from "../content/words.ts";
 import { CARDS } from "../fight/cards.ts";
+import { tipOf } from "../fight/board-says.ts";
 import { door } from "../fight/door.ts";
 import { comesTo } from "../fight/ends.ts";
 import { BUILDINGS, PEOPLE, canCome, isOwner } from "../fight/people.ts";
@@ -188,6 +189,16 @@ test("what tomorrow costs, and a turn he gives in on, is told to the end, howeve
   expect([last.end.over, sum(last)]).toEqual(["lost", sum(today)]);
 });
 
+/** 2026-12-30, a player on Hard at Grand Total: "adds no hours today" stood on the two best people of the act, a Networker and a Newsletter Editor beside a Senior Partner of hers. And with a Thought Leader in the row
+ *  everybody comes to an hour or two, which was then all that was said of whoever writes, calls or says no. */
+test("whoever hands over no hours themselves is told of by what they would do in his row, and for whom", () => {
+  const f = start({ seed: 1, group: "cartbarn", deck: [], rules: RULES, patience: 150, most: 150, along: ["night", "poster"] }), one = f.room[0]!;
+  const note = (who: string, crew = f.crew): string => ((g) => tipOf({ f: g, turn: ahead(g)!.end, late: false }, g.room[0]!, 1).line.split("\n").find((x) => x.startsWith("In your row"))!)({ ...f, crew, room: [{ ...one, who }, ...f.room.slice(1)] });
+  expect([note("consultant"), note("newsletter")].map((x) => [/\d+ (calls|emails), for the Senior Partner/.test(x)])).toEqual([[true], [true]]);
+  expect(note("consultant", f.crew.filter((m) => m.who !== "night"))).toContain("for whoever takes calls");
+  for (const who of ["headofno", "efficiency", "growth", "partner", "brand"]) expect(note(who)).not.toMatch(/^In your row: \d+ hours? more today\.$/);
+});
+
 /** 2026-12-30, a player on Hard in Careful: END TURN said "−5" and nothing more, with the boss at 625 hours and an evening that would do them the day after. */
 test("a turn says that tomorrow's evening wins, and only when it does", () => {
   const f = start({ seed: 1, group: "cartbarn", deck: [], rules: RULES, patience: 150, most: 150, along: ["lawyer", "banker"] }), boss = [...f.room, ...f.lift].find((m) => m.top === true)!;
@@ -198,8 +209,8 @@ test("a turn says that tomorrow's evening wins, and only when it does", () => {
   expect([wins(left(evening + 1)), wins(left(100_000))]).toEqual(["won", null]);
 });
 
-/** The coordinator, 2026-12-30: "if nobody is left to sign, you have won is a fight one understands at once". As long as somebody is, he is back in the morning with so many hours for each of them. */
-test("The Man Who Came Back is back in the morning as long as somebody is there to sign for him, and else he is beaten", () => {
+/** The coordinator, 2026-12-30: "if nobody is left to sign, you have won is a fight one understands at once". As long as somebody is, he is back the same evening with so many hours for each of them. */
+test("The Man Who Came Back is back the same evening as long as somebody is there to sign for him, and else he is beaten", () => {
   const f = start({ seed: 1, group: "lobby", deck: [], rules: RULES, patience: 150, most: 150 }), boss = f.lift.find((m) => m.top === true)!, [group] = f.room;
   const alone = (left: typeof f.room): Fight => ({ ...f, lift: [], room: [{ ...boss, free: 1 }, ...left], aim: [boss.id, ...left.map((m) => m.id)] });
   const back = step(alone([{ ...group!, who: "assistant", many: 4, week: 900, free: 900 }]), "end").state, he = back.room.find((m) => m.top === true)!;
@@ -211,6 +222,14 @@ test("The Man Who Came Back is back in the morning as long as somebody is there 
   // Played by hand, 2026-12-30: a great night goes to everybody else first, wherever he stands, or nobody could clear the names.
   const two = alone([{ ...group!, id: 91 }, { ...group!, id: 92 }]);
   expect(step(two, "aim:92").state.aim).toEqual([92, 91, boss.id]);
+});
+
+/** 2026-12-30, found while counting: they double every morning, and each who signs works at once and fills the week of the next. On the seventh day of a last fight there was no stack left. */
+test("the evening on which a whole crowd signs can be played however long it has grown", () => {
+  const f = start({ seed: 1, group: "lobby", deck: [], rules: RULES, patience: 1e6, most: 1e6, people: true }), crowd = f.room.find((m) => m.who === "assistant")!;
+  const grown = Array.from({ length: 9 }).reduce<Fight>((x) => step(x, "end").state, { ...f, crew: [{ ...f.crew[0]!, asleep: true }], room: [crowd], lift: f.lift.filter((m) => m.top === true), aim: [crowd.id] });
+  const all: Fight = { ...grown, crew: [{ ...f.crew[0]!, asleep: false }], desk: [{ ...grown.desk[0], push: 1e6 }, grown.desk[1]] };
+  expect(() => step(all, "end")).not.toThrow();
 });
 
 /** 2026-12-30, a player on Hard: the two Departments stood side by side and had said their lines, and END TURN still showed 17 for one of them; and in his own row they had been put side by side, where nobody had chosen it. */
@@ -256,7 +275,7 @@ test("whatever is played: what the page says before a press is what happens, no 
           const said = act.kind === "end" ? seen.end : seen.night;
           expect([said.end.patience, said.end.over, said.end.room.map((m) => [m.who, m.free])], says).toEqual([state.patience, state.over, state.room.map((m) => [m.who, m.free])]);
           // What the button leaves of the boss's week is what he says himself (a player at a desk, 2026-12-30).
-          if (said.end.over === null && said.fails.size === 0) expect(said.top, says).toBe([...f.room, ...f.lift].reduce((k, m) => k + (m.top !== true ? 0 : (said.signs.has(m.id) ? 0 : (said.free.get(m.id) ?? m.free)) + m.more * m.week), 0));
+          if (said.end.over === null && said.fails.size === 0) expect(said.top, says).toBe([...f.room, ...f.lift].reduce((k, m) => k + (m.top !== true ? 0 : (said.letter.get(m.id)?.free ?? (said.signs.has(m.id) ? 0 : (said.free.get(m.id) ?? m.free))) + m.more * m.week), 0));
         }
         expect(freeSeats(state) >= 0 && state.crew.filter((m) => PEOPLE[m.who]!.seats !== 0).length <= DESKS + (state.stands.chairs ?? 0) && state.room.length <= PLACES && state.energy >= 0, says).toBe(true);
         keys.push(act.key);
@@ -294,6 +313,20 @@ test("a fight that the build of 28 December saved goes on where it was", () => {
   const was = (s.place as { fight: Fight }).fight, { people: _, harder: __, ...own } = s.own, saved = JSON.parse(JSON.stringify({ ...s, own, place: { ...s.place, fight: { ...only(was, FIELDS), stands: only(was.stands, STANDS) } } }));
   expect(was.day).toBe(2);
   expect(((engine.migrateSave!(saved, "", "") as typeof s).place as { fight: Fight }).fight).toEqual(saved.place.fight);
+});
+
+/**
+ * 2026-12-30: two fights of the last act that the site had saved on Hard began again, day 7 as day 1. The One-Thing Man says no from the first day on, and the saved fight knew nothing of it; and with The Man Who Came Back
+ * there is nobody upstairs at first but the boss and several on one place, so that whoever stood there alone was like none of them. A first day with the Worried Builder began again too, for he asks on that morning now.
+ */
+test("a fight of the last act that the site saved on Hard goes on where it was", () => {
+  const run = game.rules;
+  for (const [group, seed, evenings] of [["hundredzeros", 3, 2], ["theletter", 7, 2], ["bigtree", 3, 0]] as const) {
+    const at = run.newRun({ seed, difficulty: "hard" }), f = Array.from({ length: evenings }).reduce<Fight>((x) => step(x, "end").state, start({ seed, group, deck: at.deck, rules: RULES, patience: 500, most: 500, people: true }));
+    const { no: _, asks: _a, asked: _b, ...rest } = f, { top: __, many: ___, ...alone } = f.room[0]!, saved = { ...at, act: 4, asks: [], place: { at: "fight", rank: "boss", group, then: [], fight: { ...rest, energy: 1, lift: [alone] } } };
+    const on = (engine.migrateSave!(JSON.parse(JSON.stringify(saved)), "", "") as typeof at).place as { fight: Fight };
+    expect([group, on.fight.day, on.fight.energy, on.fight.patience, on.fight.hand]).toEqual([group, evenings + 1, 1, f.patience, f.hand]);
+  }
 });
 
 /** main, 2026-12-27: "whoever signs comes along"; and an owner beside Bryce has a building of his own. */

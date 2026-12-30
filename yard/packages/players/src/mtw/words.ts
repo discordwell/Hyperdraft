@@ -120,7 +120,7 @@ export function whyNot(g: Mtw, way: Way, typed: string, why: string): string {
   if (shut !== undefined) return `${names(shut).name} can't be played now: ${low(g.held.whyNow(f, shut)).replace(/\.$/, "")}`;
   if (meant.length === 0) {
     const away = f.cards.find((c) => says(cardName(g, c)) || says(g.words.words.name(c.id)));
-    if (away !== undefined) return g.rules.offToday(f).includes(away.uid) ? `${cardName(g, away)}: ${low(g.held.DAY_OFF)}` : `${cardName(g, away)} is not in your hand`;
+    if (away !== undefined) return g.rules.offToday(f).includes(away.uid) ? `${cardName(g, away)}: ${low(g.held.dayOffSays(f))}` : `${cardName(g, away)} is not in your hand`;
   } else {
     const at = f.room.concat(f.crew).filter((m) => calledOf(g, f, m).some((n) => said.endsWith(` ${n.toLowerCase()}`)));
     if (at.length > 0) return `${names(meant[0]!).name} can't be let go on ${list(at.map((m) => amidOf(g, f, m)))} now`;

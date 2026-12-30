@@ -1,5 +1,5 @@
 // What a card is worth: the same fight on the same shuffles, once with it in his list and once with a plain line in its place, and how much less patience the fight costs him.
-//   node games/make-them-work/players/cards.ts --snap 1-8 [--mode people] > FILE           the fights of whole runs as they began, a line each
+//   node games/make-them-work/players/cards.ts --snap 1-8 [--mode people] [--round JSON] > FILE           the fights of whole runs as they began, a line each; `--round` as in bite.ts
 //   node games/make-them-work/players/cards.ts --from FILE --part 0/24 [--only hedge,alarm] [--level 0]     a line for each fight played
 //   node games/make-them-work/players/cards.ts --read OUT.jsonl                              what each saves, act by act, the best first
 // It comes up in the first ten cards he draws, for a card that is never drawn tells nothing; he has far more patience than he needs, so that the cost is told in full.
@@ -13,7 +13,7 @@ import { TUNE } from "../fight/joins.ts";
 import { type Fight, apply, clone, start } from "../fight/rules.ts";
 import { turned } from "./bite.ts";
 import { POWER } from "./people.ts";
-import { kit, whole } from "./run.ts";
+import { type Round, kit, whole } from "./run.ts";
 import { EXPERT, think } from "./think.ts";
 
 type Snap = { readonly seed: number; readonly act: number; readonly rank: string; readonly group: string; readonly deck: readonly CardInDeck[]; readonly rules: Rules; readonly along: readonly string[]; readonly people: boolean };
@@ -42,13 +42,15 @@ function played(f: Fight): { readonly cost: number; readonly days: number; reado
 }
 const mean = (of: readonly number[]): number => of.reduce((a, b) => a + b, 0) / Math.max(1, of.length);
 
-const { values: v } = parseArgs({ options: { snap: { type: "string" }, mode: { type: "string", default: "people" }, from: { type: "string", default: "" }, part: { type: "string", default: "0/1" }, only: { type: "string", default: "" }, level: { type: "string", default: "" }, read: { type: "string" }, tune: { type: "string", default: "{}" }, rule: { type: "string", default: "" } } });
+const { values: v } = parseArgs({ options: { snap: { type: "string" }, round: { type: "string" }, mode: { type: "string", default: "people" }, from: { type: "string", default: "" }, part: { type: "string", default: "0/1" }, only: { type: "string", default: "" }, level: { type: "string", default: "" }, read: { type: "string" }, tune: { type: "string", default: "{}" }, rule: { type: "string", default: "" } } });
 Object.assign(TUNE, JSON.parse(v.tune));
 turned(v.rule);
 if (v.snap !== undefined) {
+  // With a run built round one list its cards are measured where they belong: most of those about emails came to nothing in lists without any.
+  const round = v.round === undefined ? null : (JSON.parse(v.round) as Round), first = round === null ? [] : [round.who, ...round.mates];
   const [a, b] = v.snap.split("-").map(Number) as [number, number];
   for (let seed = a; seed <= (b ?? a); seed++) {
-    const run = game.rules, player = whole(kit.knows(seed), EXPERT, Infinity, new Set(), null, { likes: (who) => POWER[who]! });
+    const run = game.rules, player = whole(kit.knows(seed), EXPERT, Infinity, new Set(), round, { likes: (who) => (first.includes(who) ? 20 - first.indexOf(who) : (POWER[who] ?? 1)) });
     let s = run.newRun({ seed, difficulty: "regular" }), was = "";
     if (v.mode === "chairs") s = withChairs(s);
     s = { ...s, health: PLENTY, healthMax: PLENTY };

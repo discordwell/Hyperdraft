@@ -49,7 +49,7 @@ import { CLOCK_STANDS } from "./pace.ts";
 import { type Ahead, type Turn, ahead, now as hoursNow, moved, showsNew, tried, withIt, withPerson } from "./read.ts";
 import { affords, goes, there } from "./moving.ts";
 import { comesTo, endNote, firstWins, saysEnd } from "./ends.ts";
-import { DAY_OFF, aimsAt, highestFor, moreNow, noSeatFor, reviewSays, ruleNow, stayNote, swaps, textNow, whyNow } from "./held.ts";
+import { aimsAt, dayOffSays, highestFor, moreNow, noSeatFor, restsNext, reviewSays, ruleNow, stayNote, swaps, textNow, whyNow } from "./held.ts";
 import { LATE_NOW, hornNote, patienceNote } from "./board-says.ts";
 import { WayHome, useLifted } from "./seat.tsx";
 import { DUE, type Ev, type Fight, type Man, NIGHT, buildingOf, cardOf, costOf as costNow, forNothing, freeSeats, hasSeat, isLate, laidFor, offToday, offerNow, seatKey, names } from "./rules.ts";
@@ -108,7 +108,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   const layer = useRef<HTMLDivElement>(null), flying = useRef<Flying | null>(null), quiet = levelOf(useSnap().shell.settings.motion) === "off";
   useLayoutEffect(() => void (flying.current = layer.current === null ? null : new Flying(layer.current, svgOf, phone ? 15 : 26)), [phone]);
   // What he does as things happen: he hands something over, shrugs it off, or loses patience.
-  const [doing, setDoing] = useState({ pose: "idle", act: 0 }), last = useRef(0);
+  const [doing, setDoing] = useState({ pose: "idle", act: 0 }), last = useRef(0), denied = useRef(0);
   const does = (pose: string): void => {
     if (performance.now() - last.current < 700) return;
     last.current = performance.now();
@@ -170,6 +170,8 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       call("HE'S BACK!", 1700);
     }
     else if (e.t === "back") call("MAJOR REVISIONS", 1300);
+    // Once for a whole chain of theirs, or a night would be full of it.
+    else if (e.t === "no" && performance.now() - denied.current > 700) ((p) => p !== null && ((denied.current = performance.now()), fly.word("NO", [p[0], p[1] + l.number * 1.1], phone ? 17 : 34, 650)))(fly.placed(e.id));
     else if (e.t === "returned") ((p) => p !== null && fly.word("SENT BACK", [p[0], p[1] + l.number * 1.1], phone ? 15 : 30, 750))(fly.placed(e.id));
     else if (e.t === "tired") fly.count(0, -e.n, spot(0), e.n > 0 ? "var(--game-red)" : "var(--game-week)");
   };
@@ -520,7 +522,7 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
   const laid = useRef<Seated | null>(null), stood = (laid.current = seated(laid.current, `${f.day}${(f.gratis ?? 0) > 0 ? ", who starts" : ""}`, shown.map(uidOf))), wide = { ...l.card, ...(l.phone ? { raised: 0 } : {}) }, places = layHand(stood.whose.length, l.hand.w, wide);
   const keeps = !l.phone && places.every((p) => !p.narrow), placed = (uid: string): number => stood.whose.indexOf(uidOf(uid)), row = keeps ? [...shown].sort((a, b) => placed(a) - placed(b)) : shown;
   const cards = row.map((uid): HandCard => {
-    if (off.includes(uid)) return ((face): HandCard => ({ uid: uidOf(uid), face, ways: [], why: DAY_OFF, tip: { title: face.title, line: DAY_OFF }, over: (w) => (l.phone && inTwo(shown.length) ? <LowDayOff /> : <DayOff w={w} />) }))(faceOf(cardOf(f, uid).id, cardOf(f, uid).level, uidOf(uid), f.rules));
+    if (off.includes(uid)) return ((face): HandCard => ({ uid: uidOf(uid), face, ways: [], why: dayOffSays(f), tip: { title: face.title, line: dayOffSays(f) }, over: (w) => (l.phone && inTwo(shown.length) ? <LowDayOff /> : <DayOff w={w} />) }))(faceOf(cardOf(f, uid).id, cardOf(f, uid).level, uidOf(uid), f.rules));
     const { id, level } = cardOf(f, uid), plainly = faceOf(id, level, uidOf(uid), f.rules), cost = costNow(f, uid), as = cost === plainly.cost ? plainly : { ...plainly, cost, was: { text: plainly.text, cost: plainly.cost, now: true as const } }, who = whoOf(id), mine = keys.filter((k) => k.split(":")[1] === uid), two = dropOn(id) === "two";
     // What it comes to with the row as it is now stands on the card.
     const face = { ...as, text: textNow(f, uid, as.text, l.phone) };
@@ -539,7 +541,7 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
       // "It did not say in words that I must send somebody home" (a player on a phone, 2026-12-30).
       ...(who === null || none || hasSeat(f, who) ? {} : { next: `${noSeatFor(f, uid)} ${l.phone ? "Tap" : "Click"} whoever goes home for them.` }),
       // On a phone the card itself is held up beside its note, which need not say the same again.
-      ...(l.phone && !two && !none ? { tip: { title: face.title, line: who === null ? (/(\d+) free hours for each.*$/.exec(offerNow(f, uid) === null ? "" : as.text)?.[0] ?? more) : `${alsoSays(who, forNothing(f, uid))}${shows ? ` ${SHOWS}` : ""}`.trim() } } : {}),
+      ...(l.phone && !two && !none ? { tip: { title: face.title, line: who === null ? (/(\d+) free hours for each.*$/.exec(offerNow(f, uid) === null ? "" : as.text)?.[0] ?? more) : `${alsoSays(who, forNothing(f, uid))}${restsNext(f)}${shows ? ` ${SHOWS}` : ""}`.trim() } } : {}),
       ...(two && !none ? { tip: { title: face.title, line: begun ? id === "swap" ? `Now on whoever ${amid(f.crew.find((x) => x.id === first)!.who)} trades places with.` : `Now on whoever ${amid(f.crew.find((x) => x.id === first)!.who)} is to outdo.${((had) => (had === undefined ? "" : ` Until now that is ${amid(had.who)}, and one can only outdo one.`))(f.crew.find((x) => x.rivals.includes(first!)))}` : face.text } } : {}),
     };
   });
