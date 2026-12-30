@@ -190,7 +190,7 @@ export const BESIDE: Readonly<Record<string, Draws>> = {
 };
 /** Over a painting, as large as he is in it: whoever is drawn by lot. All the others are painted. */
 export const BY_LOT: Readonly<Record<string, Draws>> = {
-  right: (p, t, { chosen, with: who = "stand-1" }) => put(p, who, t, 220, { zoom: NEAR, grey: chosen === "yours" ? 0 : 1, nod: 8 }),
+  right: (p, t, { chosen, with: who = "stand-1" }) => put(p, who, t, 240, { zoom: NEAR, grey: chosen === "yours" ? 0 : 1, nod: 8 }),
   microphones: (p, t, { with: who = "poster", chosen }) => put(p, who, t, 226, { zoom: 1.6, pose: chosen === "guest" ? "signed" : "stand", grey: chosen === "guest" ? 0 : 1 }),
   nearhere: (p, t, { with: who = "consultant" }) => put(p, who, t, 224, { zoom: 1.6 }),
   // The line is painted; whoever he has sided with is there alone.
