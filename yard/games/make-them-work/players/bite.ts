@@ -11,6 +11,7 @@
 import { parseArgs } from "node:util";
 import type { Difficulty } from "../../../packages/run/src/index.ts";
 import { game, withChairs } from "../content/index.ts";
+import { words } from "../content/words.ts";
 import type { Shown } from "../fight/door.ts";
 import { CARDS } from "../fight/cards.ts";
 import { TUNE, whoOf } from "../fight/joins.ts";
@@ -121,6 +122,14 @@ export function turned(rule: string): void {
   }
 }
 
+/** Other cards, for one count only. The kit keeps each face from the first time it was asked for, and some are while the game loads: without the second half two counts of 60 runs with a changed card were the same to the letter (30 December 2026). */
+export function changed(json: string): void {
+  for (const [id, card] of Object.entries(JSON.parse(json) as Record<string, object>)) {
+    const c = Object.assign(CARDS[id]!, card);
+    for (let level = 0; level <= c.up.length; level++) Object.assign(words.face(id, level), { cost: c.cost, does: c.does }, ...c.up.slice(0, level));
+  }
+}
+
 if (process.argv[1] === import.meta.filename) {
   const { values: v } = parseArgs({ options: { mode: { type: "string", default: "people" }, seed: { type: "string", default: "1" }, runs: { type: "string", default: "1" }, who: { type: "string", default: "knows" }, difficulty: { type: "string", default: "hard" }, row: { type: "string", default: "power" }, cards: { type: "string", default: "good" }, most: { type: "string", default: "8" }, patience: { type: "string" }, rule: { type: "string", default: "" }, tune: { type: "string", default: "{}" }, change: { type: "string", default: "{}" }, taste: { type: "string", default: "{}" }, round: { type: "string" } } });
   const t = JSON.parse(v.tune) as Partial<typeof TUNE> & { readonly higher?: Partial<Higher>; readonly today?: Partial<Higher> };
@@ -129,7 +138,7 @@ if (process.argv[1] === import.meta.filename) {
   Object.assign(TUNE, t, { takes: { ...TUNE.takes, ...t.takes }, costs: { ...TUNE.costs, ...t.costs } });
   turned(v.rule);
   Object.assign(TASTE, JSON.parse(v.taste));
-  for (const [id, card] of Object.entries(JSON.parse(v.change) as Record<string, object>)) Object.assign(CARDS[id]!, card);
+  changed(v.change);
   const round = v.round === undefined ? null : (JSON.parse(v.round) as Round), first = round === null ? [] : [round.who, ...round.mates];
   for (let seed = Number(v.seed); seed < Number(v.seed) + Number(v.runs); seed++) {
     const plain = likesOf(v.row, seed), likes: How["likes"] = round === null ? plain : (who) => (first.includes(who) ? 20 - first.indexOf(who) : (plain?.(who) ?? 1)), cards: How["cards"] = v.cards === "good" ? undefined : v.cards === "none" || v.cards === "bare" ? () => null : (of, s) => `card:${of[Math.floor(lot(seed, s.path.length, s.deck.length) * of.length)]}`;

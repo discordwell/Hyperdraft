@@ -17,7 +17,7 @@ export type Shown = { readonly was: Fight | null; readonly ev: readonly Ev[]; re
 /** What the run keeps for the fight: who comes along, in their order, whether they cost him patience, and whether his people are cards instead (joins.ts). */
 export type Along = { readonly along: readonly string[]; readonly bears?: boolean; readonly people?: "cards" };
 /** What the run hears of a won fight: everybody who signed in it, in order, and the most hours that were handed over in one turn. */
-export type Signed = { readonly signed: readonly string[]; readonly biggest: number; /** Who started it, by their cards. */ readonly started?: readonly string[] };
+export type Signed = { readonly signed: readonly string[]; readonly biggest: number; /** Who started it, by their cards. */ readonly started?: readonly string[]; /** By how much the long thread has grown in it. */ readonly thread?: number };
 
 /** What a player may see of it: all but the order of his pile. The page plays the turn ahead on this, and what it shows is what happens. */
 const see = (f: Fight): Fight => ({ ...f, draw: [...f.draw].sort() });
@@ -49,8 +49,8 @@ const free = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + f
 
 export const door: FightDoor<Fight> = {
   start({ seed, group, deck, health, healthMax, rules, begins, own }) {
-    const { along = [], bears = false, people, started = [] } = (own ?? {}) as Partial<Along> & { readonly started?: readonly string[] };
-    return start({ seed, group, deck, rules, patience: health, most: healthMax, along, bears, people: people === "cards", started, horn: begins?.includes("bus") === true });
+    const { along = [], bears = false, people, started = [], thread = 0 } = (own ?? {}) as Partial<Along> & { readonly started?: readonly string[]; readonly thread?: number };
+    return start({ seed, group, deck, rules: thread > 0 ? { ...rules, thread } : rules, patience: health, most: healthMax, along, bears, people: people === "cards", started, horn: begins?.includes("bus") === true });
   },
   legal: acts,
   read: (f, key) => acts(f).find((a) => a.key === key) ?? null,
@@ -65,5 +65,5 @@ export const door: FightDoor<Fight> = {
   value: (f) => 1.5 * f.patience - free(f) / 2,
   guess: (f, seed) => ({ ...clone(f), rng: seed | 0, draw: some(loose(seed), f.draw, Infinity) }),
   see,
-  result: (f) => ({ health: f.patience, turns: f.day, own: { signed: signedOf(f), biggest: f.biggest ?? 0, ...(f.started === undefined ? {} : { started: f.started }) } satisfies Signed }),
+  result: (f) => ({ health: f.patience, turns: f.day, own: { signed: signedOf(f), biggest: f.biggest ?? 0, ...(f.started === undefined ? {} : { started: f.started }), ...(f.thread === undefined ? {} : { thread: f.thread }) } satisfies Signed }),
 };

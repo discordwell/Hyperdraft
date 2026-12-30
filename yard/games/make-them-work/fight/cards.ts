@@ -29,15 +29,15 @@ export type Stands = {
   bar: number;
   /** Jobs for whoever goes up a step. */
   options: number;
-  /** Cans for each who outdoes somebody, each morning. */
+  /** Whoever works because he outdoes somebody sets off whoever outdoes him: and so many times each. */
   trophy: number;
-  /** Calls for each five emails, each morning. */
+  /** Hours for everybody up there for every `READS` emails, now and every evening. */
   receipts: number;
-  /** Energy for whoever signs. */
+  /** Energy in the morning for each who signed the day before. */
   referral: number;
   /** Seats more in his row. */
   chairs?: number;
-  /** Jobs for whoever of his is relocated, there and then. Not in a fight that has no such card out: one saved before there was any goes on (test/fight.test.ts). */
+  /** Jobs for whoever of his is relocated, there and then, and they outdo whoever sits before them. Not in a fight that has no such card out: one saved before there was any goes on (test/fight.test.ts). */
   moves?: number;
   // The ten of 30 December 2026, each absent as `moves` is until its card is out.
   /** How often more whoever sits last does all they do. */
@@ -63,6 +63,8 @@ export type Stands = {
 };
 export const NOTHING: Stands = { firstday: 0, noclocks: 0, month: 0, openplan: 0, copier: 0, threes: 0, twos: 0, halves: 0, doubles: 0, party: 0, bar: 0, options: 0, trophy: 0, receipts: 0, referral: 0 };
 
+/** So many emails are an hour for each of them who reads them. */
+export const READS = 2;
 /** The round of a night from which on The Red-Eye counts. */
 export const LATE_NIGHT = 2;
 /** What a verb of the fight may do (rules.ts). `it`: whom the card was let go on. */
@@ -72,7 +74,8 @@ export type Work = {
   handEmails(n: number, each: number): void;
   allHand(n: number): void;
   shrug(n: number): void;
-  shrugEmails(n: number, every: number): void;
+  /** Until the evening is over so many emails for each hour that is shrugged off. */
+  answers(each: number): void;
   draw(n: number): void;
   energy(n: number): void;
   works(times: number): void;
@@ -95,39 +98,47 @@ export type Work = {
   calls(n: number): void;
   titles(): void;
   rival(): void;
-  rivalsWork(times: number): void;
+  /** Whoever is outdone works once, and whoever outdoes them so many times more than they. */
+  standup(more: number): void;
   drawRivals(more: number): void;
   call(n: number): void;
   stand(what: keyof Stands, n: number): void;
 
   // What another kind has made is counted here, and pays in this one.
-  /** So much energy, or so many cards, or calls, for every so many in his row. */
-  perPeople(what: "energy" | "cards" | "calls", every: number): void;
+  /** So much energy, or so many cards, for every so many in his row. */
+  perPeople(what: "energy" | "cards", every: number): void;
+  /** Tomorrow morning his row works so many times. */
+  beeps(times: number): void;
   /** Whoever signed today brings an Intern each. */
   friends(): void;
-  /** One of his goes home, and his cans go round. */
-  letGo(): void;
+  /** One of his goes home, and so many of theirs with him, whoever goes first. */
+  letGo(n: number): void;
   /** Hours for somebody, or shrugs, by what is counted: the cans of his row, the step of whoever is highest. */
   handBy(what: "cans" | "highest", each: number): void;
   shrugBy(what: "sleepers" | "highest", each: number, least: number): void;
-  /** Whoever sleeps works, and sleeps on. */
-  sleepwalk(): void;
+  /** Whoever sleeps works so many times, and sleeps on. */
+  sleepwalk(times: number): void;
   /** One of his sleeps until tomorrow, and goes up so many steps. */
   dayOff(n: number): void;
-  /** Emails for each step in his row, or for each who outdoes somebody. */
+  /** Emails for each step in his row, or from each who outdoes somebody to everybody else in it. */
   emails(n: number, by: "steps" | "rivals" | "one"): void;
   worksBySteps(): void;
   /** Whoever has the most cans drinks them all, and goes up a step for every so many. */
   cake(every: number): void;
-  rivalsHand(n: number): void;
-  olympics(): void;
+  /** So many of theirs do nothing today for each who outdoes somebody. */
+  parks(each: number): void;
+  /** Whoever outdoes somebody goes up until they are so many steps above them. */
+  podium(above: number): void;
   seating(): void;
-  /** All emails go: a can for everybody for every so many, or so many steps for whoever is highest while the emails stay. */
+  /** All emails go: an energy and a card for every so many. */
   inboxZero(every: number): void;
-  thread(every: number): void;
-  /** So many emails go. */
-  spend(n: number): void;
+  /** The one long thread of the run: so many emails, and it gets longer by so many. */
+  thread(n: number, more: number): void;
+  /** What he had on his fridge is gone from his hand for this fight, and a card is drawn for each. */
+  unsubscribe(more: number): void;
   sleepIn(): void;
+  /** Somebody up there goes down to the first step. */
+  demote(): void;
   /** So many of his people come up besides, and cost nothing today (joins.ts). */
   brings(n: number): void;
 };
@@ -144,7 +155,7 @@ export const FIGHT_VERBS = {
   perEmail: verb<N & { readonly each: number }, Work>({ ...on("foe"), run: (c, p) => c.handEmails(p.n, p.each), words: (p) => `Hand somebody ${p.n} hours, ${p.each} more for each email`, worth: (p) => p.n + p.each * 4, reads: ["emails"] }),
   allhands: verb<N, Work>({ run: (c, p) => c.allHand(p.n), words: (p) => `Everybody in your row hands over ${p.n} hours`, worth: (p) => p.n * 5, reads: ["people"] }),
   shrug: verb<N, Work>({ run: (c, p) => c.shrug(p.n), words: (p) => `Shrug off ${p.n}`, worth: (p) => p.n * 0.9 }),
-  shrugEmails: verb<N & { readonly every: number }, Work>({ run: (c, p) => c.shrugEmails(p.n, p.every), words: (p) => `Shrug off ${p.n}, and 1 more for ${p.every === 1 ? "each email" : `every ${p.every} emails`}`, worth: (p) => p.n + 8 / p.every, reads: ["emails"] }),
+  outOfOffice: verb<N & { readonly each: number }, Work>({ run: (c, p) => { c.shrug(p.n); c.answers(p.each); }, words: (p) => `Shrug off ${p.n}. Everything you shrug off today gets an answer: ${one(p.each, "email")} an hour`, worth: (p) => p.n * (0.9 + 0.5 * p.each), makes: ["emails"] }),
   draw: verb<N, Work>({ run: (c, p) => c.draw(p.n), words: (p) => `Draw ${one(p.n, "card")}`, worth: (p) => p.n * 3 }),
   energy: verb<N, Work>({ run: (c, p) => c.energy(p.n), words: (p) => `Get ${p.n} energy`, worth: (p) => p.n * 3 }),
   works: verb<{ readonly times: number }, Work>({ ...on("mine"), run: (c, p) => c.works(p.times), words: (p) => `${HERO} or one of yours works${times(p.times)} now`, worth: (p) => p.times * 7 }),
@@ -158,14 +169,14 @@ export const FIGHT_VERBS = {
   last: verb<{ readonly times: number }, Work>({ ...on("mine"), run: (c, p) => c.last(p.times), words: (p) => `Relocate one of yours to the end of your row. He works${times(p.times)}`, worth: (p) => 8 * p.times }),
   swap: verb<{ readonly times: number }, Work>({ ...on("mine"), run: (c, p) => c.swap(p.times), words: (p) => `Two in your row relocate to each other's places and work${times(p.times)} now`, worth: (p) => 13 * p.times, reads: ["people"] }),
   joins: verb<{ readonly who: string; readonly step: number }, Work>({ ...on("mine"), run: (c, p) => c.joins(p.who, p.step), words: (p) => briefly(p.who, p.step, HIGHER_THERE).replace(/\.$/, ""), worth: (p) => 26 + 6 * p.step, makes: ["people"] }),
-  package: verb<N, Work>({ run: (c, p) => c.stand("moves", p.n), words: (p) => `Whoever you relocate works${times(p.n)} at once`, worth: (p) => 17 * p.n, reads: ["people"] }),
+  package: verb<N, Work>({ run: (c, p) => c.stand("moves", p.n), words: (p) => `Whoever you relocate works${times(p.n)} at once, and outdoes whoever sits before them`, worth: (p) => 17 * p.n, reads: ["people"], makes: ["rivals"] }),
   sip: verb<{ readonly times: number }, Work>({ ...on("mine"), run: (c, p) => c.sip(p.times), words: (p) => `${HERO} or one of yours drinks a can and works${times(p.times)} now`, worth: (p) => p.times * 6, reads: ["cans"] }),
   wake: verb<{}, Work>({ run: (c) => c.wake(), words: () => "Sleepers wake up. Nobody sleeps tomorrow", worth: () => 8, reads: ["cans"] }),
   everybody: verb<{}, Work>({ run: (c) => c.everybody(), words: () => "Everybody works now", worth: () => 16, reads: ["people", "steps"] }),
   highest: verb<{ readonly times: number }, Work>({ run: (c, p) => c.highest(p.times), words: (p) => `Whoever is highest goes up a step and works${times(p.times)} now`, worth: (p) => 8 + 6 * p.times, makes: ["steps"] }),
   titles: verb<{}, Work>({ run: (c) => c.titles(), words: () => "Everybody on the first step goes up a step", worth: () => 16, makes: ["steps"], reads: ["people"] }),
   rival: verb<{}, Work>({ ...on("mine"), run: (c) => c.rival(), words: () => "Two in your row: the first outdoes the second", worth: () => 11, makes: ["rivals"] }),
-  rivalsWork: verb<{ readonly times: number }, Work>({ run: (c, p) => c.rivalsWork(p.times), words: (p) => `Whoever outdoes or is outdone works${times(p.times)} now`, worth: (p) => 10 * p.times, reads: ["rivals"] }),
+  standup: verb<{ readonly more: number }, Work>({ run: (c, p) => c.standup(p.more), words: (p) => `Whoever is outdone works now. Whoever outdoes them works ${p.more === 1 ? "once" : p.more === 2 ? "twice" : `${p.more} times`} more than they do`, worth: (p) => 10 + 10 * p.more, reads: ["rivals"] }),
   drawRivals: verb<{ readonly more: number }, Work>({ run: (c, p) => c.drawRivals(p.more), words: (p) => `Draw ${p.more === 0 ? "" : `${one(p.more, "card")}, and `}a card for each who outdoes somebody${p.more === 0 ? ", at least one" : ""}`, worth: (p) => 5 + 3 * p.more, reads: ["rivals"] }),
   call: verb<N, Work>({ ...on("mine"), run: (c, p) => c.call(p.n), words: (p) => `Make ${one(p.n, "call")}. ${HERO} or one of yours works now, and for each call`, worth: (p) => 8 + 6 * p.n, reads: ["calls"] }),
   firstday: verb<N, Work>({ run: (c, p) => c.stand("firstday", p.n), words: (p) => `Whoever signs brings ${one(p.n, "can")}`, worth: (p) => 10 + 5 * p.n, makes: ["cans"], reads: ["people"] }),
@@ -176,32 +187,33 @@ export const FIGHT_VERBS = {
   each: verb<{ readonly every: 2 | 3 }, Work>({ run: (c, p) => c.stand(p.every === 3 ? "threes" : "twos", 1), words: (p) => `Whatever yours hand over is 1 hour more for each ${p.every} emails`, worth: (p) => 36 / p.every, reads: ["emails"] }),
   headcount: verb<{ readonly every: number }, Work>({ run: (c, p) => c.perPeople("energy", p.every), words: (p) => `Get 1 energy for every ${p.every} in your row`, worth: (p) => 18 / p.every, reads: ["people"] }),
   wedding: verb<{ readonly every: number }, Work>({ run: (c, p) => c.perPeople("cards", p.every), words: (p) => `Draw a card for every ${p.every} in your row, at least one`, worth: (p) => 24 / p.every, reads: ["people"] }),
-  voicemail: verb<{ readonly every: number }, Work>({ run: (c, p) => c.perPeople("calls", p.every), words: (p) => (p.every === 1 ? "Make a call for each in your row" : `Make a call for every ${p.every} in your row, at least one`), worth: (p) => 18 / p.every, reads: ["people"], makes: ["calls"] }),
+  voicemail: verb<{ readonly times: number }, Work>({ run: (c, p) => c.beeps(p.times), words: (p) => `Tomorrow, before you are up, everybody in your row works${times(p.times)}`, worth: (p) => 14 * p.times, reads: ["people"] }),
   friends: verb<{}, Work>({ run: (c) => c.friends(), words: () => "Everybody who signed today brings an Intern", worth: () => 12, reads: ["people"], makes: ["people"] }),
-  letGo: verb<{}, Work>({ ...on("mine"), run: (c) => c.letGo(), words: () => "One of yours goes home, his cans go round", worth: () => 4, reads: ["people", "cans"] }),
+  letGo: verb<N, Work>({ ...on("mine"), run: (c, p) => c.letGo(p.n), words: (p) => `One of yours goes home. ${p.n === 1 ? "Whoever is first up there goes" : `The first ${p.n} up there go`} home too, but no boss`, worth: (p) => 14 * p.n, reads: ["people"] }),
   party: verb<N, Work>({ run: (c, p) => c.stand("party", p.n), words: (p) => `When somebody signs, whoever is highest works${times(p.n)}`, worth: () => 20, reads: ["people", "steps"] }),
   handCans: verb<N & { readonly each: number }, Work>({ ...on("foe"), run: (c, p) => c.handBy("cans", p.each), words: (p) => (p.n > 0 ? `Hand somebody ${p.n} hours, and ${p.each} for each can in your row` : `Hand somebody ${p.each === 1 ? "an hour" : `${p.each} hours`} for each can in your row`), worth: (p) => 8 * p.each, reads: ["cans", "people"] }),
   handSteps: verb<N & { readonly each: number }, Work>({ ...on("foe"), run: (c, p) => c.handBy("highest", p.each), words: (p) => (p.n > 0 ? `Hand somebody ${p.n} hours, and ${p.each} for each step of the highest` : `Hand somebody ${p.each} hours for each step of the highest`), worth: (p) => 2.5 * p.each, reads: ["steps"] }),
   shrugSteps: verb<N & { readonly each: number }, Work>({ run: (c, p) => c.shrugBy("highest", p.each, 0), words: (p) => (p.n > 0 ? `Shrug off ${p.n}, and ${p.each} for each step of the highest` : `Shrug off ${p.each} for each step of the highest`), worth: (p) => 2.2 * p.each, reads: ["steps"] }),
   shrugSleep: verb<N & { readonly each: number; readonly least: number }, Work>({ run: (c, p) => c.shrugBy("sleepers", p.each, p.least), words: (p) => `Shrug off ${p.each} for each of yours who sleeps, at least ${p.least}${p.n > 0 ? `, and ${p.n} more` : ""}`, worth: (p) => p.least + p.each, reads: ["cans", "people"] }),
-  sleepwalk: verb<{}, Work>({ run: (c) => c.sleepwalk(), words: () => "Everybody who sleeps works now, and sleeps on", worth: () => 11, reads: ["cans", "people"] }),
+  sleepwalk: verb<{ readonly times: number }, Work>({ run: (c, p) => c.sleepwalk(p.times), words: (p) => `Everybody who sleeps works${times(p.times)} now, and sleeps on`, worth: (p) => 7 * p.times, reads: ["cans", "people"] }),
   openbar: verb<N, Work>({ run: (c, p) => c.stand("bar", p.n), words: (p) => `Whenever somebody drinks a can, he also writes ${one(p.n, "email")}`, worth: (p) => 14 * p.n, reads: ["cans"], makes: ["emails"] }),
   dayOff: verb<N, Work>({ ...on("mine"), run: (c, p) => c.dayOff(p.n), words: (p) => `One of yours sleeps until tomorrow and goes up ${one(p.n, "step")}`, worth: (p) => 5 * p.n, reads: ["cans"], makes: ["steps"] }),
   emailSteps: verb<N, Work>({ run: (c, p) => c.emails(p.n, "steps"), words: (p) => `Write ${one(p.n, "email")} for each step in your row`, worth: (p) => 8 * p.n, reads: ["steps", "people"], makes: ["emails"] }),
-  emailRivals: verb<N, Work>({ run: (c, p) => c.emails(p.n, "rivals"), words: (p) => `Write ${one(p.n, "email")} for each who outdoes somebody`, worth: (p) => 3 * p.n, reads: ["rivals"], makes: ["emails"] }),
+  emailRivals: verb<N, Work>({ run: (c, p) => c.emails(p.n, "rivals"), words: (p) => `Whoever outdoes somebody writes ${one(p.n, "email")} to everybody else in your row`, worth: (p) => 9 * p.n, reads: ["rivals", "people"], makes: ["emails"] }),
   write: verb<N, Work>({ run: (c, p) => c.emails(p.n, "one"), words: (p) => `Write ${one(p.n, "email")}`, worth: (p) => 1.1 * p.n, makes: ["emails"] }),
   bySteps: verb<{}, Work>({ ...on("mine"), run: (c) => c.worksBySteps(), words: () => `${HERO} or one of yours works now, once for each step he is on`, worth: () => 16, reads: ["steps"] }),
   cake: verb<{ readonly every: number }, Work>({ run: (c, p) => c.cake(p.every), words: (p) => `Whoever has most cans drinks them all: a step up for ${p.every === 1 ? "each" : `every ${p.every}`}`, worth: (p) => 20 / p.every, reads: ["cans"], makes: ["steps"] }),
   options: verb<N, Work>({ run: (c, p) => c.stand("options", p.n), words: (p) => `Whenever one of yours goes up a step, he works${times(p.n)}`, worth: () => 20, reads: ["steps"] }),
-  rivalsHand: verb<N, Work>({ run: (c, p) => c.rivalsHand(p.n), words: (p) => `Whoever outdoes somebody hands over ${p.n} hours`, worth: (p) => 2 * p.n, reads: ["rivals"] }),
-  olympics: verb<{}, Work>({ run: (c) => c.olympics(), words: () => "Whoever outdoes somebody goes up a step", worth: () => 14, reads: ["rivals", "steps"], makes: ["steps"] }),
+  parking: verb<{ readonly each: number }, Work>({ run: (c, p) => c.parks(p.each), words: (p) => `For each of yours who outdoes somebody, ${p.each === 1 ? "one of theirs does" : `${p.each} of theirs do`} nothing today`, worth: (p) => 10 + 5 * p.each, reads: ["rivals"] }),
+  olympics: verb<{ readonly above: number }, Work>({ run: (c, p) => c.podium(p.above), words: (p) => `Whoever outdoes somebody goes up until they are ${p.above === 1 ? "a step" : `${p.above} steps`} above them`, worth: (p) => 10 + 6 * p.above, reads: ["rivals", "steps"], makes: ["steps"] }),
   seating: verb<{}, Work>({ run: (c) => c.seating(), words: () => "Everybody now in your row outdoes the one before him", worth: () => 22, reads: ["people"], makes: ["rivals"] }),
-  trophy: verb<N, Work>({ run: (c, p) => c.stand("trophy", p.n), words: (p) => `Whoever outdoes somebody gets ${one(p.n, "can")}, now and every morning`, worth: (p) => 14 * p.n, reads: ["rivals"], makes: ["cans"] }),
-  inboxZero: verb<{ readonly every: number }, Work>({ run: (c, p) => c.inboxZero(p.every), words: (p) => `All emails go. Everybody gets a can for every ${p.every} of them`, worth: (p) => 70 / p.every, reads: ["emails"], makes: ["cans"] }),
-  thread: verb<{ readonly every: number }, Work>({ run: (c, p) => c.thread(p.every), words: (p) => `Whoever is highest goes up a step for every ${p.every} emails`, worth: (p) => 90 / p.every, reads: ["emails"], makes: ["steps"] }),
-  spend: verb<N, Work>({ run: (c, p) => c.spend(p.n), words: (p) => `${p.n} emails go`, worth: (p) => -p.n * 0.6, reads: ["emails"] }),
-  receipts: verb<N, Work>({ run: (c, p) => c.stand("receipts", p.n), words: (p) => `You get ${one(p.n, "call")} for every 5 emails, now and every morning`, worth: (p) => 14 * p.n, reads: ["emails"], makes: ["calls"] }),
-  referral: verb<N, Work>({ run: (c, p) => c.stand("referral", p.n), words: (p) => `Whenever somebody signs, you get ${p.n} energy`, worth: (p) => 18 * p.n }),
+  trophy: verb<N, Work>({ run: (c, p) => c.stand("trophy", p.n), words: (p) => `Whoever works because they outdo somebody sets off whoever outdoes them${times(p.n)}`, worth: (p) => 18 * p.n, reads: ["rivals"] }),
+  inboxZero: verb<{ readonly every: number }, Work>({ run: (c, p) => c.inboxZero(p.every), words: (p) => `All your emails go. For every ${p.every} of them you get 1 energy and draw a card`, worth: (p) => 100 / p.every, reads: ["emails"] }),
+  thread: verb<N & { readonly more: number }, Work>({ run: (c, p) => c.thread(p.n, p.more), words: (p) => `Write ${one(p.n, "email")}. Each time you play it, it is ${p.more} longer for the rest of the run`, worth: (p) => p.n + 3 * p.more, makes: ["emails"] }),
+  unsubscribe: verb<{ readonly more: number }, Work>({ run: (c, p) => c.unsubscribe(p.more), words: (p) => `Whatever you hold from your fridge is gone for this fight. Draw a card for each${p.more > 0 ? `, and ${p.more} more` : ""}`, worth: (p) => 9 + 3 * p.more }),
+  receipts: verb<N, Work>({ run: (c, p) => c.stand("receipts", p.n), words: (p) => `Now and every evening, everybody up there reads your emails: ${p.n === 1 ? "an hour" : `${p.n} hours`} for every ${READS}`, worth: (p) => 16 * p.n, reads: ["emails"] }),
+  referral: verb<N, Work>({ run: (c, p) => c.stand("referral", p.n), words: (p) => `In the morning you have ${p.n} more energy for each who signed the day before`, worth: (p) => 18 * p.n }),
+  demote: verb<{}, Work>({ ...on("foe"), run: (c) => c.demote(), words: () => "Somebody up there goes down to the first step", worth: () => 9 }),
   corner: verb<N, Work>({ run: (c, p) => c.stand("corner", p.n), words: (p) => `Whoever sits last in your row does everything ${p.n === 1 ? "twice" : `${p.n + 1} times`}`, worth: (p) => 22 * p.n, reads: ["people"] }),
   chairs: verb<N, Work>({ run: (c, p) => { c.stand("chairs", p.n); c.brings(p.n); }, words: (p) => `There are ${p.n} more seats in your row. ${["", "One", "Two", "Three", "Four"][p.n]} of yours come up for them, and cost nothing today`, worth: (p) => 12 * p.n, makes: ["people"] }),
   nepotism: verb<N, Work>({ run: (c, p) => { for (let i = 0; i < p.n; i++) c.highest(0); c.stand("nepotism", 1); }, words: (p) => `Your highest goes up ${one(p.n, "step")}. Whoever signs starts on the same one`, worth: (p) => 14 + 7 * p.n, reads: ["steps", "people"], makes: ["steps"] }),
@@ -250,7 +262,7 @@ export const CARDS: Readonly<Record<string, Card>> = {
   noclocks: card("rare", "night", 1, [{ v: "noclocks", n: 1 }], { does: [{ v: "noclocks", n: 2 }] }),
 
   fasttrack: card("common", "steps", 1, [{ v: "highest", times: 1 }], { does: [{ v: "highest", times: 2 }] }),
-  demotion: card("common", "steps", 0, [{ v: "step", n: -1 }, { v: "energy", n: 2 }], { does: [{ v: "step", n: -1 }, { v: "energy", n: 3 }] }),
+  demotion: card("common", "steps", 1, [{ v: "demote" }], { cost: 0 }),
   titles: card("uncommon", "steps", 2, [{ v: "titles" }], { cost: 1 }),
   sametitle: card("uncommon", "steps", 1, [{ v: "same" }], { cost: 0 }),
   month: card("rare", "steps", 1, [{ v: "month", n: 1 }], { cost: 0 }),
@@ -259,11 +271,11 @@ export const CARDS: Readonly<Record<string, Card>> = {
   team: card("common", "rivals", 1, [{ v: "rival" }], { does: [{ v: "rival" }, { v: "draw", n: 1 }] }),
   gossip: card("common", "rivals", 0, [{ v: "drawRivals", more: 0 }], { does: [{ v: "drawRivals", more: 1 }] }),
   carpool: card("common", "rivals", 0, [{ v: "rivalcans", n: 2 }], { does: [{ v: "rivalcans", n: 3 }] }),
-  meeting: card("uncommon", "rivals", 1, [{ v: "rivalsWork", times: 2 }], { does: [{ v: "rivalsWork", times: 3 }] }),
+  meeting: card("uncommon", "rivals", 1, [{ v: "standup", more: 1 }], { does: [{ v: "standup", more: 2 }] }),
   openplan: card("rare", "rivals", 1, [{ v: "openplan", n: 1 }], { cost: 0 }),
 
   readout: card("common", "emails", 1, [{ v: "perEmail", n: 6, each: 5 }], { does: [{ v: "perEmail", n: 6, each: 9 }] }),
-  ooo: card("common", "emails", 1, [{ v: "shrugEmails", n: 3, every: 2 }], { does: [{ v: "shrugEmails", n: 3, every: 1 }] }),
+  ooo: card("common", "emails", 1, [{ v: "outOfOffice", n: 7, each: 1 }], { does: [{ v: "outOfOffice", n: 7, each: 2 }] }),
   conference: card("uncommon", "emails", 1, [{ v: "call", n: 2 }], { does: [{ v: "call", n: 4 }] }),
   copier: card("rare", "emails", 1, [{ v: "copier", n: 1 }], { does: [{ v: "copier", n: 2 }] }),
   everybody: card("rare", "emails", 1, [{ v: "each", every: 2 }], { cost: 0 }),
@@ -276,18 +288,18 @@ export const CARDS: Readonly<Record<string, Card>> = {
   // For nothing, the two of them took away the morning after and the boss, "without thinking" (players by hand, 2026-12-28).
   sleepin: card("uncommon", "chores", 1, [{ v: "sleepIn" }], { does: [{ v: "sleepIn" }, { v: "draw", n: 1 }] }),
 
-  referral: card("rare", "chores", 1, [{ v: "referral", n: 1 }], { cost: 0 }),
+  referral: card("rare", "chores", 1, [{ v: "referral", n: 1 }], { does: [{ v: "referral", n: 2 }] }),
 
   // main, 2026-12-27: "a card is what makes mixing pay when its amount is what ANOTHER kind has made". Each of these stands in one
   // kind and counts what another has made; what it counts is under `reads` of its verb.
   headcount: card("uncommon", "people", 0, [{ v: "headcount", every: 3 }], { does: [{ v: "headcount", every: 2 }] }),
   wedding: card("common", "people", 1, [{ v: "wedding", every: 2 }], { cost: 0 }),
   friends: card("uncommon", "people", 0, [{ v: "friends" }], { does: [{ v: "friends" }, { v: "draw", n: 2 }] }),
-  letgo: card("common", "people", 0, [{ v: "letGo" }, { v: "energy", n: 2 }], { does: [{ v: "letGo" }, { v: "energy", n: 3 }] }),
+  letgo: card("common", "people", 1, [{ v: "letGo", n: 1 }], { does: [{ v: "letGo", n: 2 }] }),
   party: card("rare", "people", 1, [{ v: "party", n: 2 }], { does: [{ v: "party", n: 3 }] }),
 
   treadmill: card("common", "night", 1, [{ v: "handCans", n: 0, each: 4 }], { does: [{ v: "handCans", n: 0, each: 7 }] }),
-  sleepwalk: card("common", "night", 1, [{ v: "sleepwalk" }], { cost: 0 }),
+  sleepwalk: card("common", "night", 1, [{ v: "sleepwalk", times: 2 }], { does: [{ v: "sleepwalk", times: 4 }] }),
   snooze: card("common", "night", 1, [{ v: "shrugSleep", n: 0, each: 3, least: 5 }], { does: [{ v: "shrugSleep", n: 0, each: 5, least: 8 }] }),
   dayoff: card("uncommon", "night", 0, [{ v: "dayOff", n: 1 }], { does: [{ v: "dayOff", n: 2 }] }),
   openbar: card("rare", "night", 1, [{ v: "openbar", n: 2 }], { does: [{ v: "openbar", n: 3 }] }),
@@ -299,17 +311,17 @@ export const CARDS: Readonly<Record<string, Card>> = {
   cake: card("uncommon", "steps", 0, [{ v: "cake", every: 2 }], { does: [{ v: "cake", every: 1 }] }),
   options: card("rare", "steps", 1, [{ v: "options", n: 1 }], { does: [{ v: "options", n: 2 }] }),
 
-  groupchat: card("common", "rivals", 1, [{ v: "emailRivals", n: 5 }], { does: [{ v: "emailRivals", n: 9 }] }),
-  parking: card("common", "rivals", 1, [{ v: "rivalsHand", n: 14 }], { does: [{ v: "rivalsHand", n: 24 }] }),
-  olympics: card("uncommon", "rivals", 1, [{ v: "olympics" }], { cost: 0 }),
+  groupchat: card("common", "rivals", 1, [{ v: "emailRivals", n: 1 }], { does: [{ v: "emailRivals", n: 2 }] }),
+  parking: card("common", "rivals", 1, [{ v: "parking", each: 1 }], { does: [{ v: "parking", each: 2 }] }),
+  olympics: card("uncommon", "rivals", 1, [{ v: "olympics", above: 1 }], { does: [{ v: "olympics", above: 2 }] }),
   seating: card("uncommon", "rivals", 2, [{ v: "seating" }], { cost: 1 }),
   trophy: card("rare", "rivals", 1, [{ v: "trophy", n: 1 }], { does: [{ v: "trophy", n: 2 }] }),
 
   urgent: card("common", "emails", 1, [{ v: "write", n: 6 }], { does: [{ v: "write", n: 11 }] }),
-  voicemail: card("common", "emails", 1, [{ v: "voicemail", every: 2 }], { does: [{ v: "voicemail", every: 1 }] }),
-  unsubscribe: card("common", "emails", 0, [{ v: "spend", n: 4 }, { v: "draw", n: 2 }], { does: [{ v: "spend", n: 4 }, { v: "draw", n: 3 }] }),
-  thread: card("uncommon", "emails", 1, [{ v: "thread", every: 8 }], { does: [{ v: "thread", every: 5 }] }),
-  inboxzero: card("uncommon", "emails", 1, [{ v: "inboxZero", every: 6 }], { does: [{ v: "inboxZero", every: 4 }] }),
+  voicemail: card("common", "emails", 1, [{ v: "voicemail", times: 1 }], { does: [{ v: "voicemail", times: 2 }] }),
+  unsubscribe: card("common", "emails", 0, [{ v: "unsubscribe", more: 0 }], { does: [{ v: "unsubscribe", more: 1 }] }),
+  thread: card("uncommon", "emails", 1, [{ v: "thread", n: 5, more: 2 }], { does: [{ v: "thread", n: 5, more: 4 }] }),
+  inboxzero: card("uncommon", "emails", 1, [{ v: "inboxZero", every: 8 }], { does: [{ v: "inboxZero", every: 4 }] }),
   // Ten more of what stays (30 December 2026): a given rare came in seven of ten runs, and people won where cards did not. Each does what no other card
   // does, and each may be the card a run is built on. Five of them ask who sits where, who goes home, or what a night is for.
   corner: card("rare", "people", 1, [{ v: "corner", n: 1 }], { does: [{ v: "corner", n: 2 }] }),

@@ -11,12 +11,12 @@ import { type Fight, type Man, type Missing, allRest, cardOf, costOf as costNow,
 import { jobOf } from "./says.ts";
 
 /** Of whom a card speaks that says "the highest": of several who are level it is one, and he is shown (two players by hand, 2026-12-29). */
-const HIGHEST: Readonly<Record<string, (f: Fight) => Man | null>> = { month: highest, highest, thread: highest, party: foremost };
+const HIGHEST: Readonly<Record<string, (f: Fight) => Man | null>> = { month: highest, highest, party: foremost };
 export const highestFor = (f: Fight, id: string | undefined): Man | null => (id === undefined ? null : ((v) => (v === undefined ? null : HIGHEST[v]!(f)))(CARDS[id]?.does.map((u) => u.v).find((v) => HIGHEST[v] !== undefined)));
 /** Why a card that can be paid for can't be played now. */
 const IDLE: Readonly<Record<Missing | "nobody", string>> = {
   emails: "You have too few emails for it.", desks: "No seat in your row is free.", rivals: "Nobody in your row outdoes anybody.", signed: "Nobody has signed today.", sleepers: "Nobody in your row sleeps.", awake: "Everybody in your row sleeps.",
-  steps: "Nobody in your row is on the first step.", cans: "Nobody has cans enough for it.", row: "There are too few in your row for it.", nobody: "There is nobody it would do anything for now.",
+  steps: "Nobody in your row is on the first step.", cans: "Nobody has cans enough for it.", row: "There are too few in your row for it.", fridge: "You hold nothing from your fridge.", nobody: "There is nobody it would do anything for now.",
 };
 /** Why nobody can sit down now (joins.ts). */
 const noSeat = (f: Fight, who: string): string => ((n, free) => (free === 0 ? "Every seat in your row is taken." : `${inSentence(who)} takes ${n} seats, and ${free === 1 ? "one is" : `${free} are`} free.`))(seatsOf(f, who), freeSeats(f));
@@ -32,7 +32,7 @@ export const dayOffSays = (f: Fight): string => `${allRest(f) ? "Worked in" : "S
 export const restsNext = (f: Fight): string => (allRest(f) ? " Has the day off in the next fight." : "");
 
 /** A card's words with what they come to in the row as it is now: "I have to count heads and multiply every time" (a player by hand, 2026-12-28). */
-export const textNow = (f: Fight, uid: string, text: string, phone: boolean): string => ((most) => (most === null || whoOf(cardOf(f, uid).id) !== null ? text : phone ? text.replace(/at most (\d+) (.*?) for each.*$/, `at most ${most} $2.`) : text.replace(/at most (\d+) (.*?) for each/, `at most ${most} $2, $1 for each`)))(offerNow(f, uid));
+export const textNow = (f: Fight, uid: string, text: string, phone: boolean): string => (f.thread !== undefined && cardOf(f, uid).id === "thread" ? text.replace(/\d+/, (n) => String(Number(n) + f.thread!)) : ((most) => (most === null || whoOf(cardOf(f, uid).id) !== null ? text : phone ? text.replace(/at most (\d+) (.*?) for each.*$/, `at most ${most} $2.`) : text.replace(/at most (\d+) (.*?) for each/, `at most ${most} $2, $1 for each`)))(offerNow(f, uid)));
 /** Why a card that nothing can be done with now can't be played. */
 export function whyNow(f: Fight, uid: string): string {
   const { id } = cardOf(f, uid), most = offerNow(f, uid), who = whoOf(id);
