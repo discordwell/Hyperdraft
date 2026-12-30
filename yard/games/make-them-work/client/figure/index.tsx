@@ -26,7 +26,7 @@ import { INK } from "../skin.tsx";
 import { CARD, lowest, onCard } from "./cards.ts";
 import { gloves, wornOn } from "./worn.js";
 import { OPENS_SIZE, paintOpens } from "./opens.ts";
-import { HERO, MOW_PACE, MOW_SHEET, POSES_DRAWN, SCENE_SIZE, TESS_POSES, drawPerson, drawScene, paint, person, piece, portrait } from "./drawn/index.js";
+import { HERO, MOW_PACE, MOW_SHEET, POSES_DRAWN, SCENE_SIZE, TESS_POSES, drawPerson, drawScene, paint, person, piece, portrait, thing } from "./drawn/index.js";
 
 export type Looks = {
   /** From 0 to 1, with all its decimals. */
@@ -192,6 +192,10 @@ export function cardStamp(id: string, side: number, ground: string): string | nu
   if (ink === null) return null;
   return `<svg ${crisp} width="${side}" height="${side}" viewBox="0 ${(CARD.h - CARD.w) / 2} ${CARD.w} ${CARD.w}"><rect y="${-CARD.w}" width="${CARD.w}" height="${CARD.w * 3}" fill="${ground}"/>${once(`card ${id}`, () => paths(CARD.w, CARD.h, (x, y) => ink[y * CARD.w + x]!))}</svg>`;
 }
+/** The Serial Founder's money, which is less every morning (act 2): so many days of it, 3 at the most. It keeps its green, for it is a count. */
+export const Money = ({ days, w }: { readonly days: number; readonly w: number }) => (
+  <span aria-hidden="true" style={{ display: "block", width: w, height: (w * 36) / 84 }} dangerouslySetInnerHTML={{ __html: once(`money ${days} ${w}`, () => ((p) => `<svg ${crisp} width="100%" height="100%" viewBox="0 10 84 36">${paths(p.w, p.h, (x, y) => inkOf(p.data, (y * p.w + x) * 4))}</svg>`)(thing("money", { left: Math.min(3, days) }))) }} />
+);
 /** A piece by itself, on its hook. */
 export function hung(id: string, high: number | string = "100%"): string {
   return `<svg ${crisp} width="${high}" height="${high}"${once(id, () => {

@@ -115,26 +115,26 @@ const office = of("fight", [2.8, 4.2]), flat = of("hard", [3, 4.6]), last = of("
 /** Which city a room stands in is the painter's (30 December 2026); four stand in all of them. */
 export const ACT2_BUILDINGS: Readonly<Record<string, Building>> = {
   lawoffice: office({ soft: true, who: [["banker", "lawyer", "interim"], ["middleman", "lawyer"]], top: ["night", 0, 440] }),
-  garage: office({ who: [["runclub", "intern", "partner"], ["interim", "middleman"]], top: ["vest", 0, 580] }),
-  farewell: office({ who: [["poster", "intern", "middleman"], ["interim", "covers"]], top: ["efficiency", 0, 620] }),
-  penthouse: flat({ who: [["consultant", "intern*2", "morning"], ["hustles", "interim", "poster"]], top: ["chief", 2, 1020] }),
+  garage: office({ who: [["runclub", "intern", "partner"], ["interim", "middleman"]], top: ["vest", 0, 480] }),
+  farewell: office({ who: [["poster", "intern", "middleman"], ["interim", "covers"]], top: ["efficiency", 0, 540] }),
+  penthouse: flat({ who: [["consultant", "intern*2", "morning"], ["hustles", "interim", "poster"]], top: ["chief", 2, 900] }),
   // Raleigh.
-  thesis: office({ city: "raleigh", soft: true, who: [["review", "banker", "partner"], ["interim", "lawyer"]], top: ["night", 0, 500] }),
-  longtable: office({ city: "raleigh", who: [["consultant", "intern", "covers"], ["growth", "hustles", "interim"]], top: ["chief", 0, 620] }),
-  lab: office({ city: "raleigh", who: [["review", "hand", "intern"], ["interim", "partner"]], top: ["dean", 0, 520] }),
-  triplex: flat({ city: "raleigh", who: [["morning", "recovery", "intern"], ["interim", "morning*2", "growth"]], top: ["dean", 2, 900] }),
+  thesis: office({ city: "raleigh", soft: true, who: [["review", "banker", "partner"], ["interim", "lawyer"]], top: ["night", 0, 460] }),
+  longtable: office({ city: "raleigh", who: [["consultant", "intern", "covers"], ["growth", "hustles", "interim"]], top: ["chief", 0, 480] }),
+  lab: office({ city: "raleigh", who: [["review", "hand", "intern"], ["interim", "partner"]], top: ["dean", 0, 420] }),
+  triplex: flat({ city: "raleigh", who: [["morning", "recovery", "intern"], ["interim", "morning*2", "growth"]], top: ["dean", 2, 800] }),
   cartbarn: last({ city: "raleigh", who: [["interim", "intern", "banker"], ["lawyer*2", "partner", "covers", "review", "intern*2"], ["dean", "poster*2"]], top: ["retired", 2, 1100], again: 1 }),
   // Salt Lake City.
   liftlot: office({ city: "saltlake", soft: true, who: [["earlybird", "intern", "door"], ["interim", "consultant"]], top: ["efficiency", 0, 520] }),
-  standing: office({ city: "saltlake", who: [["morning", "door", "poster"], ["earlybird", "triathlon"]], top: ["night", 0, 580] }),
-  porch: office({ city: "saltlake", who: [["door", "door", "middleman"], ["door", "intern*2"]], top: ["efficiency", 0, 620] }),
+  standing: office({ city: "saltlake", who: [["morning", "door", "poster"], ["earlybird", "triathlon"]], top: ["night", 0, 460] }),
+  porch: office({ city: "saltlake", who: [["door", "door", "middleman"], ["door", "intern*2"]], top: ["efficiency", 0, 540] }),
   villa: flat({ city: "saltlake", who: [["recovery", "banker", "earlybird"], ["lawyer*2", "morning*2", "hand"]], top: ["night", 2, 1020] }),
-  retreat: last({ city: "saltlake", who: [["door", "runclub", "poster"], ["intern*2", "partner", "earlybird", "middleman"], ["brand", "lawyer*2"]], top: ["founder", 2, 450] }),
+  retreat: last({ city: "saltlake", who: [["door", "runclub", "poster"], ["intern*2", "partner", "earlybird", "middleman"], ["brand", "lawyer*2"]], top: ["founder", 2, 400] }),
   // Pittsburgh. Of two doctors in one building one sleeps while the other works.
-  nightdesk: office({ city: "pittsburgh", soft: true, who: [["doctor", "banker", "intern"], ["doctor", "reception"]], top: ["night", 0, 520] }),
-  nightward: office({ city: "pittsburgh", who: [["doctor", "reception", "doctor"], ["partner", "morning"]], top: ["efficiency", 0, 620] }),
-  mill: office({ city: "pittsburgh", who: [["reception", "intern", "covers"], ["lawyer", "interim", "recovery"]], top: ["vest", 0, 580] }),
+  nightdesk: office({ city: "pittsburgh", soft: true, who: [["doctor", "banker", "intern"], ["doctor", "reception"]], top: ["night", 0, 420] }),
+  nightward: office({ city: "pittsburgh", who: [["doctor", "reception", "doctor"], ["partner", "morning"]], top: ["efficiency", 0, 560] }),
+  mill: office({ city: "pittsburgh", who: [["reception", "intern", "covers"], ["lawyer", "interim", "recovery"]], top: ["vest", 0, 460] }),
   // Everybody there begins on the second step: one gets to it by a public staircase.
-  slopehouse: flat({ city: "pittsburgh", who: [["doctor*2", "intern*2", "banker*2"], ["reception*2", "morning*2", "partner"]], top: ["efficiency", 2, 1020] }),
-  thirteenth: last({ city: "pittsburgh", who: [["consultant", "intern", "intern"], ["intern*2", "hustles", "growth", "doctor"], ["chief", "poster*2"]], top: ["carwash", 1, 1150] }),
+  slopehouse: flat({ city: "pittsburgh", who: [["doctor*2", "intern*2", "banker*2"], ["reception*2", "morning*2", "partner"]], top: ["efficiency", 2, 880] }),
+  thirteenth: last({ city: "pittsburgh", who: [["consultant", "intern", "intern"], ["intern*2", "hustles", "interim", "doctor"], ["chief", "poster*2"]], top: ["carwash", 1, 1150] }),
 };

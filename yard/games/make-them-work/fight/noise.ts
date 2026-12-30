@@ -15,6 +15,7 @@ const STOPPED: Readonly<Partial<Record<NoiseName, string>>> = {
   speakercall: "Everybody has hung up.", runclub: "Nobody is running.", golf: "The last ball is in the pond.", icebath: "The ice has melted.", robotvac: "The robot is back in its corner.", peptalk: "Nobody has anything to add.",
   icemachine: "The ice machine has given up.", treadmill: "The treadmill stands still.", carwash: "The brushes stand still.", pickleball: "The ball has rolled away.", megaphone: "Somebody has sat down on the megaphone.", violin: "The violin is back in its case.",
   espresso: "The coffee machine is off.", sleepapp: "You can breathe however you like.", phones: "All the phones are off.", calmvoice: "The voice has said good night.", holdmusic: "Nobody is on hold.", lighthouse: "The light is off.",
+  alarms: "All six alarms are off.", skiboots: "Everybody has taken their boots off.",
 };
 export const stoppedOf = (group: string): string => STOPPED[FIGHTS[group]!] ?? "It is quiet.";
 export const noiseOf = (group: string): string | null => ((name) => (name === undefined ? null : (LOUD[name] ?? null)))(FIGHTS[group]);

@@ -48,8 +48,9 @@ const act = (n: number, wide: readonly number[], fair: readonly [number, number]
 // "I do like the slightly longer slightly more complicated acts"; docs/yard/balance/pools.md).
 const ACTS: readonly { readonly rows: number; readonly map: MapOf<Mine> }[] = [
   { rows: 7, map: act(7, [2, 3], [2, 5], [2, 3], 2) },
-  // Two stops more since each city has rooms of its own to show (the coordinator, 2026-12-30: "longer and a bit more complicated, as act 1 has become").
-  { rows: 8, map: act(8, [2, 3], [2, 6], [3, 4], 2) },
+  // As long as the first since each city has rooms of its own to show (the coordinator, 2026-12-30: "longer and a bit more complicated, as act 1 has become"). Two stops more and not one cost whoever knows
+  // it a fifth of their won runs on Hard.
+  { rows: 7, map: act(7, [2, 3], [2, 5], [2, 4], 2) },
   { rows: 7, map: act(7, [3], [2, 5], [2, 5]) },
   { rows: 8, map: act(8, [3, 4], [2, 6], [3, 6]) },
 ];
@@ -59,7 +60,7 @@ export const DEPTHS: readonly number[] = ACTS.map((a) => a.rows + 1);
 /** The hours of each act's appointments, stop by stop. The first act is the rival's Saturday; every one after begins earlier than a person should be up. */
 export const HOURS: readonly (readonly string[])[] = [
   ["7:00", "7:40", "8:20", "9:00", "9:45", "10:30", "11:15", "12:00"],
-  ["5:30", "6:20", "7:10", "8:00", "9:15", "10:30", "12:00", "1:30", "3:00"],
+  ["5:30", "6:30", "7:30", "8:45", "10:00", "11:30", "1:30", "4:00"],
   ["4:30", "6:00", "7:30", "9:00", "11:00", "1:00", "3:00", "5:00"],
   ["3:00", "4:30", "6:00", "8:00", "10:00", "12:00", "2:00", "4:00", "6:00"],
 ];
