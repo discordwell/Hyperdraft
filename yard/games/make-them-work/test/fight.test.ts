@@ -28,6 +28,26 @@ test("somebody who makes room for the one he signed does not work a second time"
   expect([state.crew.some((m) => m.id === signs), state.crew.some((m) => m.id === intern.id), state.over]).toEqual([true, false, null]);
 });
 
+/** 2026-12-30: an Intern went home for somebody who signed, a Dean had the Run Club Captain beside him work for it, who brought another Intern onto that seat, who went home in turn: 802 of them in one night. */
+test("whoever signs has the seat before the Intern goes who makes room for them", () => {
+  const f = start({ seed: 1, group: "gym", deck: [{ uid: "c1", id: "lawn", level: 0 }], rules: RULES, patience: 400, most: 400, people: true });
+  f.crew = [f.crew[0]!, ...["dean", "vest", "poster", "runclub", "intern"].map((who, i) => ({ ...f.crew[0]!, id: 80 + i, who, step: 1, cans: 1, rivals: [] }))];
+  f.room = f.room.slice(0, 2).map((m, i) => ({ ...m, id: 70 + i, who: "growth", free: i === 0 ? 1 : 900, week: 900 }));
+  f.aim = [70, 71];
+  const { state, events } = step(f, "play:c1:70");
+  expect([freeSeats(f), events.filter((e) => e.t === "join").length, state.crew.map((m) => m.who)]).toEqual([0, 1, ["doug", "dean", "vest", "poster", "runclub", "growth"]]);
+});
+
+/** 2026-12-30: "Everybody up there forgets what they were about to do, and costs you nothing this turn", and a Dean had the two beside somebody who signed work for it: 16 patience. */
+test("on a day of the horn nobody up there costs him anything, whoever signs", () => {
+  const f = start({ seed: 1, group: "triplex", deck: [{ uid: "c1", id: "lawn", level: 0 }], rules: RULES, patience: 100, most: 100, people: true, horn: true });
+  f.lift = [];
+  f.room = ["poster", "morning", "dean"].map((who, i) => ({ ...f.room[0]!, id: 70 + i, who, step: 3, free: i === 1 ? 1 : 500, week: 500, rivals: [] }));
+  f.aim = [71, 70, 72];
+  expect(step(f, "play:c1:71").state.patience).toBeLessThan(100);
+  expect(step(step(f, "horn").state, "play:c1:71").state.patience).toBe(100);
+});
+
 /** 2026-12-30: two players won a fight by setting somebody down, from two buttons that said YOU GIVE IN, and while she was held nothing on the page had said that it would. */
 test("a card that wins the fight as it is let go is seen to win it while it is held", () => {
   const f = start({ seed: 1, group: "lawn", deck: [{ uid: "c1", id: cardOfWho("intern"), level: 0 }], rules: RULES, patience: 1, most: 100, people: true });
