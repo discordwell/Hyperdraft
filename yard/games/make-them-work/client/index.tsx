@@ -4,6 +4,7 @@
 
 import type { ActionKey, Gesture, Route } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import { later } from "../../../packages/shell/src/app/later.ts";
 import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import { pickThen } from "../../../packages/shell/src/ui/CardsBeside.tsx";
 import { FRIDGE, OPENING, PATIENCE } from "../content/index.ts";
@@ -29,6 +30,7 @@ import { JoinsPage } from "../fight/joins-page.tsx";
 import { coached } from "../fight/lesson.ts";
 import { linesOf } from "./list.tsx";
 import { RunCorner, addsOf, faceOf, uidOf } from "./parts.tsx";
+import { leadsTo, seenBy } from "./seen.ts";
 import { skins } from "./skin.tsx";
 import { audio } from "./sound.ts";
 
@@ -95,7 +97,9 @@ export default defineGame<Shape>({
   // His list shows it: the line is underlined and gets its plus (list.tsx).
   better: "own",
   worksWith: { together, names, beside },
-  wiki: { cardFace: (card) => (ALL[card] === undefined ? null : faceOf(card, 0)) },
+  wiki: { cardFace: (card) => (ALL[card] === undefined ? null : faceOf(card, 0)), thingPage: leadsTo, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
+  // Of core's look at the draw pile there is none here: by this the wiki hears whom he has met, and how hard the run is.
+  sort: { observation: seenBy },
   goesOn: (o) => `${o.difficulty === "hard" ? "Hard, act" : "Act"} ${o.act}, ${(CITIES[cityOf(o.chart)]?.name ?? "").split(",")[0]}: ${o.health} patience`,
   runSaid: (obs, end) => ((page) => ({ where: null, by: "at" in page && page.at === "fight" ? { name: GROUP_NAMES[page.group] ?? page.group, foe: null } : null }))((end?.before ?? obs).page),
   kept: { look: (o) => lookAt(o, mapIn(o)), answers },

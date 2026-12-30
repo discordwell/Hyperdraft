@@ -23,7 +23,7 @@ export const DESKS = 10, PLACES = 6, NIGHT = 12, TOP = 5;
 const HELD = 10;
 const MOST_WORKS = 3000;
 /** What Doug's own work costs him for each step he is on. */
-const TIRED = 1;
+export const TIRED = 1;
 /**
  * What it costs to relocate somebody: to any place in their own row, however far. The owner, 2026-12-29: "I'd like the option to spend
  * energy to relocate people." In the room too, for one order rules both rows; whoever sits at the top there stays where he is.

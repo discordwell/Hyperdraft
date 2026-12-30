@@ -1,0 +1,81 @@
+// What helps: ways to win, what one gets wrong at first, and a line against each boss. All of it is what players met (hands.md,
+// told.md) and what the programs in players/ have counted under the rules of 30 December 2026 (next.md, "Fights that bite"); each
+// line says where it is from. Whoever changes a rule reads them again.
+//
+// - A line about cards that go together names two or three of them as an example, and never all: finding out is the player's.
+//   Of the clothes and the card that are good for anybody (own.md) no line says what they go with.
+// - Numbers are read from the rules. `[c:lawn]` says a thing's name and leads to it.
+
+import type { Hints } from "../../../packages/wiki/src/hints.ts";
+import { HERO, PARTNER } from "../content/who.ts";
+import { STOPS } from "../content/words.ts";
+import { THINGS } from "../fight/act4.ts";
+import { TUNE, inWords } from "../fight/joins.ts";
+import { MONEY_LASTS, PEOPLE } from "../fight/people.ts";
+import { LETTER } from "../fight/rules.ts";
+import { numbers } from "./numbers.ts";
+
+/** `people`: whom a way begins with, by who they are. */
+export type OurHints = Omit<Hints, "ways" | "play"> & { readonly ways: readonly (Hints["ways"][number] & { readonly people: readonly string[] })[] };
+
+export function hints(): OurHints {
+  const n = (who: string): number => PEOPLE[who]!.n, { lying } = numbers();
+  return {
+    ways: [
+      // players/bites.ts: of 200 runs on Hard the Senior Partner did most of the hours in 80, the Lawyer in 30.
+      { name: "Emails, and somebody who lives on them", lines: ["One of yours writes them, another one hands over more the more of them there are. Yours stay until the fight is over, so every day is worth more than the one before."], cards: ["urgent"], people: ["banker", "lawyer"] },
+      // The same count: the Thought Leader in 33.
+      { name: "Many people in your row", lines: ["Some hand over more for everybody who sits there. Interns take one seat each and come by a card, and whoever signs counts too."], cards: ["agency"], people: ["poster", "runclub"] },
+      // players/table.ts: Fast Track and Employee of the Month save more than nearly any other card.
+      { name: "One who is higher up than all the others", lines: ["On step 3 somebody does their whole job three times over. Give your steps to one of yours who does a lot already, and not a step to each."], cards: ["fasttrack", "month"], people: [] },
+      // players/table.ts: whoever has others work is worth most in a row.
+      { name: "Have the best one work again", lines: ["An Accountability Partner makes whoever sits right before him work once more. So put your best one there, and mind who sits down after them."], cards: ["hotdesk"], people: ["partner"] },
+      // next.md: 98 of 100 fights end with a night.
+      { name: "Save up for one long evening", lines: ["Press END TURN while the room costs you little, and let the cans add up. Then press OVERTIME once: what the room would have done the day after no longer matters if the boss is full."], cards: ["nightshift", "treadmill"], people: [] },
+    ],
+    mistakes: [
+      // F137: pressing the boss turned "113 h left" into WINS.
+      "You try to fill everybody in the room. Only the boss counts. Once he is down, press him, and your whole row works for him first.",
+      // F86, F92: "the best trick I have found, and no page has told me of it".
+      `You let ${HERO} work through the night. Each time costs him patience, and no shrug helps against that. Press him, and he sits down.`,
+      // The round of 30 December: whoever knows the game wins more with five to eight people than with four.
+      `You take nobody along after a fight. ${inWords(TUNE.certain).replace(/^./, (c) => c.toUpperCase())} of your own people start each fight for nothing, and one more comes up every morning. With six or more you can also choose who suits the room.`,
+      // F59, and the lesson's fourth step.
+      "You press OVERTIME every evening. Whoever has no can left sleeps all of the next day, and the room goes on without them. Save up for a few days, then do it once.",
+      // F195, and the great turn on Regular, act 2: +97, +122, +132 "from the order alone".
+      "You never press anybody up there. Whoever you press goes first, and the numbers on both buttons change with it. Try one after the other before you end the turn.",
+      // The second round of 30 December: "28 coming and no shrug in hand".
+      "You only hand over hours. From the second city on a single evening can cost more than all the shrugs you have, so look at what END TURN says of tomorrow and keep one in your hand.",
+      // Rules: `again` with nobody before it does nothing.
+      "You leave an Accountability Partner in the first place. He makes whoever sits before him work again, and there is nobody. Drag him behind the one who does most.",
+      // F96, F144.
+      "You win as fast as you can. Only those who have signed by then can go on your list. If the evening is cheap, one more day may bring you somebody you want.",
+      // told.md: "nor did I know that the bus fills the patience up again".
+      `You lie down in every bed. It gives back ${lying}% of your patience, and ${PARTNER}'s bus gives you all of it after each city. If you lack little, underline a line of your list.`,
+      // next.md: in the last act dollars buy nothing once its sale is behind one.
+      `You save your money to the end. After the last ${STOPS.shop.name.toLowerCase()} on your way it buys nothing any more.`,
+    ],
+    helps: {
+      // Counted: he takes four to six days, and is one step higher on each.
+      rival: `He does ${n("rival")} more every day than on the day before. Shrug more on the later days, and have your long evening by the fourth or fifth.`,
+      // fight/rules.ts `besides`: whoever signs a harmless one last has found the answer to him.
+      retired: "He does whatever the last one to sign was doing. So mind whom you sign last.",
+      founder: `On his ${["", "first", "second", "third"][MONEY_LASTS]} day with money half of his week is about to be free again. His tag says how much. Fill somebody else that day, or all of it.`,
+      carwash: "All of them have to be full on the same day. Bring them down evenly, and fill none of them alone.",
+      survey: "Answer her yourself. The gnome stands beside the answer that hurts more, and in OVERTIME he answers at once.",
+      fund: "He begins again on each day on which one of the seven days of his week gets full. The next one has a red edge, and his note says how many hours it still takes.",
+      angel: "Three energy and two cards are a lot for one day, and he wants his hours back every evening from the next one on. Take it on a day that ends the fight, or not at all.",
+      father: "He is one step higher every morning, and he has two weeks. Don't spend every can on the first.",
+      cameback: `Every name under his letter is ${LETTER} more hours. The first time your own people sign it too, so look how many sit there on the day you let him go.`,
+      onething: `His board shows three days. What he has for you on the third gets smaller with every ${THINGS[2].n} hours you hand him before that.`,
+      worried: "Everything gets larger on your side too. Say no as long as your row does more than theirs.",
+      passive: `He hands you ${n("passive")} hours for everybody in your row, and ${HERO} counts. Whoever does nothing for you today can be sent home before you end the turn.`,
+      philanthropist: `He takes back whoever is highest in your row, and of several the one furthest to the right. He can't take ${HERO}.`,
+      admissions: `She takes whoever is highest in your row, and of several the one furthest to the right. She can't take ${HERO}.`,
+      club: "He has two of them work together. Once one of the two has signed, the other one works alone again.",
+      mail: "She does little herself. Everybody who is still up there works twice, so sign the others first.",
+      investor: "He gives you a good first day, and every day after that is dearer than the one before. Don't wait.",
+      twelve: "All of them have to be full on the same day, and there is one more every third day. Bring them down evenly.",
+    },
+  };
+}

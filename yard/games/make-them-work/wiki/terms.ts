@@ -1,10 +1,13 @@
-// The words RULES lists, each marked wherever a card or a page says it.
+// The words of the game, each marked wherever a card or a page says it. What each means for a newcomer is plain.ts.
 
 import type { GameTerm, GameTerms } from "../../../packages/wiki/src/registry.ts";
 import { HERO } from "../content/who.ts";
 import { MOVING, NIGHT, TOP } from "../fight/rules.ts";
 
 const word = (id: string, name: string, forms: readonly string[], short: string, ...page: readonly string[]): GameTerm => ({ id, name, kind: "keyword", forms, short, page: [short, ...page], rules: [], makes: [], reads: [] });
+
+/** The game by its name, which is not read as words of its own. */
+export const TITLE = "Make Them Work!";
 
 export const terms: GameTerms = {
   game: "make-them-work",

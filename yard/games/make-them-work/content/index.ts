@@ -124,5 +124,5 @@ export const game = { content: book, rules: runOf(book) };
 /** A run that has just begun, played as before 30 December 2026: three of his people on chairs, who cost him patience as each fight begins. For the counts. */
 export const withChairs = (s: RunState<Mine>): RunState<Mine> => ({ ...s, own: { ...s.own, bears: true, people: "chairs" } });
 
-/** What the rules' panel in the page and the wiki beside it say. */
-export { ask } from "../wiki/pages.ts";
+/** What the site answers questions from. The page of the game never reads it (wiki/ask.ts). */
+export { ask } from "../wiki/ask.ts";
