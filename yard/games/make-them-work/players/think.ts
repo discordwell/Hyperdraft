@@ -3,7 +3,7 @@
 
 import { whoOf } from "../fight/joins.ts";
 import { type Does, PEOPLE } from "../fight/people.ts";
-import { type Do, type Fight, apply, cardOf, clone, legal } from "../fight/rules.ts";
+import { type Do, type Fight, HOME, apply, cardOf, clone, legal, stoodOver } from "../fight/rules.ts";
 
 export type Sight = {
   /** How many plans go on after each card, and how many days are looked at. */
@@ -20,7 +20,10 @@ const left = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + (
 function hands(f: Fight): void {
   f.desk[0].shrug += 8;
   const m = f.room.find((p) => p.id === f.aim[0]);
-  if (m !== undefined) m.free = Math.max(1, m.free - 10);
+  // The card of the day before is one more to play, and for nothing.
+  if (m !== undefined) m.free = Math.max(1, m.free - 10 - 9 * (f.stands.tomorrow ?? 0));
+  // Of a day's energy two go for cards that cost some.
+  if ((f.stands.micro ?? 0) > 0) for (let i = 0; i < 2; i++) stoodOver(f);
 }
 export function worth(f: Fight, deep: number): number {
   const val = (x: Fight, off: number): number => (x.over === "won" ? 1000 - 25 * off + 2 * x.patience : x.over === "lost" ? -600 + 40 * off - left(x) / 4 : 1.5 * x.patience - left(x) / 2 + 60);
@@ -42,6 +45,7 @@ export function worth(f: Fight, deep: number): number {
 const BESIDE: ReadonlySet<Does> = new Set<Does>(["again", "again2", "callsToWork", "next"]);
 /** The rows worth a look: one of those anywhere, and anybody else next to one of them, or first, or last. Of two who change places one goes. */
 function seats(f: Fight, a: Extract<Do, { kind: "seat" }>): boolean {
+  if (a.to === HOME) return true;
   const row = f.crew.some((m) => m.id === a.at) ? f.crew : f.room, i = row.findIndex((m) => m.id === a.at);
   if (a.to === i - 1 && row[a.to]!.top !== true && !((f.stands.moves ?? 0) > 0)) return false;
   if (BESIDE.has(PEOPLE[row[i]!.who]!.does)) return true;
@@ -87,8 +91,10 @@ export function think(was: Fight, { beam, deep, long = 8, still = false }: Sight
         next.push({ f, keys, v });
       }
     }
-    const got = new Set<string>();
-    front = next.sort((a, b) => b.v - a.v).filter((n) => ((same) => !got.has(same) && got.add(same).size > 0)(n.v.toFixed(2) + n.f.hand.length)).slice(0, beam);
+    const got = new Set<string>(), all = next.sort((a, b) => b.v - a.v).filter((n) => ((same) => !got.has(same) && got.add(same).size > 0)(n.v.toFixed(2) + n.f.hand.length));
+    // What stays on the table pays with what is done after it: whoever has more than one plan in mind follows one of those too, though it is behind as yet.
+    const lays = beam > 1 ? all.slice(beam).find((n) => n.f.stays.length > was.stays.length) : undefined;
+    front = lays === undefined ? all.slice(0, beam) : [...all.slice(0, beam), lays];
   }
   return best.keys;
 }

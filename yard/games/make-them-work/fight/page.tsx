@@ -19,7 +19,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { CITIES, cityOf, DEPTHS } from "../content/cities.ts";
 import { beginsWith, saidAt } from "../content/says.ts";
-import { ENDINGS, GROUP_NAMES } from "../content/words.ts";
+import { ENDINGS, GROUP_NAMES, words } from "../content/words.ts";
 import { wornOf } from "../content/gear.ts";
 import { PARTNER } from "../content/who.ts";
 import type { Model } from "../client/engine.ts";
@@ -45,7 +45,7 @@ import { BOSS_SAYS, ME, PEOPLE, amid, inSentence, readWho, worksOf } from "./peo
 import { find, usePlay } from "./play.tsx";
 import { CLOCK_STANDS } from "./pace.ts";
 import { type Ahead, type Turn, ahead, now as hoursNow, moved, tried } from "./read.ts";
-import { affords, there, useLifted } from "./seat.tsx";
+import { WayHome, affords, goes, there, useLifted } from "./seat.tsx";
 import { DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, buildingOf, cardOf, costOf as costNow, foremost, freeSeats, highest, hasSeat, idle, isLate, offerNow, seatKey } from "./rules.ts";
 import { stoppedOf } from "./noise.ts";
 import type { Sign } from "./says.ts";
@@ -138,7 +138,8 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
     } else if (e.t === "poach") {
       fly.word("TAKEN BACK!", [Math.max(l.x0, spot(e.man.id)[0] - (phone ? 60 : 150)), l.theirs.y + l.number * 1.3], phone ? 22 : 50);
       fly.move(e.man.id, "anew");
-    } else if (e.t === "home") ((p) => p !== null && fly.word("GOES HOME", [p[0], p[1] + l.number * 1.1], phone ? 15 : 30, 750))(fly.placed(e.id));
+    } else if (e.t === "chute") call("GOLDEN PARACHUTE", 1500);
+    else if (e.t === "home") ((p) => p !== null && fly.word("GOES HOME", [p[0], p[1] + l.number * 1.1], phone ? 15 : 30, 750))(fly.placed(e.id));
     else if (e.t === "make" && e.n > 0) fly.fly(FLIES[e.what]!, e.by === 0 ? hand : spot(e.by), tray(e.side), ms);
     else if (e.t === "step") {
       const by = worker.current, lifts = by !== null && by !== e.id ? find(v, by) : undefined;
@@ -160,7 +161,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   const holds = useHandNow((n) => (n === null || n.by === "read" ? null : (n.key as string | null))), up = useHandNow((n) => n !== null && n.by !== "read");
   const [pointed, point] = useState<number | null>(null), [late, setLate] = useState(false);
   // Or with one of his picked up and held over another place in the row.
-  const { held: lifted, takes } = useLifted({ f, l, can: can && !up, give: (k) => send({ kind: "act", key: key(`${FIGHT}${k}`) }) }), seats = lifted !== null && lifted.to !== null && (lifted.side === 0 ? f.crew : f.room)[lifted.to]?.id !== lifted.id && affords(f) ? tried(f, seatKey(lifted.id, lifted.to)) : null, hands = up || lifted !== null;
+  const { held: lifted, takes } = useLifted({ f, l, can: can && !up, give: (k) => send({ kind: "act", key: key(`${FIGHT}${k}`) }) }), seats = lifted !== null && goes(f, lifted) && affords(f) ? tried(f, seatKey(lifted.id, lifted.to!)) : null, hands = up || lifted !== null;
   const sums: Ahead | null = can ? ahead(f) : null, with_ = seats ?? (can && holds !== null ? tried(f, holds.slice(FIGHT.length)) : null);
   // Somebody of his who is a card (joins.ts) is held: there is a place more in the row, and over one of them they sit there already.
   const joins = useHandNow((n) => n !== null && n.by !== "read" && n.uid !== null && f.cards.some((c) => uidOf(c.uid) === n.uid && whoOf(c.id) !== null));
@@ -219,6 +220,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       {/* Whatever flies lies over the board and under the hand. */}
       <div ref={layer} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 8 }} />
       <Cards {...props} f={f} can={can} ends={now.playing && shown.ev.some((e) => e.t === "night" || e.t === "theirs")} over={shown.fight.over !== null} />
+      <WayHome f={f} l={l} held={lifted} />
       {seated && <AllTwelve l={l} f={f} />}
       {f.over !== null && !now.playing && (says || !won) && <Over l={l} f={f} w={w} hours={f.handed ?? now.total} city={(m.obs === null ? undefined : CITIES[cityOf(m.obs.chart)]?.name) ?? "the town"} />}
     </div>
@@ -350,7 +352,7 @@ function Stays({ l, f }: { readonly l: Lay; readonly f: Fight }) {
 function Stay({ f, uid, small }: { readonly f: Fight; readonly uid: string; readonly small: boolean }) {
   const { id, level } = cardOf(f, uid), face = faceOf(id, level, uidOf(uid), f.rules);
   const him = highestFor(f, id);
-  return <span {...useTip({ title: face.title, line: `${face.text}${him === null ? "" : `\nThe highest is ${amid(him.who)} now.`}` })} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "var(--ink)", color: "var(--paper)", border: "1px solid var(--focus)", borderRadius: 4, padding: small ? 1 : "1px 8px", fontSize: 14, lineHeight: 1.25, whiteSpace: "nowrap" }}><Glyph name={KINDS_SIGN[CARDS[id]!.build]!} size={small ? 13 : 15} />{!small && face.title}</span>;
+  return <span {...useTip({ title: face.title, line: [face.text, ...(him === null ? [] : [`The highest is ${amid(him.who)} now.`]), ...(id === "tomorrow" && (f.last ?? []).length > 0 ? [`Back tomorrow: ${f.last!.map((uid) => words.name(cardOf(f, uid).id)).join(" and ")}.`] : [])].join("\n") })} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "var(--ink)", color: "var(--paper)", border: "1px solid var(--focus)", borderRadius: 4, padding: small ? 1 : "1px 8px", fontSize: 14, lineHeight: 1.25, whiteSpace: "nowrap" }}><Glyph name={KINDS_SIGN[CARDS[id]!.build]!} size={small ? 13 : 15} />{!small && face.title}</span>;
 }
 
 /** Who of the bosses works sitting down. */

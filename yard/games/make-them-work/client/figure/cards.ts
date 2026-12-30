@@ -285,6 +285,63 @@ const THINGS: Readonly<Record<string, (p: Pen) => void>> = {
     p.box(-13, -21, 28, 12, K, L), p.rect(-13, -17, 28, 2, R), p.rect(0, -20, 2, 10, R), p.poly([[1, -21], [-5, -26], [-7, -22]], R2), p.poly([[1, -21], [7, -26], [9, -22]], R);
     p.line(13, -21, 18, -28, D), p.poly([[14, -31], [22, -28], [20, -23], [13, -27]], G2), p.rect(17, -24, 3, 2, Y);
   },
+  // ---- what stays, ten more (30 December 2026)
+  corner(p) {
+    // Two walls of glass that meet, the town far below, and the good chair.
+    p.rect(-40, -32, 80, 34, D), p.poly([[-24, -27], [-1, -23], [-1, -4], [-24, -1]], "#8fb6cf"), p.poly([[1, -23], [24, -27], [24, -1], [1, -4]], "#a9c9dc"), p.rect(-1, -24, 2, 22, L);
+    for (const [x, h] of [[-21, 7], [-16, 11], [-11, 6], [-7, 9], [4, 8], [9, 12], [14, 6], [19, 10]] as const) p.rect(x, -4 - h, 4, h, S2), p.rect(x + 1, -3 - h, 1, 1, Y);
+    p.line(-13, -26, -13, -2, L), p.line(12, -26, 12, -2, L), floor(p, O), p.box(-9, -15, 13, 13, R2, L), p.rect(-7, -13, 9, 2, R), p.box(-12, -6, 19, 5, R2, L), p.rect(-3, -1, 2, 5, L), p.rect(-8, 4, 12, 2, L);
+  },
+  nepotism(p) {
+    // His plate stands on the desk already, and his dummy beside it.
+    p.rect(-40, -32, 80, 34, "#6b5a78"), p.box(-28, 0, 56, 6, O, L), p.rect(-26, 1, 52, 1, O2);
+    p.box(-19, -13, 27, 13, Y, L), p.rect(-18, -12, 25, 1, "#f7d67c"), p.text("JR.", -14, -10, L, 2);
+    p.disc(15, -4, 5, L), p.disc(15, -4, 4, B), p.disc(15, -4, 2, "#6b5a78"), p.box(12, -11, 7, 4, W, L), p.disc(15, -13, 2, "#e98a7c");
+  },
+  exit(p) {
+    // All he had on his desk, in one box, on its way to the door.
+    p.rect(-40, -32, 80, 34, S2), p.box(-24, -28, 17, 30, D, L), p.rect(-11, -13, 2, 2, Y), p.box(-24, -25, 18, 7, G2, L), p.text("EXIT", -23, -24, W);
+    floor(p), p.box(-5, -8, 26, 14, K, L), p.rect(5, -7, 6, 12, K2), p.box(-3, -18, 9, 10, O2, L), p.rect(-1, -16, 5, 6, "#8fb6cf"), p.disc(1, -12, 1, SKIN[0]!);
+    p.line(14, -8, 14, -15, G2), p.poly([[14, -14], [8, -19], [13, -20]], G), p.poly([[14, -14], [20, -20], [21, -15]], G2), p.poly([[14, -15], [13, -22], [17, -21]], G);
+  },
+  redeye(p) {
+    // The window seat, at three in the morning.
+    p.rect(-40, -32, 80, 70, S), p.rect(-40, -32, 80, 2, W2), p.box(-17, -27, 34, 35, W2, L), p.poly([[-10, -24], [10, -24], [14, -19], [14, 1], [10, 6], [-10, 6], [-14, 1], [-14, -19]], L), p.poly([[-9, -23], [9, -23], [13, -18], [13, 0], [9, 5], [-9, 5], [-13, 0], [-13, -18]], "#232448");
+    p.disc(-5, -15, 4, W), p.disc(-3, -16, 3, "#232448"), p.rect(6, -19, 1, 1, W), p.rect(2, -13, 1, 1, W), p.rect(9, -11, 1, 1, W), p.rect(-10, -7, 1, 1, W);
+    p.poly([[-13, 2], [-13, -2], [10, -6], [11, -4]], S2), p.rect(9, -7, 3, 3, R);
+  },
+  hold(p) {
+    // The receiver lies beside it, and somebody is still on.
+    floor(p, O), p.poly([[-20, 0], [-16, -14], [4, -14], [8, 0]], L), p.poly([[-18, -1], [-15, -13], [3, -13], [6, -1]], R), p.disc(-6, -7, 4, W), p.disc(-6, -7, 1, L), p.rect(-15, -17, 5, 3, L), p.rect(-2, -17, 5, 3, L), p.box(1, -4, 3, 2, Y, L);
+    p.poly([[9, -7], [13, -10], [22, 0], [19, 3]], L), p.poly([[10, -7], [13, -9], [21, 0], [19, 2]], R2), p.box(8, -10, 7, 5, R2, L), p.box(16, 0, 7, 5, R2, L);
+    for (const [i, r] of [[0, 3], [1, 6], [2, 9]] as const) p.line(9 + i, -13 - r, 13 + i * 2, -13 - r, W), p.line(13 + i * 2, -13 - r, 14 + i * 2, -11 - r, W);
+  },
+  returns(p) {
+    // Not known at this address, and a hand that says whose it is.
+    p.box(-23, -20, 46, 27, W, L), p.box(13, -18, 8, 9, B, L), p.rect(15, -16, 4, 5, "#8fb6cf"), p.rect(-20, -17, 14, 1, S), p.rect(-20, -14, 10, 1, S);
+    p.box(-19, -9, 28, 11, R, L), p.rect(-18, -8, 26, 9, W), p.text("RETURN", -16, -6, R), p.poly([[10, -4], [17, -9], [17, -6], [21, -6], [21, -1], [17, -1], [17, 2]], R);
+  },
+  micro(p) {
+    // One of them at a desk, and somebody who wants to see that closer.
+    p.rect(-40, -32, 80, 34, "#7f8f7a"), floor(p, O), p.box(-22, -5, 16, 3, O2, L), p.rect(-20, -2, 2, 6, L), p.rect(-10, -2, 2, 6, L), man(p, -14, 0, B, SKIN[1]!);
+    p.disc(5, -11, 13, L), p.disc(5, -11, 11, "#cfe3ea"), head(p, "banker", 5, 1, 21, "startled"), p.line(15, -1, 24, 8, L), p.poly([[13, -1], [16, -4], [27, 7], [24, 10]], O), p.line(-1, -19, 2, -21, W);
+  },
+  tomorrow(p) {
+    // The same hour, the same people, every page of it.
+    p.rect(-40, -32, 80, 70, "#8a7f6a"), p.box(-16, -22, 34, 30, W2, L), p.box(-19, -25, 34, 30, W, L), p.rect(-18, -24, 32, 6, R), p.disc(-11, -25, 1, L), p.disc(7, -25, 1, L);
+    p.text("10:00", -15, -14, L, 1), p.text("10:00", -15, -7, L, 1), p.rect(-15, -1, 14, 1, S), p.disc(8, -9, 5, R), p.disc(8, -9, 4, W), p.poly([[4, -10], [8, -13], [8, -7]], R);
+  },
+  parachute(p) {
+    // Somebody leaves by the top floor, and lands softly.
+    p.rect(-40, -32, 80, 70, "#a9c9dc"), p.box(-40, -24, 20, 60, S2, L), many(4, (i) => p.rect(-34, -20 + i * 7, 9, 3, Y));
+    p.poly([[-12, -12], [-9, -20], [-2, -25], [6, -26], [14, -24], [20, -19], [23, -12], [17, -14], [11, -12], [5, -14], [-1, -12], [-7, -14]], L), p.poly([[-10, -13], [-8, -19], [-1, -24], [6, -25], [13, -23], [18, -18], [21, -13], [17, -15], [11, -13], [5, -15], [-1, -13], [-7, -15]], Y), p.poly([[2, -24], [6, -25], [9, -24], [10, -14], [5, -15], [1, -14]], Y2);
+    p.line(-10, -12, 4, -1, L), p.line(21, -12, 7, -1, L), p.line(5, -13, 5, -1, L), man(p, 5, 9, D, SKIN[0]!, 0), p.box(9, 2, 7, 5, O, L);
+  },
+  fomo(p) {
+    // Everybody is somewhere, and this is how one hears of it.
+    p.rect(-40, -32, 80, 70, "#574a70"), p.box(-11, -28, 22, 40, L, L), p.rect(-9, -25, 18, 32, "#cfe3ea"), many(4, (i) => p.box(-8, -23 + i * 7, 16, 6, i % 2 ? W : W2, S)), many(4, (i) => p.disc(-5, -20 + i * 7, 1, [R, B, G, P][i]!)), many(4, (i) => p.rect(-2, -21 + i * 7, 8 - ((i * 3) % 4), 1, S2));
+    p.disc(12, -20, 7, L), p.disc(12, -20, 6, R), p.text("99", 9, -22, W), p.line(-15, -20, -19, -23, Y), p.line(-15, -14, -20, -14, Y), p.line(15, -8, 20, -7, Y), p.line(15, -3, 19, 0, Y);
+  },
   olympics(p) {
     for (const [x, ink, dark] of [[-15, S, S2], [0, Y, Y2], [15, O2, O]] as const) p.poly([[x - 6, -30], [x - 2, -30], [x + 2, -14], [x - 1, -13]], R), p.poly([[x + 6, -30], [x + 2, -30], [x - 2, -14], [x + 1, -13]], B), p.disc(x, -7, 7, L), p.disc(x, -7, 6, ink), p.disc(x, -7, 4, dark), p.disc(x, -7, 3, ink);
   },
@@ -368,7 +425,7 @@ const THINGS: Readonly<Record<string, (p: Pen) => void>> = {
 };
 
 /** The lowest row that is seen in a hand, where what tells the thing stands higher than on the floor. */
-const LOW: Readonly<Record<string, number>> = { everyone: 0, noclocks: -4, month: -2, team: 0, gossip: -3, openplan: -2, ooo: -4, hedge: -3, sowhat: 1, letgo: -3, party: -3, openbar: -3, attic: -1, unsubscribe: -4, copier: 3, headcount: -1, offer: 0, conference: 1 };
+const LOW: Readonly<Record<string, number>> = { corner: 4, exit: 4, redeye: 0, returns: 0, micro: 2, tomorrow: -1, parachute: 2, fomo: -2, nepotism: 3, hold: 3, everyone: 0, noclocks: -4, month: -2, team: 0, gossip: -3, openplan: -2, ooo: -4, hedge: -3, sowhat: 1, letgo: -3, party: -3, openbar: -3, attic: -1, unsubscribe: -4, copier: 3, headcount: -1, offer: 0, conference: 1 };
 export const lowest = (id: string): number => LOW[id] ?? 2;
 
 const drawn = new Map<string, readonly (string | null)[]>();

@@ -6,7 +6,7 @@ import { words } from "../content/words.ts";
 import { whoOf } from "./joins.ts";
 import { msOf } from "./pace.ts";
 import { ME, PEOPLE, isOwner, readWho } from "./people.ts";
-import { type Do, type Ev, type Fight, apply, buildingOf, cardOf, clone, legal, start, step } from "./rules.ts";
+import { HOME, type Do, type Ev, type Fight, apply, buildingOf, cardOf, clone, legal, start, step } from "./rules.ts";
 
 export type { Fight } from "./rules.ts";
 export { cardOf } from "./rules.ts";
@@ -29,7 +29,7 @@ function said(f: Fight, a: Do): string {
     case "sit": return f.sits ? `${PEOPLE[ME]!.name} gets up` : `${PEOPLE[ME]!.name} sits down`;
     case "horn": return "Lean on the horn";
     case "aim": return `${whoIs(f, a.at)} first`;
-    case "seat": return `Relocate ${whoIs(f, a.at)} to place ${a.to + 1}`;
+    case "seat": return `Relocate ${whoIs(f, a.at)} ${a.to === HOME ? "home" : `to place ${a.to + 1}`}`;
     case "play": if (whoOf(cardOf(f, a.uid).id) !== null) return `${words.name(cardOf(f, a.uid).id)} sits down on place ${a.a! + 1}`;
       return `${words.name(cardOf(f, a.uid).id)}${a.a === null ? "" : `: ${whoIs(f, a.a)}`}${a.b === null ? "" : ` outdoes ${whoIs(f, a.b)}`}`;
   }
