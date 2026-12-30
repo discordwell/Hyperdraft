@@ -14,7 +14,7 @@ export type DoesInAct3 = "books" | "compounds" | "introduces" | "survey" | "full
  * Of those who have others work again (rules.ts `repeats`): whom they leave out, by name. "Skips anybody who has others work again too" had to be guessed by two of three players on Hard, and one needed three readings
  * (2026-12-30). In a fight it is said only of who is there (says.ts `passesNow`). It stands here because says.ts takes this file in.
  */
-export const PASSES = " Never of anybody who does the same for others: a Team Lead, a Chief of Staff, a Brand Coach, an Accountability Partner.";
+export const PASSES = " Leaves out anybody who has others work again too: a Team Lead, a Chief of Staff, a Brand Coach, an Accountability Partner.";
 const hours = (n: number): string => `${n} hour${n === 1 ? "" : "s"}`;
 const g = (sign: Extract<Bit, { sign: string }>["sign"]): Bit => ({ sign }), t = (n: number | string): Bit => ({ n: String(n) }), o = (mark: string): Bit => ({ mark });
 /** So many evenings ahead the Kindergarten Strategist has planned. */

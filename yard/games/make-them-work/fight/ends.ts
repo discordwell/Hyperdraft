@@ -41,7 +41,7 @@ const grown = (m: Man, end: Fight): string => ((n) => (n < 2 ? "" : ` ×${n}${n 
 export function doneBy(t: Turn | undefined, f: Fight): string {
   if (t === undefined || t.hours <= 0) return "";
   const most = [...t.by].filter(([id, n]) => id > 0 && n > 0 && !t.costs.has(id)).sort((a, b) => b[1] - a[1]).slice(0, 3), all = [...f.crew, ...f.room, ...f.lift, ...t.end.crew, ...t.end.room];
-  const says = most.flatMap(([id, n]) => ((m, often) => (m === undefined ? [] : [`${amid(m.who)} ${count(n)}${often > 1 ? ` in ${often} times` : ""}${f.crew.some((q) => q.id === id) ? "" : ", who signs tonight and works along"}`]))(all.find((q) => q.id === id), [...(t.works.get(id)?.values() ?? [])].reduce((a, b) => a + b, 0)));
+  const says = most.flatMap(([id, n]) => ((m, often) => (m === undefined ? [] : [`${amid(m.who)} ${count(n)}${often > 1 ? ` by working ${often} times` : ""}${f.crew.some((q) => q.id === id) ? "" : ", who signs tonight and works along"}`]))(all.find((q) => q.id === id), [...(t.works.get(id)?.values() ?? [])].reduce((a, b) => a + b, 0)));
   return says.length < 2 ? "" : `\nMost of the hours: ${says.join("; ")}.`;
 }
 /** What a turn costs him, by whom, for the note on its button. */

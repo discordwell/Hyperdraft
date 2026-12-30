@@ -151,7 +151,7 @@ export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
       if (sign === "email") h.make("emails", n);
       else if (sign === "health") h.hurts(n);
     },
-    says: () => `Goes first. Does one thing a day, and nothing else that day. You see today's, tomorrow's and the one after that. When his first week is full he begins the second with a NO at once, whatever day it is.`,
+    says: () => `Goes first. Does one thing a day, and nothing else that day. You see today's, tomorrow's and the one after that. When his first week is full the second begins the same moment, whatever day it is, and with a NO that counts from then on.`,
     brief: () => "Does one thing a day.",
     signs: () => [o("one thing a day")],
     now: (f, m) => ((x) => (x.word === "NO" ? [o("NO")] : [g(x.sign), t(x.sign === "health" ? `−${sizeOf(x, m)}` : `+${x.n.toLocaleString("en-US")}`)]))(thingOn(f)),

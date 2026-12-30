@@ -2,7 +2,7 @@
 //   node games/make-them-work/players/doors.ts save FILE.json [FILE.json ...] > DOORS     plays runs that before4.ts saved on to the last door, and leaves a line for each that comes to it: what the fight begins with
 //   node games/make-them-work/players/doors.ts play DOORS [--boss own|all|lobby,...] [--luck 1,2,3] [--who knows|reads|looks] [--part 1/6] [--days]
 //       plays each of those fights, with his own list against his own boss or against any; a line of JSON for each
-//       [--rule worried.n=14,bigtree.top=1200,bigtree.brings=gardener+lawyer*2/poster+intern*2]     other numbers of a person or of a building, for this count only
+//       [--rule worried.n=14,bigtree.top=1200,bigtree.brings=gardener+lawyer*2/poster+intern*2,lobby.boss=cameback*2]     other numbers of a person or of a building, for this count only
 //   node games/make-them-work/players/doors.ts tell FILE [FILE ...]     what such lines come to, boss by boss
 // `reads` weighs more ways to play a turn than `knows` does, and wants to live (think.ts `lives`): he stands nearer to somebody who tries what each act would do before doing it.
 
@@ -79,7 +79,8 @@ if (process.argv[1] === import.meta.filename) {
     if (who === "you") (THINGS as unknown as { word: string; hard: number }[]).find((x) => x.word === "YOU")!.hard = Number(n);
     else if (b === undefined) (PEOPLE[who] as unknown as Record<string, number>)[what] = Number(n);
     else if (what === "top") b["top"] = [...(b["top"] as unknown[]).slice(0, 2), Number(n)];
-    else if (what === "brings") b["brings"] = n.split("/").map((x) => x.split("+"));
+    else if (what === "brings" || what === "who") b[what] = n.split("/").map((x) => x.split("+"));
+    else if (what === "boss") b["top"] = [n, ...(b["top"] as unknown[]).slice(1)];
     else b[what] = Number(n);
   }
   const lines = <T,>(file: string): T[] => readFileSync(file, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as T);

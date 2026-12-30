@@ -23,10 +23,12 @@ export const nthOf = (f: Fight, m: Man): string | null => ((each) => (each === u
 const COUNTS: ReadonlySet<Does> = new Set<Does>(["perEmail", "perCall", "perShrug", "perHead", "emailsPerCall"]);
 /** What somebody up there makes, and nobody up there takes today: a Networker had made six calls a day, and a player never found out where they went (2026-12-30). His own lie there for his cards. */
 export const fornobody = (f: Fight, side: Side, does: Does): boolean => side === 1 && (does === "calls" || does === "emails") && ![...f.room, ...f.lift.filter((q) => isAtIt(f, q))].some((q) => TAKERS[does].includes(PEOPLE[q.who]!.does));
+/** Whoever has those right before them work again: of somebody they leave out they go on to the next (rules.ts `once`). */
+const ONE_BY_ONE: ReadonlySet<Does> = new Set<Does>(["again", "again2"]);
 /** Whom one of those passes over in this row, by name, and nothing where there is nobody like that. */
 export function passesNow(f: Pick<Fight, "left" | "rules">, row: readonly Man[], side: Side, own?: Man): string {
   const some = [...new Set(row.filter((q) => q !== own && repeats(f, side, row, q)).map((q) => PEOPLE[q.who]!.name))];
-  return some.length === 0 ? "" : ` Not the ${some.join(" or the ").replace("the The", "The")}, who ${some.length > 1 ? "do" : "does"} the same for others.`;
+  return some.length === 0 ? "" : ` Leaves out the ${some.join(" and the ").replaceAll("the The", "The")}, who ${some.length > 1 ? "have" : "has"} others work again too${own !== undefined && ONE_BY_ONE.has(PEOPLE[own.who]!.does) ? ", and goes on to whoever is before them" : ""}.`;
 }
 /** A note: its name and its lines, as the shell has them (ui/Tip.tsx `TipWords`). */
 export type Note = { readonly title: string; readonly line: string };
@@ -107,14 +109,14 @@ function whoSigns(f: Fight): string {
   const all = new Map<string, number>(), row = [...f.room, ...f.lift, ...(yoursSign(f) ? f.crew.filter((q) => q.who !== ME) : [])].filter((q) => q.top !== true);
   for (const q of row) all.set(q.who, (all.get(q.who) ?? 0) + manyOf(q));
   const some = [...all].sort((a, b) => b[1] - a[1]), crowd = row.some((q) => manyOf(q) > 1), n = names(f);
-  return n === 0 ? "As things are nobody would sign." : `As things are ${n === 1 ? "one" : count(n)} would sign${crowd ? `, for of a crowd on one place each one does: ${some.slice(0, 3).map(([who, k]) => `${PEOPLE[who]!.name}${k > 1 ? ` ×${k}` : ""}`).join(", ")}${some.length > 3 ? `, and ${count(some.slice(3).reduce((s_, x) => s_ + x[1], 0))} others` : ""}` : ""}.`;
+  return n === 0 ? "As things are nobody would sign." : `As things are ${n === 1 ? "one" : count(n)} would sign${crowd ? `: ${some.slice(0, 3).map(([who, k]) => `${PEOPLE[who]!.name}${k > 1 ? ` ×${k}` : ""}`).join(", ")}${some.length > 3 ? `, and ${count(some.slice(3).reduce((s_, x) => s_ + x[1], 0))} others` : ""}. Everybody in a crowd is a name` : ""}.`;
 }
 /** Who comes in with the next week of whoever sits at the top, by name where that is known: it is seen before it happens. */
 function withNext(f: Fight, m: Man): string {
   const some = comeWith(f, m)?.map((who) => ((id, step) => `${amid(id)}${step > 1 ? ` on step ${step}` : ""}`)(...readWho(who))), names_ = some === undefined ? "" : some.join(", ").replace(/, ([^,]*)$/, " and $1");
   if (some === undefined) return "With each new week he goes up a step, and two new people come in with him, on his step, if there is room.";
   if (JOBS[PEOPLE[m.who]!.does]?.daily === true) return `The evening this week is full ${names_} come${some.length === 1 ? "s" : ""} in for the next one and start${some.length === 1 ? "s" : ""} at once. It has ${count(2 * m.week)} hours.`;
-  return `With his next week he goes up a step, and ${names_} come${some.length === 1 ? "s" : ""} in with him.`;
+  return `With his next week he goes up a step, and ${names_} come${some.length === 1 ? "s" : ""} in the same moment.`;
 }
 /** That somebody works whenever another one does, and where it ends, said only of whom it can happen to: "works each time they do, but for what this one set off. Whoever is pulled along pulls nobody else along" two of three
  *  players could not use, and read the numbers instead (on Hard, 2026-12-30). */
