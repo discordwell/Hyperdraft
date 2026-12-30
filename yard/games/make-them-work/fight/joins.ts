@@ -33,7 +33,7 @@ export const TUNE = {
    * How many times as long every week of an act is as its table says. Whoever knows the game was through with a room of the last act in two or three days, and with one of the first in four or five: what somebody up there does
    * from the third day on nobody ever saw (30 December 2026).
    */
-  size: [1, 1, 1.25, 1.6] as readonly number[],
+  size: [1, 1, 1.1, 1.25] as readonly number[],
   /**
    * How many come up every morning after that, besides the cards of the day; 0: they lie among his cards and are drawn like them. So it was until 30 December 2026, and then
    * no other card was worth taking, for each kept his people in the pile: with good cards he won 80 of 100, with none 70, and now 62 and 27.

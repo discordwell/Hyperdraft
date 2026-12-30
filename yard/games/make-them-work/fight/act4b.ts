@@ -111,5 +111,5 @@ export const ACT4B_BUILDINGS: Readonly<Record<string, Building>> = {
   cubes: office({ who: [["poster", "intern*2", "yesman"], ["gardener", "banker*2", "lawyer*2"]], top: ["brand", 2, 2000] }),
   roundhouse: flat({ who: [["gardener", "podcast", "intern*2"], ["yesman", "morning*2", "lawyer*2"]], top: ["rulekeeper", 2, 2200] }),
   greenhouse: flat({ who: [["gardener", "triathlon", "yesman"], ["gardener", "podcast", "recovery*2"]], top: ["night", 2, 2200] }),
-  bigtree: last({ who: [["poster", "yesman", "intern*2"], ["gardener", "lawyer*2", "banker*2", "yesman"], ["rulekeeper", "chief"]], top: ["worried", 1, 5400], again: 1 }),
+  bigtree: last({ who: [["poster", "yesman", "intern*2"], ["gardener", "lawyer*2", "banker*2", "yesman"], ["rulekeeper", "chief"]], top: ["worried", 1, 4320], again: 1 }),
 };

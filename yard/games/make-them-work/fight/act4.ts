@@ -34,7 +34,7 @@ const refuses = (h: Hands, n: number): void => void (first(h) && h.make("shrug",
  * what is left of his weeks: a hundred that stood there for three days could not be worked on, for nobody keeps a card until then (played by hand, 30 December 2026). On the fourth it never came: whoever knows the game is
  * through with him on the third. The mail is on the second: on the first it cost 30 with the Lawyer there, before anybody could do anything about it. */
 export const THINGS = [
-  { word: "NO", sign: "shrug", n: 1000 }, { word: "MAIL", sign: "email", n: 90 }, { word: "YOU", sign: "health", n: 300 }, { word: "AGAIN", sign: "work-again", n: 3 },
+  { word: "NO", sign: "shrug", n: 1000 }, { word: "MAIL", sign: "email", n: 90 }, { word: "YOU", sign: "health", n: 200 }, { word: "AGAIN", sign: "work-again", n: 3 },
 ] as const;
 /** So many hours are free again in the week of The Man Who Came Back for each name. His first week is short: with 6,500 hours in it he was let go only when nobody was left to sign, and came back in none of 24 fights (30 December 2026). */
 export const LETTER = 150;
@@ -189,5 +189,5 @@ export const ACT4_BUILDINGS: Readonly<Record<string, Building>> = {
   powerplant: office({ city: "grandtotal", who: [["rocket", "intern*2", "morning*2"], ["consultant", "newsletter"]], top: ["chief", 2, 2200] }),
   finishedgame: flat({ city: "grandtotal", who: [["department", "lawyer*2", "otherdept"], ["newsletter", "hand*2", "morning*2"]], top: ["headofno", 2, 2300] }),
   keepposted: flat({ city: "grandtotal", who: [["banker*2", "morning*2", "lawyer*2"], ["newsletter", "recovery*2"]], top: ["investor", 1, 5500] }),
-  hundredzeros: last({ city: "grandtotal", who: [["department", "morning*2", "otherdept"], ["headofno", "newsletter", "lawyer"], ["rocket", "banker*2", "intern*2"]], top: ["onething", 2, 5800], again: 1 }),
+  hundredzeros: last({ city: "grandtotal", who: [["department", "morning*2", "otherdept"], ["headofno", "newsletter", "lawyer"], ["rocket", "banker*2", "intern*2"]], top: ["onething", 2, 4640], again: 1 }),
 };
