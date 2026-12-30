@@ -149,7 +149,7 @@ type Saved = { readonly difficulty?: string; readonly health?: number; readonly 
 function asHard(saved: unknown): unknown {
   const s = saved as Saved, { own, place, health = 0, healthMax = 0 } = s;
   if (own === undefined || own.harder === true || s.difficulty !== "hard") return saved;
-  const more = PATIENCE[own.people === "cards" ? "cards" : "chairs"].hard - HAD, f = place?.fight;
+  const more = PATIENCE.hard - HAD, f = place?.fight;
   return { ...s, health: health + more, healthMax: healthMax + more, ...(place?.at === "fight" && f ? { place: { ...place, fight: { ...f, patience: (f.patience ?? 0) + more, most: (f.most ?? 0) + more } } } : {}) };
 }
 /** The encounters met by now: this run's last of all. */

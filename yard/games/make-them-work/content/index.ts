@@ -63,14 +63,14 @@ const CHAIRS_ASKED: PageRules<ChairsAsk, Mine> = {
 /** What stands on the list on his fridge, line by line. */
 export { STARTER };
 
-/** How much patience he has, and nothing else differs between Hard and Regular. `cards`: where his people are cards, who cost him none of it as a fight begins (fight/joins.ts). */
-export const PATIENCE = { chairs: { hard: 80, regular: 130 }, cards: { hard: 50, regular: 115 } } as const;
+/** How much patience he has, and nothing else differs between Hard and Regular. */
+export const PATIENCE = { hard: 55, regular: 100 } as const;
 
 export const book: Book<Mine> = {
   tongue: words, cards: ALL, groups: GROUPS, door, map,
   starter: STARTER,
   numbers: {
-    acts: 4, health: PATIENCE.chairs.hard,
+    acts: 4, health: PATIENCE.hard,
     // `offer`, `price`, `rest` and `mends` are the run's. The others are the fight's own (fight/rules.ts), and what he wears may bend any of them.
     rules: { offer: 3, mends: 8, energy: 3, cards: 5, louder: 0, thicker: 0, ready: 0, early: 0, cans: 0, welcome: 0, comfy: 0, late: LATE, due: DUE, on: 2 },
     foeHits: { regular: 1, hard: 1 }, mend: { regular: 1, hard: 1 },
@@ -89,7 +89,7 @@ export const book: Book<Mine> = {
   own: () => ({ far: 0, bag: [], signed: [], crossed: [], along: [], biggest: 0, bears: true, met: [], later: [], settled: [], roams: false, asked: 0, passed: [], harder: true }),
   begin(w) {
     w.s.own.asked = w.s.dice.seed % 97;
-    if (w.s.difficulty === "regular") w.hands.healthMax(PATIENCE.chairs.regular - PATIENCE.chairs.hard);
+    if (w.s.difficulty === "regular") w.hands.healthMax(PATIENCE.regular - PATIENCE.hard);
   },
   came(w) {
     further(w);
@@ -114,7 +114,7 @@ export const book: Book<Mine> = {
 
 export const game = { content: book, rules: runOf(book) };
 /** A run that has just begun, played as the trial is: his people are cards of his list, and nobody costs him patience. */
-export const withPeople = (s: RunState<Mine>): RunState<Mine> => ((n) => ({ ...s, health: n, healthMax: n, own: { ...s.own, bears: false, people: "cards" as const } }))(PATIENCE.cards[s.difficulty === "hard" ? "hard" : "regular"]);
+export const withPeople = (s: RunState<Mine>): RunState<Mine> => ({ ...s, own: { ...s.own, bears: false, people: "cards" } });
 
 /** What the rules' panel in the page and the wiki beside it say. */
 export { ask } from "../wiki/pages.ts";
