@@ -10,6 +10,7 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
+import { type Seated, seated } from "../../../packages/shell/src/ui/hand/places.ts";
 import { useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import { TABLE, type HandCard, type Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { TurnEnds } from "../../../packages/shell/src/ui/hand/TurnEnds.tsx";
@@ -527,7 +528,11 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
   // A turn that ends clears the hand at once; what a card draws comes as it is drawn. With the last who signs there is no hand any more:
   // whoever dragged one card more was told that it can't be played now, and read it over what the next page offered.
   const hand = props.ends || props.over ? [] : f.hand;
-  const cards = hand.map((uid): HandCard => {
+  // At a desk a card that was played leaves its place empty until the evening: four players had pulled a second one at once and took the wrong card, for the row had closed up (2026-12-29 and 30). Where they lie over
+  // each other they close up all the same, and can be read again; and so they do once he has chosen who starts.
+  const laid = useRef<Seated | null>(null), stood = (laid.current = seated(laid.current, `${f.day}${(f.gratis ?? 0) > 0 ? ", who starts" : ""}`, hand.map(uidOf))), wide = { ...l.card, ...(l.phone ? { raised: 0 } : {}) }, places = layHand(stood.whose.length, l.hand.w, wide);
+  const keeps = !l.phone && places.every((p) => !p.narrow), placed = (uid: string): number => stood.whose.indexOf(uidOf(uid)), row = keeps ? [...hand].sort((a, b) => placed(a) - placed(b)) : hand;
+  const cards = row.map((uid): HandCard => {
     const { id, level } = cardOf(f, uid), most = offerNow(f, uid), plainly = faceOf(id, level, uidOf(uid), f.rules), cost = costNow(f, uid), as = cost === plainly.cost ? plainly : { ...plainly, cost, was: { text: plainly.text, cost: plainly.cost, now: true as const } }, who = whoOf(id), mine = keys.filter((k) => k.split(":")[1] === uid), two = dropOn(id) === "two";
     // What it comes to with the row as it is now stands on the card: "I have to count heads and multiply every time" (a player by hand, 2026-12-28).
     const face = who !== null || most === null ? as : { ...as, text: l.phone ? as.text.replace(/at most (\d+) (.*?) for each.*$/, `at most ${most} $2.`) : as.text.replace(/at most (\d+) (.*?) for each/, `at most ${most} $2, $1 for each`) };
@@ -556,7 +561,7 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
       onUp={(uid) => send({ kind: "local", msg: { up: uid, first: uid === up ? first : null } })}
       onGive={(uid, place) => send({ kind: "local", msg: { up: uid, first: Number(place.slice(2)) } })}
       row={l.hand}
-      spots={layHand(cards.length, l.hand.w, { ...l.card, ...(l.phone ? { raised: 0 } : {}) })}
+      {...(keeps ? { spots: places, keeps: { nth: stood.nth, order: [...places.keys()], at: row.map(placed) } } : { spots: layHand(cards.length, l.hand.w, wide) })}
       // The second of two is chosen on the row, and so is whoever goes home for somebody: on a phone the card would stand over them, and lay on two whom he could have tapped (a player on a phone, 2026-12-30).
       {...(l.phone && (first !== null || homeFor(f, up) !== null) ? { look: () => null } : {})}
       table={{ rect: table, says: "your row" }}
