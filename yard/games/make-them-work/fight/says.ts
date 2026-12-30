@@ -43,7 +43,7 @@ export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Hig
         return `Takes all calls. For each one, and at least ${["", "once", "twice", "three times", "four times"][higher.calls]}, somebody works again${times(k)}, from the first in ${row} on.`;
       // "Once, or every day?" (a player by hand, 2026-12-29).
       case "interns": return `Brings ${k > 1 ? `${k} Interns` : "an Intern"} along${side === 1 ? ", with a short week" : " each time this one works"}.`;
-      case "cans": return side === 1 ? `Tomorrow you draw ${k > 1 ? "two cards" : "a card"} less.` : ((n) => `Everybody else gets ${n > 1 ? `${n} cans` : "a can"}.`)(grown(higher, "cans", k));
+      case "cans": return side === 1 ? `Tomorrow you draw ${k > 1 ? "two cards" : "a card"} less.` : ((n) => `Everybody else gets ${n > 1 ? `${n} cans` : "a can"}${higher.works ? ", once a day, however often this one works" : ""}.`)(grown(higher, "cans", k));
       case "lift": if (higher.works) return `Whoever is on the lowest step goes up a step and works${times(grown(higher, "raises", k))}.${PASSES}`;
         return `Whoever is on the lowest step goes up ${k > 1 ? `${k} steps, one by one` : "a step"}.`;
       case "rent": return `${hand} ${hours(n)} for everybody in your row.`;
@@ -79,6 +79,7 @@ export function briefly(who: string, k: number, higher: Higher): string {
     case "emailsPerCall": return `${hours(n)}, ${k} more for each email, and all again for each call.`;
     case "callsToEmails": return `Takes calls. ${n} emails for each, at least ${n}.`;
     case "callsToWork": return higher.calls === "all" ? `Everybody else works again${times(k)}. Takes calls: for each, ${k > 1 ? `${k} of them work` : "one of them works"} once more.` : whole();
+    case "cans": return whole().replace(", however often this one works", "");
     case "next": return k > 1 ? `Does what whoever sits after this one does, on step ${k}.` : whole();
     case "interns": return `${k > 1 ? `${k} Interns come` : "An Intern comes"} along each time this one works.`;
     default: return JOBS[does]?.brief({ k, n, one, side: 0, row: "your row", hand: "Hands over" }) ?? whole();

@@ -896,6 +896,9 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
         f.fewer = Math.min(FEWER, f.fewer + k);
         break;
       }
+      // Once a day: whoever had him work again handed everybody the cans again, and a player on Hard filled the last boss of the run in eleven rounds of the first day, 60 patience before and 60 after (30 December 2026).
+      if (higherIn(f).works && m.did === f.day) break;
+      if (higherIn(f).works) m.did = f.day;
       for (const q of row) if (q !== m) q.cans += grown(higherIn(f), "cans", k);
       ev?.push({ t: "cans", side, by: m.id, n: grown(higherIn(f), "cans", k) });
       break;
