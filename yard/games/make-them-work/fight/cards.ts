@@ -44,7 +44,7 @@ export type Stands = {
   nepotism?: number;
   /** Jobs for whoever goes home, before they go; and he can have any of his go home. */
   exit?: number;
-  /** From which round of a night on all that his hand over is doubled: 1 the third, 2 the second. */
+  /** From the second round of a night on all that his hand over is so many times more: 1 doubled, 2 three times. */
   redeye?: number;
   /** Whoever takes calls leaves all of them there: 1, and 2 one more besides. */
   hold?: number;
@@ -61,8 +61,8 @@ export type Stands = {
 };
 export const NOTHING: Stands = { firstday: 0, noclocks: 0, month: 0, openplan: 0, copier: 0, threes: 0, twos: 0, halves: 0, doubles: 0, party: 0, bar: 0, options: 0, trophy: 0, receipts: 0, referral: 0 };
 
-/** The round of a night from which The Red-Eye doubles. */
-export const doublesFrom = (n: number): number => 4 - n;
+/** The round of a night from which on The Red-Eye counts. */
+export const LATE_NIGHT = 2;
 /** What a verb of the fight may do (rules.ts). `it`: whom the card was let go on. */
 export type Work = {
   hand(n: number): void;
@@ -200,11 +200,11 @@ export const FIGHT_VERBS = {
   corner: verb<N, Work>({ run: (c, p) => c.stand("corner", p.n), words: (p) => `Whoever sits last in your row does everything ${p.n === 1 ? "twice" : `${p.n + 1} times`}`, worth: (p) => 22 * p.n, reads: ["people"] }),
   nepotism: verb<N, Work>({ run: (c, p) => c.stand("nepotism", p.n), words: (p) => (p.n === 1 ? "Whoever signs starts on the step of your highest" : "Whoever signs starts one step over your highest"), worth: (p) => 16 + 4 * p.n, reads: ["steps", "people"], makes: ["steps"] }),
   exit: verb<N, Work>({ run: (c, p) => c.stand("exit", p.n), words: (p) => `Relocate yours home: whoever goes home works ${p.n} times first`, worth: (p) => 5 * p.n, reads: ["people"] }),
-  redeye: verb<N, Work>({ run: (c, p) => c.stand("redeye", p.n), words: (p) => `From round ${doublesFrom(p.n)} of Overtime on, whatever yours hand over is doubled`, worth: (p) => 12 + 6 * p.n, reads: ["cans"] }),
+  redeye: verb<N, Work>({ run: (c, p) => c.stand("redeye", p.n), words: (p) => `From the second round of Overtime on, whatever yours hand over is ${p.n === 1 ? "doubled" : p.n === 2 ? "tripled" : `${p.n + 1} times as much`}`, worth: (p) => 18 * p.n, reads: ["cans"] }),
   hold: verb<N, Work>({ run: (c, p) => c.stand("hold", p.n), words: (p) => `Whoever takes your calls leaves them all there${p.n === 1 ? "" : `, and ${p.n - 1 === 1 ? "one" : p.n - 1} more`}`, worth: (p) => 10 + 6 * p.n, reads: ["calls"], makes: ["calls"] }),
   returns: verb<N, Work>({ run: (c, p) => c.stand("returns", p.n), words: (p) => `Whatever you shrug off goes back up to them as hours${times(p.n).replace(/^ /, ", ")}`, worth: (p) => 15 * p.n }),
   micro: verb<N, Work>({ run: (c, p) => c.stand("micro", p.n), words: (p) => `Pay energy for a card: whoever sits after ${HERO} works${times(p.n)}`, worth: (p) => 20 * p.n, reads: ["people"] }),
-  tomorrow: verb<N, Work>({ run: (c, p) => c.stand("tomorrow", p.n), words: (p) => (p.n === 1 ? "Draw one less. The day's last card comes back, free" : `Draw ${p.n} less. The day's last ${p.n} cards come back, free`), worth: (p) => 14 * p.n }),
+  tomorrow: verb<N, Work>({ run: (c, p) => c.stand("tomorrow", p.n), words: (p) => (p.n === 1 ? "The day's last card comes back tomorrow, free" : `The day's last ${p.n} cards come back tomorrow, free`), worth: (p) => 14 * p.n }),
   parachute: verb<N, Work>({ run: (c, p) => c.stand("parachute", p.n), words: (p) => `Out of patience? Your highest goes home. Keep ${p.n}`, worth: (p) => 14 + p.n, reads: ["steps", "people"] }),
   fomo: verb<N, Work>({ run: (c, p) => c.stand("fomo", p.n), words: () => "Whoever is pulled along pulls along whoever outdoes them, and nobody twice", worth: () => 18, reads: ["rivals"] }),
   sleepIn: verb<{}, Work>({ ...on("foe"), run: (c) => c.sleepIn(), words: () => "Somebody up there does nothing today", worth: () => 9 }),
