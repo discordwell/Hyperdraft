@@ -15,7 +15,7 @@ export type Question = {
   readonly asks: string | ((x: Moment) => string);
   readonly answers: readonly [Answer, Answer];
   /** Whether it can be asked as things are; absent: always. */
-  readonly can?: (f: Fight) => boolean;
+  readonly can?: (f: Fight, /** Whether the row of whoever asks is full. */ full: boolean) => boolean;
   /** How many of a hundred gave the first answer: her chart. */
   readonly share?: number;
   /** The answer that hurts more; absent: whoever does not answer has none of it. */
@@ -25,8 +25,7 @@ export type Question = {
 };
 const highest = (of: readonly Man[]): Man | null => of.reduce<Man | null>((a, b) => (a === null || b.step > a.step ? b : a), null);
 /** The highest of his row but for Doug, who has the first id, and the highest of hers but for herself. */
-const best = (f: Fight): Man | null => highest(f.crew.filter((m) => m.id !== 1)), hers = (f: Fight): Man | null => highest(f.room.filter((m) => m.top !== true));
-const large = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+const best = (f: Fight): Man | null => highest(f.crew.filter((m) => m.id !== 1)), others = (f: Fight): readonly Man[] => f.room.filter((m) => m.top !== true), hers = (f: Fight): Man | null => highest(others(f));
 /** What it costs now, and what a little every evening. */
 const NOW = (k: number): number => 9 + 3 * k, LITTLE = (k: number): number => 2 + k, WORK = (k: number): number => 8 + 4 * k;
 
@@ -76,17 +75,31 @@ export const QUESTIONS: Readonly<Record<string, Question>> = {
     answers: [{ word: "More to do: 3 cards", does: (h) => h.cards(3) }, { word: "More time: 2 energy", does: (h) => h.energy(2) }],
   },
 };
-/** What she asks theirs once she works for him: two good things, and he chooses. Words of ours until the stories have better ones. */
+/** What she asks once she works for him: two good things, and he chooses. */
 export const GOOD: Readonly<Record<string, Question>> = {
-  helps: { asks: "What would help you most right now?", answers: [{ word: "3 more cards", does: (h) => h.cards(3) }, { word: "2 more energy", does: (h) => h.energy(2) }] },
-  quiet: { asks: "How do you like your evenings?", answers: [{ word: ({ k }) => `Quiet: shrug off ${15 * k}`, does: (h, k) => h.make("shrug", 15 * k) }, { word: "Long: a can for everybody", does: (h) => h.cans(1) }] },
-  whose: { asks: "Whose day is it today?", answers: [{ word: ({ f, name }) => `${large(name(best(f)))} goes up two steps`, does: ({ f, up }) => ((m) => m !== null && up(m, 2))(best(f)) }, { word: ({ k }) => `Theirs: ${50 * k} hours for whoever goes first`, does: (h, k) => h.hand(50 * k) }], can: (f) => best(f) !== null },
+  enough: { asks: "What do you never have enough of?", answers: [{ word: "Ideas: 3 cards", does: (h) => h.cards(3) }, { word: "Time: 2 energy", does: (h) => h.energy(2) }] },
+  slept: { asks: "How did you sleep?", answers: [{ word: ({ k }) => `Well: shrug off ${15 * k}`, does: (h, k) => h.make("shrug", 15 * k) }, { word: "I didn't: a can for everybody", does: (h) => h.cans(1) }] },
+  ideas: { asks: "Where do you have your best ideas?", answers: [{ word: "Right here: 3 cards", does: (h) => h.cards(3) }, { word: "In the shower: 6 cards tomorrow", does: (h) => void (h.f.fewer -= 6) }] },
+  bed: {
+    asks: "Somebody up there has to stay in bed today. Who?", // Only while the highest is none of the first two: one answer would hold the other.
+    can: (f) => ((m) => m !== null && others(f).indexOf(m) > 1)(hers(f)),
+    answers: [{ word: "The highest", does: (h) => ((m) => m !== null && h.sleeps(m))(hers(h.f)) }, { word: "The first two", does: (h) => others(h.f).slice(0, 2).forEach((m) => h.sleeps(m)) }],
+  },
+  work: { asks: "Who up there would be happy about some more work?", answers: [{ word: ({ k }) => `The first one: ${50 * k} hours`, does: (h, k) => h.hand(50 * k) }, { word: ({ k }) => `All of them: ${15 * k} hours each`, does: (h, k) => h.everybody(15 * k, false) }] },
+  newfriend: {
+    asks: "Would you like a new friend, or a better one?", can: (f, full) => !full && best(f) !== null,
+    answers: [{ word: "A new one: an Intern sits down with you", does: (h) => h.comes("intern", 1) }, { word: ({ f, name }) => `A better one: ${name(best(f))} goes up a step`, does: ({ f, up }) => ((m) => m !== null && up(m, 1))(best(f)) }],
+  },
+  down: {
+    asks: "Who up there should come down a little?", can: (f) => (hers(f)?.step ?? 1) > 2,
+    answers: [{ word: "Everybody, by a step", does: ({ f, up }) => f.room.forEach((m) => m.step > 1 && up(m, -1)) }, { word: "The highest, to step one", does: ({ f, up }) => ((m) => m !== null && up(m, 1 - m.step))(hers(f)) }],
+  },
 };
-/** What he is only offered, by whoever would like something for it: he may say no, and saying nothing is no. [words] */
+/** What he is only offered, by whoever would like something for it: he may say no, and saying nothing is no. */
 const NO: Answer = { word: "No, thanks", does: () => {} };
 export const OFFERS: Readonly<Record<string, Question>> = {
-  loan: { asks: "Take it. We're friends.", answers: [{ word: ({ k }) => `3 energy and 2 cards now. ${WORK(k)} hours back every evening from tomorrow on`, does: (h, k) => (h.energy(3), h.cards(2), h.books({ day: h.f.day + 1, side: 1, n: WORK(k), on: true })) }, NO] },
-  lunch: { asks: ({ f, name }) => `May I take ${name(best(f))} out to lunch?`, can: (f) => best(f) !== null, answers: [{ word: "Yes: 2 energy, and no work from them today", does: (h) => (h.energy(2), ((m) => m !== null && h.sleeps(m))(best(h.f))) }, NO] },
+  loan: { asks: "Take it. We're friends.", answers: [{ word: ({ k }) => `Sure: 3 energy and 2 cards now, ${WORK(k)} hours back every evening from tomorrow on`, does: (h, k) => (h.energy(3), h.cards(2), h.books({ day: h.f.day + 1, side: 1, n: WORK(k), on: true })) }, NO] },
+  lunch: { asks: ({ f, name }) => `May I take ${name(best(f))} out to lunch?`, can: (f) => best(f) !== null, answers: [{ word: ({ f, name }) => `Sure: 2 energy, and ${name(best(f))} does nothing today`, does: (h) => (h.energy(2), ((m) => m !== null && h.sleeps(m))(best(h.f))) }, NO] },
 };
 export const questionOf = (q: string): Question => QUESTIONS[q] ?? GOOD[q] ?? OFFERS[q]!;
 const said = (w: string | ((x: Moment) => string), x: Moment): string => (typeof w === "string" ? w : w(x));

@@ -38,7 +38,7 @@ export type Hands = {
   chance(n: number): number;
 
   // What an answer can come to.
-  /** Somebody comes up to the others in the room, or waits upstairs if it is full. */
+  /** Somebody comes up to the others in the room, or waits upstairs if it is full; in his row they sit down. */
   comes(who: string, step: number): void;
   /** So much patience is gone, which no shrug helps. */
   hurts(n: number): void;
@@ -51,8 +51,8 @@ export type Hands = {
   home(m: Man): void;
   /** They do nothing for the rest of the day. */
   sleeps(m: Man): void;
-  /** So many hours for each in the room, and for him. */
-  everybody(n: number): void;
+  /** So many hours for each in the room, and for him, if it is not said that he has none. */
+  everybody(n: number, him?: boolean): void;
 };
 /** What its words are made of: `n` is their number for the step they are on, `one` for one step. */
 export type Say = { readonly k: number; readonly n: number; readonly one: number; readonly side: Side; readonly row: "the room" | "your row"; readonly hand: "Hands you" | "Hands over" };

@@ -515,6 +515,7 @@ function handsFor(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, n = PEO
     chance: (of) => Math.floor(rnd(f) * of),
     comes(who, step) {
       const q = man(f, who, step, buildingOf(f).weeks[1] ?? 1);
+      if (side === 0) return void sit(f, q, ev, "street");
       if (f.room.length < places(f)) enter(f, q, ev);
       else f.lift.unshift(q);
     },
@@ -527,9 +528,9 @@ function handsFor(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, n = PEO
     },
     swaps: (his, theirs) => his !== null && theirs !== null && swaps(f, his, theirs, ev),
     home: (q) => goesHome(f, q, ev),
-    everybody(each) {
+    everybody(each, him = true) {
       for (const q of f.room.slice()) if (f.over === null && f.room.includes(q) && !q.full) lands(f, q, each, each, 0, 0, ev);
-      strike(f, 1, each, m.id, ev);
+      if (him) strike(f, 1, each, m.id, ev);
     },
   };
 }
