@@ -112,7 +112,3 @@ export function askedNow(f: Fight, a: Asked, called: (who: string) => string): {
   return { asks: said(q.asks, x), words: [said(q.answers[0].word, x), said(q.answers[1].word, x)] };
 }
 export const whoAsks = (f: Fight, a: Asked): Man | undefined => [...f.room, ...f.lift, ...f.crew].find((m) => m.id === a.by);
-/** Of the gnome beside his answer. Main, 30 December 2026, after a player "never learned whether that is advice". */
-export const ANSWERS = "Answers if you don't.";
-/** Beside the answer that counts where no gnome stands. */
-export const SILENT = "if you don't answer";
