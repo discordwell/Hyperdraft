@@ -232,8 +232,11 @@ function leave(f: Fight, m: Man): void {
   alone(f, m.id);
 }
 /** How many seats of his row are free, and whether there are enough for somebody (joins.ts `seatsOf`: elsewhere everybody takes one). */
-export const freeSeats = (f: Pick<Fight, "crew" | "rules">): number => f.crew.reduce((n, m) => n - seatsOf(f, m.who), f.rules["seats"] ?? DESKS);
-export const hasSeat = (f: Pick<Fight, "crew" | "rules">, who: string): boolean => freeSeats(f) >= seatsOf(f, who);
+export const freeSeats = (f: Row): number => f.crew.reduce((n, m) => n - seatsOf(f, m.who), (f.rules["seats"] ?? DESKS) + (f.stands.chairs ?? 0));
+export const hasSeat = (f: Row, who: string): boolean => freeSeats(f) >= seatsOf(f, who);
+type Row = Pick<Fight, "crew" | "rules" | "stands">;
+/** Whether his people are cards of his list, and the row has the seats of joins.ts. */
+const inTrial = (f: Pick<Fight, "rules">): boolean => f.rules["people"] !== undefined;
 /** One of his goes home; whoever came by a card may come again by it. */
 function goesHome(f: Fight, m: Man, ev: Log): void {
   m.going = true;
@@ -245,7 +248,7 @@ function goesHome(f: Fight, m: Man, ev: Log): void {
   ev?.push({ t: "home", id: m.id });
 }
 /** The Interns who go home for somebody where the free seats are too few, the weakest first; null where even that is not enough. `out`: whom he sends home for them himself, before any Intern. */
-export function makesRoom(f: Pick<Fight, "crew" | "rules">, who: string, out?: Man): readonly Man[] | null {
+export function makesRoom(f: Row, who: string, out?: Man): readonly Man[] | null {
   const lacks = seatsOf(f, who) - freeSeats(f) - (out === undefined ? 0 : seatsOf(f, out.who));
   if (out !== undefined) return ((more) => (more === null ? null : [out, ...more]))(lacks <= 0 ? [] : makesRoom({ ...f, crew: f.crew.filter((q) => q !== out) }, who));
   if (lacks <= 0) return [];
@@ -264,12 +267,13 @@ function sit(f: Fight, m: Man, ev: Log, from: "room" | "street"): boolean {
       continue;
     }
     if (from === "room") f.noDesk.push(m.who);
-    // Whoever finds no desk goes home too, and is asked to stay for a moment.
-    if ((f.stands.exit ?? 0) > 0) {
+    // Whoever finds no seat does one thing for him, standing, and goes home (main, 2026-12-30: "or the best moment gets quieter"); with Exit Interview out as many as that says.
+    if ((f.stands.exit ?? 0) > 0 || (from === "room" && inTrial(f))) {
       m.free = m.week;
       f.crew.push(m);
       ev?.push({ t: "join", man: { ...m, rivals: [] }, from });
-      goesHome(f, m, ev);
+      if ((f.stands.exit ?? 0) === 0) work(f, 0, m, ev);
+      if (f.crew.includes(m)) goesHome(f, m, ev);
     } else ev?.push({ t: "home", id: m.id });
     return false;
   }
@@ -990,7 +994,7 @@ export type Begins = {
 };
 
 export function start({ seed, group, deck, patience, most, along = [], bears = false, people = false, horn = false, ...begins }: Begins): Fight {
-  const B = BUILDINGS[group]!, rules = people ? joinRules(begins.rules) : begins.rules;
+  const B = BUILDINGS[group]!, rules = people ? joinRules(begins.rules, B.act) : begins.rules;
   let f: Fight = {
     rng: (seed * 7919 + 13) | 0, group, rules, cards: deck, day: 0, patience, most, energy: 0, over: null, ids: 0, along: along.length, works: 0, crew: [], room: [], lift: [], aim: [], desk: [table(), table()],
     hand: [], draw: [], used: [], stays: [], stands: { ...NOTHING }, alarm: false, fewer: 0, sits: false, came: 0, today: [], noDesk: [], horn: horn ? { left: true, now: false } : null,
@@ -1081,7 +1085,7 @@ export function idle(f: Fight, uid: string): Missing | null {
 
 /** Out of the row, with Exit Interview out: whoever is relocated there works first, and goes. */
 export const HOME = "home";
-export const canGoHome = (f: Pick<Fight, "stands">, m: Pick<Man, "who">): boolean => (f.stands.exit ?? 0) > 0 && m.who !== ME;
+export const canGoHome = (f: Pick<Fight, "rules" | "stands">, m: Pick<Man, "who">): boolean => (inTrial(f) || (f.stands.exit ?? 0) > 0) && m.who !== ME;
 /** The key of having somebody take the `to`th place in their row, or go home. */
 export const seatKey = (id: number, to: number | typeof HOME): string => `seat:${id}:${to}`;
 /** Everything that can be done now. */

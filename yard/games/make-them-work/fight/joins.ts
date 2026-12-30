@@ -27,8 +27,11 @@ export const TUNE = {
    * no other card was worth taking, for each kept his people in the pile: with good cards he won 80 of 100, with none 70, and now 62 and 27.
    */
   apart: 1,
-  /** The seats of his row, Doug's among them, and how many somebody takes. */
-  seats: 10, takes: { white: 1, executive: 2, owner: 3 } as Record<Rung, number>,
+  /**
+   * The seats of his row, Doug's among them, act by act, and how many somebody takes. His people and theirs compete for them (the owner, 2026-12-30: "It's possible that maybe we
+   * can only take some of their people to our side, even for the fight. Because by the time we fight the boss, we have his whole team").
+   */
+  seats: [6, 7, 8, 9] as readonly number[], takes: { white: 1, executive: 2, owner: 3 } as Record<Rung, number>,
   /** What it costs to set somebody down whom he has drawn. */
   costs: { white: 1, executive: 2, owner: 2 } as Record<Rung, number>,
   /** The cans whoever is set down has with them: so many, or as many as the fight has days. */
@@ -56,7 +59,7 @@ export const ALL: Readonly<Record<string, Card>> = { ...CARDS, ...PERSONS };
 export const hisPeople = (s: { readonly deck: readonly { readonly id: string }[]; readonly own?: unknown }): readonly string[] => ((own) => (own?.people === "cards" ? s.deck.flatMap((c) => whoOf(c.id) ?? []) : (own?.along ?? [])))(s.own as Partial<Mine["own"]> | undefined);
 
 /** What the fight's rules hold more in such a run. */
-export const joinRules = (rules: Rules): Rules => ({ ...rules, people: 1, seats: TUNE.seats, certain: TUNE.certain });
+export const joinRules = (rules: Rules, act: number): Rules => ({ ...rules, people: 1, seats: TUNE.seats[act - 1]!, certain: TUNE.certain });
 type Ruled = { readonly rules: Rules };
 /** What whoever is higher up does in this fight, on either side of it. */
 export const higherIn = (f: Ruled): Higher => (f.rules["people"] === undefined ? HIGHER_TODAY : HIGHER_THERE);

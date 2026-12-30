@@ -35,6 +35,8 @@ export type Stands = {
   receipts: number;
   /** Energy for whoever signs. */
   referral: number;
+  /** Seats more in his row. */
+  chairs?: number;
   /** Jobs for whoever of his is relocated, there and then. Not in a fight that has no such card out: one saved before there was any goes on (test/fight.test.ts). */
   moves?: number;
   // The ten of 30 December 2026, each absent as `moves` is until its card is out.
