@@ -7,6 +7,7 @@ import { bridged, larger } from "./act4b.ts";
 import { JOBS } from "./jobs.ts";
 import { higherIn } from "./joins.ts";
 import { TAKERS, picksUp } from "./lying.ts";
+export { writes } from "./lying.ts";
 import { BOSS_STAYS, canSeat, pullsAt } from "./moving.ts";
 import { BOSS_SAYS, type Does, ME, PEOPLE, type Rung, amid, grown, inSentence, numberOf } from "./people.ts";
 import { type Turn, withThem } from "./read.ts";
@@ -115,7 +116,8 @@ export function byHand(f: Fight, m: Man, side: Side | "up"): readonly string[] {
 /** What a card on the table makes of the place somebody sits on. */
 export const standsFor = (f: Fight, m: Man): readonly string[] => [...((f.stands.corner ?? 0) > 0 && f.crew.at(-1) === m ? ["corner office"] : []), ...((f.stands.micro ?? 0) > 0 && afterDoug(f) === m ? ["micromanaged"] : [])];
 /** What somebody will do as the turn ends, in one sign and one number: the patience they cost him, the hours his own hand over, or what else comes of them. */
-export function doesNow(f: Fight, m: Man, hours: number, side: Side, /** The fight as the turn leaves it. */ end: Fight = f): readonly Bit[] {
+export function doesNow(f: Fight, m: Man, hours: number, side: Side, /** The fight as the turn leaves it. */ end: Fight = f, /** What they write for all the phones they pick up (lying.ts `writes`). */ written = 0): readonly Bit[] {
+  if (written > 0) return [{ sign: "email" }, { n: `+${count(written)}` }];
   // A boss who helps the others is seen to do both.
   if (hours > 0) return side === 1 ? [...(besides(f, m) > 0 ? jobNow(f, m, side, end).slice(0, 1) : []), { sign: "health" }, { n: `−${hours}` }] : [{ n: `+${count(hours)} h` }];
   return jobNow(f, m, side, end);

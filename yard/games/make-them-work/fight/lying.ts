@@ -26,6 +26,8 @@ export type Calls = {
   readonly plus: ReadonlyMap<number, readonly Job[]>; readonly open: ReadonlySet<number>;
 };
 export const NO_CALLS: Calls = { ear: null, nth: 0, jobs: new Map(), plus: new Map(), open: new Set() };
+/** How many emails somebody writes in all with every phone they pick up; 0 where they write none so. */
+export const writes = (jobs: ReadonlyMap<number, readonly Job[]> | undefined, id: number): number => (jobs?.get(id) ?? []).reduce((n, x) => n + (x.sign === "email" ? x.n : 0), 0);
 export const takersIn = (events: readonly Ev[]): ReadonlySet<number> => new Set(events.flatMap((e) => (e.t === "picks" ? [e.by] : [])));
 const SIGN = { push: "hours", emails: "email", shrug: "shrug" } as const;
 /** What an event does to that. `takes`: who picks up in this turn. */
@@ -124,7 +126,7 @@ export function lying(f: Fight, events: readonly Ev[], over: boolean): Lying {
 }
 
 /** What is said once in a player's life beside the first phones of his that somebody will pick up, and beside the first paper somebody reads: short, for from then on the picture says it. */
-export const firstCall = (who: string, each: Worth | null): string => `${inSentence(who)} picks up${each?.sign === "hours" ? `: ${each.n} more hours for each call` : " every phone"}.`;
+export const firstCall = (who: string, each: Worth | null): string => `${inSentence(who)} picks up${each === null ? " every phone" : each.sign === "hours" ? `: ${each.n} more hours for each call` : each.sign === "email" ? `: ${each.n} emails for each call` : ": for each call somebody works again"}.`;
 export const firstMail = (who: string, { n, every, more }: Reads): string => ((each) => `${inSentence(who)} reads them: ${each} more ${each === 1 ? "hour" : "hours"} for ${every > 1 ? `every ${every} emails` : "each email"}.`)(more / Math.floor(n / every));
 
 /** Phones in one place: with whoever picks them up, with whoever puts them down after that one has worked, or at the left end of the row (`at` null). */

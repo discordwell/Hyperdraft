@@ -22,7 +22,7 @@ import { factor } from "./act4b.ts";
 import { higherIn, seatsOf } from "./joins.ts";
 import { ME, PEOPLE, amid, inSentence } from "./people.ts";
 import { affords, canSeat, pullsAt } from "./moving.ts";
-import { comesDown, count, doesNow, doorSays, fornobody, laterOf, letterSays, moneySays, muchDue, nextOne, nthOf, oftenOf, sets, signsAs, standsFor, standsIn, tableOf, thingsOf, tipOf, upstairsSays, whenDue } from "./board-says.ts";
+import { comesDown, count, doesNow, doorSays, fornobody, laterOf, letterSays, moneySays, muchDue, nextOne, nthOf, oftenOf, sets, signsAs, standsFor, standsIn, tableOf, thingsOf, tipOf, upstairsSays, whenDue, writes } from "./board-says.ts";
 import { BODY, Floor, type Plays, worthSays } from "./floor.tsx";
 import type { Calls } from "./lying.ts";
 import { Fee, LIFTS, type Lifted, Seats, type Takes } from "./seat.tsx";
@@ -158,7 +158,7 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, takes, ghost = f
     return () => clearTimeout(sits);
   }, [side]);
   // One number is never as wide as to touch the next one.
-  const old = yesterday(s.then ?? f, m, hours), now = side === 1 && f.horn?.now === true ? [{ mark: "huh?" }] : doesNow(f, m, side === 0 && s.by !== null ? (s.by.get(m.id) ?? 0) : hours, side, turn?.end ?? f);
+  const old = yesterday(s.then ?? f, m, hours), now = side === 1 && f.horn?.now === true ? [{ mark: "huh?" }] : doesNow(f, m, side === 0 && s.by !== null ? (s.by.get(m.id) ?? 0) : hours, side, turn?.end ?? f, writes(turn?.lies.jobs ?? (s.playing ? s.calls.jobs : undefined), m.id));
   // Beside yesterday's number today's stands without its "h", and both have to go over one person: in a full row they had run into the next one's.
   const says: readonly Bit[] = old === null ? now : now.map((b) => ("n" in b ? { n: b.n.replace(/ h$/, "") } : b)), large = Math.min(number, (r.w * 0.94) / (0.56 * Math.max(1, says.reduce((n, b) => n + ("sign" in b ? 2 : ("n" in b ? b.n : b.mark).length), old === null ? 0 : 0.5 + 0.68 * count(old).length))));
   // Whose job he will do this evening: also of somebody who signs only as the turn ends.
@@ -274,7 +274,7 @@ function Lies(props: { readonly k: string; readonly n: number; readonly idle: bo
 /** Whoever is at the phones: the receiver at their ear, its cord down to the phone, and one number for each time they do their job, the one by itself first; so also what somebody does by themselves and what the paper adds. Of
  *  too many that are all the same, how many. */
 function Calling({ l, side, calls: { ear, nth, jobs }, id, w, dot }: { readonly l: Lay; readonly side: Side; readonly calls: Calls; readonly id: number; readonly w: number; readonly dot: number }) {
-  const all = jobs.get(id) ?? [], size = l.text.tag * (l.phone ? 1 : 1.1), chip = tag(l, side === 0 ? "var(--game-week)" : THEIRS, side === 0 ? "var(--ink)" : "var(--paper)"), fits = Math.floor((w * 1.15) / (size * (l.phone ? 1.2 : 1.35) + size * 0.5 * Math.max(0, ...all.map((x) => count(x.n).length))));
+  const all = jobs.get(id) ?? [], size = l.text.tag * (l.phone ? 1 : 1.1), chip = tag(l, side === 0 ? "var(--game-week)" : THEIRS, side === 0 ? "var(--ink)" : "var(--paper)"), fits = Math.floor((w * 1.15) / (size * (l.phone ? 1.2 : 1.35) + size * 0.5 * Math.max(0, ...all.map((x) => count(x.n).length + (x.sign === "email" ? 3 : 0)))));
   const one = (x: (typeof all)[number], k: string | number, more = "") => <span key={k} data-job="" style={{ ...chip, fontSize: size, padding: l.phone ? "0 2px" : "1px 4px", gap: 1 }}>{x.on !== null && <Glyph name={x.on} size={size * 0.8} />}{/* "3 ✉2" had been read as two letters. */ x.on !== null && x.on !== "call" ? worthSays(x, side, size, !l.phone && x.on === "email") : x.sign === "hours" ? count(x.n) : worthSays(x, side, size)}{more}</span>;
   const said = all.length <= fits ? all.map((x, i) => one(x, i)) : all.every((x) => x.n === all[0]!.n && x.sign === all[0]!.sign) ? one({ ...all[0]!, on: null }, "all", ` ×${count(all.length)}`) : null;
   return (

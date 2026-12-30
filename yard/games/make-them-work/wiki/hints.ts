@@ -43,6 +43,8 @@ export function hints(): OurHints {
       "You build everything round one person. Whoever started a fight has the day off in the next one. Take a second one along who can carry a fight without the first.",
       // players/notes/act4-hard.md, 7: the Networker and the Newsletter Editor "were the two best people in the act".
       "You pass over somebody because their note says that they add no hours today. That is said of today and of them alone. Whoever writes emails or makes calls is worth what the others in your row make of it.",
+      // Rules: whoever signs sits down last, and a row works from the left.
+      "You leave whoever makes calls at the end of your row. Whoever signs sits down there, and if the one who picks up sits further left, the phones ring until tomorrow. Drag one of them past the other, and the red line shows who picks up today.",
       // F59, and the lesson's fourth step.
       "You press OVERTIME every evening. Whoever has no can left sleeps all of the next day, and the room goes on without them. Save up for a few days, then do it once.",
       // F195, and the great turn on Regular, act 2: +97, +122, +132 "from the order alone".

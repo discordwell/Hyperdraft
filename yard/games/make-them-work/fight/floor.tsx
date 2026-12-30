@@ -29,6 +29,8 @@ type Asks = {
   readonly ink: string; readonly edge: string;
 };
 
+/** So much of somebody's height what lies beside them may reach up to: over it stand the parts of their number. */
+const UP = 0.76;
 /** So many phones in one place are seen each by itself at the most, in two rows; of more there is one, and their number. */
 const EACH = 6;
 /** How far the figures of a row reach to the left of their middle, of their height, and to the left and the right together. */
@@ -51,13 +53,16 @@ function phones({ lie, come, each, when }: Heap, side: Side, size: number, wide:
   return [...(come > 0 ? [{ id, n: come, says, pale: true }] : []), ...(lie > 0 ? [{ id, n: lie, says, rings }] : [])];
 }
 /** The paper somebody reads: a pile for each so many of it that make one more, or one pile of all. */
-function papers({ n, every, more }: Reads, there: number, side: Side, wide: boolean, apart: boolean): readonly Unit[] {
-  const piles = Math.floor(n / every), says = (k: number): string => `${side === 1 ? "−" : "+"}${count(k)}${wide ? hoursOf(k, side) : ""}`;
+function papers({ n, every, more }: Reads, there: number, side: Side, piled: number, apart: boolean): readonly Unit[] {
+  const piles = Math.floor(n / every), says = (k: number): string => `${side === 1 ? "−" : "+"}${count(k)}${piled === PILED ? hoursOf(k, side) : ""}`;
   if (n === 0) return [];
-  if (!apart) return [{ id: `letters ${Math.min(there > 0 ? there : n, PILED)}`, n: there > 0 ? there : n, ...(there > 0 && n > there ? { more: n - there } : {}), says: more > 0 ? says(more) : null, pale: there === 0 }];
+  if (!apart) return [{ id: `letters ${Math.min(there > 0 ? there : n, piled)}`, n: there > 0 ? there : n, ...(there > 0 && n > there ? { more: n - there } : {}), says: more > 0 ? says(more) : null, pale: there === 0 }];
   return [...(n % every > 0 ? [{ id: `letters ${n % every}` as Lies, pale: n > there }] : []), ...Array.from({ length: piles }, (_, i): Unit => ({ id: `letters ${every}`, says: says(more / piles), pale: (i + 1) * every > there })).reverse()];
 }
-const wideOf = (u: Unit, dot: number, size: number): number => onFloor(u.id).w * dot + (u.n === undefined ? 0 : (1 + count(u.n).length + (u.more === undefined ? 0 : 1 + count(u.more).length)) * size * 0.52);
+/** The number of a pile of paper stands on it, and that of the phones beside them: a pile is high, and beside it is the next one's arm. */
+const isPaper = (u: Unit): boolean => u.id.startsWith("letters");
+const wideOf = (u: Unit, dot: number, size: number): number => ((says) => (isPaper(u) ? Math.max(onFloor(u.id).w * dot, says) : onFloor(u.id).w * dot + says))(u.n === undefined ? 0 : (1 + count(u.n).length + (u.more === undefined ? 0 : 1 + count(u.more).length)) * size * 0.52);
+const highOf = (u: Unit, dot: number, size: number): number => onFloor(u.id).h * dot + (u.says == null ? 0 : size) + (u.n !== undefined && isPaper(u) ? size : 0);
 /** So many dots what lies there may reach over the feet of the one beside them. */
 const OVER = 8;
 /** Laid in rows from his feet to the left, the first row in front. */
@@ -72,11 +77,11 @@ function inRows(units: readonly Unit[], w: number, dot: number, size: number): r
   }
   return rows;
 }
-/** All by themselves as long as there is room for it in two rows; else the paper goes into one pile, and then the phones into one. */
-function lay(of: readonly ((apart: boolean) => readonly Unit[])[], w: number, dot: number, size: number): readonly (readonly Unit[])[] {
+/** All by themselves as long as there is room for it in two rows, no higher than `high`; else the paper goes into one pile, and then the phones into one. */
+function lay(of: readonly ((apart: boolean) => readonly Unit[])[], w: number, high: number, dot: number, size: number): readonly (readonly Unit[])[] {
   for (let heaped = 0; heaped <= of.length; heaped++) {
     const units = of.flatMap((x, i) => x(i >= heaped)), rows = inRows(units, w, dot, size);
-    if (heaped === of.length || (rows.length <= 2 && units.length <= EACH)) return rows;
+    if (heaped === of.length || (rows.length <= 2 && units.length <= EACH && rows.reduce((n, r) => n + dot + Math.max(...r.map((u) => highOf(u, dot, size))), 0) <= high)) return rows;
   }
   return [];
 }
@@ -89,6 +94,8 @@ const CORD = { call: "#cc4433", email: "#f4f0e6" } as const;
 export function Floor(props: Asks) {
   const { f, l, side, of, there, turn, plays, ink, edge } = props, { phone } = l, dot = useDot(phone ? 1 : 2), row = side === 0 ? f.crew : f.room, size = phone ? 11 : l.text.tag * 1.15, lies = turn?.lies ?? plays?.lies ?? null;
   if (lies === null) return null;
+  // On a phone a higher pile would reach the numbers.
+  const piled = phone ? 5 : PILED;
   const now = f.desk[side], heaps: readonly Heap[] = turn !== null ? heapsOf(f, side, lies, there.calls, turn.end) : now.calls === 0 ? [] : [((to) => ({ at: to, lie: now.calls, come: 0, from: [], each: lies.rings[side].find((x) => x.to === to)?.each ?? null, when: to === null ? ("never" as const) : ("today" as const) }))(plays!.next[side])];
   // The one that is being talked on stands there without its receiver.
   const ear = turn === null && plays!.ear !== null && row.some((m) => m.id === plays!.ear) ? plays!.ear : null;
@@ -97,7 +104,7 @@ export function Floor(props: Asks) {
   // What lies in one place, phones and paper together.
   const places = [...new Set([...heaps.map((h) => at(h.at)), ...(ear === null ? [] : [at(ear)]), ...reads.map((r) => r.i), ...(side === 0 && now.emails > 0 && reads.length === 0 ? [null] : [])])].map((i) => {
     const heap = heaps.filter((h) => at(h.at) === i), read = reads.find((r) => r.i === i), where = floorAt(l, side, i, of), unread = i === null && reads.length === 0 && side === 0 && now.emails > 0;
-    const rows = lay([...(read === undefined ? [] : [(apart: boolean) => papers(read.x, has, side, !phone, apart)]), ...(unread ? [() => [{ id: `letters ${Math.min(PILED, now.emails)}` as Lies, n: now.emails, pale: has === 0 }]] : []), ...heap.map((h) => (apart: boolean) => phones(h, side, size, !phone, apart)), ...(ear !== null && at(ear) === i ? [() => [{ id: "offhook" as Lies }]] : [])], where.w, dot, size);
+    const rows = lay([...(read === undefined ? [] : [(apart: boolean) => papers(read.x, has, side, piled, apart)]), ...(unread ? [() => [{ id: `letters ${Math.min(piled, now.emails)}` as Lies, n: now.emails, pale: has === 0 }]] : []), ...heap.map((h) => (apart: boolean) => phones(h, side, size, !phone, apart)), ...(ear !== null && at(ear) === i ? [() => [{ id: "offhook" as Lies }]] : [])], where.w, l.figure * UP, dot, size);
     return { i, rows, where, end: where.right - (rows[0] ?? []).reduce((n, u) => n + wideOf(u, dot, size) + dot, 0), later: heap.some((h) => h.when === "tomorrow") };
   });
   const call = heaps.find((h) => h.when === "today" && h.at !== null && h.lie + h.come > 0), mail = reads.find((r) => r.x.more > 0 && has > 0);
@@ -136,6 +143,7 @@ const First = ({ l, right, says }: { readonly l: Lay; readonly right: number; re
   <span data-first="" data-words="story" style={{ position: "absolute", left: /* Clear of the seats that are free, which stand at the other end of it. */ Math.max(l.phone ? 150 : 280, Math.min(right - (l.phone ? 40 : 60), l.his.w * (l.phone ? 0.8 : 0.68))), top: l.his.y + l.his.h - (l.phone ? 13 : -3), transform: "translateX(-50%)", zIndex: 8, whiteSpace: "nowrap", fontSize: l.phone ? 11 : 16, lineHeight: 1.15, background: "var(--paper)", color: "var(--ink)", borderRadius: 5, padding: l.phone ? "0 6px" : "3px 10px", pointerEvents: "none" }}>{says}</span>
 );
 
+const HOW_MANY = { lineHeight: 1, color: "var(--paper)", whiteSpace: "nowrap" } as const;
 function Pile({ f, l, side, where, rows, dot, size, ink, edge, lands, under, up }: { readonly f: Fight; readonly l: Lay; readonly side: Side; readonly where: ReturnType<typeof floorAt>; readonly rows: readonly (readonly Unit[])[]; readonly dot: number; readonly size: number; readonly ink: string; readonly edge: string; readonly lands: boolean; readonly under: string | null; /** Over "goes first", which stands on that floor. */ readonly up: boolean }) {
   const table = tableOf(f, side), tipOf = (k: "call" | "email"): TipWords => table.find((x) => x.k === k)?.tip ?? { title: k === "call" ? "Calls" : "Emails", line: "" };
   const tips = { call: useTip(tipOf("call"), { page: "t:call" }), email: useTip(tipOf("email"), { page: "t:email" }) } as const;
@@ -145,11 +153,12 @@ function Pile({ f, l, side, where, rows, dot, size, ink, edge, lands, under, up 
         {rows.map((units, y) => (
           <span key={y} style={{ display: "flex", alignItems: "flex-end", gap: dot, position: "relative", zIndex: 3 - y }}>
             {units.map((u, i) => (
-              <span key={/* Counted from his feet, so that what is put down comes on the far side of what lies there, and nothing that lies there moves. */ units.length - i} {...tips[u.id.startsWith("letters") ? "email" : "call"]} {...(lands ? { "data-lands": "" } : {})} style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-start", pointerEvents: "auto" }}>
+              <span key={/* Counted from his feet, so that what is put down comes on the far side of what lies there, and nothing that lies there moves. */ units.length - i} {...tips[isPaper(u) ? "email" : "call"]} {...(lands ? { "data-lands": "" } : {})} style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-start", pointerEvents: "auto" }}>
                 {u.says != null && <b className="display" style={{ minWidth: onFloor(u.id).w * dot, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: size, lineHeight: 1, color: ink, textShadow: edge, whiteSpace: "nowrap" }}>{u.says}</b>}
+                {u.n !== undefined && isPaper(u) && <b className="display" style={{ ...HOW_MANY, minWidth: onFloor(u.id).w * dot, textAlign: "center", fontSize: size, textShadow: edge }}>×{count(u.n)}{u.more !== undefined && <span style={{ opacity: 0.75 }}>+{count(u.more)}</span>}</b>}
                 <span style={{ display: "inline-flex", alignItems: "flex-end" }}>
                   <span {...(u.rings === true ? { "data-rings": "" } : {})} style={{ display: "block", opacity: u.pale === true ? 0.42 : 1, animationDelay: `${-(i + y * 3) * 0.7}s` }}><OnFloor id={u.id} dot={dot} /></span>
-                  {u.n !== undefined && <b className="display" style={{ fontSize: size, lineHeight: 1, color: "var(--paper)", textShadow: edge, whiteSpace: "nowrap", marginLeft: dot }}>×{count(u.n)}{u.more !== undefined && <span style={{ opacity: 0.7 }}>+{count(u.more)}</span>}</b>}
+                  {u.n !== undefined && !isPaper(u) && <b className="display" style={{ ...HOW_MANY, fontSize: size, textShadow: edge, marginLeft: dot }}>×{count(u.n)}</b>}
                 </span>
               </span>
             ))}
