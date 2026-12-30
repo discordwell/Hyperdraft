@@ -508,13 +508,13 @@ function strike(f: Fight, side: Side, n: number, by: number, ev: Log, at: Man | 
   if (!same) n += f.desk[side].push;
   if (side === 0 && !same) n += f.stands.threes * Math.floor(f.desk[0].emails / 3) + f.stands.twos * Math.floor(f.desk[0].emails / 2);
   if (side === 0 && !same && f.round !== undefined && f.round >= LATE_NIGHT) n *= 1 + (f.stands.redeye ?? 0);
-  const m = by > 0 ? [...f.crew, ...f.room, ...f.lift].find((q) => q.id === by) : undefined;
+  const doer = by > 0 ? [...f.crew, ...f.room, ...f.lift].find((q) => q.id === by) : undefined;
   // What has been put off or lent was as large as this when it was; what somebody hands over now is as large as things are here.
-  if (!due) n = Math.round(n * (m?.times ?? 1) * (same ? 1 : larger(f)));
+  if (!due) n = Math.round(n * (doer?.times ?? 1) * (same ? 1 : larger(f)));
   for (const q of atWork(f, side === 0 ? 1 : 0)) if (!q.asleep && !q.full) n -= jobNow(q)?.less?.(q, numberOf(q.who, side === 0 ? 1 : 0)) ?? 0;
   // What one of them hands over stands above, and is multiplied only then.
   n *= heads;
-  if (m !== undefined && !due && agreed(f)) m.gave = (m.gave ?? 0) + Math.max(0, n);
+  if (doer !== undefined && !due && agreed(f)) doer.gave = (doer.gave ?? 0) + Math.max(0, n);
   if (side === 1) n -= takenBy(f, n, ev);
   if (n <= 0) return;
   // A Press Secretary on the other side gets back to them on that tomorrow; what was put off once is not put off again.
