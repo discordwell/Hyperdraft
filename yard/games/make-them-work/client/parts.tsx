@@ -20,7 +20,8 @@ import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { SLOTS, slotOf, wornOf } from "../content/gear.ts";
-import { GOES, LATER, SHUT, SLOT_NAMES, WAY, laterSays, words } from "../content/words.ts";
+import type { Soon } from "../content/meet.ts";
+import { GOES, LATER, SHUT, SLOT_NAMES, WAY, awaySays, laterSays, words } from "../content/words.ts";
 import { dropOn } from "../fight/cards.ts";
 import { whoOf } from "../fight/joins.ts";
 import { PEOPLE } from "../fight/people.ts";
@@ -89,6 +90,9 @@ function useChanged(now: Purse | null, says: boolean): Purse | null {
 const Changed = ({ n, money = false, phone }: { readonly n: number; readonly money?: boolean; readonly phone: boolean }) =>
   n === 0 ? null : <span className="display" data-changed="" style={{ ...(phone ? { position: "relative", display: "inline-flex", alignItems: "center", gap: 4 } : { position: "absolute", left: 0, top: "100%", marginTop: 6 }), zIndex: 30, whiteSpace: "nowrap", pointerEvents: "none", padding: "2px 10px", fontSize: phone ? 18 : 22, background: "var(--paper)", color: n > 0 ? "var(--ink)" : "var(--game-red)", border: "2px solid var(--ink)" }}>{phone && !money && <Glyph name="health" size={14} />}{n > 0 ? "+" : "−"}{money ? "$" : ""}{Math.abs(n)}</span>;
 
+/** What a next fight that begins differently is known by. */
+export const SOONS: Readonly<Record<Soon, string>> = { early: "draw", ready: "shrug", cans: "can", energy: "energy" };
+
 export function Bar(props: Props) {
   const { obs: o, view: v } = props.model, phone = useForm() === "phone";
   // A fight shows its own, and so does the board after it; a run that has just begun has nothing behind it.
@@ -104,7 +108,9 @@ export function Bar(props: Props) {
           <span style={{ position: "relative", display: "inline-flex" }}><BarItem glyph="gold" n={`$${v.gold}`} valueOf="gold" label={`Petty cash: $${v.gold}`} tip={{ title: `Petty cash: $${v.gold}`, line: "Spent at closing-down sales." }} />{changed !== null && (phone ? <span style={{ position: "absolute", left: "100%", top: "50%", transform: "translateY(-50%)", marginLeft: 8, zIndex: 30, display: "flex", gap: 6 }}><Changed n={changed.health} phone /><Changed n={changed.gold} money phone /></span> : <Changed n={changed.gold} money phone={phone} />)}</span>
           {/* On a phone what has changed takes the place of his clothes for as long as it stands. */}
           <span className="row" style={{ gap: "inherit", flexWrap: "nowrap", alignItems: "center", visibility: phone && changed !== null ? "hidden" : undefined }}>{[...o.artifacts].sort((a, b) => SLOTS.indexOf(slotOf(a.id)) - SLOTS.indexOf(slotOf(b.id))).map((a) => <ThingHeld key={a.id} thing={thingOf(a.id)} size={28} />)}
-            {o.own.later.map(({ by, n, left }, i) => <BarItem key={i} valueOf={undefined} glyph="later" n={`${n < 0 ? "−" : "+"}$${Math.abs(n)}${left === undefined ? "" : ` ×${left}`}`} label={`${LATER[by] ?? ""}: ${laterSays(n, left)}`} tip={{ title: LATER[by] ?? "", line: laterSays(n, left) }} />)}</span>
+            {o.own.later.map(({ by, n, left }, i) => <BarItem key={i} valueOf={undefined} glyph="later" n={`${n < 0 ? "−" : "+"}$${Math.abs(n)}${left === undefined ? "" : ` ×${left}`}`} label={`${LATER[by] ?? ""}: ${laterSays(n, left)}`} tip={{ title: LATER[by] ?? "", line: laterSays(n, left) }} />)}
+            {(Object.entries(o.own.soon) as [Soon, number][]).map(([rule, n]) => ((line) => <BarItem key={rule} valueOf={undefined} glyph={SOONS[rule]} n={`+${n}`} label={line} tip={{ title: "Your next fight", line }} />)(`${words.words([{ v: "soon", rule, n }])}.`))}
+            {o.own.away.map(({ id, left }, i) => ((name) => <BarItem key={id + i} valueOf={undefined} glyph="later" n={name} label={`${name}: ${awaySays(left)}`} tip={{ title: name, line: awaySays(left) }} />)(words.name(id)))}</span>
         </>
       }
     />
