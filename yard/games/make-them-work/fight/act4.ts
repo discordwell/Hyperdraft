@@ -48,7 +48,7 @@ const refuses = (h: Hands, n: number): void => void (first(h) && h.make("shrug",
  * They are three, so that the three days on his board are all of him: a fourth (everybody up there works three times) came in none of eight fights, and pushed the second no to the fifth day.
  * `hard`: the same on Hard. */
 export const THINGS = [
-  { word: "NO", sign: "person", n: 0, hard: 0 }, { word: "YOU", sign: "health", n: 220, hard: 170 }, { word: "MAIL", sign: "email", n: 90, hard: 90 },
+  { word: "NO", sign: "person", n: 0, hard: 0 }, { word: "YOU", sign: "health", n: 220, hard: 180 }, { word: "MAIL", sign: "email", n: 90, hard: 90 },
 ] as const;
 type Thing = { readonly word: (typeof THINGS)[number]["word"]; readonly sign: (typeof THINGS)[number]["sign"]; readonly n: number };
 /** So many hours are free again in the week of The Man Who Came Back for each name. His first week is short: with 6,500 hours in it he was let go only when nobody was left to sign, and came back in none of 24 fights (30 December 2026). */
@@ -195,7 +195,7 @@ export const ACT4_BUILDINGS: Readonly<Record<string, Building>> = {
   everyroom: flat({ city: "openrange", who: [["assistant x7", "recovery", "morning*2"], ["working x6", "lawyer*2", "poster*2"]], top: ["vest", 2, 3400] }),
   // The house of before, with its twelve founders, in this city and as an apartment.
   nightlight: flat({ city: "openrange", who: [["assistant x8", "consultant", "intern*2"], ["growth", "hustles"]], top: ["twelve", 1, 1000], first: 2 }),
-  lobby: last({ city: "openrange", who: [["assistant x12", "lawyer*2", "intern*2"], ["working x5", "banker*2", "poster"], ["recruiter", "copyowner"]], top: ["cameback", 2, 1500] }),
+  lobby: last({ city: "openrange", who: [["assistant x9", "lawyer", "intern*2"], ["working x4", "banker*2", "poster"], ["recruiter", "copyowner"]], top: ["cameback", 2, 1500] }),
   // Grand Total. The two Departments stand at the two ends from the first morning, with one person between them: when the second came a day later, the first had signed, and in 4 of 5 fights nobody had anything to bring together (30 December 2026).
   launchpad: office({ city: "grandtotal", soft: true, who: [["rocket", "intern*2", "banker*2"], ["morning*2", "lawyer*2"]], top: ["night", 2, 2100] }),
   weatherroom: office({ city: "grandtotal", soft: true, who: [["newsletter", "morning*2", "intern*2"], ["lawyer", "hand*2"]], top: ["efficiency", 2, 2200] }),
@@ -205,5 +205,5 @@ export const ACT4_BUILDINGS: Readonly<Record<string, Building>> = {
   powerplant: office({ city: "grandtotal", who: [["rocket", "intern*2", "morning*2"], ["consultant", "newsletter"]], top: ["chief", 2, 2200] }),
   finishedgame: flat({ city: "grandtotal", who: [["department", "lawyer*2", "otherdept"], ["newsletter", "hand*2", "morning*2"]], top: ["headofno", 2, 2300] }),
   keepposted: flat({ city: "grandtotal", who: [["banker*2", "morning*2", "lawyer*2"], ["newsletter", "recovery*2"]], top: ["investor", 1, 5500] }),
-  hundredzeros: last({ city: "grandtotal", who: [["department", "morning*2", "otherdept"], ["headofno", "newsletter", "lawyer"], ["rocket", "banker*2", "intern*2"]], top: ["onething", 2, 2800], again: 1, brings: [["lawyer", "rocket*2"]] }),
+  hundredzeros: last({ city: "grandtotal", who: [["department", "morning*2", "otherdept"], ["headofno", "newsletter", "lawyer"], ["rocket", "banker*2", "intern*2"]], top: ["onething", 2, 2800], hardWeek: 3200, again: 1, brings: [["lawyer", "rocket*2"]] }),
 };
