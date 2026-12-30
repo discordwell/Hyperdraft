@@ -34,8 +34,8 @@ import { placeOfFight } from "../client/town.ts";
 import { seatOf, Board, type Scene, count, placeOf, placesOf } from "./board.tsx";
 import { One, useDot } from "./crowd.tsx";
 import { dropOn } from "./cards.ts";
-import { ALL as CARDS, alsoSays, briefly, seatsOf, whoOf } from "./joins.ts";
-import { SeatsLeft } from "./joins-page.tsx";
+import { ALL as CARDS, alsoSays, higherIn, seatsOf, whoOf } from "./joins.ts";
+import { SeatsLeft, useTold } from "./joins-page.tsx";
 import { type Shown, signedOf } from "./door.ts";
 import { mayCome } from "./along.ts";
 import { Flying } from "./fx.ts";
@@ -48,7 +48,7 @@ import { type Ahead, type Turn, ahead, now as hoursNow, moved, tried } from "./r
 import { affords, there, useLifted } from "./seat.tsx";
 import { DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, buildingOf, cardOf, costOf as costNow, foremost, freeSeats, highest, hasSeat, idle, isAtIt, isLate, offerNow, seatKey } from "./rules.ts";
 import { stoppedOf } from "./noise.ts";
-import type { Sign } from "./says.ts";
+import { type Sign, jobOf } from "./says.ts";
 
 /** What this page keeps of the hand: the card that is up, and for one that takes two of his, the first of them. */
 export type HandLocal = { readonly up: number | null; readonly first: number | null };
@@ -57,7 +57,7 @@ const FLIES: Readonly<Record<string, Sign>> = { emails: "email", calls: "call", 
 const svgOf = (name: string): string => `<svg viewBox="0 0 24 24" width="100%" height="100%">${glyphs[name]?.svg ?? ""}</svg>`;
 
 /** What a fight tells of itself, for him to speak in it (client/talk.tsx). */
-const heard = (f: Fight): Heard => ({ turn: f.day, patience: f.patience, most: f.most, handed: f.day === 1 && f.crew.length === f.along + 1 ? f.room.reduce((n, m) => n + m.week - m.free, 0) : 1, signed: f.crew.length - 1 - f.along });
+const heard = (f: Fight): Heard => ({ turn: f.day, patience: f.patience, most: f.most, handed: f.day === 1 && f.crew.length === f.along + 1 ? f.room.reduce((n, m) => n + m.week - m.free, 0) : 1, signed: f.crew.filter((m) => m.card === undefined).length - 1 - f.along });
 /** Which fight of his run it is, from 0, and wherever it began: he said the same twice, for one that began on a bus was not counted (two players by hand, 2026-12-29). */
 const nth = (o: NonNullable<Model["obs"]>): number => o.tally.won.fight + o.tally.won.hard;
 
@@ -77,7 +77,7 @@ function withCard(f: Fight, w: Fight): Fight {
 }
 /** The turn after a card: whoever signs through the card itself signs too, for they stand in the room still as it is shown, and whoever has to make room for them goes home. */
 function withSigned(t: Turn, f: Fight, w: Fight): Turn {
-  const gone = f.room.filter((m) => !w.room.some((x) => x.id === m.id)).map((m) => m.id), home = f.crew.filter((m) => !w.crew.some((x) => x.id === m.id)).map((m) => m.id);
+  const gone = f.room.filter((m) => !w.room.some((x) => x.id === m.id)).map((m) => m.id), home = [...f.crew.map((m) => m.id), ...gone].filter((id) => !w.crew.some((x) => x.id === id));
   return gone.length + home.length === 0 ? t : { ...t, signs: new Set([...t.signs, ...gone]), goes: new Set([...t.goes, ...home]) };
 }
 /** Whether the card that is up has two of his trade places, and not one outdo the other. */
@@ -174,7 +174,10 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   const plain = of(sums), turn = over !== null ? withSigned(of(over)!, f, with_!) : ghost !== null && plain !== null ? withGhost(plain, of(ahead(moved(f, at_!.id)))!, f, at_!.id) : plain;
   const board = with_ === null || over === null ? null : joins ? { ...f, desk: with_.desk, crew: with_.crew } : withCard(seats === null ? f : there(f, lifted!), with_);
   const read = useHandNow((n) => n?.uid ?? null), named = can && read !== null ? highestFor(f, f.cards.find((c) => uidOf(c.uid) === read)?.id) : null;
-  const scene: Scene = { highest: named?.id ?? null, places: joins && board === null ? f.crew.length + 1 : null, f: board ?? f, turn, plain: turn === plain ? null : plain, then: board, held: lifted, ghost, night, playing: now.playing || !can, first: can && m.local.first !== null ? { id: m.local.first, asks: swaps(f, m.local.up) ? "trades places with?" : "outdoes whom?" } : null, goes: seated, by: now.playing || won ? now.by : null, late, now: with_ !== null && at_held !== null ? { id: at_held, n: hoursNow(f, did!) } : null };
+  // In a full row somebody goes home for whoever is held, and it is said who.
+  const card = !joins ? undefined : f.cards.find((c) => uidOf(c.uid) === read), roomy = card === undefined || hasSeat(f, whoOf(card.id)!), went = !joins || with_ === null ? [] : f.crew.filter((m) => !with_.crew.some((x) => x.id === m.id));
+  const out = went.length === 0 || at_held === null ? null : { id: at_held, says: `${went.map((m) => PEOPLE[m.who]!.name).join(", ")} ${went.length === 1 ? "goes" : "go"} home` };
+  const scene: Scene = { highest: named?.id ?? null, places: joins && board === null && roomy ? f.crew.length + 1 : null, out, f: board ?? f, turn, plain: turn === plain ? null : plain, then: board, held: lifted, ghost, night, playing: now.playing || !can, first: can && m.local.first !== null ? { id: m.local.first, asks: swaps(f, m.local.up) ? "trades places with?" : "outdoes whom?" } : null, goes: seated, by: now.playing || won ? now.by : null, late, now: with_ !== null && at_held !== null ? { id: at_held, n: hoursNow(f, did!) } : null };
 
   // The last building of a city: first it says so, and only then does anybody speak.
   const opening = m.obs !== null && m.shell.coached === null && page !== undefined && "at" in page && page.at === "fight" && page.rank === "boss" && f.day === 1, [opened, open] = useState(false);
@@ -197,6 +200,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   }, [pays]);
 
   useShown(can, send);
+  useTold(f.rules["people"] !== undefined);
 
   // As many windows as people were upstairs on the first day.
   const B = buildingOf(f), windows = Math.max(f.lift.filter((x) => x.top !== true).length, B.who.flat().length - Math.min(B.first, B.who.flat().length));
@@ -208,7 +212,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       <Bar {...bar} />
       {!phone && m.shell.coached === null && page !== undefined && "at" in page && page.at === "fight" && <h1 className="display" style={{ position: "absolute", left: 0, right: 0, top: 0, height: barOf(phone), margin: 0, display: "grid", placeItems: "center", fontSize: 20, pointerEvents: "none" }}>{GROUP_NAMES[page.group]}, day {f.day}{isLate(f) ? ". They all go up a step every morning now" : ""}</h1>}
       <Board s={scene} l={l} windows={windows} looks={{ ...props.looks, signed: [...(props.looks.signed ?? []), ...signedOf(f)] }} pose={doing.pose} act={String(doing.act)} pointed={hands ? null : pointed} onPoint={point} takes={takes} />
-      {f.rules["people"] !== undefined && <SeatsLeft l={l} f={with_ ?? f} />}
+      {f.rules["people"] !== undefined && f.over === null && <SeatsLeft l={l} f={with_ ?? f} />}
       <Side l={l} f={f} then={with_} turn={over !== null ? turn : plain} send={send} />
       <Stays l={l} f={f} />
       {f.day < DUE && !night && (opened || !opening) && <Gift l={l} f={f} late={f.day === 1 && m.obs !== null && m.shell.coached === null} />}
@@ -486,16 +490,15 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
   const cards = hand.map((uid): HandCard => {
     const { id, level } = cardOf(f, uid), most = offerNow(f, uid), as = faceOf(id, level, uidOf(uid), f.rules), who = whoOf(id), mine = keys.filter((k) => k.split(":")[1] === uid), two = dropOn(id) === "two";
     // What it comes to with the row as it is now stands on the card: "I have to count heads and multiply every time" (a player by hand, 2026-12-28).
-    // In a hand that still has its words a phone's card cut off the last line of the two longest jobs.
-    const brief = who !== null && l.phone && hand.length < 7 ? briefly(who, level + 1) : null, face = who !== null ? { ...as, cost: costNow(f, uid), ...(brief === null ? {} : { text: brief }) } : most === null ? as : { ...as, text: l.phone ? as.text.replace(/at most (\d+) (.*?) for each.*$/, `at most ${most} $2.`) : as.text.replace(/at most (\d+) (.*?) for each/, `at most ${most} $2, $1 for each`) };
+    const face = who !== null ? { ...as, cost: costNow(f, uid) } : most === null ? as : { ...as, text: l.phone ? as.text.replace(/at most (\d+) (.*?) for each.*$/, `at most ${most} $2.`) : as.text.replace(/at most (\d+) (.*?) for each/, `at most ${most} $2, $1 for each`) };
     const starts = two ? [...new Set(mine.map((k) => Number(k.split(":")[2])))] : [], begun = two && up === face.uid && first !== null && starts.includes(first);
-    const ways = (two ? (begun ? mine.filter((k) => Number(k.split(":")[2]) === first) : []) : mine).map((k): Way => ((at) => ({ key: key(`${FIGHT}${k}`), at }))(((p) => (p.length === 2 ? TABLE : who !== null ? seatOf(Number(p[2])) : placeOf(Number(p.at(-1)))))(k.split(":"))));
+    const ways = (two ? (begun ? mine.filter((k) => Number(k.split(":")[2]) === first) : []) : mine).map((k): Way => ((at) => ({ key: key(`${FIGHT}${k}`), at }))(((p) => (p.length === 2 ? TABLE : who !== null && p.length === 3 ? seatOf(Number(p[2])) : placeOf(Number(p.at(-1)))))(k.split(":"))));
     const none = mine.length === 0 && can;
     return {
       uid: face.uid, face, ways, waits: !can, ...(two && !begun ? { gives: starts.map(placeOf) } : {}),
       why: none ? (tooDear(face.cost ?? 0, f.energy) ?? (who !== null ? noSeat(f, who) : most === null ? IDLE[idle(f, uid) ?? "nobody"] : `Today somebody with at most ${most} free hours signs, ${f.room.some((x) => !x.full && x.free <= most) ? "but no boss does" : "and nobody up there has so few"}.`)) : undefined,
       // What is the same for all of his people stands in the note, and the seats they take in the picture: with it a phone's card lost its last line.
-      ...(who === null ? {} : { rule: `${as.text}${alsoSays(who, f.free?.includes(uid))}` }),
+      ...(who === null ? {} : { rule: `${jobOf(who, level + 1, 0, 0, higherIn(f))}${alsoSays(who, f.free?.includes(uid))}${hasSeat(f, who) || none ? "" : " No seat is free: let go on somebody, and that one goes home."}` }),
       // On a phone the card itself is held up beside its note, which need not say the same again.
       ...(l.phone && !two && !none ? { tip: { title: face.title, line: who === null ? (/(\d+) free hours for each.*$/.exec(most === null ? "" : as.text)?.[0] ?? "") : alsoSays(who, f.free?.includes(uid)).trim() } } : {}),
       ...(two && !none ? { tip: { title: face.title, line: begun ? id === "swap" ? `Now on whoever ${amid(f.crew.find((x) => x.id === first)!.who)} trades places with.` : `Now on whoever ${amid(f.crew.find((x) => x.id === first)!.who)} is to outdo.${((had) => (had === undefined ? "" : ` Until now that is ${amid(had.who)}, and one can only outdo one.`))(f.crew.find((x) => x.rivals.includes(first!)))}` : face.text } } : {}),
@@ -514,7 +517,7 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
       // The second of two is chosen on the row: on a phone the card would stand over it.
       {...(l.phone && first !== null ? { look: () => null } : {})}
       table={{ rect: table, says: "your row" }}
-      places={placesOf(f, l, held === null ? null : dropOn(held), held !== null && ((u) => u?.v === "step" && Number((u as { readonly n?: number }).n) > 0)(CARDS[held]!.does[0]))}
+      places={placesOf(f, l, held === null ? null : dropOn(held), held !== null && ((u) => u?.v === "step" && Number((u as { readonly n?: number }).n) > 0)(CARDS[held]!.does[0]), held === null ? null : whoOf(held))}
       heldOver={(place) => (place === TABLE ? undefined : l.phone ? { w: 46, h: 64, beside: 48 } : { w: 98, h: 136, beside: l.cell * 0.44 })}
       kindWord={() => false}
       hintClear

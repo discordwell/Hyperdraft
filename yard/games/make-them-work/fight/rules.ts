@@ -229,9 +229,10 @@ function goesHome(f: Fight, m: Man, ev: Log): void {
   if (m.card !== undefined) f.used.push(m.card);
   ev?.push({ t: "home", id: m.id });
 }
-/** The Interns who go home for somebody where the free seats are too few, the weakest first; null where even that is not enough. */
-export function makesRoom(f: Pick<Fight, "crew" | "rules">, who: string): readonly Man[] | null {
-  const lacks = seatsOf(f, who) - freeSeats(f);
+/** The Interns who go home for somebody where the free seats are too few, the weakest first; null where even that is not enough. `out`: whom he sends home for them himself, before any Intern. */
+export function makesRoom(f: Pick<Fight, "crew" | "rules">, who: string, out?: Man): readonly Man[] | null {
+  const lacks = seatsOf(f, who) - freeSeats(f) - (out === undefined ? 0 : seatsOf(f, out.who));
+  if (out !== undefined) return ((more) => (more === null ? null : [out, ...more]))(lacks <= 0 ? [] : makesRoom({ ...f, crew: f.crew.filter((q) => q !== out) }, who));
   if (lacks <= 0) return [];
   const weak = who === "intern" ? [] : f.crew.filter((q) => q.who === "intern").sort((a, b) => a.step - b.step || a.cans - b.cans).slice(0, lacks);
   return weak.length < lacks ? null : weak;
@@ -772,7 +773,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
     },
     joins(who, step) {
       const m: Man = { ...man(f, who, step, 1), cans: TUNE.cans === "days" ? f.day : TUNE.cans, card: uid }, drawn = f.free?.includes(uid) !== true;
-      const weak = makesRoom(f, who) ?? [], to = a! - weak.filter((q) => f.crew.indexOf(q) < a!).length;
+      const weak = makesRoom(f, who, b === null ? undefined : mine(b)) ?? [], to = a! - weak.filter((q) => f.crew.indexOf(q) < a!).length;
       for (const q of weak) goesHome(f, q, ev);
       f.crew.splice(to, 0, m);
       ev?.push({ t: "join", man: { ...m, rivals: [] }, from: "street", to });
@@ -898,7 +899,8 @@ export function start({ seed, group, deck, patience, most, along = [], bears = f
   f.draw = shuffle(f, deck.map((c) => c.uid));
   // A few of his people come up for certain, whoever they are, and lie in his hand before the day's cards do.
   if (people) {
-    f.free = f.draw.filter((uid) => whoOf(cardOf(f, uid).id) !== null).slice(0, rules["certain"] ?? 0);
+    const his = f.draw.filter((uid) => whoOf(cardOf(f, uid).id) !== null);
+    f.free = his.slice(0, Math.max(rules["certain"] ?? 0, TUNE.oneOf === 0 ? 0 : Math.ceil(his.length / TUNE.oneOf)));
     f.draw = f.draw.filter((uid) => !f.free!.includes(uid));
     f.hand = [...f.free];
   }
@@ -979,7 +981,11 @@ export function legal(f: Fight): readonly Do[] {
       case "none": if (does(f, uid)) put(null, null); break;
       case "foe": for (const m of f.room) if (takes(f, uid, m)) put(m.id, null); break;
       case "mine": for (const m of f.crew) if (fits(f, uid, m)) put(m.id, null); break;
-      case "seat": if (makesRoom(f, whoOf(id)!) !== null) for (let to = 0; to <= f.crew.length; to++) put(to, null); break;
+      // In a full row they are set down on somebody, who goes home for them (a player by hand, 2026-12-29: his own Captain could not sit, and nobody could be sent home).
+      case "seat":
+        if (hasSeat(f, whoOf(id)!)) for (let to = 0; to <= f.crew.length; to++) put(to, null);
+        else f.crew.forEach((m, to) => m.who !== ME && makesRoom(f, whoOf(id)!, m) !== null && put(to, m.id));
+        break;
       case "two": for (const a of f.crew) for (const b of f.crew) if (pairs(f, uid, a, b)) put(a.id, b.id);
     }
   }

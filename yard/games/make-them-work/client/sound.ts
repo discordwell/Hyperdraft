@@ -18,7 +18,7 @@ import { groupAt } from "./town.ts";
 
 /** How full the weeks of all who were to sign are, 0 to 1: theirs who sit with him by now, too. */
 function full(f: Fight): number {
-  const { foes, foesMax } = door.health(f), signed = f.crew.slice(f.along + 1).reduce((n, m) => n + m.week, 0);
+  const { foes, foesMax } = door.health(f), signed = f.crew.slice(f.along + 1).filter((m) => m.card === undefined).reduce((n, m) => n + m.week, 0);
   return 1 - foes / Math.max(1, foesMax + signed);
 }
 /** How badly a fight goes as it stands, once for each moment of it, for the turn is played ahead for it. */

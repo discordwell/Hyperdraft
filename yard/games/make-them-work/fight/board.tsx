@@ -17,21 +17,28 @@ import { Me, One, useDot } from "./crowd.tsx";
 import { type Lay, cellOf, isTight } from "./lay.ts";
 import { noiseOf } from "./noise.ts";
 import type { DropOn } from "./cards.ts";
-import { higherIn } from "./joins.ts";
+import { higherIn, seatsOf } from "./joins.ts";
 import { BOSS_SAYS, type Does, type Higher, ME, PEOPLE, type Rung, amid, inSentence } from "./people.ts";
 import { BOSS_STAYS, Fee, LIFTS, type Lifted, Seats, type Takes, affords, canSeat, pullsAt } from "./seat.tsx";
 import { type Turn, gain, moved, power, withThem } from "./read.ts";
-import { DESKS, DUE, GROWS, OPENS, TOP, type Fight, type Man, type Side, buildingOf, fee, freeSeats, isAtIt, isLate, jobIn, worksFirst } from "./rules.ts";
+import { DESKS, DUE, GROWS, OPENS, TOP, type Fight, type Man, type Side, buildingOf, fee, freeSeats, hasSeat, isAtIt, isLate, jobIn, worksFirst } from "./rules.ts";
 import { type Bit, aloneOf, hours as hoursOf, jobOf, signsOf } from "./says.ts";
 
 const RUNGS: Readonly<Record<Rung, string>> = { white: RARITIES["common"]!, executive: RARITIES["uncommon"]!, owner: RARITIES["rare"]! };
 /** Somebody as a place a card is let go on. */
 export const placeOf = (id: number): string => `m:${id}`;
-/** A place in his row, for somebody of his who is a card (joins.ts): there is one more of them than people sit in it. */
+/**
+ * A place in his row, for somebody of his who is a card (joins.ts): there is one more of them than people sit in it, and the last takes all that is free
+ * beside it (a player by hand, 2026-12-29, let Bryce go just right of the row, and he lay in the hand again). In a full row everybody but Doug is a place.
+ */
 export const seatOf = (i: number): string => `seat:${i}`;
 /** Everybody is a place of their own, and a card is let go right on them. `held`: the card that is held; on somebody it can do nothing with it goes back to the hand, and they say why. */
-export const placesOf = (f: Fight, l: Lay, held: DropOn | null, raises = false): readonly Place[] =>
-  held === "seat" ? Array.from({ length: f.crew.length + 1 }, (_, i): Place => ({ name: seatOf(i), rect: ((r) => ({ ...r, x: r.x + 2, w: r.w - 4 }))(cellOf(l, 0, i, f.crew.length + 1)), says: `place ${i + 1}`, exact: true, near: 0 })) :
+export const placesOf = (f: Fight, l: Lay, held: DropOn | null, raises = false, who: string | null = null): readonly Place[] =>
+  who !== null && !hasSeat(f, who) ? f.crew.map((m, i): Place => ({
+    name: placeOf(m.id), rect: ((r) => ({ ...r, x: r.x + 2, w: r.w - 4 }))(cellOf(l, 0, i, f.crew.length)), says: PEOPLE[m.who]!.name, line: `${inSentence(m.who)} goes home for them.`, exact: true, near: 0,
+    shut: m.who === ME ? "he stays" : `takes ${seatsOf(f, who)} seats`,
+  })) :
+  held === "seat" ? Array.from({ length: f.crew.length + 1 }, (_, i): Place => ({ name: seatOf(i), rect: ((r) => ({ ...r, x: r.x + 2, w: (i < f.crew.length ? r.w : Math.max(r.w, l.his.w - r.x)) - 4 }))(cellOf(l, 0, i, f.crew.length + 1)), says: `place ${i + 1}`, exact: true, near: 0 })) :
   ([[f.room, 1], [f.crew, 0]] as const).flatMap(([row, side]) => row.map((m, i): Place => ({
     name: placeOf(m.id), rect: ((r) => ({ ...r, x: r.x + 2, w: r.w - 4 }))(cellOf(l, side, i, row.length)), says: PEOPLE[m.who]!.name, exact: true, near: 0,
     ...(held === null || held === "none" ? {} : { shut: side === (held === "foe" ? 0 : 1) ? (side === 0 ? "for one of theirs" : "for one of yours") : raises && m.step >= TOP ? `step ${TOP} is the highest` : m.asleep ? "asleep" : "not now" }),
@@ -41,7 +48,7 @@ export const placesOf = (f: Fight, l: Lay, held: DropOn | null, raises = false):
 export function dropOf(key: string, /** It is somebody who sits down. */ seat = false): { readonly uid: string; readonly at: string; readonly first: string | null } | null {
   const [verb, uid, a, b] = key.split(":");
   if (verb !== "play" || uid === undefined) return null;
-  if (seat) return { uid, at: seatOf(Number(a)), first: null };
+  if (seat) return { uid, at: b === undefined ? seatOf(Number(a)) : placeOf(Number(b)), first: null };
   return a === undefined ? { uid, at: TABLE, first: null } : b === undefined ? { uid, at: placeOf(Number(a)), first: null } : { uid, at: placeOf(Number(b)), first: placeOf(Number(a)) };
 }
 
@@ -69,6 +76,8 @@ export type Scene = {
   readonly now: { readonly id: number; readonly n: number } | null;
   /** While a turn plays: what each of his has handed over in it so far. */
   readonly by: ReadonlyMap<number, number> | null;
+  /** Somebody who is a card is held over somebody in a full row (joins.ts): who they are, and who goes home for them. */
+  readonly out: { readonly id: number; readonly says: string } | null;
   /** It is won, and whoever has not signed goes home. */
   readonly goes: boolean;
   /** The numbers are those of a whole night. */
@@ -230,6 +239,7 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, takes, ghost = f
       {signs && <span style={{ ...tag(l, "var(--game-week)", "var(--ink)"), zIndex: 2, fontSize: l.phone ? 12 : t.tag * 1.35, position: "absolute", left: "50%", top: l.number * 0.12, transform: "translateX(-50%)", pointerEvents: "none" }}>{turn!.fails.has(m.id) && !turn!.signs.has(m.id) ? (who.odd === "fails" ? "starts again" : "one week more") : m.top === true && turn!.end.over !== "won" ? "full" : turn!.goes.has(m.id) ? "signs, goes home" : "signs"}</span>}
       {side === 1 && m.top === true && !s.goes && <span style={{ ...tag(l, "var(--focus)", "var(--ink)"), flexDirection: "column", alignItems: "flex-end", position: "absolute", right: beside, top: l.number + l.figure * 0.12, zIndex: 2, pointerEvents: "none" }}>BOSS{!signs && hours > 0 && aloneOf(m.who, 1) !== null && f.horn?.now !== true && <span style={under}>alone</span>}{!signs && !s.late && hours > 0 && often > 1 && <span style={under}>{often} times</span>}{nthOf(f, m) !== null && <span>{nthOf(f, m)}</span>}{PEOPLE[m.who]!.odd === "opens" && f.room.findLast((x) => x.top === true) === m && <span style={{ fontWeight: 400 }}>next: day {f.came + OPENS * (Math.floor((f.day - f.came) / OPENS) + 1)}</span>}{m.more > 0 && <span style={{ fontWeight: 400 }}>+{m.more} {m.more === 1 ? "week" : "weeks"}</span>}</span>}
       {side === 0 && s.highest === m.id && <span data-region="highest" style={{ ...tag(l, "var(--focus)", "var(--ink)"), position: "absolute", left: "50%", top: l.number, transform: "translateX(-50%)", zIndex: 3, pointerEvents: "none" }}>{l.phone ? "highest" : "the highest"}</span>}
+      {side === 0 && s.out?.id === m.id && <span data-out="" style={{ ...tag(l, "var(--game-kerb)"), position: "absolute", left: "50%", top: l.number + l.figure - 1, transform: "translateX(-50%)", zIndex: 8, pointerEvents: "none" }}>{s.out.says}</span>}
       {held !== null && <Fee l={l} n={fee(f)} pays={affords(f)} />}
       {side === 0 && (turn?.poached.has(m.id) === true || turn?.goes.has(m.id) === true) && <span style={{ ...tag(l, turn.poached.has(m.id) ? THEIRS : "var(--game-kerb)"), position: "absolute", left: "50%", top: l.number, transform: "translateX(-50%)", zIndex: 2, pointerEvents: "none" }}>{turn.poached.has(m.id) ? "taken back" : "goes home"}</span>}
     </div>

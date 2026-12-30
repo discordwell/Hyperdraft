@@ -36,6 +36,9 @@ Twelve stories in elevators and ten on buses, told and with their numbers in `co
 `client/encounter.tsx`. A new story is one entry there, its name in `NAMES`, and a painting `elevator/NAME` or `ride/NAME`, with `-CHOICE` and `-CHOICE-lost` for what comes of it.
 - Counted before and after, 200 whole runs each. Whoever sees it for the first time won 64 of 200 on Regular and wins 61, and none on Hard; whoever knows it 191 and 184 on Regular, 31 and
   27 on Hard. A won run meets seven of them (4 to 10), about half of them buses. The program that knows it takes bets by what they are worth on average and mostly leaves the wrong bus.
+- After two players by hand, the same evening, on the longer act 1, 200 runs each: a first-time player wins 75 on Regular, whoever knows it 183 there and 37 on Hard. The Wrong Bus comes in 5 to 7 of
+  ten runs, 6 to 8 of ten that are won (it was 3), for a run has only one or two bus stops with another street beside them. Whoever keeps his three to himself was asked about the chairs after every fight
+  and is now after some half of them, each time about somebody new.
 - A run saved in an elevator before that goes on in it (`stillThere` in `client/engine.ts`).
 - `players/look.mjs --names` had measured the pages an act opens with, on which no name stands, since those were painted: it goes on to the map now, and a plan without a name is a fault.
 
@@ -74,16 +77,21 @@ The owner: "place your dudes and have them fight their dudes. They do an initial
 
 - No chairs and no patience for them. After a fight one of those who signed goes onto his list, or nobody. Two of them come up as a fight begins and are set down
   for nothing on any place; the others come as he draws, for 1 energy (2 from an executive on), work as they sit down and bring him a card.
-- The row has ten seats: white collar takes one, an executive two, Bryce three. Whoever signs needs a seat too. An Intern makes room for anybody else.
+- The row has ten seats: white collar takes one, an executive two, Bryce three. Whoever signs needs a seat too, and an Intern makes room for them. In a full row he sets
+  somebody down on another one, who goes home and comes again by their card (`makesRoom` in `fight/rules.ts`).
 - For their seats they do more there, on both sides of a fight but Bryce: the Team Lead's two work again twice; with the Chief of Staff everybody else works again,
   and somebody once more for each call; whom the Brand Coach raises works at once, twice; the Chief Efficiency Officer hands out two cans. With Bryce, who
-  hands over 5 hours, everybody in the row goes up a step every morning. The wiki still says what they do today.
+  hands over 5 hours, everybody in the row goes up a step every morning. The rules' panel says so as soon as a run is played so (`met` in `wiki/pages.ts`), and the wiki's own page never.
 - How many come up at the start is the dial. One, two, three: Hard 16, 47, 70 of 100 for whoever knows it, Regular 27, 59, 68 for a first-time player. On Regular he
   has too much patience for it: with three at the start it was 69 with 145, 59 with 115 and 44 with 90.
 - What decides (Hard, 200 runs each, the trial and in brackets the chairs): the best people and good cards 46 (45), whoever comes along 25 (8), any cards 33 (28), no
   cards at all 44 (36). How many he owns needs no rule: with two at the most he wins 9, with three 24, five 35, eight 47, fourteen 45.
+- From the fifth on somebody more adds nothing (Hard, with at most three, five, eight, twelve on his list: 22, 46, 48, 50 of 100), for two come up however many he has, and
+  a weak one takes the place of a good one. Counted and not switched on: one in three of his people comes up, rounded up (`TUNE` `certain: 1, oneOf: 3`). Then it is 4, 44, 72, 72, and
+  77 for a first-time player on Regular: the sixth to the eighth are worth having, and the fights have to be harder for it.
 - Open: four of five are still set down on day 1, for a fight lasts three days. To take no card at all is nearly as good as to choose well. Somebody who signs finds no seat in
-  two of three fights from act 2 on. Nobody has played it by hand yet.
+  two of three fights from act 2 on. One
+  who had never seen the game has played eight fights of it on Regular, 29 December, and was in danger once: what he found is mended, but that it is too easy.
 - Counted with `players/people.ts` (whole runs), `players/power.ts` (one fight with and without somebody), `players/worth.ts` (the hours of a row) and
   `players/rows.ts` (how full it gets).
 

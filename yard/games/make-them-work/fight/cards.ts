@@ -5,7 +5,7 @@
 import { type Card, type UseOf, verb } from "../../../packages/run/src/index.ts";
 import { HERO } from "../content/who.ts";
 import { HIGHER_THERE } from "./people.ts";
-import { jobOf } from "./says.ts";
+import { briefly } from "./says.ts";
 
 /** What stands on the table until the fight is over, by what it does; the number beside it is how much, all of them together. */
 export type Stands = {
@@ -129,7 +129,7 @@ export const FIGHT_VERBS = {
   rivalcans: verb<N, Work>({ run: (c, p) => c.cans(p.n, "rivals"), words: (p) => `Whoever outdoes or is outdone gets ${one(p.n, "can")}`, worth: (p) => p.n * 4, makes: ["cans"], reads: ["rivals"] }),
   last: verb<{ readonly times: number }, Work>({ ...on("mine"), run: (c, p) => c.last(p.times), words: (p) => `One of yours relocates to the end of your row and works${times(p.times)} now`, worth: (p) => 8 * p.times }),
   swap: verb<{ readonly times: number }, Work>({ ...on("mine"), run: (c, p) => c.swap(p.times), words: (p) => `Two of yours relocate to each other's places and work${times(p.times)} now`, worth: (p) => 13 * p.times, reads: ["people"] }),
-  joins: verb<{ readonly who: string; readonly step: number }, Work>({ ...on("mine"), run: (c, p) => c.joins(p.who, p.step), words: (p) => jobOf(p.who, p.step, 0, 0, HIGHER_THERE).replace(/^Everybody who hands over hours after this one hands over (\d+) more/, "Everybody after this one hands over $1 more hours").replace(/\.$/, ""), worth: (p) => 26 + 6 * p.step, makes: ["people"] }),
+  joins: verb<{ readonly who: string; readonly step: number }, Work>({ ...on("mine"), run: (c, p) => c.joins(p.who, p.step), words: (p) => briefly(p.who, p.step, HIGHER_THERE).replace(/\.$/, ""), worth: (p) => 26 + 6 * p.step, makes: ["people"] }),
   package: verb<N, Work>({ run: (c, p) => c.stand("moves", p.n), words: (p) => `Whoever you relocate works${times(p.n)} at once`, worth: (p) => 17 * p.n, reads: ["people"] }),
   sip: verb<{ readonly times: number }, Work>({ ...on("mine"), run: (c, p) => c.sip(p.times), words: (p) => `One of yours drinks a can and works${times(p.times)} now`, worth: (p) => p.times * 6, reads: ["cans"] }),
   wake: verb<{}, Work>({ run: (c) => c.wake(), words: () => "Sleepers wake up. Nobody sleeps tomorrow", worth: () => 8, reads: ["cans"] }),
