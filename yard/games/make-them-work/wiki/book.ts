@@ -218,7 +218,7 @@ function how({ mark }: Marker): NonNullable<Entries["how"]> {
       step("More of them come", "Every morning somebody else may come down, up to six in the room.", "glyph:person"),
       step("They go up", `From the second city on most bosses go up a step every morning. From day ${LATE} on everybody up there does.`, "glyph:step"),
       step("Seats run out", `Your row has ${TUNE.seats[0]} seats in the first city, and one more in each after it. Whoever is higher up takes two.`, "e:vest"),
-      step("Your own can turn against you", "Some bosses take somebody back, or cost you more for everybody in your row.", "glyph:after"),
+      step("Your own can turn against you", "Some bosses take somebody back, or cost you more for everybody in your row.", "glyph:rival"),
       step("A day without anybody", "After a long evening your row sleeps, and the room goes on.", "glyph:rest"),
     ],
     run: [
@@ -227,7 +227,7 @@ function how({ mark }: Marker): NonNullable<Entries["how"]> {
       step("After a fight", `You may take one card of ${inWords(numbers().offer)} from somebody else's list. Then one of those who signed can go on yours.`, "c:hedge", "e:banker"),
       seen("A bed", "Lie down and get patience back, or underline a line of your list, and that card is better for good.", "place/bed"),
       seen(`${PARTNER}'s bus`, "Between two cities she drives you, and you get all your patience back. Once in each city her bus stands outside a fight, and she fights that one beside you.", "ride/dayshift"),
-      { ...UNDOES, text: `${UNDOES.text} What luck has decided in an elevator or on a bus stands.` },
+      { ...UNDOES, text: ([["a shop or an event", "a sale or an encounter"], ["a foe's turn", "an evening that is over"]] as const).reduce((t, [kit, ours]) => t.replace(kit, ours), `${UNDOES.text} What luck has decided in an elevator or on a bus stands.`) },
     ],
   };
 }

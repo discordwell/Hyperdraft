@@ -33,7 +33,7 @@ ${DAYS}
 [data-form="phone"].wk-root .wk-tabs { gap: 2px; }
 [data-form="phone"].wk-root .wk-tab { margin: 0 4px; padding-bottom: 1px; }
 [data-form="phone"].wk-root .wk-tab::after { left: 3px; top: 3px; font-size: 12px; }
-[data-form="tall"].wk-root .wk-tab { margin: 6px 1px 0; }
+[data-form="tall"].wk-root .wk-tab { flex: 1 0 auto; min-width: 64px; margin: 5px 1px 0; padding: 0 7px 5px; }
 /* Whoever stands there stands on the road of the town. */
 .wk-root .wk-foe::before { filter: none; height: 7px; border-radius: 0; left: 26%; right: 26%; opacity: .55; }
 .wk-root .wk-foe { max-width: 132px; }
@@ -41,8 +41,8 @@ ${DAYS}
 .wk-root .wk-act .wk-ground { opacity: .5; }
 .wk-root .wk-gang:has(em) { margin-bottom: 26px; }
 .wk-root .wk-ground img { object-position: 50% 86% !important; }
-/* Over a fight two rows of people stand close: the names are small on a desk, and on a phone, where they lay on the faces of the row under them, whoever is pointed at is named. */
-.wk-root .wk-lit-foe .wk-tag { font-size: 15px; padding: 3px 7px; letter-spacing: 0; }
+/* In a fight two rows of people stand close, and a name between them could be either one's: each lies on whoever it is, at their knees. On a phone it would cover them, and whoever is pointed at is named. */
+.wk-root .wk-lit-foe .wk-tag { left: 50% !important; top: auto !important; bottom: 21%; transform: translateX(-50%); width: max-content; max-width: 100%; white-space: normal; text-align: center; font-size: 15px; padding: 3px 6px; letter-spacing: 0; }
 [data-form="phone"].wk-root .wk-lit-foe .wk-tag { display: none; }
 /* What somebody does up there and in his row are two lines. */
 .wk-root .wk-rule .wk-big { white-space: pre-line; }
@@ -63,6 +63,14 @@ ${DAYS}
 .wk-root .wk-wrong > .wk-pic, .wk-root .wk-row .wk-pic { border-radius: 0; }
 .wk-root .wk-ph { border-radius: 0; background: ${INK.dark}; }
 .wk-root .wk-ph .wk-glyph { color: ${INK.lawn}; }
+/* A step's scene is seen whole. */
+.wk-root .wk-steps:has(.wk-ph-scene) .wk-ph.wk-ph { min-height: 0; }
+/* A rule's picture stands beside it and is not the page. */
+.wk-root .wk-pictured > .wk-pic { width: 300px !important; height: 210px !important; margin-top: 8px; }
+.wk-root .wk-pictured > .wk-glyph svg { width: 120px; height: 120px; color: ${INK.lawn}; }
+[data-form="phone"].wk-root .wk-pictured > .wk-pic { width: 200px !important; height: 130px !important; }
+[data-form="phone"].wk-root .wk-pictured > .wk-glyph svg { width: 84px; height: 84px; }
+.wk-root .wk-ph-scene img { object-position: 50% 50% !important; }
 /* The number of a step stands beside the card in it, and never on its cost. */
 .wk-root .wk-ph:has(.wk-cardbox) { padding-left: 64px; }
 [data-form="phone"].wk-root .wk-ph:has(.wk-cardbox) { padding-left: 42px; }

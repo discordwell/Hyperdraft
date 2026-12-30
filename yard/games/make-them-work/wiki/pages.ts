@@ -13,7 +13,7 @@ import { DESKS, LATE, MOVING, NIGHT, TOP } from "../fight/rules.ts";
 import { jobOf } from "../fight/says.ts";
 
 /** `met`: it is told to nobody before this has stood in front of them. */
-export type RulePage = { readonly id: string; readonly name: string; readonly lines: readonly string[]; readonly pic?: `${"glyph" | "e" | "r"}:${string}`; readonly asks?: readonly string[]; readonly met?: string };
+export type RulePage = { readonly id: string; readonly name: string; readonly lines: readonly string[]; readonly pic?: string; readonly asks?: readonly string[]; readonly met?: string };
 
 /** The head the rules stand under at the end of how it goes. */
 export const RULES = "The rules, one by one";
@@ -22,26 +22,26 @@ const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 export function rulePages(): readonly RulePage[] {
   const [one, two] = [TUNE.takes.white, TUNE.takes.executive].map(inWords), firstOf = TUNE.certain, more = TUNE.certain * TUNE.oneOf + 1;
   return [
-    { id: "win", name: "How you win a fight", pic: "glyph:boss", asks: ["lose", "game over", "beat a fight"], lines: [
+    { id: "win", name: "How you win a fight", pic: "how/boss", asks: ["lose", "game over", "beat a fight"], lines: [
       "Fill the week of the boss: hand over hours until no hour of it is free. The others in the room need not be full.",
       "Whoever else gets a full week signs, sits down in your row at once and does for you what they did to you.",
       "The fight is lost, and the run with it, when your patience is at 0."] },
-    { id: "boss", name: "The boss's week", pic: "glyph:hours", asks: ["when does the boss come down", "second week", "upstairs"], lines: [
+    { id: "boss", name: "The boss's week", pic: "e:rival", asks: ["when does the boss come down", "second week", "upstairs"], lines: [
       "The boss is upstairs at first. He comes down on a day you are told, or when nobody else is left up there, and only then can you hand him anything.",
       `He costs you patience from up there already: his number stands on his door. One whose job only helps the others hands you hours himself besides: ${BOSS_HANDS.join(", ")} for each step, act by act.`,
       "From the second city on most bosses go up a step every morning.",
       "Some have more than one week. When the first is full he begins the next one a step higher, and two new people come in with him if there is room."] },
-    { id: "fight", name: "A turn", pic: "glyph:energy", lines: [
+    { id: "fight", name: "A turn", pic: "how/end", lines: [
       "You play cards for energy. Then you press END TURN: everybody in your row works once, from left to right, and then everybody in the room does.",
       "Your row works for whoever goes first in the room. Press somebody else up there, and they go first. What is too much for one goes on to the next, from left to right.",
       "Both buttons say beforehand how many hours your row will hand over and how much patience the room will cost you. END TURN also says what tomorrow evening costs, if you play nothing until then.",
       "In the morning your hand is put away and you draw five new cards. When the pile is empty, all the cards you have used are shuffled into a new one."] },
-    { id: "night", name: "When to press OVERTIME", pic: "glyph:can", asks: ["asleep", "why are they sleeping", "wake up", "rounds"], lines: [
+    { id: "night", name: "When to press OVERTIME", pic: "how/night", asks: ["asleep", "why are they sleeping", "wake up", "rounds"], lines: [
       "Everybody works once, and then once more for every can they have. Whoever is out of cans is asleep at the desk, and nobody can have them work.",
       `The night has as many rounds as the most cans anybody has who works in it, ${NIGHT} at most. A can handed out in the night makes it no longer, and while ${HERO} sits his cans don't count.`,
       "Whoever has no can left sleeps the next day too, so your row stands still while the room goes on. On the day somebody sits down they have none yet.",
       "A night in which the boss's week gets full costs you nothing: the fight is over."] },
-    { id: "chairs", name: "Your people are cards", pic: "e:intern", asks: ["day off", "who starts", "who comes along", "start of a fight", "grey", "take somebody along"], lines: [
+    { id: "chairs", name: "Your people are cards", pic: "how/full", asks: ["day off", "who starts", "who comes along", "start of a fight", "grey", "take somebody along"], lines: [
       "After a fight one of those who signed in it can go on your list.",
       `As a fight begins some of your people come up, and you choose ${inWords(firstOf)} who start, for nothing. From ${inWords(more)} people on you choose one more. The others go back, and may come another morning.`,
       `Once you have ${inWords(2 * firstOf)} people, whoever started the last fight has the day off: they lie there grey and can't start this one.`,
