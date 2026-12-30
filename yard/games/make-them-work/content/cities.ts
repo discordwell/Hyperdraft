@@ -49,7 +49,8 @@ const act = (n: number, wide: readonly number[], fair: readonly [number, number]
 const ACTS: readonly { readonly rows: number; readonly map: MapOf<Mine> }[] = [
   { rows: 7, map: act(7, [2, 3], [2, 5], [2, 3], 2) },
   // As long as the first since each city has rooms of its own to show (the coordinator, 2026-12-30: "longer and a bit more complicated, as act 1 has become").
-  { rows: 7, map: act(7, [2, 3], [2, 5], [2, 4], 2) },
+  // Three fights on every way: with two at the least four of ten had no more than that (counted on 30 December 2026).
+  { rows: 7, map: act(7, [2, 3], [2, 5], [3, 4], 2) },
   // Eight stops and then the boss, as act 1 has grown (main, 30 December 2026: "Whoever leaves act 1 should think: oh, it goes on").
   { rows: 8, map: act(8, [3], [2, 6], [3, 5], 2) },
   { rows: 8, map: act(8, [3, 4], [2, 6], [3, 6]) },

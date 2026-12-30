@@ -19,18 +19,18 @@ import { jobOf } from "./says.ts";
 
 /** The rules' panel tells of the three chairs where a run begun with them is played. */
 export const useTold = (on: boolean): void => useEffect(() => void (on && foesStood([ON_CHAIRS])), [on]);
-const GAP = 12;
+const GAP = 12, /** How high a phone's buttons stand at the foot of the page. */ FOOT = 62;
 export function JoinsPage(props: Props) {
   const { model: { obs }, box: { size: { w, h } } } = props, phone = useForm() === "phone", page = obs?.page;
   if (obs === null || page === undefined || !("ask" in page) || page.ask !== "joins") return null;
   const has = obs.deck.flatMap((c) => whoOf(c.id) ?? []), n = page.from.length, top = barOf(phone);
-  const high = h - top - (phone ? 142 : 230), wide = Math.min(phone ? 150 : 210, (w - 40 - GAP * (n - 1)) / n, high / 1.39);
+  // On a phone the headline stands clear of the number over a card's corner, and what is said under a card clear of the buttons (a player by hand, 2026-12-30).
+  const high = h - top - (phone ? FOOT + 82 : 230), wide = Math.min(phone ? 150 : 210, (w - 40 - GAP * (n - 1)) / n, high / 1.39);
   return (
     <div data-region="joins" style={{ position: "absolute", inset: 0 }}>
       <Behind {...props} at="street" clear />
       <Bar {...props} />
-      {/* On a phone too all of it stands above the button, which had lain over what is said under the last one. */}
-      <div className="col" style={{ position: "absolute", left: 0, right: 0, top, bottom: phone ? 62 : 90, alignItems: "center", justifyContent: "center", gap: phone ? 18 : 26 }}>
+      <div className="col" style={{ position: "absolute", left: 0, right: 0, top, bottom: phone ? FOOT : 90, alignItems: "center", justifyContent: "center", gap: 26 }}>
         <h1 className="display" style={{ ...PLATE, margin: 0, fontSize: phone ? 20 : 44, whiteSpace: "nowrap" }}>One of them goes on your list.</h1>
         <div className="row" data-region="options" style={{ gap: GAP, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap" }}>
           {page.from.map((who) => <Signs key={who} who={who} w={wide} has={has.filter((x) => x === who).length} />)}
