@@ -30,7 +30,7 @@ type Asks = {
 };
 
 /** So much of somebody's height what lies beside them may reach up to: over it stand the parts of their number. */
-const UP = 0.76;
+const UP = 0.8;
 /** So many phones in one place are seen each by itself at the most, in two rows; of more there is one, and their number. */
 const EACH = 6;
 /** How far the figures of a row reach to the left of their middle, of their height, and to the left and the right together. */
