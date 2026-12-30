@@ -337,7 +337,7 @@ export function ShopPage(props: Props) {
         {artifacts.length > 0 && <Things ids={artifacts} at="buy" model={props.model} />}
       </div>
       <div className="row" style={{ gap: 16, justifyContent: "center" }}>
-        {page.removal !== null && <ActionButton actionKey="remove" reason={SHUT["pay"]} control={TAKE_OUT.open} style={{ minHeight: 52 }}><span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}><Glyph name="fire" size={22} /><span className="col" style={{ gap: 0, alignItems: "flex-start", lineHeight: 1.15 }}><span>CROSS A LINE OFF</span><span style={{ fontSize: phone ? 12 : 14, fontWeight: 400, textTransform: "none", letterSpacing: 0 }}>{ONE_LINE}</span></span><Gold n={page.removal.price} /></span></ActionButton>}
+        {page.removal !== null && <ActionButton actionKey="remove" reason={SHUT["pay"]} control={TAKE_OUT.open} style={{ minHeight: 52 }}><span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}><Glyph name="fire" size={22} /><span className="col" style={{ gap: 0, alignItems: "flex-start", lineHeight: 1.15 }}><span>CROSS A LINE OFF</span><span style={{ fontSize: phone ? 15 : 17, fontWeight: 400, textTransform: "none", letterSpacing: 0 }}>{ONE_LINE}</span></span><Gold n={page.removal.price} /></span></ActionButton>}
         <GoOn at="leave" word="GO ON" />
       </div>
     </Page>
