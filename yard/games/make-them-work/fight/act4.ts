@@ -156,7 +156,7 @@ export const ACT4_PEOPLE: Readonly<Record<string, Person>> = {
   working: { name: "Working Group", rung: "white", at: "Writing down who is in the working group.", job: "Meets about the hedge", week: 6, does: "replies", n: 1, several: 3 },
   recruiter: { name: "Recruiter", rung: "executive", at: "Hiring whoever comes out of the elevator.", job: "Has found somebody for the other half of the lawn", week: 44, does: "recruits", n: 4 },
   copyowner: { name: "Copy Shop Owner", rung: "executive", at: "Making one more, to be safe.", job: "Mows it twice", week: 44, does: "copies", n: 4 },
-  headofno: { name: "Head of No", rung: "executive", at: "Saying no to somebody who only said good morning.", job: "Tells the weeds no", week: 44, does: "saysno", n: 100, yours: 25 },
+  headofno: { name: "Head of No", rung: "executive", at: "Saying no to somebody who only said good morning.", job: "Tells the weeds no", week: 44, does: "saysno", n: 100, yours: 15 },
   newsletter: { name: "Newsletter Editor", rung: "white", at: "Sending the third one of this morning.", job: "Writes to everybody about the lawn", week: 18, does: "mails", n: 60, yours: 40 },
   rocket: { name: "Rocket Scientist", rung: "white", at: "At three.", job: "Does nothing for three days, and then there is no hedge", week: 24, does: "counts", n: 90, yours: 80 },
   department: { name: "The Department", rung: "white", at: "Doing it from the left.", job: "Mows from the left", week: 26, does: "same", n: 17, yours: 45 },
