@@ -6943,3 +6943,11 @@ And of one's own people, today three chairs and in the trial cards:
 In the same message:
 
 > I do like the slightly longer slightly more complicated acts. In general for these kinds of games, maybe "careful" is the wrong word but we need to be aware of what the card pool is and how many times we are expected to see a card in the average course of play. if we have shorter acts with fewer opportunities to add cards, that does change balancing.
+
+### 5.251 A bigger crew, acts 2 and 3, and hires against the ability to hire bosses (Make Them Work!, 2026-12-30)
+
+About 02:31 UTC, after having played it. The first sentence answers our line that if one in three of one's people came up as a fight begins, "a bigger crew would start you off bigger":
+
+> I think one in a bigger crew would actually be nice. I think we should start building out Acts 2 & 3.
+>
+> [...] actually this is a good balance by the way. We might consider making our hired guns weaker just because we have the ability to hire bosses. So we have to balance the Capability of our hires with the fact that we are potentially taking all of their people. I don't know. It's possible that maybe we can only take some of their people to our side, even for the fight. Because by the time we fight the boss, we have his whole team.

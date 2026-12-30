@@ -31,6 +31,9 @@ The page is public, as `BRIEF.md` is, where every line stands with its context. 
 - A way of building that is too strong is weakened itself: "it's less about making [the foes] harder and more about curbing the power". (12-25)
 - Of a strange way of building: "it's weird; I don't necessarily want it to be a dominant strategy and I definitely don't want it to be something that if you don't use then the
   final boss is just a huge PITA". (12-27) It can go off, and nobody needs it.
+- Of beaten foes who join one's own side: "I do like the conceit of getting your enemies so you kind of add them dynamically." (12-29) And: "we have to balance the capability of our hires with the fact that
+  we are potentially taking all of their people. [...] maybe we can only take some of their people to our side, even for the fight. Because by the time we fight the boss, we have his whole team."
+  (12-30, Make Them Work!)
 
 **Cards**
 - "The key principle here is action economy [...] it applies to pretty much all roguelike deckbuilders." (12-23) What gives an act, saves
@@ -87,6 +90,9 @@ The page is public, as `BRIEF.md` is, where every line stands with its context. 
 - "If I'm going to play this a lot, the events and [...] crew that joins will need variety. They're good scenes but we need more." (12-27) What a player has not seen comes first.
 - "You have to include pieces that, when you read them, they're connected even if it's just an algorithm throwing shit together." (12-27)
 - The feeling to aim at: "everything feels broken. Like you, the player, are absolutely ripping the game to shreds even if it really isn't." (12-27)
+- "I do like the slightly longer slightly more complicated acts." And of any such game: "we need to be aware of what the card pool is and how many times we are expected to see a card in the average course
+  of play. if we have shorter acts with fewer opportunities to add cards, that does change balancing." (12-29) Counted for every game: [balance/pools.md](balance/pools.md).
+- Random encounters come in kinds, each with a sign and a pool of its own, "and events do event things". What moves the player on the map is theirs to take or leave: "They can choose whether to do it or not." (12-29)
 
 **Screens and words**
 - "Make the mechanic something that a human will infer, without text, simply from how the visual elements work." (12-21)
