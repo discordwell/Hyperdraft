@@ -16,6 +16,7 @@ did not work, how one plays and counts it by program, and what surprised. Last w
 - It is played without its page by `packages/players/bin/make-them-work-session.ts` (since 30 December): whoever wants to know how hard something is lets somebody play there, and not by mouse.
   `players/notes/act4-hard.md` is what the first three found there, on Hard in the last act: all won, and the last boss cost none of them anything.
   `players/notes/act4-hard-2.md` is the second round, after Hard had been given numbers of its own: all won again, the last bosses took 7, 0 and 0, and one of them fell on the first evening. `players/before4.ts` makes such runs and plays them on.
+  `players/notes/bosses.md` is what came of it the same night: the last bosses and how a fight ends, changed and played against by nine more, three at a time. All won, and the last bosses took 17, 29 and 0, then 47, 47 and 1, then 18, 23 and 16.
 - `evenings.md`: five fights, one for each who is higher up, pressed out card by card, printed by `players/evening.ts`.
 - `pictures.md`: every picture the game shows, what is drawn by program now and what would be painted, in what order. A painter works on the first
   nine on the branch `work/pictures`. A file laid into `client/figure/painted/` under its name there takes the place of the drawn one by itself. `Opens`
@@ -101,6 +102,8 @@ Counted after, at 20991205e0 on the evening of 30 December, his people as cards,
 | What a fight costs | 8 to 20 of 145 on Regular | on Hard, of 60: an office 6 in act 1, 11, 17 and 15; the last boss 26, and 14 of 63 lost to him |
 | Of the last three, on Hard | | The One-Thing Man beat 9 of 31, the Worried Builder 3 of 18, The Man Who Came Back 2 of 14 |
 | How long, on Hard | a quarter of the last two acts' fights won on the first day | 3 to 4 days; the last boss 5 |
+| With the last bosses of `players/notes/bosses.md`, on Hard | | FINHARD |
+| A first-time player on Regular, and whoever knows it | | FINREG |
 | Whoever does most of a run's hours | 69 of 100 with the Biohacker | 37; in 120 runs on Hard it is the Lawyer 39 times, the Senior Partner 24, the Assistants 11 |
 
 What a card saves him in a fight, more than a plain line in its place (164 fights, `SAVES` in `players/table.ts`): Folding Chairs 7, Nepotism 5, Employee of the Month 4, Sleep In 3, most others less than 2. 24 of 75 save nothing, plain or
@@ -201,17 +204,20 @@ The owner, that day: "I want you to add a full, proper Act 4", "it will be calle
 - **An apartment after the last shop makes two lines of the list better** (`noShopAfter`, `NO_SHOP` in `content/cities.ts`), besides what it pays: half of the last act's apartments stand there, and dollars buy nothing any more. At full patience a bed offers to cross a line off where lying down would do nothing (`only: "whole"` in the kit's `RestOffer`).
 - **Who has the day off in the next fight is said in the list** (`dayOff` in `fight/joins.ts`, the one rule for the fight and the page), and two of one name are two lines where only one of them has it.
 
-### What is open in act 4 (30 December 2026, 20:00 UTC)
+### What is open in act 4 (31 December 2026)
 
-Three people played it on Hard at the interface, one in each place, and all won: `players/notes/act4-hard.md`, by whose numbers the points go here.
+By the numbers of `players/notes/act4-hard.md`, `act4-hard-2.md` and `bosses.md`.
 
-- Points 1 to 3, the bosses: none of the three last ones had cost anybody anything, the second day was played for nothing, and one person was pushed up the steps in every fight. All three bosses and Hard itself were changed the same evening (above, and "Fights that bite").
-  Nobody has played against them by hand since: that is what the next three are for.
-- Point 4, relocating is hardly used (once in 312 acts): left alone until the next three have played, against bosses who make one look for another way.
-- Point 8: Healthy Competition is up to thirty pairs to compare. Two of three called it work, and one "stopped thinking and took the biggest number".
-- Point 12: money has no use at the end. They ended with $111, $117 and $150, and the last sale is behind them by then.
-- Point 13: choices that are none. 7a or 7b and 8a or 8b in Careful, three beds in Grand Total, "any street" on The Wrong Bus where every street was open already (Open Range).
-- Point 14: OVERTIME can know what chance brings, two people who only come in the night (`team` in `fight/rules.ts`; seed 506, 90 acts on from the map, "Press the Newsletter Editor": −4, with other dice −7 or −21). "wins tomorrow" is played ahead the same way.
+- **The Worried Builder is the softest of the last three once a row stands.** His last evening needed no card in any of three fights: the row that has come so far does 5,000 to 10,000 hours by END TURN, at ×1.5 more. Longer weeks do not mend it. What was not tried: two weeks and not three, the second one four times the first, so that no day lies between.
+- **An evening OVERTIME wins without a card** still ends five of fifteen fights, and players call it bored: "it was decided the day before, and I only pressed the button". To end those early too would take the great night away (`own.md`).
+- **For whoever reads, the rooms before the last one are easy on Hard:** 0 to 13 patience in most of them. Head of No is waited out: "I only pressed END TURN until it was enough".
+- It is still won in much the same way: one person who hands over a lot, and somebody who has them work again. The day off, The One-Thing Man and The Man Who Came Back are what makes players do otherwise.
+- Relocating is used now: 21 times in 1,235 acts of nine players, in the room (the two Departments, whom a Copy Shop Owner copies) and in one's own row. It had been once in 312 acts and three times in 422.
+- Healthy Competition, Job Swap and the places of a card in a full row are thirty lines to compare at the interface.
+- Money has no use at the end: $112 to $259 left.
+- Choices that are none: a bed at full patience, and stretches of the map with one way on.
+- OVERTIME can know what chance brings, two people who only come in the night (`team` in `fight/rules.ts`; seed 506, 90 acts on from the map, "Press the Newsletter Editor": −4, with other dice −7 or −21). "wins tomorrow" is played ahead the same way; "wins a day early" is not said where anything falls by lot.
+- The wiki has no pages for rooms, though the calendar names them (four players looked for one).
 
 ## Where its words stand (since 30 December 2026)
 
@@ -351,6 +357,7 @@ All from `yard/`:
 - `node harness/bin/yard.ts playable --game make-them-work`: whether it can be played through; three minutes. The one check before a push of any size, with
   the three `tsc -p` (`client/`, the game, `audio/`) and `vitest run games/make-them-work packages/run`.
 - `node harness/bin/yard.ts heads --game make-them-work --difficulty hard`: 60 whole runs of the newcomer and of the one who knows, half a minute.
+- `players/doors.ts`: the last fight alone, from its door on, with every list against its own boss or any other, and any number changed for one count (`--rule bigtree.top=1300,worried.n=3`). A minute for 40 fights. `--who reads` is a player who wants to live and stands nearest to somebody who reads: he pays what real ones paid, within a few points.
 - `players/tell.ts` (what runs are like, fight by fight; `--without night,copier` for the strongest without those), `players/last.ts` (the last fight, day
   by day), `players/great.ts` (a great turn to show), `players/evening.ts` (one fight as a list of what was pressed), `players/run.ts` `keepsTo(1)`
   (whoever knows it, with cards of one kind). `tell.ts --still` has nobody relocated, and `--rule moving=2` changes a number of the fight for one count. Twenty runs tell little: seven wins of 60 either way may be chance.

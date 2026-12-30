@@ -5,10 +5,9 @@ Begun 30 December 2026, on `fee0a00c88`. The order: `act4-hard.md` and `act4-har
 ## What counts here, and by whom
 
 - `players/doors.ts` plays the last fight alone, from the door on: 37 lists of runs from seed 701 to 770, each against his own boss or any other. A minute for 40 fights.
-- **A player who wants to live** (`lives` in `players/think.ts`, `--who reads`). The program that knows the game counts what is left up there in hours, and with ten thousand of them a lost fight was worth more to it than one that still stood: it let the
-  Worried Builder grow every morning until it was dead. That is mended (a lost fight counts the hours as a standing one does). `reads` counts days of his own row in place of hours, and plays as the six did: against the bosses as they were he
-  paid 5, 6 and 7 patience where he won (the middle one of 25 fights each). So a change is tried on him first, and only then on somebody new.
-- With the mend the program that knows the game pays less too: against the bosses as they were 10, 17 and 9 from its own doors (74 fights), where the older notes have 21, 28 and 15.
+- **A player who wants to live** (`--who reads`; `lives` in `players/think.ts`). The program that knows the game counts what is left up there in hours, and with ten thousand of them a lost fight is worth more to it than one that still stands: it let the
+  Worried Builder grow every morning until it was dead. `reads` counts days of his own row in place of hours, and plays as the six did: against the bosses as they were he paid 5, 6 and 7 patience where he won (the middle one of 25 fights each). So a change is tried on him first, and only then on somebody new.
+- In `doors.ts` the program that knows the game does not give itself up either (`fair`). In whole runs it does as before, for all older counts are of it: with `fair` it wins some 14 of 100 more on Hard. Against the bosses as they were `fair` pays 10, 17 and 9 from its own doors (74 fights).
 
 ## Round 1, what was changed
 
@@ -56,3 +55,29 @@ All three won. A day on which END TURN would have won from the first moment: 1 o
 - A bug: with nobody left to sign The Man Who Came Back was back "with 0 h and 23 who went home". He is beaten as soon as the last name goes home, as his note says.
 - The button says "you give in" for tomorrow too, where tomorrow would be too much.
 - The Builder's weeks are 1,859, 3,718 and 7,436 on Hard (`hardWeek`), so that END TURN alone does not do the last one for a row of 6,800 hours; on Regular 880, 1,760 and 3,520, in sum about what they were.
+
+Before round 3: The Man Who Came Back beat the program in 13 of 27 fights from its own doors, The One-Thing Man in 2 of 40. Now it is 7 of 27 and 7 of 40, and the Builder's 6 of 37 (against all lists).
+
+## Round 3, the last three players (on 4023f38833; reports `*-hard-5.md`)
+
+| Place | Rooms, patience day by day | The last boss | What he cost |
+|---|---|---|---|
+| Open Range (734) | 60 59 58 58; 60 60; 56 56 | The Man Who Came Back: 60 42 42 | 18 |
+| Grand Total (703) | 60 58 58 48 48; 56 52 52; 60 57 57 57 57 57; 60 56 56 | The One-Thing Man: 60 49 37 37 | 23 |
+| Careful (758) | 60 60 50 40 39; 47 47 47 47; 55 55; 60 47 47; 55 55 55 | The Worried Builder: 60 52 44 44 44 | 16 |
+
+All three won. A day on which END TURN would have won from the first moment: 2 of 15 fights, both of them the last morning of a last boss.
+- "My Rocket Scientist's 9,840 hours that evening counted for nothing. I had set Bryce down as a second hitter, and he did 2,939 hours that counted."
+- "I had sent my Working Group home first, which took 600 h off the letter."
+- The Builder is still the softest of the three once a row stands: "His growing helped me far more than him", "the last boss was easier than the first room", and the last evening (7,436 hours) needed no card.
+- Mended after it: a Yes-Man agreed with somebody who had been sent back; "Works 1 times"; "36 hours, and the others 189 hours fewer", which three players could not read; and that what he had for today still comes when the second week of The One-Thing Man begins.
+
+## The three rounds beside the two before
+
+| | Before (two rounds) | Round 1 | Round 2 | Round 3 |
+|---|---|---|---|---|
+| The Man Who Came Back | 0, 7 | 0 | 47 | 18 |
+| The One-Thing Man | 0, 0 | 17 | 47 | 23 |
+| The Worried Builder | 0, 0 | 29 | 1 | 16 |
+| Fights with a day for nothing (END TURN would have won as it began) | 11 of 13, as the players told it | 1 of 15 | 1 of 14 | 2 of 15 |
+| A last day without a card, mostly an OVERTIME | not counted | 8 of 15 | 5 of 14 | 5 of 15 |
