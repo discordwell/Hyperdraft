@@ -75,12 +75,12 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   consultant: white("Networker", 13, "calls", 3, "First in line at the gate, on a Monday.", "Puts the chairs in a row"),
   lawyer: white("First-Year Lawyer", 22, "perEmail", 3, "Charging somebody for this minute.", "Reads the terms and conditions"),
   hustles: white("Side Hustler", 20, "perCall", 4, "Driving, selling, typing, eating, and on a call.", "Delivers lunch"),
-  morning: white("Morning Person", 22, "shrug", 4, "Filming a glass of water.", "Brings the milk in"),
+  morning: white("Morning Person", 22, "shrug", 3, "Filming a glass of water.", "Brings the milk in"),
   recovery: white("Biohacker", 20, "perShrug", 2, "Reading out his sleep score.", "Shakes out the blankets"),
   growth: white("Motivational Speaker", 16, "push", 2, "Drawing a line that goes up.", "Waters the tomatoes"),
   partner: white("Accountability Partner", 12, "again", 1, "Holding a stopwatch for somebody else.", "Mows your lawn"),
   runclub: white("Run Club Captain", 18, "interns", 1, "Running on the spot at a red light.", "Runs the errands"),
-  poster: white("Thought Leader", 24, "perHead", 2, "Pressing return after every sentence.", "Writes the thank-you cards"),
+  poster: white("Thought Leader", 24, "perHead", 3, "Pressing return after every sentence.", "Writes the thank-you cards"),
   // Good for anybody (the owner, 2026-12-27): he asks for no emails, calls, shrugs or neighbors, and only for time.
   triathlon: white("Triathlete", 20, "perDay", 3, "In the pool, on a call.", "Brings the groceries, on a bicycle"),
   // The Temp (main, 2026-12-28: "Does what whoever sits after him does"). Under this id the figures stand in for him with their office worker until he is drawn.
