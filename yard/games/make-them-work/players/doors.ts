@@ -1,9 +1,10 @@
 // The last fight of a run alone, from its door on: whoever is turning a last boss sees in a minute what a change does to him.
 //   node games/make-them-work/players/doors.ts save FILE.json [FILE.json ...] > DOORS     plays runs that before4.ts saved on to the last door, and leaves a line for each that comes to it: what the fight begins with
-//   node games/make-them-work/players/doors.ts play DOORS [--boss own|all|lobby,...] [--luck 1,2,3] [--who knows|reads|looks] [--part 1/6] [--days]
+//   node games/make-them-work/players/doors.ts play DOORS [--boss own|all|lobby,...] [--luck 1,2,3] [--who knows|as|reads|looks] [--part 1/6] [--days]
 //       plays each of those fights, with his own list against his own boss or against any; a line of JSON for each
 //       [--rule worried.n=14,bigtree.top=1200,bigtree.brings=gardener+lawyer*2/poster+intern*2,lobby.boss=cameback*2]     other numbers of a person or of a building, for this count only
 //   node games/make-them-work/players/doors.ts tell FILE [FILE ...]     what such lines come to, boss by boss
+// `knows` is whoever knows the game, who does not give himself up here (think.ts `fair`); `as`: as he is in the counts of whole runs.
 // `reads` weighs more ways to play a turn than `knows` does, and wants to live (think.ts `lives`): he stands nearer to somebody who tries what each act would do before doing it.
 
 import { readFileSync } from "node:fs";
@@ -25,7 +26,7 @@ const LONGEST = 16;
 const NOW = game.content.numbers.rules!["on"]!;
 type Day = { readonly patience: number; readonly hours: number; readonly night: boolean; readonly sure: boolean; readonly boss: number; readonly plays: number };
 export type Lasted = { readonly file: string; readonly boss: string; readonly luck: number; readonly who: string; readonly won: boolean; readonly from: number; readonly to: number; readonly days: readonly Day[] };
-const READER: Sight = { beam: 8, deep: 3, long: 12, lives: true }, SIGHTS: Readonly<Record<string, Sight>> = { knows: EXPERT, reads: READER, looks: NEWCOMER };
+const READER: Sight = { beam: 8, deep: 3, long: 12, lives: true }, SIGHTS: Readonly<Record<string, Sight>> = { knows: { ...EXPERT, fair: true }, as: EXPERT, reads: READER, looks: { ...NEWCOMER, fair: true } };
 
 function door(file: string): Door | null {
   let s = JSON.parse(readFileSync(file, "utf8")) as RunState<Mine>;

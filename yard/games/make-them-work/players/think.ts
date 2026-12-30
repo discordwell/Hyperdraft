@@ -15,9 +15,11 @@ export type Sight = {
   /** Has nobody relocated: to count what that is worth. */
   readonly still?: boolean;
   /**
-   * Counts what is left up there in days of his own row and not in hours. By hours alone a last boss with ten thousand of them was worth more to him lost than still standing (`left(x) / 4` against `left(x) / 2`), and he let the
-   * Worried Builder grow every morning until it killed him (30 December 2026). Only for the last fights (doors.ts): all counts of whole runs are by the one without it.
+   * A lost fight counts what is left up there as one that still stands does. Without it a last boss with ten thousand hours is worth more to him lost than standing (`left(x) / 4` against `left(x) / 2`), and he gives himself up
+   * (30 December 2026). Whoever knows the game is still counted without it, or all counts of whole runs before that day would be of somebody else: with it he wins some 14 of 100 more on Hard.
    */
+  readonly fair?: boolean;
+  /** Counts what is left in days of his own row and not in hours, and so wants to live: nearest to somebody who reads what each act would do (doors.ts `reads`). */
   readonly lives?: boolean;
 };
 export const EXPERT: Sight = { beam: 5, deep: 3 }, NEWCOMER: Sight = { beam: 1, deep: 1 };
@@ -39,10 +41,10 @@ function hands(f: Fight): void {
 function overTheWall(f: Fight): void {
   if ([...f.room, ...f.lift].some((m) => PEOPLE[m.who]!.does === "saysno")) f.desk[1].shrug = Math.max(0, f.desk[1].shrug - 100);
 }
-export function worth(f: Fight, deep: number, lives = false): number {
+export function worth(f: Fight, deep: number, { lives = false, fair = false }: Pick<Sight, "lives" | "fair"> = {}): number {
   /** What his row hands over in a day, as the last one had it that was looked at. */
   let day = 1;
-  const val = (x: Fight, off: number): number => lives ? (x.over === "won" ? 1000 - 25 * off + 4 * x.patience : x.over === "lost" ? -1000 + 40 * off : 4 * x.patience - 60 * Math.log2(1 + left(x) / day)) : (x.over === "won" ? 1000 - 25 * off + 2 * x.patience : x.over === "lost" ? -600 + 40 * off - left(x) / 2 : 1.5 * x.patience - left(x) / 2 + 60);
+  const val = (x: Fight, off: number): number => lives ? (x.over === "won" ? 1000 - 25 * off + 4 * x.patience : x.over === "lost" ? -1000 + 40 * off : 4 * x.patience - 60 * Math.log2(1 + left(x) / day)) : (x.over === "won" ? 1000 - 25 * off + 2 * x.patience : x.over === "lost" ? -600 + 40 * off - left(x) / (fair ? 2 : 4) : 1.5 * x.patience - left(x) / 2 + 60);
   if (f.over !== null) return val(f, 0);
   let best = -Infinity, at = f;
   for (let d = 1; d <= deep; d++) {
@@ -85,10 +87,11 @@ const kept = (f: Fight): number => (f.last ?? []).reduce((n, uid) => n + ((c) =>
 /** Whoever is sent home is missed for longer than three days tell, but where the fight is won by it. */
 const MISSED = 10, WINS = 900;
 /** The keys of the best turn it finds, its end the last of them. */
-export function think(now: Fight, { beam, deep, long = 8, still = false, lives = false }: Sight): readonly string[] {
+export function think(now: Fight, sight: Sight): readonly string[] {
+  const { beam, deep, long = 8, still = false } = sight;
   // He looks at the days after this one himself, and nobody has to look at tomorrow for him in each of his plans.
   const was: Fight = { ...now, peeks: { lot: false } };
-  const judge = (x: Fight): readonly [number, string] => ["end", "ot"].map((k) => [worth(apply(clone(x), k), deep, lives), k] as const).reduce((a, b) => (b[0] > a[0] ? b : a));
+  const judge = (x: Fight): readonly [number, string] => ["end", "ot"].map((k) => [worth(apply(clone(x), k), deep, sight), k] as const).reduce((a, b) => (b[0] > a[0] ? b : a));
   type Plan = { readonly f: Fight; readonly keys: readonly string[]; readonly v: number };
   const [v0, k0] = judge(was);
   let best = { v: v0, keys: [k0] as readonly string[] }, front: readonly Plan[] = [{ f: was, keys: [], v: v0 }];
@@ -109,7 +112,7 @@ export function think(now: Fight, { beam, deep, long = 8, still = false, lives =
         }
         const f = apply(clone(p.f), a.key), keys = [...p.keys, a.key];
         if (f.over !== null) {
-          const v = worth(f, deep, lives);
+          const v = worth(f, deep, sight);
           if (v > best.v) best = { v, keys };
           continue;
         }
