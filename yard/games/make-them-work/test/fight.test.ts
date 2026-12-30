@@ -434,3 +434,10 @@ test("whoever comes and signs within one evening is told of by who they are", ()
   const { events } = step(f, "end"), came = events.filter((e) => e.t === "arrive");
   expect(came.map((e) => [e.man.id === e.id, e.man.who])).toContainEqual([true, "assistant"]);
 });
+
+/** 2026-12-30, a player on Hard: he had filled him by a card and sent his whole row home, so that nobody could sign, and "0 sign for him: back with 0 h and 23 who went home". */
+test("The Man Who Came Back is beaten as soon as nobody is left to sign, also when the last of them is sent home", () => {
+  const f = start({ seed: 1, group: "lobby", deck: [], rules: RULES, patience: 150, most: 150, people: true }), [doug] = f.crew, boss = f.lift.find((m) => m.top === true)!;
+  const at: Fight = { ...f, crew: [doug!, { ...doug!, id: 80, who: "intern" }], lift: [], room: [{ ...boss, free: 0, full: true }], aim: [], gone: [{ who: "lawyer", step: 1, week: 9, many: 1 }] };
+  expect(step(at, legal(at).find((a) => a.kind === "seat" && a.at === 80 && a.to === "home")!.key).state.over).toBe("won");
+});

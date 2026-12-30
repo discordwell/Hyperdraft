@@ -14,7 +14,7 @@ import { bridged, larger } from "./act4b.ts";
 import { type Asked, questionOf } from "./survey.ts";
 import { TUNE, dayOff, hardBy, higherIn, joinRules, seatsOf, starters, whoOf } from "./joins.ts";
 import type { Building, Does, Person } from "./people.ts";
-import { AGAIN, ALONE_HANDS, BOSS_HANDS, BUILDINGS, DUE, EMAILS, GIVES, ME, OPENS, PEOPLE, SHRUGS, bearing, howMany, isOwner, isSeveral, numberOf, readWho, MONEY_LASTS, grown } from "./people.ts";
+import { AGAIN, ALONE_HANDS, BOSS_HANDS, BUILDINGS, DUE, EMAILS, GIVES, ME, OPENS, PEOPLE, SHRUGS, bearing, bossWeek, howMany, isOwner, isSeveral, numberOf, readWho, MONEY_LASTS, grown } from "./people.ts";
 export { DUE, OPENS } from "./people.ts";
 
 /** Desks in his row, places in the room, rounds in a night, the highest step, and the most jobs a turn does before it is over. */
@@ -452,6 +452,8 @@ function goesHome(f: Fight, m: Man, ev: Log): void {
   // Whoever signed in this fight may go onto his list after it, wherever they are by then: two players looked for somebody they had sent home (2026-12-30).
   else if (!back && m.id > f.along + 1 && !isOwner(m.who)) f.noDesk.push(m.who);
   ev?.push({ t: "home", id: m.id });
+  // With whoever goes home the last name may go that would have stood under his letter: "As things are nobody would sign", said his note, and he came back with no hour free and 23 who had gone home (a player on Hard, 30 December 2026).
+  if (f.over === null && f.room.some((p) => p.top === true && p.full && oddOf(p) === "returns") && !holdsOut(f)) f.over = "won";
 }
 /** The Interns who go home for somebody where the free seats are too few, the weakest first; null where even that is not enough. `out`: whom he sends home for them himself, before any Intern. */
 export function makesRoom(f: Row, who: string, out?: Man): readonly Man[] | null {
@@ -1326,11 +1328,12 @@ function finish(f: Fight, late: boolean, ev: Log): void {
   crews(f, ev);
   if (f.off !== undefined) f.off = [f.off[0], 0];
   const up = f.lift.find((m) => m.top === true && isAtIt(f, m)), first = up !== undefined && worksFirst(f, up);
-  // Each Peer Reviewer of his has one of them do it for nothing, from the first on.
+  // Each Peer Reviewer of his has one of them do it for nothing, from the first on. Nobody reviews the boss: once he stood there alone he had been sent back every evening, and the last boss of a run cost a player 1 (on Hard,
+  // 30 December 2026).
   let sends = f.crew.filter((m) => sendsBack(m)).length;
   const doTheirs = (m: Man): void => {
     if (f.over !== null || m.asleep || m.full) return;
-    if (sends < 1) return work(f, 1, m, ev);
+    if (sends < 1 || m.top === true) return work(f, 1, m, ev);
     sends--;
     ev?.push({ t: "returned", id: m.id });
   };
@@ -1674,8 +1677,8 @@ export function start({ seed, group, deck, patience, most, along = [], bears = f
   });
   // Of two who work double shifts one sleeps while the other works.
   f.lift.filter((m) => PEOPLE[m.who]!.does === "double").forEach((m, i) => (m.asleep = i % 2 === 1));
-  const [who, , week] = B.top, top = man(f, ...readWho(who), 1);
-  top.free = top.week = Math.round(week * size);
+  const [who] = B.top, top = man(f, ...readWho(who), 1);
+  top.free = top.week = Math.round(bossWeek(B, (rules["foeHits"] ?? 1) > 1 && people) * size);
   top.top = true;
   // On Hard he stands higher from the first day on. Whoever makes the whole room more does not, for a step of his is many hours of theirs; he hands over more himself (`besides`).
   if (climbs(f, top)) top.step = Math.min(TOP, top.step + hardBy(rules, B.act).boss);

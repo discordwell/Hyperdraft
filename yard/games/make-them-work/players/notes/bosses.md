@@ -40,3 +40,19 @@ All three won. A day on which END TURN would have won from the first moment came
 - Whether OVERTIME alone would win tomorrow does not end a fight: it would take the great night away, and that is the game's best moment.
 - Said wrong, and mended: hours that counted under the NO were told as those of whoever had just been refused; "you give in, −0"; "because of the Chief of Staff" twice for two of them; a crowd that joined his own "goes home"; a Brand Coach with nobody left to raise said nothing; which numbers the Builder's question counts.
 - Careful's rooms cost nothing at all in either round, and ask a little more on the first evening now (24 to 42 at the worst, it was 12 to 34).
+
+## Round 2, three players (on b1cd2bd170; reports `*-hard-4.md`)
+
+| Place | Rooms, patience day by day | The last boss | What he cost |
+|---|---|---|---|
+| Open Range (704) | 66 59 59; 66 66 66 66 66; 66 66; 66 50 50 | The Man Who Came Back: 58 46 11 11 | 47 |
+| Grand Total (705) | 60 60 60 60; 60 60 60 60; 60 60 60; 56 50 49 49 | The One-Thing Man: 57 57 10 10 | 47 |
+| Careful (729) | 60 59 57 45 41 41; 49 36 35; 55 38 38 38 38 | The Worried Builder: 60 59 59 59 59 | 1 |
+
+All three won. A day on which END TURN would have won from the first moment: 1 of 14 fights (the Builder's last morning again).
+- The One-Thing Man "asked for something else: a second person handing over about as much as the first". They filled his first week with one card, saw the NO take 3,105 hours of their only Lawyer, took it back, hired his Lawyer first, "and the two of them finished him with one phone call".
+- The Man Who Came Back: "he needed 2,145 hours, 2,686 would have signed the Copy Shop Owner as well and killed me, and moving one man two chairs gave 2,160."
+- The Builder was sent back every evening by a Peer Reviewer, "so the worry that no shrug helps against never cost me a point". The same had made the Pool harmless. **Nobody reviews the boss** now, of whichever building.
+- A bug: with nobody left to sign The Man Who Came Back was back "with 0 h and 23 who went home". He is beaten as soon as the last name goes home, as his note says.
+- The button says "you give in" for tomorrow too, where tomorrow would be too much.
+- The Builder's weeks are 1,859, 3,718 and 7,436 on Hard (`hardWeek`), so that END TURN alone does not do the last one for a row of 6,800 hours; on Regular 880, 1,760 and 3,520, in sum about what they were.

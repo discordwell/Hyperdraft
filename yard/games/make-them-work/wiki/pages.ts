@@ -12,7 +12,7 @@ import { BUILDS } from "../fight/act4b.ts";
 import { CHAIRS } from "../fight/along.ts";
 import { JOBS } from "../fight/jobs.ts";
 import { ON_CHAIRS, PERSONS, TUNE, cardOfWho, inWords, seatsTaken, starters } from "../fight/joins.ts";
-import { BOSS_HANDS, BUILDINGS, ME, PEOPLE, amid, bearing, isOwner, readWho, worksOf } from "../fight/people.ts";
+import { BOSS_HANDS, BUILDINGS, ME, PEOPLE, amid, bearing, bossWeek, isOwner, readWho, worksOf } from "../fight/people.ts";
 import type { Fight, Man } from "../fight/rules.ts";
 import { DESKS, LATE, MOVING, NIGHT, TOP } from "../fight/rules.ts";
 import { jobOf } from "../fight/says.ts";
@@ -126,9 +126,9 @@ export function having(who: string): string {
 
 /** What The One-Thing Man does on each of his days, as his own note says it, with nothing handed to him yet; `hits`: more than 1 is Hard (content/index.ts). */
 function hisDays(): readonly string[] {
-  const { again = 0, top: [, , table], act } = BUILDINGS["hundredzeros"]!;
+  const b = BUILDINGS["hundredzeros"]!, { again = 0, act } = b;
   const on = (day: number, hits: number): readonly [string, string] => {
-    const week = Math.round(table * TUNE.size[act - 1]! * (hits > 1 ? TUNE.hard.size[act - 1]! : 1)), f = { day, rules: { foeHits: hits } } as unknown as Fight;
+    const week = Math.round(bossWeek(b, hits > 1) * TUNE.size[act - 1]! * (hits > 1 ? TUNE.hard.size[act - 1]! : 1)), f = { day, rules: { foeHits: hits } } as unknown as Fight;
     return [thingOn(f).word, JOBS["onething"]!.notes!(f, { free: week, more: again, week } as Man, 1)[0]!.replace(/^Today: /, "")];
   };
   return [...THINGS.map((_, i) => (([word, regular], [, hard]) => `Day ${i + 1}, ${word}: ${regular}${hard === regular ? "" : ` On Hard, ${hard}`}`)(on(i + 1, 1), on(i + 1, 2))), `On day ${THINGS.length + 1} he begins with the first again.`];

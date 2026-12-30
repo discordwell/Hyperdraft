@@ -23,7 +23,7 @@ import { higherIn, seatsOf } from "./joins.ts";
 import { ME, PEOPLE, amid, inSentence } from "./people.ts";
 import { affords, canSeat, pullsAt } from "./moving.ts";
 import { highestTag } from "./held.ts";
-import { comesDown, count, doesNow, doorSays, fornobody, laterOf, letterSays, moneySays, muchDue, nextOne, nthOf, oftenOf, refusedNow, sets, signsAs, standsFor, standsIn, tableOf, thingsOf, tipOf, upstairsSays, whenDue } from "./board-says.ts";
+import { comesDown, count, doesNow, doorSays, fornobody, laterOf, letterSays, moneySays, muchDue, nextOne, nthOf, oftenOf, refusedNow, sets, signsAs, standsFor, standsIn, tableOf, thingsOf, timesOf, tipOf, upstairsSays, whenDue } from "./board-says.ts";
 import { Fee, LIFTS, type Lifted, Seats, type Takes } from "./seat.tsx";
 import { type Turn, gain, yesterday } from "./read.ts";
 import { TOP, type Fight, type Man, type Side, bites, buildingOf, feeTo, gateOf, hasSeat, isAtIt, jobIn, laidFor, lastOut, manyOf, yoursSign } from "./rules.ts";
@@ -362,7 +362,7 @@ function Later({ f, m, side, l, right = false }: { readonly f: Fight; readonly m
   return (
     <span data-region="later" style={{ position: "absolute", /* The boss is loud to his right, and lay over what stood on the left of whoever stands there (a player by hand, 2026-12-30). */ [right || (side === 1 && m.top !== true) ? "right" : "left"]: l.phone ? 0 : 4, ...(right ? { bottom: 0 } : { top: l.number + l.figure * (/* Under what stands on him there: on a phone it lay on his weeks. */ l.phone && side === 1 && m.top === true ? 0.58 : 0.36) }), zIndex: 3, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: l.phone ? 1 : 3, pointerEvents: "none" }}>
       {whole > 1 && grown(whole, " all")}
-      {times > 1 && grown(times, "")}
+      {times > 1 && grown(times, timesOf(m))}
       {off > 0 && <span style={{ ...tag(l, "var(--paper)", "var(--ink)"), border: "1px solid var(--ink)", padding: l.phone ? "0 3px" : "2px 6px", fontWeight: 700 }}>{(m.grown ?? 0) > 0 && <s style={{ fontWeight: 400, opacity: 0.7, marginRight: 4 }}>{off / 2}</s>}−{off} each</span>}
       {m.talks !== undefined && <span style={{ ...tag(l, "var(--game-week)", "var(--ink)"), padding: l.phone ? "0 3px" : "2px 6px" }}>bridge</span>}
       {all.map((d) => <span key={`${d.day} ${d.on} ${d.side}`} style={{ ...tag(l, "var(--paper)", "var(--ink)"), border: "1px solid var(--ink)", padding: l.phone ? "0 3px" : "2px 6px" }}>{whenDue(f, d, l.phone)}<b style={{ color: d.side === 1 ? THEIRS : "var(--game-moss)", marginLeft: 3 }}>{muchDue(d, side)}</b></span>)}

@@ -78,7 +78,7 @@ if (process.argv[1] === import.meta.filename) {
     const [who, what] = name.split(".") as [string, string], b = BUILDINGS[who] as unknown as Record<string, unknown> | undefined;
     if (who === "you") (THINGS as unknown as { word: string; hard: number }[]).find((x) => x.word === "YOU")!.hard = Number(n);
     else if (b === undefined) (PEOPLE[who] as unknown as Record<string, number>)[what] = Number(n);
-    else if (what === "top") b["top"] = [...(b["top"] as unknown[]).slice(0, 2), Number(n)];
+    else if (what === "top") Object.assign(b, { top: [...(b["top"] as unknown[]).slice(0, 2), Number(n)], hardWeek: Number(n) });
     else if (what === "brings" || what === "who") b[what] = n.split("/").map((x) => x.split("+"));
     else if (what === "boss") b["top"] = [n, ...(b["top"] as unknown[]).slice(1)];
     else b[what] = Number(n);

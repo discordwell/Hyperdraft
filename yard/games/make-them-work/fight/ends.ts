@@ -18,7 +18,7 @@ export function comesTo(t: Turn, f: Fight, { phone, bossFirst, late }: { readonl
   const won = t.end.over === "won", lost = t.end.over === "lost", less = f.patience - t.end.patience, asleep = t.end.crew.filter((m) => m.asleep && f.crew.find((x) => x.id === m.id)?.asleep !== true).length;
   // It said nothing at all where tomorrow's evening wins: "−5, and nothing more", with the best news on the board behind it (a player on Hard, 2026-12-30).
   const soon = !won && !lost && tomorrowBy(t).wins;
-  const gives = `+${few(t.hours)} h`, left = won ? (t.early ? "wins a day early" : t.rounds > 0 ? `wins in round ${t.rounds}` : "wins") : bossFirst ? "boss first: wins" : `boss › ${few(t.top)} h`, costs = lost ? `you give in${phone ? "" : `, −${count([...t.costs.values()].reduce((a, b) => a + b, 0) - t.held + t.tired)}`}` : less > 0 ? `−${count(less)}` : "", sleep = won ? (theLast(f) ? "" : ((n) => (n === 0 ? "" : `${n} could join${phone ? "" : " you"}`))(mayCome(signedOf(t.end)).length)) : lost ? "" : soon ? "wins tomorrow" : asleep > 0 ? (phone ? `${asleep} sleep` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"}`) : late ? "" : ((n) => (n > 0 ? `tomorrow −${count(n)}` : ""))(tomorrow(t));
+  const gives = `+${few(t.hours)} h`, left = won ? (t.early ? "wins a day early" : t.rounds > 0 ? `wins in round ${t.rounds}` : "wins") : bossFirst ? "boss first: wins" : `boss › ${few(t.top)} h`, costs = lost ? `you give in${phone ? "" : `, −${count([...t.costs.values()].reduce((a, b) => a + b, 0) - t.held + t.tired)}`}` : less > 0 ? `−${count(less)}` : "", sleep = won ? (theLast(f) ? "" : ((n) => (n === 0 ? "" : `${n} could join${phone ? "" : " you"}`))(mayCome(signedOf(t.end)).length)) : lost ? "" : soon ? "wins tomorrow" : asleep > 0 ? (phone ? `${asleep} sleep` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"}`) : late ? "" : ((n) => (n === 0 ? "" : `tomorrow −${count(n)}${n < t.end.patience ? "" : phone ? "!" : ": you give in"}`))(tomorrow(t));
   return { gives, left, costs, sleep, won, soon };
 }
 
@@ -48,7 +48,7 @@ export function doneBy(t: Turn | undefined, f: Fight): string {
 export function costOf(t: Turn | undefined, f: Fight): string {
   if (t === undefined || (t.end.over !== "lost" && t.end.patience >= f.patience)) return "";
   const all = [...f.room, ...f.lift, ...t.end.room, ...t.end.lift];
-  const by = [...t.costs].flatMap(([id, n]) => (id === GNOME ? [{ n, says: `the gnome ${count(n)}, for he answers if you don't` }] : ((m) => (m === undefined || n === 0 ? [] : [{ n, says: `${amid(m.who)}${grown(m, t.end)} ${count(n)}${f.room.includes(m) ? "" : t.end.lift.some((x) => x.id === id) || isAtIt(f, m) ? ", from upstairs" : ", who comes down in the night"}` }]))(all.find((x) => x.id === id)))).sort((a, b) => b.n - a.n);
+  const by = [...t.costs].flatMap(([id, n]) => (id === GNOME ? [{ n, says: `the gnome ${count(n)}, for he answers if you don't` }] : ((m) => (m === undefined || n === 0 ? [] : [{ n, says: `${amid(m.who)}${grown(m, t.end)} ${count(n)}${f.room.includes(m) ? "" : t.end.lift.some((x) => x.id === id) || isAtIt(f, m) ? ", from upstairs" : f.lift.includes(m) ? ", who comes down in the night" : t.letter.size > 0 ? ", who had gone home and comes back with him" : t.fails.size > 0 ? ", who comes for his next week" : ", who comes in tonight"}` }]))(all.find((x) => x.id === id)))).sort((a, b) => b.n - a.n);
   return `${by.length === 0 ? "" : `\nWhat they do to you: ${by.slice(0, 4).map((x) => x.says).join("; ")}${by.length > 4 ? `; the others ${count(by.slice(4).reduce((n, x) => n + x.n, 0))}` : ""}.${t.held > 0 ? ` You shrug off ${count(t.held)} of it.` : ""}`}${t.tired > 0 ? `\nDoug's own work: ${t.tired}, and no shrug helps.${f.sits ? "" : " Press him and he sits, and it costs nothing."}` : ""}`;
 }
 
@@ -59,7 +59,7 @@ export function nextOf(t: Turn | undefined, f: Fight): string {
   if (next === undefined || next.n === 0) return "";
   const known = [...f.room, ...f.lift, ...f.crew], some = [...t!.end.room, ...t!.end.lift];
   const by = [...next.by].map(([id, k]) => ({ n: k, says: `${id === GNOME ? "the gnome" : ((m) => (m === undefined ? "somebody new" : `${amid(m.who)}${grown(m, t!.end)}`))(known.find((x) => x.id === id) ?? (some.some((x) => x.id === id && known.some((q) => q.who === x.who)) ? some.find((x) => x.id === id) : undefined))} ${count(k)}` })).sort((a, b) => b.n - a.n);
-  return `\nTomorrow evening costs you ${count(next.n)}, if you play nothing until then${by.length === 0 ? "" : `: ${by.slice(0, 3).map((x) => x.says).join("; ")}${by.length > 3 ? `; the others ${count(by.slice(3).reduce((s, x) => s + x.n, 0))}` : ""}`}.${next.held > 0 ? ` You shrug off ${count(next.held)} of it.` : ""}`;
+  return `\nTomorrow evening costs you ${count(next.n)}, if you play nothing until then${by.length === 0 ? "" : `: ${by.slice(0, 3).map((x) => x.says).join("; ")}${by.length > 3 ? `; the others ${count(by.slice(3).reduce((s, x) => s + x.n, 0))}` : ""}`}.${next.held > 0 ? ` You shrug off ${count(next.held)} of it.` : ""}${next.n < t!.end.patience ? "" : ` You will have ${count(t!.end.patience)} by then, so you would give in.`}`;
 }
 
 /** Whether this turn would win if everybody went for the boss first: it is one press away, and he is told. */

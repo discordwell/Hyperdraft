@@ -47,7 +47,7 @@ export function someone(g: Mtw, f: Fight, m: Man, side: Side | "up", turn: Turn 
   else if (own && turn?.sleeps.has(m.id) === true && end.over === null) put("z z tomorrow");
   const { due, times, whole, off } = n.laterOf(f, m, at);
   if (whole > 1) put(`${g.act4b.factor(whole)} all`);
-  if (times > 1) put(g.act4b.factor(times));
+  if (times > 1) put(`${g.act4b.factor(times)}${n.timesOf(m)}`);
   if (off > 0) put(`−${off} each`);
   if (m.talks !== undefined) put("bridge");
   for (const d of due) put(`${n.whenDue(f, d, false)} ${n.muchDue(d, at)}`);

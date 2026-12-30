@@ -1,0 +1,129 @@
+1 Go to 1a, The Launch Pad
+2 Press the Intern
+3 Set down Bryce+ behind Doug
+4 Set down Chief Efficiency Officer+ behind Bryce
+5 Fast Track
+6 The Drawer Nobody Opens on the Intern
+7 The Attic+
+8 Doug sits down
+9 End turn
+10 Press the Junior Banker
+11 Fast Track
+12 Mine Too+ on Bryce
+13 Set down First-Year Lawyer+ behind the Junior Banker
+14 End turn
+15 Set down Chief of Staff+ in place of the Intern
+16 Overtime
+17 Take Quick Call+
+18 Rocket Scientist goes on your list
+19 Go to 2b, Ride the Bus
+20 Bury something of yours
+21 Cross off The Drawer Nobody Opens
+22 Cross off Block Party
+23 Go on
+24 Go to 3c, Closing-down sale
+25 Buy Fast Track+
+26 Buy Headcount
+27 Go on
+28 Go to 4c, The Graveyard of Good Ideas
+29 Set down Rocket Scientist behind Doug
+30 Set down Serial Founder behind Rocket Scientist H
+31 Set down Senior Partner behind the Serial Founder
+32 Welcome Pack
+33 Headcount
+34 Nepotism
+35 Block Party
+36 Shrug
+37 Doug sits down
+38 Press the Newsletter Editor
+39 End turn
+40 Promotion+ on Rocket Scientist H
+41 Fast Track+
+42 Mine Too on Rocket Scientist H
+43 End turn
+44 Overtime
+45 Take Demotion
+46 Newsletter Editor goes on your list
+47 Go to 5c, The Power Station
+48 Doug sits down
+49 Corner Office+
+50 Press the Rocket Scientist
+51 Set down Newsletter Editor behind Doug
+52 Set down First-Year Lawyer+ behind Newsletter Editor H
+53 Set down Chief of Staff+ behind Newsletter Editor H
+54 Headcount
+55 Move the First-Year Lawyer behind the Intern
+56 The Treadmill+ on the Morning Person
+57 Shrug+
+58 Shrug
+59 End turn
+60 Demotion on the Morning Person
+61 Employee of the Month
+62 Mine Too on Chief of Staff J
+63 Overtime
+64 Take Bring a Friend+
+65 Networker goes on your list
+66 Go to 6c, Ride the Bus
+67 Let them do something for you
+68 Cross off Motivational Speaker
+69 Go on
+70 Go to 7b, The Cold Plunge
+71 Doug sits down
+72 Corner Office+
+73 Set down Rocket Scientist behind Doug
+74 Fast Track+
+75 Set down Bryce+ behind Doug
+76 Undo
+77 Undo
+78 Undo
+79 Press the Morning Person
+80 Set down Rocket Scientist behind Doug
+81 Undo
+82 Undo
+83 Set down Rocket Scientist behind Doug
+84 Fast Track+
+85 Set down Bryce+ behind Doug
+86 Set down Networker behind Bryce
+87 Quick Call+ on the Rocket Scientist
+88 End turn
+89 Promotion+ on the Rocket Scientist
+90 Block Party
+91 Move the Rocket Scientist behind the Thought Leader
+92 End turn
+93 Send the First-Year Lawyer home
+94 Mine Too+ on the Rocket Scientist
+95 Mine Too on the Rocket Scientist
+96 All Hands+
+97 Overtime
+98 None of them
+99 Nobody
+100 Go to 8b, A bed
+101 Go over your list
+102 Underline Newsletter Editor
+103 Go to 9a, Hundred Zeros
+104 Doug sits down
+105 Move the Morning Person to the front
+106 Set down Chief of Staff+ behind Doug
+107 Set down First-Year Lawyer+ behind the Chief of Staff
+108 Set down Chief Efficiency Officer+ behind the Chief of Staff
+109 Employee of the Month
+110 The Treadmill+ on the Morning Person
+111 End turn
+112 Bring a Friend+
+113 Welcome Pack
+114 Press the Morning Person
+115 Set down Bryce+ behind the Chief of Staff
+116 Demotion on Bryce
+117 Block Party
+118 Corner Office+
+119 Fast Track
+120 Press the One-Thing Man
+121 End turn
+122 Nepotism
+123 Press the Newsletter Editor
+124 Send the Morning Person home
+125 Send Bryce home
+126 Quick Call+ on the Chief of Staff
+127 Undo
+128 Move First-Year Lawyer E to the front
+129 Quick Call+ on the Chief of Staff

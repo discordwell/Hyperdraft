@@ -173,6 +173,8 @@ export type Building = {
   readonly mows?: true;
   /** So many more weeks after the first: with each the boss is a step higher and two new people come in, and what was too much for one week counts for the next. */
   readonly again?: number;
+  /** The boss's week on Hard before all weeks there are made longer, where it is not the one of `top`: the bosses' numbers for Regular are their own. */
+  readonly hardWeek?: number;
   /** Who comes in with each of those weeks, where it is not two by lot: seen ahead, and on Regular the first half of them (rules.ts `comeWith`). */
   readonly brings?: readonly (readonly Who[])[];
 };
@@ -226,6 +228,8 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   ...ACT2_BUILDINGS, ...ACT3_BUILDINGS, ...ACT4_BUILDINGS, ...ACT4B_BUILDINGS,
 };
 
+/** The hours of a boss's week in a building's table. */
+export const bossWeek = (b: Pick<Building, "top" | "hardWeek">, hard: boolean): number => (hard ? (b.hardWeek ?? b.top[2]) : b.top[2]);
 /** By what name the painting of a building goes. */
 export const paintedAs = (id: string | undefined): string => BUILDINGS[id ?? ""]?.like ?? id ?? "";
 /** Whether a building stands in this city: in its only one, or in every one of its act. */

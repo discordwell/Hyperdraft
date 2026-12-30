@@ -204,6 +204,8 @@ export function laterOf(f: Fight, m: Man, side: Side): { readonly due: readonly 
     times: m.times ?? 1, whole: PEOPLE[m.who]!.does === "builds" ? larger(f) : 1, off: !m.asleep ? (JOBS[PEOPLE[m.who]!.does]?.less?.(m, numberOf(m.who, side)) ?? 0) : 0,
   };
 }
+/** Of what somebody hands over so many times as much: of the Worried Builder it is his worry, for beside "everything is ×1" his ×2 was taken for the size of his week (a player on Hard, 2026-12-30). */
+export const timesOf = (m: Man): string => (m.top === true && PEOPLE[m.who]!.does === "builds" ? " worry" : "");
 export const whenDue = (f: Fight, d: Due, phone: boolean): string => (d.on === true ? (phone ? "daily" : "every day") : d.day === f.day + 1 ? (phone ? "tmrw" : "tomorrow") : `day ${d.day}`);
 export const muchDue = (d: Due, side: Side): string => `${d.side === 1 ? "−" : "+"}${count(d.n)}${side === 0 && d.side === 0 ? " h" : ""}`;
 

@@ -23,7 +23,8 @@ import { GOES, GROUP_NAMES, ONE_LINE, RARITIES, RESTS, REST_SAYS, SLOT_NAMES, ST
 import { CARDS, STARTER, dropOn } from "../fight/cards.ts";
 import { PERSONS, TUNE, inWords, whoOf } from "../fight/joins.ts";
 import { noteOf } from "../fight/notes.ts";
-import { BUILDINGS, ME, PEOPLE, amid, inSentence } from "../fight/people.ts";
+import { JOBS } from "../fight/jobs.ts";
+import { BUILDINGS, ME, PEOPLE, amid, bossWeek, inSentence, readWho } from "../fight/people.ts";
 import { LATE } from "../fight/rules.ts";
 import { jobOf } from "../fight/says.ts";
 import { hints } from "./hints.ts";
@@ -95,14 +96,14 @@ const sizeIn = (act: number, on: Difficulty): number => TUNE.size[act - 1]! * (o
 function weeksOf(who: string, on: Difficulty): string {
   const size = (act: number): number => sizeIn(act, on), rooms = ROOMS.map((r) => BUILDINGS[r]!).filter((b) => b.act === actOf(who));
   const plain = rooms.flatMap((b) => b.who.flatMap((group, i) => (group.some((x) => x.split(/[* ]/)[0] === who) ? [Math.round(PEOPLE[who]!.week * (b.weeks[i] ?? 1) * size(b.act))] : [])));
-  const top = rooms.flatMap((b) => (b.top[0].split("*")[0] === who ? [Math.round(b.top[2] * size(b.act))] : [])), all = plain.length > 0 ? plain : top;
+  const top = rooms.flatMap((b) => (b.top[0].split("*")[0] === who ? [Math.round(bossWeek(b, on === "hard") * size(b.act))] : [])), all = plain.length > 0 ? plain : top;
   const [least, most] = [Math.min(...all), Math.max(...all)].map(count);
   return least === most ? least! : `${least} to ${most}`;
 }
 /** What a room is, for whoever goes in: who has to be filled there and when he comes down. */
 const bossIn = (room: string): string => ((b) => {
-  const [regular, hard] = (["regular", "hard"] as const).map((on) => count(Math.round(b.top[2] * sizeIn(b.act, on))));
-  return `${cap(called(topOf(room)))} ${comesDown(room)}, with ${regular} hours in ${b.again === undefined ? "the week" : `each of ${b.again === 1 ? "two" : "three"} weeks`}${hard === regular ? "" : `, and ${hard} on Hard`}.`;
+  const [regular, hard] = (["regular", "hard"] as const).map((on) => count(Math.round(bossWeek(b, on === "hard") * sizeIn(b.act, on))));
+  return `${cap(called(topOf(room)))} ${comesDown(room)}, with ${regular} hours in ${b.again === undefined ? "the week" : ((n) => (JOBS[PEOPLE[readWho(b.top[0])[0]]!.does]?.doubles === true ? `the first of ${n} weeks` : `each of ${n} weeks`))(b.again === 1 ? "two" : "three")}${hard === regular ? "" : `, and ${hard} on Hard`}${JOBS[PEOPLE[readWho(b.top[0])[0]]!.does]?.doubles === true ? ". Each of his weeks is twice as long as the one before" : ""}.`;
 })(BUILDINGS[room]!);
 const ROLES = { white: "plain", executive: "hard", owner: "hard" } as const;
 function personOf(who: string, { mark, words: used }: Marker): FoeEntry {
