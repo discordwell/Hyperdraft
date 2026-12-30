@@ -143,13 +143,13 @@ function told(e: PageEvent): string | null {
 
 /** Until 29 December 2026 whoever was in an elevator was the kit's `event`. */
 const stillThere = (saved: unknown): unknown => ((s) => (s.place?.at === "event" ? { ...s, place: { at: "encounter", id: s.place.id, drawn: {}, times: 0, done: null } } : s))(saved as { readonly place?: { readonly at?: string; readonly id?: string } });
-/** What a run had until 30 December 2026. The rooms it will meet now ask for more: what a new one has more it gets too. */
-const HAD = { hard: 45, regular: 145 } as const;
+/** On Hard a run had 45 patience until 30 December 2026, and the rooms it will meet now ask for more: what a new one has more it gets too. On Regular it was 145, and that will do. */
+const HAD = 45;
 type Saved = { readonly difficulty?: string; readonly health?: number; readonly healthMax?: number; readonly own?: Partial<Mine["own"]>; readonly place?: { readonly at?: string; readonly fight?: Partial<Fight> | null } };
-function withMore(saved: unknown): unknown {
+function asHard(saved: unknown): unknown {
   const s = saved as Saved, { own, place, health = 0, healthMax = 0 } = s;
-  if (own === undefined || own.harder === true || (s.difficulty !== "hard" && s.difficulty !== "regular")) return saved;
-  const more = PATIENCE[s.difficulty] - HAD[s.difficulty], f = place?.fight;
+  if (own === undefined || own.harder === true || s.difficulty !== "hard") return saved;
+  const more = PATIENCE.hard - HAD, f = place?.fight;
   return { ...s, health: health + more, healthMax: healthMax + more, ...(place?.at === "fight" && f ? { place: { ...place, fight: { ...f, patience: (f.patience ?? 0) + more, most: (f.most ?? 0) + more } } } : {}) };
 }
 /** Until 30 December 2026 three of his people sat on chairs, and nothing in a run said so. */
@@ -162,7 +162,7 @@ export const engine: Engine<Shape> = {
   // A run with three chairs, begun before 30 December 2026, is kept without a name.
   contentHash: (variant) => (variant === null || variant === VARIANT ? CONTENT : null),
   // A run that an earlier build saved goes on here. Not where a card or a foe it holds is gone.
-  migrateSave: (saved) => carried(book, run, onChairs(withMore(stillThere(saved)))),
+  migrateSave: (saved) => carried(book, run, onChairs(asHard(stillThere(saved)))),
   variants: [{ name: VARIANT, title: "Your people are cards", isDefault: true }],
   starts: { [GREAT]: greatTurn },
   variantOf: (s) => (s.own.people === "cards" ? VARIANT : null),
