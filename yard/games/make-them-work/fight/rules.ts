@@ -597,13 +597,29 @@ function round(f: Fight, ev: Log, paid: boolean): boolean {
 // The turn.
 
 function deal(f: Fight, n: number, ev: Log): void {
+  // Where his people come up by themselves they stay in the pile when cards are drawn.
+  const apart = f.rules["people"] !== undefined && TUNE.apart > 0, last = (): number => (apart ? f.draw.findLastIndex((uid) => !isHis(f, uid)) : f.draw.length - 1);
   for (let i = 0; i < n && !(f.rules["keeps-cards"] !== undefined && f.hand.length >= HELD); i++) {
-    if (f.draw.length === 0) {
-      if (f.used.length === 0) return;
-      f.draw = shuffle(f, f.used);
+    let at = last();
+    if (at < 0) {
+      f.draw = [...f.draw, ...shuffle(f, f.used)];
       f.used = [];
+      at = last();
+      if (at < 0) return;
     }
-    const uid = f.draw.pop()!;
+    const [uid] = f.draw.splice(at, 1) as [string];
+    f.hand.push(uid);
+    ev?.push({ t: "draw", uid });
+  }
+}
+/** Whether a card is one of his people. */
+const isHis = (f: Fight, uid: string): boolean => whoOf(cardOf(f, uid).id) !== null;
+/** So many of his people come up, besides the cards of the day. */
+function comes(f: Fight, n: number, ev: Log): void {
+  for (let i = 0; i < n; i++) {
+    const pile = [f.draw, f.used].find((of) => of.some((uid) => isHis(f, uid)));
+    if (pile === undefined) return;
+    const [uid] = pile.splice(pile.findLastIndex((x) => isHis(f, x)), 1) as [string];
     f.hand.push(uid);
     ev?.push({ t: "draw", uid });
   }
@@ -682,6 +698,7 @@ function morning(f: Fight, ev: Log): void {
     f.hand = [];
   }
   if (f.free !== undefined && f.day > 1) f.free = [];
+  if (f.day > 1 && f.rules["people"] !== undefined) comes(f, TUNE.apart, ev);
   const back = f.last ?? [];
   if (back.length > 0) {
     [f.used, f.draw] = [f.used, f.draw].map((pile) => pile.filter((uid) => !back.includes(uid))) as [string[], string[]];

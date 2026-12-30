@@ -25,6 +25,8 @@ export const TUNE = {
   certain: 2,
   /** Or one of so many of his people, where that is more than those; 0: never more. */
   oneOf: 0,
+  /** How many of his people come up every morning after the first, besides the cards of the day; 0: they lie among his cards and are drawn like them. */
+  apart: 0,
   /** The seats of his row, Doug's among them, and how many somebody takes. */
   seats: 10, takes: { white: 1, executive: 2, owner: 3 } as Record<Rung, number>,
   /** What it costs to set somebody down whom he has drawn. */
