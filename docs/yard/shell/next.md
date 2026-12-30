@@ -42,7 +42,9 @@ The second was asked for on the owner's side on 28 December.
    has its keys and not its story: a tool of ours that reads the file needs the build that played it.
 7. **On Only Skating's phone a tap on the large card goes through it** to the card under it (its own hand, `client/phone/fight.tsx`); told to its lead.
 8. **Asked for by Moult's lead, no hurry:** the look of a kept run's page (Moult P52); the wiki's DealBook by Hard only; leaves of the hints that name jars; a boss broken in a run that is then given up.
-9. The ideas in LATER.md. Nobody has begun one.
+9. **In a full hand the next press can land on another card.** A player at a desk in Make Them Work!, on Hard, 30 December, with 13 cards: "hovering a card pushes the others apart, so the card I reached for next was another one, Open Bar instead of Employee of the Month. Undo
+   saved it." The picture: `seen-5551-first/062-wait.png` in the lead's scratch folder. The others go aside on purpose (`packages/shell/src/ui/hand/row.ts`, `goAside`). Looked at by nobody yet.
+10. The ideas in LATER.md. Nobody has begun one.
 
 ## What was tried and did not work
 

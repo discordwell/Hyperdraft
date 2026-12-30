@@ -48,7 +48,7 @@ import { find, usePlay } from "./play.tsx";
 import { CLOCK_STANDS } from "./pace.ts";
 import { type Ahead, GNOME, type Turn, ahead, now as hoursNow, moved, showsNew, tomorrow, tried, withIt, withPerson } from "./read.ts";
 import { WayHome, affords, goes, there, useLifted } from "./seat.tsx";
-import { DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, bites, buildingOf, cardOf, costOf as costNow, foremost, forNothing, freeSeats, highest, hasSeat, idle, isAtIt, isLate, laidFor, mostCans, offerNow, roundsOf, seatKey, reviewerOf, manyOf, names, theLast } from "./rules.ts";
+import { DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, bites, buildingOf, cardOf, costOf as costNow, foremost, forNothing, freeSeats, highest, hasSeat, idle, isAtIt, isLate, laidFor, mostCans, offToday, offerNow, roundsOf, seatKey, reviewerOf, manyOf, names, theLast } from "./rules.ts";
 import { stoppedOf } from "./noise.ts";
 import { type Sign, jobOf } from "./says.ts";
 
@@ -533,8 +533,8 @@ const IDLE: Readonly<Record<Missing | "nobody", string>> = {
   steps: "Nobody in your row is on the first step.", cans: "Nobody has cans enough for it.", row: "There are too few in your row for it.", nobody: "There is nobody it would do anything for now.",
 };
 /** What a card says besides that lies on the table from then on; and whom one can't outdo: two players had counted on a chain of three, and two of them had the same job (2026-12-30). On the card it was a line too much for a phone. */
-const STAYS = "It stays until the fight is over.", SAME_JOB = "Nobody outdoes somebody with the same job: then it is the next one before him.";
-const noteOf = (id: string): string => [...(CARDS[id]?.does.some((u) => HIGHEST[u.v] !== undefined) ? [LEFTMOST] : []), ...(stays(id) ? [STAYS] : []), ...(id === "seating" || id === "openplan" ? [SAME_JOB] : [])].join(" ");
+const ONE_ONLY = "One can only outdo one, and the new one takes the place of whoever it was until now.", STAYS = "It stays until the fight is over.", SAME_JOB = "Nobody outdoes somebody with the same job: then it is the next one before him.";
+const noteOf = (id: string): string => [...(CARDS[id]?.does.some((u) => HIGHEST[u.v] !== undefined) ? [LEFTMOST] : []), ...(stays(id) ? [STAYS] : []), ...(id === "seating" || id === "openplan" ? [SAME_JOB] : []), ...(id === "team" ? [ONE_ONLY] : [])].join(" ");
 const LEFTMOST = "Of several on the same step it is the first from the left.";
 /** Whether it shows him something new, and so can't be taken back: with Fingerless Gloves on the last card of the hand draws one, and nothing had said so before UNDO was gone (a player on Hard, 2026-12-30). */
 const SHOWS = "A new card is drawn then, so you can't undo it.";
@@ -559,7 +559,7 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
   // At a desk a card that was played leaves its place empty until the evening: four players had pulled a second one at once and took the wrong card, for the row had closed up (2026-12-29 and 30). Where they lie over
   // each other they close up all the same, and can be read again; and so they do once he has chosen who starts.
   // Whoever started the last fight lies among those he chooses from, and has the day off: else one thinks that somebody has got lost (main, 2026-12-30).
-  const off = (f.gratis ?? 0) > 0 && hand.length > 0 ? (f.resting ?? []) : [], his = (uid: string): boolean => whoOf(cardOf(f, uid).id) !== null, shown = off.length === 0 ? hand : [...hand.filter(his), ...off, ...hand.filter((uid) => !his(uid))];
+  const off = hand.length > 0 ? offToday(f) : [], his = (uid: string): boolean => whoOf(cardOf(f, uid).id) !== null, shown = off.length === 0 ? hand : [...hand.filter(his), ...off, ...hand.filter((uid) => !his(uid))];
   const laid = useRef<Seated | null>(null), stood = (laid.current = seated(laid.current, `${f.day}${(f.gratis ?? 0) > 0 ? ", who starts" : ""}`, shown.map(uidOf))), wide = { ...l.card, ...(l.phone ? { raised: 0 } : {}) }, places = layHand(stood.whose.length, l.hand.w, wide);
   const keeps = !l.phone && places.every((p) => !p.narrow), placed = (uid: string): number => stood.whose.indexOf(uidOf(uid)), row = keeps ? [...shown].sort((a, b) => placed(a) - placed(b)) : shown;
   const cards = row.map((uid): HandCard => {
@@ -569,6 +569,9 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
     const face = who !== null || most === null ? as : { ...as, text: l.phone ? as.text.replace(/at most (\d+) (.*?) for each.*$/, `at most ${most} $2.`) : as.text.replace(/at most (\d+) (.*?) for each/, `at most ${most} $2, $1 for each`) };
     const starts = two ? [...new Set(mine.map((k) => Number(k.split(":")[2])))] : [], begun = two && up === face.uid && first !== null && starts.includes(first);
     const ways = (two ? (begun ? mine.filter((k) => Number(k.split(":")[2]) === first) : []) : mine).map((k): Way => ((at) => ({ key: key(`${FIGHT}${k}`), at }))(((p) => (p.length === 2 ? TABLE : who !== null && p.length === 3 ? seatOf(Number(p[2])) : placeOf(Number(p.at(-1)))))(k.split(":"))));
+    // "Hand somebody" let go on the open table goes to whoever goes first, or to the only one there is: it had gone back into the hand without a word (The Treadmill, a player on Hard, 2026-12-30).
+    const aims = who === null && !two && mine.length > 0 && !mine.some((k) => k.split(":").length === 2) ? (mine.length === 1 ? mine[0] : mine.find((k) => f.room.some((m) => m.id === f.aim[0]) && Number(k.split(":").at(-1)) === f.aim[0])) : undefined;
+    if (aims !== undefined) ways.push({ key: key(`${FIGHT}${aims}`), at: TABLE });
     const none = mine.length === 0 && can, shows = mine.length > 0 && showsNew(f, mine[0]!), more = [noteOf(id), ...(shows ? [SHOWS] : [])].filter((x) => x !== "").join(" ");
     return {
       uid: face.uid, face, ways, waits: !can, ...(two && !begun ? { gives: starts.map(placeOf) } : {}),

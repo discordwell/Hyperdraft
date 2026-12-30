@@ -10,7 +10,7 @@ import { door } from "../fight/door.ts";
 import { BUILDINGS, PEOPLE, canCome, isOwner } from "../fight/people.ts";
 import { ahead, tomorrow, type Turn, withIt, withPerson } from "../fight/read.ts";
 import { cardOfWho } from "../fight/joins.ts";
-import { DESKS, type Fight, LETTER, PLACES, apply, clone, freeSeats, legal, start, step } from "../fight/rules.ts";
+import { DESKS, type Fight, LETTER, PLACES, apply, clone, freeSeats, legal, offToday, start, step } from "../fight/rules.ts";
 
 const freeze = <T>(x: T): T => (typeof x === "object" && x !== null && !Object.isFrozen(x) && Object.values(Object.freeze(x)).forEach(freeze), x);
 const dice = (seed: number) => (n: number): number => (seed = (seed * 16807) % 2147483647) % n;
@@ -200,6 +200,24 @@ test("The Man Who Came Back is back in the morning as long as somebody is there 
   // Played by hand, 2026-12-30: a great night goes to everybody else first, wherever he stands, or nobody could clear the names.
   const two = alone([{ ...group!, id: 91 }, { ...group!, id: 92 }]);
   expect(step(two, "aim:92").state.aim).toEqual([92, 91, boss.id]);
+});
+
+/** 2026-12-30, a player on Hard: the two Departments stood side by side and had said their lines, and END TURN still showed 17 for one of them; and in his own row they had been put side by side, where nobody had chosen it. */
+test("the two Departments stop as soon as they stand side by side, and are not put there by themselves", () => {
+  const f = start({ seed: 1, group: "twodoors", deck: [], rules: RULES, patience: 500, most: 500 }), [one, , two] = f.room, costs = (x: Fight): readonly (number | undefined)[] => [one!, two!].map((m) => ahead(x)!.end.costs.get(m.id));
+  expect(costs(f).every((n) => (n ?? 0) > 0)).toBe(true);
+  expect(costs(step({ ...f, energy: 3 }, `seat:${one!.id}:1`).state)).toEqual([undefined, undefined]);
+  const sits = step({ ...f, room: [{ ...one!, free: 1 }, { ...two!, free: 1 }].map((m, i) => ({ ...m, id: 90 + i })), aim: [90, 91], crew: [{ ...f.crew[0]!, step: 5 }] }, "ot").state.crew.map((m) => m.who);
+  expect(Math.abs(sits.indexOf("department") - sits.indexOf("otherdept"))).toBeGreaterThan(1);
+});
+
+/** 2026-12-30, a run on the page: Folding Chairs, let go while he chose who starts, drew two who had the day off, and each of them lay in the hand twice, grey and not. */
+test("whoever has the day off lies among the others only as long as they are in the pile", () => {
+  const people = ["night", "lawyer", "poster", "vest", "banker"].map((who, i) => ({ uid: `c${i + 1}`, id: `who:${who}`, level: 0 }));
+  const f = start({ seed: 1, group: "openhouse", deck: [...people, { uid: "c9", id: "chairs", level: 0 }], rules: RULES, patience: 60, most: 60, people: true, started: ["c1", "c2"] });
+  expect([...offToday(f)].sort()).toEqual(["c1", "c2"]);
+  const drawn = { ...f, draw: f.draw.filter((uid) => uid !== "c1"), hand: [...f.hand, "c1"] };
+  expect(offToday(drawn)).toEqual(["c2"]);
 });
 
 /** 2026-12-27: a Crate of Cans threw in the hands of a test player, for its verb had the name of a glove's. */
