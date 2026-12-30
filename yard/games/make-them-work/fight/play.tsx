@@ -9,7 +9,7 @@ import type { Ev, Fight, Man } from "./rules.ts";
 import { clone, seat } from "./rules.ts";
 
 /** What the page shows at a moment. `night`: the round it is in, or null by day. `total`: the hours handed over since the morning, or since he ended the turn, as the button says and the page a fight ends on counts them. */
-export type Now = { readonly fight: Fight; readonly playing: boolean; readonly night: number | null; readonly total: number; /** And by each of his, who has handed over anything. */ readonly by: ReadonlyMap<number, number> };
+export type Now = { readonly fight: Fight; readonly playing: boolean; readonly night: number | null; readonly total: number; /** His own are done, and it is not yet morning: who is up there now signs a letter, and nobody else. */ readonly evening: boolean; /** And by each of his, who has handed over anything. */ readonly by: ReadonlyMap<number, number> };
 
 /** Somebody of the fight, wherever they are in it. */
 export const find = (f: Fight, id: number): Man | undefined => f.crew.find((m) => m.id === id) ?? f.room.find((m) => m.id === id) ?? f.lift.find((m) => m.id === id);
@@ -77,6 +77,7 @@ export function tell(v: Fight, e: Ev, end: Fight): void {
     case "letter":
       ((m) => m !== undefined && Object.assign(m, { full: false, free: e.free, week: e.free, returned: e.nth }))(find(v, e.id));
       if (!v.aim.includes(e.id)) v.aim = [...v.aim, e.id];
+      if (e.with !== undefined) v.lift = [...e.with.map((m) => ({ ...m })), ...v.lift];
       break;
     case "closes": ((m) => m !== undefined && Object.assign(m, { free: e.free, step: e.step, money: end.room.find((x) => x.id === e.id)?.money ?? m.money }))(find(v, e.id)); break;
     case "back": v.sent = true; break;
@@ -145,5 +146,5 @@ export function usePlay(shown: Shown, each: (e: Ev, v: Fight, late: boolean) => 
     return () => cancelAnimationFrame(frame);
   }, [shown]);
   const r = run.current!;
-  return { fight: r.done ? shown.fight : r.v, playing: !r.done && r.i < r.of.ev.length, night: r.night, total: r.total, by: r.by };
+  return { fight: r.done ? shown.fight : r.v, playing: !r.done && r.i < r.of.ev.length, night: r.night, total: r.total, by: r.by, evening: !r.done && r.of.ev.slice(0, r.i).findLast((e) => e.t === "theirs" || e.t === "morning")?.t === "theirs" };
 }

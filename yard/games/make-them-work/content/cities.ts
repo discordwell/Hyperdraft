@@ -124,6 +124,12 @@ function apart(stops: readonly { readonly id: string; readonly row: number; read
   return new Set(stops.filter((s) => s.row === 0).flatMap((s) => ways(s.id))).size === 2;
 }
 
+/** Whether no way on from a stop leads past a shop any more: what is paid in dollars there buys nothing in this act, and in the last one nothing at all. */
+export function noShopAfter(stops: readonly { readonly id: string; readonly kind: string; readonly next: readonly string[] }[], id: string): boolean {
+  return (stops.find((x) => x.id === id)?.next ?? []).every((n) => stops.find((x) => x.id === n)?.kind !== "shop" && noShopAfter(stops, n));
+}
+/** So many lines of his list an apartment makes better where no shop comes after it any more: it paid dollars, and "that was no choice" (a player on Hard, 2026-12-30). */
+export const NO_SHOP = 2;
 /** So many stops one may have to go in a row with nothing to choose, the last building counted. */
 const FORCED = 3;
 /** The longest road on it without a fork. */

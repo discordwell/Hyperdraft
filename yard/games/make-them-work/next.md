@@ -168,6 +168,8 @@ The owner, that day: "I want you to add a full, proper Act 4", "it will be calle
 - What several hand over goes through `strike` once, as what one of them hands over (with what lies on the table) times how many they are. Eighty of them in twelve rounds would be a thousand moments to play.
 - **The Man Who Came Back** is let go when his week is full, and back in the morning with 150 hours for each who signs (`LETTER`, `names`). **The first time everybody signs, his own people too** (`yoursSign`), and after that only whoever is still up there. If nobody signs, he is beaten.
   With a first week of 6,500 hours he came back in none of 24 fights, and with 1,500 in none either: whoever knows the game sees the letter coming and takes the others first. Now he comes back once in every fight, and a crowd in his own row is so many names. Who signs is counted before the morning: the Assistants who are new that day do not know him.
+- **He does not come back alone:** the first time whoever has gone home in this fight comes back with him (`remembers`, `gone`), whoever signed and found no seat and whoever was sent home. Alone he came back to a row that had just emptied the room, and the fight was won before a card was
+  played ("it ended just as the trick got interesting", a player on Hard, 30 December). So nobody saves names for nothing by sending 24 Assistants home, and whoever has him let go early has fewer names under the letter and fewer people in the morning.
 - **He is the last in line, too, unless he is pressed** (played by hand on Regular and Hard, 30 December): the first in line takes a night's hours, and a night of 4,000 went into him while everybody who would sign stood behind him.
 - **Grand Total: what does this one do too much of, and what is there against that?** Everybody does one thing once a day, however often they work, or a night would make twelve times as much of it (`first`).
 - **The One-Thing Man** has a board with three days on him, and on his door upstairs before he comes down. He goes first in the evening, wherever he stands (`first` in `fight/jobs.ts`), or his emails would come when everybody has counted them; what he says no to holds on the day it is said.
@@ -179,6 +181,11 @@ The owner, that day: "I want you to add a full, proper Act 4", "it will be calle
 - **A wall that grows every morning is no fight.** The Head of No went up a step a day like every boss, and stood ahead of the row for four days: whoever knows the game lost 31 of 38. As high every day it is a whole day of his row on
   day 1, a third on day 2 and nothing at night. The test player saw no use in setting anybody down behind a wall and sat there for eleven days; `overTheWall` in `players/think.ts` looks over it.
 - Rooms were set level with those of before on 43 fights of 24 runs, each fight in every room of its kind: a first look, ±5 to 10 for an office and ±10 to 20 for a boss.
+
+- **What is said ahead goes to the end also where he gives in before.** TOMORROW and the cost of a turn were added up only as far as whoever finished him, so TOMORROW fell from 34 to 18 on the day before the end. Both play the turn ahead with as much patience as nobody can take (`ENDLESS` in `fight/read.ts`).
+
+- **An apartment after the last shop makes two lines of the list better** (`noShopAfter`, `NO_SHOP` in `content/cities.ts`), besides what it pays: half of the last act's apartments stand there, and dollars buy nothing any more. At full patience a bed offers to cross a line off where lying down would do nothing (`only: "whole"` in the kit's `RestOffer`).
+- **Who has the day off in the next fight is said in the list** (`dayOff` in `fight/joins.ts`, the one rule for the fight and the page), and two of one name are two lines where only one of them has it.
 
 ## Relocating (since 29 December)
 
