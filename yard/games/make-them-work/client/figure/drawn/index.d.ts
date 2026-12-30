@@ -15,6 +15,7 @@ export type PersonAsk = {
   /** Sitting: false where there is something to sit on already. */ readonly chair?: false;
   /** Waiting on the chair: 0 just sat down, 1 for ages. */ readonly wait?: number;
   /** Two of a kind that should not move alike; for "mow" also the colour of the mower. */ readonly seed?: number;
+  /** The Rule Keeper at it: her paper, 1 a sheet in her hands, 2 down to the floor, 3 (default) on along the floor, 4 off the edge of her sheet. */ readonly long?: number;
   /** Him only: false leaves the sign, or the tag, away. */ readonly sign?: boolean; readonly tag?: boolean;
   /** Him only: he left the house in slippers and has shoes from the second city on (day 0.245). Say it yourself if your run knows better. */ readonly slippers?: boolean;
   /** Him only: his rucksack, with a ribbon for everybody he has signed (14 at most are seen). A number, or their colours by name ("ribbon0" to "ribbon7"). Left out: no rucksack. */ readonly ribbons?: number | readonly string[];
@@ -35,10 +36,10 @@ export function people(): readonly string[];
 export function person(who: string, ask?: PersonAsk): Picture;
 export function portrait(who: string, ask?: PersonAsk & { readonly mood?: Mood; readonly w?: number; readonly h?: number; readonly workShirt?: boolean }): Picture;
 export function piece(gearId: string, ask?: { readonly zoom?: number; readonly day?: number }): Picture;
-export type ThingName = "gnome" | "money" | "tree" | "letter";
+export type ThingName = "gnome" | "money" | "tree" | "letter" | "sprout" | "storeys";
 export const THINGS_DRAWN: readonly ThingName[];
-/** A thing of somebody's that stands by itself. "gnome": Surveygirl's, `writes` with his board (default) or without. "money": the Serial Founder's, `left` 3 (large), 2 (half), 1 (a few notes) or 0 (none). "tree": the one of the careful place, `grown` 0 (a seedling) to 8, always in the same small pot with the same label; from 5 on it is higher than a room. "letter": the one everybody signs, `long` 1 to 3. */
-export function thing(id: ThingName, ask?: { readonly zoom?: number; readonly grey?: number; readonly t?: number; readonly writes?: boolean; readonly left?: number; readonly grown?: number; readonly long?: number }): Picture;
+/** A thing of somebody's that stands by itself. "gnome": Surveygirl's, `writes` with his board (default) or without. "money": the Serial Founder's, `left` 3 (large), 2 (half), 1 (a few notes) or 0 (none). "tree": the one of the careful place, `grown` 0 (a seedling) to 8, always in the same small pot with the same label; from 5 on it is higher than a room. "letter": the one everybody signs, `long` 1 to 3. "sprout": the plant beside whoever the Gardener waters, `grown` 1 to 4. "storeys": what the Worried Builder is building, `high` 0 to 5. */
+export function thing(id: ThingName, ask?: { readonly zoom?: number; readonly grey?: number; readonly t?: number; readonly writes?: boolean; readonly left?: number; readonly grown?: number; readonly long?: number; readonly high?: number }): Picture;
 export function scene(name: SceneName, ask?: SceneAsk): Picture;
 export function paint(canvas: HTMLCanvasElement, picture: Pick<Picture, "w" | "h" | "data">, k?: number): void;
 export function drawPerson(canvas: HTMLCanvasElement, who: string, ask?: PersonAsk & { readonly k?: number }): boolean;
