@@ -243,7 +243,7 @@ export const CARDS: Readonly<Record<string, Card>> = {
   offer: card("uncommon", "people", 1, [{ v: "offer", each: 6 }], { does: [{ v: "offer", each: 10 }] }),
   firstday: card("rare", "people", 1, [{ v: "firstday", n: 3 }], { does: [{ v: "firstday", n: 5 }] }),
 
-  nightshift: card("common", "night", 1, [{ v: "cans", n: 3 }], { does: [{ v: "cans", n: 5 }] }),
+  nightshift: card("common", "night", 1, [{ v: "cans", n: 2 }], { does: [{ v: "cans", n: 3 }] }),
   quick: card("common", "night", 0, [{ v: "sip", times: 1 }, { v: "draw", n: 1 }], { does: [{ v: "sip", times: 2 }, { v: "draw", n: 1 }] }),
   alarm: card("common", "night", 1, [{ v: "wake" }], { cost: 0 }),
   everyone: card("uncommon", "night", 1, [{ v: "everybody" }], { cost: 0 }),
@@ -251,7 +251,7 @@ export const CARDS: Readonly<Record<string, Card>> = {
 
   fasttrack: card("common", "steps", 1, [{ v: "highest", times: 1 }], { does: [{ v: "highest", times: 2 }] }),
   demotion: card("common", "steps", 0, [{ v: "step", n: -1 }, { v: "energy", n: 2 }], { does: [{ v: "step", n: -1 }, { v: "energy", n: 3 }] }),
-  titles: card("uncommon", "steps", 2, [{ v: "titles" }], { cost: 1 }),
+  titles: card("uncommon", "steps", 2, [{ v: "titles" }], { does: [{ v: "titles" }, { v: "draw", n: 1 }] }),
   sametitle: card("uncommon", "steps", 1, [{ v: "same" }], { cost: 0 }),
   month: card("rare", "steps", 1, [{ v: "month", n: 1 }], { cost: 0 }),
 
@@ -309,7 +309,7 @@ export const CARDS: Readonly<Record<string, Card>> = {
   voicemail: card("common", "emails", 1, [{ v: "voicemail", every: 2 }], { does: [{ v: "voicemail", every: 1 }] }),
   unsubscribe: card("common", "emails", 0, [{ v: "spend", n: 4 }, { v: "draw", n: 2 }], { does: [{ v: "spend", n: 4 }, { v: "draw", n: 3 }] }),
   thread: card("uncommon", "emails", 1, [{ v: "thread", every: 8 }], { does: [{ v: "thread", every: 5 }] }),
-  inboxzero: card("uncommon", "emails", 1, [{ v: "inboxZero", every: 6 }], { does: [{ v: "inboxZero", every: 4 }] }),
+  inboxzero: card("uncommon", "emails", 1, [{ v: "inboxZero", every: 8 }], { does: [{ v: "inboxZero", every: 6 }] }),
   // Ten more of what stays (30 December 2026): a given rare came in seven of ten runs, and people won where cards did not. Each does what no other card
   // does, and each may be the card a run is built on. Five of them ask who sits where, who goes home, or what a night is for.
   corner: card("rare", "people", 1, [{ v: "corner", n: 1 }], { does: [{ v: "corner", n: 2 }] }),

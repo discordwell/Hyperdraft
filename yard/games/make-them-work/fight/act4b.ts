@@ -22,20 +22,18 @@ const GROWS = [1, 1.5, 2, 3, 4, 6, 8, 12] as const;
 export const larger = (f: Pick<Fight, "grew">): number => GROWS[Math.min(GROWS.length - 1, f.grew ?? 0)]!;
 /** How many rules the Rule Keeper has by now. */
 const rulesOf = (m: Pick<Man, "grown" | "step">, n: number): number => n * m.step * 2 ** (m.grown ?? 0);
-/** Whom the Gardener waters: whoever stands after her, on a higher step more of them. */
-const watered = (row: readonly Man[], m: Man): readonly Man[] => ((i) => (i < 0 ? [] : row.slice(i + 1, i + 1 + m.step).filter((q) => q.top !== true)))(row.indexOf(m));
+/** Whom the Gardener waters: whoever stands after her, on a higher step more of them. A Yes-Man has nothing of his own that could grow: he repeats what has grown already. */
+const watered = (row: readonly Man[], m: Man): readonly Man[] => ((i) => (i < 0 ? [] : row.slice(i + 1, i + 1 + m.step).filter((q) => q.top !== true && q.who !== "yesman")))(row.indexOf(m));
 
 /** Everybody in a row who talks about the bridge. */
 const talking = (row: readonly Man[]): readonly Man[] => row.filter((q) => q.who === "bridge" || q.talks !== undefined);
 
 export const ACT4B_JOBS: Readonly<Record<DoesInAct4B, Job>> = {
+  // Two of them add up and do not multiply, as with those who have others work (rules.ts `repeats`): on step 5 each made five times as much of what the other had made of it, and a night came to 25,000 hours (30 December 2026).
   agrees: {
     hands: true,
-    run({ m, k, row, same }) {
-      const i = row.indexOf(m);
-      same(k * row.slice(Math.max(0, i - 2), i).reduce((n, q) => n + (q.gave ?? 0), 0));
-    },
-    says: ({ hand, k }) => `"You're absolutely right." ${hand} as much as the two before this one together have just handed over${k > 1 ? `, ${k} times` : ""}.`,
+    run: ({ m, k, row, same }) => same(k * row.slice(0, row.indexOf(m)).filter((q) => q.who !== m.who).slice(-2).reduce((n, q) => n + (q.gave ?? 0), 0)),
+    says: ({ hand, k }) => `"You're absolutely right." ${hand} as much as the two before this one together have just handed over${k > 1 ? `, ${k} times` : ""}. Passes over any other Yes-Man.`,
     brief: ({ k }) => `As much as the two before together${k > 1 ? `, ${k} times` : ""}.`,
     signs: ({ k }) => [g("hours"), o("= the 2 before"), ...(k > 1 ? [o(`×${k}`)] : [])],
   },
@@ -97,7 +95,7 @@ export const ACT4B_PEOPLE: Readonly<Record<string, Person>> = {
   bridge: at("Man With the Bridge", "white", 18, "bridge", 3, "Telling the coffee machine about a bridge.", "Builds one over your flower bed"),
   rulekeeper: at("Rule Keeper", "executive", 44, "rulesheet", 2, "Adding a rule about adding rules.", "Has a rule for which way the grass lies"),
   gardener: at("Gardener", "executive", 40, "waters", 4, "Watering somebody at a desk.", "Waters whoever is mowing"),
-  worried: at("The Worried Builder", "owner", 1, "builds", 8, "Worrying, and carrying up the next beam.", "Measures the lawn every hour, and it worries him"),
+  worried: at("The Worried Builder", "owner", 1, "builds", 7, "Worrying, and carrying up the next beam.", "Measures the lawn every hour, and it worries him"),
 };
 export const ACT4B_BOSS_SAYS: Readonly<Record<string, { readonly comes: string; readonly signs: string }>> = {
   worried: { comes: "I'm terribly worried about it. We're building it as fast as we can.", signs: "It grows by itself? I'm terribly worried about your lawn." },
@@ -110,8 +108,8 @@ export const ACT4B_BUILDINGS: Readonly<Record<string, Building>> = {
   offchart: office({ soft: true, who: [["banker", "yesman", "lawyer"], ["hustles", "consultant*2", "yesman"]], top: ["gardener", 2, 1800] }),
   longlist: office({ who: [["poster", "intern*2", "yesman"], ["growth", "lawyer*2", "banker*2"]], top: ["rulekeeper", 2, 1900] }),
   onebridge: office({ who: [["bridge", "intern", "consultant"], ["banker", "bridge", "hustles*2", "partner"]], top: ["chief", 2, 2000] }),
-  cubes: office({ who: [["gardener", "poster", "intern*2"], ["banker*2", "lawyer*2", "yesman"]], top: ["brand", 2, 2000] }),
+  cubes: office({ who: [["poster", "intern*2", "yesman"], ["gardener", "banker*2", "lawyer*2"]], top: ["brand", 2, 2000] }),
   roundhouse: flat({ who: [["gardener", "podcast", "intern*2"], ["yesman", "morning*2", "lawyer*2"]], top: ["rulekeeper", 2, 2200] }),
   greenhouse: flat({ who: [["gardener", "triathlon", "yesman"], ["gardener", "podcast", "recovery*2"]], top: ["night", 2, 2200] }),
-  bigtree: last({ who: [["poster", "yesman", "intern*2"], ["gardener", "lawyer*2", "banker*2", "yesman"], ["rulekeeper", "chief"]], top: ["worried", 1, 5400], again: 1 }),
+  bigtree: last({ who: [["poster", "yesman", "intern*2"], ["gardener", "lawyer*2", "banker*2", "yesman"], ["rulekeeper", "chief"]], top: ["worried", 1, 4320], again: 1 }),
 };

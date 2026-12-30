@@ -94,7 +94,7 @@ export const ACT3_JOBS: Readonly<Record<DoesInAct3, Job>> = {
   fullboat: {
     sets: true,
     run: ({ k, full, everyone }) => void (full() && everyone(k)),
-    says: ({ k, side }) => `When the boat is full, everybody else works again${k > 1 ? `, ${k} times` : ""}: ${side === 1 ? "all six places in the room taken" : "no seat in your row free"}.`,
+    says: ({ k, side }) => `When the boat is full, everybody else works again${k > 1 ? `, ${k} times` : ""}: ${side === 1 ? "all six places in the room taken" : "no seat in your row free"}. Passes over whoever else has others work.`,
     brief: ({ k }) => `When no seat in your row is free, everybody else works again${k > 1 ? `, ${k} times` : ""}.`,
     signs: ({ k }) => [g("person"), o("full ›"), g("work-again"), ...(k > 1 ? [t(k)] : [])],
     now: (f, _m, side, free) => (side === 1 ? [g("person"), t(`${f.room.length}/6`)] : free <= 0 ? [g("work-again")] : [g("person"), t(`−${free}`)]),

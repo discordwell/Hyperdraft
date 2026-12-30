@@ -3,7 +3,7 @@
 
 import { JOBS } from "./jobs.ts";
 import type { Side } from "./rules.ts";
-import { AGAIN, ALONE_HANDS, DUE, EMAILS, GIVES, HIGHER_THERE, type Higher, ME, OPENS, PEOPLE, SHRUGS, numberOf, MONEY_LASTS } from "./people.ts";
+import { AGAIN, ALONE_HANDS, DUE, EMAILS, GIVES, HIGHER_THERE, type Higher, ME, OPENS, PEOPLE, SHRUGS, numberOf, MONEY_LASTS, grown } from "./people.ts";
 
 const many = (n: number, one: string): string => `${n} ${one}${n === 1 ? "" : "s"}`;
 export const hours = (n: number): string => many(n, "hour");
@@ -17,10 +17,12 @@ const HIRED: Readonly<Record<string, (n: number, k: number) => readonly [says: s
   poach: (n, k) => [`${hours(n)}. Every morning whoever up there has the fewest hours free signs, if it is ${GIVES * k} or less.`, `${hours(n)}. Every morning somebody up there signs who has ${GIVES * k} free hours or less.`],
 };
 const hired = (who: string, n: number, k: number): readonly [string, string] | undefined => (PEOPLE[who]!.hired === true ? HIRED[PEOPLE[who]!.odd ?? PEOPLE[who]!.does]?.(n, k) : undefined);
+/** Of those who have others work (rules.ts `repeats`). */
+export const PASSES = " Passes over whoever else has others work.";
 /** What somebody does each time they work. `side`: 0 for him, 1 to him. `eased`: how much less Doug's own work costs him for each step, by what he wears. */
 export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Higher = HIGHER_THERE): string {
   const { does, odd } = PEOPLE[who]!, one = numberOf(who, side), n = one * k, row = side === 1 ? "the room" : "your row", hand = side === 1 ? "Hands you" : "Hands over";
-  if (who === ME) return ((costs) => `${hand} ${hours(n)}${costs > 0 ? `, and loses ${costs} patience every time, which no shrug helps` : ". It costs him no patience"}.`)(Math.max(0, 1 - eased) * k);
+  if (who === ME) return ((costs) => `${hand} ${hours(n)}${costs > 0 ? `, and loses ${costs} patience every time, which no shrug helps. The evening you win costs him none` : ". It costs him no patience"}.`)(Math.max(0, 1 - eased) * k);
   const says = ((): string => {
     switch (does) {
       case "strike": return `${hand} ${hours(n)}.`;
@@ -35,14 +37,14 @@ export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Hig
       case "perDay": return `${hand} ${hours(n)} for every day this fight has lasted.`;
       case "emailsPerCall": return `Takes all calls. ${hand} ${hours(n)} and ${k} more for each email${side === 1 ? " of theirs" : ""}, and the same again for each call.`;
       case "callsToEmails": return `Takes all calls. Writes ${n} emails for each one, and at least ${n}.`;
-      case "again": return `Whoever stands before this one works again${times(k)}.`;
-      case "again2": return `The ${["", "one", "two", "three", "four"][higher.before]} before this one work again${times(k * higher.again)}.`;
-      case "callsToWork": if (higher.calls === "all") return `Everybody else in ${row} works again${times(k)}. Takes all calls: for each one, ${k > 1 ? `${k} of them work` : "one of them works"} once more, from left to right.`;
+      case "again": return `Whoever stands before this one works again${times(k)}.${PASSES}`;
+      case "again2": return `The ${["", "one", "two", "three", "four"][higher.before]} before this one work again${times(grown(higher, "again", k))}.${PASSES}`;
+      case "callsToWork": if (higher.calls === "all") return `Everybody else in ${row} works again${times(k)}. Takes all calls: for each one, ${k > 1 ? `${k} of them work` : "one of them works"} once more, from left to right.${PASSES}`;
         return `Takes all calls. For each one, and at least ${["", "once", "twice", "three times", "four times"][higher.calls]}, somebody works again${times(k)}, from the first in ${row} on.`;
       // "Once, or every day?" (a player by hand, 2026-12-29).
       case "interns": return `Brings ${k > 1 ? `${k} Interns` : "an Intern"} along${side === 1 ? ", with a short week" : " each time this one works"}.`;
-      case "cans": return side === 1 ? `Tomorrow you draw ${k > 1 ? "two cards" : "a card"} less.` : ((n) => `Everybody else gets ${n > 1 ? `${n} cans` : "a can"}.`)(k * higher.cans);
-      case "lift": if (higher.works) return `Whoever is on the lowest step goes up a step and works${times(k * higher.raises)}.`;
+      case "cans": return side === 1 ? `Tomorrow you draw ${k > 1 ? "two cards" : "a card"} less.` : ((n) => `Everybody else gets ${n > 1 ? `${n} cans` : "a can"}.`)(grown(higher, "cans", k));
+      case "lift": if (higher.works) return `Whoever is on the lowest step goes up a step and works${times(grown(higher, "raises", k))}.${PASSES}`;
         return `Whoever is on the lowest step goes up ${k > 1 ? `${k} steps, one by one` : "a step"}.`;
       case "rent": return `${hand} ${hours(n)} for everybody in your row.`;
       case "debt": return `On day 1 he gave you 3 energy and 2 cards. On day ${DUE} he wants ${n} hours back, and every day after that ${n} more.`;
@@ -64,7 +66,7 @@ export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Hig
  * their words were too small to read, and the picture was a strip (a player by hand, 2026-12-29).
  */
 export function briefly(who: string, k: number, higher: Higher): string {
-  const { does, odd } = PEOPLE[who]!, one = numberOf(who, 0), n = one * k;
+  const { does, odd } = PEOPLE[who]!, one = numberOf(who, 0), n = one * k, /* What is the same for all who have others work stands in the note. */ whole = (): string => jobOf(who, k, 0, 0, higher).replace(PASSES, "");
   if (odd === "rises") return `Hands over ${hours(higher.row * k)}. Every morning your whole row goes up a step.`;
   if (hired(who, n, k) !== undefined) return hired(who, n, k)![1];
   switch (does) {
@@ -76,10 +78,10 @@ export function briefly(who: string, k: number, higher: Higher): string {
     case "perDay": return `${hours(n)} for every day of this fight.`;
     case "emailsPerCall": return `${hours(n)}, ${k} more for each email, and all again for each call.`;
     case "callsToEmails": return `Takes calls. ${n} emails for each, at least ${n}.`;
-    case "callsToWork": return higher.calls === "all" ? `Everybody else works again${times(k)}. Takes calls: for each, ${k > 1 ? `${k} of them work` : "one of them works"} once more.` : jobOf(who, k, 0, 0, higher);
-    case "next": return k > 1 ? `Does what whoever sits after this one does, on step ${k}.` : jobOf(who, k, 0, 0, higher);
+    case "callsToWork": return higher.calls === "all" ? `Everybody else works again${times(k)}. Takes calls: for each, ${k > 1 ? `${k} of them work` : "one of them works"} once more.` : whole();
+    case "next": return k > 1 ? `Does what whoever sits after this one does, on step ${k}.` : whole();
     case "interns": return `${k > 1 ? `${k} Interns come` : "An Intern comes"} along each time this one works.`;
-    default: return JOBS[does]?.brief({ k, n, one, side: 0, row: "your row", hand: "Hands over" }) ?? jobOf(who, k, 0, 0, higher);
+    default: return JOBS[does]?.brief({ k, n, one, side: 0, row: "your row", hand: "Hands over" }) ?? whole();
   }
 }
 
@@ -110,12 +112,12 @@ export function signsOf(who: string, k: number, side: Side, eased = 0, higher: H
     case "emailsPerCall": return [g("hours"), t(n), o("+"), ...more, g("email"), o("×"), g("call")];
     case "callsToEmails": return [g("call"), o("›"), g("email"), t(n)];
     case "again": return [g("before"), g("work-again"), ...more];
-    case "again2": return [g("before"), g("before"), g("work-again"), ...(k * higher.again > 1 ? [t(k * higher.again)] : [])];
+    case "again2": return [g("before"), g("before"), g("work-again"), ...(grown(higher, "again", k) > 1 ? [t(grown(higher, "again", k))] : [])];
     case "callsToWork": if (higher.calls === "all") return [g("work-again"), ...more, o("+"), g("call")];
       return [g("call"), o("›"), g("work-again"), ...more];
     case "interns": return [g("person"), t(`+${k}`)];
-    case "cans": return side === 1 ? [g("draw"), t(`−${Math.min(2, k)}`)] : [g("can"), t(`+${k * higher.cans}`)];
-    case "lift": return [g("step"), t(`+${k * higher.raises}`), ...(higher.works ? [g("work-again")] : [])];
+    case "cans": return side === 1 ? [g("draw"), t(`−${Math.min(2, k)}`)] : [g("can"), t(`+${grown(higher, "cans", k)}`)];
+    case "lift": return [g("step"), t(`+${grown(higher, "raises", k)}`), ...(higher.works ? [g("work-again")] : [])];
     case "rent": return [g("hours"), t(n), o("×"), g("person")];
     case "debt": return side === 1 ? [o(`day ${DUE}`), g("hours"), t(n)] : [g("hours"), t(n)];
     case "poach": return [g("hours"), t(n), o("+"), g("person")];
