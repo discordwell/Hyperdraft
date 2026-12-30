@@ -204,6 +204,8 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   ...ACT2_BUILDINGS, ...ACT3_BUILDINGS,
 };
 
+/** Whether a building stands in this city: in its only one, or in every one of its act. */
+export const standsIn = (id: string, city: string): boolean => (BUILDINGS[id]!.city ?? city) === city;
 /** Who is in it, once each, whoever sits at the top first. */
 const everybody = ({ who, top }: Building): readonly string[] => [...new Set([top[0], ...who.flat()].map((x) => readWho(x)[0]))];
 export const GROUPS: Readonly<Record<string, Group>> = Object.fromEntries(Object.entries(BUILDINGS).map(([id, b]) => [id, { act: b.act, rank: b.rank, ...(b.soft === true ? { soft: true } : {}), foes: everybody(b) }]));

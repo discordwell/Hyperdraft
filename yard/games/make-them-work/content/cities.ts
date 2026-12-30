@@ -5,7 +5,7 @@
 
 import type { Chart, Die, MapOf, RunState, Stop, StopKind } from "../../../packages/run/src/index.ts";
 import { ahead, pick, rows } from "../../../packages/run/src/index.ts";
-import { BUILDINGS, GROUPS, readWho } from "../fight/people.ts";
+import { BUILDINGS, GROUPS, readWho, standsIn } from "../fight/people.ts";
 import type { Mine } from "./index.ts";
 import { RIVAL } from "./who.ts";
 
@@ -80,7 +80,7 @@ function met(d: Die, act: number, city: string, stops: readonly Laid[]): { reado
     const from = stops.filter((x) => x.next.includes(s.id)), ways = from.length === 0 ? [[]] : from.flatMap((x) => led.get(x.id)!.map((w) => [...w, ...(who.has(x.id) ? [who.get(x.id)!] : [])])), seen = new Set(ways.flat());
     led.set(s.id, ways);
     if (s.kind !== "fight" && s.kind !== "hard") continue;
-    const all = Object.keys(GROUPS).filter((id) => GROUPS[id]!.act === act && GROUPS[id]!.rank === s.kind && (BUILDINGS[id]!.city ?? city) === city);
+    const all = Object.keys(GROUPS).filter((id) => GROUPS[id]!.act === act && GROUPS[id]!.rank === s.kind && standsIn(id, city));
     const soft = all.filter((id) => GROUPS[id]!.soft === true), rest = all.filter((id) => GROUPS[id]!.soft !== true), here = [...who].filter(([id]) => stops.find((x) => x.id === id)?.row === s.row).map(([, g]) => g);
     const fresh = rest.filter((id) => !seen.has(id));
     // Nor does one meet the same boss again on one way while there is another one.
