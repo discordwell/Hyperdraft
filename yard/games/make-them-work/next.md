@@ -65,7 +65,7 @@ What was changed, each counted alone first:
   | One in four, among one more | 40 | |
   | One in five, among two more | 57 | |
 
-  With all three acts new and the links curbed (below), one in four: among two more 70 of 100 on Hard with eight people and 48 with four, 95 on Regular; among one more 48 on Hard, and so it is. A Senior Partner of 3 hours
+  With acts 2 and 3 built out and the links curbed (above), one in four: among two more 70 of 100 on Hard with eight people and 48 with four, 95 on Regular; among one more 48 on Hard, and so it is. A Senior Partner of 3 hours
   in place of 4 left it at 67, weeks longer by an eighth at 63.
 
 - **White collar is weaker:** the Biohacker counts every second shrug, the Thought Leader hands over 3 and 1 for everybody (it was 2 for each), the Morning Person shrugs off 3 (4). Whoever is higher up
