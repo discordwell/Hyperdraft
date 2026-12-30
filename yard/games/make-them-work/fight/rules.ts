@@ -947,7 +947,9 @@ function round(f: Fight, ev: Log, paid: boolean): boolean {
 function deal(f: Fight, n: number, ev: Log): void {
   // Where his people come up by themselves they stay in the pile when cards are drawn.
   const apart = f.rules["people"] !== undefined && TUNE.apart > 0, last = (): number => (apart ? f.draw.findLastIndex((uid) => !isHis(f, uid)) : f.draw.length - 1);
-  for (let i = 0; i < n && !(f.rules["keeps-cards"] !== undefined && f.hand.length >= HELD); i++) {
+  // Those he still chooses from are not held, for they go back: with six of them the coat took a card of the first day away (30 December 2026).
+  const most = HELD + ((f.gratis ?? 0) > 0 ? f.hand.filter((uid) => isHis(f, uid)).length : 0);
+  for (let i = 0; i < n && !(f.rules["keeps-cards"] !== undefined && f.hand.length >= most); i++) {
     let at = last();
     if (at < 0) {
       f.draw = [...f.draw, ...shuffle(f, f.used)];
