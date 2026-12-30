@@ -59,9 +59,13 @@ function turn(f: Fight, key: string): Turn {
   let night = false;
   for (const e of events as readonly Ev[]) {
     if (e.t === "strike") {
-      if (e.side === 0) add(by, e.by, e.n);
       if (e.side === 1) theirs += e.n;
-      else ((hours += e.n - e.held), free.set(e.at, night ? Math.max(0, (free.get(e.at) ?? f.room.find((m) => m.id === e.at)?.free ?? e.left + e.n - e.held) - (e.n - e.held)) : e.left));
+      else {
+        add(by, e.by, e.n);
+        // The evening's hours are those that are counted afterwards. What his row hands over in the morning is the next day's, and in the boss's number all the same, for he says it too.
+        hours += night ? 0 : e.n - e.held;
+        free.set(e.at, night ? Math.max(0, (free.get(e.at) ?? f.room.find((m) => m.id === e.at)?.free ?? e.left + e.n - e.held) - (e.n - e.held)) : e.left);
+      }
     } else if (e.t === "work") {
       const of = works.get(e.id) ?? new Map<number, number>();
       add(of, e.why, 1);

@@ -92,6 +92,19 @@ test("those who have others work add up, and do not set each other off", () => {
   expect(jobs("brand", "chief")).toBe(coach + chief - alone);
 });
 
+/** 2026-12-30, a player on Hard: "rounds follow the most cans anybody has", so one with ten of them who has others work kept a whole row going, and the last boss of the run was full on the first day. */
+test("whoever is out of cans in a night is asleep, whoever would have them work", () => {
+  const jobs = (cans: number): number => {
+    const f = start({ seed: 1, group: "gym", deck: [], rules: RULES, patience: 4000, most: 4000, people: true });
+    f.crew = [f.crew[0]!, ...["intern", "vest"].map((who, i) => ({ ...f.crew[0]!, id: 80 + i, who, step: 1, cans: who === "vest" ? cans : 1, rivals: [] }))];
+    f.lift = [];
+    f.room = f.room.slice(0, 1).map((m) => ({ ...m, free: 9000, week: 9000 }));
+    f.aim = f.room.map((m) => m.id);
+    return step(f, "ot").events.filter((e) => e.t === "work" && e.id === 80).length;
+  };
+  expect([jobs(1), jobs(10)]).toEqual([6, 6]);
+});
+
 /** 2026-12-30: two players won a fight by setting somebody down, from two buttons that said YOU GIVE IN, and while she was held nothing on the page had said that it would. */
 test("a card that wins the fight as it is let go is seen to win it while it is held", () => {
   const f = start({ seed: 1, group: "lawn", deck: [{ uid: "c1", id: cardOfWho("intern"), level: 0 }], rules: RULES, patience: 1, most: 100, people: true });
@@ -293,4 +306,27 @@ test("whoever signed in a won fight may take a chair, in the order he gives them
     go(stop.key);
     expect((s.place as unknown as { fight: Fight }).fight.crew.map((m) => m.who).slice(1, 4)).toEqual([who, "lawyer", "banker"]);
   }
+});
+
+/**
+ * 2026-12-30, a player by hand, three times: the button said 376 hours and the night counted to 392, 3,788 and 3,798, 10.9K and 11,034. The one left out what his cards had handed over before the press, the
+ * other did not.
+ */
+test("the hours on the button are those that are counted afterwards, whatever the cards have handed over before", () => {
+  let won = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    let f = start({ seed, group: "study", deck: [], rules: { ...RULES, on: 2 }, patience: 900, most: 900, along: ["lawyer", "vest", "poster"] });
+    for (let turn = 0; f.over === null && turn < 30; turn++) {
+      // As if a card had handed somebody hours this morning.
+      f = { ...clone(f), handed: 10 };
+      for (const key of ["end", "ot"] as const) {
+        const said = ahead(f)![key === "end" ? "end" : "night"], after = apply(clone(f), key);
+        if (after.over !== "won") continue;
+        won++;
+        expect(said.hours).toBe(after.handed);
+      }
+      f = apply(clone(f), "end");
+    }
+  }
+  expect(won).toBeGreaterThan(3);
 });

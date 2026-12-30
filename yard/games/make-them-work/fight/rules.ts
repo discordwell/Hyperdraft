@@ -107,13 +107,15 @@ export type Fight = {
   works: number;
   /** The round of the night, while The Red-Eye is out and one is played. */
   round?: number;
+  /** While a night lasts: who has paid for this round with a can. */
+  paid?: number[];
   /** Who has joined in this round, or since the last thing he did, with FOMO out. */
   joined?: readonly number[];
   /** The last cards he has played today, while Same Time Tomorrow is out. */
   last?: readonly string[];
   /** How often he has relocated somebody by hand today; absent until he does. */
   moved?: number;
-  /** Hours his side has handed over this turn, and the most there were in one: for the page a run ends on. */
+  /** Hours his side has handed over since the morning, or since he ended the turn, and the most there were in one go: what the button says, what a night counts, and what the last page tells. */
   handed?: number; biggest?: number;
   crew: Man[]; room: Man[];
   /** Upstairs, in the order they come down. */
@@ -168,6 +170,8 @@ export type Fight = {
 
 export type Ev =
   | { readonly t: "morning"; readonly day: number }
+  /** He has pressed one of the two buttons: his row is about to work. */
+  | { readonly t: "evening" }
   | { readonly t: "draw"; readonly uid: string }
   | { readonly t: "card"; readonly uid: string; readonly a: number | null }
   | { readonly t: "stays"; readonly uid: string }
@@ -862,9 +866,11 @@ function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): v
     work(f, 0, q, ev, { ...by, joined: true }, m.id);
   }
 }
+/** Whether somebody of his is asleep at the desk in this round of the night. One with ten cans who has others work had kept a whole row going for ten rounds, on the first day of a fight (a player on Hard, 30 December 2026). */
+const outOfCans = (f: Fight, m: Man): boolean => f.paid !== undefined && m.cans < 1 && !f.paid.includes(m.id);
 /** Somebody does their job once. */
 function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void {
-  if (f.over !== null || m.asleep || m.full || (m.who === ME && f.sits) || f.works >= MOST_WORKS || (side === 0 && !f.crew.includes(m))) return;
+  if (f.over !== null || m.asleep || m.full || (m.who === ME && f.sits) || f.works >= MOST_WORKS || (side === 0 && (!f.crew.includes(m) || outOfCans(f, m)))) return;
   const row = side === 0 ? f.crew : f.room.includes(m) ? f.room : [...f.room, m], T = f.desk[side], whose = jobIn(row, m, lastOut(f, side)) ?? m.who, { does } = PEOPLE[whose]!, n = numberOf(whose, side), k = m.step;
   const opens = side === 0 && f.works === 0 ? (f.rules["opens"] ?? 0) : 0;
   if (side === 0) f.works++;
@@ -931,6 +937,9 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
         f.fewer = Math.min(FEWER, f.fewer + k);
         break;
       }
+      // Once a day: whoever had him work again handed everybody the cans again, and a player on Hard filled the last boss of the run in eleven rounds of the first day, 60 patience before and 60 after (30 December 2026).
+      if (higherIn(f).works && m.did === f.day) break;
+      if (higherIn(f).works) m.did = f.day;
       for (const q of row) if (q !== m) q.cans += grown(higherIn(f), "cans", k);
       ev?.push({ t: "cans", side, by: m.id, n: grown(higherIn(f), "cans", k) });
       break;
@@ -1003,6 +1012,7 @@ function drink(f: Fight, m: Man, n: number, ev: Log): void {
 function round(f: Fight, ev: Log, paid: boolean): boolean {
   let any = false;
   delete f.joined;
+  if (paid && TUNE.awake && f.rules["people"] !== undefined) f.paid = [];
   const had: number[] = [];
   for (let m = f.crew[0]; m !== undefined && f.over === null; m = f.crew.find((x) => !had.includes(x.id))) {
     had.push(m.id);
@@ -1010,6 +1020,7 @@ function round(f: Fight, ev: Log, paid: boolean): boolean {
     if (paid) {
       if (m.cans < 1) continue;
       ev?.push({ t: "pay", id: m.id });
+      f.paid?.push(m.id);
       drink(f, m, 1, ev);
     }
     any = true;
@@ -1206,6 +1217,9 @@ function gnomes(f: Fight, ev: Log): void {
   for (let x = open(); x !== undefined && f.over === null; x = open()) answers(f, x, (x.gnome ?? x.silent)!, ev, x.gnome !== undefined);
 }
 function finish(f: Fight, late: boolean, ev: Log): void {
+  // From here on the hours of the evening are counted, and those the cards handed over before are not among them: the button had said 376 and the night counted to 392 (a player by hand, 2026-12-30).
+  f.handed = 0;
+  ev?.push({ t: "evening" });
   // What he was asked and has not answered, the gnome does; what was only offered is gone.
   gnomes(f, ev);
   if (f.asks !== undefined) f.asks = [];
@@ -1225,6 +1239,7 @@ function finish(f: Fight, late: boolean, ev: Log): void {
       if (!goes) break;
     }
     delete f.round;
+    delete f.paid;
   }
   // What his own work took this evening is his again once it is won. Before that he was seated first, by one press more and for nothing: "no reason ever to let him work in a winning overtime" (a player at a desk, 30 December 2026).
   if (isWon(f) && f.patience < had) {
@@ -1573,7 +1588,7 @@ export function start({ seed, group, deck, patience, most, along = [], bears = f
   if (people) {
     const his = f.draw.filter((uid) => whoOf(cardOf(f, uid).id) !== null), resting = dayOff(his, started), n = starters(his.length), some = his.filter((uid) => !resting.includes(uid));
     const up = some.slice(0, Math.max(n, TUNE.most));
-    if (some.length < his.length) f.resting = resting;
+    if (resting.length > 0) f.resting = resting;
     f.gratis = Math.min(n, up.length);
     f.draw = f.draw.filter((uid) => !up.includes(uid));
     f.hand = [...up];
