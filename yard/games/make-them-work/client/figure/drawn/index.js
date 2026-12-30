@@ -36,7 +36,7 @@ function channels(who, o) {
   else if (!him && pose === 'signed') (one?.signed ?? cheers)(c, t)
   else { stand(c, t + 20, style, seed * 1.37)
     if (act) act.run(c, Math.min(t, act.T - 0.01), act.T, day)
-    else if (!him && pose === 'work' && one?.doing) { c.hipX = 0; one.doing(c, t) }
+    else if (!him && pose === 'work' && one?.doing) { c.hipX = 0; one.doing(c, t, seed) }
     else if (him && pose === 'idle') { const n = Math.floor(t / STRETCH), p = lot(seed, n, day, lot(seed, n - 1, day)), at = t - n * STRETCH - 1.1 - hash(seed, n * 3) * 0.9; if (at > 0 && at < POSES[p].T) POSES[p].run(c, at, POSES[p].T, day) } }
   c.yaw += yaw; c.headPitch += o.nod ?? 0; if (o.sign === false) c.noSign = true; return c
 }
