@@ -1,7 +1,7 @@
 # Where this game stands, for whoever takes it over
 
 What the game is stands in `own.md`, and what players by hand have found in `hands.md`. This page is the rest: what is open, in what order, what
-did not work, how one plays and counts it by program, and what surprised. Last written on 30 December 2026, 03:15 UTC.
+did not work, how one plays and counts it by program, and what surprised. Last written on 30 December 2026, 20:00 UTC.
 
 ## Where it stands
 
@@ -89,24 +89,25 @@ What was changed, each counted alone first:
   times as large for two energy. Weaker they changed nothing over 60 runs, and of those who come to the last act on Hard 80 of 100 win with Titles for All on the list and 82 without it, on Regular 95 and 93: whoever has not
   got them wins another way.
 
-Counted after, with acts 2 and 3 built out, his people as cards (200 runs each for the two who know it, ±5 to 7; the others 60 to 100, ±10 to 13):
+Counted after, at 20991205e0 on the evening of 30 December, his people as cards, by whoever plays by `players/table.ts` (60 to 120 runs each, ±9 to 12):
 
-| | Before | After |
+| | Before | Now |
 |---|---|---|
-| Whoever knows it wins on Regular | 91 | 87 |
-| On Hard | 48 | 47 |
-| The same with four people at the most, on Hard | | some 20 fewer |
-| The same with a bare list, no card taken, on Hard | 43 | 17 |
-| A first-time player on Regular | 37 (chairs) | 42 |
-| What a fight costs, on Regular | 8 to 20 of 145 | 20 of 130; on Hard 15 of 60 |
-| Won on the first day, acts 3 and 4 | a quarter | 5 of 100; on day 3 mostly |
-| Whoever does most of a run's hours | 69 of 100 with the Biohacker | 48; in 200 runs on Hard it is the Senior Partner 80 times, the Thought Leader 33, the Lawyer 30, the Intern 18, the Biohacker 16 |
-| In his row at the end of a fight | 9 of ten seats | 4 to 7.5, of them 2 to 3 theirs; somebody signs and finds no seat in half to four fifths of the fights from act 2 on |
+| Whoever knows it wins on Regular | 91 | 93; the four who lost all lost in act 1 |
+| On Hard | 48 | 41 |
+| The same with a bare list, no card taken, on Hard | 43 | 12 |
+| A first-time player on Regular | 37 (chairs) | 30 |
+| What a fight costs | 8 to 20 of 145 on Regular | on Hard, of 60: an office 6 in act 1, 11, 17 and 15; the last boss 26, and 14 of 63 lost to him |
+| Of the last three, on Hard | | The One-Thing Man beat 9 of 31, the Worried Builder 3 of 18, The Man Who Came Back 2 of 14 |
+| How long, on Hard | a quarter of the last two acts' fights won on the first day | 3 to 4 days; the last boss 5 |
+| Whoever does most of a run's hours | 69 of 100 with the Biohacker | 37; in 120 runs on Hard it is the Lawyer 39 times, the Senior Partner 24, the Assistants 11 |
 
-What a card saves him in a fight, more than a plain line in its place (124 fights): most 1 to 4 of some 20 patience, Nepotism and Folding Chairs 7, FOMO 7, Employee of the Month 6. Cards that count emails save
-hardly anything in a list that writes none.
+What a card saves him in a fight, more than a plain line in its place (164 fights, `SAVES` in `players/table.ts`): Folding Chairs 7, Nepotism 5, Employee of the Month 4, Sleep In 3, most others less than 2. 24 of 75 save nothing, plain or
+underlined: those that count emails, or that count who outdoes whom, in a list that does neither. Whether they do in a list that is built on it is the next thing to count (`--round` in `players/bite.ts` and `players/cards.ts`).
 
-- The test player had to learn it anew: what people and cards are worth to him (`POWER`, `POINTS`) was counted under the new rules. Whoever changes a rule counts both again, or he plays yesterday's game.
+- The test player had to learn it anew: what people and cards are worth to him (`POWER`, `SAVES` in `players/table.ts`) was counted under the new rules. Whoever changes a rule counts both again, or he plays yesterday's game.
+- **Whoever reads what each act would do stands well above him.** Three of three such players won the last act on Hard with 57 to 60 patience left, where he had 20 to 43 on the same three runs (`players/notes/act4-hard.md`, before Hard had numbers of
+  its own and before the last bosses did what they are about on the first evening). So 41 is his number and not a person's.
 - Three who had never seen it played it by hand on 30 December: not afraid in act 1, afraid on some days from act 2 on, and one card or one relocation turned those days. What they stumbled over is mended.
 
 ## Whoever comes along costs patience (since 28 December)
@@ -327,6 +328,8 @@ All from `yard/`:
 - `players/tell.ts` (what runs are like, fight by fight; `--without night,copier` for the strongest without those), `players/last.ts` (the last fight, day
   by day), `players/great.ts` (a great turn to show), `players/evening.ts` (one fight as a list of what was pressed), `players/run.ts` `keepsTo(1)`
   (whoever knows it, with cards of one kind). `tell.ts --still` has nobody relocated, and `--rule moving=2` changes a number of the fight for one count. Twenty runs tell little: seven wins of 60 either way may be chance.
+- `players/bite.ts` (whole runs of either player, a line each, read by `players/bites.ts`), `players/cards.ts` (what each card saves in the same fight) and `players/power.ts` (what somebody does in it) made `players/table.ts`, by which the one who knows the
+  game chooses. `--round` in the first two builds a run around one list.
 - `players/states.ts OUT.json`: runs as they stand at each kind of page. `players/look.mjs` takes them to a picture of any page in seconds, in both
   sizes (1440x800@1 and 844x390@2), and to a film of what one press does. `players/cities.ts` and `look.mjs --names`: whether a name lies on
   anything on the plans of all twenty cities.
