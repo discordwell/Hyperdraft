@@ -24,6 +24,11 @@ export const TUNE = {
   /** And one of so many of them, rounded up, so that his crew grows with the run and the sixth is worth having too; 0: never more. */
   oneOf: 3,
   /**
+   * How many more come up as a fight begins than may be set down for nothing: whoever starts is chosen among them, and not drawn. While they were drawn each weak one made it less likely that the best was
+   * there, and a player on Hard turned everybody down six times running for it (30 December 2026).
+   */
+  more: 0,
+  /**
    * How many come up every morning after that, besides the cards of the day; 0: they lie among his cards and are drawn like them. So it was until 30 December 2026, and then
    * no other card was worth taking, for each kept his people in the pile: with good cards he won 80 of 100, with none 70, and now 62 and 27.
    */

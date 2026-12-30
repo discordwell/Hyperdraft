@@ -47,7 +47,7 @@ const pages: readonly AskPage[] = [
     return page("card", `c:${id}`, now.name, [`${RARITIES[now.rarity]}. ${costs(now.cost)}${now.text}`, ...(up === null ? [] : [`Underlined: ${costs(up.cost)}${up.text}`])]);
   }),
   ...Object.entries(GEAR).map(([id, piece]) => page("trophy", `r:${id}`, NAMES[id] ?? id, [`${SLOT_NAMES[piece.slot]}. ${words.artifactWords(id)}`])),
-  ...Object.entries(PEOPLE).map(([id, who]) => page("foe", `e:${id}`, who.name, id === ME ? ["That is you. You stand first in your row, until you relocate yourself.", jobOf(id, 1, 0), "Press yourself to sit down: then you do not work, and lose no patience by it."] : [`${RUNGS[who.rung]}. ${jobOf(id, 1, 0)}`, ...(JOBS[who.does] === undefined ? [] : [`Up there: ${jobOf(id, 1, 1)}`]), ...(PERSONS[cardOfWho(id)] === undefined ? [] : [`Takes ${["no seat", "one seat", "two seats", "three seats"][seatsTaken(id)]} in your row.`]), `As you walk in: ${who.at}`, `Works for you: ${who.job}.`])),
+  ...Object.entries(PEOPLE).map(([id, who]) => page("foe", `e:${id}`, who.name, id === ME ? ["That is you. You stand first in your row, until you relocate yourself.", jobOf(id, 1, 0), "Press yourself to sit down: then you do not work, and lose no patience by it."] : [`${RUNGS[who.rung]}. ${jobOf(id, 1, 0)}`, ...(JOBS[who.does] === undefined && who.hired !== true ? [] : [`Up there: ${jobOf(id, 1, 1)}`]), ...(PERSONS[cardOfWho(id)] === undefined ? [] : [`Takes ${["no seat", "one seat", "two seats", "three seats"][seatsTaken(id)]} in your row.`]), `As you walk in: ${who.at}`, `Works for you: ${who.job}.`])),
 ];
 
 /** Where three of his people sit on chairs, in a run begun before 30 December 2026, these take the place of the pages of the same name (`ON_CHAIRS`, told by its pages). */

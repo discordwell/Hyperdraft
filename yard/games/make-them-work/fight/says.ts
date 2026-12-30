@@ -3,15 +3,23 @@
 
 import { JOBS } from "./jobs.ts";
 import type { Side } from "./rules.ts";
-import { ALONE_HANDS, DUE, EMAILS, HIGHER_THERE, type Higher, ME, OPENS, PEOPLE, SHRUGS } from "./people.ts";
+import { AGAIN, ALONE_HANDS, DUE, EMAILS, GIVES, HIGHER_THERE, type Higher, ME, OPENS, PEOPLE, SHRUGS, numberOf } from "./people.ts";
 
 const many = (n: number, one: string): string => `${n} ${one}${n === 1 ? "" : "s"}`;
 export const hours = (n: number): string => many(n, "hour");
 const times = (k: number): string => (k > 1 ? `, ${k} times` : "");
 
+/** What the owners of before acts 2 and 3 do in his row, by what is odd about them or by their job, whole and in few words; act2.ts and act3.ts have those of the others. */
+const HIRED: Readonly<Record<string, (n: number, k: number) => readonly [says: string, brief: string]>> = {
+  fails: (n) => [`${hours(n)}. When he is out of cans in the night, he starts again: a step higher, with ${AGAIN} new ones.`, `${hours(n)}. Out of cans at night, he starts again a step higher.`],
+  opens: (n) => [`${hours(n)}. Every morning another one of him sits down, if two seats are free.`, `${hours(n)}. Every morning another one of him sits down.`],
+  rent: (n) => [`${hours(n)} for everybody in the room up there.`, `${hours(n)} for everybody in the room up there.`],
+  poach: (n, k) => [`${hours(n)}. Every morning whoever up there has the fewest hours free signs, if it is ${GIVES * k} or less.`, `${hours(n)}. Every morning somebody up there signs who has ${GIVES * k} free hours or less.`],
+};
+const hired = (who: string, n: number, k: number): readonly [string, string] | undefined => (PEOPLE[who]!.hired === true ? HIRED[PEOPLE[who]!.odd ?? PEOPLE[who]!.does]?.(n, k) : undefined);
 /** What somebody does each time they work. `side`: 0 for him, 1 to him. `eased`: how much less Doug's own work costs him for each step, by what he wears. */
 export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Higher = HIGHER_THERE): string {
-  const { does, n: one, odd } = PEOPLE[who]!, n = one * k, row = side === 1 ? "the room" : "your row", hand = side === 1 ? "Hands you" : "Hands over";
+  const { does, odd } = PEOPLE[who]!, one = numberOf(who, side), n = one * k, row = side === 1 ? "the room" : "your row", hand = side === 1 ? "Hands you" : "Hands over";
   if (who === ME) return ((costs) => `${hand} ${hours(n)}${costs > 0 ? `, and loses ${costs} patience every time, which no shrug helps` : ". It costs him no patience"}.`)(Math.max(0, 1 - eased) * k);
   const says = ((): string => {
     switch (does) {
@@ -29,7 +37,7 @@ export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Hig
       case "callsToEmails": return `Takes all calls. Writes ${n} emails for each one, and at least ${n}.`;
       case "again": return `Whoever stands before this one works again${times(k)}.`;
       case "again2": return `The ${["", "one", "two", "three", "four"][higher.before]} before this one work again${times(k * higher.again)}.`;
-      case "callsToWork": if (higher.calls === "all") return `Takes all calls. Everybody else in ${row} works again${times(k)}, and for each call one of them once more, from the first on.`;
+      case "callsToWork": if (higher.calls === "all") return `Everybody else in ${row} works again${times(k)}. Takes all calls: for each one, ${k > 1 ? `${k} of them work` : "one of them works"} once more, from left to right.`;
         return `Takes all calls. For each one, and at least ${["", "once", "twice", "three times", "four times"][higher.calls]}, somebody works again${times(k)}, from the first in ${row} on.`;
       // "Once, or every day?" (a player by hand, 2026-12-29).
       case "interns": return `Brings ${k > 1 ? `${k} Interns` : "an Intern"} along${side === 1 ? ", with a short week" : " each time this one works"}.`;
@@ -44,6 +52,7 @@ export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Hig
       default: return JOBS[does]!.says({ k, n, one, side, row, hand });
     }
   })();
+  if (side === 0 && hired(who, n, k) !== undefined) return `${hand} ${hired(who, n, k)![0]}`;
   if (odd === "rises") return side === 0 && higher.row > 0 ? `${hand} ${hours(higher.row * k)}. Every morning everybody in your row goes up a step.` : `${says} Goes up a step every morning.`;
   if (side === 1 && odd === "fails") return `When his week is full he starts again at once. He does that twice, each time a step higher, and two new people come in if there is room. ${says} Every morning the week gets longer, by a third of all its hours.`;
   if (side === 1 && odd === "opens") return `${says} There are two of them, and another one every ${OPENS === 3 ? "third" : `${OPENS}th`} day. All of them have to be full on the same day, or in the morning the full ones are half free again.`;
@@ -55,8 +64,9 @@ export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Hig
  * their words were too small to read, and the picture was a strip (a player by hand, 2026-12-29).
  */
 export function briefly(who: string, k: number, higher: Higher): string {
-  const { does, n: one, odd } = PEOPLE[who]!, n = one * k;
+  const { does, odd } = PEOPLE[who]!, one = numberOf(who, 0), n = one * k;
   if (odd === "rises") return `Hands over ${hours(higher.row * k)}. Every morning your whole row goes up a step.`;
+  if (hired(who, n, k) !== undefined) return hired(who, n, k)![1];
   switch (does) {
     case "push": return `Everybody after this one hands over ${n} more hours.`;
     case "perEmail": return `${hours(n)}, and ${k} more for every ${EMAILS.every} emails.`;
@@ -64,9 +74,9 @@ export function briefly(who: string, k: number, higher: Higher): string {
     case "perShrug": return `${hours(n)}, and ${k} more for every ${SHRUGS.every} you shrug off.`;
     case "perHead": return `${hours(n)}, and ${k} more for everybody in your row.`;
     case "perDay": return `${hours(n)} for every day of this fight.`;
-    case "emailsPerCall": return `Takes calls. ${hours(n)}, ${k} more for each email, and all again for each call.`;
+    case "emailsPerCall": return `${hours(n)}, ${k} more for each email, and all again for each call.`;
     case "callsToEmails": return `Takes calls. ${n} emails for each, at least ${n}.`;
-    case "callsToWork": return higher.calls === "all" ? `Takes calls. Everybody else works again${times(k)}. Each call: ${k > 1 ? k : "one"} of them once more.` : jobOf(who, k, 0, 0, higher);
+    case "callsToWork": return higher.calls === "all" ? `Everybody else works again${times(k)}. Takes calls: for each, ${k > 1 ? `${k} of them work` : "one of them works"} once more.` : jobOf(who, k, 0, 0, higher);
     case "next": return k > 1 ? `Does what whoever sits after this one does, on step ${k}.` : jobOf(who, k, 0, 0, higher);
     case "interns": return `${k > 1 ? `${k} Interns come` : "An Intern comes"} along each time this one works.`;
     default: return JOBS[does]?.brief({ k, n, one, side: 0, row: "your row", hand: "Hands over" }) ?? jobOf(who, k, 0, 0, higher);
@@ -82,9 +92,10 @@ export type Bit = { readonly sign: Sign; readonly small?: true } | { readonly n:
 const g = (sign: Sign): Bit => ({ sign }), t = (n: number | string): Bit => ({ n: String(n) }), o = (mark: string): Bit => ({ mark });
 /** The same in signs, for the plate under somebody. */
 export function signsOf(who: string, k: number, side: Side, eased = 0, higher: Higher = HIGHER_THERE): readonly Bit[] {
-  const { does, n: one } = PEOPLE[who]!, n = one * k, more = k > 1 ? [t(k)] : [];
+  const { does, odd } = PEOPLE[who]!, one = numberOf(who, side), n = one * k, more = k > 1 ? [t(k)] : [];
   if (PEOPLE[who]!.odd === "rises" && side === 0 && higher.row > 0) return [g("hours"), t(higher.row * k), o("+"), g("step")];
   if (who === ME) return eased >= 1 ? [g("hours"), t(n)] : [g("hours"), t(n), o(" "), g("health"), t(`−${k}`)];
+  if (side === 0 && PEOPLE[who]!.hired === true && (odd === "opens" || odd === "fails" || does === "poach")) return [g("hours"), t(n), o("+"), g(odd === "fails" ? "step" : "person")];
   switch (does) {
     case "strike": return [g("hours"), t(n)];
     case "emails": return [g("email"), t(`+${n}`)];

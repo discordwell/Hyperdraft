@@ -27,9 +27,15 @@ export type Person = {
   readonly does: Does; readonly n: number; readonly odd?: Odd;
   /** The seats they take in his row, where it is not what their rung takes (joins.ts). */
   readonly seats?: number;
-  /** An owner who can be hired, as Bryce can, for three seats (the owner, 2026-12-30: "the ability to hire bosses"). */
+  /** An owner who can be hired, as Bryce can, for two seats (the owner, 2026-12-30: "the ability to hire bosses"). */
   readonly hired?: true;
+  /** Their number for one step in his row, where it is another one than in the room. */
+  readonly yours?: number;
 };
+/** Their number for one step, on either side. */
+export const numberOf = (who: string, side: 0 | 1): number => ((x) => (side === 0 ? (x.yours ?? x.n) : x.n))(PEOPLE[who]!);
+/** In his row: how many cans the Serial Founder has when he starts again, and with how many free hours at the most somebody signs for the Philanthropist, for each step. */
+export const AGAIN = 2, GIVES = 40;
 /** The day a gift is wanted back; every so many days another one opens; and what a boss who hands over nothing by himself hands over for each step when he is alone. */
 export const DUE = 2, OPENS = 3, ALONE_HANDS = 5;
 /**
@@ -102,10 +108,11 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   efficiency: exec("Chief Efficiency Officer", 40, "cans", 1, "Drinking lunch.", "Cooks lunch"),
   brand: exec("Brand Coach", 42, "lift", 1, "Photographing a book.", "Dusts the books"),
   rival: owner(RIVAL, 1, "strike", 3, "Mowing.", "Mows the other lawn too", "rises"),
-  founder: owner("Serial Founder", 1, "strike", 5, "Writing his book about failing.", "Proofreads it", "fails"),
-  carwash: owner("King of the Car Washes", 1, "strike", 5, "Opening the thirteenth.", "Washes the bus", "opens"),
-  passive: owner("Passive Income Man", 1, "rent", 3, "Explaining it, for the ninth hour.", "Rakes the leaves"),
-  philanthropist: owner("Philanthropist", 1, "poach", 7, "Running for a cause. It is printed on the back.", "Does the dishes"),
+  // These four were bosses only until a player had beaten the two Kings and could not hire him: "I had looked forward to him" (at a desk, 2026-12-30).
+  founder: { ...owner("Serial Founder", 1, "strike", 5, "Writing his book about failing.", "Proofreads it", "fails"), hired: true, yours: 6 },
+  carwash: { ...owner("King of the Car Washes", 1, "strike", 5, "Opening the thirteenth.", "Washes the bus", "opens"), hired: true, yours: 8 },
+  passive: { ...owner("Passive Income Man", 1, "rent", 3, "Explaining it, for the ninth hour.", "Rakes the leaves"), hired: true },
+  philanthropist: { ...owner("Philanthropist", 1, "poach", 7, "Running for a cause. It is printed on the back.", "Does the dishes"), hired: true },
   father: owner(NY.father, 1, "strike", 4, "Mowing the lawn on the roof of his tower.", "Has the ride-on mower", "rises"),
   mail: owner(NY.mail, 1, "crunch", 5, "Writing \"pls fix\", at three in the morning.", "Fixes it"),
   admissions: owner("The Admissions Lady", 1, "poach", 5, "Behind a very small table.", "Lets everybody in"),

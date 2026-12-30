@@ -19,7 +19,7 @@ import { noiseOf } from "./noise.ts";
 import type { DropOn } from "./cards.ts";
 import { JOBS } from "./jobs.ts";
 import { higherIn, seatsOf } from "./joins.ts";
-import { BOSS_SAYS, type Does, ME, PEOPLE, type Rung, amid, inSentence } from "./people.ts";
+import { BOSS_SAYS, type Does, ME, PEOPLE, type Rung, amid, inSentence, numberOf } from "./people.ts";
 import { BOSS_STAYS, Fee, LIFTS, type Lifted, Seats, type Takes, affords, canSeat, pullsAt } from "./seat.tsx";
 import { type Turn, gain, moved, power, withThem } from "./read.ts";
 import { DESKS, DUE, GROWS, OPENS, TOP, type Fight, type Man, type Side, afterDoug, besides, bites, buildingOf, canGoHome, climbs, fee, feeTo, freeSeats, hasSeat, inTrial, isAtIt, isLate, jobIn, laidFor, lastOut, worksFirst } from "./rules.ts";
@@ -167,7 +167,7 @@ function doesNow(f: Fight, m: Man, hours: number, side: Side): readonly Bit[] {
 /** Whom Retired at Forty helps out for, or null: nobody has left yet, or it is somebody else. */
 const standsIn = (f: Fight, m: Man, side: Side): string | null => (PEOPLE[m.who]!.does === "stepsin" && lastOut(f, side) !== null ? jobIn([m], m, lastOut(f, side)) : null);
 function jobNow(f: Fight, m: Man, side: Side): readonly Bit[] {
-  const { does, n } = PEOPLE[standsIn(f, m, side) ?? m.who]!, all = n * m.step, higher = higherIn(f);
+  const whose = standsIn(f, m, side) ?? m.who, { does } = PEOPLE[whose]!, all = numberOf(whose, side) * m.step, higher = higherIn(f);
   if (side === 1 && does === "debt" && f.day < DUE) return [{ mark: `day ${DUE}` }, { sign: "health" }, { n: `−${all}` }];
   if (side === 1 && does === "cans") return [{ sign: "draw" }, { n: `−${Math.min(2, m.step)}` }];
   switch (does) {
