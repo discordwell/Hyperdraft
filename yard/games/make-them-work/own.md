@@ -105,6 +105,10 @@ written under the others in another pen, a better one is underlined, one he got 
 `parted`). A card's name is therefore a thing somebody has put off. The two pictures of it, the fridge and the neighbour's window, are drawn in
 `client/figure/home.ts`.
 
+**A card too narrow for its sentence says it in signs** (`fight/signs.ts`, one line for each verb; the owner, of every game: "an icon with numbers is all you need"). His people bring a hand to six or
+eight cards nearly every morning. Two signs at the most, those that stand over people's heads: `5×` and somebody is five for each, `+1/2` and an email is one more for every two, `›` is "and then".
+A card that no signs say has its picture and its name alone. The sentence comes when a finger rests on the card.
+
 **The town is grey** (letter 700, 2026-12-27), and only three things in it have colour: he, whoever has signed, and what they have done. A lawn that
 was mown is green from then on: in the street after a fight, one plot for everybody who has signed in this city, and on the map round every stop
 where they did. What is drawn, on the figure's own grid: a street, a shop, an office, an apartment, a terrace, a lawn on a roof, a closet and a bed
