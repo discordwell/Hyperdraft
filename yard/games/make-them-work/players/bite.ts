@@ -6,6 +6,7 @@
 //       [--patience 105] [--rule late=10,mends=4] [--tune '{"certain":3}']     other numbers, for this count only
 //       [--change '{"you":{"up":[{"cost":0}]}}']     other cards, for this count only
 //       [--taste '{"over":1}']     another test player (run.ts `TASTE`)
+//       [--round '{"who":"night","mates":["lawyer","newsletter","working","banker"],"cards":["emails"]}']     a run built round one list: these people before all others, and these cards by kind or by name (run.ts `Round`)
 
 import { parseArgs } from "node:util";
 import type { Difficulty } from "../../../packages/run/src/index.ts";
@@ -17,7 +18,7 @@ import { BUILDINGS, HIGHER_THERE, HIGHER_TODAY, type Higher, PEOPLE, SHRUGS, rea
 import { type Fight, apply, clone } from "../fight/rules.ts";
 import { POWER } from "./people.ts";
 import { lot } from "./power.ts";
-import { type How, TASTE, kit, whole } from "./run.ts";
+import { type How, type Round, TASTE, kit, whole } from "./run.ts";
 import { EXPERT, NEWCOMER } from "./think.ts";
 
 /** Whoever is good beside anybody, and whom somebody takes who goes for one way of winning: the first of each is who hands the hours over. Anybody else counts a tenth of what they are worth. */
@@ -54,8 +55,8 @@ type Loose = { noSeat: number; madeRoom: number; sent: number; by: Record<string
 const sure = (f: Fight): boolean => apply(clone(f), "ot").over === "won";
 const fresh = (f: Fight): Loose => ({ noSeat: 0, madeRoom: 0, sent: 0, by: {}, room: 0, tired: 0, top: 0, held: 0, topWorks: 0, plays: 0, sure: sure(f) });
 
-export function bite(seed: number, mode: string, who: "knows" | "looks", difficulty: Difficulty, how: How, patience?: number, /** Cards he neither takes nor buys. */ never: ReadonlySet<string> = new Set()): Bitten {
-  const run = game.rules, player = whole(kit[who](seed), who === "knows" ? EXPERT : NEWCOMER, who === "knows" ? Infinity : null, never, null, how), fights: Bite[] = [];
+export function bite(seed: number, mode: string, who: "knows" | "looks", difficulty: Difficulty, how: How, patience?: number, /** Cards he neither takes nor buys. */ never: ReadonlySet<string> = new Set(), round: Round | null = null): Bitten {
+  const run = game.rules, player = whole(kit[who](seed), who === "knows" ? EXPERT : NEWCOMER, who === "knows" ? Infinity : null, never, round, how), fights: Bite[] = [];
   let s = run.newRun({ seed, difficulty }), now: Open | null = null;
   if (mode === "chairs") s = withChairs(s);
   if (patience !== undefined) s = { ...s, health: patience, healthMax: patience };
@@ -120,7 +121,7 @@ export function turned(rule: string): void {
 }
 
 if (process.argv[1] === import.meta.filename) {
-  const { values: v } = parseArgs({ options: { mode: { type: "string", default: "people" }, seed: { type: "string", default: "1" }, runs: { type: "string", default: "1" }, who: { type: "string", default: "knows" }, difficulty: { type: "string", default: "hard" }, row: { type: "string", default: "power" }, cards: { type: "string", default: "good" }, most: { type: "string", default: "8" }, patience: { type: "string" }, rule: { type: "string", default: "" }, tune: { type: "string", default: "{}" }, change: { type: "string", default: "{}" }, taste: { type: "string", default: "{}" } } });
+  const { values: v } = parseArgs({ options: { mode: { type: "string", default: "people" }, seed: { type: "string", default: "1" }, runs: { type: "string", default: "1" }, who: { type: "string", default: "knows" }, difficulty: { type: "string", default: "hard" }, row: { type: "string", default: "power" }, cards: { type: "string", default: "good" }, most: { type: "string", default: "8" }, patience: { type: "string" }, rule: { type: "string", default: "" }, tune: { type: "string", default: "{}" }, change: { type: "string", default: "{}" }, taste: { type: "string", default: "{}" }, round: { type: "string" } } });
   const t = JSON.parse(v.tune) as Partial<typeof TUNE> & { readonly higher?: Partial<Higher>; readonly today?: Partial<Higher> };
   Object.assign(HIGHER_THERE, t.higher);
   Object.assign(HIGHER_TODAY, t.today);
@@ -128,8 +129,9 @@ if (process.argv[1] === import.meta.filename) {
   turned(v.rule);
   Object.assign(TASTE, JSON.parse(v.taste));
   for (const [id, card] of Object.entries(JSON.parse(v.change) as Record<string, object>)) Object.assign(CARDS[id]!, card);
+  const round = v.round === undefined ? null : (JSON.parse(v.round) as Round), first = round === null ? [] : [round.who, ...round.mates];
   for (let seed = Number(v.seed); seed < Number(v.seed) + Number(v.runs); seed++) {
-    const likes = likesOf(v.row, seed), cards: How["cards"] = v.cards === "good" ? undefined : v.cards === "none" || v.cards === "bare" ? () => null : (of, s) => `card:${of[Math.floor(lot(seed, s.path.length, s.deck.length) * of.length)]}`;
-    console.log(JSON.stringify(bite(seed, v.mode, v.who as "knows", v.difficulty as Difficulty, { ...(likes === undefined ? {} : { likes }), ...(cards === undefined ? {} : { cards }), most: Number(v.most), least: v.row === "power" || v.row === "taste" ? 2 : 0 }, v.patience === undefined ? undefined : Number(v.patience), v.cards === "bare" ? new Set(Object.keys(CARDS)) : undefined)));
+    const plain = likesOf(v.row, seed), likes: How["likes"] = round === null ? plain : (who) => (first.includes(who) ? 20 - first.indexOf(who) : (plain?.(who) ?? 1)), cards: How["cards"] = v.cards === "good" ? undefined : v.cards === "none" || v.cards === "bare" ? () => null : (of, s) => `card:${of[Math.floor(lot(seed, s.path.length, s.deck.length) * of.length)]}`;
+    console.log(JSON.stringify(bite(seed, v.mode, v.who as "knows", v.difficulty as Difficulty, { ...(likes === undefined ? {} : { likes }), ...(cards === undefined ? {} : { cards }), most: Number(v.most), least: v.row === "power" || v.row === "taste" ? 2 : 0 }, v.patience === undefined ? undefined : Number(v.patience), v.cards === "bare" ? new Set(Object.keys(CARDS)) : undefined, round)));
   }
 }
