@@ -22,6 +22,7 @@ import { paintRide } from "./ride.ts";
 import { KITCHEN, WINDOW, paintInKitchen, paintInWindow, paintKitchen, paintWindow } from "./home.ts";
 import { drawMower } from "./mow.ts";
 import { repainted, tone, useTone } from "./tone.ts";
+export { groundOf } from "./tone.ts";
 import { INK } from "../skin.tsx";
 import { CARD, lowest, onCard } from "./cards.ts";
 import { gloves, wornOn } from "./worn.js";

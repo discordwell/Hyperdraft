@@ -167,7 +167,9 @@ who is at the end of which city.
 - **What somebody asks** is `f.asks`, answered by `answer:ID:0` or `:1`; the form lies where the windows upstairs are (`fight/asked.tsx`) and covers nobody. With the pointer on an answer the whole board shows it.
 - Owners who are `hired: true` can come along: Fund Manager, Owner of the Members' Club, Surveygirl, Angel Investor. Two seats, as whoever is higher up.
 - `act3.ts`, `act2.ts` and `survey.ts` import types only: people.ts takes them in while it loads itself.
-- Lines marked `[words]` are ours until the stories have better ones. Until a room is painted the drawn office stands there: `questions`, `market`, `embassy`, `coworking`, `briefing`.
+- **Counted** (Hard, people as cards, whoever knows the game): of 100 who come to act 3, 86 to 91 get past it (85 to 87 before it was built out, with one stop less). An office costs about 12, an
+  apartment 19 to 21, a boss 21. By 60 runs the raised weeks of five offices changed next to nothing: whoever knows the game needs three days for them either way.
+- Working from home upstairs is work nobody can answer until they come down. Six of them on step 2 cost him 24 a day from the first day on and he lost 44 of 100 there: one or two, on step 1.
 
 ## What is open, in this order
 
