@@ -335,6 +335,7 @@ function Glass({ m, s, l, h, word, door = false }: { readonly m: Man | null; rea
           <One who={m.who} pose="work" wait={0} grey={1} h={(pane - (door ? 14 : 6)) * 0.94} dot={dot} seed={m.id} still={!door} shape />
         </span>
       )}
+      {at_it && m.step > 1 && <span style={{ ...tag(l, "var(--ink)", "var(--focus)"), position: "absolute", right: "12%", bottom: plate + (phone ? 4 : 10), zIndex: 1, pointerEvents: "none" }}><Glyph name="step" size={l.text.tag} />{m.step}</span>}
       {at_it && says.length > 0 && <span className="display" data-does="" style={{ position: "absolute", left: 0, right: 0, top: door ? (phone ? 4 : 12) : 0, display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 4, fontSize: large, lineHeight: 1, whiteSpace: "nowrap", color: hours > 0 ? HURTS : "var(--paper)", textShadow: "0 0 4px var(--ink), 0 0 4px var(--ink), 0 1px 2px var(--ink)", zIndex: 1, pointerEvents: "none" }}><Bits of={says} size={large} /></span>}
       {m !== null && !door && (word !== null || m.step > 1) && (
         <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: plate, display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 7, fontSize: l.text.tag * (!phone && s.f.lift.length > 4 ? 0.8 : 0.95), fontWeight: 700, lineHeight: 1, whiteSpace: "nowrap", ...(word !== null ? { background: "var(--focus)", color: "var(--ink)" } : { background: "var(--ink)", color: "var(--focus)" }) }}>
