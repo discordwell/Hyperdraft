@@ -7,7 +7,7 @@
 import type { CardInDeck, Rules } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
 import type { FightVerb, Stands, Work } from "./cards.ts";
-import { NOTHING, dropOn, stays } from "./cards.ts";
+import { NOTHING, doublesFrom, dropOn, stays } from "./cards.ts";
 import { TUNE, higherIn, joinRules, seatsOf, whoOf } from "./joins.ts";
 import type { Building, Does, Person } from "./people.ts";
 import { ALONE_HANDS, BUILDINGS, DUE, EMAILS, ME, OPENS, PEOPLE, bearing, isOwner, readWho } from "./people.ts";
@@ -315,7 +315,8 @@ function filled(f: Fight, m: Man, ev: Log): void {
 function strike(f: Fight, side: Side, n: number, by: number, ev: Log, at: Man | null = null): void {
   if (f.over !== null) return;
   n += f.desk[side].push;
-  if (side === 0) n += f.stands.threes * Math.floor(f.desk[0].emails / 3) + f.stands.twos * Math.floor(f.desk[0].emails / 2) + (f.stands.redeye ?? 0) * (f.round ?? 0);
+  if (side === 0) n += f.stands.threes * Math.floor(f.desk[0].emails / 3) + f.stands.twos * Math.floor(f.desk[0].emails / 2);
+  if (side === 0 && f.round !== undefined && f.round >= doublesFrom(f.stands.redeye ?? 0)) n *= 2;
   if (n <= 0) return;
   const from = f.desk[side === 0 ? 1 : 0], held = Math.min(from.shrug, n), hit = n - held;
   if (side === 1) {
@@ -421,8 +422,9 @@ const ALONE: By = { rival: false, chief: false, crunch: false };
 /** Whoever works with calls takes all there are. */
 function take(f: Fight, side: Side, by: Man, ev: Log): number {
   const T = f.desk[side], n = T.calls, hold = side === 0 ? (f.stands.hold ?? 0) : 0;
-  T.calls = hold > 1 ? n : hold === 1 ? Math.ceil(n / 2) : 0;
-  if (T.calls < n) ev?.push({ t: "make", side, by: by.id, what: "calls", n: T.calls - n });
+  // With Please Hold out they all stay, and once it is better there is one more each time; where there was none, there is none.
+  T.calls = hold > 0 && n > 0 ? n + hold - 1 : 0;
+  if (T.calls !== n) ev?.push({ t: "make", side, by: by.id, what: "calls", n: T.calls - n });
   return n;
 }
 

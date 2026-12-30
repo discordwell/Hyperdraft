@@ -2,6 +2,8 @@
 // what the row alone would make of the days after it. How many plans are kept and how many days are looked at makes one a newcomer and another an expert.
 
 import { whoOf } from "../fight/joins.ts";
+import { words } from "../content/words.ts";
+import { FIGHT_VERBS } from "../fight/cards.ts";
 import { type Does, PEOPLE } from "../fight/people.ts";
 import { type Do, type Fight, HOME, apply, cardOf, clone, legal, stoodOver } from "../fight/rules.ts";
 
@@ -59,6 +61,8 @@ function seats(f: Fight, a: Extract<Do, { kind: "seat" }>): boolean {
 /** The places worth a look for somebody who is a card: any for one of those, and for anybody else beside one of them, or first, or last. */
 const places = (f: Fight, who: string, to: number): boolean => BESIDE.has(PEOPLE[who]!.does) || to === 0 || to === f.crew.length || [f.crew[to - 1], f.crew[to], f.crew[to + 1]].some((m) => m !== undefined && BESIDE.has(PEOPLE[m.who]!.does));
 
+/** What there is of tomorrow that the row alone does not tell: with Same Time Tomorrow out the last cards of today are there again, for nothing. */
+const kept = (f: Fight): number => (f.last ?? []).reduce((n, uid) => n + ((c) => words.face(c.id, c.level).does.reduce((k, u) => k + Math.max(0, (FIGHT_VERBS as unknown as Readonly<Record<string, { worth(p: unknown): number }>>)[u.v]?.worth(u) ?? 0), 0))(cardOf(f, uid)) * 0.4, 0);
 /** The keys of the best turn it finds, its end the last of them. */
 export function think(was: Fight, { beam, deep, long = 8, still = false }: Sight): readonly string[] {
   const judge = (x: Fight): readonly [number, string] => ["end", "ot"].map((k) => [worth(apply(clone(x), k), deep), k] as const).reduce((a, b) => (b[0] > a[0] ? b : a));
@@ -86,7 +90,7 @@ export function think(was: Fight, { beam, deep, long = 8, still = false }: Sight
           if (v > best.v) best = { v, keys };
           continue;
         }
-        const [v, k] = judge(f);
+        const [plain, k] = judge(f), v = plain + kept(f);
         if (v > best.v) best = { v, keys: [...keys, k] };
         next.push({ f, keys, v });
       }
