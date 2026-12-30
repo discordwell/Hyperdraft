@@ -10,6 +10,7 @@ The page is public, as `BRIEF.md` is, where every line stands with its context. 
 - A game leans into one thing. Pelagic is "built around 'you're going to take damage' and minimizing how much inevitable damage you take. And really leaning into that." (12-22)
 - "My preferences have changed": a game where one reads or debugs code "is just not the thing to make". Wanted instead: "something inspired by old-style programming threatened by AI", and "having to build the most complex
   automation you can that *doesn't* go infinite". (12-29, Busy Beaver) An old idea is no order for the same game.
+- Of a game made out of one that people know: "some chess w/ roguelike deckbuilder elements". (12-30) The real thing first, the deck on top of it.
 
 **Power and risk**
 - Of a bonus that stopped at the tenth: it "absolutely should go past the 10th; if you've made that kind of degenerate build you should get to enjoy it!" (12-26)
@@ -74,6 +75,8 @@ The page is public, as `BRIEF.md` is, where every line stands with its context. 
 - "Ordinary hallway fights should cost health and often can cost a lot of health." (12-04)
 - A deck that plays fifteen cards a turn needs a foe that minds: "some sort of a time eater". (12-12, to Codex)
 - Of an AI that shows which card it expects next: "if you can see its guesses you're going to do something different :) but it is a good counter to things that are combos that have to be played in sequence". (12-29)
+- A boss's name and rule are one thought. Of a Woman Who Sells Rest, who put whoever did the most today to sleep for a day: "makes no fucking sense". (12-30, Make Them Work!) Say both aloud to
+  somebody who hears them for the first time; they should say "of course".
 
 **How hard**
 - "Generally high-HP enemies are a less fun way of adding difficulty; slightly stronger across the board re: ramp-up, damage, and health is better." (12-26)
@@ -129,6 +132,8 @@ The page is public, as `BRIEF.md` is, where every line stands with its context. 
   fine as a default but it can't just be that." (12-23)
 - Of sixteen rooms of one act: "all of these look kinda samey and, other than concrete, don't really feel Foundation." The reptile is "in, like, a big ol' acid bath in a cell surrounded by
   concrete". And of a computer that somebody needs in the last room: "the room should be set up so that having a computer makes sense", from the first fight there. (12-28)
+- Of the rooms and streets of two acts, each with a subject of its own and all of one shape: "the drawn scenes are too repetitive. It's just golf carts over and over, buildings over and over."
+  (12-30, Make Them Work!) A place has depth, one large thing, and nothing in it more than three times.
 - Of a heroine who was first a cartoon's sweetheart and then "a middle aged seen some shit": "you went a bit *too* far in the other direction [...] She can be young and pretty she just works"
   there. (12-27) A correction goes as far as he said.
 - "There are way too many teakettles in these games. [...] it doesn't need to be a thing." (12-24) No kettle or teapot anywhere, and no other homely
@@ -158,6 +163,7 @@ The page is public, as `BRIEF.md` is, where every line stands with its context. 
 - "Referencing the final boss from the beginning is generally good, in the way that villains work. People only really have enough mental capacity for
   one major villain." (12-24) Of the boss of an earlier act: "It just doesn't exist before Act Two. It doesn't exist after Act Two." Nor does it need
   "a whole story" about the bad things it does.
+- A wink stays a wink: a whole act is "a reference" to houses everybody knows, "though this is never explicitly stated". (12-30, Make Them Work!)
 - A twelve-foot skeleton as a boss in a store: "it's fine because that's an actual thing." Of a number that gives no size: "I don't care if it's 11 or 100
   or 2." (12-23)
 - "Go very light on essential story beats." (12-02)
