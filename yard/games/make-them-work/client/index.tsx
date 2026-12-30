@@ -6,7 +6,7 @@ import type { ActionKey, Gesture, Route } from "../../../packages/shell/src/game
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import { pickThen } from "../../../packages/shell/src/ui/CardsBeside.tsx";
-import { FRIDGE, MORE_ON_REGULAR, OPENING, PATIENCE } from "../content/index.ts";
+import { FRIDGE, OPENING, PATIENCE } from "../content/index.ts";
 import { CITIES, cityOf } from "../content/cities.ts";
 import { GROUP_NAMES, KINDS, WAY, words } from "../content/words.ts";
 import { dropOf } from "../fight/board.tsx";
@@ -74,8 +74,8 @@ export default defineGame<Shape>({
     keywords: {},
     terms,
     kinds: KINDS,
-    hard: `You have ${PATIENCE} patience, and ${PATIENCE + MORE_ON_REGULAR} on Regular.`,
-    starts: { regular: `You have ${PATIENCE + MORE_ON_REGULAR} patience`, hard: `You have ${PATIENCE} patience` },
+    hard: `You have ${PATIENCE.hard} patience, and ${PATIENCE.regular} on Regular.`,
+    starts: { regular: `You have ${PATIENCE.regular} patience`, hard: `You have ${PATIENCE.hard} patience` },
     // The fight's own band says how it ended (fight/page.tsx).
     over: { won: null, lost: null },
     turn: "day",

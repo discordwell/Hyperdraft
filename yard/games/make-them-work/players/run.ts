@@ -20,10 +20,10 @@ const { places: _, ...plain } = book as typeof book & { readonly places?: unknow
 export const kit = pilotsOf<Mine>(plain as typeof book, { legal: (s) => game.rules.legal(s).filter((a) => a.do !== "dress" && a.do !== "chairs") });
 
 /** What somebody is worth on a chair: whoever hands over most by what lies on the table, then whoever makes others work, then whoever fills it. */
-const LIKES: Readonly<Partial<Record<Does, number>>> = { perEmail: 6, emailsPerCall: 6, perHead: 5, perCall: 4, perDay: 3, next: 4, again2: 3.5, again: 3, lift: 3, emails: 2.5, push: 2, callsToWork: 2, cans: 2.5, callsToEmails: 2, calls: 1.5 };
+const LIKES: Readonly<Partial<Record<Does, number>>> = { perEmail: 6, emailsPerCall: 6, perHead: 5, perCall: 4, perDay: 3, next: 4, again2: 3.5, again: 3, lift: 3, emails: 2.5, push: 2, callsToWork: 2, cans: 2.5, callsToEmails: 2, calls: 1.5, gate: 4, sends: 4, cover: 3.5, double: 4, interim: 3, cut: 2.5, early: 2, knocks: 1.5 };
 const liked = (who: string, along: readonly string[]): number => (LIKES[PEOPLE[who]!.does] ?? 1) - (along.includes(who) ? 2.6 : 0);
 /** Whoever fills the table sits first, and whoever sets others off last. */
-const ORDER: Readonly<Partial<Record<Does, number>>> = { emails: 0, calls: 0, push: 0, lift: 0, cans: 0, callsToEmails: 1, interns: 1, strike: 2, next: 2, perHead: 2, perEmail: 3, perCall: 3, emailsPerCall: 3, again: 4, again2: 4, callsToWork: 4 };
+const ORDER: Readonly<Partial<Record<Does, number>>> = { emails: 0, calls: 0, push: 0, lift: 0, cans: 0, callsToEmails: 1, interns: 1, strike: 2, next: 2, perHead: 2, perEmail: 3, perCall: 3, emailsPerCall: 3, cut: 0, again: 4, again2: 4, callsToWork: 4 };
 const place = (who: string): number => ORDER[PEOPLE[who]!.does] ?? 2;
 
 /** How somebody chooses who is not the test player himself (players/people.ts): whom he likes, how many of his people he takes at the most where they are cards, and how he takes cards. */
@@ -48,22 +48,23 @@ function seats(s: S, never: ReadonlySet<string>, round: Round | null, how: How):
 }
 
 /**
- * What a card is worth to whoever has played a while: how much more often the decks with it won (players' counts of 27 December, in points
- * of a hundred), more with others of its kind, and less the more cards there are to draw it from.
+ * What a card is worth to whoever has played a while: how much less patience a fight costs with it than with a plain line in its place (players/cards.ts, 156 fights of
+ * 30 December 2026, ±1.5 before the scale), more with others of its kind, and less the more cards there are to draw it from, his people among them.
  */
 const POINTS: Readonly<Record<string, number>> = {
-  team: 12, copier: 11, sleepin: 10, attic: 10, snooze: 9, seating: 9, nightshift: 8, voicemail: 8, quick: 8, swap: 7, package: 6, titles: 8, urgent: 8, hotdesk: 7, sametitle: 8,
-  passwords: 8, carpool: 7, sowhat: 7, welcome: 7, everybody: 7, letgo: 7, meeting: 6, openplan: 6, conference: 6, alarm: 6, noclocks: 6, fasttrack: 6,
-  ooo: 6, bookcase: 6, recycling: 5, offer: 5, archive: 5, party: 5, cake: 5, parking: 5, thread: 5, inboxzero: 5, hedge: 5, sleepwalk: 5,
-  dayoff: 5, openbar: 5, allhands: 4, overqualified: 4, groupchat: 4, agency: 4, month: 4, everyone: 4, demotion: 4, wedding: 4, treadmill: 4, options: 4,
-  receipts: 4, unsubscribe: 3, gossip: 3, friends: 3, trophy: 3, readout: 3, olympics: 3, headcount: 5, firstday: 5, referral: 5,
+  fasttrack: 10, month: 9.3, titles: 9.3, copier: 9.2, seating: 9.2, team: 8.6, openplan: 8, sowhat: 8, dayoff: 7.6, alarm: 7.6, headcount: 7.4, passwords: 7.1, treadmill: 7,
+  conference: 7, attic: 7, corner: 7, nightshift: 6.9, snooze: 6.9, quick: 6.7, firstday: 6.6, gossip: 6.6, olympics: 6.6, sleepin: 6.6, cake: 6.5, ooo: 6.5, openbar: 6.4,
+  urgent: 6.3, carpool: 6.3, party: 6.2, letgo: 6.2, welcome: 6.1, swap: 6.1, agency: 6, demotion: 6, sametitle: 5.9, offer: 5.9, wedding: 5.8, everyone: 5.8, everybody: 5.7,
+  readout: 5.7, hotdesk: 5.6, nepotism: 5.5, chairs: 7, noclocks: 5.4, returns: 5.4, hold: 5.4, groupchat: 5.2, thread: 5.2, unsubscribe: 5.2, inboxzero: 5.2, receipts: 5.1, meeting: 5.1,
+  sleepwalk: 5.1, redeye: 5, allhands: 5, archive: 5, fomo: 5, referral: 5, parachute: 5, micro: 4.9, parking: 4.8, overqualified: 4.8, options: 4.7, bookcase: 4.6, hedge: 4.6,
+  package: 4.6, voicemail: 4.4, trophy: 4.2, friends: 4.2, recycling: 3.9, tomorrow: 3.4, exit: 3,
 };
 const LEAST = 4, THIN = 14;
 /** Whom a run is built round, who sits beside them, and the cards that go with them, by kind or by name. */
 export type Round = { readonly who: string; readonly mates: readonly string[]; readonly cards: readonly string[] };
 function points(id: string, level: number, deck: S["deck"], round: Round | null): number {
   const { build } = CARDS[id]!, things = deck.filter((c) => whoOf(c.id) === null), kin = things.filter((c) => CARDS[c.id]!.build === build).length;
-  return (POINTS[id] ?? -5) + (round !== null && (round.cards.includes(id) || round.cards.includes(build)) ? 8 : 0) + 2 * level + Math.min(3, kin) * 0.8 - Math.max(0, things.length - THIN) * 0.35 - (deck.filter((c) => c.id === id).length > 1 ? 2 : 0);
+  return (POINTS[id] ?? -5) + (round !== null && (round.cards.includes(id) || round.cards.includes(build)) ? 8 : 0) + 2 * level + Math.min(3, kin) * 0.8 - Math.max(0, deck.length - THIN) * 0.35 - (deck.filter((c) => c.id === id).length > 1 ? 2 : 0);
 }
 /** Takes, buys and leaves cards by that; null where no card is in question. `most`: of how many kinds at the most, for a count of what one kind alone is worth. */
 function cards(s: S, most: number, never: ReadonlySet<string>, round: Round | null): string | null {
@@ -92,7 +93,7 @@ function encounter(s: S, knows: boolean): string {
   // Whoever has three along already would send one of them home.
   const worth = (u: Use): number => (u.v === "signs" && s.own.along.length >= CHAIRS ? 3 : book.tongue.worth([u], look));
   const best = open.map((x) => [[...x.pays, ...x.gives].reduce((n, u) => n + worth(u), 0), x.id] as const).sort((a, b) => b[0] - a[0])[0];
-  return best === undefined || best[0] <= 0 ? "leave" : `choose:${best[1]}`;
+  return best === undefined || best[0] <= page.leaves.reduce((n, u) => n + worth(u), 0) ? "leave" : `choose:${best[1]}`;
 }
 
 export const whole = (player: Player<Mine>, sight: Sight, kinds: number | null, never: ReadonlySet<string> = new Set(), round: Round | null = null, how: How = {}): Player<Mine> => {

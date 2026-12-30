@@ -1659,9 +1659,9 @@ export type CardFace = {
    */
   readonly was?: { readonly text: string; readonly cost: number | null; readonly first?: string; readonly inPlace?: true; readonly now?: true; readonly of?: CardFace };
   /**
-   * What it gives, as rows of icons and numbers: printed under the name where the face is too small for its text (a
-   * phone's hand, a fan with its names in sight: `CardProps.spine`), so the card is read without being lifted. Absent,
-   * its `glyph` alone stands there.
+   * What it gives, as rows of icons and numbers: printed where the face is too small for its text (a hand card of which
+   * only a part is in sight or that is too narrow, ui/hand/NarrowFace.tsx, over its name; a fan with its names in sight,
+   * `CardProps.spine`, under it), so the card is read without being lifted. Absent, its name and its picture alone stand there.
    */
   readonly marks?: readonly (readonly CardMark[])[];
   /**

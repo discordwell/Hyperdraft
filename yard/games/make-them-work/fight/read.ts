@@ -20,6 +20,8 @@ export type Turn = {
   readonly free: ReadonlyMap<number, number>;
   /** Who signs, or is full; who fails and starts again; who is taken back; who gives up a desk to somebody new; who sleeps tomorrow. */
   readonly signs: ReadonlySet<number>; readonly goes: ReadonlySet<number>; readonly fails: ReadonlySet<number>; readonly poached: ReadonlySet<number>; readonly sleeps: ReadonlySet<number>;
+  /** Whose money is gone in the morning, and how many hours are free in his week then. */
+  readonly closes: ReadonlyMap<number, number>;
   /** How often each works, and set off by whom. */
   readonly works: ReadonlyMap<number, ReadonlyMap<number, number>>;
   /** The hours still free in the week of whoever sits at the top, once the turn is over, all of his and all of his weeks. */
@@ -29,18 +31,19 @@ export type Turn = {
 const add = (m: Map<number, number>, k: number, n: number): void => void m.set(k, (m.get(k) ?? 0) + n);
 const topOf = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + (m.top === true ? m.free + m.more * m.week : 0), 0);
 
-function turn(f: Fight, key: "end" | "ot"): Turn {
+function turn(f: Fight, key: string): Turn {
   const { state: end, events } = step(f, key), by = new Map<number, number>(), free = new Map<number, number>(), works = new Map<number, Map<number, number>>();
   const signs = new Set<number>(), fails = new Set<number>(), goes = new Set<number>(), poached = new Set<number>();
-  const costs = new Map<number, number>();
+  const costs = new Map<number, number>(), closes = new Map<number, number>();
   let hours = 0, theirs = 0, tired = 0, held = 0, top = topOf(f);
-  // What the next morning does to a week (longer, half free again) is not yet said at the end of this one.
+  // What the next morning does to a week (longer, half free again) is not yet said at the end of this one; what his row hands over in it is, and the button and the boss say the same:
+  // "END TURN says 392, the boss himself says 132. Two numbers for the same thing" (Stock Options, a player at a desk, 2026-12-30).
   let night = false;
   for (const e of events as readonly Ev[]) {
     if (e.t === "strike") {
       add(by, e.by, e.n);
       if (e.side === 1) ((theirs += e.n), (held += e.held), add(costs, e.by, e.n));
-      else ((hours += e.n - e.held), free.set(e.at, e.left));
+      else ((hours += e.n - e.held), free.set(e.at, night ? Math.max(0, (free.get(e.at) ?? f.room.find((m) => m.id === e.at)?.free ?? e.left + e.n - e.held) - (e.n - e.held)) : e.left));
     } else if (e.t === "work") {
       const of = works.get(e.id) ?? new Map<number, number>();
       add(of, e.why, 1);
@@ -48,6 +51,7 @@ function turn(f: Fight, key: "end" | "ot"): Turn {
     } else if (e.t === "tired") tired += e.n;
     else if (e.t === "signs" || e.t === "full") signs.add(e.id);
     else if (e.t === "anew") fails.add(e.id);
+    else if (e.t === "closes") closes.set(e.id, e.free);
     else if (e.t === "home") goes.add(e.id);
     else if (e.t === "poach") poached.add(e.man.id);
     else if (e.t === "morning") night = true;
@@ -55,16 +59,18 @@ function turn(f: Fight, key: "end" | "ot"): Turn {
   if (end.over === "won") top = 0;
   else if (!night) top = topOf(end);
   else top = topAfter(f, events);
-  return { end, hours, theirs, costs, held, rounds: events.filter((e) => e.t === "round").length, tired, by, free, signs, fails, goes, poached, sleeps: new Set(end.crew.filter((m) => m.asleep).map((m) => m.id)), works, top };
+  return { end, hours, theirs, costs, held, rounds: events.filter((e) => e.t === "round").length, tired, by, free, signs, fails, goes, closes, poached, sleeps: new Set(end.crew.filter((m) => m.asleep).map((m) => m.id)), works, top };
 }
 /** The same sum as his row leaves it, before the morning. */
 function topAfter(f: Fight, events: readonly Ev[]): number {
   const left = new Map([...f.room, ...f.lift].flatMap((m) => (m.top === true ? [[m.id, { free: m.free, more: m.more, week: m.week }] as [number, { free: number; more: number; week: number }]] : [])));
+  let night = false;
   for (const e of events) {
-    if (e.t === "morning") break;
+    if (e.t === "morning") night = true;
+    if (night && e.t !== "strike") continue;
     const of = e.t === "strike" ? left.get(e.at) : e.t === "anew" || e.t === "full" ? left.get(e.id) : undefined;
     if (of === undefined) continue;
-    if (e.t === "strike") of.free = e.left;
+    if (e.t === "strike") of.free = night ? Math.max(0, of.free - (e.n - e.held)) : e.left;
     else if (e.t === "anew") ((of.free = e.free), (of.more = e.more));
     else if (e.t === "full") ((of.free = 0), (of.more = 0));
   }
@@ -80,6 +86,27 @@ export function ahead(f: Fight): Ahead | null {
   read.set(f, had);
   return had;
 }
+const next = new WeakMap<Fight, number>();
+/**
+ * What the evening after this turn costs him if he plays nothing until then, whoever comes down in between among them; 0 once the fight is over. It is seen a day before,
+ * for a room can take three times as much tomorrow as today (main, 30 December 2026: "the number has to be seen a day before and there has to be an answer").
+ */
+export function tomorrow({ end }: Turn): number {
+  if (end.over !== null) return 0;
+  const had = next.get(end) ?? step(end, "end").events.reduce((n, e) => n + (e.t === "strike" && e.side === 1 ? e.n - e.held : e.t === "tired" ? e.n : 0), 0);
+  next.set(end, had);
+  return had;
+}
+/**
+ * Both ways the turn can end with a card let go so; and where the card itself ends the fight, that. Two players won theirs by setting somebody down, from two buttons that said YOU GIVE IN, and while she was held
+ * nothing had said so (2026-12-30): there is no turn to play ahead any more once it is won, and the page showed the one without her.
+ */
+export function withIt(f: Fight, key: string): Ahead | null {
+  const then = tried(f, key);
+  if (then.over === null) return ahead(then);
+  const all = turn(f, key);
+  return { end: all, night: all };
+}
 const after = new WeakMap<Fight, Map<string, Fight>>();
 /** The fight with this done, kept as long as the fight it was done in stands on the page. */
 export function tried(f: Fight, key: string): Fight {
@@ -87,6 +114,9 @@ export function tried(f: Fight, key: string): Fight {
   after.set(f, of.set(key, had));
   return had;
 }
+
+/** The board with somebody of his who is held set down in his row, as `w` has it. Whoever signs because they work at once stands in the room still, as with any other card, and not in both rows. */
+export const withPerson = (f: Fight, w: Fight): Fight => ({ ...f, desk: w.desk, crew: w.crew.filter((m) => !f.room.some((x) => x.id === m.id)) });
 
 /** The hours a card hands over at once, by whoever works for it or by itself. */
 export function now(f: Fight, key: string): number {

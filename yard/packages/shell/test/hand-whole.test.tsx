@@ -44,3 +44,12 @@ it("says every card's name, however little of it is in sight", () => {
   const drawn = renderToStaticMarkup(onPage(createElement(Hand, { cards: uids.map((uid) => ({ uid, face: face(uid), ways: [{ key: `play:${uid}` as ActionKey, at: TABLE }] })), up: null, onUp: () => {}, row, spots, table: { rect: { x: 0, y: 0, w: 844, h: 270 }, says: "the room" }, least: 10.5 })));
   for (const uid of uids) expect(drawn).toContain(`>Card ${uid}<`);
 });
+
+// Regression (two players by hand, 2026-12-30): with eight cards in hand nearly every morning a phone showed eight names, and "I am hovering
+// ten cards without text". The owner: "an icon with numbers is all you need". A game that says nothing in signs has its names as before.
+it("says in signs what a card does that has no room for its words, where its game has them", () => {
+  const row = { x: 125, y: 276, w: 588, h: 114 }, uids = [1, 2, 3, 4, 5, 6, 7, 8], spots = layHand(uids.length, row.w, { h: 114, w: 118, whole: 104, raised: 0 });
+  const drawn = (marks?: CardFace["marks"]) => renderToStaticMarkup(onPage(createElement(Hand, { cards: uids.map((uid) => ({ uid, face: { ...face(uid), ...(marks === undefined ? {} : { marks }) }, ways: [{ key: `play:${uid}` as ActionKey, at: TABLE }] })), up: null, onUp: () => {}, row, spots, table: { rect: { x: 0, y: 0, w: 844, h: 270 }, says: "the room" }, least: 10.5 } as never)));
+  expect(drawn([[{ glyph: "star", text: "6×3" }]]).match(/data-card-marks[^]*?>6×3</g)).toHaveLength(uids.length);
+  expect(drawn()).not.toContain("data-card-marks");
+});

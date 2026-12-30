@@ -2,8 +2,10 @@
 // what the row alone would make of the days after it. How many plans are kept and how many days are looked at makes one a newcomer and another an expert.
 
 import { whoOf } from "../fight/joins.ts";
+import { words } from "../content/words.ts";
+import { FIGHT_VERBS } from "../fight/cards.ts";
 import { type Does, ME, PEOPLE } from "../fight/people.ts";
-import { type Do, type Fight, apply, cardOf, clone, legal } from "../fight/rules.ts";
+import { type Do, type Fight, HOME, apply, cardOf, clone, freeSeats, legal, stoodOver } from "../fight/rules.ts";
 
 export type Sight = {
   /** How many plans go on after each card, and how many days are looked at. */
@@ -20,7 +22,10 @@ const left = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + (
 function hands(f: Fight): void {
   f.desk[0].shrug += 8;
   const m = f.room.find((p) => p.id === f.aim[0]);
-  if (m !== undefined) m.free = Math.max(1, m.free - 10);
+  // The card of the day before is one more to play, and for nothing.
+  if (m !== undefined) m.free = Math.max(1, m.free - 10 - 9 * (f.stands.tomorrow ?? 0));
+  // Of a day's energy two go for cards that cost some.
+  if ((f.stands.micro ?? 0) > 0) for (let i = 0; i < 2; i++) stoodOver(f);
 }
 export function worth(f: Fight, deep: number): number {
   const val = (x: Fight, off: number): number => (x.over === "won" ? 1000 - 25 * off + 2 * x.patience : x.over === "lost" ? -600 + 40 * off - left(x) / 4 : 1.5 * x.patience - left(x) / 2 + 60);
@@ -42,6 +47,8 @@ export function worth(f: Fight, deep: number): number {
 const BESIDE: ReadonlySet<Does> = new Set<Does>(["again", "again2", "callsToWork", "next"]);
 /** The rows worth a look: one of those anywhere, and anybody else next to one of them, or first, or last. Of two who change places one goes. */
 function seats(f: Fight, a: Extract<Do, { kind: "seat" }>): boolean {
+  // Nobody is sent home while there is a seat for whoever comes, but by Exit Interview, for the work.
+  if (a.to === HOME) return (f.stands.exit ?? 0) > 0 || (freeSeats(f) < 1 && lowest(f, a.at));
   const row = f.crew.some((m) => m.id === a.at) ? f.crew : f.room, i = row.findIndex((m) => m.id === a.at);
   if (a.to === i - 1 && row[a.to]!.top !== true && !((f.stands.moves ?? 0) > 0)) return false;
   if (BESIDE.has(PEOPLE[row[i]!.who]!.does)) return true;
@@ -52,12 +59,15 @@ function seats(f: Fight, a: Extract<Do, { kind: "seat" }>): boolean {
   return [rest[a.to - 1], rest[a.to], rest[a.to + 1]].some((m) => m !== undefined && BESIDE.has(PEOPLE[m.who]!.does));
 }
 
+/** Whom one would send home in a full row: one of the four on the lowest steps. */
+const lowest = (f: Fight, id: number): boolean => f.crew.filter((m) => m.who !== ME).sort((a, b) => a.step - b.step).slice(0, 4).some((m) => m.id === id);
 /** The places worth a look for somebody who is a card: any for one of those, and for anybody else beside one of them, or first, or last. */
 const places = (f: Fight, who: string, to: number): boolean => BESIDE.has(PEOPLE[who]!.does) || to === 0 || to === f.crew.length || [f.crew[to - 1], f.crew[to], f.crew[to + 1]].some((m) => m !== undefined && BESIDE.has(PEOPLE[m.who]!.does));
 
-/** Whom one would send home in a full row: one of the four on the lowest steps. */
-const lowest = (f: Fight, id: number): boolean => f.crew.filter((m) => m.who !== ME).sort((a, b) => a.step - b.step).slice(0, 4).some((m) => m.id === id);
-
+/** What there is of tomorrow that the row alone does not tell: with Same Time Tomorrow out the last cards of today are there again, for nothing. */
+const kept = (f: Fight): number => (f.last ?? []).reduce((n, uid) => n + ((c) => words.face(c.id, c.level).does.reduce((k, u) => k + Math.max(0, (FIGHT_VERBS as unknown as Readonly<Record<string, { worth(p: unknown): number }>>)[u.v]?.worth(u) ?? 0), 0))(cardOf(f, uid)) * 0.4, 0);
+/** Whoever is sent home is missed for longer than three days tell, but where the fight is won by it. */
+const MISSED = 10, WINS = 900;
 /** The keys of the best turn it finds, its end the last of them. */
 export function think(was: Fight, { beam, deep, long = 8, still = false }: Sight): readonly string[] {
   const judge = (x: Fight): readonly [number, string] => ["end", "ot"].map((k) => [worth(apply(clone(x), k), deep), k] as const).reduce((a, b) => (b[0] > a[0] ? b : a));
@@ -85,13 +95,15 @@ export function think(was: Fight, { beam, deep, long = 8, still = false }: Sight
           if (v > best.v) best = { v, keys };
           continue;
         }
-        const [v, k] = judge(f);
+        const [plain, k] = judge(f), home = keys.filter((x) => x.endsWith(`:${HOME}`)).length, v = plain + kept(f) - (plain > WINS ? 0 : MISSED * home);
         if (v > best.v) best = { v, keys: [...keys, k] };
         next.push({ f, keys, v });
       }
     }
-    const got = new Set<string>();
-    front = next.sort((a, b) => b.v - a.v).filter((n) => ((same) => !got.has(same) && got.add(same).size > 0)(n.v.toFixed(2) + n.f.hand.length)).slice(0, beam);
+    const got = new Set<string>(), all = next.sort((a, b) => b.v - a.v).filter((n) => ((same) => !got.has(same) && got.add(same).size > 0)(n.v.toFixed(2) + n.f.hand.length));
+    // What stays on the table pays with what is done after it: whoever has more than one plan in mind follows one of those too, though it is behind as yet.
+    const lays = beam > 1 ? all.slice(beam).find((n) => n.f.stays.length > was.stays.length) : undefined;
+    front = lays === undefined ? all.slice(0, beam) : [...all.slice(0, beam), lays];
   }
   return best.keys;
 }

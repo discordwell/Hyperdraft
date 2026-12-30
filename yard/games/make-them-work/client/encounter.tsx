@@ -1,34 +1,36 @@
 // A random encounter (content/events.ts): at the left the elevator or the bus and who is in it, at the right what they say and what he
 // can do. A choice shows all it takes and gives, a gamble both ways with their odds. Then what came of it stands there until he goes on.
 
+import { cityOf } from "../content/cities.ts";
 import type { ReactNode } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Use } from "../../../packages/run/src/index.ts";
 import { elsewhere } from "../content/cities.ts";
 import type { EncounterSeen } from "../content/events.ts";
-import { COMES, GROUP_NAMES, SHUT, onlyMissing, words } from "../content/words.ts";
+import { COMES, GROUP_NAMES, SHUT, awaySays, onlyMissing, words } from "../content/words.ts";
 import { CHAIRS } from "../fight/along.ts";
-import { BUILDINGS, PEOPLE, bearing, readWho } from "../fight/people.ts";
+import { HIGHER_THERE, HIGHER_TODAY, BUILDINGS, PEOPLE, bearing, readWho } from "../fight/people.ts";
 import { jobOf } from "../fight/says.ts";
 import { GROUNDS } from "./city.tsx";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import type { Soon } from "../content/meet.ts";
 import type { Model } from "./engine.ts";
 import { Elevator, Ride, Striver } from "./figure/index.tsx";
 import type { Props } from "./parts.tsx";
-import { Bar, CORNER, Fitted, barOf, faceOf, key, looksOf, useAdds } from "./parts.tsx";
+import { Bar, CORNER, Fitted, SOONS, barOf, faceOf, key, looksOf, useAdds } from "./parts.tsx";
 
 /** What is counted, large over its words. */
 const SUMS: Readonly<Record<string, { readonly glyph: "gold" | "health"; readonly sign: "+" | "−" }>> = {
-  pay: { glyph: "gold", sign: "−" }, gold: { glyph: "gold", sign: "+" }, purse: { glyph: "gold", sign: "+" }, owed: { glyph: "gold", sign: "+" }, fee: { glyph: "gold", sign: "−" }, hurt: { glyph: "health", sign: "−" }, heal: { glyph: "health", sign: "+" },
+  pay: { glyph: "gold", sign: "−" }, gold: { glyph: "gold", sign: "+" }, purse: { glyph: "gold", sign: "+" }, owed: { glyph: "gold", sign: "+" }, fee: { glyph: "gold", sign: "−" }, paper: { glyph: "gold", sign: "+" }, hurt: { glyph: "health", sign: "−" }, heal: { glyph: "health", sign: "+" }, healthMax: { glyph: "health", sign: "+" },
 };
 /** Of a sum that is not now: when. */
-const WHEN: Readonly<Record<string, (u: Use) => string>> = { owed: () => "once the boss of this city has signed", fee: (u) => `after each of your next ${String(u["fights"])} fights` };
+const WHEN: Readonly<Record<string, (u: Use) => string>> = { owed: () => "once the boss of this city has signed", paper: () => "if you get out then", healthMax: (u) => `and ${String(u["n"])} more at the most`, fee: (u) => `after each of your next ${String(u["fights"])} fights` };
 const amount = (u: Use): string => (u.v === "purse" ? `$${String(u["from"])} to $${String(u["to"])}` : `${SUMS[u.v]!.glyph === "gold" ? "$" : ""}${String(u["n"])}`);
 
 type Deed = "upgrade" | "remove" | "copy" | "change";
@@ -46,14 +48,15 @@ const Listed = ({ by, h, twice }: { readonly by: Deed; readonly h: number; reado
 
 /** Somebody of theirs or his, what they do each time they work, what it costs him to have them along, and whether there is a chair for them. */
 function Who({ id, small, goes, comes }: { readonly id: string; readonly small: boolean; /** They go home. */ readonly goes: boolean; readonly comes: string | null }) {
-  const cards = (useSnap().shown as Model["obs"])?.own.people === "cards", h = small ? 62 : 128, job = jobOf(id, 1, 0), tip = useTip({ title: PEOPLE[id]!.name, line: cards ? job : `${job} Costs you ${bearing(id)} patience a fight.` });
+  const cards = (useSnap().shown as Model["obs"])?.own.people === "cards", h = small ? 62 : 128, job = jobOf(id, 1, 0, 0, cards ? HIGHER_THERE : HIGHER_TODAY), tip = useTip({ title: PEOPLE[id]!.name, line: cards ? job : `${job} Costs you ${bearing(id)} patience a fight.` });
   const price = !cards && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: small ? 12 : 16, whiteSpace: "nowrap", color: "var(--focus)" }}><Glyph name="health" size={small ? 11 : 15} />−{bearing(id)} a fight</span>;
-  // A phone has no room for it under them: what they do stands beside them.
+  // On a phone what they do stands beside them, and under them where the choice is a narrow one.
   if (small && !goes)
     return (
-      <span {...tip} className="row" style={{ flex: "1 1 100%", alignItems: "center", gap: 6, flexWrap: "nowrap", textAlign: "left" }}>
-        <span style={{ flex: "none" }}><Striver id={id} free={0} seed={id.length} w={52} h={h} /></span>
-        <span className="col" style={{ minWidth: 0, gap: 1, alignItems: "flex-start", fontSize: 12.5, lineHeight: 1.15 }}><span className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "baseline" }}><b style={{ fontSize: 14 }}>{PEOPLE[id]!.name}</b>{price}</span><span data-words="rules">{job}</span>{comes !== null && <span>{comes}</span>}</span>
+      <span {...tip} className="row" style={{ flex: "1 1 100%", alignSelf: "stretch", alignItems: "center", gap: "2px 6px", flexWrap: "wrap", textAlign: "left" }}>
+        <span style={{ flex: "none" }}><Striver id={id} free={0} seed={id.length} w={40} h={h} /></span>
+        <span className="col" style={{ flex: "1 1 64px", minWidth: 0, gap: 1, alignItems: "flex-start", lineHeight: 1.15 }}><b style={{ fontSize: 14 }}>{PEOPLE[id]!.name}</b>{price}</span>
+        <span className="col" style={{ flex: "1 1 110px", minWidth: 0, gap: 1, alignItems: "flex-start", fontSize: 12.5, lineHeight: 1.15 }}><span data-words="rules">{job}</span>{comes !== null && <span>{comes}</span>}</span>
       </span>
     );
   return (
@@ -65,7 +68,7 @@ function Who({ id, small, goes, comes }: { readonly id: string; readonly small: 
       <b style={{ fontSize: small ? 13 : 18, lineHeight: 1.1 }}>{PEOPLE[id]!.name}{goes ? " goes home" : ""}</b>
       {!goes && <span data-words="rules" style={{ fontSize: 16, lineHeight: 1.2 }}>{job}</span>}
       {!goes && price}
-      {!goes && comes !== null && <span style={{ fontSize: 16, lineHeight: 1.2 }}>{comes}</span>}
+      {(!goes || cards) && comes !== null && <span style={{ fontSize: small ? 12.5 : 16, lineHeight: 1.2 }}>{comes}</span>}
     </span>
   );
 }
@@ -115,12 +118,13 @@ function One({ u, nth, small, model, quits = false }: Shown & { readonly u: Use;
       </span>
     );
   if (u.v === "chance") return <Chance u={u} small={small} model={model} />;
-  if (u.v === "signs" || u.v === "quits") return <Who id={String(u["who"])} small={small} goes={u.v === "quits"} comes={own === undefined || own.people === "cards" ? null : COMES[own.along.length - (quits ? 1 : 0) < CHAIRS ? "free" : "full"]} />;
+  if (u.v === "signs" || u.v === "quits") return <Who id={String(u["who"])} small={small} goes={u.v === "quits"} comes={own === undefined ? null : own.people === "cards" ? COMES[u.v === "quits" ? "gone" : "list"] : COMES[own.along.length - (quits ? 1 : 0) < CHAIRS ? "free" : "full"]} />;
+  if (u.v === "lends") return <Who id={String(u["who"])} small={small} goes={false} comes={awaySays(Number(u["fights"]))} />;
   if (u.v === "piece" || u.v === "strip") return <Piece id={id} small={small} goes={u.v === "strip"} />;
   if (u.v === "card") return <span style={{ position: "relative" }}><Card face={faceOf(id, Number(u["up"] ?? 0), 3000 + nth, adds)} w={small ? 112 : 150} h={small ? 144 : 210} zone="event" tips kindWord={false} />{Number(u["n"] ?? 1) > 1 && <b className="display" style={{ position: "absolute", left: -10, bottom: -8, padding: "2px 9px", background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", borderRadius: 4, fontSize: small ? 15 : 22 }}>× {String(u["n"])}</b>}</span>;
   if (u.v === "roam") return <><Streets model={model} small={small} /><span style={{ fontSize: said, lineHeight: 1.2 }}>{words.words([u])}</span></>;
   if (u.v === "office") return <Office group={String(u["group"])} small={small} />;
-  const sign = u.v === "find" ? "find" : u.v === "next" ? "bus" : null, px = small ? 34 : 60;
+  const sign = u.v === "find" ? "find" : u.v === "soon" ? SOONS[u["rule"] as Soon] : u.v === "shuts" ? "rest" : u.v === "next" ? "bus" : null, px = small ? 34 : 60;
   return (
     <span className="col" style={{ alignItems: "center", gap: small ? 4 : 8 }}>
       {deed !== undefined && <Listed by={deed} h={small ? 48 : 84} twice={Number(u["n"]) > 1} />}
@@ -141,7 +145,7 @@ const Office = ({ group, small }: { readonly group: string; readonly small: bool
 /** Both ways a gamble can go, each under its odds. */
 function Chance({ u, small, model }: Shown & { readonly u: Use }) {
   const of = Number(u["of"]), side = (odds: number, uses: readonly Use[], good: boolean): ReactNode => (
-    <span className="col" style={{ flex: `${odds} 1 0`, minWidth: small ? 62 : 104, alignItems: "center", gap: small ? 3 : 10 }}>
+    <span className="col" style={{ flex: `${odds} 1 0`, minWidth: small ? 56 : 104, alignItems: "center", gap: small ? 3 : 10 }}>
       <span className="display" style={{ alignSelf: "stretch", textAlign: "center", padding: small ? "1px 0" : "3px 0", fontSize: small ? 16 : 24, lineHeight: 1.15, background: good ? "var(--paper)" : "var(--game-kerb)", color: good ? "var(--ink)" : "var(--paper)" }}>{odds}%</span>
       {uses.length === 0 ? <span style={{ fontSize: small ? 14 : 18 }}>Nothing</span> : uses.map((x, i) => <One key={i} u={x} nth={i} small={small} model={model} />)}
     </span>
@@ -149,13 +153,13 @@ function Chance({ u, small, model }: Shown & { readonly u: Use }) {
   return <span className="row" style={{ alignSelf: "stretch", gap: 3, alignItems: "flex-start", flexWrap: "nowrap" }}>{side(of, u["win"] as readonly Use[], true)}{side(100 - of, u["lose"] as readonly Use[], false)}</span>;
 }
 
-/** A thing to choose: what it is called, and under it what it takes and gives. */
-function Choice({ o, ...shown }: Shown & { readonly o: EncounterSeen["options"][number] }) {
+/** A thing to choose: what it is called, and under it what it takes and gives. A finger presses all of it, and whoever is drawn on it says what they do when it rests there. */
+export function Choice({ o, ...shown }: Shown & { readonly o: EncounterSeen["options"][number] }) {
   const { small } = shown, uses = [...o.pays, ...o.gives];
   return (
-    <ActionButton actionKey={key(`choose:${o.id}`)} {...(o.shut === null ? { tip: null } : { reason: SHUT[o.shut] ?? "You can't do it now." })} style={{ flex: "1 1 0", maxWidth: 400, minWidth: 0, minHeight: small ? 110 : 150, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", gap: small ? 5 : 14, padding: small ? 8 : 18, textTransform: "none", whiteSpace: "normal" }}>
+    <ActionButton actionKey={key(`choose:${o.id}`)} attrs={{ [TAP_WHOLE]: "" }} {...(o.shut === null ? { tip: null } : { reason: SHUT[o.shut] ?? "You can't do it now." })} style={{ flex: `${small && uses.some((u) => u.v === "chance") ? 1.7 : 1} 1 0`, maxWidth: 400, minWidth: 0, minHeight: small ? 110 : 150, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", gap: small ? 5 : 14, padding: small ? 8 : 18, textTransform: "none", whiteSpace: "normal" }}>
       <span className="display" style={{ fontSize: small ? 16 : "var(--fs-xl)", lineHeight: 1.1, textWrap: "balance" }}>{o.word}</span>
-      <span className={small && uses.length > 1 ? "row" : "col"} style={{ alignSelf: "stretch", alignItems: "center", justifyContent: "center", gap: small ? "4px 10px" : 12, flexWrap: small ? "wrap" : "nowrap" }}>{uses.map((u, i) => <One key={i} u={u} nth={i} {...shown} quits={uses.some((x) => x.v === "quits")} />)}</span>
+      <span className={small && uses.length > 1 ? "row" : "col"} style={{ alignSelf: "stretch", alignItems: "center", justifyContent: "center", gap: small ? "4px 10px" : 12, flexWrap: small && uses.length > 1 ? "wrap" : "nowrap" }}>{uses.map((u, i) => <One key={i} u={u} nth={i} {...shown} quits={uses.some((x) => x.v === "quits")} />)}</span>
     </ActionButton>
   );
 }
@@ -165,12 +169,12 @@ const INSIDE = { x0: 104, x1: 264 } as const, /** At the race the traffic light,
 export function EncounterPage(props: Props) {
   const { model, box: { size: { w, h } } } = props, at = model.obs?.page, page = at !== undefined && "at" in at && at.at === "encounter" ? at : null, him = looksOf(model), phone = useForm() === "phone", adds = useAdds();
   if (page === null || him === null) return null;
-  const { id, kind, drawn, done } = page, top = barOf(phone), wide = Math.round(w * WIDE[phone ? "phone" : "desk"]), pad = phone ? 10 : 32, box = { him, w: wide, h: h - top, part: id === "race" ? RACE : INSIDE };
+  const { id, kind, drawn, done } = page, top = barOf(phone), wide = Math.round(w * WIDE[phone ? "phone" : "desk"]), pad = phone ? 10 : 32, box = { him, city: cityOf(model.obs!.chart), w: wide, h: h - top, part: id === "race" ? RACE : INSIDE };
   // A gamble that was lost has a picture of its own, or none.
   const chosen = done === null ? page.again : done.lost ? `${done.choice}-lost` : done.choice;
   return (
     <div style={{ position: "absolute", inset: 0, background: "var(--ground)" }}>
-      <div style={{ position: "absolute", left: 0, top }}>{kind === "lift" ? <Elevator holds={id} chosen={chosen} {...box} /> : <Ride aboard={{ holds: id, chosen, with: drawn.who, then: drawn.other }} {...box} />}</div>
+      <div style={{ position: "absolute", left: 0, top }}>{kind === "lift" ? <Elevator holds={id} chosen={chosen} who={drawn.who} {...box} /> : <Ride aboard={{ holds: id, chosen, with: drawn.who, then: drawn.other }} {...box} />}</div>
       <Bar {...props} />
       <div data-region="event" className="col" style={{ position: "absolute", left: wide, right: 0, top, bottom: 0, padding: `0 ${pad}px`, boxSizing: "border-box", alignItems: "center", justifyContent: "center" }}>
         <Fitted room={h - top - (phone ? 12 : 48)} gap={phone ? 7 : 24}>

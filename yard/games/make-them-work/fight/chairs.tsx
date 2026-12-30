@@ -24,7 +24,7 @@ import { Bar, Behind, CORNER, GoOn, PLATE, barOf, key, looksOf } from "../client
 import { CHAIRS } from "./along.ts";
 import { Bits } from "./board.tsx";
 import { One, useDot } from "./crowd.tsx";
-import { PEOPLE, bearing, inSentence } from "./people.ts";
+import { HIGHER_TODAY, PEOPLE, bearing, inSentence } from "./people.ts";
 import { type Bit, jobOf, signsOf } from "./says.ts";
 
 /** Who is held: one who signed, or one of the chairs. */
@@ -115,13 +115,13 @@ const plate = (phone: boolean) => ({ display: "inline-flex", alignItems: "center
 /** Said as soon as there are two of them, and not when the third comes (a player at a desk, 2026-12-29). */
 const ORDER = "They work from left to right. Drag them to change places.";
 // "Costs you 4 patience a fight": main's words, 2026-12-28.
-const wordsOf = (who: string, bears: boolean) => ({ title: PEOPLE[who]!.name, line: `${jobOf(who, 1, 0)}${bears ? ` Costs you ${bearing(who)} patience a fight: ${hardToBear(who)}.` : ""}` });
+const wordsOf = (who: string, bears: boolean) => ({ title: PEOPLE[who]!.name, line: `${jobOf(who, 1, 0, 0, HIGHER_TODAY)}${bears ? ` Costs you ${bearing(who)} patience a fight: ${hardToBear(who)}.` : ""}` });
 /** What it costs him to have them along, as it is written on whoever costs him patience in a fight. */
 const Price = ({ n, phone, words = "", style }: { readonly n: number; readonly phone: boolean; readonly words?: string; readonly style?: CSSProperties }) => <span data-price={n} style={{ display: "inline-flex", alignItems: "center", gap: 3, background: "var(--game-red)", color: "var(--paper)", borderRadius: 4, padding: phone ? "0 4px" : "1px 7px", fontSize: phone ? 12 : 18, fontWeight: 700, lineHeight: 1.25, whiteSpace: "nowrap", ...style }}><Glyph name="health" size={phone ? 11 : 16} />−{n}{words}</span>;
 
 type Takes = { readonly onPointerDownCapture?: (e: Press) => void; readonly onClickCapture?: (e: { stopPropagation(): void; preventDefault(): void }) => void };
 /** What somebody does, in signs; and that they go up a step every morning, which is the whole reason to take them. */
-const bitsOf = (who: string): readonly Bit[] => [...signsOf(who, 1, 0), ...(PEOPLE[who]!.odd === "rises" ? [{ mark: "+" }, { sign: "step" } as const] : [])];
+const bitsOf = (who: string): readonly Bit[] => [...signsOf(who, 1, 0, 0, HIGHER_TODAY), ...(PEOPLE[who]!.odd === "rises" ? [{ mark: "+" }, { sign: "step" } as const] : [])];
 function Signed(props: { readonly who: string; readonly bears: boolean; readonly w: number; readonly h: number; readonly phone: boolean; /** The act of sitting down on the first free chair, or null while every one is taken. */ readonly act: string | null; readonly picked: boolean; readonly faint: boolean; readonly onPick: () => void; readonly takes: Takes }) {
   const { who, w, h, phone } = props, tip = useTip(wordsOf(who, props.bears));
   const look = { width: "100%", padding: phone ? 3 : 8, display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 1 : 5, textTransform: "none", cursor: "grab", minWidth: 0, outline: props.picked ? "4px solid var(--focus)" : undefined } as const;

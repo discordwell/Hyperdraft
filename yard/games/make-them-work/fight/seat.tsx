@@ -12,17 +12,19 @@ import { OVER_FINGER, refusals } from "../../../packages/shell/src/ui/refused.ts
 import { tips } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useQuiet } from "../client/carry.ts";
 import { type Lay, cellOf } from "./lay.ts";
-import { type Fight, type Man, type Side, clone, fee, seat, seatKey } from "./rules.ts";
+import { type Fight, HOME, type Man, type Side, canGoHome, clone, feeTo, laidFor, seat, seatKey } from "./rules.ts";
 
-/** The row with whoever is held on the place they are held over, and nothing paid. */
+/** The row with whoever is held on the place they are held over, and nothing paid. Whoever is on the way home stands in it still. */
 export function there(f: Fight, held: Lifted): Fight {
   const x = clone(f);
-  seat(x, held.id, held.to!);
+  if (typeof held.to === "number") seat(x, held.id, held.to);
   return x;
 }
+/** Whether letting go now would do anything, if it is paid for. */
+export const goes = (f: Fight, { id, side, to }: Lifted): boolean => to !== null && (to === HOME || rowOf(f, side)[to]?.id !== id);
 
-/** Who is held, where the corner of their place is now, and the place they would take: null outside the row. */
-export type Lifted = { readonly id: number; readonly side: Side; readonly x: number; readonly y: number; readonly to: number | null };
+/** Who is held, where the corner of their place is now, and the place they would take: null outside the row, but for the way home (Exit Interview). */
+export type Lifted = { readonly id: number; readonly side: Side; readonly x: number; readonly y: number; readonly to: number | typeof HOME | null };
 type Took = { readonly id: number; readonly pointer: number; readonly side: Side; readonly x: number; readonly y: number; readonly dx: number; readonly dy: number; readonly finger: boolean };
 
 /** How far a press may stray and still be a press: a finger rolls. */
@@ -38,7 +40,7 @@ export const canSeat = (f: Fight, side: Side, m: Man): boolean => pullsAt(f, sid
 const stays = (side: Side, m: Man): boolean => side === 1 && m.top === true;
 export const BOSS_STAYS = "The boss can't be relocated.";
 /** Whether it can be paid. */
-export const affords = (f: Fight): boolean => f.energy >= fee(f);
+export const affords = (f: Fight, to: Lifted["to"] = null): boolean => f.energy >= feeTo(f, to);
 
 export function useLifted({ f, l, can, give }: { readonly f: Fight; readonly l: Lay; readonly can: boolean; readonly give: (key: string) => void }) {
   const [held, hold] = useState<Lifted | null>(null), took = useRef<Took | null>(null), dragged = useRef(false), now = useRef({ f, l, give });
@@ -46,8 +48,9 @@ export function useLifted({ f, l, can, give }: { readonly f: Fight; readonly l: 
   useEffect(() => {
     if (!can) return;
     const lies = (t: Took, e: PointerEvent): Lifted => {
-      const { f, l } = now.current, n = rowOf(f, t.side).length, p = designPoint(e.clientX, e.clientY), x = p.x - t.dx, y = p.y - t.dy, first = cellOf(l, t.side, 0, n), mid = x + first.w / 2 - first.x, out = Math.abs(y - first.y) - first.h * (0.5 + ROUND);
-      return { id: t.id, side: t.side, x, y, to: out > 0 ? null : Math.max(0, Math.min(n - 1, Math.floor(mid / first.w))) };
+      const { f, l } = now.current, n = rowOf(f, t.side).length, p = designPoint(e.clientX, e.clientY), x = p.x - t.dx, y = p.y - t.dy, first = cellOf(l, t.side, 0, laidFor(f, t.side)), mid = x + first.w / 2 - first.x, out = Math.abs(y - first.y) - first.h * (0.5 + ROUND), m = f.crew.find((q) => q.id === t.id), [mx, my] = [x + first.w / 2, y + first.h / 2];
+      const home = t.side === 0 && m !== undefined && canGoHome(f, m) && my >= l.hand.y && mx >= l.hand.x && mx <= l.hand.x + l.hand.w;
+      return { id: t.id, side: t.side, x, y, to: home ? HOME : out > 0 ? null : Math.max(0, Math.min(n - 1, Math.floor(mid / first.w))) };
     };
     // The press that ends a drag is no press on whoever is under it, and the page may be another one before its click comes: with
     // Relocation Package out they are at work by then, hear no press of ours, and the click opened the rules at them (two players by hand, 2026-12-29).
@@ -74,9 +77,9 @@ export function useLifted({ f, l, can, give }: { readonly f: Fight; readonly l: 
       const t = took.current, pulled = dragged.current;
       drop();
       if (t === null || !pulled) return;
-      const { f, give } = now.current, { id, to } = lies(t, e), p = designPoint(e.clientX, e.clientY), row = rowOf(f, t.side);
-      if (to === null || !row.some((m) => m.id === id) || row[to]?.id === id) return;
-      const dear = tooDear(fee(f), f.energy);
+      const { f, give } = now.current, held = lies(t, e), { id, to } = held, p = designPoint(e.clientX, e.clientY);
+      if (to === null || !rowOf(f, t.side).some((m) => m.id === id) || !goes(f, held)) return;
+      const dear = tooDear(feeTo(f, to), f.energy);
       if (dear === undefined) give(seatKey(id, to));
       else refusals.say(dear, { x: p.x, y: p.y - (t.finger ? OVER_FINGER : 0) });
     };
@@ -104,7 +107,7 @@ export function useLifted({ f, l, can, give }: { readonly f: Fight; readonly l: 
   const takes = (id: number, side: Side) => ({
     onPointerDownCapture(e: Press): void {
       if (!can || e.button !== 0 || !e.isPrimary) return;
-      const p = designPoint(e.clientX, e.clientY), row = rowOf(f, side), r = cellOf(l, side, row.findIndex((m) => m.id === id), row.length);
+      const p = designPoint(e.clientX, e.clientY), row = rowOf(f, side), r = cellOf(l, side, row.findIndex((m) => m.id === id), laidFor(f, side));
       took.current = { id, pointer: e.pointerId, side, x: e.clientX, y: e.clientY, dx: p.x - r.x, dy: p.y - r.y, finger: e.pointerType !== "mouse" };
       dragged.current = false;
     },
@@ -114,11 +117,18 @@ export function useLifted({ f, l, can, give }: { readonly f: Fight; readonly l: 
 export type Takes = ReturnType<typeof useLifted>["takes"];
 
 /** Every place of a row, for as long as somebody is held who could take it, and the one they are over. For whoever plays by a program each has its name always. */
-export function Seats({ l, side, n, held }: { readonly l: Lay; readonly side: Side; readonly n: number; readonly held: Lifted | null }) {
+export function Seats({ l, side, n, of, held }: { readonly l: Lay; readonly side: Side; readonly n: number; /** For how many the row is laid out. */ readonly of: number; readonly held: Lifted | null }) {
   return Array.from({ length: n }, (_, i) => {
-    const r = cellOf(l, side, i, n), over = held?.to === i, in_ = l.phone ? 2 : 5;
+    const r = cellOf(l, side, i, of), over = held?.to === i, in_ = l.phone ? 2 : 5;
     return <div key={i} data-seat={`${side}:${i}`} aria-hidden="true" style={{ ...at({ x: r.x + in_, y: r.y + in_, w: r.w - in_ * 2, h: r.h - in_ * 2 }), pointerEvents: "none", zIndex: 2, boxSizing: "border-box", borderRadius: 6, border: `${l.phone ? 2 : 3}px ${over ? "solid" : "dashed"} var(--focus)`, background: over ? "color-mix(in srgb, var(--focus) 16%, transparent)" : undefined, opacity: held === null ? 0 : over ? 1 : 0.55, transition: "opacity .12s" }} />;
   });
+}
+
+/** Where whoever is let go goes home, for a free seat or with Exit Interview out: over his hand, for as long as one of his is held. */
+export function WayHome({ f, l, held }: { readonly f: Fight; readonly l: Lay; readonly held: Lifted | null }) {
+  const m = held === null || held.side !== 0 ? undefined : f.crew.find((q) => q.id === held.id), on = m !== undefined && canGoHome(f, m), over = held?.to === HOME, { phone } = l;
+  if (!f.crew.some((q) => canGoHome(f, q))) return null;
+  return <div data-seat={`0:${HOME}`} aria-hidden="true" style={{ ...at(l.hand), pointerEvents: "none", zIndex: 30, boxSizing: "border-box", display: "flex", alignItems: "center", paddingLeft: phone ? 14 : 28, borderRadius: 6, border: `${phone ? 2 : 3}px ${over ? "solid" : "dashed"} var(--focus)`, background: `color-mix(in srgb, var(--focus) ${over ? 34 : 14}%, var(--ground))`, opacity: on ? 1 : 0, transition: "opacity .12s", fontSize: phone ? 16 : 28 }}><span className="display">{(f.stands.exit ?? 0) > 0 ? `HOME, AFTER ${f.stands.exit} LAST JOBS` : "SEND HOME"}</span></div>;
 }
 
 /** What it costs, on whoever is held, in the sign that a card has for it. */
@@ -126,4 +136,5 @@ export const Fee = ({ l, n, pays }: { readonly l: Lay; readonly n: number; reado
 
 /** That somebody can be picked up is seen: they come up a little under the pointer, and more as they are pressed. */
 export const LIFTS = `[data-lifts] { cursor: grab } [data-lifts] button, [data-lifts] [data-tip] { cursor: inherit } [data-lifts="held"] { cursor: grabbing } [data-lifts="held"] button { outline: none !important } [data-lifts] [data-figure] { transition: translate .12s, filter .12s }
+[data-does] svg { filter: drop-shadow(1.5px 0 0 var(--ink)) drop-shadow(-1.5px 0 0 var(--ink)) drop-shadow(0 1.5px 0 var(--ink)) drop-shadow(0 -1.5px 0 var(--ink)); }
 @media (hover: hover) { [data-lifts="up"]:hover [data-figure] { translate: 0 -3% } } [data-lifts="up"]:active [data-figure] { translate: 0 -5% } [data-lifts="held"] [data-figure] { translate: 0 -5%; filter: drop-shadow(0 .5em .3em color-mix(in srgb, var(--ink) 60%, transparent)) }`;

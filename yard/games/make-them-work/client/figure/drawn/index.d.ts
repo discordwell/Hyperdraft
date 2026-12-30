@@ -12,6 +12,7 @@ export type PersonAsk = {
   /** 0 to 1: how much of the colour is gone. Whoever works for him has all of his. For him, over 0 means: on the first day only the hoodie has colour. */ readonly grey?: number;
   /** Turned further, in degrees; -60 looks to the left. */ readonly yaw?: number;
   /** The head so far down. */ readonly nod?: number;
+  /** Sitting: false where there is something to sit on already. */ readonly chair?: false;
   /** Waiting on the chair: 0 just sat down, 1 for ages. */ readonly wait?: number;
   /** Two of a kind that should not move alike; for "mow" also the colour of the mower. */ readonly seed?: number;
   /** Him only: false leaves the sign, or the tag, away. */ readonly sign?: boolean; readonly tag?: boolean;
@@ -34,6 +35,10 @@ export function people(): readonly string[];
 export function person(who: string, ask?: PersonAsk): Picture;
 export function portrait(who: string, ask?: PersonAsk & { readonly mood?: Mood; readonly w?: number; readonly h?: number; readonly workShirt?: boolean }): Picture;
 export function piece(gearId: string, ask?: { readonly zoom?: number; readonly day?: number }): Picture;
+export type ThingName = "gnome" | "money";
+export const THINGS_DRAWN: readonly ThingName[];
+/** A thing of somebody's that stands by itself. "gnome": Surveygirl's, `writes` with his board (default) or without. "money": the Serial Founder's, `left` 3 (large), 2 (half), 1 (a few notes) or 0 (none). */
+export function thing(id: ThingName, ask?: { readonly zoom?: number; readonly grey?: number; readonly t?: number; readonly writes?: boolean; readonly left?: number }): Picture;
 export function scene(name: SceneName, ask?: SceneAsk): Picture;
 export function paint(canvas: HTMLCanvasElement, picture: Pick<Picture, "w" | "h" | "data">, k?: number): void;
 export function drawPerson(canvas: HTMLCanvasElement, who: string, ask?: PersonAsk & { readonly k?: number }): boolean;

@@ -3,8 +3,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ActionKey, CardFace, ViewProps } from "../../../packages/shell/src/game.ts";
-import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
-import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { titleOf } from "../../../packages/shell/src/ui/card/name.ts";
@@ -20,14 +18,17 @@ import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { SLOTS, slotOf, wornOf } from "../content/gear.ts";
-import { GOES, LATER, SHUT, SLOT_NAMES, WAY, laterSays, words } from "../content/words.ts";
+import type { Soon } from "../content/meet.ts";
+import { cardSigns } from "../fight/signs.ts";
+import { GOES, LATER, SHUT, SLOT_NAMES, WAY, awaySays, laterSays, words } from "../content/words.ts";
 import { dropOn } from "../fight/cards.ts";
 import { whoOf } from "../fight/joins.ts";
 import { PEOPLE } from "../fight/people.ts";
 import { terms } from "../wiki/terms.ts";
 import type { Model, Shape } from "./engine.ts";
 import type { Looks, PlaceName } from "./figure/index.tsx";
-import { Board, Place } from "./figure/index.tsx";
+import { cityOf } from "../content/cities.ts";
+import { Board, Place, groundOf } from "./figure/index.tsx";
 import { townOf } from "./town.ts";
 
 export type Props = ViewProps<Shape>;
@@ -39,11 +40,6 @@ export const key = (k: string): ActionKey => k as ActionKey;
 
 /** The shell's parts tell cards apart by a number; the run's are "c12". */
 export const uidOf = (uid: string): number => Number(uid.slice(1));
-
-/** What a card gives, for a face too narrow for its words. */
-const MARKS: readonly MarkRule[] = [
-  { find: /[Hh]ands? (?:over|somebody) (\d+) hours/, glyph: "hours" }, { find: /Shrug off (\d+)/, glyph: "shrug" }, { find: /gets? (\d+) cans/, glyph: "can" }, { find: /Draw (\d+)/, glyph: "draw" },
-];
 
 /** What the things he wears add to a card's own number. */
 const PLAIN: Rules = { offer: 0, mends: 0, price: 1, rest: 1, foeHits: 1, louder: 0, thicker: 0 };
@@ -57,7 +53,7 @@ export function faceOf(id: string, level: number, uid = 0, adds: Rules = PLAIN):
   const said = words.card(id, level), counts = words.face(id, level).does.map((u) => ((by) => (by === undefined ? u : { ...u, n: Number((u as { readonly n?: number }).n) + (adds[by] ?? 0) }))(ADDS[u.v]));
   const c = { ...said, text: (adds["louder"] ?? 0) + (adds["thicker"] ?? 0) > 0 && said.cost !== null ? words.words(counts) : said.text };
   const kind = GOES[dropOn(id)], who = whoOf(id);
-  return { uid, id, tier: level, title: c.name, text: c.text, kind, rarity: who !== null ? ({ white: "common", executive: "uncommon", owner: "rare" } as const)[PEOPLE[who]!.rung] : c.rarity === "curse" ? "special" : c.rarity, art: `card/${id}`, glyph: null, cost: c.cost, upgraded: level > 0, marks: marksOf(c.text, MARKS) };
+  return { uid, id, tier: level, title: c.name, text: c.text, kind, rarity: who !== null ? ({ white: "common", executive: "uncommon", owner: "rare" } as const)[PEOPLE[who]!.rung] : c.rarity === "curse" ? "special" : c.rarity, art: `card/${id}`, glyph: null, cost: c.cost, upgraded: level > 0, marks: cardSigns(counts) };
 }
 export const thingOf = (id: string): Thing => ({ picture: `relic/${id}`, name: words.name(id), text: `${SLOT_NAMES[slotOf(id)]}. ${words.artifactWords(id)}` });
 /** How he looks now, for his picture (figure/index.tsx): the only place a page reads how far he is. */
@@ -89,12 +85,19 @@ function useChanged(now: Purse | null, says: boolean): Purse | null {
 const Changed = ({ n, money = false, phone }: { readonly n: number; readonly money?: boolean; readonly phone: boolean }) =>
   n === 0 ? null : <span className="display" data-changed="" style={{ ...(phone ? { position: "relative", display: "inline-flex", alignItems: "center", gap: 4 } : { position: "absolute", left: 0, top: "100%", marginTop: 6 }), zIndex: 30, whiteSpace: "nowrap", pointerEvents: "none", padding: "2px 10px", fontSize: phone ? 18 : 22, background: "var(--paper)", color: n > 0 ? "var(--ink)" : "var(--game-red)", border: "2px solid var(--ink)" }}>{phone && !money && <Glyph name="health" size={14} />}{n > 0 ? "+" : "−"}{money ? "$" : ""}{Math.abs(n)}</span>;
 
+/** What a next fight that begins differently is known by. */
+export const SOONS: Readonly<Record<Soon, string>> = { early: "draw", ready: "shrug", cans: "can", energy: "energy" };
+
 export function Bar(props: Props) {
   const { obs: o, view: v } = props.model, phone = useForm() === "phone";
   // A fight shows its own, and so does the board after it; a run that has just begun has nothing behind it.
   const changed = useChanged(v === null ? null : { health: v.health, gold: Number(v.gold) }, o !== null && o.page !== undefined && !("at" in o.page && o.page.at === "fight") && !("ask" in o.page && o.page.ask === "offer" && o.page.gold + o.page.mended > 0) && !(o.act === 1 && o.chart.at === null));
   if (o === null || v === null) return null;
+  const ground = groundOf(cityOf(o.chart));
   return (
+    <>
+    {/* Every page of a run has this bar, so the ground of them all is set here. */}
+    {ground !== undefined && <style>{`:root { --ground: ${ground}; }`}</style>}
     <RunBar
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: barOf(phone) }}
       // The lesson's sentence takes a phone's whole bar, and it lay on these. His patience stands beside his cards too.
@@ -104,10 +107,13 @@ export function Bar(props: Props) {
           <span style={{ position: "relative", display: "inline-flex" }}><BarItem glyph="gold" n={`$${v.gold}`} valueOf="gold" label={`Petty cash: $${v.gold}`} tip={{ title: `Petty cash: $${v.gold}`, line: "Spent at closing-down sales." }} />{changed !== null && (phone ? <span style={{ position: "absolute", left: "100%", top: "50%", transform: "translateY(-50%)", marginLeft: 8, zIndex: 30, display: "flex", gap: 6 }}><Changed n={changed.health} phone /><Changed n={changed.gold} money phone /></span> : <Changed n={changed.gold} money phone={phone} />)}</span>
           {/* On a phone what has changed takes the place of his clothes for as long as it stands. */}
           <span className="row" style={{ gap: "inherit", flexWrap: "nowrap", alignItems: "center", visibility: phone && changed !== null ? "hidden" : undefined }}>{[...o.artifacts].sort((a, b) => SLOTS.indexOf(slotOf(a.id)) - SLOTS.indexOf(slotOf(b.id))).map((a) => <ThingHeld key={a.id} thing={thingOf(a.id)} size={28} />)}
-            {o.own.later.map(({ by, n, left }, i) => <BarItem key={i} valueOf={undefined} glyph="later" n={`${n < 0 ? "−" : "+"}$${Math.abs(n)}${left === undefined ? "" : ` ×${left}`}`} label={`${LATER[by] ?? ""}: ${laterSays(n, left)}`} tip={{ title: LATER[by] ?? "", line: laterSays(n, left) }} />)}</span>
+            {o.own.later.map(({ by, n, left }, i) => <BarItem key={i} valueOf={undefined} glyph="later" n={`${n < 0 ? "−" : "+"}$${Math.abs(n)}${left === undefined ? "" : ` ×${left}`}`} label={`${LATER[by] ?? ""}: ${laterSays(n, left)}`} tip={{ title: LATER[by] ?? "", line: laterSays(n, left) }} />)}
+            {(Object.entries(o.own.soon) as [Soon, number][]).map(([rule, n]) => ((line) => <BarItem key={rule} valueOf={undefined} glyph={SOONS[rule]} n={`+${n}`} label={line} tip={{ title: "Your next fight", line }} />)(`${words.words([{ v: "soon", rule, n }])}.`))}
+            {o.own.away.map(({ id, left }, i) => ((name) => <BarItem key={id + i} valueOf={undefined} glyph="later" n={name} label={`${name}: ${awaySays(left)}`} tip={{ title: name, line: awaySays(left) }} />)(words.name(id)))}</span>
         </>
       }
     />
+    </>
   );
 }
 

@@ -19,7 +19,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { CITIES, cityOf, DEPTHS } from "../content/cities.ts";
 import { beginsWith, saidAt } from "../content/says.ts";
-import { ENDINGS, GROUP_NAMES } from "../content/words.ts";
+import { ENDINGS, GROUP_NAMES, words } from "../content/words.ts";
 import { wornOf } from "../content/gear.ts";
 import { PARTNER } from "../content/who.ts";
 import type { Model } from "../client/engine.ts";
@@ -33,8 +33,9 @@ import { ASKS, type Heard, Talk } from "../client/talk.tsx";
 import { placeOfFight } from "../client/town.ts";
 import { seatOf, Board, type Scene, count, placeOf, placesOf } from "./board.tsx";
 import { One, useDot } from "./crowd.tsx";
-import { dropOn } from "./cards.ts";
+import { LATE_NIGHT, dropOn, stays } from "./cards.ts";
 import { ALL as CARDS, alsoSays, higherIn, seatsOf, whoOf } from "./joins.ts";
+import { AskedSheet, type Told } from "./asked.tsx";
 import { SeatsLeft, useTold } from "./joins-page.tsx";
 import { type Shown, signedOf } from "./door.ts";
 import { mayCome } from "./along.ts";
@@ -44,9 +45,9 @@ import { type Lay, cellOf, heart, layOf } from "./lay.ts";
 import { BOSS_SAYS, ME, PEOPLE, amid, inSentence, readWho, worksOf } from "./people.ts";
 import { find, usePlay } from "./play.tsx";
 import { CLOCK_STANDS } from "./pace.ts";
-import { type Ahead, type Turn, ahead, now as hoursNow, moved, tried } from "./read.ts";
-import { affords, there, useLifted } from "./seat.tsx";
-import { DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, buildingOf, cardOf, costOf as costNow, foremost, freeSeats, highest, hasSeat, idle, isLate, offerNow, seatKey } from "./rules.ts";
+import { type Ahead, type Turn, ahead, now as hoursNow, moved, tomorrow, tried, withIt, withPerson } from "./read.ts";
+import { WayHome, affords, goes, there, useLifted } from "./seat.tsx";
+import { DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, bites, buildingOf, cardOf, costOf as costNow, foremost, forNothing, freeSeats, highest, hasSeat, idle, isAtIt, isLate, laidFor, offerNow, seatKey, reviewerOf } from "./rules.ts";
 import { stoppedOf } from "./noise.ts";
 import { type Sign, jobOf } from "./says.ts";
 
@@ -65,7 +66,9 @@ const nth = (o: NonNullable<Model["obs"]>): number => o.tally.won.fight + o.tall
 function spotOf(f: Fight, l: Lay, id: number): readonly [number, number] {
   if (id === 0) return [l.side.x + l.side.w + (l.phone ? 22 : 46), l.side.y + (l.phone ? 30 : 44)];
   const i = f.crew.findIndex((m) => m.id === id), j = f.room.findIndex((m) => m.id === id);
-  return i >= 0 ? heart(l, cellOf(l, 0, i, f.crew.length)) : j >= 0 ? heart(l, cellOf(l, 1, j, f.room.length)) : [l.hand.x + l.hand.w / 2, l.hand.y];
+  // Whoever is at it from upstairs stands behind his door.
+  if (i < 0 && j < 0 && f.lift.some((m) => m.id === id)) return [l.building.x + l.building.w - l.building.h * 0.4, l.building.y + l.building.h * 0.45];
+  return i >= 0 ? heart(l, cellOf(l, 0, i, laidFor(f, 0))) : j >= 0 ? heart(l, cellOf(l, 1, j, f.room.length)) : [l.hand.x + l.hand.w / 2, l.hand.y];
 }
 
 /** The board with a card let go on it, as far as it shows before the turn: steps, cans, rivals, weeks and what lies on the table. */
@@ -84,13 +87,13 @@ const swaps = (f: Fight, up: number | null): boolean => f.cards.some((c) => uidO
 const HIGHEST: Readonly<Record<string, (f: Fight) => Man | null>> = { month: highest, highest, thread: highest, party: foremost };
 const highestFor = (f: Fight, id: string | undefined): Man | null => (id === undefined ? null : ((v) => (v === undefined ? null : HIGHEST[v]!(f)))(CARDS[id]?.does.map((u) => u.v).find((v) => HIGHEST[v] !== undefined)));
 const GHOST = -7;
-/** The turn with one of theirs at his next desk: what his row would hand over then, and all of theirs as the day stands, which is what the buttons say. */
-function withGhost(now: Turn, then: Turn, f: Fight, id: number): Turn {
-  const by = new Map(then.by), his = then.by.get(id);
-  for (const m of f.room) ((n) => (n === undefined ? by.delete(m.id) : by.set(m.id, n)))(now.by.get(m.id));
-  if (his !== undefined) by.set(GHOST, his);
-  return { ...then, by, free: now.free, signs: now.signs, fails: now.fails };
-}
+/** Who of his hand has too few seats free, where the card that is up is somebody and one of the row has to go home for them (joins.ts); null for any other card. */
+const homeFor = (f: Fight, up: number | null): string | null => ((who) => (who === null || hasSeat(f, who) ? null : who))(whoOf(f.cards.find((c) => uidOf(c.uid) === up)?.id ?? ""));
+/**
+ * The turn as it is, and what one of theirs would hand over in his row. Everybody else's number stays: with them all changed, and END TURN not, "I thought something was wrong until I moved the mouse away"
+ * (a player at a desk, 2026-12-30). What the whole row would gain stands beside whoever is pointed at.
+ */
+const withGhost = (now: Turn, then: Turn, id: number): Turn => ((his) => (his === undefined ? now : { ...now, by: new Map([...now.by, [GHOST, his]]) }))(then.by.get(id));
 
 export function FightPage(props: Props) {
   const { model: m, send, box: { size: { w, h } } } = props, phone = useForm() === "phone", l = layOf(w, h, m.shell.coached !== null ? (phone ? 54 : 80) : barOf(phone), phone);
@@ -113,6 +116,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   };
   const each = (e: Ev, v: Fight, late: boolean): void => {
     follows(e, v, shown);
+    if (e.t === "answer") setTold((was) => ({ q: e.q, a: e.a, gnome: e.gnome === true, n: (was?.n ?? 0) + 1 }));
     if (e.t === "strike" && e.side === 1) does(e.n > e.held ? "fed" : "shrug");
     else if (e.t === "card") does(dropOn(cardOf(v, e.uid).id) === "none" ? "shrug" : "give");
     const fly = flying.current;
@@ -138,7 +142,8 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
     } else if (e.t === "poach") {
       fly.word("TAKEN BACK!", [Math.max(l.x0, spot(e.man.id)[0] - (phone ? 60 : 150)), l.theirs.y + l.number * 1.3], phone ? 22 : 50);
       fly.move(e.man.id, "anew");
-    } else if (e.t === "home") ((p) => p !== null && fly.word("GOES HOME", [p[0], p[1] + l.number * 1.1], phone ? 15 : 30, 750))(fly.placed(e.id));
+    } else if (e.t === "chute") call("GOLDEN PARACHUTE", 1500);
+    else if (e.t === "home") ((p) => p !== null && fly.word("GOES HOME", [p[0], p[1] + l.number * 1.1], phone ? 15 : 30, 750))(fly.placed(e.id));
     else if (e.t === "make" && e.n > 0) fly.fly(FLIES[e.what]!, e.by === 0 ? hand : spot(e.by), tray(e.side), ms);
     else if (e.t === "step") {
       const by = worker.current, lifts = by !== null && by !== e.id ? find(v, by) : undefined;
@@ -149,10 +154,17 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
     else if (e.t === "anew") {
       // Whoever fails is seen to: the word, and a moment in which nothing else happens (pace.ts).
       fly.move(e.id, "fails");
-      call(PEOPLE[find(v, e.id)?.who ?? ME]!.odd === "fails" ? "FAILED. AGAIN!" : "NEXT WEEK", 1900);
+      call(PEOPLE[find(v, e.id)?.who ?? ME]!.odd === "fails" ? "FAILED. AGAIN!" : find(v, e.id)?.who === "retired" ? "OUT OF RETIREMENT!" : "NEXT WEEK", 1900);
     }
+    else if (e.t === "closes") {
+      fly.move(e.id, "fails");
+      call("OUT OF MONEY!", 1900);
+    }
+    else if (e.t === "back") call("MAJOR REVISIONS", 1300);
+    else if (e.t === "returned") ((p) => p !== null && fly.word("SENT BACK", [p[0], p[1] + l.number * 1.1], phone ? 15 : 30, 750))(fly.placed(e.id));
     else if (e.t === "tired") fly.count(0, -e.n, spot(0), "var(--game-red)");
   };
+  const [weighs, weigh] = useState<string | null>(null), [told, setTold] = useState<Told | null>(null);
   const [horn, setHorn] = useState(0), worker = useRef<number | null>(null);
   const now = usePlay(shown, each), won = now.fight.over === "won" && !now.playing, [seated, says] = useWon(won, now.night !== null), night = now.night !== null && !seated, f = seated ? withBoss(now.fight) : now.fight, can = !now.playing && !m.shell.busy && m.legal.size > 0 && f.over === null;
 
@@ -160,17 +172,18 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   const holds = useHandNow((n) => (n === null || n.by === "read" ? null : (n.key as string | null))), up = useHandNow((n) => n !== null && n.by !== "read");
   const [pointed, point] = useState<number | null>(null), [late, setLate] = useState(false);
   // Or with one of his picked up and held over another place in the row.
-  const { held: lifted, takes } = useLifted({ f, l, can: can && !up, give: (k) => send({ kind: "act", key: key(`${FIGHT}${k}`) }) }), seats = lifted !== null && lifted.to !== null && (lifted.side === 0 ? f.crew : f.room)[lifted.to]?.id !== lifted.id && affords(f) ? tried(f, seatKey(lifted.id, lifted.to)) : null, hands = up || lifted !== null;
-  const sums: Ahead | null = can ? ahead(f) : null, with_ = seats ?? (can && holds !== null ? tried(f, holds.slice(FIGHT.length)) : null);
+  const { held: lifted, takes } = useLifted({ f, l, can: can && !up, give: (k) => send({ kind: "act", key: key(`${FIGHT}${k}`) }) }), seats = lifted !== null && goes(f, lifted) && affords(f, lifted.to) ? tried(f, seatKey(lifted.id, lifted.to!)) : null, hands = up || lifted !== null;
+  const tries = seats !== null ? seatKey(lifted!.id, lifted!.to!) : can && holds !== null ? holds.slice(FIGHT.length) : can && weighs !== null && (f.asks ?? []).length > 0 ? weighs : null;
+  const sums: Ahead | null = can ? ahead(f) : null, with_ = seats ?? (tries === null ? null : tried(f, tries)), answers = holds === null && seats === null && with_ !== null;
   // Somebody of his who is a card (joins.ts) is held: there is a place more in the row, and over one of them they sit there already.
   const joins = useHandNow((n) => n !== null && n.by !== "read" && n.uid !== null && f.cards.some((c) => uidOf(c.uid) === n.uid && whoOf(c.id) !== null));
   // Whom of his it is held over.
   const at_held = lifted !== null && seats !== null ? lifted.id : holds === null ? null : joins ? (with_?.crew.find((x) => x.card === holds.split(":")[2])?.id ?? null) : ((id) => (f.crew.some((x) => x.id === id) ? id : null))(Number(holds.split(":").at(-1)));
-  const did = seats !== null ? seatKey(lifted!.id, lifted!.to!) : holds === null ? null : holds.slice(FIGHT.length), over = with_ !== null && with_.over === null ? ahead(with_) : null, of = (a: Ahead | null): Turn | null => (a === null ? null : late ? a.night : a.end);
+  const did = seats !== null ? seatKey(lifted!.id, lifted!.to!) : holds === null ? null : holds.slice(FIGHT.length), over = tries === null ? null : withIt(f, tries), of = (a: Ahead | null): Turn | null => (a === null ? null : late ? a.night : a.end);
   const at_ = can && !hands && pointed !== null ? f.room.find((x) => x.id === pointed && x.top !== true && !x.full) : undefined;
   const ghost: Man | null = at_ !== undefined && hasSeat(f, at_.who) && PEOPLE[at_.who]!.rung !== "owner" ? { ...at_, id: GHOST, rivals: [] } : null;
-  const plain = of(sums), turn = over !== null ? withSigned(of(over)!, f, with_!) : ghost !== null && plain !== null ? withGhost(plain, of(ahead(moved(f, at_!.id)))!, f, at_!.id) : plain;
-  const board = with_ === null || over === null ? null : joins ? { ...f, desk: with_.desk, crew: with_.crew } : withCard(seats === null ? f : there(f, lifted!), with_);
+  const plain = of(sums), turn = over !== null ? withSigned(of(over)!, f, with_!) : ghost !== null && plain !== null ? withGhost(plain, of(ahead(moved(f, at_!.id)))!, at_!.id) : plain;
+  const board = with_ === null || over === null ? null : answers ? with_ : joins ? withPerson(f, with_) : withCard(seats === null ? f : there(f, lifted!), with_);
   const read = useHandNow((n) => n?.uid ?? null), named = can && read !== null ? highestFor(f, f.cards.find((c) => uidOf(c.uid) === read)?.id) : null;
   // In a full row somebody goes home for whoever is held, and it is said who.
   const card = !joins ? undefined : f.cards.find((c) => uidOf(c.uid) === read), roomy = card === undefined || hasSeat(f, whoOf(card.id)!), went = !joins || with_ === null ? [] : f.crew.filter((m) => !with_.crew.some((x) => x.id === m.id));
@@ -198,7 +211,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   }, [pays]);
 
   useShown(can, send);
-  useTold(f.rules["people"] !== undefined);
+  useTold(m.obs !== null && m.obs.own.people !== "cards");
 
   // As many windows as people were upstairs on the first day.
   const B = buildingOf(f), windows = Math.max(f.lift.filter((x) => x.top !== true).length, B.who.flat().length - Math.min(B.first, B.who.flat().length));
@@ -211,18 +224,22 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       {!phone && m.shell.coached === null && page !== undefined && "at" in page && page.at === "fight" && <h1 className="display" style={{ position: "absolute", left: 0, right: 0, top: 0, height: barOf(phone), margin: 0, display: "grid", placeItems: "center", fontSize: 20, pointerEvents: "none" }}>{GROUP_NAMES[page.group]}, day {f.day}{isLate(f) ? ". They all go up a step every morning now" : ""}</h1>}
       <Board s={scene} l={l} windows={windows} looks={{ ...props.looks, signed: [...(props.looks.signed ?? []), ...signedOf(f)] }} pose={doing.pose} act={String(doing.act)} pointed={hands ? null : pointed} onPoint={point} takes={takes} />
       {f.rules["people"] !== undefined && f.over === null && <SeatsLeft l={l} f={with_ ?? f} />}
+      {phone && can && homeFor(f, m.local.up) !== null && <span data-region="home-for" style={{ position: "absolute", left: 225, right: w - 590, top: 15, textAlign: "center", whiteSpace: "nowrap", zIndex: 60, pointerEvents: "none" }}><b style={{ background: "var(--focus)", color: "var(--ink)", fontSize: 10.5, lineHeight: 1.2, padding: "2px 7px", borderRadius: 3 }}>{((n, free) => (free === 0 ? "No seat is free." : `Takes ${n} seats, ${free === 1 ? "one is" : `${free} are`} free.`))(seatsOf(f, homeFor(f, m.local.up)!), freeSeats(f))} Tap whoever goes home.</b></span>}
       <Side l={l} f={f} then={with_} turn={over !== null ? turn : plain} send={send} />
       <Stays l={l} f={f} />
+      {!now.playing && f.over === null && <Revisions l={l} f={f} />}
       {f.day < DUE && !night && (opened || !opening) && <Gift l={l} f={f} late={f.day === 1 && m.obs !== null && m.shell.coached === null} />}
       {opening && <Opens l={l} w={w} f={f} last={m.obs?.act === DEPTHS.length} gone={opened} />}
-      {(opened || !opening) && <BossSays l={l} f={f} signed={m.obs?.own.signed ?? []} won={seated} hidden={night || hands} asks={m.obs !== null && m.shell.coached === null && f.day === 1 ? saidAt(beginsWith(nth(m.obs), m.obs.act, opening), 0).asks : null} />}
+      {(opened || !opening) && <BossSays l={l} f={f} signed={m.obs?.own.signed ?? []} won={seated} hidden={night || hands || now.playing} asks={m.obs !== null && m.shell.coached === null && f.day === 1 ? saidAt(beginsWith(nth(m.obs), m.obs.act, opening), 0).asks : null} />}
       {m.obs !== null && m.shell.coached === null && f.over === null && (opened || !opening) && <Says l={l} w={w} model={m} f={f} far={props.looks.far} hidden={night || hands} />}
       {horn > 0 && <Honks key={horn} l={l} />}
-      {night && <Night l={l} r={now.night!} total={now.total} />}
+      {night && <Night l={l} r={now.night!} total={now.total} times={now.night! >= LATE_NIGHT ? 1 + (f.stands.redeye ?? 0) : 1} />}
+      {!hands && !night && (opened || !opening) && f.over === null && <AskedSheet f={f} l={l} can={can} told={told} weigh={weigh} />}
       <Ends l={l} f={f} sums={sums} over={over} onLate={setLate} night={night} />
       {/* Whatever flies lies over the board and under the hand. */}
       <div ref={layer} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 8 }} />
       <Cards {...props} f={f} can={can} ends={now.playing && shown.ev.some((e) => e.t === "night" || e.t === "theirs")} over={shown.fight.over !== null} />
+      <WayHome f={f} l={l} held={lifted} />
       {seated && <AllTwelve l={l} f={f} />}
       {f.over !== null && !now.playing && (says || !won) && <Over l={l} f={f} w={w} hours={f.handed ?? now.total} city={(m.obs === null ? undefined : CITIES[cityOf(m.obs.chart)]?.name) ?? "the town"} />}
     </div>
@@ -261,16 +278,23 @@ function BossSays({ l, f, won, hidden, asks, signed }: { readonly l: Lay; /** Wh
   const boss = (won ? f.crew : f.room).findLast((m) => m.top === true && BOSS_SAYS[m.who] !== undefined) ?? (asks === null ? undefined : f.room[0]), [quiet, setQuiet] = useState(false), { phone } = l;
   // As it was when the fight began: he counts among them himself as soon as he has signed.
   const [before] = useState(signed), met = boss !== undefined && before.includes(boss.who);
-  const side = won ? 0 : 1, row = won ? f.crew : f.room, words = boss === undefined ? undefined : ((said) => ((x) => (won ? x?.signs : asks !== null ? asks : row.filter((m) => m.top === true).length > 1 ? (x?.next ?? x?.comes) : x?.comes))(met && said?.again !== undefined ? { ...said, ...said.again } : said))(BOSS_SAYS[boss.who]);
+  // Whoever starts again says so: his money was gone, or his week was full.
+  const [line, setLine] = useState<"closes" | "anew" | null>(null), was = useRef(boss);
+  useEffect(() => {
+    const had = was.current;
+    was.current = boss;
+    if (boss?.money !== undefined && had?.id === boss.id && (had.more !== boss.more || had.step !== boss.step)) setLine(had.more !== boss.more ? "anew" : "closes");
+  }, [boss?.id, boss?.more, boss?.step]);
+  const side = won ? 0 : 1, row = won ? f.crew : f.room, own = boss === undefined || won || line === null ? undefined : BOSS_SAYS[boss.who]?.[line], words = own !== undefined ? own : boss === undefined ? undefined : ((said) => ((x) => (won ? x?.signs : asks !== null ? asks : row.filter((m) => m.top === true).length > 1 ? (x?.next ?? x?.comes) : x?.comes))(met && said?.again !== undefined ? { ...said, ...said.again } : said))(BOSS_SAYS[boss.who]);
   useEffect(() => {
     if (boss === undefined) return;
     setQuiet(false);
     const wait = setTimeout(() => setQuiet(true), asks === null ? heardFor(words ?? "") : ASKS);
     return () => clearTimeout(wait);
-  }, [asks === null ? boss?.id : "asks", won]);
+  }, [asks === null ? boss?.id : "asks", won, line, line === null ? 0 : boss?.step]);
   if (boss === undefined || words === undefined || hidden) return null;
   return (
-    <span data-region="boss-says" data-words="story" style={{ position: "absolute", ...onBody(l, cellOf(l, side, row.indexOf(boss), row.length), l.his.w, won ? 0.72 : LOW.has(boss.who) ? 0.61 : undefined), zIndex: 7, pointerEvents: "none", opacity: quiet ? 0 : 1, transition: "opacity .5s" }}>
+    <span data-region="boss-says" data-words="story" style={{ position: "absolute", ...onBody(l, cellOf(l, side, row.indexOf(boss), laidFor(f, side)), l.his.w, won ? 0.72 : LOW.has(boss.who) ? 0.61 : undefined), zIndex: 7, pointerEvents: "none", opacity: quiet ? 0 : 1, transition: "opacity .5s" }}>
       <span style={{ background: "var(--paper)", color: "var(--ink)", borderRadius: 10, padding: phone ? "2px 7px" : "6px 10px", fontSize: phone ? 11 : 16, lineHeight: 1.15 }}>{words}</span>
     </span>
   );
@@ -334,6 +358,18 @@ function PileButton(props: { readonly glyph: string; readonly n: number; readonl
   return <button type="button" {...useTip({ title: `${title}: ${props.n}`, line: props.says })} data-control={props.control} aria-label={`${title}: ${props.n}`} className="display" onClick={props.open} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: props.small ? "0 5px" : "0 9px", minWidth: 0, minHeight: props.small ? 26 : 36, fontSize: props.small ? 13 : 19 }}><Glyph name={props.glyph} size={props.small ? 14 : 20} />{props.n}</button>;
 }
 
+/** What a Peer Reviewer does to the card he plays next, over the hand and before he plays it: with one in his fingers it is said of that one (the coordinator, 2026-12-30). */
+function Revisions({ l, f }: { readonly l: Lay; readonly f: Fight }) {
+  const uid = useHandNow((n) => (n === null || n.by === "read" ? null : n.uid)), card = uid === null ? undefined : f.cards.find((c) => uidOf(c.uid) === uid), cost = card === undefined ? 0 : (costNow(f, card.uid) ?? 0);
+  if (reviewerOf(f) === null || f.hand.length === 0) return null;
+  const says = card === undefined ? "comes back and does nothing, and its energy is gone" : `comes back and does nothing${cost > 0 ? `, and ${cost} energy is gone` : ""}`;
+  return (
+    <div data-region="revisions" style={{ position: "absolute", left: l.hand.x, width: l.hand.w, top: l.hand.y - (l.phone ? 12 : 31), display: "grid", placeItems: "center", zIndex: 8, pointerEvents: "none" }}>
+      <span style={{ background: "var(--game-red)", color: "var(--paper)", fontWeight: 700, fontSize: l.phone ? 10.5 : 15, lineHeight: 1.2, borderRadius: 4, padding: l.phone ? "0 6px" : "3px 10px", whiteSpace: "nowrap" }}>{card === undefined ? "Peer review: today's first card" : words.name(card.id)} {says}</span>
+    </div>
+  );
+}
+
 /** What somebody has lent him this morning, in their own words, until it is wanted back. */
 /** `late`: on the first day whoever stands at the top asks who he is first, in the same place. After a night its sum still stands there. */
 function Gift({ l, f, late }: { readonly l: Lay; readonly f: Fight; readonly late: boolean }) {
@@ -354,7 +390,7 @@ function Stays({ l, f }: { readonly l: Lay; readonly f: Fight }) {
 function Stay({ f, uid, small }: { readonly f: Fight; readonly uid: string; readonly small: boolean }) {
   const { id, level } = cardOf(f, uid), face = faceOf(id, level, uidOf(uid), f.rules);
   const him = highestFor(f, id);
-  return <span {...useTip({ title: face.title, line: `${face.text}${him === null ? "" : `\nThe highest is ${amid(him.who)} now.`}` })} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "var(--ink)", color: "var(--paper)", border: "1px solid var(--focus)", borderRadius: 4, padding: small ? 1 : "1px 8px", fontSize: 14, lineHeight: 1.25, whiteSpace: "nowrap" }}><Glyph name={KINDS_SIGN[CARDS[id]!.build]!} size={small ? 13 : 15} />{!small && face.title}</span>;
+  return <span {...useTip({ title: face.title, line: [face.text, ...(him === null ? [] : [`The highest is ${amid(him.who)} now.`]), ...(id === "tomorrow" && (f.last ?? []).length > 0 ? [`Back tomorrow: ${f.last!.map((uid) => words.name(cardOf(f, uid).id)).join(" and ")}.`] : [])].join("\n") })} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "var(--ink)", color: "var(--paper)", border: "1px solid var(--focus)", borderRadius: 4, padding: small ? 1 : "1px 8px", fontSize: 14, lineHeight: 1.25, whiteSpace: "nowrap" }}><Glyph name={KINDS_SIGN[CARDS[id]!.build]!} size={small ? 13 : 15} />{!small && face.title}</span>;
 }
 
 /** Who of the bosses works sitting down. */
@@ -372,7 +408,7 @@ function Says({ l, w, model: { obs }, f, far, hidden }: { readonly l: Lay; reado
   const now = heard(f), last = f.crew.at(-1)?.id ?? null, [thanks, setThanks] = useState<number | null>(null);
   if (obs === null || (l.phone && w < 760)) return null;
   // Who has just signed says so themselves: over Doug the words were taken for his (a player by hand, 2026-12-29).
-  const at = (i: number) => onBody(l, cellOf(l, 0, Math.max(0, i), f.crew.length), w), newest = f.crew.findIndex((m) => m.id === thanks);
+  const at = (i: number) => onBody(l, cellOf(l, 0, Math.max(0, i), laidFor(f, 0)), w), newest = f.crew.findIndex((m) => m.id === thanks);
   const where = newest >= 0 ? at(newest) : l.phone ? { left: 340, right: 262, top: 0, height: barOf(true), display: "grid", alignItems: "center" } : at(f.crew.findIndex((m) => m.who === ME));
   return (
     <div data-region="says" style={{ position: "absolute", ...where, opacity: hidden ? 0 : 1, transition: "opacity .4s", pointerEvents: "none", zIndex: 7 }}>
@@ -382,7 +418,7 @@ function Says({ l, w, model: { obs }, f, far, hidden }: { readonly l: Lay; reado
 }
 
 /** A night: the clock goes round once for every can, and the hours run up. */
-function Night({ l, r, total }: { readonly l: Lay; readonly r: number; readonly total: number }) {
+function Night({ l, r, total, times }: { readonly l: Lay; readonly r: number; readonly total: number; /** What The Red-Eye makes of every hour by now. */ readonly times: number }) {
   const { x, y, w, h } = l.clock;
   return (
     <div data-region="night" style={{ position: "absolute", left: x, top: y, height: h, display: "flex", alignItems: "center", gap: l.phone ? 16 : 34, zIndex: 6, pointerEvents: "none" }}>
@@ -395,7 +431,7 @@ function Night({ l, r, total }: { readonly l: Lay; readonly r: number; readonly 
       </svg>
       <span className="col" style={{ gap: 0, alignItems: "flex-start", color: "var(--paper)" }}>
         <b className="display" data-region="total" style={{ fontSize: l.phone ? 58 : 128, lineHeight: 0.95, fontVariantNumeric: "tabular-nums" }}>{total.toLocaleString("en-US")}</b>
-        <span style={{ fontSize: l.phone ? 13 : 22 }}>hours of work</span>
+        <span style={{ fontSize: l.phone ? 13 : 22 }}>hours of work{times > 1 && <b style={{ color: "var(--focus)" }}>, ×{times}</b>}</span>
       </span>
     </div>
   );
@@ -403,12 +439,12 @@ function Night({ l, r, total }: { readonly l: Lay; readonly r: number; readonly 
 
 /** After the last building of all nobody comes along any more. */
 const THE_LAST = (f: Fight): boolean => buildingOf(f).act === DEPTHS.length && buildingOf(f).rank === "boss";
-/** What a turn comes to, on its button: the hours it hands over and what is then left of the boss's week; and under them what it costs, his patience and who sleeps the day after. */
-function Comes({ t, f, phone, w, bossFirst }: { readonly t: Turn; readonly f: Fight; readonly phone: boolean; readonly w: number; /** It would win if everybody went for the boss first. */ readonly bossFirst: boolean }) {
+/** What a turn comes to, on its button: the hours it hands over and what is then left of the boss's week; and under them what it costs, his patience and who sleeps the day after, or what the day after costs. */
+function Comes({ t, f, phone, w, bossFirst, late }: { readonly t: Turn; readonly f: Fight; readonly phone: boolean; readonly w: number; /** It would win if everybody went for the boss first. */ readonly bossFirst: boolean; /** It is a night. */ readonly late: boolean }) {
   // Written shorter once it is long: 12.5k.
   const few = (n: number): string => (n >= (phone ? 1000 : 10_000) ? `${(Math.round(n / 100) / 10).toLocaleString("en-US")}k` : count(n));
   const won = t.end.over === "won", lost = t.end.over === "lost", less = f.patience - t.end.patience, asleep = t.end.crew.filter((m) => m.asleep && f.crew.find((x) => x.id === m.id)?.asleep !== true).length;
-  const gives = `+${few(t.hours)} h`, left = won ? (t.rounds > 0 ? `wins in round ${t.rounds}` : "wins") : bossFirst ? "boss first: wins" : `boss › ${few(t.top)} h`, costs = lost ? "you give in" : less > 0 ? `−${count(less)}` : "", sleep = won ? (THE_LAST(f) ? "" : `${mayCome(signedOf(t.end)).length} to pick${phone ? "" : " from"}`) : asleep === 0 || lost ? "" : phone ? `${asleep} sleep` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"}`;
+  const gives = `+${few(t.hours)} h`, left = won ? (t.rounds > 0 ? `wins in round ${t.rounds}` : "wins") : bossFirst ? "boss first: wins" : `boss › ${few(t.top)} h`, costs = lost ? "you give in" : less > 0 ? `−${count(less)}` : "", sleep = won ? (THE_LAST(f) ? "" : ((n) => (n === 0 ? "" : `${n} could join${phone ? "" : " you"}`))(mayCome(signedOf(t.end)).length)) : lost ? "" : asleep > 0 ? (phone ? `${asleep} sleep` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"}`) : late ? "" : ((n) => (n > 0 ? `tomorrow −${count(n)}` : ""))(tomorrow(t));
   // Each line is as large as its button lets it be.
   const line = (long: number) => ({ display: "inline-flex", alignItems: "center", gap: phone ? 4 : 9, fontSize: Math.min(phone ? 10.5 : 15, (w - (phone ? 10 : 24)) / (long * 0.62)), lineHeight: 1.1, whiteSpace: "nowrap" }) as const;
   return (
@@ -422,16 +458,19 @@ function Comes({ t, f, phone, w, bossFirst }: { readonly t: Turn; readonly f: Fi
   );
 }
 
-/** What a turn that wins leads to: "7 to pick" was read by two players and understood by neither (2026-12-28). */
-const leadsTo = (t: Turn | undefined, f: Fight): string => (t?.end.over !== "won" || THE_LAST(f) ? "" : ((n) => (n === 0 ? "\nIt wins." : `\nIt wins. Then one of those who signed can come along, and there are ${n} to pick from.`))(mayCome(signedOf(t.end)).length));
+/** What a turn that wins leads to: "7 to pick" was read by two players and understood by neither (2026-12-28), and "4 to pick from" by three more as cards, until the page came (2026-12-30). */
+const leadsTo = (t: Turn | undefined, f: Fight): string => (t?.end.over !== "won" || THE_LAST(f) ? "" : ((n) => (n === 0 ? "\nIt wins." : `\nIt wins. Then one of the ${n} people who could join you goes on your list, or nobody.`))(mayCome(signedOf(t.end)).length));
 
 /** What a turn costs him, by whom, for the note on its button. */
 function costOf(t: Turn | undefined, f: Fight): string {
   if (t === undefined || (t.end.over !== "lost" && t.end.patience >= f.patience)) return "";
   const all = [...f.room, ...f.lift, ...t.end.room, ...t.end.lift];
-  const by = [...t.costs].flatMap(([id, n]) => ((m) => (m === undefined || n === 0 ? [] : [{ n, says: `${amid(m.who)} ${count(n)}${f.room.includes(m) ? "" : ", who comes down in the night"}` }]))(all.find((x) => x.id === id))).sort((a, b) => b.n - a.n);
+  const by = [...t.costs].flatMap(([id, n]) => ((m) => (m === undefined || n === 0 ? [] : [{ n, says: `${amid(m.who)} ${count(n)}${f.room.includes(m) ? "" : t.end.lift.some((x) => x.id === id) || isAtIt(f, m) ? ", from upstairs" : ", who comes down in the night"}` }]))(all.find((x) => x.id === id))).sort((a, b) => b.n - a.n);
   return `${by.length === 0 ? "" : `\nWhat they do to you: ${by.slice(0, 4).map((x) => x.says).join("; ")}${by.length > 4 ? `; the others ${count(by.slice(4).reduce((n, x) => n + x.n, 0))}` : ""}.${t.held > 0 ? ` You shrug off ${count(t.held)} of it.` : ""}`}${t.tired > 0 ? `\nDoug's own work: ${t.tired}, and no shrug helps.${f.sits ? "" : " Press him and he sits, and it costs nothing."}` : ""}`;
 }
+
+/** What the evening after it costs, for the same note. */
+const nextOf = (t: Turn | undefined): string => ((n) => (n === 0 ? "" : `\nTomorrow evening costs you ${count(n)}, if you play nothing until then.`))(t === undefined ? 0 : tomorrow(t));
 
 /** Whether this turn would win if everybody went for the boss first: it is one press away, and he is told. */
 function firstWins(f: Fight, which: "end" | "night"): boolean {
@@ -449,9 +488,9 @@ function Ends({ l, f, sums, over, onLate, night }: { readonly l: Lay; readonly f
         const t = counts ? over?.[which] : sums?.[which], won = t?.end.over === "won", lost = t?.end.over === "lost";
         return (
           <span style={{ display: "contents" }} onPointerEnter={(e) => e.pointerType === "mouse" && onLate(which === "night")} onPointerLeave={() => onLate(false)}>
-            <EndButton act={which === "end" ? "end" : "ot"} word={word} line={line + leadsTo(t, f) + costOf(t, f)} style={{ width: "100%", height: high, ...small, padding: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 0 : 1, fontSize: phone ? 14 : 20, lineHeight: 1.05, ...(which === "night" ? { background: "var(--game-dusk)" } : {}), ...(won ? { outline: "4px solid var(--game-week)" } : lost ? { outline: "4px solid var(--game-red)" } : {}) }}>
+            <EndButton act={which === "end" ? "end" : "ot"} word={word} line={line + leadsTo(t, f) + costOf(t, f) + nextOf(t)} style={{ width: "100%", height: high, ...small, padding: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 0 : 1, fontSize: phone ? 14 : 20, lineHeight: 1.05, ...(which === "night" ? { background: "var(--game-dusk)" } : {}), ...(won ? { outline: "4px solid var(--game-week)" } : lost ? { outline: "4px solid var(--game-red)" } : {}) }}>
               <span>{word}</span>
-              {t !== undefined && <Comes t={t} f={f} phone={phone} w={l.buttons.w} bossFirst={!won && firstWins(f, which)} />}
+              {t !== undefined && <Comes t={t} f={f} phone={phone} w={l.buttons.w} bossFirst={!won && firstWins(f, which)} late={which === "night"} />}
             </EndButton>
           </span>
         );
@@ -460,7 +499,7 @@ function Ends({ l, f, sums, over, onLate, night }: { readonly l: Lay; readonly f
   );
   return (
     <div className="col" data-region="ends" style={at(l.buttons, { gap, alignItems: "stretch", zIndex: 9, opacity: night ? 0.35 : 1, transition: "opacity .4s" })}>
-      {button("night", "OVERTIME", `Everybody works once, and then again and again, a can for each round and ${NIGHT} rounds at the most, until nobody has one left. Whoever signs in the night works along. ${f.alarm ? "Nobody sleeps tomorrow, for the alarm is set." : "Whoever has no can left sleeps the next day, all but Doug."}`)}
+      {button("night", "OVERTIME", `Everybody works once, and then once more for each can. ${bites(f) ? ((n) => n === 0 ? "Nobody has one today." : `${n === 1 ? "One round" : `${n} rounds`} tonight: nobody has more than ${n === 1 ? "one can" : `${n} cans`}.`)(Math.min(NIGHT, Math.max(...f.crew.map((m) => m.cans)))) : `It has ${NIGHT} rounds at the most.`} Whoever signs in the night works along. ${f.alarm ? "Nobody sleeps tomorrow, for the alarm is set." : "Whoever has no can left sleeps the next day, all but Doug."}`)}
       {button("end", "END TURN", "Everybody in your row works once, from left to right. Then theirs do.")}
       <UndoButton style={{ ...small, height: undo, padding: 0, width: "100%", flex: "none", flexDirection: "row", fontSize: phone ? 12 : 16 }} />
     </div>
@@ -474,9 +513,11 @@ function EndButton(props: { readonly act: "end" | "ot"; readonly word: string; r
 
 /** Why a card that can be paid for can't be played now. */
 const IDLE: Readonly<Record<Missing | "nobody", string>> = {
-  emails: "You have too few emails for it.", desks: "No desk in your row is free.", rivals: "Nobody in your row outdoes anybody.", signed: "Nobody has signed today.", sleepers: "Nobody in your row sleeps.", awake: "Everybody in your row sleeps.",
+  emails: "You have too few emails for it.", desks: "No seat in your row is free.", rivals: "Nobody in your row outdoes anybody.", signed: "Nobody has signed today.", sleepers: "Nobody in your row sleeps.", awake: "Everybody in your row sleeps.",
   steps: "Nobody in your row is on the first step.", cans: "Nobody has cans enough for it.", row: "There are too few in your row for it.", nobody: "There is nobody it would do anything for now.",
 };
+/** What a card says besides that lies on the table from then on. */
+const STAYS = "It stays until the fight is over.";
 /** Why nobody can sit down now (joins.ts). */
 const noSeat = (f: Fight, who: string): string => ((n, free) => (free === 0 ? "Every seat in your row is taken." : `${inSentence(who)} takes ${n} seats, and ${free === 1 ? "one is" : `${free} are`} free.`))(seatsOf(f, who), freeSeats(f));
 /** The hand. A card for one of them, or one of his, goes onto that one; every other is let go on his row or anywhere over it. */
@@ -486,9 +527,9 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
   // whoever dragged one card more was told that it can't be played now, and read it over what the next page offered.
   const hand = props.ends || props.over ? [] : f.hand;
   const cards = hand.map((uid): HandCard => {
-    const { id, level } = cardOf(f, uid), most = offerNow(f, uid), as = faceOf(id, level, uidOf(uid), f.rules), who = whoOf(id), mine = keys.filter((k) => k.split(":")[1] === uid), two = dropOn(id) === "two";
+    const { id, level } = cardOf(f, uid), most = offerNow(f, uid), plainly = faceOf(id, level, uidOf(uid), f.rules), cost = costNow(f, uid), as = cost === plainly.cost ? plainly : { ...plainly, cost, was: { text: plainly.text, cost: plainly.cost, now: true as const } }, who = whoOf(id), mine = keys.filter((k) => k.split(":")[1] === uid), two = dropOn(id) === "two";
     // What it comes to with the row as it is now stands on the card: "I have to count heads and multiply every time" (a player by hand, 2026-12-28).
-    const face = who !== null ? { ...as, cost: costNow(f, uid) } : most === null ? as : { ...as, text: l.phone ? as.text.replace(/at most (\d+) (.*?) for each.*$/, `at most ${most} $2.`) : as.text.replace(/at most (\d+) (.*?) for each/, `at most ${most} $2, $1 for each`) };
+    const face = who !== null || most === null ? as : { ...as, text: l.phone ? as.text.replace(/at most (\d+) (.*?) for each.*$/, `at most ${most} $2.`) : as.text.replace(/at most (\d+) (.*?) for each/, `at most ${most} $2, $1 for each`) };
     const starts = two ? [...new Set(mine.map((k) => Number(k.split(":")[2])))] : [], begun = two && up === face.uid && first !== null && starts.includes(first);
     const ways = (two ? (begun ? mine.filter((k) => Number(k.split(":")[2]) === first) : []) : mine).map((k): Way => ((at) => ({ key: key(`${FIGHT}${k}`), at }))(((p) => (p.length === 2 ? TABLE : who !== null && p.length === 3 ? seatOf(Number(p[2])) : placeOf(Number(p.at(-1)))))(k.split(":"))));
     const none = mine.length === 0 && can;
@@ -496,9 +537,12 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
       uid: face.uid, face, ways, waits: !can, ...(two && !begun ? { gives: starts.map(placeOf) } : {}),
       why: none ? (tooDear(face.cost ?? 0, f.energy) ?? (who !== null ? noSeat(f, who) : most === null ? IDLE[idle(f, uid) ?? "nobody"] : `Today somebody with at most ${most} free hours signs, ${f.room.some((x) => !x.full && x.free <= most) ? "but no boss does" : "and nobody up there has so few"}.`)) : undefined,
       // What is the same for all of his people stands in the note, and the seats they take in the picture: with it a phone's card lost its last line.
-      ...(who === null ? {} : { rule: `${jobOf(who, level + 1, 0, 0, higherIn(f))}${alsoSays(who, f.free?.includes(uid))}${hasSeat(f, who) || none ? "" : " No seat is free: let go on somebody, and that one goes home."}` }),
+      // "Neither the card nor its note says that it stays" (Exit Interview, a player on a phone, 2026-12-30).
+      ...(who === null ? (stays(id) ? { rule: `${face.text} ${STAYS}` } : {}) : { rule: `${jobOf(who, level + 1, 0, 0, higherIn(f))}${alsoSays(who, forNothing(f, uid))}${hasSeat(f, who) || none ? "" : " No seat is free: let go on somebody, and that one goes home."}` }),
+      // "It did not say in words that I must send somebody home" (a player on a phone, 2026-12-30).
+      ...(who === null || none || hasSeat(f, who) ? {} : { next: `${noSeat(f, who)} ${l.phone ? "Tap" : "Click"} whoever goes home for them.` }),
       // On a phone the card itself is held up beside its note, which need not say the same again.
-      ...(l.phone && !two && !none ? { tip: { title: face.title, line: who === null ? (/(\d+) free hours for each.*$/.exec(most === null ? "" : as.text)?.[0] ?? "") : alsoSays(who, f.free?.includes(uid)).trim() } } : {}),
+      ...(l.phone && !two && !none ? { tip: { title: face.title, line: who === null ? (/(\d+) free hours for each.*$/.exec(most === null ? "" : as.text)?.[0] ?? (stays(id) ? STAYS : "")) : alsoSays(who, forNothing(f, uid)).trim() } } : {}),
       ...(two && !none ? { tip: { title: face.title, line: begun ? id === "swap" ? `Now on whoever ${amid(f.crew.find((x) => x.id === first)!.who)} trades places with.` : `Now on whoever ${amid(f.crew.find((x) => x.id === first)!.who)} is to outdo.${((had) => (had === undefined ? "" : ` Until now that is ${amid(had.who)}, and one can only outdo one.`))(f.crew.find((x) => x.rivals.includes(first!)))}` : face.text } } : {}),
     };
   });
@@ -512,11 +556,12 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
       onGive={(uid, place) => send({ kind: "local", msg: { up: uid, first: Number(place.slice(2)) } })}
       row={l.hand}
       spots={layHand(cards.length, l.hand.w, { ...l.card, ...(l.phone ? { raised: 0 } : {}) })}
-      // The second of two is chosen on the row: on a phone the card would stand over it.
-      {...(l.phone && first !== null ? { look: () => null } : {})}
+      // The second of two is chosen on the row, and so is whoever goes home for somebody: on a phone the card would stand over them, and lay on two whom he could have tapped (a player on a phone, 2026-12-30).
+      {...(l.phone && (first !== null || homeFor(f, up) !== null) ? { look: () => null } : {})}
       table={{ rect: table, says: "your row" }}
       places={placesOf(f, l, held === null ? null : dropOn(held), held !== null && ((u) => u?.v === "step" && Number((u as { readonly n?: number }).n) > 0)(CARDS[held]!.does[0]), held === null ? null : whoOf(held))}
-      heldOver={(place) => (place === TABLE ? undefined : l.phone ? { w: 46, h: 64, beside: 48 } : { w: 98, h: 136, beside: l.cell * 0.44 })}
+      // Somebody who sits down hangs over their place and not beside it: "the card I hold hangs to the right of the pointer, so my eye goes by the card", and twice it was the next seat (a player at a desk, 2026-12-30).
+      heldOver={(place) => (place === TABLE ? undefined : held !== null && whoOf(held) !== null ? (l.phone ? { w: 66, h: 84, above: 22 } : { w: 98, h: 136, above: Math.round(l.figure * 0.3) }) : l.phone ? { w: 46, h: 64, beside: 48 } : { w: 98, h: 136, beside: l.cell * 0.44 })}
       kindWord={() => false}
       hintClear
       least={l.phone ? 10.5 : 12}

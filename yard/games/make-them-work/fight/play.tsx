@@ -42,6 +42,8 @@ export function tell(v: Fight, e: Ev, end: Fight): void {
       find(v, e.a)?.rivals.push(e.b);
       break;
     case "sits": v.sits = e.on; break;
+    case "chute": v.patience = e.left; break;
+    case "answer": v.asks = (v.asks ?? []).filter((x) => x.by !== e.id); break;
     case "horn": v.horn = { left: false, now: true }; break;
     case "aim": v.aim = [e.id, ...v.aim.filter((id) => id !== e.id)]; break;
     case "seat": seat(v, e.id, e.to); break;
@@ -49,6 +51,7 @@ export function tell(v: Fight, e: Ev, end: Fight): void {
     case "join":
       gone(v, e.man.id);
       v.crew.splice(e.to ?? v.crew.length, 0, { ...e.man, rivals: [] });
+      if (e.out !== undefined) v.crew = v.crew.map((m) => (e.out!.includes(m.id) ? { ...m, going: true } : m));
       break;
     case "home": gone(v, e.id); break;
     case "arrive": {
@@ -63,7 +66,8 @@ export function tell(v: Fight, e: Ev, end: Fight): void {
       break;
     }
     case "anew": ((m) => m !== undefined && Object.assign(m, { more: e.more, step: e.step, free: e.free }))(find(v, e.id)); break;
-    case "grow": ((m) => m !== undefined && Object.assign(m, { free: e.free, week: e.week }))(find(v, e.id)); break;
+    case "closes": ((m) => m !== undefined && Object.assign(m, { free: e.free, step: e.step, money: end.room.find((x) => x.id === e.id)?.money ?? m.money }))(find(v, e.id)); break;
+    case "back": v.sent = true; break;
     case "reopen": {
       const m = find(v, e.id);
       if (m !== undefined) Object.assign(m, { full: false, free: e.free, week: e.week });

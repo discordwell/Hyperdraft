@@ -5,8 +5,9 @@ import { type FightAct, type FightDoor, loose, some } from "../../../packages/ru
 import { words } from "../content/words.ts";
 import { whoOf } from "./joins.ts";
 import { msOf } from "./pace.ts";
+import { askedNow } from "./survey.ts";
 import { ME, PEOPLE, amid, isOwner, readWho } from "./people.ts";
-import { type Do, type Ev, type Fight, apply, buildingOf, cardOf, clone, legal, start, step } from "./rules.ts";
+import { HOME, type Do, type Ev, type Fight, apply, buildingOf, cardOf, clone, legal, start, step } from "./rules.ts";
 
 export type { Fight } from "./rules.ts";
 export { cardOf } from "./rules.ts";
@@ -28,21 +29,21 @@ function said(f: Fight, a: Do): string {
     case "overtime": return "Overtime";
     case "sit": return f.sits ? `${PEOPLE[ME]!.name} gets up` : `${PEOPLE[ME]!.name} sits down`;
     case "horn": return "Lean on the horn";
+    case "answer": return ((x) => (x === undefined ? "" : askedNow(f, x, amid).words[a.a]))((f.asks ?? []).find((x) => x.by === a.at));
     case "aim": return `${whoIs(f, a.at)} first`;
-    case "seat": return `Relocate ${whoIs(f, a.at)} to place ${a.to + 1}`;
+    case "seat": return `Relocate ${whoIs(f, a.at)} ${a.to === HOME ? "home" : `to place ${a.to + 1}`}`;
     case "play": if (whoOf(cardOf(f, a.uid).id) !== null) return `${words.name(cardOf(f, a.uid).id)} sits down ${a.b === null ? `on place ${a.a! + 1}` : `in place of ${amid(f.crew.find((m) => m.id === a.b)?.who ?? "")}`}`;
       return `${words.name(cardOf(f, a.uid).id)}${a.a === null ? "" : `: ${whoIs(f, a.a)}`}${a.b === null ? "" : ` outdoes ${whoIs(f, a.b)}`}`;
   }
 }
 const acts = (f: Fight): readonly FightAct[] => legal(f).map((a) => ({ key: a.key, kind: a.kind, moves: a.kind === "aim" || a.kind === "seat", text: said(f, a) }));
 
-/** Who has signed so far, whoever sits at the top included once the fight is won. Those who came along were there before. */
+/** Who has signed so far, whoever sits at the top included once the fight is won. Those who came along were there before, and an owner who sits in his row without a card is another King of the Car Washes. */
 export function signedOf(f: Fight): readonly string[] {
   const [top] = readWho(buildingOf(f).top[0]);
-  return [...f.crew.filter((m) => m.id > f.along + 1 && m.card === undefined).map((m) => m.who), ...(f.noDesk ?? []), ...(f.over === "won" ? [top] : [])];
+  return [...f.crew.filter((m) => m.id > f.along + 1 && m.card === undefined && !isOwner(m.who)).map((m) => m.who), ...(f.noDesk ?? []), ...(f.door ?? []).flatMap((d) => (d.side === 0 && d.card === undefined ? [d.who] : [])), ...(f.over === "won" ? [top] : [])];
 }
-/** Whether somebody who signed can come along to the next building: an owner has a building of his own, but for the first. */
-export const canCome = (who: string): boolean => who !== ME && (!isOwner(who) || who === "rival");
+export { canCome } from "./people.ts";
 
 const free = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + m.free + m.more * m.week, 0);
 

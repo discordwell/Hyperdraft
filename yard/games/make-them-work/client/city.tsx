@@ -74,11 +74,13 @@ function lay(from: Plan, map: MapFacts, w: number, h: number, act: number, mown:
   };
   for (const { line } of ways) for (const p of line) keep(p, 20);
   for (const s of map.stops) keep(spot.get(s.id)!, 40);
-  const wet = (cx: number, cy: number): boolean => plan.wet(((cx + 0.5) * CELL) / w, ((cy + 0.5) * CELL) / h);
   const at = (id: string): Pt => spot.get(id) ?? [0, 0];
+  // Every stop stands on land as far as its lawn goes. Regression (a player by hand, 2026-12-30): Pittsburgh's rivers ran under two of them and cut their lawns into strips.
+  const lawn = h < LOW ? ([4, 3.5] as const) : ([8, 7] as const), stand = map.stops.map((s) => at(s.id));
+  const wet = (cx: number, cy: number): boolean => plan.wet(((cx + 0.5) * CELL) / w, ((cy + 0.5) * CELL) / h) && !stand.some(([x, y]) => ((cx + 0.5 - x / CELL) / lawn[0]) ** 4 + ((cy + 0.5 - y / CELL) / lawn[1]) ** 4 < 1.1);
   return {
     at, ways,
-    ground: { wide, high, block: plan.block, act, lawn: h < LOW ? [4, 3.5] : [8, 7], wet, kept: (cx, cy) => kept[cy * wide + cx] === 1, mown: mown.map((id) => (([x, y]) => [x / CELL, y / CELL] as const)(at(id))) },
+    ground: { wide, high, block: plan.block, act, lawn, wet, kept: (cx, cy) => kept[cy * wide + cx] === 1, mown: mown.map((id) => (([x, y]) => [x / CELL, y / CELL] as const)(at(id))) },
   };
 }
 
@@ -127,7 +129,7 @@ export function CityPlan(props: { readonly map: MapFacts; readonly city: string;
   const here = map.at === null ? null : laid.at(map.at!);
   return (
     <div {...points} style={{ position: "relative", width: w, height: props.h }}>
-      <Ground ground={laid.ground} cell={CELL} w={w} h={h} />
+      <Ground ground={laid.ground} city={props.city} cell={CELL} w={w} h={h} />
       <svg aria-hidden="true" width={w} height={h} style={{ position: "absolute", inset: 0 }} fill="none" strokeLinecap="round" strokeLinejoin="round">
         {laid.ways.map((x) => <path key={`${x.from}>${x.to}`} d={d(x.line)} stroke="var(--game-kerb)" strokeWidth={16} />)}
         {laid.ways.map((x) => ((l) => <path key={`${x.from}>${x.to}`} d={d(x.line)} stroke={l.ink} strokeWidth={l.w} opacity={l.dim} />)(look(x.from, x.to)))}
