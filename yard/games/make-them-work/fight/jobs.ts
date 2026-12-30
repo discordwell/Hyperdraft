@@ -3,8 +3,9 @@
 
 import { ACT2_JOBS } from "./act2.ts";
 import { ACT3_JOBS } from "./act3.ts";
-import type { Fight, Log, Man, Side, Table } from "./rules.ts";
+import type { Due, Fight, Log, Man, Side, Table } from "./rules.ts";
 import type { Bit } from "./says.ts";
+import type { Asked } from "./survey.ts";
 
 /** What a job acts with: whoever does it, on which side, on which step, and the hands of the rules. */
 export type Hands = {
@@ -21,6 +22,27 @@ export type Hands = {
   up(q: Man, n: number): void;
   /** From now on `b` works whenever `a` does. */
   pair(a: Man, b: Man): void;
+  /** Something of theirs is due later: it stands on them until then. */
+  books(what: Omit<Due, "by">): void;
+  /** Asks him something (survey.ts). */
+  ask(what: Asked): void;
+  /** A number under `n`, by the dice of the fight. */
+  chance(n: number): number;
+
+  // What an answer can come to.
+  /** Somebody comes up to the others in the room, or waits upstairs if it is full. */
+  comes(who: string, step: number): void;
+  /** So much patience is gone, which no shrug helps. */
+  hurts(n: number): void;
+  cards(n: number): void;
+  energy(n: number): void;
+  /** So many cans for everybody in his row who is awake, or none for anybody any more. */
+  cans(n: number | null): void;
+  /** One of his and one of theirs change places. */
+  swaps(his: Man | null, theirs: Man | null): void;
+  home(m: Man): void;
+  /** So many hours for each in the room, and for him. */
+  everybody(n: number): void;
 };
 /** What its words are made of: `n` is their number for the step they are on, `one` for one step. */
 export type Say = { readonly k: number; readonly n: number; readonly one: number; readonly side: Side; readonly row: "the room" | "your row"; readonly hand: "Hands you" | "Hands over" };
@@ -33,6 +55,8 @@ export type Job = {
   readonly clock?: true;
   /** It sets others off: where there is nobody to set off, its sign is pale. */
   readonly sets?: true;
+  /** Every morning, the first too, once everybody is there and the cards are dealt: what they ask him. */
+  readonly dawn?: (h: Hands) => void;
   /** Every morning but the first, before anything is dealt; also from upstairs, if they are at it from there. */
   readonly morning?: (h: Hands) => void;
   /** At the end of the day, once theirs have worked; not for those upstairs and in the room on a day the horn has taken from them. */

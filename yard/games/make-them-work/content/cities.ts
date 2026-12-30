@@ -91,7 +91,7 @@ function met(d: Die, act: number, city: string, stops: readonly Laid[]): Readonl
 }
 
 /** Who is at the end of an act is a matter of which city it is (the owner, 2026-12-27: "eventually ending in either New York or San Francisco"); a city that is not here has any boss of its act. */
-const LAST: Readonly<Record<string, readonly string[]>> = { newyork: ["rooflawn", "plsfix", "smalltable"], sanfrancisco: ["posted", "lighthouse"] };
+const LAST: Readonly<Record<string, readonly string[]>> = { newyork: ["rooflawn", "plsfix", "smalltable"], sanfrancisco: ["posted", "lighthouse"], austin: ["questions"], boston: ["market"], washington: ["breakfast"] };
 
 /** The stops at the next hour on the other streets: where a bus can let him off if he stays on it. None where nothing but a bed would come after them: another street has to have more on it than one stop. */
 export function elsewhere({ chart: { stops }, path }: Pick<RunState<Mine>, "chart" | "path">): readonly Laid[] {

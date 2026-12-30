@@ -64,6 +64,10 @@ export const BOSS_SAYS: Readonly<Record<string, { readonly comes?: string; reado
   founder: { comes: "I've failed twice. Best years of my life.", signs: "Third time. This is the one." },
   carwash: { comes: "Thirteen locations. I open them all myself.", signs: "I'll do your windshield too.", each: "wash", next: "Fourteen locations." },
   angel: { signs: "Put me down for all of it." },
+  // Surveygirl's two lines are the stories'. [words] the others
+  survey: { comes: "Hi! It's only nine hundred questions.", signs: "You're asking me? Nobody ever asks me anything." },
+  fund: { comes: "Give it time. It doubles.", signs: "I'm all in." },
+  club: { comes: "Have you two met?", signs: "Do I know anybody here?" },
   passive: { comes: "I make money in my sleep.", signs: "I haven't slept in years. What do you need?", again: { comes: "Let me draw you the pyramid. It isn't a pyramid.", signs: "Is there a lawn I could own a part of?" } },
   philanthropist: { comes: "It's for a cause.", signs: "I just want to give something back.", again: { comes: "It's for another cause.", signs: "Put my name on the shed." } },
   father: { comes: "So you're the one with the lawn.", signs: "I'll take the early shift." },
@@ -151,7 +155,6 @@ const of = (act: number, rank: Group["rank"], usual: Pick<Building, "weeks" | "f
 // From act 2 on three are there on the first morning and more come each day; what they are at grows with the days, and not all of it falls on the first (30 December 2026).
 const office1 = of(1, "fight", { weeks: [1.4, 1.8], first: 3, least: 4 }), flat1 = of(1, "hard", { weeks: [1.6, 2.1], first: 3, least: 4 }), last1 = of(1, "boss", { weeks: [2.1, 2.9, 4.2], first: 4, least: 5 });
 const office2 = of(2, "fight", { weeks: [2.8, 4.2], first: 3, least: 5 }), flat2 = of(2, "hard", { weeks: [3, 4.6], first: 3, least: 5 }), last2 = of(2, "boss", { weeks: [2.6, 4.2, 7.2], first: 3, least: 5 });
-const office3 = of(3, "fight", { weeks: [3.5, 6.1], first: 3, least: 5 }), flat3 = of(3, "hard", { weeks: [3.8, 6.6], first: 3, least: 5 }), last3 = of(3, "boss", { weeks: [3.4, 6.1, 11], first: 3, least: 5 });
 const office4 = of(4, "fight", { weeks: [3.9, 7.2], first: 3, least: 5 }), flat4 = of(4, "hard", { weeks: [4.4, 7.5], first: 3, least: 5 }), last4 = of(4, "boss", { weeks: [3.6, 6.9, 12.6], first: 3, least: 5 });
 
 export const BUILDINGS: Readonly<Record<string, Building>> = {
@@ -182,18 +185,6 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   triplex: flat2({ who: [["morning", "recovery", "intern"], ["recovery", "morning*2", "growth"]], top: ["efficiency", 2, 1020] }),
   retreat: last2({ who: [["intern", "runclub", "poster"], ["intern*2", "partner", "growth", "banker*2"], ["brand", "lawyer*2"]], top: ["founder", 2, 450] }),
   thirteenth: last2({ who: [["consultant", "intern", "intern"], ["intern*2", "hustles", "growth", "runclub"], ["chief", "poster*2"]], top: ["carwash", 1, 1250], first: 3 }),
-  // Act 3, larger again.
-  studio: office3({ soft: true, who: [["poster", "morning", "growth"], ["intern*2", "hustles", "consultant"]], top: ["brand", 2, 1380] }),
-  glassfloor: office3({ soft: true, who: [["banker", "lawyer", "consultant"], ["hand*2", "lawyer*2", "banker*2"]], top: ["night", 2, 1380] }),
-  corridor: office3({ who: [["consultant", "intern*2", "partner"], ["hustles", "hand", "covers*2"]], top: ["chief", 2, 1500] }),
-  boathouse: office3({ soft: true, who: [["runclub*2", "intern*2", "growth"], ["poster", "partner", "intern*3"]], top: ["vest", 2, 1500] }),
-  places: office3({ who: [["morning*2", "recovery", "hand"], ["recovery*2", "intern*2", "partner"]], top: ["efficiency", 2, 1500] }),
-  screens: office3({ who: [["banker*2", "lawyer", "intern"], ["banker*2", "lawyer*2", "intern*2"]], top: ["night", 2, 1500] }),
-  sleeplab: office3({ who: [["recovery", "triathlon", "morning"], ["recovery*2", "morning*2", "banker*2"]], top: ["brand", 2, 1500] }),
-  gym: flat3({ who: [["runclub*2", "growth", "intern*2"], ["partner", "morning*2", "intern*3"]], top: ["vest", 2, 1920] }),
-  members: flat3({ who: [["poster", "growth", "banker*2"], ["lawyer", "partner", "intern*3"]], top: ["philanthropist", 3, 1320] }),
-  heights: flat3({ who: [["banker*2", "consultant", "intern*2"], ["hand*2", "morning*2", "lawyer*2", "hustles"]], top: ["passive", 1, 1920], first: 3 }),
-  breakfast: last3({ who: [["banker*2", "morning", "lawyer*2"], ["banker*2", "lawyer*2", "recovery*2", "hand*2"], ["consultant", "night"]], top: ["angel", 1, 8800] }),
   // Act 4, New York or San Francisco.
   quiet: office4({ soft: true, who: [["banker*2", "lawyer*2", "hand*2"], ["lawyer*2", "banker*2", "partner"]], top: ["night", 2, 1620] }),
   tower: office4({ soft: true, who: [["consultant", "intern*3", "intern*2"], ["hustles", "consultant*2", "growth*2"]], top: ["chief", 2, 1620] }),
