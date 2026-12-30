@@ -688,7 +688,9 @@ function morning(f: Fight, ev: Log): void {
 /** Whether somebody upstairs is at it from there: whoever sits at the top is, from the first day on, so that one meets what he does before he is full (next.md, 2026-12-29). */
 export const isAtIt = (f: Pick<Fight, "lift" | "rules">, m: Man): boolean => bites(f) && m.top === true && f.lift.includes(m);
 /** Whether whoever sits at the top goes up a step every morning: from the second act on all of them do as the first one did, but for those who have a clock of their own. */
-export const climbs = (f: Pick<Fight, "group" | "rules">, m: Pick<Man, "who" | "top">): boolean => bites(f) && m.top === true && buildingOf(f).act > 1 && oddOf(m) === undefined && PEOPLE[m.who]!.does !== "poach";
+export const climbs = (f: Pick<Fight, "group" | "rules">, m: Pick<Man, "who" | "top">): boolean => bites(f) && m.top === true && buildingOf(f).act > 1 && oddOf(m) === undefined && !CLOCKS.has(PEOPLE[m.who]!.does);
+/** Those who take from his row what it has grown by, day after day. */
+const CLOCKS: ReadonlySet<Does> = new Set<Does>(["poach", "rent"]);
 /** What a boss hands over himself for each step where his job only helps the others; 0 for one whose job hands over hours, and in a fight that began before. */
 export const besides = (f: Pick<Fight, "group" | "rules">, m: Pick<Man, "who" | "top" | "step">): number => (bites(f) && m.top === true && !HANDS.has(PEOPLE[m.who]!.does) ? ownHours(f) * m.step : 0);
 /** From up there he counts as the last in the room, and as the first where what he does is for whoever comes after him. */
