@@ -49,7 +49,8 @@ const act = (n: number, wide: readonly number[], fair: readonly [number, number]
 const ACTS: readonly { readonly rows: number; readonly map: MapOf<Mine> }[] = [
   { rows: 7, map: act(7, [2, 3], [2, 5], [2, 3], 2) },
   { rows: 6, map: act(6, [2, 3], [2, 4], [2, 4]) },
-  { rows: 7, map: act(7, [3], [2, 5], [2, 5]) },
+  // Eight stops and then the boss, as act 1 has grown (main, 30 December 2026: "Whoever leaves act 1 should think: oh, it goes on").
+  { rows: 8, map: act(8, [3], [2, 6], [3, 5], 2) },
   { rows: 8, map: act(8, [3, 4], [2, 6], [3, 6]) },
 ];
 /** How many stops each act has, its last building counted. */
@@ -59,7 +60,7 @@ export const DEPTHS: readonly number[] = ACTS.map((a) => a.rows + 1);
 export const HOURS: readonly (readonly string[])[] = [
   ["7:00", "7:40", "8:20", "9:00", "9:45", "10:30", "11:15", "12:00"],
   ["5:30", "7:00", "8:30", "10:00", "12:00", "2:00", "4:00"],
-  ["4:30", "6:00", "7:30", "9:00", "11:00", "1:00", "3:00", "5:00"],
+  ["4:30", "5:30", "6:45", "8:00", "9:30", "11:00", "1:00", "3:00", "5:00"],
   ["3:00", "4:30", "6:00", "8:00", "10:00", "12:00", "2:00", "4:00", "6:00"],
 ];
 /** The hour of an appointment. A calendar that an earlier build wrote may have fewer, and its last building has the last hour all the same. */

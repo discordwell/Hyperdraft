@@ -528,7 +528,7 @@ function handsFor(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, n = PEO
     swaps: (his, theirs) => his !== null && theirs !== null && swaps(f, his, theirs, ev),
     home: (q) => goesHome(f, q, ev),
     everybody(each) {
-      for (const q of f.room.slice()) if (f.over === null && f.room.includes(q) && !q.full) lands(f, q, each, each, 0, m.id, ev);
+      for (const q of f.room.slice()) if (f.over === null && f.room.includes(q) && !q.full) lands(f, q, each, each, 0, 0, ev);
       strike(f, 1, each, m.id, ev);
     },
   };
