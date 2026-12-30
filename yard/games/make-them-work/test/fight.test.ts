@@ -317,15 +317,15 @@ test("a fight that the build of 28 December saved goes on where it was", () => {
 
 /**
  * 2026-12-30: two fights of the last act that the site had saved on Hard began again, day 7 as day 1. The One-Thing Man says no from the first day on, and the saved fight knew nothing of it; and with The Man Who Came Back
- * there is nobody upstairs at first but the boss and several on one place, so that whoever stood there alone was like none of them.
+ * there is nobody upstairs at first but the boss and several on one place, so that whoever stood there alone was like none of them. A first day with the Worried Builder began again too, for he asks on that morning now.
  */
 test("a fight of the last act that the site saved on Hard goes on where it was", () => {
   const run = game.rules;
-  for (const [group, seed] of [["hundredzeros", 3], ["theletter", 7]] as const) {
-    const at = run.newRun({ seed, difficulty: "hard" }), f = step(step(start({ seed, group, deck: at.deck, rules: RULES, patience: 500, most: 500, people: true }), "end").state, "end").state;
-    const { no: _, ...rest } = f, { top: __, many: ___, ...alone } = f.room[0]!, saved = { ...at, act: 4, asks: [], place: { at: "fight", rank: "boss", group, then: [], fight: { ...rest, lift: [alone] } } };
+  for (const [group, seed, evenings] of [["hundredzeros", 3, 2], ["theletter", 7, 2], ["bigtree", 3, 0]] as const) {
+    const at = run.newRun({ seed, difficulty: "hard" }), f = Array.from({ length: evenings }).reduce<Fight>((x) => step(x, "end").state, start({ seed, group, deck: at.deck, rules: RULES, patience: 500, most: 500, people: true }));
+    const { no: _, asks: _a, asked: _b, ...rest } = f, { top: __, many: ___, ...alone } = f.room[0]!, saved = { ...at, act: 4, asks: [], place: { at: "fight", rank: "boss", group, then: [], fight: { ...rest, energy: 1, lift: [alone] } } };
     const on = (engine.migrateSave!(JSON.parse(JSON.stringify(saved)), "", "") as typeof at).place as { fight: Fight };
-    expect([group, on.fight.day, on.fight.patience, on.fight.hand]).toEqual([group, 3, f.patience, f.hand]);
+    expect([group, on.fight.day, on.fight.energy, on.fight.patience, on.fight.hand]).toEqual([group, evenings + 1, 1, f.patience, f.hand]);
   }
 });
 
