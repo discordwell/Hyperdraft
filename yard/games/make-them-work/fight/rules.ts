@@ -1009,17 +1009,11 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
   // Before 30 December 2026 a boss whose job is to set others off did something himself only once nobody else was left.
   if (side === 1 && !bites(f) && m.top === true && f.rules["on"] !== undefined && !handsOver(does) && f.room.every((q) => q === m || q.full)) hand(ALONE_HANDS * k);
   else if (side === 1 && isLate(f) && !handsOver(does)) hand(k);
-  // With Trophy Shelf out it goes on to whoever outdoes that one, each of them once for each job that nobody was outdone by.
-  const had = [m.id, why], on = side === 0 ? f.stands.trophy : 0, sets = (a: Man, times: number): void => {
-    for (const id of a.rivals.slice()) {
+  if (!by.rival && m.rivals.length > 0 && f.over === null)
+    for (const id of m.rivals.slice()) {
       const q = row.find((x) => x.id === id);
-      if (q === undefined || had.includes(id) || f.over !== null) continue;
-      had.push(id);
-      for (let i = 0; i < times; i++) work(f, side, q, ev, { ...by, rival: true }, a.id);
-      if (on > 0) sets(q, on);
+      if (q !== undefined && q.id !== why) work(f, side, q, ev, { ...by, rival: true }, m.id);
     }
-  };
-  if (!by.rival) sets(m, 1);
   for (let i = 0; i < opens; i++) work(f, side, m, ev, by, why);
 }
 
@@ -1099,7 +1093,7 @@ function comes(f: Fight, n: number, ev: Log): void {
 }
 
 /** What of the cards that stay is done every morning, and once as the card is played. */
-const DAILY: ReadonlySet<keyof Stands> = new Set<keyof Stands>(["halves", "doubles", "noclocks", "month"]);
+const DAILY: ReadonlySet<keyof Stands> = new Set<keyof Stands>(["halves", "doubles", "noclocks", "month", "trophy"]);
 function daily(f: Fight, what: keyof Stands, n: number, ev: Log): void {
   if (n <= 0) return;
   const { emails } = f.desk[0];
@@ -1109,7 +1103,8 @@ function daily(f: Fight, what: keyof Stands, n: number, ev: Log): void {
     case "noclocks":
       for (const m of f.crew) if (!m.asleep) m.cans += n;
       break;
-    case "month": for (let i = n; i > 0; i--) ((m) => m !== null && up(f, m, 1, ev))(highest(f));
+    case "month": for (let i = n; i > 0; i--) ((m) => m !== null && up(f, m, 1, ev))(highest(f)); break;
+    case "trophy": for (const m of outdoing(f)) for (let i = n * buildingOf(f).act; i > 0 && f.crew.includes(m) && f.over === null; i--) work(f, 0, m, ev);
   }
 }
 
@@ -1134,7 +1129,7 @@ function morning(f: Fight, ev: Log): void {
   delete f.sent;
   knock(f, ev);
   for (const m of f.crew) if (!m.asleep) m.cans += 1 + (f.day === 1 ? (f.rules["cans"] ?? 0) : 0);
-  for (const what of ["noclocks", "month"] as const) daily(f, what, f.stands[what], ev);
+  for (const what of ["noclocks", "month", "trophy"] as const) daily(f, what, f.stands[what], ev);
   if (f.day > 1) for (const m of [...f.crew, ...f.room]) if (oddOf(m) === "rises") for (const q of higherIn(f).row > 0 && f.crew.includes(m) ? f.crew : [m]) up(f, q, 1, ev);
   if (f.day > 1) for (const m of [...f.room, ...f.lift]) if (climbs(f, m)) up(f, m, 1, ev);
   for (const m of f.room.slice()) if (wentHome(m)) nextWeek(f, m, ev);

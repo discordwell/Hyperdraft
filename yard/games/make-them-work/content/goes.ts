@@ -31,12 +31,12 @@ const told = (kinds: readonly string[], of: "makes" | "reads", text: string): Wh
 
 /** What stands in the sentences besides, and the verbs do not say. */
 const MAKES: Readonly<Record<string, readonly What[]>> = {
-  works: ["work"], urgent: ["work"], last: ["work", "moves"], swap: ["work", "moves"], package: ["work"], carries: ["moves"], letGo: ["leaves"], exit: ["work", "leaves"], parachute: ["leaves"], micro: ["work", "again"], fomo: ["work"], rival: ["again"], mutual: ["again"], openplan: ["again"], seating: ["again"], sip: ["work", "drinks"], cake: ["drinks"], highest: ["work"], everybody: ["work"], standup: ["work"], sleepwalk: ["work"], intern: ["work"], options: ["work"], party: ["work"], bySteps: ["work"],
+  works: ["work"], urgent: ["work"], last: ["work", "moves"], swap: ["work", "moves"], package: ["work"], carries: ["moves"], letGo: ["leaves"], exit: ["work", "leaves"], parachute: ["leaves"], micro: ["work", "again"], fomo: ["work"], rival: ["again"], mutual: ["again"], openplan: ["again"], seating: ["again"], sip: ["work", "drinks"], cake: ["drinks"], highest: ["work"], everybody: ["work"], standup: ["work"], trophy: ["work"], sleepwalk: ["work"], intern: ["work"], options: ["work"], party: ["work"], bySteps: ["work"],
   call: ["work", "calls"], same: ["ups"], titles: ["doug"], dayOff: ["sleeps"], cooler: ["cans"], welcome: ["cans"], ready: ["shrugs"], tees: ["again"],
   thread: ["hours"], hand: ["hours"], hands: ["hours"], perEmail: ["hours"], handCans: ["hours"], handSteps: ["hours"], allhands: ["hours"], receipts: ["hours"], shrug: ["shrugs"], outOfOffice: ["shrugs"], shrugSteps: ["shrugs"], shrugRivals: ["shrugs"], shrugSleep: ["shrugs"],
 };
 const READS: Readonly<Record<string, readonly What[]>> = {
-  package: ["moves"], corner: ["moves"], exit: ["leaves"], fomo: ["again"], returns: ["shrugs"], copier: ["work"], openbar: ["drinks"], options: ["ups"], bySteps: ["ups"], emailSteps: ["ups"], shrugSleep: ["sleeps"], sleepwalk: ["sleeps"], wake: ["sleeps"], welcome: ["signs"], outOfOffice: ["shrugs"], trophy: ["again"], comfy: ["doug"], louder: ["hours"], thicker: ["shrugs"],
+  package: ["moves"], corner: ["moves"], exit: ["leaves"], fomo: ["again"], returns: ["shrugs"], copier: ["work"], openbar: ["drinks"], options: ["ups"], bySteps: ["ups"], emailSteps: ["ups"], shrugSleep: ["sleeps"], sleepwalk: ["sleeps"], wake: ["sleeps"], welcome: ["signs"], outOfOffice: ["shrugs"], comfy: ["doug"], louder: ["hours"], thicker: ["shrugs"],
 };
 /** What somebody in his row makes and counts each time they work, as their sentence says it (fight/says.ts `jobOf`). */
 const JOBS: Readonly<Partial<Record<Does, readonly [makes: readonly What[], reads: readonly What[]]>>> = {

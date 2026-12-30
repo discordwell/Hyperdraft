@@ -429,21 +429,3 @@ test("The Long Thread gets longer with each time it is played, for the rest of t
   expect([second - first, next - second]).toEqual([more, more]);
   expect(begin({}).rules["thread"]).toBeUndefined();
 });
-
-/** 30 December 2026: with everybody in a chain and two in it who have others work, a rule that goes on from one to the next could go round for ever. */
-test("with Trophy Shelf out a chain of people who outdo each other goes to its end once, and a circle too", () => {
-  const jobs = (trophy: number, pairs: readonly (readonly [number, number])[]): readonly number[] => {
-    const f = start({ seed: 1, group: "gym", deck: [], rules: RULES, patience: 4000, most: 4000, people: true });
-    f.crew = ["intern", "banker", "lawyer", "poster"].map((who, i) => ({ ...f.crew[0]!, id: 80 + i, who, step: 1, cans: 0, asleep: i > 0, rivals: pairs.filter(([a]) => a === i).map(([, b]) => 80 + b) }));
-    f.lift = [];
-    f.room = f.room.slice(0, 1).map((m) => ({ ...m, free: 90000, week: 90000 }));
-    f.aim = f.room.map((m) => m.id);
-    f.stands.trophy = trophy;
-    f.crew = f.crew.map((m) => ({ ...m, asleep: false }));
-    const { events } = step(f, "end");
-    return [80, 81, 82, 83].map((id) => events.filter((e) => e.t === "work" && e.id === id).length);
-  };
-  const chain = [[0, 1], [1, 2], [2, 3]] as const;
-  expect([jobs(0, chain), jobs(1, chain)]).toEqual([[1, 2, 2, 2], [1, 2, 3, 4]]);
-  expect(jobs(1, [...chain, [3, 0]])).toEqual([4, 4, 4, 4]);
-});
