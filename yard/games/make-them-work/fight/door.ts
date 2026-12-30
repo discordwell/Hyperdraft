@@ -7,7 +7,7 @@ import { whoOf } from "./joins.ts";
 import { msOf } from "./pace.ts";
 import { askedNow } from "./survey.ts";
 import { ME, PEOPLE, amid, isOwner, readWho } from "./people.ts";
-import { HOME, type Do, type Ev, type Fight, apply, buildingOf, cardOf, clone, legal, start, step } from "./rules.ts";
+import { HOME, type Do, type Ev, type Fight, apply, buildingOf, cardOf, clone, freeOf, legal, manyOf, start, step, theLast } from "./rules.ts";
 
 export type { Fight } from "./rules.ts";
 export { cardOf } from "./rules.ts";
@@ -17,7 +17,7 @@ export type Shown = { readonly was: Fight | null; readonly ev: readonly Ev[]; re
 /** What the run keeps for the fight: who comes along, in their order, whether they cost him patience, and whether his people are cards instead (joins.ts). */
 export type Along = { readonly along: readonly string[]; readonly bears?: boolean; readonly people?: "cards" };
 /** What the run hears of a won fight: everybody who signed in it, in order, and the most hours that were handed over in one turn. */
-export type Signed = { readonly signed: readonly string[]; readonly biggest: number };
+export type Signed = { readonly signed: readonly string[]; readonly biggest: number; /** Who started it, by their cards. */ readonly started?: readonly string[] };
 
 /** What a player may see of it: all but the order of his pile. The page plays the turn ahead on this, and what it shows is what happens. */
 const see = (f: Fight): Fight => ({ ...f, draw: [...f.draw].sort() });
@@ -45,25 +45,25 @@ export function signedOf(f: Fight): readonly string[] {
 }
 export { canCome } from "./people.ts";
 
-const free = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + m.free + m.more * m.week, 0);
+const free = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + freeOf(m), 0);
 
 export const door: FightDoor<Fight> = {
   start({ seed, group, deck, health, healthMax, rules, begins, own }) {
-    const { along = [], bears = false, people } = (own ?? {}) as Partial<Along>;
-    return start({ seed, group, deck, rules, patience: health, most: healthMax, along, bears, people: people === "cards", horn: begins?.includes("bus") === true });
+    const { along = [], bears = false, people, started = [] } = (own ?? {}) as Partial<Along> & { readonly started?: readonly string[] };
+    return start({ seed, group, deck, rules, patience: health, most: healthMax, along, bears, people: people === "cards", started, horn: begins?.includes("bus") === true });
   },
   legal: acts,
   read: (f, key) => acts(f).find((a) => a.key === key) ?? null,
   step(was, act) {
     const { state, events } = step(was, act.key);
-    const shown: Shown = { was: see(was), ev: events, fight: see(state), ms: msOf(events, state.over) };
+    const shown: Shown = { was: see(was), ev: events, fight: see(state), ms: msOf(events, state.over, theLast(state)) };
     return { state, events: [shown], reveals: act.kind === "end" || act.kind === "overtime" || events.some((e) => e.t === "draw") };
   },
   forecast: (f) => apply(clone(f), "end"),
   over: (f) => f.over,
-  health: (f) => ({ you: f.patience, youMax: f.most, foes: free(f), foesMax: [...f.room, ...f.lift].reduce((n, m) => n + m.week * (1 + m.more), 0) }),
+  health: (f) => ({ you: f.patience, youMax: f.most, foes: free(f), foesMax: [...f.room, ...f.lift].reduce((n, m) => n + m.week * (manyOf(m) + m.more), 0) }),
   value: (f) => 1.5 * f.patience - free(f) / 2,
   guess: (f, seed) => ({ ...clone(f), rng: seed | 0, draw: some(loose(seed), f.draw, Infinity) }),
   see,
-  result: (f) => ({ health: f.patience, turns: f.day, own: { signed: signedOf(f), biggest: f.biggest ?? 0 } satisfies Signed }),
+  result: (f) => ({ health: f.patience, turns: f.day, own: { signed: signedOf(f), biggest: f.biggest ?? 0, ...(f.started === undefined ? {} : { started: f.started }) } satisfies Signed }),
 };

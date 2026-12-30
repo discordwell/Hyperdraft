@@ -10,6 +10,7 @@ import { GROUPS, PEOPLE, amid, inSentence, standsIn } from "../fight/people.ts";
 import { cityOf, elsewhere, moreOf } from "./cities.ts";
 import { GEAR, owns } from "./gear.ts";
 import type { Mine } from "./index.ts";
+import { FRONTIER } from "./frontier.ts";
 import { LOCAL } from "./local.ts";
 import type { Drawn, Kind, Option, Run, Story, Told, Uses } from "./story.ts";
 import { NEARLY, lacks, others } from "./story.ts";
@@ -79,7 +80,7 @@ const EVERYWHERE: Readonly<Record<string, Story>> = {
     { id: "show", word: "Show her how you do it", price: [], gain: [{ v: "card", id: "snooze", up: 1 }], then: "You shut your eyes. She writes down: \"No app?\"" },
   ], { when: (s) => lacks(s) >= 2 * NEARLY }),
   bet: lift("He keeps a treadmill in the elevator. He bets you that he can run longer than you can stand there.", [
-    { id: "stay", word: "Stand there", price: [], gain: [{ v: "chance", of: 60, win: [{ v: "gold", n: 60 }], lose: [{ v: "hurt", n: 12 }] }], then: "By the ninth floor he is out of breath, and you are still standing there. He pays.", lost: "On the top floor he is still running. He is also on a call." },
+    { id: "stay", word: "Stand there", price: [], gain: [{ v: "chance", of: 60, win: [{ v: "gold", n: 60 }], lose: [{ v: "hurt", n: 12 }] }], then: "Nine floors later he is out of breath, and you are still standing there. He pays.", lost: "On the top floor he is still running. He is also on a call." },
     { id: "plug", word: "Pull the plug", price: [{ v: "hurt", n: 5 }], gain: [{ v: "card", id: "treadmill", up: 1 }], then: "The belt stops. \"Keep it,\" he says. \"I have one on every floor.\"" },
   ]),
   club: lift("He owns a club, and keeps looking past you for somebody more important. There is nobody else in the elevator.", (full) => [
@@ -205,7 +206,7 @@ const EVERYWHERE: Readonly<Record<string, Story>> = {
   },
 };
 
-export const EVENTS: Readonly<Record<string, Story>> = { ...EVERYWHERE, ...LOCAL };
+export const EVENTS: Readonly<Record<string, Story>> = { ...EVERYWHERE, ...LOCAL, ...FRONTIER };
 
 // ---------------------------------------------------------------------------
 // The page.
@@ -219,6 +220,8 @@ export type EncounterSeen = {
 };
 type Book = Parameters<PageRules<Encounter, Mine>["legal"]>[0];
 
+/** That a gamble of the encounter he is in went well, where its page has not said so yet: the list opened "without a word that I had won" (a player at a desk, 2026-12-30). */
+export const wonHere = (last: { readonly event: string; readonly choice: string | null } | undefined): string | undefined => (last === undefined || EVENTS[last.event] === undefined ? undefined : toldOf({ id: last.event, drawn: {}, times: 0 }).options.find((o) => o.id === last.choice)?.won);
 export const toldOf = ({ id, drawn, times }: Pick<Encounter, "id" | "drawn" | "times">): Told => EVENTS[id]!.tells({ ...drawn, times });
 /** Why a choice can't be taken, by its verb: of a gamble, what it can't lose or win. */
 const shut = (book: Book, uses: readonly Use[], look: Look): string | null => {
@@ -257,7 +260,7 @@ export const ENCOUNTER: PageRules<Encounter, Mine> = {
       return void s.own.later.push(...o.gain.flatMap((u) => (u.v === "gold" ? [{ by: at.id, n: u.n, left: 1 }] : [])));
     }
     w.say(o.gain);
-    if (o.more === true && !at.done.lost) [at.done, at.times] = [null, at.times + 1];
+    if (at.done.lost ? o.until === true : o.more === true) [at.done, at.times] = [null, at.times + 1];
     // The map is open again at once, with what he can go to now.
     if (o.gain.some((u) => u.v === "roam")) w.leave();
   },
@@ -275,15 +278,30 @@ export const ENCOUNTER: PageRules<Encounter, Mine> = {
 const OLDEST = 4;
 /** How often one of the city's own comes, against one of `often`. */
 const AT_HOME = 4;
+/** What still lies ahead: the fewest fights on any way from here, the last building counted, and whether a sale comes on one of them. Only the last act has an end. */
+function ahead(s: Run, acts: number): { readonly fights: number; readonly sale: boolean } {
+  if (s.act < acts) return { fights: Infinity, sale: true };
+  const at = (id: string | undefined) => s.chart.stops.find((x) => x.id === id);
+  const from = (ids: readonly string[]): { readonly fights: number; readonly sale: boolean } => ids.flatMap((id) => ((x) => (x === undefined ? [] : [((on) => ({ fights: on.fights + (["fight", "hard", "boss"].includes(x.kind) ? 1 : 0), sale: on.sale || x.kind === "shop" }))(from(x.next))]))(at(id)))
+    .reduce((a, b) => ({ fights: Math.min(a.fights, b.fights), sale: a.sale || b.sale }), { fights: ids.length === 0 ? 0 : Infinity, sale: false });
+  return from(at(s.path.at(-1))?.next ?? []);
+}
+/**
+ * Whether all that is promised for later still comes and is of use: what comes with the very last fight is of none, and neither is money after the last sale. Regression (a player by
+ * hand, 2026-12-30): The Rules of This Elevator pays after each of three fights, and came where one was left.
+ */
+const lasts = (uses: readonly Use[], on: ReturnType<typeof ahead>): boolean =>
+  uses.every((u) => (u.v === "due" ? on.fights > (u["each"] as readonly number[]).length : u.v === "lends" ? on.fights > Number(u["fights"]) : u.v === "owed" ? on.fights === Infinity : u.v === "gold" || u.v === "purse" ? on.sale : u.v === "chance" ? lasts(u["win"] as readonly Use[], on) : true));
 /**
  * Comes to an encounter of a kind: one this run has not had, and before all others one that no run had and one that can give all it speaks of. The first of
- * a kind in a city is one of its own, unless it is one of those that come often.
+ * a kind in a city is one of its own, unless it is one of those that come often. What could no longer pay what it promises stays away as long as there is anything else he has not had.
  */
 export function meets(w: Doing<Mine>, kind: Kind): void {
   const { s, book } = w, d = w.die("events"), look = lookOf(book, s), city = cityOf(s.chart);
   const all = Object.keys(EVENTS).filter((id) => ((e) => e.kind === kind && (e.acts ?? [s.act]).includes(s.act) && (e.city ?? city) === city && e.when?.(s) !== false)(EVENTS[id]!));
-  const now = all.filter((id) => !s.shown.events.includes(id)), left = now.length > 0 ? now : all, known = s.own.met;
-  const full: Pick<Drawn, "full"> = lacks(s) < NEARLY ? { full: true } : {};
+  const full: Pick<Drawn, "full"> = lacks(s) < NEARLY ? { full: true } : {}, on = ahead(s, book.numbers.acts);
+  const anew = all.filter((id) => !s.shown.events.includes(id)), pays = anew.filter((id) => toldOf({ id, drawn: full, times: 0 }).options.every((o) => lasts(o.gain, on)));
+  const now = pays.length > 0 ? pays : anew, left = now.length > 0 ? now : all, known = s.own.met;
   const whole = left.filter((id) => EVENTS[id]!.draws !== undefined || toldOf({ id, drawn: full, times: 0 }).options.every((o) => book.tongue.can(o.gain.filter((u) => u.v !== "heal" && u.v !== "chance"), look)));
   const unknown = (of: readonly string[]): readonly string[] => of.filter((id) => !known.includes(id));
   /** Of these the best to come, by what he has met and what they can give. */

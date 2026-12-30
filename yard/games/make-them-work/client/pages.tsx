@@ -26,7 +26,8 @@ import type { Mine } from "../content/index.ts";
 import { FRIDGE } from "../content/index.ts";
 import { CITIES, DAYS, HOURS, cityOf, hourOf, moreOf } from "../content/cities.ts";
 import { GEAR, slotOf, wornOf } from "../content/gear.ts";
-import { BACK, ENDINGS, FIRST_RIDE, GROUP_NAMES, LAST_NIGHT, LATER, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, ROAMS, SALES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, homeRide, mowsNow, onlyMissing, postOf, wonBy, words } from "../content/words.ts";
+import { wonHere } from "../content/events.ts";
+import { BACK, NEW, betterNow, ENDINGS, FIRST_RIDE, GROUP_NAMES, LAST_NIGHT, LATER, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, ROAMS, SALES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, homeRide, mowsNow, onlyMissing, postOf, wonBy, words } from "../content/words.ts";
 import { HERO as NAME, PARTNER } from "../content/who.ts";
 import { TUNE, hisPeople } from "../fight/joins.ts";
 import { CARDS } from "../fight/cards.ts";
@@ -137,11 +138,12 @@ const begun = new Set<string>();
 export function ActBegins(props: Props & { readonly him: Looks; readonly on: () => void }) {
   const { model: { obs }, box: { size: { w, h } }, him, on } = props, phone = useForm() === "phone", top = barOf(phone);
   if (obs === null) return null;
-  const city = cityOf(obs.chart);
+  const city = cityOf(obs.chart), land = CITIES[city]?.land;
   return (
     <div data-region="begins" style={{ position: "absolute", inset: 0, background: "var(--ink)" }}>
       <div style={{ position: "absolute", left: 0, top }}><Opens act={obs.act} city={city} him={him} w={w} h={h - top} /></div>
       <div style={{ position: "absolute", left: phone ? 12 : 28, bottom: phone ? 10 : 24, padding: phone ? "6px 12px" : "10px 20px", background: "var(--ink)", color: "var(--paper)", borderRadius: 4 }}>
+        {land !== undefined && <><h1 className="display" style={{ margin: 0, fontSize: phone ? 30 : 56, lineHeight: 1 }}>{land.name}</h1><p style={{ margin: phone ? "2px 0 6px" : "6px 0 14px", fontSize: phone ? 14 : 20, lineHeight: 1.25 }}>{land.says}</p></>}
         <h1 className="display" style={{ margin: 0, fontSize: phone ? 18 : 30, lineHeight: 1.1 }}>{DAYS[obs.act - 1]}, {HOURS[obs.act - 1]?.[0]}</h1>
         <p style={{ margin: 0, fontSize: phone ? 14 : 20, lineHeight: 1.25 }}>{cityName(city)}</p>
       </div>
@@ -165,6 +167,7 @@ export function MapPage(props: Props) {
       </div>
       <Bar {...props} />
       <div data-tip-clear="" style={{ position: "absolute", left: 0, width: side, top: barOf(phone) + (phone ? 6 : 42), padding: phone ? "0 8px" : "0 12px", boxSizing: "border-box", textAlign: "center" }}>
+        {CITIES[city]?.land !== undefined && <span className="display" style={{ display: "block", fontSize: phone ? 11 : 15, lineHeight: 1.2, color: "var(--focus)" }}>{CITIES[city]!.land!.name}</span>}
         <h1 className="display" style={{ margin: phone ? 0 : "0 -4px 10px", fontSize: Math.min(phone ? 15 : 24, (side - 16) / (0.78 * Math.max(...cityName(city).split(/\s/).map((x) => x.length)))), lineHeight: 1.1, textWrap: "balance" }}>{cityName(city)}</h1>
         {phone && <span style={{ fontSize: 14 }}>{DAYS[m.obs.act - 1]}</span>}
         {!phone && (
@@ -172,7 +175,7 @@ export function MapPage(props: Props) {
             {/* What is going on in the city is said once, as he gets up there. */}
             {m.obs.own.roams ? <b>{ROAMS}</b> : map.at === null ? CITIES[city]?.sight : null}
             <span style={{ display: "grid", placeItems: "center", margin: "12px 0 4px" }}><Striver id={owns} free={1} seed={1} w={side - 24} h={BESIDE.boss} /></span>
-            {DAYS[m.obs.act - 1]} in the calendar of {inSentence(owns).replace(/^The /, "the ")}.
+            {DAYS[m.obs.act - 1]}. Last appointment: {PEOPLE[owns]!.name}.
           </div>
         )}
       </div>
@@ -268,7 +271,7 @@ export function OfferPage(props: Props) {
   return (
     <>
     <Page
-      {...props} region="reward" at="street" {...(phone ? { clear: true } : {})} part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{obs.act === 1 && signedAt(obs).length < 2 && QUIET.first}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold + pays.reduce((n, x) => n + x.n, 0)}`} /></span>}{pays.map((x) => <Worn key={x.id} id={x.id} text={`$${x.n}`} of />)}{obs.own.settled.filter((x) => x.n !== 0).map((x) => <span key={x.by} style={{ marginLeft: 12, whiteSpace: "nowrap" }}>{LATER[x.by]} <b className="display" style={{ fontSize: "var(--fs-lg)" }}>{x.n < 0 ? "−" : "+"}${Math.abs(x.n)}</b></span>)}{obs.own.back.map((id) => <span key={id} style={{ marginLeft: 12, whiteSpace: "nowrap" }}><b>{words.name(id)}</b> {BACK}</span>)}{(mended > 0 || (heals.length > 0 && !brim)) && <Back n={mended + (brim ? 0 : heals.reduce((n, x) => n + x.n, 0))} />}{heals.map((x) => <Worn key={x.id} id={x.id} text={`${brim ? "up to " : ""}${x.n}`} of />)}</>} over={<Evening still={still} />}
+      {...props} region="reward" at="street" {...(phone ? { clear: true } : {})} part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{obs.act === 1 && signedAt(obs).length < 2 && QUIET.first}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold + pays.reduce((n, x) => n + x.n, 0)}`} /></span>}{pays.map((x) => <Worn key={x.id} id={x.id} text={`$${x.n}`} of />)}{obs.own.settled.filter((x) => x.n !== 0).map((x) => <span key={x.by} style={{ marginLeft: 12, whiteSpace: "nowrap" }}>{LATER[x.by]} <b className="display" style={{ fontSize: "var(--fs-lg)" }}>{x.n < 0 ? "−" : "+"}${Math.abs(x.n)}</b></span>)}{obs.own.got.flatMap(({ gives, ids }) => (gives === "card" ? ids.map((id, i) => <span key={`new ${i}`} style={{ marginLeft: 12, whiteSpace: "nowrap" }}><b>{words.name(id)}+</b> {NEW}</span>) : ids.length === 0 ? [] : [<span key="better" style={{ marginLeft: 12, whiteSpace: "nowrap" }}>{ids.length === 1 && <b>{words.name(ids[0]!)} </b>}{betterNow(ids.length)}</span>]))}{obs.own.back.map((id) => <span key={id} style={{ marginLeft: 12, whiteSpace: "nowrap" }}><b>{words.name(id)}</b> {BACK}</span>)}{(mended > 0 || (heals.length > 0 && !brim)) && <Back n={mended + (brim ? 0 : heals.reduce((n, x) => n + x.n, 0))} />}{heals.map((x) => <Worn key={x.id} id={x.id} text={`${brim ? "up to " : ""}${x.n}`} of />)}</>} over={<Evening still={still} />}
       foot={foot < 120 ? null : { h: foot, holds: <><OnTheLawn who={cameHome(obs)} says={postOf(turnOf(obs), atTop(obs) ? cameHome(obs)[0] : undefined)} h={foot} w={w} still={still} sweeps={atTop(obs) && obs.act === 1} /><div style={{ position: "absolute", right: 150, bottom: 20 }}>{none}</div></> }}
     >
       <div className="row" style={{ gap: phone ? 18 : 32, justifyContent: "center", alignItems: phone ? "flex-start" : "center", flexWrap: "nowrap" }}>
@@ -362,7 +365,7 @@ export function PickPage(props: Props) {
       <div data-region="take-out" role="dialog" aria-label={PICKS[page.another === true ? "change" : page.why].ask} style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, display: "flex", boxSizing: "border-box", padding: phone ? 8 : "24px 32px", background: "var(--ground)" }}>
         <TheList
           key={`${page.why} ${page.left}`} deck={obs.deck} crossed={obs.own.crossed} zone={page.why}
-          deed={{ why: page.why, words: PICKS[page.another === true ? "change" : page.why], price: page.price > 0 ? <Gold n={page.price} {...(phone ? { size: 14 } : {})} /> : null, keyOf: (uid) => (page.cards.includes(uid) ? `pick:${uid}` : null), stays: page.why === "upgrade" ? "It is underlined already." : "It stays on your list.", ...(page.why === "upgrade" ? { becomes: (l) => faceOf(l.id, l.level + 1, uidOf(l.uid), adds) } : {}) }}
+          deed={{ why: page.why, words: ((of) => ((won) => (won === undefined ? of : { ...of, ask: `${won} ${of.ask}` }))(["unknown", "ride"].includes(obs.chart.stops.find((x) => x.id === obs.chart.at)?.kind ?? "") ? wonHere(obs.chosen.at(-1)) : undefined))(PICKS[page.another === true ? "change" : page.why]), price: page.price > 0 ? <Gold n={page.price} {...(phone ? { size: 14 } : {})} /> : null, keyOf: (uid) => (page.cards.includes(uid) ? `pick:${uid}` : null), stays: page.why === "upgrade" ? "It is underlined already." : "It stays on your list.", ...(page.why === "upgrade" ? { becomes: (l) => faceOf(l.id, l.level + 1, uidOf(l.uid), adds) } : {}) }}
           back={<UiButton control={WAY_BACK} tip={tip} onClick={back} style={{ minHeight: phone ? 44 : 48, minWidth: 72, ...(phone && page.why !== "upgrade" ? { marginRight: 56 } : {}) }}>Back</UiButton>}
         />
         <UndoButton style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"] }} />
@@ -374,7 +377,7 @@ export function PickPage(props: Props) {
 export function RestPage(props: Props) {
   const { box: { size: { w, h } } } = props, page = placeOf(props.model, "rest"), him = looksOf(props.model), phone = useForm() === "phone", [lies, lie] = useState(false);
   if (page === null || him === null) return null;
-  const last = lastNight(props.model.obs!), town = townOf(props.model.obs!);
+  const last = lastNight(props.model.obs!), town = townOf(props.model.obs!), says = last ? LAST_NIGHT.says : CITIES[town.city]?.land?.bed;
   return (
     <div data-region="rest" onClickCapture={(e) => void ((e.target as Element).closest(`[data-rest="lie"]`) !== null && lie(true))}>
       <Told w={w} h={h} top={barOf(phone)} right={<Way at="leave" />} picture={(w, h) => ((part) => (last ? <Shift w={w} h={h} him={him} hour={town.hour ?? ""} part={part} /> : <Bedroom town={town} w={w} h={h} him={him} lies={lies} part={part} />))(phone ? (last ? LOW_SHIFT : LOW_NIGHT) : undefined)}>
@@ -387,7 +390,7 @@ export function RestPage(props: Props) {
           ))}
         </div>
       </Told>
-      {last && <p data-words="story" style={{ position: "absolute", left: 0, right: 0, bottom: phone ? 94 : 206, margin: 0, textAlign: "center", fontSize: phone ? 15 : 22, lineHeight: 1.6 }}><span style={PLATE}>{LAST_NIGHT.says}</span></p>}
+      {says !== undefined && <p data-words="story" style={{ position: "absolute", left: 0, right: 0, bottom: phone ? 94 : 206, margin: 0, textAlign: "center", fontSize: phone ? 15 : 22, lineHeight: 1.6 }}><span style={PLATE}>{says}</span></p>}
       <Bar {...props} />
     </div>
   );

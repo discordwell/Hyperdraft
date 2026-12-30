@@ -3,6 +3,8 @@
 
 import { ACT2_JOBS } from "./act2.ts";
 import { ACT3_JOBS } from "./act3.ts";
+import { ACT4_JOBS } from "./act4.ts";
+import { ACT4B_JOBS } from "./act4b.ts";
 import type { Due, Fight, Log, Man, Side, Table } from "./rules.ts";
 import type { Bit } from "./says.ts";
 import type { Asked } from "./survey.ts";
@@ -16,6 +18,12 @@ export type Hands = {
   readonly row: readonly Man[];
   readonly ev: Log;
   hand(hours: number): void;
+  /** How many of them stand on this place, and so many hours from each of them. */
+  readonly many: number;
+  handEach(hours: number): void;
+  /** So many more of somebody on the place they have, and so many new ones of a kind that comes in numbers, with those who are there already. */
+  gains(q: Man, n: number): void;
+  brings(who: string, n: number): void;
   make(what: keyof Table, n: number): void;
   /** Has somebody of the row work, because of them. */
   works(q: Man): void;
@@ -32,6 +40,8 @@ export type Hands = {
   everyone(times: number): void;
   /** Whatever comes at this side is put off until tomorrow, up to so many hours. */
   putsOff(side: Side, n: number): void;
+  /** So many hours as they are: what lies on the table and what everything is worth in this place is in them already. */
+  same(n: number): void;
   /** Whoever is highest on that side: but for Doug, and for the boss. */
   highest(side: Side): Man | null;
   /** A number under `n`, by the dice of the fight. */
@@ -65,6 +75,8 @@ export type Job = {
   readonly clock?: true;
   /** They work from home: in the room's building from upstairs too, before anybody can hand them anything. */
   readonly home?: true;
+  /** They are the first at it in the evening, wherever they stand. */
+  readonly first?: true;
   /** It sets others off: where there is nobody to set off, its sign is pale. */
   readonly sets?: true;
   /** Every morning, the first too, once everybody is there and the cards are dealt: what they ask him. */
@@ -75,12 +87,22 @@ export type Job = {
   readonly evening?: (h: Hands) => void;
   /** Somebody else has just left their row for good: in the room whoever signs, in his row whoever goes home or is taken back. `at`: where they were, and so whoever is there now came after them. */
   readonly leaves?: (h: Hands, gone: Man, at: number) => void;
+  /** They do it once a day, however often they work: nothing is said of how often that is. */
+  readonly once?: true;
+  /** Another week of theirs has just begun, in the middle of whatever filled the last one. */
+  readonly renews?: (h: Hands) => void;
   /** Nobody gets past them: as long as they are in the room his hours go to them, and no card is let go on anybody else. */
   readonly gate?: true;
   /** In his row: so many hours a day that are meant for him go to them first, by the step they are on. They write an email about each. */
   readonly takes?: (m: Man) => number;
   /** Whoever leaves is there again the next morning: in the room another one like them, in his row they themselves, if there is a seat. */
   readonly back?: true;
+  /** As long as they are at it: so many hours less of each thing that is handed to their side, by their number. */
+  readonly less?: (m: Man, n: number) => number;
+  /** Hours have come over them, or he has answered what they asked: whether more follows from it. */
+  readonly landed?: (h: Hands) => void;
+  /** At the top, with a full week: whether something is still to come before they sign. */
+  readonly holds?: (f: Fight, m: Man) => boolean;
   /** Somebody else in their row has just done their job once. */
   readonly worked?: (h: Hands, who: Man) => void;
   /** What they do, as a sentence; in as few words as say it, for the card they are in his hand; and in signs. */
@@ -89,7 +111,9 @@ export type Job = {
   readonly signs: (x: Say) => readonly Bit[];
   /** What stands over them as the turn is now, where they hand over no hours; absent: nothing. */
   readonly now?: (f: Fight, m: Man, side: Side, /** The free seats of his row. */ free: number) => readonly Bit[];
+  /** What they say aloud, as the row is now. */
+  readonly aside?: (f: Fight, m: Man, side: Side) => string | null;
   /** What their note says besides, of this very moment. */
   readonly notes?: (f: Fight, m: Man, side: Side) => readonly string[];
 };
-export const JOBS: Readonly<Record<string, Job>> = { ...ACT2_JOBS, ...ACT3_JOBS };
+export const JOBS: Readonly<Record<string, Job>> = { ...ACT2_JOBS, ...ACT3_JOBS, ...ACT4_JOBS, ...ACT4B_JOBS };

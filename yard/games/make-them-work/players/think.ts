@@ -5,7 +5,7 @@ import { whoOf } from "../fight/joins.ts";
 import { words } from "../content/words.ts";
 import { FIGHT_VERBS } from "../fight/cards.ts";
 import { type Does, ME, PEOPLE } from "../fight/people.ts";
-import { type Do, type Fight, HOME, apply, cardOf, clone, freeSeats, legal, stoodOver } from "../fight/rules.ts";
+import { type Do, type Fight, HOME, apply, cardOf, clone, freeSeats, legal, manyOf, stoodOver } from "../fight/rules.ts";
 
 export type Sight = {
   /** How many plans go on after each card, and how many days are looked at. */
@@ -17,7 +17,7 @@ export type Sight = {
 };
 export const EXPERT: Sight = { beam: 5, deep: 3 }, NEWCOMER: Sight = { beam: 1, deep: 1 };
 
-const left = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + (m.top === true ? 1 : 0.6) * m.free + m.more * m.week, 0);
+const left = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + (m.top === true ? 1 : 0.6) * (m.free + (manyOf(m) - 1) * m.week) + m.more * m.week, 0);
 /** A plain day's worth of his own hands, for a day whose cards nobody knows. */
 function hands(f: Fight): void {
   f.desk[0].shrug += 8;
@@ -27,12 +27,20 @@ function hands(f: Fight): void {
   // Of a day's energy two go for cards that cost some.
   if ((f.stands.micro ?? 0) > 0) for (let i = 0; i < 2; i++) stoodOver(f);
 }
+/**
+ * Looks over the wall of a Head of No for the days ahead: it is only there until the row is large enough. By what gets over it today nobody of his was worth a seat, one alone hands over
+ * less than it holds, and whoever knows the game sat there for eleven days without setting anybody down (30 December 2026).
+ */
+function overTheWall(f: Fight): void {
+  if ([...f.room, ...f.lift].some((m) => PEOPLE[m.who]!.does === "saysno")) f.desk[1].shrug = Math.max(0, f.desk[1].shrug - 100);
+}
 export function worth(f: Fight, deep: number): number {
   const val = (x: Fight, off: number): number => (x.over === "won" ? 1000 - 25 * off + 2 * x.patience : x.over === "lost" ? -600 + 40 * off - left(x) / 4 : 1.5 * x.patience - left(x) / 2 + 60);
   if (f.over !== null) return val(f, 0);
   let best = -Infinity, at = f;
   for (let d = 1; d <= deep; d++) {
     const x = clone(at);
+    overTheWall(x);
     hands(x);
     const night = apply(clone(x), "ot");
     best = Math.max(best, val(night, d));
@@ -44,7 +52,7 @@ export function worth(f: Fight, deep: number): number {
 }
 
 /** Whose job hangs on who sits beside them, or begins at the left. */
-const BESIDE: ReadonlySet<Does> = new Set<Does>(["again", "again2", "callsToWork", "next"]);
+const BESIDE: ReadonlySet<Does> = new Set<Does>(["again", "again2", "callsToWork", "next", "same"]);
 /** The rows worth a look: one of those anywhere, and anybody else next to one of them, or first, or last. Of two who change places one goes. */
 function seats(f: Fight, a: Extract<Do, { kind: "seat" }>): boolean {
   // Nobody is sent home while there is a seat for whoever comes, but by Exit Interview, for the work.

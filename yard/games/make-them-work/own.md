@@ -48,7 +48,7 @@ week is full sits down in his row and does for him, at once, what they did to hi
 - **The boss is met, and not only filled** (30 December 2026). Whoever sits at the top does his job from upstairs, from the first day on, as the last in the room, and what it
   comes to stands on his door (`isAtIt`). From act 2 on he begins on step 1 and goes up one every morning, as Bryce has always done (`climbs`), but for those who have a clock of
   their own: a loan, a second week, another shift, whoever takes from the row. One whose job only helps the others hands him 2, 3, 4 or 5 hours a step besides, by act (`besides`).
-- **A night is as long as the most cans on one desk when it begins.** What is handed out in it is for the next one. Before that a Chief Efficiency Officer and one card, or none,
+- **A night is as long as the most cans of anybody who works in it, when it begins.** What is handed out in it is for the next one. Before that a Chief Efficiency Officer and one card, or none,
   made twelve rounds of the first day, and a quarter of the fights of acts 3 and 4 were won on it.
 - From act 2 on three are in the room on the first morning and more come each day, so that what it asks grows with the days and does not fall on the first.
 - From day 10 on everybody in the room goes up a step each morning, past the highest too, and whoever only helped the others hands him an hour a
@@ -56,7 +56,7 @@ week is full sits down in his row and does for him, at once, what they did to hi
 - What stays on the table is an owner's card; what makes somebody else work, an executive's.
 - Thirty of the cards count what another kind has made (`reads` of their verbs), so that a deck of several kinds beats one of a single kind.
 - His people are cards of his list (the owner, 29 and 30 December). After a fight one of those who signed goes onto it, or nobody; of the owners only Bryce does, until acts 2 and 3 have theirs. As a fight begins he
-  sets one in four of them down for nothing, chosen among one more, and one more comes up every morning. His row has 6 seats in the first act and one more in each after it; they are his people's and theirs, the empty ones are seen,
+  sets two of them down for nothing, chosen among all who did not start the last fight; the others go back, and one more comes up every morning. His row has 6 seats in the first act and one more in each after it; they are his people's and theirs, the empty ones are seen,
   whoever signs and finds none works once and goes home, and anybody of his can be sent home for nothing (`fight/joins.ts`).
 - Anybody can be relocated: picked up by hand and set down on another place in their own row, for 1 energy however far (`MOVING`, `seat`; `fight/seat.tsx`).
   It goes for his row, him included, and for the room, where only whoever sits at the top stays where he is. While somebody is held every number is that of
@@ -151,6 +151,7 @@ map such a stop says its name and that it is one, and nothing else. Two kinds, e
 - **Every city of acts 2 and 3 has three of its own** (30 December 2026, `content/local.ts`): what is true of the city, and something only that story does. The first of a kind in a city is one
   of them, unless it is The Wrong Bus. New in them: the next fight begins differently (`own.soon`, bent in `content/index.ts` for that one fight), somebody is away for two fights and comes back better
   (`own.away`), an office on the way stays shut and is a bed, a share one can stay in or get out with. Whoever lives in one city only (`city` of the buildings) is met by chance only there.
+- In the last act a story stays away that could no longer pay what it promises: too few fights left for what comes after them, or no sale left for money (`lasts` in `content/events.ts`).
 - None comes twice in a run, and what no run has met yet comes first: the shell keeps `met` in the profile, and the run has it in `own.met`.
 - Money agreed on for later (`own.later`) stands in the bar over every page, and the page after a fight says what of it came or went.
 

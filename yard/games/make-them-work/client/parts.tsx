@@ -28,7 +28,7 @@ import { terms } from "../wiki/terms.ts";
 import type { Model, Shape } from "./engine.ts";
 import type { Looks, PlaceName } from "./figure/index.tsx";
 import { cityOf } from "../content/cities.ts";
-import { Board, Place, groundOf } from "./figure/index.tsx";
+import { Board, Place, Tree, groundOf } from "./figure/index.tsx";
 import { townOf } from "./town.ts";
 
 export type Props = ViewProps<Shape>;
@@ -43,7 +43,7 @@ export const uidOf = (uid: string): number => Number(uid.slice(1));
 
 /** What the things he wears add to a card's own number. */
 const PLAIN: Rules = { offer: 0, mends: 0, price: 1, rest: 1, foeHits: 1, louder: 0, thicker: 0 };
-const ADDS: Readonly<Record<string, "louder" | "thicker">> = { hand: "louder", hands: "louder", perEmail: "louder", handCans: "louder", handSteps: "louder", shrug: "thicker", shrugEmails: "thicker", shrugSteps: "thicker", shrugSleep: "thicker" };
+const ADDS: Readonly<Record<string, "louder" | "thicker">> = { hand: "louder", hands: "louder", perEmail: "louder", handCans: "louder", handSteps: "louder", allhands: "louder", rivalsHand: "louder", shrug: "thicker", shrugEmails: "thicker", shrugSteps: "thicker", shrugSleep: "thicker" };
 /** The same for the run on the page. */
 export const addsOf = (obs: Model["obs"]): Rules => (obs === null ? PLAIN : words.rules(PLAIN, obs.artifacts.map((x) => x.id)));
 export const useAdds = (): Rules => addsOf(useSnap().shown as Model["obs"]);
@@ -109,6 +109,7 @@ export function Bar(props: Props) {
           <span className="row" style={{ gap: "inherit", flexWrap: "nowrap", alignItems: "center", visibility: phone && changed !== null ? "hidden" : undefined }}>{[...o.artifacts].sort((a, b) => SLOTS.indexOf(slotOf(a.id)) - SLOTS.indexOf(slotOf(b.id))).map((a) => <ThingHeld key={a.id} thing={thingOf(a.id)} size={28} />)}
             {o.own.later.map(({ by, n, left }, i) => <BarItem key={i} valueOf={undefined} glyph="later" n={`${n < 0 ? "−" : "+"}$${Math.abs(n)}${left === undefined ? "" : ` ×${left}`}`} label={`${LATER[by] ?? ""}: ${laterSays(n, left)}`} tip={{ title: LATER[by] ?? "", line: laterSays(n, left) }} />)}
             {(Object.entries(o.own.soon) as [Soon, number][]).map(([rule, n]) => ((line) => <BarItem key={rule} valueOf={undefined} glyph={SOONS[rule]} n={`+${n}`} label={line} tip={{ title: "Your next fight", line }} />)(`${words.words([{ v: "soon", rule, n }])}.`))}
+            {o.own.due.map((x, i) => ((line) => <BarItem key={i} valueOf={undefined} glyph={x.gives === "card" ? "deck" : "upgrade"} n={x.gives === "card" ? `+1${x.each.length > 1 ? ` ×${x.each.length}` : ""}` : x.each.join(" · ")} label={`${LATER[x.by] ?? ""}: ${line}`} tip={{ title: LATER[x.by] ?? "", line }} />)(`${words.words([{ v: "due", ...x }])}.`))}
             {o.own.away.map(({ id, left }, i) => ((name) => <BarItem key={id + i} valueOf={undefined} glyph="later" n={name} label={`${name}: ${awaySays(left)}`} tip={{ title: name, line: awaySays(left) }} />)(words.name(id)))}</span>
         </>
       }
@@ -159,12 +160,18 @@ export function Page(props: Props & Before & { readonly region: string; readonly
   );
 }
 
+/** In Careful a tree stands before every page, larger at each stop (the stories, 30 December 2026). `at`: where on it, absent: at its right. */
+export function Grows({ obs, h, at = { right: "3%" } }: { readonly obs: NonNullable<Props["model"]["obs"]>; readonly h: number; readonly at?: CSSProperties }) {
+  if (cityOf(obs.chart) !== "careful") return null;
+  const grown = Math.max(0, ...obs.chart.stops.filter((s) => s.been === "taken").map((s) => s.row + 1));
+  return <span aria-hidden="true" style={{ position: "absolute", bottom: 0, pointerEvents: "none", ...at }}><Tree grown={Math.min(8, grown)} h={h * 0.62} /></span>;
+}
 /** The place of the town a page stands before. `part`: what of it has to be in sight. */
 type Before = { readonly at: PlaceName; /** The building, where it is a fight's. */ readonly building?: string; readonly clear?: true; readonly part?: Parameters<typeof Place>[0]["part"]; /** What lies over the place, and under everything else. */ readonly over?: ReactNode };
 export function Behind({ model: { obs }, box: { size: { w, h } }, at, part, over, building, clear }: Props & Before) {
   const tight = useForm() === "phone", top = barOf(tight);
   if (obs === null) return null;
-  return <div aria-hidden="true" style={{ position: "absolute", left: 0, top }}><Place at={at} town={{ ...townOf(obs), tight, ...(building === undefined ? {} : { building }), ...(clear === undefined ? {} : { clear }) }} part={part} w={w} h={h - top} />{over}</div>;
+  return <div aria-hidden="true" style={{ position: "absolute", left: 0, top }}><Place at={at} town={{ ...townOf(obs), tight, ...(building === undefined ? {} : { building }), ...(clear === undefined ? {} : { clear }) }} part={part} w={w} h={h - top} />{over}{building === undefined && at !== "closet" && <Grows obs={obs} h={h - top} />}</div>;
 }
 
 /** A button that is only what it holds: a card, a picture. */

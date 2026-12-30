@@ -17,7 +17,7 @@ import { ENCOUNTER, meets } from "./events.ts";
 import { further } from "./far.ts";
 import type { GearAct, GearAsk, GearHands } from "./gear.ts";
 import { CHART, DRESSING, GEAR, findAny, found } from "./gear.ts";
-import type { Away, Later, MeetHands, Soon } from "./meet.ts";
+import type { Away, Due, Got, Later, MeetHands, Soon } from "./meet.ts";
 import { asks, meetHands, settles } from "./meet.ts";
 import { words } from "./words.ts";
 
@@ -39,14 +39,16 @@ export const FRIDGE = ["On his fridge hangs an old list: THIS WEEKEND. None of i
  * them. `later`: money agreed on in one that is still to come or to go, `settled`: what of it came or went with the last fight. `roams`: he stays on the
  * bus, and the next stop can be on any street. `asked`: how often somebody wanted to come along. `passed`: who wanted to come along and
  * was not taken: with three along he is not asked about them again. `soon`: what an encounter has bent for his next fight. `away`: whoever of his is
- * learning something for so many fights more, `back`: who came back from it with the last fight.
+ * learning something for so many fights more, `back`: who came back from it with the last fight. `due`: what still comes after each of his next fights,
+ * `got`: what of it came with the last one.
  */
-export type Own = { far: number; bag: string[]; signed: string[]; crossed: CardInDeck[]; along: string[]; biggest: number; bears?: boolean; met: string[]; later: Later[]; settled: { by: string; n: number }[]; roams: boolean; asked: number; passed: string[]; soon: Partial<Record<Soon, number>>; away: Away[]; back: string[]; /** Begun with the patience that the rooms of 30 December 2026 ask for (client/engine.ts). */ harder?: boolean; /** His people are cards of his list (fight/joins.ts), or sit on three chairs, as in a run begun before 30 December 2026 (fight/along.ts). */ people?: "cards" | "chairs" };
+export type Own = { /** The cards of those who started the last fight (fight/joins.ts `most`); absent until there was one. */ started?: string[]; far: number; bag: string[]; signed: string[]; crossed: CardInDeck[]; along: string[]; biggest: number; bears?: boolean; met: string[]; later: Later[]; settled: { by: string; n: number }[]; roams: boolean; asked: number; passed: string[]; soon: Partial<Record<Soon, number>>; away: Away[]; back: string[]; due: Due[]; got: Got[]; /** Begun with the patience that the rooms of 30 December 2026 ask for (client/engine.ts). */ harder?: boolean; /** His people are cards of his list (fight/joins.ts), or sit on three chairs, as in a run begun before 30 December 2026 (fight/along.ts). */ people?: "cards" | "chairs" };
 /** `bus`: the fight that begins now has the night bus outside. */
 export type Mine = { readonly gold: true; readonly begin: "bus"; readonly own: Own; /** `lift`: what an unknown stop always is. */ readonly stop: "lift" | "ride"; readonly place: Encounter; readonly ask: GearAsk | ChairsAsk | JoinsAsk; readonly page: GearAsk | ChairsAsk | JoinsAsk | EncounterSeen; readonly act: GearAct | ChairsAct | JoinsAct; readonly hands: GearHands & MeetHands };
 
 /** What a won fight adds to all there is to tell of the run. */
-function told(own: Own, { signed, biggest }: Signed): void {
+function told(own: Own, { signed, biggest, started }: Signed): void {
+  if (started !== undefined || own.started !== undefined) own.started = [...(started ?? [])];
   own.biggest = Math.max(own.biggest, biggest);
   own.signed.push(...signed);
 }
@@ -90,7 +92,7 @@ export const book: Book<Mine> = {
   artifacts: GEAR, prizes: { opening: 3 },
   rest: [{ id: "lie", does: [{ v: "mend", share: 0.35 }] }, { id: "feedback", does: [{ v: "upgrade", n: 1 }] }],
   unknown: { lift: 1 }, stops: { lift: (w) => meets(w, "lift"), ride: (w) => meets(w, "ride") },
-  own: () => ({ far: 0, bag: [], signed: [], crossed: [], along: [], biggest: 0, bears: false, met: [], later: [], settled: [], roams: false, asked: 0, passed: [], soon: {}, away: [], back: [], harder: true, people: "cards" }),
+  own: () => ({ far: 0, bag: [], signed: [], crossed: [], along: [], biggest: 0, bears: false, met: [], later: [], settled: [], roams: false, asked: 0, passed: [], soon: {}, away: [], back: [], due: [], got: [], harder: true, people: "cards" }),
   begin(w) {
     w.s.own.asked = w.s.dice.seed % 97;
     if (w.s.difficulty === "regular") w.hands.healthMax(PATIENCE.regular - PATIENCE.hard);

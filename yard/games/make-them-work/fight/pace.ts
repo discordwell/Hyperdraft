@@ -13,7 +13,7 @@ const GREAT = { share: 0.08, least: 60, looks: 220 } as const;
 /** Each round of a night begins slower again than the last one ended, by such a share of the jobs before it: 1,304 hours in three rounds were over in a second and a half (two players by hand, 2026-12-28). */
 const BREATH = 0.5;
 /** How long it is looked at when somebody starts again or is taken back, or the boss comes down, the clock and the sum of a night stand, and the quiet after a won fight. */
-const SEEN = 1000, AFTER_NIGHT = 900, AFTER_WON = 4400, AFTER_LOST = 1200;
+const SEEN = 1000, AFTER_NIGHT = 900, AFTER_WON = 4400, AFTER_LAST = 3600, AFTER_LOST = 1200;
 
 /** When each event begins, in ms, and when all of it is over. */
 export type Laid = { readonly at: readonly number[]; readonly ms: number };
@@ -49,7 +49,8 @@ export function lay(ev: readonly Ev[], over: "won" | "lost" | null): Laid {
       case "seat": t += i === 0 && at.length === 1 ? 0 : 260; break;
       case "full": t += night ? 260 : 420; break;
       case "anew": hold += SEEN * 1.6; break;
-      case "closes": hold += SEEN * 1.6; break;
+      case "closes": case "letter": hold += SEEN * 1.6; break;
+      case "many": t += b * (e.signs === true ? 0.25 : 0.6); break;
       case "back": t += 500; break;
       case "returned": t += b * 0.6; break;
       case "reopen": t += 320; break;
@@ -68,4 +69,5 @@ export function lay(ev: readonly Ev[], over: "won" | "lost" | null): Laid {
   const last = squeezed(t) + hold + (night ? AFTER_NIGHT : 0) + (over === "won" ? AFTER_WON + (night ? CLOCK_STANDS : 0) : over === "lost" ? AFTER_LOST : 120);
   return { at, ms: Math.round(last) };
 }
-export const msOf = (ev: readonly Ev[], over: "won" | "lost" | null): number => lay(ev, over).ms;
+/** `last`: it was the last fight of all, and what is said then stands longest. */
+export const msOf = (ev: readonly Ev[], over: "won" | "lost" | null, last = false): number => lay(ev, over).ms + (last && over === "won" ? AFTER_LAST : 0);

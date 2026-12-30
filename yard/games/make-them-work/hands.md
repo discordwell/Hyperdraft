@@ -126,7 +126,28 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F242. ~~"One of yours" takes Doug on one card and not on another; Exit Interview read as one act; no card says that it stays.~~ mended
 - F243. ~~"4 TO PICK FROM" is read as cards.~~ "4 could join you"
 - F244. ~~"FULL" a black blot on a phone; the second King's number as in a mirror; the arcs through the hours and through "goes home"; the big number over what a boss says; "SHIFT 10" over the windows.~~ mended
-- F245. A phone's hand has no words from six cards on, and with his people in it that is most mornings (F208).
+- F245. ~~A phone's hand has no words from six cards on, and with his people in it that is most mornings (F208).~~ narrow cards show signs and numbers
+
+### The second round of 30 December (a desk in act 2 and one in act 3 on Regular, a desk on Hard from the first morning, two and a half hours, no UNDO)
+
+Hard: 60 to 54, 54 to 28, 36 to 30, Bryce 59 to 28, 60 to 28 with "28 coming and no shrug in hand", 57 to 39, the Kings 47 to 26. Never lost, never safe, three quite different rows, nobody turned down.
+
+- F246. ~~"Three or four: two come, one free. Five, six and seven: three come, two free. Only the step to five helped, and after that more people hurt."~~ mended: he chooses among all who did not start the last fight
+- F247. ~~Bryce came up in three fights and never sat down: two energy, two seats, too late.~~ mended by the same: he can start every other fight, for nothing
+- F248. ~~A Chief of Staff, a Networker, a Team Lead and an Accountability Partner, as they come and without a card, had each other work 2,745 times in an evening (a count, no player).~~ mended: whoever has others work passes over whoever else does, with a test
+- F249. ~~"12 rounds tonight: nobody has more", and three of them have 19, 15 and 14 cans.~~ it says that no night has more
+- F250. ~~Doug sits, keeps his cans, and the night is as long as his: he holds it open for the others and works nothing.~~ mended, his cans count while he works
+- F251. ~~"signs, goes home" on two neighbors runs into one another.~~ mended, as large as their place is wide
+- F252. ~~The hand closes up after a card, and a quick second pull takes the wrong one (four players).~~ mended at a desk: the place stays empty until the evening. On a phone it closes up, for the others can be read again then
+- F253. ~~The Seating Plan ties two Interns to Doug where a chain was counted on (two players).~~ its note says that nobody outdoes somebody with the same job
+- F254. All seven fights ended with OVERTIME, the Chief Efficiency Officer in the row, and "most days the question was only today or tomorrow, and the button answers it". What would make somebody win by days is open.
+- F255. ~~On a day of Tess's horn a Dean still had two of them work, 16 patience.~~ mended, with a test
+- F256. ~~Retired at Forty did a Junior Banker's job, as was planned, and handed over nine hours besides.~~ mended
+- F257. No card says on its face that it stays until the fight is over, only its note does (three players).
+- F258. ~~Red Beret, "Your cards hand over 3 more hours", and All Hands+ still gave 9 each.~~ mended for All Hands and the Parking Space, with a test for every card that says how many hours it hands over
+- F259. ~~Without the Track Pants he lost 14 patience on the first day "only by setting people down", and had not seen it coming.~~ whoever is held over the row shows on Doug what it takes of him at once
+- F260. ~~"Once the button says it wins there is no reason to let Doug work."~~ an evening he wins costs him nothing
+- F261. On Regular nobody who knew what he was doing was in danger in the last act (two players by hand, 140 to 100 and 130 to 105): counted, and its weeks are longer since
 
 ## The fight: not understood
 

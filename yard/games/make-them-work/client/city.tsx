@@ -20,6 +20,8 @@ type Pt = readonly [x: number, y: number];
 const CELL = 10;
 /** Steps a street is drawn in, and where along it it changes lanes. */
 const STEPS = 20, TURNS = [0.3, 0.7] as const;
+/** Where else it may: a road ran so close by an elevator it did not go to that one believed one could go there (a player at a desk, 2026-12-30). `CLEAR`: as near as a road comes to a stop that is not its own, in px. */
+const ELSE: readonly (readonly [number, number])[] = [TURNS, [0.15, 0.5], [0.5, 0.85], [0.05, 0.3], [0.7, 0.95], [0.1, 0.9]], CLEAR = 34;
 
 type Laid = { readonly at: (id: string) => Pt; readonly ways: readonly { readonly from: string; readonly to: string; readonly line: readonly Pt[] }[]; readonly ground: GroundFacts };
 
@@ -57,12 +59,14 @@ function lay(from: Plan, map: MapFacts, w: number, h: number, act: number, mown:
   const spot = new Map(map.stops.map((s, i) => [s.id, moved[i]!])), aside = new Map(map.stops.map((s, i) => [s.id, [moved[i]![0] - stood[i]![0], moved[i]![1] - stood[i]![1]] as Pt]));
   const ways = map.paths.map(([from, to]) => {
     const [[u0, v0], [u1, v1]] = [place.get(from)!, place.get(to)!], [[ax, ay], [bx, by]] = [aside.get(from)!, aside.get(to)!];
-    const line = Array.from({ length: STEPS + 1 }, (_, i): Pt => {
-      const t = i / STEPS, over = Math.max(0, Math.min(1, (t - TURNS[0]) / (TURNS[1] - TURNS[0])));
+    const road = ([leaves, comes]: readonly [number, number]): readonly Pt[] => Array.from({ length: STEPS + 1 }, (_, i): Pt => {
+      const t = i / STEPS, over = Math.max(0, Math.min(1, (t - leaves) / (comes - leaves)));
       // Where a stop has moved aside, its streets come along.
       const [x, y] = raw([u0 + (u1 - u0) * t, v0 + (v1 - v0) * over]);
       return [x + ax + (bx - ax) * over, y + ay + (by - ay) * over];
     });
+    const others = map.stops.filter((s) => s.id !== from && s.id !== to).map((s) => spot.get(s.id)!), near = (line: readonly Pt[]): number => Math.min(...line.flatMap(([x, y]) => others.map(([a, b]) => Math.hypot(x - a, y - b))));
+    const roads = ELSE.map(road), line = roads.find((x) => near(x) >= CLEAR) ?? roads.reduce((a, b) => (near(b) > near(a) ? b : a));
     return { from, to, line };
   });
   const [wide, high] = [Math.ceil(w / CELL), Math.ceil(h / CELL)];
@@ -80,7 +84,7 @@ function lay(from: Plan, map: MapFacts, w: number, h: number, act: number, mown:
   const wet = (cx: number, cy: number): boolean => plan.wet(((cx + 0.5) * CELL) / w, ((cy + 0.5) * CELL) / h) && !stand.some(([x, y]) => ((cx + 0.5 - x / CELL) / lawn[0]) ** 4 + ((cy + 0.5 - y / CELL) / lawn[1]) ** 4 < 1.1);
   return {
     at, ways,
-    ground: { wide, high, block: plan.block, act, lawn, wet, kept: (cx, cy) => kept[cy * wide + cx] === 1, mown: mown.map((id) => (([x, y]) => [x / CELL, y / CELL] as const)(at(id))) },
+    ground: { wide, high, block: plan.block, act, ...(plan.staked === true ? { staked: true as const } : {}), lawn, wet, kept: (cx, cy) => kept[cy * wide + cx] === 1, mown: mown.map((id) => (([x, y]) => [x / CELL, y / CELL] as const)(at(id))) },
   };
 }
 

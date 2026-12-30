@@ -33,7 +33,7 @@ const told = (kinds: readonly string[], of: "makes" | "reads", text: string): Wh
 const MAKES: Readonly<Record<string, readonly What[]>> = {
   works: ["work"], last: ["work", "moves"], swap: ["work", "moves"], package: ["work"], carries: ["moves"], letGo: ["leaves"], exit: ["work", "leaves"], parachute: ["leaves"], micro: ["work", "again"], fomo: ["work"], rival: ["again"], openplan: ["again"], seating: ["again"], sip: ["work", "drinks"], cake: ["drinks"], highest: ["work"], everybody: ["work"], rivalsWork: ["work"], sleepwalk: ["work"], intern: ["work"], options: ["work"], party: ["work"], bySteps: ["work"],
   call: ["work", "calls"], same: ["ups"], titles: ["doug"], dayOff: ["sleeps"], cooler: ["cans"], welcome: ["cans"], ready: ["shrugs"],
-  hand: ["hours"], hands: ["hours"], perEmail: ["hours"], handCans: ["hours"], handSteps: ["hours"], shrug: ["shrugs"], shrugEmails: ["shrugs"], shrugSteps: ["shrugs"], shrugSleep: ["shrugs"],
+  hand: ["hours"], hands: ["hours"], perEmail: ["hours"], handCans: ["hours"], handSteps: ["hours"], allhands: ["hours"], rivalsHand: ["hours"], shrug: ["shrugs"], shrugEmails: ["shrugs"], shrugSteps: ["shrugs"], shrugSleep: ["shrugs"],
 };
 const READS: Readonly<Record<string, readonly What[]>> = {
   package: ["moves"], corner: ["moves"], exit: ["leaves"], fomo: ["again"], returns: ["shrugs"], copier: ["work"], openbar: ["drinks"], options: ["ups"], bySteps: ["ups"], emailSteps: ["ups"], shrugSleep: ["sleeps"], sleepwalk: ["sleeps"], wake: ["sleeps"], welcome: ["signs"], comfy: ["doug"], louder: ["hours"], thicker: ["shrugs"],
@@ -44,6 +44,7 @@ const JOBS: Readonly<Partial<Record<Does, readonly [makes: readonly What[], read
   perEmail: [[], ["emails"]], perCall: [[], ["calls"]], perShrug: [[], ["shrugs"]], perHead: [[], ["row"]], rent: [[], ["row"]],
   introduces: [["rivals", "again"], []], fullboat: [["work", "again"], ["row"]], levels: [[], ["steps"]], episodes: [[], ["work"]], books: [[], ["work"]],
   emailsPerCall: [[], ["emails", "calls"]], callsToEmails: [["emails"], ["calls"]], callsToWork: [["work", "again"], ["calls"]],
+  replies: [["emails"], []], mails: [["emails"], []], assists: [[], ["row"]], recruits: [["row"], ["leaves"]],
 };
 
 type Ways = { readonly makes: ReadonlySet<What>; readonly reads: ReadonlySet<What> };

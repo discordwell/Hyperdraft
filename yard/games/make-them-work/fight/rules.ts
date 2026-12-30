@@ -8,11 +8,13 @@ import type { CardInDeck, Rules } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
 import type { FightVerb, Stands, Work } from "./cards.ts";
 import { LATE_NIGHT, NOTHING, dropOn, stays } from "./cards.ts";
+import { LETTER, atTheEnds } from "./act4.ts";
 import { type Hands, JOBS } from "./jobs.ts";
+import { larger } from "./act4b.ts";
 import { type Asked, questionOf } from "./survey.ts";
-import { TUNE, higherIn, joinRules, seatsOf, whoOf } from "./joins.ts";
+import { TUNE, higherIn, joinRules, seatsOf, starters, whoOf } from "./joins.ts";
 import type { Building, Does, Person } from "./people.ts";
-import { AGAIN, ALONE_HANDS, BOSS_HANDS, BUILDINGS, DUE, EMAILS, GIVES, ME, OPENS, PEOPLE, SHRUGS, bearing, isOwner, numberOf, readWho, MONEY_LASTS } from "./people.ts";
+import { AGAIN, ALONE_HANDS, BOSS_HANDS, BUILDINGS, DUE, EMAILS, GIVES, ME, OPENS, PEOPLE, SHRUGS, bearing, howMany, isOwner, isSeveral, numberOf, readWho, MONEY_LASTS, grown } from "./people.ts";
 export { DUE, OPENS } from "./people.ts";
 
 /** Desks in his row, places in the room, rounds in a night, the highest step, and the most jobs a turn does before it is over. */
@@ -51,6 +53,12 @@ export type Man = {
   cans: number; asleep: boolean;
   /** Who works whenever this one does. */
   rivals: number[];
+  /** How many of them stand on this place, or share this seat; absent: one. Their week is that of the first of them (act4.ts). */
+  many?: number;
+  /** The day on which they last did what they do once a day, what a Rocket Scientist counts, and whether the two Departments have found out about each other (act4.ts). */
+  did?: number; count?: number; met?: true;
+  /** How often he has come back (act4.ts). */
+  returned?: number;
   /** They have worked a double shift today, and sleep all of tomorrow (act2.ts). */
   shift?: true;
   /** For how many days there is money left, today counted. */
@@ -65,6 +73,10 @@ export type Man = {
   readonly card?: string;
   /** For whoever grows by themselves (act3.ts): how often they have, and how many days of their week were full this morning. */
   grown?: number; marks?: number;
+  /** What they hand over is so many times as much (act4b.ts, whoever is watered); and what they have handed over the last time they worked, where somebody agrees with it. */
+  times?: number; gave?: number;
+  /** They can talk about nothing but one bridge any more, and that is all they do: since this day (act4b.ts). */
+  talks?: number;
 };
 /**
  * Something that comes on a day of its own: so many hours by somebody, from his row (`side` 0) or to him. `on`: and every evening after that. `bare`: no shrug helps.
@@ -116,8 +128,10 @@ export type Fight = {
   fewer: number;
   /** The cards of his people who came up as the fight began: today they are set down for nothing (joins.ts). */
   free?: readonly string[];
-  /** So many more of his people he may still set down for nothing today (joins.ts `more`). */
+  /** So many more of his people he may still set down for nothing today: those who start (joins.ts `starters`). */
   gratis?: number;
+  /** Whom he has set down so: they do not start the next fight (joins.ts `most`). And who started the last one. */
+  started?: readonly string[]; resting?: readonly string[];
   /** Doug sits, and does not work. */
   sits: boolean;
   /** The day whoever sits at the top came down; 0, still upstairs. */
@@ -136,6 +150,8 @@ export type Fight = {
   asks?: readonly Asked[]; asked?: readonly string[];
   /** How many hours that come at his row today, and at the room, are put off until tomorrow. */
   off?: readonly [number, number];
+  /** How often everything has grown in this fight, on both sides (act4b.ts `larger`). */
+  grew?: number;
   /** How often everybody works this evening, where somebody has decided it: not at all, or twice. */
   tonight?: 0 | 2;
   /** Who signed and found no seat, or was sent home: they may go onto his list all the same. */
@@ -152,7 +168,7 @@ export type Ev =
   /** Somebody works; `why`: who set them off, 0 where nobody did. */
   | { readonly t: "work"; readonly side: Side; readonly id: number; readonly why: number }
   /** `by` 0: a card. `at` 0: Doug's patience. `held`: what a shrug took. */
-  | { readonly t: "strike"; readonly side: Side; readonly by: number; readonly at: number; readonly n: number; readonly held: number; readonly left: number }
+  | { readonly t: "strike"; readonly side: Side; readonly by: number; readonly at: number; readonly n: number; readonly held: number; readonly left: number; /** By the answer the gnome has given. */ readonly gnome?: true }
   | { readonly t: "make"; readonly side: Side; readonly by: number; readonly what: keyof Table; readonly n: number }
   | { readonly t: "tired"; readonly n: number; readonly left: number }
   | { readonly t: "cans"; readonly side: Side; readonly by: number; readonly n: number }
@@ -177,6 +193,10 @@ export type Ev =
   /** Whoever sits at the top: the week is full; he fails and begins the next; it is longer; it is half free again. */
   | { readonly t: "full"; readonly id: number }
   | { readonly t: "anew"; readonly id: number; readonly more: number; readonly step: number; readonly free: number }
+  /** So many are on that place now. `signs`: one of them has signed, and the next has so many free hours. */
+  | { readonly t: "many"; readonly side: Side; readonly id: number; readonly many: number; readonly signs?: true; readonly free?: number; /** Who came down from upstairs to stand with them. */ readonly from?: number }
+  /** Whoever was let go is back: so many have signed for him. */
+  | { readonly t: "letter"; readonly id: number; readonly names: number; readonly free: number; readonly step: number; readonly nth: number }
   /** His money is gone: he closes, and starts something new. */
   | { readonly t: "closes"; readonly id: number; readonly free: number; readonly step: number }
   /** A card comes back to his hand, or somebody's work to them, and has done nothing. */
@@ -217,6 +237,9 @@ function man(f: Fight, who: string, step: number, weeks: number): Man {
   const week = Math.round(PEOPLE[who]!.week * weeks);
   return { id: ++f.ids, who, step, free: week, week, cans: 0, asleep: false, rivals: [], more: 0, full: false };
 }
+/** How many of them there are on somebody's place, and all the hours that are free there. */
+export const manyOf = (m: Pick<Man, "many">): number => m.many ?? 1;
+export const freeOf = (m: Pick<Man, "many" | "free" | "week" | "more">): number => m.free + (manyOf(m) - 1 + m.more) * m.week;
 const copy = (m: Man): Man => ({ ...m, rivals: m.rivals.length > 0 ? m.rivals.slice() : [] });
 /** What is changed in a step is copied, and what never is (the cards, the numbers) is shared. */
 export const clone = (f: Fight): Fight => ({
@@ -230,17 +253,47 @@ export const clone = (f: Fight): Fight => ({
 /** How many the room holds of the others: the places of whoever sits at the top are kept free until he is there. */
 const places = (f: Fight): number => PLACES - (buildingOf(f).top[1] > 0 && f.came === 0 ? (PEOPLE[topId(f)]!.odd === "opens" ? 2 : 1) : 0);
 const enter = (f: Fight, m: Man, ev: Log): void => {
+  if (stands(f, f.room, m, 1, ev)) return;
   f.room.push(m);
   f.aim.push(m.id);
   ev?.push({ t: "arrive", id: m.id, man: { ...m } });
+  lineUp(f);
   bars(f, ev);
 };
+/** So many more on somebody's place. */
+function gains(f: Fight, m: Man, n: number, ev: Log): void {
+  if (n <= 0) return;
+  m.many = manyOf(m) + n;
+  ev?.push({ t: "many", side: f.crew.includes(m) ? 0 : 1, id: m.id, many: m.many });
+}
+/** Whoever comes in numbers stands with those of their kind who are there already, and takes no place of their own. */
+function stands(f: Fight, row: readonly Man[], m: Man, side: Side, ev: Log): boolean {
+  const q = isSeveral(m.who) ? row.find((x) => x.who === m.who && x.going !== true && x.top !== true) : undefined;
+  if (q === undefined) return false;
+  q.many = manyOf(q) + manyOf(m);
+  ev?.push({ t: "many", side, id: q.id, many: q.many, from: m.id });
+  return true;
+}
+/** Those of a kind that comes in numbers who sit in his row. */
+const theirKind = (f: Pick<Fight, "crew">, who: string): Man | undefined => (isSeveral(who) ? f.crew.find((q) => q.who === who && q.going !== true) : undefined);
+/** The last building of all: nobody comes along any more after it. */
+export const theLast = (f: Pick<Fight, "group">): boolean => ((b) => b.act === ACTS && b.rank === "boss")(BUILDINGS[f.group]!);
+const ACTS = Math.max(...Object.values(BUILDINGS).map((b) => b.act));
+/** The first letter for The Man Who Came Back is signed by everybody, his own people too: whoever knows the game took the others first and never saw him come back, and a crowd in his row was only a gift. */
+export const yoursSign = (f: Pick<Fight, "room" | "lift">): boolean => [...f.room, ...f.lift].some((m) => m.top === true && oddOf(m) === "returns" && m.returned === undefined);
+/** How many names there would be under a letter: everybody up there but whoever sits at the top, and his own people where they sign. */
+export const names = (f: Pick<Fight, "room" | "lift" | "crew">): number => [...f.room, ...f.lift, ...(yoursSign(f) ? f.crew.filter((m) => m.who !== ME) : [])].reduce((n, m) => n + (m.top === true ? 0 : manyOf(m)), 0);
+export { LETTER } from "./act4.ts";
 /** Whoever nobody gets past, if there is one in the room (act2.ts). */
-export const gateOf = (f: Pick<Fight, "room">): Man | null => f.room.find((m) => JOBS[PEOPLE[m.who]!.does]?.gate === true && !m.full) ?? null;
+/** Whoever talks about the bridge, and does nothing else any more (act4b.ts). */
+const BRIDGE = "bridge";
+/** What somebody's job does besides being done, now. */
+const jobNow = (m: Pick<Man, "who" | "talks">) => JOBS[PEOPLE[m.talks !== undefined ? BRIDGE : m.who]!.does];
+export const gateOf = (f: Pick<Fight, "room">): Man | null => f.room.find((m) => jobNow(m)?.gate === true && !m.full) ?? null;
 /** And they go first. */
 function bars(f: Fight, ev: Log): void {
   const m = gateOf(f);
-  if (m === null || f.aim.length === 0 || JOBS[PEOPLE[f.room.find((q) => q.id === f.aim[0])!.who]!.does]?.gate === true) return;
+  if (m === null || f.aim.length === 0 || jobNow(f.room.find((q) => q.id === f.aim[0])!)?.gate === true) return;
   f.aim = inOrder(f, m.id);
   ev?.push({ t: "aim", id: m.id });
 }
@@ -248,9 +301,11 @@ function bars(f: Fight, ev: Log): void {
 function arrive(f: Fight, ev: Log, top = false): void {
   if (f.lift.length === 0) return;
   const i = f.lift.findIndex((p) => (p.top === true) === top), [m] = f.lift.splice(i < 0 ? 0 : i, 1) as [Man];
+  if (m.top !== true && stands(f, f.room, m, 1, ev)) return;
   f.room.push(m);
   f.aim.push(m.id);
   ev?.push({ t: "arrive", id: m.id, ...(m.top === true ? { top: true } : {}) });
+  lineUp(f);
   bars(f, ev);
   if (m.top !== true || f.came > 0) return;
   f.came = f.day;
@@ -270,7 +325,7 @@ function team(f: Fight, m: Man, ev: Log): void {
   for (let i = 0; i < 2 && f.room.length < PLACES; i++) enter(f, man(f, TEAM[Math.floor(rnd(f) * TEAM.length)]!, m.step, buildingOf(f).weeks[1] ?? 1), ev);
 }
 /** Whether anybody who sits at the top still has a free hour. */
-const holdsOut = (f: Fight): boolean => f.room.some((p) => p.top === true && !p.full) || f.lift.some((p) => p.top === true);
+const holdsOut = (f: Fight): boolean => f.room.some((p) => p.top === true && (!p.full || (oddOf(p) === "returns" && names(f) > 0))) || f.lift.some((p) => p.top === true);
 
 /** `b` outdoes nobody any more. */
 function alone(f: Fight, b: number): void {
@@ -291,7 +346,7 @@ function hasLeft(f: Fight, side: Side, m: Man, at: number, ev: Log): void {
   if (f.later !== undefined) f.later = f.later.filter((d) => d.by !== m.id || d.keeps === true);
   if (f.asks !== undefined) f.asks = f.asks.filter((x) => x.by !== m.id);
   if (side === 1) alone(f, m.id);
-  for (const q of atWork(f, side)) if (f.over === null) JOBS[PEOPLE[q.who]!.does]?.leaves?.(handsFor(f, side, q, ev), m, at);
+  for (const q of atWork(f, side)) if (f.over === null) jobNow(q)?.leaves?.(handsFor(f, side, q, ev), m, at);
 }
 /** Whether somebody is back the next morning, and then they are noted for it. */
 function comesBack(f: Fight, side: Side, m: Man): boolean {
@@ -318,7 +373,7 @@ function knock(f: Fight, ev: Log): void {
 const atWork = (f: Fight, side: Side): readonly Man[] => (side === 0 ? f.crew.slice() : [...f.room, ...f.lift.filter((m) => isAtIt(f, m))]);
 /** How many seats of his row are free, and whether there are enough for somebody (joins.ts `seatsOf`: elsewhere everybody takes one). */
 export const freeSeats = (f: Row): number => f.crew.reduce((n, m) => n - seatsOf(f, m.who), (f.rules["seats"] ?? DESKS) + (f.stands.chairs ?? 0));
-export const hasSeat = (f: Row, who: string): boolean => freeSeats(f) >= seatsOf(f, who) && !isCrowded(f, who);
+export const hasSeat = (f: Row, who: string): boolean => theirKind(f, who) !== undefined || (freeSeats(f) >= seatsOf(f, who) && !isCrowded(f, who));
 /** So many stand in his row at the most, whoever needs no seat among them: more of them a page does not show. */
 const CROWD = 12;
 const isCrowded = (f: Row, who: string): boolean => seatsOf(f, who) === 0 && f.crew.length >= CROWD;
@@ -342,6 +397,7 @@ function goesHome(f: Fight, m: Man, ev: Log): void {
 }
 /** The Interns who go home for somebody where the free seats are too few, the weakest first; null where even that is not enough. `out`: whom he sends home for them himself, before any Intern. */
 export function makesRoom(f: Row, who: string, out?: Man): readonly Man[] | null {
+  if (out === undefined && theirKind(f, who) !== undefined) return [];
   const lacks = seatsOf(f, who) - freeSeats(f) - (out === undefined ? 0 : seatsOf(f, out.who));
   if (out !== undefined) return ((more) => (more === null ? null : [out, ...more]))(lacks <= 0 ? [] : makesRoom({ ...f, crew: f.crew.filter((q) => q !== out) }, who));
   if (isCrowded(f, who)) return null;
@@ -353,6 +409,14 @@ export function makesRoom(f: Row, who: string, out?: Man): readonly Man[] | null
 function sit(f: Fight, m: Man, ev: Log, from: "room" | "street"): boolean {
   if (from === "room" && (f.stands.nepotism ?? 0) > 0) m.step = Math.max(m.step, highestStep(f) - 1 + f.stands.nepotism!);
   m.step = Math.min(TOP, m.step);
+  // Whoever comes in numbers sits down with those who are there.
+  const with_ = theirKind(f, m.who);
+  if (with_ !== undefined) {
+    gains(f, with_, manyOf(m), ev);
+    if (!f.today.includes(with_.id)) f.today.push(with_.id);
+    if (from === "room") for (let i = 0; i < f.stands.party && f.over === null; i++) work(f, 0, foremost(f), ev);
+    return true;
+  }
   const weak = makesRoom(f, m.who);
   if (weak === null) {
     // Whoever finds no seat does one thing for him, standing, and goes home (main, 2026-12-30: "or the best moment gets quieter"); with Exit Interview out as many as that says.
@@ -386,6 +450,14 @@ function sit(f: Fight, m: Man, ev: Log, from: "room" | "street"): boolean {
   if (from === "room") for (let i = 0; i < f.stands.party && f.over === null; i++) work(f, 0, foremost(f), ev);
   return true;
 }
+/** Whoever sits at the top has a full week, and something is still to come before that counts (Surveygirl's last questions). */
+const holdsBack = (f: Fight, m: Man): boolean => m.top === true && JOBS[PEOPLE[m.who]!.does]?.holds?.(f, m) === true;
+/** Something has come over them, or been answered; and whoever only waited for that is full now. */
+function landed(f: Fight, m: Man, ev: Log): void {
+  if (f.over !== null || !f.room.includes(m)) return;
+  JOBS[PEOPLE[m.who]!.does]?.landed?.(handsFor(f, 1, m, ev));
+  if (m.top === true && m.free <= 0 && !m.full && !holdsBack(f, m)) filled(f, m, ev);
+}
 /** Somebody has no free hour left. */
 function filled(f: Fight, m: Man, ev: Log): void {
   if (m.top === true) {
@@ -397,9 +469,11 @@ function filled(f: Fight, m: Man, ev: Log): void {
       if (oddOf(m) === "fails") m.money = MONEY_LASTS;
       ev?.push({ t: "anew", id: m.id, more: m.more, step: m.step, free: Math.max(0, m.free) });
       team(f, m, ev);
+      JOBS[PEOPLE[m.who]!.does]?.renews?.(handsFor(f, 1, m, ev));
     }
     if (m.free > 0) return;
     m.free = 0;
+    if (holdsBack(f, m)) return;
     m.full = true;
     f.aim.splice(f.aim.indexOf(m.id), 1);
     ev?.push({ t: "full", id: m.id });
@@ -408,15 +482,27 @@ function filled(f: Fight, m: Man, ev: Log): void {
     return;
   }
   const at = f.room.indexOf(m);
-  f.room.splice(at, 1);
-  f.aim.splice(f.aim.indexOf(m.id), 1);
-  ev?.push({ t: "signs", id: m.id });
-  comesBack(f, 1, m);
+  // Of several one signs, and the next of them begins a week of their own.
+  let one = m;
+  if (manyOf(m) > 1) {
+    one = { ...man(f, m.who, m.step, 1), free: m.week, week: m.week };
+    if (manyOf(m) > 2) m.many = manyOf(m) - 1;
+    else delete m.many;
+    m.free = m.week;
+    ev?.push({ t: "many", side: 1, id: m.id, many: manyOf(m), signs: true, free: m.free });
+  } else {
+    f.room.splice(at, 1);
+    f.aim.splice(f.aim.indexOf(m.id), 1);
+    ev?.push({ t: "signs", id: m.id });
+  }
+  comesBack(f, 1, one);
   bars(f, ev);
-  hasLeft(f, 1, m, at, ev);
+  hasLeft(f, 1, one, at, ev);
   f.energy += f.stands.referral ?? 0;
   if (f.aim.length === 0) arrive(f, ev);
-  sit(f, m, ev, "room");
+  sit(f, one, ev, "room");
+  // Whoever was let go stays so as soon as nobody is left to sign for him.
+  if (f.over === null && !holdsOut(f)) f.over = "won";
 }
 
 // ---------------------------------------------------------------------------
@@ -424,12 +510,21 @@ function filled(f: Fight, m: Man, ev: Log): void {
 
 /** What is due, with more of it: the same of the same day are one. */
 const addDue = (had: readonly Due[] | undefined, d: Due): readonly Due[] => ((same) => (same === undefined ? [...(had ?? []), d] : had!.map((x) => (x === same ? { ...x, n: x.n + d.n } : x))))((had ?? []).find((x) => x.day === d.day && x.by === d.by && x.side === d.side && x.on === d.on && x.bare === d.bare && x.keeps === d.keeps));
+/** Whether anybody here agrees with what others hand over (act4b.ts), so that it has to be remembered. */
+const agreed = (f: Pick<Fight, "crew" | "room" | "lift">): boolean => [f.crew, f.room, f.lift].some((row) => row.some((q) => PEOPLE[q.who]!.does === "agrees"));
 /** `n` hours go over: to whom his row goes for, or to `at`; from their side to his patience. */
-function strike(f: Fight, side: Side, n: number, by: number, ev: Log, at: Man | null = null, due = false): void {
+function strike(f: Fight, side: Side, n: number, by: number, ev: Log, at: Man | null = null, due = false, /** So many of them do it at once. */ heads = 1, /** As many hours as they are: nothing comes to them. */ same = false): void {
   if (f.over !== null) return;
-  n += f.desk[side].push;
-  if (side === 0) n += f.stands.threes * Math.floor(f.desk[0].emails / 3) + f.stands.twos * Math.floor(f.desk[0].emails / 2);
-  if (side === 0 && f.round !== undefined && f.round >= LATE_NIGHT) n *= 1 + (f.stands.redeye ?? 0);
+  if (!same) n += f.desk[side].push;
+  if (side === 0 && !same) n += f.stands.threes * Math.floor(f.desk[0].emails / 3) + f.stands.twos * Math.floor(f.desk[0].emails / 2);
+  if (side === 0 && !same && f.round !== undefined && f.round >= LATE_NIGHT) n *= 1 + (f.stands.redeye ?? 0);
+  const doer = by > 0 ? [...f.crew, ...f.room, ...f.lift].find((q) => q.id === by) : undefined;
+  // What has been put off or lent was as large as this when it was; what somebody hands over now is as large as things are here.
+  if (!due && !same) n = Math.round(n * (doer?.times ?? 1) * larger(f));
+  for (const q of atWork(f, side === 0 ? 1 : 0)) if (!q.asleep && !q.full) n -= jobNow(q)?.less?.(q, numberOf(q.who, side === 0 ? 1 : 0)) ?? 0;
+  // What one of them hands over stands above, and is multiplied only then.
+  n *= heads;
+  if (doer !== undefined && !due && agreed(f)) doer.gave = (doer.gave ?? 0) + Math.max(0, n);
   if (side === 1) n -= takenBy(f, n, ev);
   if (n <= 0) return;
   // A Press Secretary on the other side gets back to them on that tomorrow; what was put off once is not put off again.
@@ -459,7 +554,7 @@ function strike(f: Fight, side: Side, n: number, by: number, ev: Log, at: Man | 
 function takenBy(f: Fight, n: number, ev: Log): number {
   let all = 0;
   for (const m of f.crew) {
-    const most = m.asleep ? 0 : (JOBS[PEOPLE[m.who]!.does]?.takes?.(m) ?? 0), some = Math.min(n - all, most - (m.took ?? 0));
+    const most = m.asleep ? 0 : (jobNow(m)?.takes?.(m) ?? 0), some = Math.min(n - all, most - (m.took ?? 0));
     if (some <= 0) continue;
     m.took = (m.took ?? 0) + some;
     all += some;
@@ -486,16 +581,21 @@ function returns(f: Fight, n: number, ev: Log): void {
 }
 /** So many hours come to somebody. What is too much for their week goes on to the next in the room (main, 2026-12-27: "work always finds somebody"). */
 function lands(f: Fight, m: Man, hit: number, n: number, held: number, by: number, ev: Log): void {
+  // Whoever has a full week and only waits for something takes nothing more: it goes on past them.
+  const past = (): Man | undefined => f.aim.map((id) => f.room.find((p) => p.id === id)).find((p) => p !== undefined && p.free > 0);
+  if (m.free <= 0 && holdsBack(f, m)) return ((q) => q !== undefined && lands(f, q, hit, n, held, by, ev))(past()) as void;
   m.free -= hit;
   const over = m.more > 0 ? 0 : Math.max(0, -m.free);
   // What finds nobody any more was no work: counted all the same, a won turn had two sums on the page (two players by hand, 2026-12-29).
   f.handed = (f.handed ?? 0) + (f.rules["on"] === undefined ? hit : hit - over);
   f.biggest = Math.max(f.biggest ?? 0, f.handed);
   ev?.push({ t: "strike", side: 0, by, at: m.id, n: f.rules["on"] === undefined ? n : n - over, held, left: Math.max(0, m.free) });
-  if (m.free > 0) return;
+  if (m.free > 0) return landed(f, m, ev);
   filled(f, m, ev);
+  landed(f, m, ev);
   if (over === 0 || f.over !== null || f.rules["on"] === undefined) return;
-  const next = f.room.find((p) => p.id === f.aim[0]);
+  // Where several stand it is the next of them, and else the next in the room who has a free hour.
+  const next = f.room.includes(m) && !m.full && m.free > 0 ? m : past();
   if (next !== undefined) lands(f, next, over, over, 0, by, ev);
 }
 // Every way has its ceiling: ten desks, twelve rounds, five steps, one rival each. So one way alone stops growing, and two or three go on.
@@ -558,6 +658,17 @@ function handsFor(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, n = PEO
     f, side, m, k: m.step, n, row: atWork(f, side), ev,
     // Whoever up there signs by what comes back to them hands him nothing more.
     hand: (hours) => void ((side === 0 || f.room.includes(m) || f.lift.includes(m)) && strike(f, side, hours, m.id, ev)),
+    many: manyOf(m),
+    handEach: (hours) => void ((side === 0 || f.room.includes(m) || f.lift.includes(m)) && strike(f, side, hours, m.id, ev, null, false, manyOf(m))),
+    gains: (q, more) => gains(f, q, more, ev),
+    brings(who, more) {
+      const q = side === 0 ? theirKind(f, who) : [...f.room, ...f.lift].find((x) => x.who === who && x.top !== true);
+      if (q !== undefined) return gains(f, q, more, ev);
+      const some: Man = { ...man(f, who, 1, side === 0 ? 1 : (buildingOf(f).weeks[1] ?? 1)), ...(more > 1 ? { many: more } : {}) };
+      if (side === 0) return void (hasSeat(f, who) && sit(f, some, ev, "street"));
+      if (f.room.length < places(f)) enter(f, some, ev);
+      else f.lift.unshift(some);
+    },
     make(what, more) {
       f.desk[side][what] += more;
       ev?.push({ t: "make", side, by: m.id, what, n: more });
@@ -569,8 +680,9 @@ function handsFor(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, n = PEO
     full: () => (side === 1 ? f.room.length >= PLACES : freeSeats(f) <= 0),
     everyone(times) {
       if (by.crunch) return;
-      for (let i = 0; i < times; i++) for (const q of atWork(f, side)) if (q !== m && f.over === null) work(f, side, q, ev, { ...by, crunch: true }, m.id);
+      for (let i = 0; i < times; i++) for (const q of atWork(f, side)) if (q !== m && !repeats(f, side, atWork(f, side), q) && f.over === null) work(f, side, q, ev, { ...by, crunch: true }, m.id);
     },
+    same: (hours) => void ((side === 0 || f.room.includes(m) || f.lift.includes(m)) && hours > 0 && strike(f, side, hours, m.id, ev, null, false, 1, true)),
     putsOff: (at, more) => void (f.off = at === 0 ? [(f.off?.[0] ?? 0) + more, f.off?.[1] ?? 0] : [f.off?.[0] ?? 0, (f.off?.[1] ?? 0) + more]),
     highest: (at) => (at === 0 ? f.crew.filter((q) => q.who !== ME) : f.room.filter((q) => q.top !== true)).reduce<Man | null>((a, b) => (a === null || b.step > a.step ? b : a), null),
     sleeps(q) {
@@ -644,8 +756,29 @@ function answers(f: Fight, asked: Asked, a: 0 | 1, ev: Log, gnome = false): void
   f.asks = (f.asks ?? []).filter((x) => x !== asked);
   if (m === undefined) return;
   ev?.push({ t: "answer", id: m.id, q: asked.q, a, ...(gnome ? { gnome: true as const } : {}) });
+  const from = ev?.length ?? 0;
   questionOf(asked.q).answers[a].does(handsFor(f, f.crew.includes(m) ? 0 : 1, m, ev), asked.k);
+  // What he pays for the gnome's answer is told apart from what whoever asked does to him.
+  if (gnome && ev !== null) ev.forEach((e, i) => i >= from && e.t === "strike" && e.side === 1 && e.by === m.id && (ev[i] = { ...e, gnome: true }));
+  if (f.room.includes(m)) landed(f, m, ev);
 }
+
+/** Those who have others work again, and what is said of them for it. */
+const REPEATS: ReadonlySet<Does> = new Set<Does>(["again", "again2", "callsToWork", "fullboat"]);
+/**
+ * Whether somebody has others work again. Whoever does passes over everybody else who does: two of them add up, and do not multiply. While they set each other off a Chief of Staff, a Networker, a
+ * Team Lead and an Accountability Partner, all as they come and without a card, made 2,089 jobs on the first day (30 December 2026). A Brand Coach is one of them, for whoever goes up a step works: she lifted a
+ * Chief of Staff, who had her work five times more, and with three plain ones between them a night of the fourth day came to 27,000 hours.
+ */
+export const repeats = (f: Pick<Fight, "left" | "rules">, side: Side, row: readonly Man[], m: Man): boolean => ((does) => REPEATS.has(does) || (does === "lift" && higherIn(f).works))(PEOPLE[jobIn(row, m, lastOut(f, side)) ?? m.who]!.does);
+
+/** The most cans of anybody who works tonight. */
+export const mostCans = (f: Pick<Fight, "crew" | "sits">): number => Math.max(0, ...f.crew.filter((m) => !m.asleep && !(m.who === ME && f.sits)).map((m) => m.cans));
+/**
+ * How many rounds a night has that begins now: as many as the most cans of anybody who works in it, and what is handed out in it is for the next one. Before that a Chief Efficiency Officer made twelve
+ * rounds of the first day. Whoever sleeps does not count, nor does Doug while he sits: he kept his cans and held the night open for the others (a player on Hard, 30 December 2026).
+ */
+export const roundsOf = (f: Pick<Fight, "crew" | "sits">): number => Math.min(NIGHT, mostCans(f));
 
 /** What set somebody off: a rival, who sets off nobody else, or a Chief of Staff, whom no other one sets off, or whoever makes a whole room work again, which happens once. */
 type By = { readonly rival: boolean; readonly chief: boolean; readonly crunch: boolean; /** They joined in (FOMO), and nobody joins in with them. */ readonly joined?: true };
@@ -666,6 +799,7 @@ const after = (row: readonly Man[], m: Man): string | null => row.slice(row.inde
  * does that of whoever left their row last (`left`), and his own until somebody has.
  */
 export function jobIn(row: readonly Man[], m: Man, left: string | null = null): string | null {
+  if (m.talks !== undefined) return BRIDGE;
   const own = PEOPLE[m.who]!.does, stands = (who: string): string => (PEOPLE[who]!.does !== "stepsin" || left === null || ["stepsin", "next"].includes(PEOPLE[left]!.does) ? who : left);
   if (own === "next") return ((q) => (q === null ? null : stands(q)))(after(row, m));
   return own === "stepsin" && left !== null && PEOPLE[left]!.does === "next" ? (after(row, m) ?? m.who) : stands(m.who);
@@ -678,8 +812,11 @@ function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): v
   // On a day of the horn nobody up there does anything, whoever would have them: a Dean covered twice for somebody who signed, and it cost 16 (a player at a desk, 30 December 2026).
   if (side === 1 && f.horn?.now === true) return;
   const more = side === 0 && f.crew.at(-1) === m ? (f.stands.corner ?? 0) : 0;
-  once(f, side, m, ev, by, why);
-  for (let i = 0; i < more; i++) once(f, side, m, ev, by, m.id);
+  // Whoever comes in numbers does it all at once; of anybody else of whom there are more now each does it.
+  for (let j = isSeveral(m.who) ? 1 : manyOf(m); j > 0; j--) {
+    once(f, side, m, ev, by, why);
+    for (let i = 0; i < more; i++) once(f, side, m, ev, by, m.id);
+  }
   // FOMO: whoever sits after somebody who was set off cannot sit still either: each of them once a round, and never because of what they set off themselves. While neither held, two who have
   // others work again made 2,093 jobs of 15, and a whole act was won by it (a player on Hard, 30 December 2026).
   if (side === 1 || why === 0 || by.joined === true) return;
@@ -696,6 +833,7 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
   const row = side === 0 ? f.crew : f.room.includes(m) ? f.room : [...f.room, m], T = f.desk[side], whose = jobIn(row, m, lastOut(f, side)) ?? m.who, { does } = PEOPLE[whose]!, n = numberOf(whose, side), k = m.step;
   const opens = side === 0 && f.works === 0 ? (f.rules["opens"] ?? 0) : 0;
   if (side === 0) f.works++;
+  if (m.gave !== undefined) m.gave = 0;
   ev?.push({ t: "work", side, id: m.id, why });
   // Whoever up there signs by what comes back to them hands him nothing more.
   const hand = (hours: number): void => void ((side === 0 || f.room.includes(m) || f.lift.includes(m)) && strike(f, side, hours, m.id, ev));
@@ -729,23 +867,20 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
     case "emailsPerCall": for (let i = take(f, side, m, ev) + 1; i > 0 && f.over === null; i--) hand((n + T.emails) * k); break;
     case "callsToEmails": make("emails", n * k * Math.max(1, take(f, side, m, ev))); break;
     case "again": {
-      const before = row[row.indexOf(m) - 1];
+      const before = row.slice(0, row.indexOf(m)).findLast((q) => !repeats(f, side, row, q));
       if (before !== undefined) for (let i = 0; i < k; i++) work(f, side, before, ev, by, m.id);
       break;
     }
     case "again2": {
-      const at = row.indexOf(m), two = Array.from({ length: higherIn(f).before }, (_, i, all = higherIn(f).before) => row[at - all + i]);
-      for (let i = 0; i < k * higherIn(f).again; i++) for (const q of two) if (q !== undefined) work(f, side, q, ev, by, m.id);
+      const two = row.slice(0, row.indexOf(m)).filter((q) => !repeats(f, side, row, q)).slice(-higherIn(f).before);
+      for (let i = 0; i < grown(higherIn(f), "again", k); i++) for (const q of two) work(f, side, q, ev, by, m.id);
       break;
     }
     case "callsToWork": {
       if (by.chief) break;
       // One of the row works once anyway, as whoever else takes calls does their job without one (main, 2026-12-28).
-      const { calls: least } = higherIn(f), taken = take(f, side, m, ev), calls = least === "all" ? row.length + taken : Math.max(least, taken);
-      for (let i = 0, j = 0; i < calls * k && f.over === null; i++, j++) {
-        if (j >= row.length) j = 0;
-        if (row[j] !== m) work(f, side, row[j]!, ev, { ...by, chief: true }, m.id);
-      }
+      const { calls: least } = higherIn(f), taken = take(f, side, m, ev), rest = row.filter((q) => q !== m && !repeats(f, side, row, q)), calls = least === "all" ? rest.length + taken : Math.max(least, taken);
+      for (let i = 0; rest.length > 0 && i < calls * k && f.over === null; i++) work(f, side, rest[i % rest.length]!, ev, { ...by, chief: true }, m.id);
       break;
     }
     case "interns":
@@ -761,13 +896,13 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
         f.fewer = Math.min(FEWER, f.fewer + k);
         break;
       }
-      for (const q of row) if (q !== m) q.cans += k * higherIn(f).cans;
-      ev?.push({ t: "cans", side, by: m.id, n: k * higherIn(f).cans });
+      for (const q of row) if (q !== m) q.cans += grown(higherIn(f), "cans", k);
+      ev?.push({ t: "cans", side, by: m.id, n: grown(higherIn(f), "cans", k) });
       break;
     case "lift":
-      for (let i = 0; i < k * higherIn(f).raises; i++) {
+      for (let i = 0; i < grown(higherIn(f), "raises", k); i++) {
         let low: Man | null = null;
-        for (const q of row) if (q !== m && q.top !== true && !isOwner(q.who) && q.step < TOP && (low === null || q.step < low.step)) low = q;
+        for (const q of row) if (q !== m && q.top !== true && !isOwner(q.who) && q.step < TOP && !(higherIn(f).works && repeats(f, side, row, q)) && (low === null || q.step < low.step)) low = q;
         if (low !== null) up(f, low, 1, ev);
         if (low !== null && higherIn(f).works) work(f, side, low, ev, by, m.id);
       }
@@ -802,7 +937,7 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
     case "next": break;
     default: JOBS[does]!.run(handsFor(f, side, m, ev, by, n));
   }
-  for (const q of row) if (q !== m && HEARS.has(q.who) && f.over === null) JOBS[PEOPLE[q.who]!.does]!.worked!(handsFor(f, side, q, ev), m);
+  for (const q of row) if (q !== m && HEARS.has(q.who) && q.talks === undefined && f.over === null) jobNow(q)!.worked!(handsFor(f, side, q, ev), m);
   // Before 30 December 2026 a boss whose job is to set others off did something himself only once nobody else was left.
   if (side === 1 && !bites(f) && m.top === true && f.rules["on"] !== undefined && !handsOver(does) && f.room.every((q) => q === m || q.full)) hand(ALONE_HANDS * k);
   else if (side === 1 && isLate(f) && !handsOver(does)) hand(k);
@@ -859,7 +994,9 @@ function round(f: Fight, ev: Log, paid: boolean): boolean {
 function deal(f: Fight, n: number, ev: Log): void {
   // Where his people come up by themselves they stay in the pile when cards are drawn.
   const apart = f.rules["people"] !== undefined && TUNE.apart > 0, last = (): number => (apart ? f.draw.findLastIndex((uid) => !isHis(f, uid)) : f.draw.length - 1);
-  for (let i = 0; i < n && !(f.rules["keeps-cards"] !== undefined && f.hand.length >= HELD); i++) {
+  // Those he still chooses from are not held, for they go back: with six of them the coat took a card of the first day away (30 December 2026).
+  const most = HELD + ((f.gratis ?? 0) > 0 ? f.hand.filter((uid) => isHis(f, uid)).length : 0);
+  for (let i = 0; i < n && !(f.rules["keeps-cards"] !== undefined && f.hand.length >= most); i++) {
     let at = last();
     if (at < 0) {
       f.draw = [...f.draw, ...shuffle(f, f.used)];
@@ -905,6 +1042,8 @@ function daily(f: Fight, what: keyof Stands, n: number, ev: Log): void {
 }
 
 function morning(f: Fight, ev: Log): void {
+  // Who signs for The Man Who Came Back is who was there as he was let go: the Assistants who are new this morning do not know him.
+  const signed = names(f);
   f.day++;
   f.energy = f.rules["energy"]! + (f.rules["keeps-energy"] === undefined ? 0 : f.energy);
   f.works = f.handed = 0;
@@ -927,7 +1066,7 @@ function morning(f: Fight, ev: Log): void {
   for (const what of ["noclocks", "trophy", "receipts", "month"] as const) daily(f, what, f.stands[what], ev);
   if (f.day > 1) for (const m of [...f.crew, ...f.room]) if (oddOf(m) === "rises") for (const q of higherIn(f).row > 0 && f.crew.includes(m) ? f.crew : [m]) up(f, q, 1, ev);
   if (f.day > 1) for (const m of [...f.room, ...f.lift]) if (climbs(f, m)) up(f, m, 1, ev);
-  if (f.day > 1) for (const side of [0, 1] as const) for (const m of atWork(f, side)) if (f.over === null) JOBS[PEOPLE[m.who]!.does]?.morning?.(handsFor(f, side, m, ev));
+  if (f.day > 1) for (const side of [0, 1] as const) for (const m of atWork(f, side)) if (f.over === null) jobNow(m)?.morning?.(handsFor(f, side, m, ev));
   if (f.day > 1) for (const m of f.crew.slice()) if (f.crew.includes(m)) hiredDoes(f, m, ev);
   if (isLate(f))
     for (const m of f.room) {
@@ -945,7 +1084,15 @@ function morning(f: Fight, ev: Log): void {
         team(f, m, ev);
       }
     }
-    if (m.full) {
+    if (m.full && oddOf(m) === "returns") {
+      const some = signed;
+      m.full = false;
+      m.free = m.week = LETTER * some;
+      m.returned = (m.returned ?? 0) + 1;
+      f.aim.push(m.id);
+      ev?.push({ t: "letter", id: m.id, names: some, free: m.free, step: m.step, nth: m.returned });
+      bars(f, ev);
+    } else if (m.full) {
       m.full = false;
       m.free = Math.round(m.week / 2);
       f.aim.push(m.id);
@@ -981,7 +1128,7 @@ function morning(f: Fight, ev: Log): void {
   }
   deal(f, f.rules["cards"]! - f.fewer + (f.day === 1 ? (f.rules["early"] ?? 0) : 0), ev);
   f.fewer = 0;
-  for (const side of [0, 1] as const) for (const m of atWork(f, side)) JOBS[PEOPLE[m.who]!.does]?.dawn?.(handsFor(f, side, m, ev));
+  for (const side of [0, 1] as const) for (const m of atWork(f, side)) jobNow(m)?.dawn?.(handsFor(f, side, m, ev));
   if (f.day === 1 && PEOPLE[topId(f)]!.odd === "lends") {
     f.energy += GIFT.energy;
     deal(f, GIFT.cards, ev);
@@ -998,9 +1145,9 @@ function hiredDoes(f: Fight, m: Man, ev: Log): void {
 }
 
 /** Whether somebody upstairs is at it from there: whoever sits at the top is, from the first day on, so that one meets what he does before he is full (next.md, 2026-12-29). */
-export const isAtIt = (f: Pick<Fight, "lift" | "rules">, m: Man): boolean => bites(f) && (m.top === true || JOBS[PEOPLE[m.who]!.does]?.home === true) && f.lift.includes(m);
+export const isAtIt = (f: Pick<Fight, "lift" | "rules">, m: Man): boolean => bites(f) && (m.top === true || jobNow(m)?.home === true) && f.lift.includes(m);
 /** Whether whoever sits at the top goes up a step every morning: from the second act on all of them do as the first one did, but for those who have a clock of their own. */
-export const climbs = (f: Pick<Fight, "group" | "rules">, m: Pick<Man, "who" | "top">): boolean => bites(f) && m.top === true && buildingOf(f).act > 1 && oddOf(m) === undefined && !CLOCKS.has(PEOPLE[m.who]!.does) && JOBS[PEOPLE[m.who]!.does]?.clock !== true;
+export const climbs = (f: Pick<Fight, "group" | "rules">, m: Pick<Man, "who" | "top">): boolean => bites(f) && m.top === true && buildingOf(f).act > 1 && (oddOf(m) === undefined || oddOf(m) === "returns") && !CLOCKS.has(PEOPLE[m.who]!.does) && jobNow(m)?.clock !== true;
 /** Those who take from his row what it has grown by, day after day, or who make the whole room more: with a step more every morning a single day took 80 to 107 (30 December 2026). */
 const CLOCKS: ReadonlySet<Does> = new Set<Does>(["poach", "rent", "lift", "callsToWork", "again2"]);
 /** What a boss hands over himself for each step where his job only helps the others; 0 for one whose job hands over hours, and in a fight that began before. Nor for Retired at Forty: whoever signs a harmless one last has found the answer to him, and felt cheated of it by these hours (a player by hand, 2026-12-30). */
@@ -1008,25 +1155,38 @@ export const besides = (f: Pick<Fight, "group" | "rules" | "left">, m: Man): num
 /** The job of whoever sits at the top, as the last in the room: his own, or that of whoever signed last. */
 const doesAsBoss = (f: Pick<Fight, "left">, m: Man): Does => PEOPLE[jobIn([m], m, lastOut(f, 1)) ?? m.who]!.does;
 /** From up there he counts as the last in the room, and as the first where what he does is for whoever comes after him. */
-export const worksFirst = (f: Pick<Fight, "left">, m: Man): boolean => doesAsBoss(f, m) === "push";
+export const worksFirst = (f: Pick<Fight, "left">, m: Man): boolean => doesAsBoss(f, m) === "push" || JOBS[doesAsBoss(f, m)]?.first === true;
+const isWon = (f: Pick<Fight, "over">): boolean => f.over === "won";
+/** Whatever stands open while a turn ends the gnome answers, one after the other, until nothing is asked any more. */
+function gnomes(f: Fight, ev: Log): void {
+  const open = (): Asked | undefined => f.asks?.find((q) => (q.gnome ?? q.silent) !== undefined);
+  for (let x = open(); x !== undefined && f.over === null; x = open()) answers(f, x, (x.gnome ?? x.silent)!, ev, x.gnome !== undefined);
+}
 function finish(f: Fight, late: boolean, ev: Log): void {
   // What he was asked and has not answered, the gnome does; what was only offered is gone.
-  for (const x of f.asks ?? []) if (x.gnome !== undefined && f.over === null) answers(f, x, x.gnome, ev, true);
+  gnomes(f, ev);
   if (f.asks !== undefined) f.asks = [];
   if (f.over !== null) return;
-  const night = late && f.tonight !== 0;
-  // A night is as long as the most cans on one desk when it begins: what is handed out in it is for the next one. Before that a Chief Efficiency Officer made twelve rounds of the first day.
-  const long = bites(f) ? Math.min(NIGHT, Math.max(...f.crew.map((m) => m.cans))) : NIGHT;
+  const night = late && f.tonight !== 0, had = f.patience;
+  const long = bites(f) ? roundsOf(f) : NIGHT;
   arrives(f, 0, ev);
-  for (let i = f.tonight ?? 1; i > 0 && f.over === null; i--) round(f, ev, false);
+  gnomes(f, ev);
+  for (let i = f.tonight ?? 1; i > 0 && f.over === null; i--) (round(f, ev, false), gnomes(f, ev));
   if (night && f.over === null) {
     ev?.push({ t: "night" });
     for (let r = 1; r <= long && f.over === null; r++) {
       ev?.push({ t: "round", r });
       if ((f.stands.redeye ?? 0) > 0) f.round = r;
-      if (!round(f, ev, true)) break;
+      const goes = round(f, ev, true);
+      gnomes(f, ev);
+      if (!goes) break;
     }
     delete f.round;
+  }
+  // What his own work took this evening is his again once it is won. Before that he was seated first, by one press more and for nothing: "no reason ever to let him work in a winning overtime" (a player at a desk, 30 December 2026).
+  if (isWon(f) && f.patience < had) {
+    ev?.push({ t: "tired", n: f.patience - had, left: had });
+    f.patience = had;
   }
   if (f.over !== null) return;
   const slept = f.crew.filter((p) => p.asleep);
@@ -1046,7 +1206,7 @@ function finish(f: Fight, late: boolean, ev: Log): void {
     arrives(f, 1, ev);
     for (let i = f.tonight ?? 1; i > 0; i--) {
       if (up !== undefined && first) doTheirs(up);
-      for (const m of f.room.slice()) if (f.room.includes(m)) doTheirs(m);
+      for (const m of [...f.room.filter(goesFirst), ...f.room.filter((q) => !goesFirst(q))]) if (f.room.includes(m)) doTheirs(m);
       for (const m of f.lift.filter((q) => q !== up && isAtIt(f, q))) doTheirs(m);
       if (up !== undefined && !first) doTheirs(up);
     }
@@ -1055,7 +1215,7 @@ function finish(f: Fight, late: boolean, ev: Log): void {
   if (f.over !== null) return;
   // Whoever slept today is awake again before anybody is put to sleep for tomorrow.
   for (const m of [...f.room, ...slept]) m.asleep = false;
-  for (const side of f.horn?.now === true ? ([0] as const) : ([0, 1] as const)) for (const m of atWork(f, side)) if (f.over === null) JOBS[PEOPLE[m.who]!.does]?.evening?.(handsFor(f, side, m, ev));
+  for (const side of f.horn?.now === true ? ([0] as const) : ([0, 1] as const)) for (const m of atWork(f, side)) if (f.over === null) jobNow(m)?.evening?.(handsFor(f, side, m, ev));
   if (f.over !== null) return;
   const [, theirs] = f.desk;
   theirs.emails = theirs.calls = theirs.push = 0;
@@ -1082,7 +1242,17 @@ function settles(f: Fight, m: Man, ev: Log): void {
   for (let i = f.stands.moves ?? 0; i > 0; i--) work(f, 0, m, ev);
 }
 /** After whoever goes first it is from left to right. */
-const inOrder = (f: Pick<Fight, "aim" | "room">, first: number | undefined): number[] => [...(first === undefined ? [] : [first]), ...f.room.map((m) => m.id).filter((n) => n !== first && f.aim.includes(n))];
+const inOrder = (f: Pick<Fight, "aim" | "room">, first: number | undefined): number[] => [...(first === undefined ? [] : [first]), ...f.room.toSorted((a, b) => Number(waitsLast(a)) - Number(waitsLast(b))).map((m) => m.id).filter((n) => n !== first && f.aim.includes(n))];
+/**
+ * The Man Who Came Back is the last in line wherever he stands, if he is not pressed: a great night empties the room first, and what is left over is his. While it went from left to right all of it was his as soon
+ * as the first one had signed, and nobody could clear the names (played by hand, 30 December 2026).
+ */
+const waitsLast = (m: Man): boolean => m.top === true && oddOf(m) === "returns";
+/** Somebody has come into the room: they stand in line before him. */
+function lineUp(f: Fight): void {
+  const he = f.room.find((m) => waitsLast(m) && f.aim.includes(m.id));
+  if (he !== undefined) f.aim = [...f.aim.filter((id) => id !== he.id), he.id];
+}
 
 /** The hours a Job Offer takes somebody with: so many for each in his row. */
 export const offerLimit = (f: Pick<Fight, "crew">, each: number): number => each * f.crew.length;
@@ -1105,7 +1275,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
     hand: (n) => strike(f, 0, n + louder, 0, ev, foe),
     handEmails: (n, each) => strike(f, 0, n + louder + each * f.desk[0].emails, 0, ev, foe),
     allHand(n) {
-      for (let i = f.crew.length; i > 0 && f.over === null; i--) strike(f, 0, n, 0, ev);
+      for (let i = f.crew.length; i > 0 && f.over === null; i--) strike(f, 0, n + louder, 0, ev);
     },
     shrug, shrugEmails: (n, every) => shrug(n + Math.floor(f.desk[0].emails / every)),
     draw: (n) => deal(f, n, ev),
@@ -1183,8 +1353,25 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       for (let i = take(f, 0, m, ev) + 1; i > 0 && f.over === null; i--) work(f, 0, m, ev);
     },
     joins(who, step) {
-      const m: Man = { ...man(f, who, step, 1), cans: TUNE.cans === "days" ? f.day : TUNE.cans, card: uid }, drawn = f.free?.includes(uid) !== true;
-      if (drawn && (f.gratis ?? 0) > 0) f.gratis!--;
+      const m: Man = { ...man(f, who, step, 1), cans: TUNE.cans === "days" ? f.day : TUNE.cans, card: uid, ...((PEOPLE[who]!.several ?? 1) > 1 ? { many: PEOPLE[who]!.several! } : {}) }, drawn = f.free?.includes(uid) !== true;
+      if (drawn && (f.gratis ?? 0) > 0) {
+        f.gratis!--;
+        f.started = [...(f.started ?? []), uid];
+        const others = f.gratis === 0 ? f.hand.filter((x) => x !== uid && isHis(f, x) && f.free?.includes(x) !== true) : [];
+        if (others.length > 0) {
+          f.hand = f.hand.filter((x) => !others.includes(x));
+          f.draw = shuffle(f, [...f.draw, ...others]);
+        }
+      }
+      // Whoever comes in numbers sits down with those who are there, and the card can be played again.
+      const with_ = theirKind(f, who);
+      if (with_ !== undefined) {
+        gains(f, with_, manyOf(m), ev);
+        if (step > with_.step) up(f, with_, step - with_.step, ev);
+        f.used.push(uid);
+        if (drawn || TUNE.atOnce) for (let i = 0; i < TUNE.works; i++) work(f, 0, with_, ev);
+        return;
+      }
       // They sit down before anybody goes: with Exit Interview out whoever goes may have somebody sign first, who took the seat (30 December 2026).
       const weak = makesRoom(f, who, b === null ? undefined : mine(b)) ?? [];
       for (const q of weak) q.going = true;
@@ -1239,7 +1426,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       up(f, m, n, ev);
     },
     rivalsHand(n) {
-      for (const m of outdoing(f)) if (f.over === null) strike(f, 0, n, m.id, ev);
+      for (const m of outdoing(f)) if (f.over === null) strike(f, 0, n + louder, m.id, ev);
     },
     olympics() {
       const over = new Set(f.crew.flatMap((m) => m.rivals));
@@ -1264,6 +1451,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
   };
 }
 
+const goesFirst = (m: Man): boolean => JOBS[PEOPLE[m.who]!.does]?.first === true;
 const sendsBack = (m: Man): boolean => PEOPLE[m.who]!.does === "sends" && !m.asleep && !m.full;
 /** Whoever sends back the card he plays next, or null (act2.ts). */
 export const reviewerOf = (f: Pick<Fight, "room" | "sent">): Man | null => (f.sent === true ? null : (f.room.find(sendsBack) ?? null));
@@ -1311,10 +1499,12 @@ export type Begins = {
   readonly bears?: boolean;
   /** Whether his people are cards of the deck (joins.ts). */
   readonly people?: boolean;
+  /** The cards of those who started the last fight. */
+  readonly started?: readonly string[];
   readonly horn?: boolean;
 };
 
-export function start({ seed, group, deck, patience, most, along = [], bears = false, people = false, horn = false, ...begins }: Begins): Fight {
+export function start({ seed, group, deck, patience, most, along = [], bears = false, people = false, started = [], horn = false, ...begins }: Begins): Fight {
   const B = BUILDINGS[group]!, rules = people ? joinRules(begins.rules, B.act) : begins.rules;
   let f: Fight = {
     rng: (seed * 7919 + 13) | 0, group, rules, cards: deck, day: 0, patience, most, energy: 0, over: null, ids: 0, along: along.length, works: 0, crew: [], room: [], lift: [], aim: [], desk: [table(), table()],
@@ -1324,9 +1514,9 @@ export function start({ seed, group, deck, patience, most, along = [], bears = f
   for (const who of along) f.crew.push(man(f, who, 1, 1));
   // Nobody gives in at the door.
   if (bears && along.length > 0) f = { ...f, bore: Object.fromEntries(f.crew.slice(1).map((m) => [m.id, bearing(m.who)])), patience: Math.max(1, patience - along.reduce((n, who) => n + bearing(who), 0)) };
-  const size = rules["size"] ?? 1;
+  const size = (rules["size"] ?? 1) * (people ? TUNE.size[B.act - 1]! : 1);
   B.who.forEach((group, i) => {
-    for (const who of shuffle(f, group.slice())) f.lift.push(man(f, ...readWho(who), (B.weeks[i] ?? 1) * size));
+    for (const who of atTheEnds(shuffle(f, group.slice()))) f.lift.push({ ...man(f, ...readWho(who), (B.weeks[i] ?? 1) * size), ...(howMany(who) > 1 ? { many: howMany(who) } : {}) });
   });
   // Of two who work double shifts one sleeps while the other works.
   f.lift.filter((m) => PEOPLE[m.who]!.does === "double").forEach((m, i) => (m.asleep = i % 2 === 1));
@@ -1336,12 +1526,12 @@ export function start({ seed, group, deck, patience, most, along = [], bears = f
   top.more = oddOf(top) === "fails" ? WEEKS - 1 : (B.again ?? 0);
   f.lift.push(top);
   f.draw = shuffle(f, deck.map((c) => c.uid));
-  // A few of his people come up for certain, whoever they are, and lie in his hand before the day's cards do.
+  // Those he chooses from lie in his hand before the day's cards do: all who did not start the last fight, or everybody where there is nobody else.
   if (people) {
-    const his = f.draw.filter((uid) => whoOf(cardOf(f, uid).id) !== null);
-    const n = Math.max(rules["certain"] ?? 0, TUNE.oneOf === 0 ? 0 : Math.ceil(his.length / TUNE.oneOf)), up = his.slice(0, n + TUNE.more);
-    if (TUNE.more > 0) f.gratis = Math.min(n, up.length);
-    else f.free = up;
+    const his = f.draw.filter((uid) => whoOf(cardOf(f, uid).id) !== null), resting = his.filter((uid) => started.includes(uid)), n = starters(his.length), some = his.length - resting.length < n ? his : his.filter((uid) => !resting.includes(uid));
+    const up = some.slice(0, Math.max(n, TUNE.most));
+    if (some.length < his.length) f.resting = resting;
+    f.gratis = Math.min(n, up.length);
     f.draw = f.draw.filter((uid) => !up.includes(uid));
     f.hand = [...up];
   }
