@@ -12,16 +12,8 @@ import { OVER_FINGER, refusals } from "../../../packages/shell/src/ui/refused.ts
 import { tips } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useQuiet } from "../client/carry.ts";
 import { type Lay, cellOf } from "./lay.ts";
-import { type Fight, HOME, type Man, type Side, canGoHome, clone, feeTo, laidFor, seat, seatKey } from "./rules.ts";
-
-/** The row with whoever is held on the place they are held over, and nothing paid. Whoever is on the way home stands in it still. */
-export function there(f: Fight, held: Lifted): Fight {
-  const x = clone(f);
-  if (typeof held.to === "number") seat(x, held.id, held.to);
-  return x;
-}
-/** Whether letting go now would do anything, if it is paid for. */
-export const goes = (f: Fight, { id, side, to }: Lifted): boolean => to !== null && (to === HOME || rowOf(f, side)[to]?.id !== id);
+import { BOSS_STAYS, goes, rowOf, stays } from "./moving.ts";
+import { type Fight, HOME, type Side, canGoHome, feeTo, laidFor, seatKey } from "./rules.ts";
 
 /** Who is held, where the corner of their place is now, and the place they would take: null outside the row, but for the way home (Exit Interview). */
 export type Lifted = { readonly id: number; readonly side: Side; readonly x: number; readonly y: number; readonly to: number | typeof HOME | null };
@@ -31,16 +23,6 @@ type Took = { readonly id: number; readonly pointer: number; readonly side: Side
 const STRAYS = { mouse: 6, finger: 10 } as const;
 /** How far out of the row their middle may be and still be in it, of its height. */
 const ROUND = 0.2;
-
-const rowOf = (f: Fight, side: Side): readonly Man[] => (side === 0 ? f.crew : f.room);
-/** Whether whoever pulls at them is answered: there is anywhere to go. */
-export const pullsAt = (f: Fight, side: Side): boolean => rowOf(f, side).length > 1;
-/** Whether they can be picked up. Whoever sits at the top of a building stays where he is, and is said to (a player by hand pulled at one, 2026-12-29). */
-export const canSeat = (f: Fight, side: Side, m: Man): boolean => pullsAt(f, side) && !stays(side, m);
-const stays = (side: Side, m: Man): boolean => side === 1 && m.top === true;
-export const BOSS_STAYS = "The boss can't be relocated.";
-/** Whether it can be paid. */
-export const affords = (f: Fight, to: Lifted["to"] = null): boolean => f.energy >= feeTo(f, to);
 
 /**
  * Which place they take, with their middle `u` places from the left end of the row and theirs the `from`th: they go past whoever's middle they have passed, and between two people is between

@@ -13,6 +13,8 @@ did not work, how one plays and counts it by program, and what surprised. Last w
 - The last picture is the first one again (`Last` in `client/figure/drawn/scene.js`; the owner, 29 December): the same bed, the same cut, he beams, Tess holds a reel for him,
   and the last boss mows where Bryce mowed on the first morning, the others smaller behind. After a win the title shows it too (`client/lawn.ts`). There is no third step of difficulty (main, 28 December).
 - `told.md`: what three players who saw it for the first time told of their whole evening, 28 December. Read it before anything is changed.
+- It is played without its page by `packages/players/bin/make-them-work-session.ts` (since 30 December): whoever wants to know how hard something is lets somebody play there, and not by mouse.
+  `players/notes/act4-hard.md` is what the first three found there, on Hard in the last act: all won, and the last boss cost none of them anything.
 - `evenings.md`: five fights, one for each who is higher up, pressed out card by card, printed by `players/evening.ts`.
 - `pictures.md`: every picture the game shows, what is drawn by program now and what would be painted, in what order. A painter works on the first
   nine on the branch `work/pictures`. A file laid into `client/figure/painted/` under its name there takes the place of the drawn one by itself. `Opens`
@@ -195,6 +197,12 @@ The owner, that day: "I want you to add a full, proper Act 4", "it will be calle
 
 - **An apartment after the last shop makes two lines of the list better** (`noShopAfter`, `NO_SHOP` in `content/cities.ts`), besides what it pays: half of the last act's apartments stand there, and dollars buy nothing any more. At full patience a bed offers to cross a line off where lying down would do nothing (`only: "whole"` in the kit's `RestOffer`).
 - **Who has the day off in the next fight is said in the list** (`dayOff` in `fight/joins.ts`, the one rule for the fight and the page), and two of one name are two lines where only one of them has it.
+
+## Letters, and a full hand on a phone (30 December 2026)
+
+- **The narrow letters come with the game** (`client/fonts`, Archivo Narrow, Open Font License; `cut.py` says from where and how). The page had named Arial Narrow, which only a Mac has: everything was looked at in letters 22 % narrower than a phone's. Archivo Narrow has its widths to the letter. Liberation Sans Narrow has them too and is
+  under the GPL. The sentences stand in Helvetica Neue, which iPhones have as well; Windows and Android take one that is 1 to 2 % narrower.
+- **On a phone a hand of nine and more lies in two lines** of low cards (`fight/low-card.tsx`). In one line each of thirteen had 31 px for its name: 40 names were broken inside a word and 8 cut off. In two, and with eight in one line, a name breaks between words or at its own hyphen and nowhere else.
 
 ## Relocating (since 29 December)
 

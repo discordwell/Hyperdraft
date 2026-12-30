@@ -6,6 +6,8 @@ import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import { useCardPart } from "../../../packages/shell/src/ui/Words.tsx";
 import { RARITIES } from "../content/words.ts";
 import kalam from "./fonts/kalam-400.woff2";
+import narrow from "./fonts/narrow-400.woff2";
+import narrowBold from "./fonts/narrow-700.woff2";
 
 export const INK = { dark: "#1c1c1c", kerb: "#3c3c3c", ground: "#6f6f6f", land: "#8a8a8a", house: "#7c7c7c", water: "#5a666e", wall: "#a9a9a9", glass: "#cfcfcf", line: "#c4c4c4", paper: "#f2f2f2", red: "#b3261e", amber: "#f0b429", moss: "#5f8f57", slate: "#5c7484", plum: "#7d4f78", lawn: "#94bf6a", list: "#ead798", listed: "#f3e6b8", pencil: "#3d3846", biro: "#2a4a94", dusk: "#3f3a63", door: "#5d5750" } as const;
 
@@ -46,10 +48,11 @@ const grey: Skin = {
     stage: { keyline: INK.dark, flash: INK.paper, pool: INK.line, dark: INK.dark, rim: INK.line, shade: INK.dark },
   },
   fonts: {
-    faces: { display: '"Arial Narrow", "Helvetica Neue", Arial, sans-serif', body: BODY, card: BODY, mono: "Menlo, Consolas, monospace" },
+    // The game brings its own narrow letters, first in the list, so that everybody looks at the same: only a Mac has Arial Narrow, and a phone took a font 22 % wider, in which END TURN stuck out (2026-12-30; fonts/cut.py).
+    faces: { display: '"Archivo Narrow", "Arial Narrow", "Helvetica Neue", Arial, sans-serif', body: BODY, card: BODY, mono: "Menlo, Consolas, monospace" },
     load(fonts) {
-      if (typeof FontFace !== "undefined") fonts.add(new FontFace("Kalam", `url("${kalam}") format("woff2")`, { weight: "400" }));
-      return loadFaces(fonts, ['400 20px "Kalam"']);
+      if (typeof FontFace !== "undefined") for (const [family, url, weight] of [["Kalam", kalam, "400"], ["Archivo Narrow", narrow, "400"], ["Archivo Narrow", narrowBold, "700"]] as const) fonts.add(new FontFace(family, `url("${url}") format("woff2")`, { weight }));
+      return loadFaces(fonts, ['400 20px "Kalam"', '400 20px "Archivo Narrow"', '700 20px "Archivo Narrow"']);
     },
   },
   // Where a card is let go, its words say. `works`: over the card's edge, clear of the sign in its corner. Regression (2026-12-28): at the shell's

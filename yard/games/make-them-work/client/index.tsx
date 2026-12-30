@@ -27,7 +27,7 @@ import { EncounterPage } from "./encounter.tsx";
 import { ChairsPage } from "../fight/chairs.tsx";
 import { JoinsPage } from "../fight/joins-page.tsx";
 import { coached } from "../fight/lesson.ts";
-import { linesOf } from "./list.tsx";
+import { linesOf } from "./says.ts";
 import { RunCorner, addsOf, faceOf, uidOf } from "./parts.tsx";
 import { skins } from "./skin.tsx";
 import { audio } from "./sound.ts";

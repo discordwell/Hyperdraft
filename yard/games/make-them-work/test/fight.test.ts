@@ -7,6 +7,7 @@ import { game, withChairs } from "../content/index.ts";
 import { words } from "../content/words.ts";
 import { CARDS } from "../fight/cards.ts";
 import { door } from "../fight/door.ts";
+import { comesTo } from "../fight/ends.ts";
 import { BUILDINGS, PEOPLE, canCome, isOwner } from "../fight/people.ts";
 import { ahead, tomorrow, type Turn, withIt, withPerson } from "../fight/read.ts";
 import { cardOfWho } from "../fight/joins.ts";
@@ -185,6 +186,16 @@ test("what tomorrow costs, and a turn he gives in on, is told to the end, howeve
   expect(tomorrow(ahead({ ...f, patience: sum(today) + 1 })!.end)).toBe(then);
   const last = ahead({ ...f, patience: 1 })!.end;
   expect([last.end.over, sum(last)]).toEqual(["lost", sum(today)]);
+});
+
+/** 2026-12-30, a player on Hard in Careful: END TURN said "−5" and nothing more, with the boss at 625 hours and an evening that would do them the day after. */
+test("a turn says that tomorrow's evening wins, and only when it does", () => {
+  const f = start({ seed: 1, group: "cartbarn", deck: [], rules: RULES, patience: 150, most: 150, along: ["lawyer", "banker"] }), boss = [...f.room, ...f.lift].find((m) => m.top === true)!;
+  const left = (free: number): Fight => ({ ...f, lift: [], room: [{ ...boss, more: 0, free }], aim: [boss.id] });
+  const says = (g: Fight) => ((t) => ((c) => [c.won, c.soon, c.sleep.includes("wins")])(comesTo(t, g, { phone: false, bossFirst: false, late: false })))(ahead(g)!.end), wins = (g: Fight): string | null => step(step(g, "end").state, "end").state.over;
+  const evening = ahead(left(100_000))!.end.hours;
+  expect([says(left(evening)), says(left(evening + 1)), says(left(100_000))]).toEqual([[true, false, false], [false, true, true], [false, false, false]]);
+  expect([wins(left(evening + 1)), wins(left(100_000))]).toEqual(["won", null]);
 });
 
 /** The coordinator, 2026-12-30: "if nobody is left to sign, you have won is a fight one understands at once". As long as somebody is, he is back the same evening with so many hours for each of them. */

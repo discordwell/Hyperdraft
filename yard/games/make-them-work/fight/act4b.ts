@@ -57,10 +57,11 @@ export const ACT4B_JOBS: Readonly<Record<DoesInAct4B, Job>> = {
     run: ({ n, k, hand }) => hand(n * k),
     morning: ({ m }) => void (m.grown = (m.grown ?? 0) + 1),
     less: rulesOf,
-    says: ({ n, one, side, hand }) => `${hand} ${hours(n)}. Has a list of rules, and it is twice as long every morning: ${one}, ${2 * one}, ${4 * one}. Each rule takes an hour off everything ${side === 1 ? "you hand over" : "they hand you"}, each time.`,
+    says: ({ n, one, side, hand }) => `${hand} ${hours(n)}. Has a list of rules, and it is twice as long every morning: ${one}, ${2 * one}, ${4 * one}. Each rule takes an hour off everything ${side === 1 ? "you hand over" : "they hand you"}, each time, but not while the Rule Keeper sleeps.`,
     brief: ({ n }) => `${hours(n)}. Takes ${n} off everything they hand you, each time, and twice as much every morning.`,
     signs: ({ n }) => [g("hours"), t(`−${n}`), o("each · ×2 a day")],
     now: (_f, m) => [g("shrug"), t(`−${rulesOf(m, ACT4B_PEOPLE["rulekeeper"]!.n)} each`)],
+    notes: (_f, m) => (m.asleep ? ["Asleep, so none of the rules counts now."] : []),
   },
   waters: {
     hands: true, clock: true,
