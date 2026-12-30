@@ -30,7 +30,7 @@ const SUMS: Readonly<Record<string, { readonly glyph: "gold" | "health"; readonl
   pay: { glyph: "gold", sign: "−" }, gold: { glyph: "gold", sign: "+" }, purse: { glyph: "gold", sign: "+" }, owed: { glyph: "gold", sign: "+" }, fee: { glyph: "gold", sign: "−" }, paper: { glyph: "gold", sign: "+" }, hurt: { glyph: "health", sign: "−" }, heal: { glyph: "health", sign: "+" }, healthMax: { glyph: "health", sign: "+" },
 };
 /** Of a sum that is not now: when. */
-const WHEN: Readonly<Record<string, (u: Use) => string>> = { owed: () => "once the boss of this city has signed", paper: () => "if you get out then", healthMax: (u) => `and ${String(u["n"])} more at the most`, fee: (u) => `after each of your next ${String(u["fights"])} fights` };
+const WHEN: Readonly<Record<string, (u: Use, most: number) => string>> = { owed: () => "once the boss of this city has signed", paper: () => "if you get out then", /* "Patience or the maximum?" (two players by hand, 2026-12-30): both numbers say it. */ healthMax: (u, most) => `the most you can have: ${most} › ${most + Number(u["n"])}`, fee: (u) => `after each of your next ${String(u["fights"])} fights` };
 const amount = (u: Use): string => (u.v === "purse" ? `$${String(u["from"])} to $${String(u["to"])}` : `${SUMS[u.v]!.glyph === "gold" ? "$" : ""}${String(u["n"])}`);
 
 type Deed = "upgrade" | "remove" | "copy" | "change";
@@ -47,7 +47,7 @@ const Listed = ({ by, h, twice }: { readonly by: Deed; readonly h: number; reado
 );
 
 /** Somebody of theirs or his, what they do each time they work, what it costs him to have them along, and whether there is a chair for them. */
-function Who({ id, small, goes, comes }: { readonly id: string; readonly small: boolean; /** They go home. */ readonly goes: boolean; readonly comes: string | null }) {
+function Who({ id, small, goes, comes, n = 1 }: { readonly id: string; /** So many alike. */ readonly n?: number; readonly small: boolean; /** They go home. */ readonly goes: boolean; readonly comes: string | null }) {
   const cards = (useSnap().shown as Model["obs"])?.own.people === "cards", h = small ? 62 : 128, job = jobOf(id, 1, 0, 0, cards ? HIGHER_THERE : HIGHER_TODAY), tip = useTip({ title: PEOPLE[id]!.name, line: cards ? job : `${job} Costs you ${bearing(id)} patience a fight.` });
   const price = !cards && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: small ? 12 : 16, whiteSpace: "nowrap", color: "var(--focus)" }}><Glyph name="health" size={small ? 11 : 15} />−{bearing(id)} a fight</span>;
   // On a phone what they do stands beside them, and under them where the choice is a narrow one.
@@ -55,7 +55,7 @@ function Who({ id, small, goes, comes }: { readonly id: string; readonly small: 
     return (
       <span {...tip} className="row" style={{ flex: "1 1 100%", alignSelf: "stretch", alignItems: "center", gap: "2px 6px", flexWrap: "wrap", textAlign: "left" }}>
         <span style={{ flex: "none" }}><Striver id={id} free={0} seed={id.length} w={40} h={h} /></span>
-        <span className="col" style={{ flex: "1 1 64px", minWidth: 0, gap: 1, alignItems: "flex-start", lineHeight: 1.15 }}><b style={{ fontSize: 14 }}>{PEOPLE[id]!.name}</b>{price}</span>
+        <span className="col" style={{ flex: "1 1 64px", minWidth: 0, gap: 1, alignItems: "flex-start", lineHeight: 1.15 }}><b style={{ fontSize: 14 }}>{n > 1 ? `${n} × ` : ""}{PEOPLE[id]!.name}</b>{price}</span>
         <span className="col" style={{ flex: "1 1 110px", minWidth: 0, gap: 1, alignItems: "flex-start", fontSize: 12.5, lineHeight: 1.15 }}><span data-words="rules">{job}</span>{comes !== null && <span>{comes}</span>}</span>
       </span>
     );
@@ -65,7 +65,7 @@ function Who({ id, small, goes, comes }: { readonly id: string; readonly small: 
         <Striver id={id} free={0} seed={id.length} w={small ? 70 : 130} h={h} />
         {goes && <svg aria-hidden="true" viewBox="0 0 10 10" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}><path d="M1 9L9 1" stroke="var(--game-red)" strokeWidth="0.8" /></svg>}
       </span>
-      <b style={{ fontSize: small ? 13 : 18, lineHeight: 1.1 }}>{PEOPLE[id]!.name}{goes ? " goes home" : ""}</b>
+      <b style={{ fontSize: small ? 13 : 18, lineHeight: 1.1 }}>{n > 1 ? `${n} × ` : ""}{PEOPLE[id]!.name}{goes ? " goes home" : ""}</b>
       {!goes && <span data-words="rules" style={{ fontSize: 16, lineHeight: 1.2 }}>{job}</span>}
       {!goes && price}
       {(!goes || cards) && comes !== null && <span style={{ fontSize: small ? 12.5 : 16, lineHeight: 1.2 }}>{comes}</span>}
@@ -114,19 +114,21 @@ function One({ u, nth, small, model, quits = false }: Shown & { readonly u: Use;
       <span className="col" style={{ alignItems: "center", gap: 2 }}>
         <span className="display" aria-label={words.words([u])} style={{ display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: small ? 22 : u.v === "purse" ? 32 : 40, lineHeight: 1.1, ...(sum.sign === "−" ? { color: "var(--focus)" } : {}) }}><Glyph name={sum.glyph} size={small ? 18 : 32} />{sum.sign}{typeof u["full"] === "number" ? u["full"] : amount(u)}</span>
         {typeof u["full"] === "number" && <span style={{ fontSize: said, lineHeight: 1.2 }}>{onlyMissing(Number(u["n"]))}</span>}
-        {WHEN[u.v] !== undefined && <span style={{ fontSize: said, lineHeight: 1.2 }}>{WHEN[u.v]!(u)}</span>}
+        {WHEN[u.v] !== undefined && <span style={{ fontSize: said, lineHeight: 1.2 }}>{WHEN[u.v]!(u, model.obs?.healthMax ?? 0)}</span>}
       </span>
     );
   if (u.v === "chance") return <Chance u={u} small={small} model={model} />;
-  if (u.v === "signs" || u.v === "quits") return <Who id={String(u["who"])} small={small} goes={u.v === "quits"} comes={own === undefined ? null : own.people === "cards" ? COMES[u.v === "quits" ? "gone" : "list"] : COMES[own.along.length - (quits ? 1 : 0) < CHAIRS ? "free" : "full"]} />;
+  if (u.v === "signs" || u.v === "quits") return <Who id={String(u["who"])} small={small} goes={u.v === "quits"} n={Number(u["n"] ?? 1)} comes={own === undefined ? null : own.people === "cards" ? COMES[u.v === "quits" ? "gone" : "list"] : COMES[own.along.length - (quits ? 1 : 0) < CHAIRS ? "free" : "full"]} />;
   if (u.v === "lends") return <Who id={String(u["who"])} small={small} goes={false} comes={awaySays(Number(u["fights"]))} />;
   if (u.v === "piece" || u.v === "strip") return <Piece id={id} small={small} goes={u.v === "strip"} />;
   if (u.v === "card") return <span style={{ position: "relative" }}><Card face={faceOf(id, Number(u["up"] ?? 0), 3000 + nth, adds)} w={small ? 112 : 150} h={small ? 144 : 210} zone="event" tips kindWord={false} />{Number(u["n"] ?? 1) > 1 && <b className="display" style={{ position: "absolute", left: -10, bottom: -8, padding: "2px 9px", background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", borderRadius: 4, fontSize: small ? 15 : 22 }}>× {String(u["n"])}</b>}</span>;
+  if (u.v === "back") return <span className="col" style={{ alignItems: "center", gap: 4 }}><Card face={faceOf(id, words.more(id, Number(u["level"])) ? Number(u["level"]) + 1 : Number(u["level"]), 3000 + nth, adds)} w={small ? 112 : 150} h={small ? 136 : 210} zone="event" tips kindWord={false} /><span style={{ fontSize: said, lineHeight: 1.2 }}>{COMES.back}</span></span>;
   if (u.v === "roam") return <><Streets model={model} small={small} /><span style={{ fontSize: said, lineHeight: 1.2 }}>{words.words([u])}</span></>;
   if (u.v === "office") return <Office group={String(u["group"])} small={small} />;
-  const sign = u.v === "find" ? "find" : u.v === "soon" ? SOONS[u["rule"] as Soon] : u.v === "shuts" ? "rest" : u.v === "next" ? "bus" : null, px = small ? 34 : 60;
+  const sign = u.v === "due" && u["gives"] === "card" ? "deck" : u.v === "find" ? "find" : u.v === "soon" ? SOONS[u["rule"] as Soon] : u.v === "shuts" ? "rest" : u.v === "next" ? "bus" : null, px = small ? 34 : 60;
   return (
     <span className="col" style={{ alignItems: "center", gap: small ? 4 : 8 }}>
+      {u.v === "due" && u["gives"] === "better" && <Listed by="upgrade" h={small ? 48 : 84} twice />}
       {deed !== undefined && <Listed by={deed} h={small ? 48 : 84} twice={Number(u["n"]) > 1} />}
       {sign !== null && <Glyph name={sign} size={px} />}
       {u.v === "any" && <span className="display" style={{ display: "grid", placeItems: "center", width: px * 0.9, height: px * 1.25, background: "var(--paper)", color: "var(--ink)", border: `3px solid var(--rarity-${String(u["rarity"])})`, borderRadius: 5, fontSize: px * 0.8 }}>?</span>}

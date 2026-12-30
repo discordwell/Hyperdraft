@@ -114,6 +114,8 @@ Twelve stories in elevators and ten on buses, told and with their numbers in `co
   and is now after some half of them, each time about somebody new.
 - Eighteen more since 30 December 2026, three for each city of acts 2 and 3. Same 200 seeds with and without them: 87 and 84 won, The Wrong Bus in 112 and 126 (since then one of a city's own is
   a little less likely against it). About two of three encounters in those acts are a city's own. Their pictures are plain drawings (`client/figure/local.ts`) until a painting comes by its name.
+- Nine for The Frontier since 30 December 2026 (`content/frontier.ts`), three for each of its places: they come as soon as the map has the cities `openrange`, `grandtotal` and `careful`. New in them: a
+  line that was crossed off comes back, a button that can be pressed again and again, and what comes after each of the next fights (`own.due`, told in the bar and on the page after the fight).
 - A run saved in an elevator before that goes on in it (`stillThere` in `client/engine.ts`).
 - `players/look.mjs --names` had measured the pages an act opens with, on which no name stands, since those were painted: it goes on to the map now, and a plan without a name is a fault.
 

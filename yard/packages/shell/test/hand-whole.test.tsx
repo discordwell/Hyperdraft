@@ -10,6 +10,7 @@ import { FxLayer } from "../src/stage/fx/FxLayer.tsx";
 import { domCapture } from "../src/stage/fx/fx.ts";
 import { Hand } from "../src/ui/hand/Hand.tsx";
 import { layHand } from "../src/ui/hand/lay.ts";
+import { signsIn } from "../src/ui/hand/NarrowFace.tsx";
 import { TABLE } from "../src/ui/hand/plays.ts";
 import { mounted } from "./mounted.ts";
 
@@ -52,4 +53,13 @@ it("says in signs what a card does that has no room for its words, where its gam
   const drawn = (marks?: CardFace["marks"]) => renderToStaticMarkup(onPage(createElement(Hand, { cards: uids.map((uid) => ({ uid, face: { ...face(uid), ...(marks === undefined ? {} : { marks }) }, ways: [{ key: `play:${uid}` as ActionKey, at: TABLE }] })), up: null, onUp: () => {}, row, spots, table: { rect: { x: 0, y: 0, w: 844, h: 270 }, says: "the room" }, least: 10.5 } as never)));
   expect(drawn([[{ glyph: "star", text: "6×3" }]]).match(/data-card-marks[^]*?>6×3</g)).toHaveLength(uids.length);
   expect(drawn()).not.toContain("data-card-marks");
+});
+
+// Regression (the coordinator on a phone, 2026-12-30): two lines of signs left "SO WHAT+" half a line for its name.
+it("leaves a phone's card room for its name under two lines of signs", () => {
+  for (let room = 43; room < 110; room++) {
+    const { high, lines } = signsIn([{ glyph: "shrug", text: "10" }, { glyph: "draw", text: "+1" }], room, true);
+    // Of 114 px: the margins, the cost with the picture behind it, what stands between, and three lines of the smallest name.
+    expect(114 - 12 - 26 - 2 * (lines.length > 1 ? 3 : 5) - high, `${room} px wide`).toBeGreaterThanOrEqual(3 * 10.5 * 1.12);
+  }
 });

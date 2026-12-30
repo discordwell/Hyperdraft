@@ -16,12 +16,14 @@ export type Drawn = {
   readonly who?: string; readonly other?: string; readonly mine?: string; readonly his?: string; readonly group?: string;
   /** A stop of the map it is about, and a number. */
   readonly stop?: string; readonly n?: number;
+  /** A line he has crossed off. */
+  readonly line?: { readonly uid: string; readonly id: string; readonly level: number };
   /** He has nearly all his patience: whoever would give him some has something else for him. */
   readonly full?: true;
 };
 export type Uses = readonly UseOf<typeof VERBS>[];
-/** `then`: what comes of it, `lost`: what comes of a gamble that goes the other way, `alone`: what comes of somebody who has signed and was not taken along. `more`: it can be done again. */
-export type Option = { readonly id: string; readonly word: string; readonly price: Uses; readonly gain: Uses; readonly then: string; readonly lost?: string; readonly alone?: string; readonly more?: true };
+/** `then`: what comes of it, `lost`: what comes of a gamble that goes the other way, `alone`: what comes of somebody who has signed and was not taken along. `more`: it can be done again. `until`: as often as he likes until it comes true. `won`: that a gamble went well, over a page that asks him something before `then` is read. */
+export type Option = { readonly id: string; readonly word: string; readonly price: Uses; readonly gain: Uses; readonly then: string; readonly lost?: string; readonly alone?: string; readonly more?: true; readonly until?: true; readonly won?: string };
 export type Told = { readonly says: string; readonly options: readonly Option[]; /** What going on without any of them is called, and what he has then. */ readonly leave?: string; readonly leaves?: Uses };
 export type Story = {
   readonly kind: Kind;

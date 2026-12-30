@@ -9,6 +9,12 @@ const LOUD: Readonly<Partial<Record<NoiseName, string>>> = {
   peptalk: "LET'S GOOOO", icemachine: "CLUNK CLUNK", treadmill: "THUP THUP", carwash: "FWSHHHH", pickleball: "POCK. POCK.", megaphone: "STROKE! STROKE!", violin: "SKREEEE", espresso: "PSSSSHT", sleepapp: "BREATHE IN", phones: "BZZT BZZT",
   calmvoice: "DAY 2,190", holdmusic: "PLEASE HOLD", lighthouse: "TAKATAKATAK", alarms: "BEEP BEEP BEEP", skiboots: "CLOMP CLOMP",
 };
+/** What it is, where the noise alone does not say so: "an engine of the yacht? a money printer?" It was a blender, and he read so after the win (a player by hand, 2026-12-30). */
+const WHAT: Readonly<Partial<Record<NoiseName, string>>> = {
+  mower: "a mower", rideon: "a ride-on mower", blower: "a leaf blower", massage: "a massage gun", typing: "typing", blender: "a blender", runclub: "a run club", golf: "golf balls", icebath: "an ice bath", robotvac: "a robot vacuum",
+  icemachine: "an ice machine", treadmill: "a treadmill", carwash: "a car wash", pickleball: "pickleball", violin: "a violin", espresso: "a coffee machine", phones: "phones", lighthouse: "typing", alarms: "six alarms", skiboots: "ski boots",
+};
+export const whatOf = (group: string): string | null => ((name) => (name === undefined ? null : (WHAT[name] ?? null)))(FIGHTS[group]);
 /** That it has stopped, as one hears it: every won fight said "It is quiet." and nothing else (three players by hand, 2026-12-28). */
 const STOPPED: Readonly<Partial<Record<NoiseName, string>>> = {
   mower: "The mower is off.", rideon: "The mower is off.", blower: "The leaf blower has stopped.", massage: "The massage gun has stopped.", typing: "Nobody is typing.", blender: "The blender has stopped.",
