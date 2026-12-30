@@ -48,7 +48,7 @@ import { find, usePlay } from "./play.tsx";
 import { CLOCK_STANDS } from "./pace.ts";
 import { type Ahead, GNOME, type Turn, ahead, now as hoursNow, moved, showsNew, tomorrow, tried, withIt, withPerson } from "./read.ts";
 import { WayHome, affords, goes, there, useLifted } from "./seat.tsx";
-import { DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, bites, buildingOf, cardOf, costOf as costNow, foremost, forNothing, freeSeats, highest, hasSeat, idle, isAtIt, isLate, laidFor, mostCans, offerNow, roundsOf, seatKey, reviewerOf, manyOf, names, theLast } from "./rules.ts";
+import { DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, bites, buildingOf, cardOf, costOf as costNow, foremost, forNothing, freeSeats, highest, hasSeat, idle, isAtIt, isLate, laidFor, mostCans, offToday, offerNow, roundsOf, seatKey, reviewerOf, manyOf, names, theLast } from "./rules.ts";
 import { stoppedOf } from "./noise.ts";
 import { type Sign, jobOf } from "./says.ts";
 
@@ -559,7 +559,7 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
   // At a desk a card that was played leaves its place empty until the evening: four players had pulled a second one at once and took the wrong card, for the row had closed up (2026-12-29 and 30). Where they lie over
   // each other they close up all the same, and can be read again; and so they do once he has chosen who starts.
   // Whoever started the last fight lies among those he chooses from, and has the day off: else one thinks that somebody has got lost (main, 2026-12-30).
-  const off = (f.gratis ?? 0) > 0 && hand.length > 0 ? (f.resting ?? []) : [], his = (uid: string): boolean => whoOf(cardOf(f, uid).id) !== null, shown = off.length === 0 ? hand : [...hand.filter(his), ...off, ...hand.filter((uid) => !his(uid))];
+  const off = hand.length > 0 ? offToday(f) : [], his = (uid: string): boolean => whoOf(cardOf(f, uid).id) !== null, shown = off.length === 0 ? hand : [...hand.filter(his), ...off, ...hand.filter((uid) => !his(uid))];
   const laid = useRef<Seated | null>(null), stood = (laid.current = seated(laid.current, `${f.day}${(f.gratis ?? 0) > 0 ? ", who starts" : ""}`, shown.map(uidOf))), wide = { ...l.card, ...(l.phone ? { raised: 0 } : {}) }, places = layHand(stood.whose.length, l.hand.w, wide);
   const keeps = !l.phone && places.every((p) => !p.narrow), placed = (uid: string): number => stood.whose.indexOf(uidOf(uid)), row = keeps ? [...shown].sort((a, b) => placed(a) - placed(b)) : shown;
   const cards = row.map((uid): HandCard => {
