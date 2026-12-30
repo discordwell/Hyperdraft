@@ -55,16 +55,17 @@ week is full sits down in his row and does for him, at once, what they did to hi
   step besides, so that no fight stands still for ever. Being slow is never charged for (the owner).
 - What stays on the table is an owner's card; what makes somebody else work, an executive's.
 - Thirty of the cards count what another kind has made (`reads` of their verbs), so that a deck of several kinds beats one of a single kind.
-- One of those who signed comes along after a fight, on step 1, three at the most. Of the owners only Bryce does.
+- His people are cards of his list (the owner, 29 and 30 December). After a fight one of those who signed goes onto it, or nobody; of the owners only Bryce does, until acts 2 and 3 have theirs. One in three
+  of them is there as a fight begins, and one more comes up every morning. His row has 6 seats in the first act and one more in each after it; they are his people's and theirs, the empty ones are seen,
+  whoever signs and finds none works once and goes home, and anybody of his can be sent home for nothing (`fight/joins.ts`).
 - Anybody can be relocated: picked up by hand and set down on another place in their own row, for 1 energy however far (`MOVING`, `seat`; `fight/seat.tsx`).
   It goes for his row, him included, and for the room, where only whoever sits at the top stays where he is. While somebody is held every number is that of
   the turn with them there. Relocation Package, Job Swap and the Work Gloves make something of it; Hot Desk relocates too.
 - Whoever upstairs is pressed goes first, and after them the others from left to right. No press before that counts.
 - The night is the game's great moment and is played so that each round can be followed: each begins slower than the last one ended (`fight/pace.ts`).
-- Regular and Hard differ in his patience, 100 and 55, and in nothing else. A Hard run begun with 45 gets the 10 more (`asHard` in `client/engine.ts`), and a fight begun by the rules
+- Regular and Hard differ in his patience, 150 and 70, and in nothing else. A Hard run begun with 45 gets the 25 more (`asHard` in `client/engine.ts`), and a fight begun by the rules
   of before is fought to its end by them (`bites`: `on` in its rules is 1, and 2 in a new one).
-- Whoever comes along costs him patience once as each fight begins, 2, and 4 for whoever is higher up, and each is hard to bear in a way of their own; a
-  chair may stay empty. Three chairs that cost nothing decided the run: the best three won 90 of 100 on Hard whatever cards there were.
+- A run begun before 30 December goes on with three chairs: whoever sits on one costs him patience once as each fight begins, 2, and 4 for whoever is higher up, and a chair may stay empty.
 - Whoever sits at the top of an office comes down by day 2 in acts 3 and 4.
 - The Biohacker counts every second shrug (`SHRUGS`), for the same shrugs keep him from being hit: before, he alone did two thirds of all the hours of a run built on him.
 - What a card on the table does every morning it does at once too, as it is played (`DAILY` in `fight/rules.ts`): in a fight of four days the first morning is late.
@@ -75,7 +76,7 @@ week is full sits down in his row and does for him, at once, what they did to hi
   shrugs, the Flat Cap lets the first who works each day work twice, the Fingerless Gloves draw into an empty hand; and the card Referral Bonus, energy for
   whoever signs. Pockets and gloves can lie in his room before the first stop. No page says what goes with what.
 
-COUNTED
+How often whoever knows it wins, and what decides that, stands in `next.md`, "Fights that bite".
 
 | | Here, and why in this world |
 |---|---|
@@ -117,8 +118,8 @@ file: `audio/noises/` holds the code that draws one, 0.2 to 1 s of reckoning and
 fights one can go to from here are drawn while one is on the pages before. `client/sound.ts` tells `audio/` what it has to know of the run;
 the fight's page tells it of each event as it is shown (`follows`), and `client/cues.ts` lays the sounds of a turn.
 
-**Who comes along** is asked after every won fight as long as a chair is free. With all three taken only those ask whom he has not passed over in this run (`own.passed`), and if there
-is nobody, no page comes: two players by hand had pressed NOBODY five times running.
+**Who goes on his list** is asked after every won fight at which somebody signed (`fight/joins-page.tsx`). In a run with chairs it is asked as long as one is free, and with all three taken only those ask
+whom he has not passed over (`own.passed`): two players by hand had pressed NOBODY five times running.
 
 **After a won fight** (`client/pages.tsx` `OfferPage`) it gets dark, and whoever has just signed comes along the street with a mower (`client/figure/mow.js`,
 made of the parts of `client/figure/drawn/`) onto the lawns that are green now. A page's name stands on a board of the town's own (`paintBoard`).
@@ -143,6 +144,9 @@ map such a stop says its name and that it is one, and nothing else. Two kinds, e
 - What was drawn by lot stands, on Regular too: UNDO goes back over no wager (`stands` in `client/engine.ts`). What was only chosen can be taken back until he moves on.
 - Whoever would let him rest has something else for him when he lacks less than 8 patience (`full` in `content/events.ts`): money, a line crossed off, the cake. Two stories do not come then.
 - The Wrong Bus is the one the owner asked for by name, and it comes eight times as readily as another one wherever it can.
+- **Every city of acts 2 and 3 has three of its own** (30 December 2026, `content/local.ts`): what is true of the city, and something only that story does. The first of a kind in a city is one
+  of them, unless it is The Wrong Bus. New in them: the next fight begins differently (`own.soon`, bent in `content/index.ts` for that one fight), somebody is away for two fights and comes back better
+  (`own.away`), an office on the way stays shut and is a bed, a share one can stay in or get out with. Whoever lives in one city only (`city` of the buildings) is met by chance only there.
 - None comes twice in a run, and what no run has met yet comes first: the shell keeps `met` in the profile, and the run has it in `own.met`.
 - Money agreed on for later (`own.later`) stands in the bar over every page, and the page after a fight says what of it came or went.
 

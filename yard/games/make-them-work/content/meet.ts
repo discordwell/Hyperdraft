@@ -12,6 +12,11 @@ import type { Mine } from "./index.ts";
 /** Money that is still to come or to go. `by`: the encounter it was agreed in; `left`: after so many fights more; absent, once this city's boss has signed. */
 export type Later = { readonly by: string; readonly n: number; readonly left?: number };
 
+/** What a number of the fight's rules is that an encounter can bend for his next fight alone. */
+export type Soon = "early" | "ready" | "cans" | "energy";
+/** Somebody of his who is away for so many fights more, and comes back better. */
+export type Away = { readonly id: string; readonly level: number; readonly left: number };
+
 /** What these verbs act with. */
 export type MeetHands = {
   /** Whether a chance of so many in a hundred comes true. */
@@ -27,12 +32,23 @@ export type MeetHands = {
   purse(from: number, to: number): void;
   roam(): void;
   office(group: string): void;
+  /** Bends his next fight. */
+  soon(rule: Soon, n: number): void;
+  lends(who: string, fights: number): void;
+  /** That office stays shut, and there is a bed in it. */
+  shuts(stop: string): void;
 };
 
 type N = { readonly n: number };
 /** What a gamble holds, either way: any of the run's verbs. */
 type Uses = readonly Use[];
 const RUNGS: Readonly<Record<Sold, string>> = { common: "a White collar card", uncommon: "an Executive card", rare: "an Owner card" };
+const SOON: Readonly<Record<Soon, (n: number) => string>> = {
+  early: (n) => `Draw ${n} more ${n === 1 ? "card" : "cards"} on the first day of your next fight`, ready: (n) => `Begin your next fight shrugging off ${n}`,
+  cans: (n) => `In your next fight everybody has ${n === 1 ? "one more can" : `${n} more cans`} on the first day`, energy: (n) => `In your next fight you have ${n} more energy every day`,
+};
+const SOON_WORTH: Readonly<Record<Soon, number>> = { early: 3, ready: 0.6, cans: 10, energy: 14 };
+const NUMBERS: Readonly<Record<number, string>> = { 2: "Two", 3: "Three" };
 const VALUE: Readonly<Record<Sold, number>> = { common: 7, uncommon: 12, rare: 20 };
 
 export const MEET_VERBS = {
@@ -45,14 +61,19 @@ export const MEET_VERBS = {
   }),
   find: verb<{}, MeetHands>({ run: (c) => c.find(), words: () => "Get something to wear", worth: () => 8, needs: () => [{ part: "artifacts" }] }),
   any: verb<{ readonly rarity: Sold }, MeetHands>({ run: (c, p) => c.any(p.rarity), words: (p) => `Get ${RUNGS[p.rarity]}, drawn by lot`, worth: (p) => VALUE[p.rarity] }),
-  better: verb<N, MeetHands>({ run: (c, p) => c.better(p.n), can: (look, _p, t) => look.deck.some((c) => t.more(c.id, c.level)), words: (p) => `${p.n === 2 ? "Two" : p.n} lines of your list, drawn by lot, get better`, worth: (p) => 5 * p.n }),
-  signs: verb<{ readonly who: string }, MeetHands>({ run: (c, p) => c.signs(p.who), words: (p) => `${inSentence(p.who)} signs and can come along`, worth: (p) => (PEOPLE[p.who]?.rung === "white" ? 8 : 14) }),
+  better: verb<N, MeetHands>({ run: (c, p) => c.better(p.n), can: (look, _p, t) => look.deck.some((c) => t.more(c.id, c.level)), words: (p) => `${NUMBERS[p.n] ?? p.n} lines of your list, drawn by lot, get better`, worth: (p) => 5 * p.n }),
+  signs: verb<{ readonly who: string }, MeetHands>({ run: (c, p) => c.signs(p.who), words: (p) => `${inSentence(p.who)} signs and goes onto your list`, worth: (p) => (PEOPLE[p.who]?.rung === "white" ? 8 : 14) }),
   quits: verb<{ readonly who: string }, MeetHands>({ run: (c, p) => c.quits(p.who), can: (look, p) => hisPeople(look).includes(p.who), words: (p) => `${inSentence(p.who)} goes home`, worth: () => -9 }),
   strip: verb<{ readonly id: string }, MeetHands>({ run: (c, p) => c.strip(p.id), can: (look, p) => look.artifacts.includes(p.id), words: (p, t) => `Lose the ${t.name(p.id)}`, worth: () => -6, needs: (p) => [{ part: "artifacts", id: p.id }] }),
   owed: verb<N & { readonly by: string }, MeetHands>({ run: (c, p) => c.later({ by: p.by, n: p.n }), words: (p) => `Get $${p.n} once the boss of this city has signed`, worth: (p) => p.n * 0.2, needs: () => [{ part: "gold" }] }),
   fee: verb<N & { readonly by: string; readonly fights: number }, MeetHands>({ run: (c, p) => c.later({ by: p.by, n: -p.n, left: p.fights }), words: (p) => `Pay $${p.n} after each of your next ${p.fights} fights`, worth: (p) => -p.n * p.fights * 0.25, needs: () => [{ part: "gold" }] }),
   purse: verb<{ readonly from: number; readonly to: number }, MeetHands>({ run: (c, p) => c.purse(p.from, p.to), words: (p) => `Get $${p.from} to $${p.to}`, worth: (p) => (p.from + p.to) / 8, needs: () => [{ part: "gold" }] }),
   roam: verb<{}, MeetHands>({ run: (c) => c.roam(), words: () => "Your next stop can be on any street", worth: () => 5 }),
+  soon: verb<{ readonly rule: Soon; readonly n: number }, MeetHands>({ run: (c, p) => c.soon(p.rule, p.n), words: (p) => SOON[p.rule](p.n), worth: (p) => p.n * SOON_WORTH[p.rule] }),
+  lends: verb<{ readonly who: string; readonly fights: number }, MeetHands>({ run: (c, p) => c.lends(p.who, p.fights), can: (look, p) => hisPeople(look).includes(p.who), words: (p) => `${inSentence(p.who)} is away for ${p.fights} fights, and comes back better`, worth: () => 4 }),
+  shuts: verb<{ readonly stop: string }, MeetHands>({ run: (c, p) => c.shuts(p.stop), words: () => "That office stays shut, and there is a bed in it", worth: () => 5 }),
+  /** What a share would bring if he got out now: nothing happens by it. */
+  paper: verb<N, MeetHands>({ run: () => undefined, words: (p) => `It is worth $${p.n}`, worth: (p) => p.n * 0.17 }),
   office: verb<{ readonly group: string }, MeetHands>({ run: (c, p) => c.office(p.group), words: () => "A fight, now", worth: () => -5, needs: () => [{ rank: "fight" }] }),
 };
 
@@ -99,6 +120,16 @@ export const meetHands = (w: Doing<Mine>): MeetHands => ({
     w.earn(n);
   },
   roam: () => void (w.s.own.roams = true),
+  soon: (rule, n) => void (w.s.own.soon = { ...w.s.own.soon, [rule]: (w.s.own.soon[rule] ?? 0) + n }),
+  lends(who, fights) {
+    const card = w.s.deck.find((c) => whoOf(c.id) === who && c.level === 0) ?? w.s.deck.find((c) => whoOf(c.id) === who);
+    if (card === undefined) return;
+    // They are away and not got rid of: no line of the list is crossed out for it.
+    w.s.deck = w.s.deck.filter((c) => c.uid !== card.uid);
+    w.tell({ e: "card", what: "removed", ...card });
+    w.s.own.away.push({ id: card.id, level: card.level, left: fights });
+  },
+  shuts: (stop) => void (w.s.chart = { stops: w.s.chart.stops.map(({ group, ...x }) => (x.id === stop ? { ...x, kind: "rest" as const } : { ...x, ...(group === undefined ? {} : { group }) })) }),
   // The stop is from now on where that fight was: whoever signs there has a lawn on the map as after any other.
   office(group) {
     const here = w.s.path.at(-1);
@@ -110,6 +141,11 @@ export const meetHands = (w: Doing<Mine>): MeetHands => ({
 /** After a won fight what was agreed on comes or goes, and the page after the fight says so. */
 export function settles(w: Doing<Mine>, boss: boolean): void {
   const { own } = w.s;
+  // What was meant for one fight is over with it, and whoever was away for so many is back.
+  own.soon = {};
+  own.back = own.away.filter((x) => x.left <= 1).map((x) => x.id);
+  for (const x of own.away) if (x.left <= 1) w.addCard(x.id, w.book.tongue.more(x.id, x.level) ? x.level + 1 : x.level, false);
+  own.away = own.away.flatMap((x) => (x.left <= 1 ? [] : [{ ...x, left: x.left - 1 }]));
   own.settled = own.later.filter((x) => x.left !== undefined || boss).map(({ by, n }) => {
     const paid = n < 0 ? -Math.min(-n, w.s.gold) : n;
     if (paid < 0) w.spend("events", -paid);
