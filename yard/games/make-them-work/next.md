@@ -189,6 +189,28 @@ The owner, that day: "I want you to add a full, proper Act 4", "it will be calle
 - **An apartment after the last shop makes two lines of the list better** (`noShopAfter`, `NO_SHOP` in `content/cities.ts`), besides what it pays: half of the last act's apartments stand there, and dollars buy nothing any more. At full patience a bed offers to cross a line off where lying down would do nothing (`only: "whole"` in the kit's `RestOffer`).
 - **Who has the day off in the next fight is said in the list** (`dayOff` in `fight/joins.ts`, the one rule for the fight and the page), and two of one name are two lines where only one of them has it.
 
+### What is open in act 4 (30 December 2026, 20:00 UTC)
+
+Three people played it on Hard at the interface, one in each place, and all won: `players/notes/act4-hard.md`, by whose numbers the points go here.
+
+- **Points 1 to 3, the bosses, are being worked on by whoever does the balance** (branch `work/bite`): none of the three last bosses cost anybody anything, and the second day was played for nothing. By program The Man Who Came Back beat 6 of 40 who
+  reached him on Hard and cost the middle one of the others 35 of 60 patience (8 lists, 5 seeds each, before a first night did less). Two dials on him have not been tried: four in the room on the first morning (`first: 4` on `lobby`), and 9 hours a step in place of 7 (`cameback` in `fight/act4.ts`).
+- Point 4, relocating is hardly used (once in 312 acts): left alone until the next three have played, against bosses who make one look for another way.
+- Point 8: Healthy Competition is up to thirty pairs to compare. Two of three called it work, and one "stopped thinking and took the biggest number".
+- Point 12: money has no use at the end. They ended with $111, $117 and $150, and the last sale is behind them by then.
+- Point 13: choices that are none. 7a or 7b and 8a or 8b in Careful, three beds in Grand Total, "any street" on The Wrong Bus where every street was open already (Open Range).
+- Point 14: OVERTIME can know what chance brings, two people who only come in the night (`team` in `fight/rules.ts`; seed 506, 90 acts on from the map, "Press the Newsletter Editor": −4, with other dice −7 or −21). "wins tomorrow" is played ahead the same way.
+
+## Where its words stand (since 30 December 2026)
+
+Whoever plays at the interface reads the sentences of the page, for both take them from the same plain files. A sentence is changed there, and neither in a `.tsx` nor in `packages/players`:
+
+- `fight/ends.ts` the two buttons that end a turn, `fight/held.ts` a card in the hand and on the table, `fight/board-says.ts` somebody in a fight, `fight/yours.ts` what somebody up there would be in his row, `fight/seats.ts` and `fight/moving.ts` the seats and relocating, `fight/notes.ts` what a card's note
+  adds, `client/says.ts` the pages between the fights, `client/faces.ts` a card's face. What a job does is one entry of `says`, `brief` and `signs` beside its rule (`fight/act2.ts` to `act4b.ts`, the first ones in `fight/says.ts`).
+- **An exception is said only of whom it can happen to** (`outdoesSays`). "Whoever is pulled along pulls nobody else along" stood on everybody, and two of three could not use it.
+- **What somebody is for comes before what they come to today.** "Adds no hours today" stood on a Networker beside a Senior Partner, who lives on his calls. With a Thought Leader in the row anybody comes to an hour or two, so the number alone says nothing of them either.
+- `yard/tools/lead/cold.py --order FILE` asks somebody who knows nothing of the game: the notes as they stand, then questions with one right answer ("the Banker works: who else?"). Whoever only says whether a sentence is clear says yes to nearly all of them.
+
 ## Letters, and a full hand on a phone (30 December 2026)
 
 - **The narrow letters come with the game** (`client/fonts`, Archivo Narrow, Open Font License; `cut.py` says from where and how). The page had named Arial Narrow, which only a Mac has: everything was looked at in letters 22 % narrower than a phone's. Archivo Narrow has its widths to the letter. Liberation Sans Narrow has them too and is
@@ -270,8 +292,8 @@ who is at the end of which city.
 
 ## What is open, in this order
 
-1. Acts 2 and 3 are being built out, with people, bosses and rooms of their own for each city (30 December). What they ask has to stand level with what is there: `players/bites.ts` says what each act takes.
-   An owner who can be hired takes two seats, as whoever is higher up does, and should be worth more than an executive.
+1. Act 4: "What is open in act 4", above. Acts 2 and 3 are built out; whatever is added to them stands level with what is there (`players/bites.ts` says what each act takes). An owner who can be hired takes two seats, as
+   whoever is higher up does, and should be worth more than an executive.
 2. F163, F184: the same boss up to four times in a run, while he sits in one's own row. Five people higher up and three owners lead some thirteen fights
    of acts 2 to 4, so only more bosses would help.
 3. A phone's hand is the kit's: every card has its name and its picture up to 13 of them, and from seven on no words until one is pressed (F208).

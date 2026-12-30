@@ -6,6 +6,7 @@ import { faceOf } from "../client/parts.tsx";
 import { game, withChairs } from "../content/index.ts";
 import { words } from "../content/words.ts";
 import { CARDS } from "../fight/cards.ts";
+import { tipOf } from "../fight/board-says.ts";
 import { door } from "../fight/door.ts";
 import { comesTo } from "../fight/ends.ts";
 import { BUILDINGS, PEOPLE, canCome, isOwner } from "../fight/people.ts";
@@ -186,6 +187,16 @@ test("what tomorrow costs, and a turn he gives in on, is told to the end, howeve
   expect(tomorrow(ahead({ ...f, patience: sum(today) + 1 })!.end)).toBe(then);
   const last = ahead({ ...f, patience: 1 })!.end;
   expect([last.end.over, sum(last)]).toEqual(["lost", sum(today)]);
+});
+
+/** 2026-12-30, a player on Hard at Grand Total: "adds no hours today" stood on the two best people of the act, a Networker and a Newsletter Editor beside a Senior Partner of hers. And with a Thought Leader in the row
+ *  everybody comes to an hour or two, which was then all that was said of whoever writes, calls or says no. */
+test("whoever hands over no hours themselves is told of by what they would do in his row, and for whom", () => {
+  const f = start({ seed: 1, group: "cartbarn", deck: [], rules: RULES, patience: 150, most: 150, along: ["night", "poster"] }), one = f.room[0]!;
+  const note = (who: string, crew = f.crew): string => ((g) => tipOf({ f: g, turn: ahead(g)!.end, late: false }, g.room[0]!, 1).line.split("\n").find((x) => x.startsWith("In your row"))!)({ ...f, crew, room: [{ ...one, who }, ...f.room.slice(1)] });
+  expect([note("consultant"), note("newsletter")].map((x) => [/\d+ (calls|emails), for the Senior Partner/.test(x)])).toEqual([[true], [true]]);
+  expect(note("consultant", f.crew.filter((m) => m.who !== "night"))).toContain("for whoever takes calls");
+  for (const who of ["headofno", "efficiency", "growth", "partner", "brand"]) expect(note(who)).not.toMatch(/^In your row: \d+ hours? more today\.$/);
 });
 
 /** 2026-12-30, a player on Hard in Careful: END TURN said "−5" and nothing more, with the boss at 625 hours and an evening that would do them the day after. */

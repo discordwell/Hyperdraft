@@ -199,7 +199,13 @@ export function withThem(f: Fight, id: number): Fight | null {
   return ahead(x)?.end.end ?? null;
 }
 
-export type Power = { readonly hours: number; readonly shrug: number; readonly by: ReadonlyMap<number, number> };
+export type Power = {
+  readonly hours: number; readonly shrug: number; readonly by: ReadonlyMap<number, number>;
+  /** Whom each has work, and what each writes and calls. */
+  readonly sets: ReadonlyMap<number, ReadonlySet<number>>; readonly makes: ReadonlyMap<number, Readonly<Record<"emails" | "calls", number>>>;
+};
+/** What one more of them would add. */
+type Gain = Pick<Power, "hours" | "shrug">;
 /** What his row hands over in one plain turn, if nobody it reaches signs. */
 export function power(f: Fight): Power {
   const x = clone(f);
@@ -209,20 +215,22 @@ export function power(f: Fight): Power {
   x.desk[1].shrug = 0;
   x.patience = 1e9;
   let hours = 0, shrug = 0;
-  const by = new Map<number, number>();
+  const by = new Map<number, number>(), sets = new Map<number, Set<number>>(), makes = new Map<number, Record<"emails" | "calls", number>>();
   for (const e of step(x, "end").events) {
     if (e.t === "theirs") break;
+    if (e.t === "work" && e.why > 0) sets.set(e.why, (sets.get(e.why) ?? new Set()).add(e.id));
+    if (e.t === "make" && (e.what === "emails" || e.what === "calls") && e.n > 0) makes.set(e.by, ((had) => ({ ...had, [e.what]: had[e.what] + e.n }))(makes.get(e.by) ?? { emails: 0, calls: 0 }));
     if (e.t === "strike") {
       hours += e.n;
       by.set(e.by, (by.get(e.by) ?? 0) + e.n);
     } else if (e.t === "make" && e.what === "shrug") shrug += e.n;
   }
-  return { hours, shrug, by };
+  return { hours, shrug, by, sets, makes };
 }
-const gains = new WeakMap<Fight, Map<string, Omit<Power, "by">>>();
+const gains = new WeakMap<Fight, Map<string, Gain>>();
 /** What one of theirs would add to it from the next desk. */
-export function gain(f: Fight, m: Man): Omit<Power, "by"> {
-  const of = gains.get(f) ?? new Map<string, Omit<Power, "by">>(), key = `${m.who}*${m.step}`, had = of.get(key);
+export function gain(f: Fight, m: Man): Gain {
+  const of = gains.get(f) ?? new Map<string, Gain>(), key = `${m.who}*${m.step}`, had = of.get(key);
   if (had !== undefined) return had;
   const now = of.get("now") ?? power(f), then = power(moved(f, m.id)), more = { hours: then.hours - now.hours, shrug: then.shrug - now.shrug };
   gains.set(f, of.set("now", now).set(key, more));

@@ -12,6 +12,7 @@ import { HIGHER_TODAY, ME, PEOPLE, bearing } from "../fight/people.ts";
 import { DESKS, LATE, MOVING, NIGHT, TOP } from "../fight/rules.ts";
 import { JOBS } from "../fight/jobs.ts";
 import { jobOf } from "../fight/says.ts";
+import { forWhom } from "../fight/yours.ts";
 import { terms } from "./terms.ts";
 
 const page = (kind: AskKind, id: string, title: string, lines: readonly string[]): AskPage => {
@@ -47,7 +48,7 @@ const pages: readonly AskPage[] = [
     return page("card", `c:${id}`, now.name, [`${RARITIES[now.rarity]}. ${costs(now.cost)}${now.text}`, ...(up === null ? [] : [`Underlined: ${costs(up.cost)}${up.text}`])]);
   }),
   ...Object.entries(GEAR).map(([id, piece]) => page("trophy", `r:${id}`, NAMES[id] ?? id, [`${SLOT_NAMES[piece.slot]}. ${words.artifactWords(id)}`])),
-  ...Object.entries(PEOPLE).map(([id, who]) => page("foe", `e:${id}`, who.name, id === ME ? ["That is you. You stand first in your row, until you relocate yourself.", jobOf(id, 1, 0), "Press yourself to sit down: then you do not work, and lose no patience by it."] : [...(JOBS[who.does] === undefined && who.hired !== true ? [`${RUNGS[who.rung]}. ${jobOf(id, 1, 0)}`] : [`${RUNGS[who.rung]}. Up there: ${jobOf(id, 1, 1)}`, `In your row: ${jobOf(id, 1, 0)}`]), ...(PERSONS[cardOfWho(id)] === undefined ? [] : [`Takes ${["no seat", "one seat", "two seats", "three seats"][seatsTaken(id)]} in your row.`]), `As you walk in: ${who.at}`, `Works for you: ${who.job.replace(/\.$/, "")}.`])),
+  ...Object.entries(PEOPLE).map(([id, who]) => page("foe", `e:${id}`, who.name, id === ME ? ["That is you. You stand first in your row, until you relocate yourself.", jobOf(id, 1, 0), "Press yourself to sit down: then you do not work, and lose no patience by it."] : [...(JOBS[who.does] === undefined && who.hired !== true ? [`${RUNGS[who.rung]}. ${jobOf(id, 1, 0)}`] : [`${RUNGS[who.rung]}. Up there: ${jobOf(id, 1, 1)}`, `In your row: ${jobOf(id, 1, 0)}`]), ...((whom) => (whom === null ? [] : [whom]))(forWhom(id)), ...(PERSONS[cardOfWho(id)] === undefined ? [] : [`Takes ${["no seat", "one seat", "two seats", "three seats"][seatsTaken(id)]} in your row.`]), `As you walk in: ${who.at}`, `Works for you: ${who.job.replace(/\.$/, "")}.`])),
 ];
 
 /** Where three of his people sit on chairs, in a run begun before 30 December 2026, these take the place of the pages of the same name (`ON_CHAIRS`, told by its pages). */
