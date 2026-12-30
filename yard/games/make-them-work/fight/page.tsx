@@ -44,7 +44,7 @@ import { type Lay, cellOf, heart, layOf } from "./lay.ts";
 import { BOSS_SAYS, ME, PEOPLE, amid, inSentence, readWho, worksOf } from "./people.ts";
 import { find, usePlay } from "./play.tsx";
 import { CLOCK_STANDS } from "./pace.ts";
-import { type Ahead, type Turn, ahead, now as hoursNow, moved, tried } from "./read.ts";
+import { type Ahead, type Turn, ahead, now as hoursNow, moved, tomorrow, tried } from "./read.ts";
 import { WayHome, affords, goes, there, useLifted } from "./seat.tsx";
 import { DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, bites, buildingOf, cardOf, costOf as costNow, foremost, freeSeats, highest, hasSeat, idle, isAtIt, isLate, laidFor, offerNow, seatKey } from "./rules.ts";
 import { stoppedOf } from "./noise.ts";
@@ -407,12 +407,12 @@ function Night({ l, r, total, times }: { readonly l: Lay; readonly r: number; re
 
 /** After the last building of all nobody comes along any more. */
 const THE_LAST = (f: Fight): boolean => buildingOf(f).act === DEPTHS.length && buildingOf(f).rank === "boss";
-/** What a turn comes to, on its button: the hours it hands over and what is then left of the boss's week; and under them what it costs, his patience and who sleeps the day after. */
-function Comes({ t, f, phone, w, bossFirst }: { readonly t: Turn; readonly f: Fight; readonly phone: boolean; readonly w: number; /** It would win if everybody went for the boss first. */ readonly bossFirst: boolean }) {
+/** What a turn comes to, on its button: the hours it hands over and what is then left of the boss's week; and under them what it costs, his patience and who sleeps the day after, or what the day after costs. */
+function Comes({ t, f, phone, w, bossFirst, late }: { readonly t: Turn; readonly f: Fight; readonly phone: boolean; readonly w: number; /** It would win if everybody went for the boss first. */ readonly bossFirst: boolean; /** It is a night. */ readonly late: boolean }) {
   // Written shorter once it is long: 12.5k.
   const few = (n: number): string => (n >= (phone ? 1000 : 10_000) ? `${(Math.round(n / 100) / 10).toLocaleString("en-US")}k` : count(n));
   const won = t.end.over === "won", lost = t.end.over === "lost", less = f.patience - t.end.patience, asleep = t.end.crew.filter((m) => m.asleep && f.crew.find((x) => x.id === m.id)?.asleep !== true).length;
-  const gives = `+${few(t.hours)} h`, left = won ? (t.rounds > 0 ? `wins in round ${t.rounds}` : "wins") : bossFirst ? "boss first: wins" : `boss › ${few(t.top)} h`, costs = lost ? "you give in" : less > 0 ? `−${count(less)}` : "", sleep = won ? (THE_LAST(f) ? "" : `${mayCome(signedOf(t.end)).length} to pick${phone ? "" : " from"}`) : asleep === 0 || lost ? "" : phone ? `${asleep} sleep` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"}`;
+  const gives = `+${few(t.hours)} h`, left = won ? (t.rounds > 0 ? `wins in round ${t.rounds}` : "wins") : bossFirst ? "boss first: wins" : `boss › ${few(t.top)} h`, costs = lost ? "you give in" : less > 0 ? `−${count(less)}` : "", sleep = won ? (THE_LAST(f) ? "" : `${mayCome(signedOf(t.end)).length} to pick${phone ? "" : " from"}`) : lost ? "" : asleep > 0 ? (phone ? `${asleep} sleep` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"}`) : late ? "" : ((n) => (n > 0 ? `tomorrow −${count(n)}` : ""))(tomorrow(t));
   // Each line is as large as its button lets it be.
   const line = (long: number) => ({ display: "inline-flex", alignItems: "center", gap: phone ? 4 : 9, fontSize: Math.min(phone ? 10.5 : 15, (w - (phone ? 10 : 24)) / (long * 0.62)), lineHeight: 1.1, whiteSpace: "nowrap" }) as const;
   return (
@@ -437,6 +437,9 @@ function costOf(t: Turn | undefined, f: Fight): string {
   return `${by.length === 0 ? "" : `\nWhat they do to you: ${by.slice(0, 4).map((x) => x.says).join("; ")}${by.length > 4 ? `; the others ${count(by.slice(4).reduce((n, x) => n + x.n, 0))}` : ""}.${t.held > 0 ? ` You shrug off ${count(t.held)} of it.` : ""}`}${t.tired > 0 ? `\nDoug's own work: ${t.tired}, and no shrug helps.${f.sits ? "" : " Press him and he sits, and it costs nothing."}` : ""}`;
 }
 
+/** What the evening after it costs, for the same note. */
+const nextOf = (t: Turn | undefined): string => ((n) => (n === 0 ? "" : `\nTomorrow evening costs you ${count(n)}, if you play nothing until then.`))(t === undefined ? 0 : tomorrow(t));
+
 /** Whether this turn would win if everybody went for the boss first: it is one press away, and he is told. */
 function firstWins(f: Fight, which: "end" | "night"): boolean {
   const boss = f.room.filter((m) => m.top === true && !m.full);
@@ -453,9 +456,9 @@ function Ends({ l, f, sums, over, onLate, night }: { readonly l: Lay; readonly f
         const t = counts ? over?.[which] : sums?.[which], won = t?.end.over === "won", lost = t?.end.over === "lost";
         return (
           <span style={{ display: "contents" }} onPointerEnter={(e) => e.pointerType === "mouse" && onLate(which === "night")} onPointerLeave={() => onLate(false)}>
-            <EndButton act={which === "end" ? "end" : "ot"} word={word} line={line + leadsTo(t, f) + costOf(t, f)} style={{ width: "100%", height: high, ...small, padding: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 0 : 1, fontSize: phone ? 14 : 20, lineHeight: 1.05, ...(which === "night" ? { background: "var(--game-dusk)" } : {}), ...(won ? { outline: "4px solid var(--game-week)" } : lost ? { outline: "4px solid var(--game-red)" } : {}) }}>
+            <EndButton act={which === "end" ? "end" : "ot"} word={word} line={line + leadsTo(t, f) + costOf(t, f) + nextOf(t)} style={{ width: "100%", height: high, ...small, padding: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 0 : 1, fontSize: phone ? 14 : 20, lineHeight: 1.05, ...(which === "night" ? { background: "var(--game-dusk)" } : {}), ...(won ? { outline: "4px solid var(--game-week)" } : lost ? { outline: "4px solid var(--game-red)" } : {}) }}>
               <span>{word}</span>
-              {t !== undefined && <Comes t={t} f={f} phone={phone} w={l.buttons.w} bossFirst={!won && firstWins(f, which)} />}
+              {t !== undefined && <Comes t={t} f={f} phone={phone} w={l.buttons.w} bossFirst={!won && firstWins(f, which)} late={which === "night"} />}
             </EndButton>
           </span>
         );
