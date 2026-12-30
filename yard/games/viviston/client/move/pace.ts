@@ -6,8 +6,9 @@ import { DEFAULT_SETTINGS, namespaceOf } from "../../../../packages/shell/src/ga
 import { readSettings } from "../../../../packages/shell/src/session/save.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../../packages/shell/src/stage/timing.ts";
+import { stored } from "../stored.ts";
 
-const settings = (): Settings => (typeof window === "undefined" ? DEFAULT_SETTINGS : readSettings(localStorage, namespaceOf("viviston")));
+const settings = (): Settings => (typeof window === "undefined" ? DEFAULT_SETTINGS : readSettings(stored(), namespaceOf("viviston")));
 /** 1 as drawn, less when the player wants it fast: what the shell holds a page by. */
 export const quick = (): number => speedFactor[settings().speed];
 /** The same, and 0 when nothing is to move. */

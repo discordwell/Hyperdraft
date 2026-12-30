@@ -21,9 +21,10 @@ import { bayOf, blowOf } from "./which.ts";
 import type { People } from "../peoples.ts";
 import type { Takes, Weapon } from "../weapons.ts";
 import { NEW_LOOK } from "../weapons.ts";
+import { stored } from "../stored.ts";
 
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
-const settings = (): Settings => readSettings(localStorage, namespaceOf("viviston"));
+const settings = (): Settings => readSettings(stored(), namespaceOf("viviston"));
 let mouth: AudioPlayer<Shape> | null = null;
 /** The pages where the people aboard have a say in what is chosen. */
 const CHOICES: ReadonlySet<string> = new Set(["signal", "aboard", "arm", "parts", "further", "home"]);

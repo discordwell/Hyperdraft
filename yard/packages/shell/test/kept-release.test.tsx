@@ -93,6 +93,8 @@ describe.each(shellGameIds().filter((id) => !id.startsWith("bench")))("%s", asyn
   const sees = (): void => {
     vi.stubGlobal("location", new URL("http://play.test/"));
     vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+    // A browser may forbid a page to keep anything: then its name alone throws. Regression (HOLD FAST, 2026-12-29): its page was left empty as the run began.
+    Object.defineProperty(globalThis, "localStorage", { configurable: true, get: () => { throw new DOMException("The operation is insecure.", "SecurityError"); } });
   };
   let client: GameClient<GameShape>, front: Front, keys: readonly string[];
   beforeAll(async () => {

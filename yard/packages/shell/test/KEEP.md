@@ -118,6 +118,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - The title says where the run that waits stands and that it is on Hard, and how far a lost one came (players by hand, 2026-12-27): run-rules
 - The turns of a kept fight add up to what it cost (somebody new to the page, 2026-12-25): kept
 - A run that goes through releases is kept as it was played, every stop of it, in every game the shell draws (players of four games, 2026-12-28): kept-release; Harrow's: packages/client/test/shared/kept
+- Every game is played to its end where the browser forbids a page to keep anything (HOLD FAST's page was empty as the run began, 2026-12-29): kept-release
 - A run that has ended is had from every game's title until another is begun, won or lost, on a desk and a phone, though its page was closed before it was kept (HOLD FAST's lost runs were not, 2026-12-28): kept-release
 - ... and one begun on a build that told none has the maps and the fights of what came before (2026-12-28): kept-late
 - A browser that is full loses the story of a run and never the run (as asked, 2026-12-28): kept

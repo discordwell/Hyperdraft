@@ -30,9 +30,10 @@ import type { Falls, Goes, Living, Shown } from "./stage.ts";
 import { torn } from "./shows.ts";
 import { awaitsShips } from "../settled.ts";
 import { voice } from "./voice.ts";
+import { stored } from "../stored.ts";
 
 const calm = (): boolean => new URLSearchParams(location.search).has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
-const quick = (): boolean => readSettings(localStorage, namespaceOf("viviston")).speed !== "normal";
+const quick = (): boolean => readSettings(stored(), namespaceOf("viviston")).speed !== "normal";
 
 const longer = (v: Fight): Longer => (by, of = "comes") => { const f = v.foes.find((q) => q.id === by), way = f === undefined ? null : wayOf(f.kind); return f === undefined || way == null ? 0 : 1000 * ((of !== "comes" ? way[of] : torn(f, v) === "rams" ? (way.rams ?? way).longer : way.longer) ?? 0); };
 
