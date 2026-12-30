@@ -48,6 +48,21 @@ test("on a day of the horn nobody up there costs him anything, whoever signs", (
   expect(step(step(f, "horn").state, "play:c1:71").state.patience).toBe(100);
 });
 
+/** 2026-12-30: a Chief of Staff, a Networker, a Team Lead and an Accountability Partner, as they come and without a card, set each other off 2,745 times in one evening. */
+test("those who have others work add up, and do not set each other off", () => {
+  const jobs = (...who: readonly string[]): number => {
+    const f = start({ seed: 1, group: "gym", deck: [], rules: RULES, patience: 4000, most: 4000, people: true });
+    f.crew = [f.crew[0]!, ...["banker", "intern", ...who].map((id, i) => ({ ...f.crew[0]!, id: 80 + i, who: id, step: 1, cans: 0, rivals: [] }))];
+    f.lift = [];
+    f.room = f.room.slice(0, 1).map((m) => ({ ...m, free: 9000, week: 9000 }));
+    f.aim = f.room.map((m) => m.id);
+    return step(f, "end").events.filter((e) => e.t === "work" && e.id === 81).length;
+  };
+  const [alone, partner, lead, chief] = [jobs(), jobs("partner"), jobs("vest"), jobs("chief")];
+  expect([alone, partner, lead, chief]).toEqual([1, 2, 3, 2]);
+  expect(jobs("partner", "vest", "chief")).toBe(partner + lead + chief - 2 * alone);
+});
+
 /** 2026-12-30: two players won a fight by setting somebody down, from two buttons that said YOU GIVE IN, and while she was held nothing on the page had said that it would. */
 test("a card that wins the fight as it is let go is seen to win it while it is held", () => {
   const f = start({ seed: 1, group: "lawn", deck: [{ uid: "c1", id: cardOfWho("intern"), level: 0 }], rules: RULES, patience: 1, most: 100, people: true });

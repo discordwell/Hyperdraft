@@ -569,7 +569,7 @@ function handsFor(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, n = PEO
     full: () => (side === 1 ? f.room.length >= PLACES : freeSeats(f) <= 0),
     everyone(times) {
       if (by.crunch) return;
-      for (let i = 0; i < times; i++) for (const q of atWork(f, side)) if (q !== m && f.over === null) work(f, side, q, ev, { ...by, crunch: true }, m.id);
+      for (let i = 0; i < times; i++) for (const q of atWork(f, side)) if (q !== m && !repeats(f, side, atWork(f, side), q) && f.over === null) work(f, side, q, ev, { ...by, crunch: true }, m.id);
     },
     putsOff: (at, more) => void (f.off = at === 0 ? [(f.off?.[0] ?? 0) + more, f.off?.[1] ?? 0] : [f.off?.[0] ?? 0, (f.off?.[1] ?? 0) + more]),
     highest: (at) => (at === 0 ? f.crew.filter((q) => q.who !== ME) : f.room.filter((q) => q.top !== true)).reduce<Man | null>((a, b) => (a === null || b.step > a.step ? b : a), null),
@@ -646,6 +646,14 @@ function answers(f: Fight, asked: Asked, a: 0 | 1, ev: Log, gnome = false): void
   ev?.push({ t: "answer", id: m.id, q: asked.q, a, ...(gnome ? { gnome: true as const } : {}) });
   questionOf(asked.q).answers[a].does(handsFor(f, f.crew.includes(m) ? 0 : 1, m, ev), asked.k);
 }
+
+/** Those who have others work again, and what is said of them for it. */
+const REPEATS: ReadonlySet<Does> = new Set<Does>(["again", "again2", "callsToWork", "fullboat"]);
+/**
+ * Whether somebody has others work again. Whoever does passes over everybody else who does: two of them add up, and do not multiply. While they set each other off a Chief of Staff, a Networker, a
+ * Team Lead and an Accountability Partner, all as they come and without a card, made 2,089 jobs on the first day (30 December 2026).
+ */
+export const repeats = (f: Pick<Fight, "left">, side: Side, row: readonly Man[], m: Man): boolean => REPEATS.has(PEOPLE[jobIn(row, m, lastOut(f, side)) ?? m.who]!.does);
 
 /** What set somebody off: a rival, who sets off nobody else, or a Chief of Staff, whom no other one sets off, or whoever makes a whole room work again, which happens once. */
 type By = { readonly rival: boolean; readonly chief: boolean; readonly crunch: boolean; /** They joined in (FOMO), and nobody joins in with them. */ readonly joined?: true };
@@ -729,23 +737,20 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
     case "emailsPerCall": for (let i = take(f, side, m, ev) + 1; i > 0 && f.over === null; i--) hand((n + T.emails) * k); break;
     case "callsToEmails": make("emails", n * k * Math.max(1, take(f, side, m, ev))); break;
     case "again": {
-      const before = row[row.indexOf(m) - 1];
+      const before = row.slice(0, row.indexOf(m)).findLast((q) => !repeats(f, side, row, q));
       if (before !== undefined) for (let i = 0; i < k; i++) work(f, side, before, ev, by, m.id);
       break;
     }
     case "again2": {
-      const at = row.indexOf(m), two = Array.from({ length: higherIn(f).before }, (_, i, all = higherIn(f).before) => row[at - all + i]);
-      for (let i = 0; i < k * higherIn(f).again; i++) for (const q of two) if (q !== undefined) work(f, side, q, ev, by, m.id);
+      const two = row.slice(0, row.indexOf(m)).filter((q) => !repeats(f, side, row, q)).slice(-higherIn(f).before);
+      for (let i = 0; i < k * higherIn(f).again; i++) for (const q of two) work(f, side, q, ev, by, m.id);
       break;
     }
     case "callsToWork": {
       if (by.chief) break;
       // One of the row works once anyway, as whoever else takes calls does their job without one (main, 2026-12-28).
-      const { calls: least } = higherIn(f), taken = take(f, side, m, ev), calls = least === "all" ? row.length + taken : Math.max(least, taken);
-      for (let i = 0, j = 0; i < calls * k && f.over === null; i++, j++) {
-        if (j >= row.length) j = 0;
-        if (row[j] !== m) work(f, side, row[j]!, ev, { ...by, chief: true }, m.id);
-      }
+      const { calls: least } = higherIn(f), taken = take(f, side, m, ev), rest = row.filter((q) => q !== m && !repeats(f, side, row, q)), calls = least === "all" ? rest.length + taken : Math.max(least, taken);
+      for (let i = 0; rest.length > 0 && i < calls * k && f.over === null; i++) work(f, side, rest[i % rest.length]!, ev, { ...by, chief: true }, m.id);
       break;
     }
     case "interns":

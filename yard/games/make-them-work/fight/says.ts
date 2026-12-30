@@ -17,6 +17,8 @@ const HIRED: Readonly<Record<string, (n: number, k: number) => readonly [says: s
   poach: (n, k) => [`${hours(n)}. Every morning whoever up there has the fewest hours free signs, if it is ${GIVES * k} or less.`, `${hours(n)}. Every morning somebody up there signs who has ${GIVES * k} free hours or less.`],
 };
 const hired = (who: string, n: number, k: number): readonly [string, string] | undefined => (PEOPLE[who]!.hired === true ? HIRED[PEOPLE[who]!.odd ?? PEOPLE[who]!.does]?.(n, k) : undefined);
+/** Of those who have others work (rules.ts `repeats`). */
+export const PASSES = " Passes over whoever else has others work.";
 /** What somebody does each time they work. `side`: 0 for him, 1 to him. `eased`: how much less Doug's own work costs him for each step, by what he wears. */
 export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Higher = HIGHER_THERE): string {
   const { does, odd } = PEOPLE[who]!, one = numberOf(who, side), n = one * k, row = side === 1 ? "the room" : "your row", hand = side === 1 ? "Hands you" : "Hands over";
@@ -35,9 +37,9 @@ export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Hig
       case "perDay": return `${hand} ${hours(n)} for every day this fight has lasted.`;
       case "emailsPerCall": return `Takes all calls. ${hand} ${hours(n)} and ${k} more for each email${side === 1 ? " of theirs" : ""}, and the same again for each call.`;
       case "callsToEmails": return `Takes all calls. Writes ${n} emails for each one, and at least ${n}.`;
-      case "again": return `Whoever stands before this one works again${times(k)}.`;
-      case "again2": return `The ${["", "one", "two", "three", "four"][higher.before]} before this one work again${times(k * higher.again)}.`;
-      case "callsToWork": if (higher.calls === "all") return `Everybody else in ${row} works again${times(k)}. Takes all calls: for each one, ${k > 1 ? `${k} of them work` : "one of them works"} once more, from left to right.`;
+      case "again": return `Whoever stands before this one works again${times(k)}.${PASSES}`;
+      case "again2": return `The ${["", "one", "two", "three", "four"][higher.before]} before this one work again${times(k * higher.again)}.${PASSES}`;
+      case "callsToWork": if (higher.calls === "all") return `Everybody else in ${row} works again${times(k)}. Takes all calls: for each one, ${k > 1 ? `${k} of them work` : "one of them works"} once more, from left to right.${PASSES}`;
         return `Takes all calls. For each one, and at least ${["", "once", "twice", "three times", "four times"][higher.calls]}, somebody works again${times(k)}, from the first in ${row} on.`;
       // "Once, or every day?" (a player by hand, 2026-12-29).
       case "interns": return `Brings ${k > 1 ? `${k} Interns` : "an Intern"} along${side === 1 ? ", with a short week" : " each time this one works"}.`;
