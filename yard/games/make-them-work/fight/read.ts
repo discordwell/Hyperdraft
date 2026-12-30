@@ -80,6 +80,17 @@ export function ahead(f: Fight): Ahead | null {
   read.set(f, had);
   return had;
 }
+const next = new WeakMap<Fight, number>();
+/**
+ * What the evening after this turn costs him if he plays nothing until then, whoever comes down in between among them; 0 once the fight is over. It is seen a day before,
+ * for a room can take three times as much tomorrow as today (main, 30 December 2026: "the number has to be seen a day before and there has to be an answer").
+ */
+export function tomorrow({ end }: Turn): number {
+  if (end.over !== null) return 0;
+  const had = next.get(end) ?? step(end, "end").events.reduce((n, e) => n + (e.t === "strike" && e.side === 1 ? e.n - e.held : e.t === "tired" ? e.n : 0), 0);
+  next.set(end, had);
+  return had;
+}
 const after = new WeakMap<Fight, Map<string, Fight>>();
 /** The fight with this done, kept as long as the fight it was done in stands on the page. */
 export function tried(f: Fight, key: string): Fight {
