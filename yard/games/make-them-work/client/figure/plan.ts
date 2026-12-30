@@ -87,11 +87,12 @@ export function paintPlan(to: CanvasRenderingContext2D, g: GroundFacts): void {
     const [x, y] = [cx * CELL, cy * CELL], n = cy * 977 + cx, long = lot(n, 2) > 0.6 ? 3 : 2;
     const fits = (w: number): boolean => Array.from({ length: w }, (_, i) => built(cx + i, cy) && built(cx + i, cy + 1)).every(Boolean);
     const w = fits(long) ? long : fits(2) ? 2 : 0;
-    if (w > 0 && !(g.staked === true && lot(n, 4) > 0.05)) {
+    // Where the road ends a house stands alone, and it is no tower.
+    if (w > 0 && (g.staked !== true || lot(n, 4) > 0.993)) {
       for (let i = 0; i < w; i++) taken[cy * g.wide + cx + i] = taken[(cy + 1) * g.wide + cx + i] = 1;
       // It stands over what is behind it, but never over a street.
       const clear = [1, 2, 3, 4, 5].findIndex((up) => !Array.from({ length: w }, (_, i) => free(cx + i, cy - up)).every(Boolean)), room = (clear < 0 ? 5 : clear) * CELL;
-      return house(p, x, y + 2 * CELL, w * CELL, Math.min(room, Math.round(TALL[g.act - 1]! * (0.4 + 0.6 * lot(n, 3)))), n);
+      return house(p, x, y + 2 * CELL, w * CELL, Math.min(room, Math.round((g.staked === true ? TALL[1] : TALL[g.act - 1]!) * (0.4 + 0.6 * lot(n, 3)))), n);
     }
     if (taken[cy * g.wide + cx] === 0 && free(cx, cy) && !mown(cx, cy) && lot(n, 9) > 0.93) (p.disc(x + 2, y + 1, 2, EDGE), p.disc(x + 2, y + 1, 1, G.grass2), p.rect(x + 2, y + 4, 1, 1, EDGE));
   });
@@ -99,7 +100,7 @@ export function paintPlan(to: CanvasRenderingContext2D, g: GroundFacts): void {
   // Plots of three sizes, laid as the ground is free: nobody has agreed on where the streets will be.
   for (let cy = 1; cy < g.high - bh; cy += bh) for (let cx = 1 + ((cy * 3) % 5); cx < g.wide - bw; cx += bw) {
     const n = cy * 977 + cx, w = Math.max(5, bw - 2 - Math.floor(lot(n, 22) * 4)), h = Math.max(3, bh - 2 - Math.floor(lot(n, 23) * 3));
-    if (lot(n, 24) > 0.72 || !Array.from({ length: w + 2 }, (_, i) => Array.from({ length: h + 2 }, (_x, j) => free(cx + i, cy + j) && !mown(cx + i, cy + j)).every(Boolean)).every(Boolean)) continue;
+    if (lot(n, 24) > 0.72 || !Array.from({ length: w + 2 }, (_, i) => Array.from({ length: h + 2 }, (_x, j) => free(cx + i, cy + j) && !mown(cx + i, cy + j) && taken[(cy + j) * g.wide + cx + i] === 0).every(Boolean)).every(Boolean)) continue;
     plot(p, Math.round((cx + 1 + w / 2) * CELL), Math.round((cy + 1 + h / 2) * CELL), w * CELL, h * CELL, n);
   }
 }
