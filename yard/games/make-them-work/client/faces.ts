@@ -2,7 +2,6 @@
 
 import type { ActionKey, CardFace } from "../../../packages/shell/src/game.ts";
 import type { Rules } from "../../../packages/run/src/index.ts";
-import type { Thing } from "../../../packages/shell/src/ui/Offer.tsx";
 import { slotOf } from "../content/gear.ts";
 import { GOES, SLOT_NAMES, words } from "../content/words.ts";
 import { dropOn } from "../fight/cards.ts";
@@ -30,6 +29,7 @@ export function faceOf(id: string, level: number, uid = 0, adds: Rules = PLAIN):
   const kind = GOES[dropOn(id)], who = whoOf(id);
   return { uid, id, tier: level, title: c.name, text: c.text, kind, rarity: who !== null ? ({ white: "common", executive: "uncommon", owner: "rare" } as const)[PEOPLE[who]!.rung] : c.rarity === "curse" ? "special" : c.rarity, art: `card/${id}`, glyph: null, cost: c.cost, upgraded: level > 0, marks: cardSigns(counts) };
 }
-export const thingOf = (id: string): Thing => ({ picture: `relic/${id}`, name: words.name(id), text: `${SLOT_NAMES[slotOf(id)]}. ${words.artifactWords(id)}` });
+/** As the shell shows one (ui/Offer.tsx `Thing`). */
+export const thingOf = (id: string): { readonly picture: string; readonly name: string; readonly text: string } => ({ picture: `relic/${id}`, name: words.name(id), text: `${SLOT_NAMES[slotOf(id)]}. ${words.artifactWords(id)}` });
 /** What the marked words of a card or of a thing to wear mean, a line for each: said as one points at it, and not at the word alone (a player by hand, 2026-12-27). */
 export const meaning = (text: string): string => terms.terms.filter((t) => (t.forms ?? []).some((form) => new RegExp(`\\b(?:${form})\\b`).test(text))).map((t) => `${t.name}: ${t.short}`).join("\n");

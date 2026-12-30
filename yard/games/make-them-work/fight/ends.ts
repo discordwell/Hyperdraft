@@ -2,7 +2,7 @@
 
 import { mayCome } from "./along.ts";
 import { signedOf } from "./door.ts";
-import { count } from "./notes.ts";
+import { count } from "./note.ts";
 import { amid } from "./people.ts";
 import { GNOME, type Turn, ahead, tomorrow, tomorrowBy, tried } from "./read.ts";
 import { type Fight, type Man, NIGHT, bites, isAtIt, manyOf, mostCans, roundsOf, theLast } from "./rules.ts";

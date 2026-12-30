@@ -1,7 +1,6 @@
 // What is said of somebody in a fight: the note one reads as one points at them, the number over their head and the words on them. The page draws it (board.tsx), and whoever plays by a
 // command line reads it (packages/players/src/work), so that both are told the same.
 
-import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { RARITIES } from "../content/words.ts";
 import { sizeOf, thingOn } from "./act4.ts";
 import { bridged, larger } from "./act4b.ts";
@@ -24,9 +23,11 @@ const COUNTS: ReadonlySet<Does> = new Set<Does>(["perEmail", "perCall", "perShru
 const TAKERS: Readonly<Partial<Record<Does, readonly Does[]>>> = { calls: ["perCall", "emailsPerCall", "callsToEmails", "callsToWork"], emails: ["perEmail", "emailsPerCall"] };
 /** What somebody up there makes, and nobody up there takes today: a Networker had made six calls a day, and a player never found out where they went (2026-12-30). His own lie there for his cards. */
 export const fornobody = (f: Fight, side: Side, does: Does): boolean => side === 1 && TAKERS[does] !== undefined && ![...f.room, ...f.lift.filter((q) => isAtIt(f, q))].some((q) => TAKERS[does]!.includes(PEOPLE[q.who]!.does));
+/** A note: its name and its lines, as the shell has them (ui/Tip.tsx `TipWords`). */
+export type Note = { readonly title: string; readonly line: string };
 /** What a note about somebody goes by: the fight, and the turn as it would go; `late`: that turn is a night. */
 export type Told = { readonly f: Fight; readonly turn: Turn | null; readonly late: boolean };
-export function tipOf(s: Told, m: Man, side: Side | "up"): TipWords {
+export function tipOf(s: Told, m: Man, side: Side | "up"): Note {
   const { f, turn } = s;
   if (m.who === ME && f.sits) return { title: PEOPLE[ME]!.name, line: "He sits, and does nothing. It costs him nothing either.\nPress him and he gets up again." };
   const who = PEOPLE[m.who]!, lines = [...(m.who === ME ? [] : [`${RUNGS[who.rung]}.`]), jobOf(m.who, m.step, side === 0 ? 0 : 1, f.rules["comfy"] ?? 0, higherIn(f))], works = turn?.works.get(m.id), hours = turn?.by.get(m.id) ?? 0;
