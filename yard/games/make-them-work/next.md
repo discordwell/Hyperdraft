@@ -73,10 +73,14 @@ What was changed, each counted alone first:
   takes two seats, Bryce too (three), and is worth them.
 - **Whoever is set down works at once,** also who costs nothing that day (`TUNE.atOnce`). Until then those of the first morning did not, and three of three players had planned their first turn on it.
 - **130 patience on Regular and 60 on Hard,** in place of 145 and 45. What a fight takes has grown by half.
-- **A room of act 3 has weeks @3@ times as long as its table says, one of act 4 @4@ times** (`TUNE.size`). Whoever knows the game was through with the last act's offices in two to three days, for 3 to 5 patience each,
+- **A room of act 3 has weeks a tenth longer than its table says, one of act 4 a quarter** (`TUNE.size`). Whoever knows the game was through with the last act's offices in two to three days, for 3 to 5 patience each,
   while act 1 took four to five: what somebody up there does from the third day on nobody ever saw. What a night does against a week, counted on Regular over 60 runs (the middle one, hours): in act 4 it would do 84 on the
   first day, 680 on the second, 2,180 on the third, 2,500 on the fourth. The usual night has three rounds; twelve come in 5 to 9 of 100 evenings. Of the third day's there would be left, with one can each 40 of 100,
   without those who have others work 34, with everybody on step 1 26. 98 of 100 fights end with a night, which does 4 times the work of the day before in act 1 and 18 times in act 4: nobody wins by days.
+  Weeks alone do little against that, for a night grows about threefold a day: 1.6 times as long they put the end off by a third of a day, and a first-time player on Regular won 13 of 100 instead of 42.
+- **Titles for All, Crate of Cans and Inbox Zero do a little less.** "By fight 3 I knew how it would end: titles, cans, overtime" (a player at a desk in the last act, who was in no danger there). Titles for All made better and
+  Crate of Cans made better, two energy together, had made a night 16 to 28 times as large beside a Team Lead, and make it 10 to 17 times. Titles for All costs 2 made better too and draws a card, so that the great night takes
+  the whole turn; a crate holds 2 cans each and 3 made better (3 and 5); Inbox Zero gives one for every 8 emails, 6 made better (6 and 4).
 
 Counted after, with acts 2 and 3 built out, his people as cards (200 runs each for the two who know it, ±5 to 7; the others 60 to 100, ±10 to 13):
 

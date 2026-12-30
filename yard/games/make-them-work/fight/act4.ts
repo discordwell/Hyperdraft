@@ -34,7 +34,7 @@ const refuses = (h: Hands, n: number): void => void (first(h) && h.make("shrug",
  * what is left of his weeks: a hundred that stood there for three days could not be worked on, for nobody keeps a card until then (played by hand, 30 December 2026). On the fourth it never came: whoever knows the game is
  * through with him on the third. The mail is on the second: on the first it cost 30 with the Lawyer there, before anybody could do anything about it. */
 export const THINGS = [
-  { word: "NO", sign: "shrug", n: 1000 }, { word: "MAIL", sign: "email", n: 90 }, { word: "YOU", sign: "health", n: 200 }, { word: "AGAIN", sign: "work-again", n: 3 },
+  { word: "NO", sign: "shrug", n: 1000 }, { word: "MAIL", sign: "email", n: 90 }, { word: "YOU", sign: "health", n: 250 }, { word: "AGAIN", sign: "work-again", n: 3 },
 ] as const;
 /** So many hours are free again in the week of The Man Who Came Back for each name. His first week is short: with 6,500 hours in it he was let go only when nobody was left to sign, and came back in none of 24 fights (30 December 2026). */
 export const LETTER = 150;
@@ -161,7 +161,7 @@ export const ACT4_PEOPLE: Readonly<Record<string, Person>> = {
   department: { name: "The Department", rung: "white", at: "Doing it from the left.", job: "Mows from the left", week: 26, does: "same", n: 17, yours: 45 },
   otherdept: { name: "The Other Department", rung: "white", at: "Doing it from the right.", job: "Mows from the right", week: 26, does: "same", n: 17, yours: 45 },
   onething: { name: "The One-Thing Man", rung: "owner", at: "Doing one thing.", job: "Does the edge. Only the edge.", week: 1, does: "onething", n: 1 },
-  cameback: { name: "The Man Who Came Back", rung: "owner", at: "Carrying his box of things in again.", job: "Leaves on Fridays, and mows on Tuesdays", week: 1, does: "returns", n: 5, odd: "returns" },
+  cameback: { name: "The Man Who Came Back", rung: "owner", at: "Carrying his box of things in again.", job: "Leaves on Fridays, and mows on Tuesdays", week: 1, does: "returns", n: 7, odd: "returns" },
 };
 
 type Lay = Pick<Building, "who" | "top"> & Partial<Omit<Building, "act" | "rank" | "who" | "top">>;
