@@ -13,7 +13,7 @@ import { Bar, Behind, CORNER, GoOn, PLATE, barOf, faceOf, key } from "../client/
 import { CHOICE, ON_CHAIRS, TUNE, alsoSays, cardOfWho, seatsOf, seatsTaken, starters, whoOf } from "./joins.ts";
 import { HERO } from "../content/who.ts";
 import type { Lay } from "./lay.ts";
-import { HIGHER_THERE, ME, PEOPLE, inSentence } from "./people.ts";
+import { HIGHER_THERE, ME, amid, PEOPLE, inSentence } from "./people.ts";
 import { type Fight, freeSeats } from "./rules.ts";
 import { jobOf } from "./says.ts";
 
@@ -63,12 +63,14 @@ function Signs({ who, w, has }: { readonly who: string; readonly w: number; read
   );
 }
 
+/** Who is not among them, and why. */
+const rests = (f: Fight): string => ((who) => (who.length === 0 ? "" : `${who.map((w, i) => (i === 0 ? inSentence(w) : amid(w))).join(" and ")} started the last fight, and ${who.length === 1 ? "comes" : "come"} later. `))((f.resting ?? []).flatMap((uid) => whoOf(f.cards.find((c) => c.uid === uid)?.id ?? "") ?? []));
 /** How many he still chooses of those who came up: no more than there are in his hand. */
 const chooses = (f: Fight): number => Math.min(f.gratis ?? 0, f.hand.filter((uid) => whoOf(f.cards.find((c) => c.uid === uid)?.id ?? "") !== null).length);
 /** The seats of his row, one box for each: whoever is higher up takes two of them, and whoever is only on their way home none. */
 export function SeatsLeft({ l, f }: { readonly l: Lay; readonly f: Fight }) {
   // Under his row where there is ground between it and the hand, and on a phone at its left end: over the row it lay on the last one's number.
-  const sit = f.crew.filter((m) => m.going !== true), free = Math.max(0, freeSeats({ ...f, crew: sit })), { phone } = l, size = phone ? 6 : 13, tip = useTip({ title: free === 0 ? "No seat is free" : `${free} ${free === 1 ? "seat is" : "seats are"} free`, line: `${(f.gratis ?? 0) === 0 ? "" : `${CHOICE(chooses(f))} `}Your row has ${f.rules["seats"]! + (f.stands.chairs ?? 0)}. White collar takes one, whoever is higher up ${TUNE.takes.executive}. Whoever signs needs a seat too: an Intern gives theirs up, and else they work once and go home. Anybody but ${HERO} goes home if you drag them onto your cards.` });
+  const sit = f.crew.filter((m) => m.going !== true), free = Math.max(0, freeSeats({ ...f, crew: sit })), { phone } = l, size = phone ? 6 : 13, tip = useTip({ title: free === 0 ? "No seat is free" : `${free} ${free === 1 ? "seat is" : "seats are"} free`, line: `${(f.gratis ?? 0) === 0 ? "" : `${CHOICE(chooses(f))} ${rests(f)}`}Your row has ${f.rules["seats"]! + (f.stands.chairs ?? 0)}. White collar takes one, whoever is higher up ${TUNE.takes.executive}. Whoever signs needs a seat too: an Intern gives theirs up, and else they work once and go home. Anybody but ${HERO} goes home if you drag them onto your cards.` });
   const box = (k: string, n: number, taken: boolean, title = "") => <span key={k} aria-label={title} style={{ width: size * n + 2 * (n - 1), height: size, boxSizing: "border-box", borderRadius: 2, border: "1px solid var(--paper)", background: taken ? "var(--game-week)" : "transparent" }} />;
   return (
     <span {...tip} data-region="seats-left" data-free={free} style={{ position: "absolute", ...(phone ? { left: 2, width: 42, top: l.his.y + l.his.h - 34, flexWrap: "wrap" } : { right: 12, top: l.his.y + l.his.h + 2 }), zIndex: 7, display: "inline-flex", alignItems: "center", gap: 2, background: "color-mix(in srgb, var(--ink) 78%, transparent)", color: "var(--paper)", borderRadius: 4, padding: phone ? 2 : "2px 8px", fontSize: phone ? 8 : 13, fontWeight: 700, lineHeight: 1, boxSizing: "border-box" }}>
