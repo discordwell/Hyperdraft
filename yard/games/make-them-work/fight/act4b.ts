@@ -1,0 +1,100 @@
+// Careful, one of the three places of The Frontier (act 4). What it asks: everything here is larger tomorrow, mine too; on which day am I ahead?
+// Nobody here grows alone: they grow by whoever stands beside them, by the order they stand in, or all of them at once, and nearly all of it can be used on both sides.
+// Only types are imported from the other files of the fight: people.ts takes this one in while it loads itself.
+
+import type { Hands, Job } from "./jobs.ts";
+import type { Building, Person } from "./people.ts";
+import type { Fight, Man } from "./rules.ts";
+import type { Bit } from "./says.ts";
+import type { Question } from "./survey.ts";
+
+export type DoesInAct4B = "agrees" | "rulesheet" | "waters" | "builds";
+
+const hours = (n: number): string => `${n} hour${n === 1 ? "" : "s"}`;
+const g = (sign: Extract<Bit, { sign: string }>["sign"]): Bit => ({ sign }), t = (n: number | string): Bit => ({ n: String(n) }), o = (mark: string): Bit => ({ mark });
+/** What a factor looks like: ×1.5, ×2.3, ×3. */
+export const factor = (x: number): string => `×${Math.round(x * 10) / 10}`;
+
+/** What whoever is watered hands over more every morning. */
+const WATERS = 1.5;
+/** What everything is worth on both sides, by how often it has grown: he is worried about each of them. */
+const GROWS = [1, 1.5, 2, 3, 4, 6, 8, 12] as const;
+export const larger = (f: Pick<Fight, "grew">): number => GROWS[Math.min(GROWS.length - 1, f.grew ?? 0)]!;
+/** How many rules the Rule Keeper has by now. */
+const rulesOf = (m: Pick<Man, "grown" | "step">, n: number): number => n * m.step * 2 ** (m.grown ?? 0);
+/** Whom the Gardener waters: whoever stands after her, on a higher step more of them. */
+const watered = (row: readonly Man[], m: Man): readonly Man[] => ((i) => (i < 0 ? [] : row.slice(i + 1, i + 1 + m.step).filter((q) => q.top !== true)))(row.indexOf(m));
+
+export const ACT4B_JOBS: Readonly<Record<DoesInAct4B, Job>> = {
+  agrees: {
+    hands: true,
+    run({ m, k, row, same }) {
+      const i = row.indexOf(m);
+      same(k * row.slice(Math.max(0, i - 2), i).reduce((n, q) => n + (q.gave ?? 0), 0));
+    },
+    says: ({ hand, k }) => `"You're absolutely right." ${hand} as much as the two before this one together have just handed over${k > 1 ? `, ${k} times` : ""}.`,
+    brief: ({ k }) => `As much as the two before together${k > 1 ? `, ${k} times` : ""}.`,
+    signs: ({ k }) => [g("hours"), o("= the 2 before"), ...(k > 1 ? [o(`×${k}`)] : [])],
+  },
+  rulesheet: {
+    hands: true,
+    run: ({ n, k, hand }) => hand(n * k),
+    morning: ({ m }) => void (m.grown = (m.grown ?? 0) + 1),
+    less: rulesOf,
+    says: ({ n, one, side, hand }) => `${hand} ${hours(n)}. Has a list of rules, and it is twice as long every morning: ${one}, ${2 * one}, ${4 * one}. Each rule takes an hour off everything ${side === 1 ? "you hand over" : "they hand you"}, each time.`,
+    brief: ({ n }) => `${hours(n)}. Takes ${n} off everything they hand you, each time, and twice as much every morning.`,
+    signs: ({ n }) => [g("hours"), t(`−${n}`), o("each · ×2 a day")],
+    now: (_f, m) => [g("shrug"), t(`−${rulesOf(m, ACT4B_PEOPLE["rulekeeper"]!.n)} each`)],
+  },
+  waters: {
+    hands: true,
+    run: ({ n, k, hand }) => hand(n * k),
+    morning: ({ m, row }) => watered(row, m).forEach((q) => (q.times = (q.times ?? 1) * WATERS)),
+    says: ({ n, k, side, hand }) => `${hand} ${hours(n)}. Waters ${k > 1 ? `the ${k}` : "whoever"} ${side === 1 ? (k > 1 ? "who stand" : "stands") : k > 1 ? "who sit" : "sits"} after this one: every morning ${k > 1 ? "they hand" : "that one hands"} over half as much again, for good.`,
+    brief: ({ n, k }) => `${hours(n)}. ${k > 1 ? `The ${k} after this one hand` : "Whoever sits after this one hands"} over half as much again every morning, for good.`,
+    signs: ({ n }) => [g("hours"), t(n), o("+"), g("after"), o("×1.5 a day")],
+  },
+  builds: {
+    hands: true, clock: true,
+    run: ({ n, k, hand }) => hand(n * k),
+    dawn({ f, side, m, k, ask }) {
+      if (side === 1 && f.day > 1) ask({ by: m.id, q: "stop", k, silent: 1 });
+    },
+    says: ({ n, hand }) => `${hand} ${hours(n)}. What he builds makes everything larger every morning, on both sides: ${GROWS.slice(0, 5).map(factor).join(", ")}. Every morning he asks you whether to stop for a day.`,
+    brief: ({ n }) => `${hours(n)}. Everything is larger every morning, on both sides.`,
+    signs: ({ n }) => [g("hours"), t(n), o("+"), o("everything ×")],
+    notes: (f, _m, side) => (side === 0 ? [] : [`Everything is ${factor(larger(f))} now, theirs and yours. The next time it grows it is ${factor(larger({ grew: (f.grew ?? 0) + 1 }))}.`]),
+  },
+};
+
+/** What he asks every morning. The words are the stories' (30 December 2026). */
+export const BUILDS: Readonly<Record<string, Question>> = {
+  stop: {
+    asks: "I'm terribly worried. Shall we stop for a day?",
+    answers: [{ word: "Yes: nothing grows today", then: "Thank you. I've slept so badly.", does: () => {} }, { word: "No: everything is larger today, yours too", then: "I was afraid of that. We start at five.", does: ({ f }: Hands) => void (f.grew = (f.grew ?? 0) + 1) }],
+  },
+};
+
+const at = (name: string, rung: Person["rung"], week: number, does: DoesInAct4B, n: number, is: string, job: string, more: Partial<Person> = {}): Person => ({ name, rung, week, does, n, at: is, job, ...more });
+export const ACT4B_PEOPLE: Readonly<Record<string, Person>> = {
+  yesman: at("Yes-Man", "white", 20, "agrees", 0, "Agreeing with somebody who hasn't said anything yet.", "Agrees that it needs mowing"),
+  rulekeeper: at("Rule Keeper", "executive", 44, "rulesheet", 2, "Adding a rule about adding rules.", "Has a rule for which way the grass lies"),
+  gardener: at("Gardener", "executive", 40, "waters", 4, "Watering somebody at a desk.", "Waters whoever is mowing"),
+  worried: at("The Worried Builder", "owner", 1, "builds", 8, "Worrying, and carrying up the next beam.", "Measures the lawn every hour, and it worries him"),
+};
+export const ACT4B_BOSS_SAYS: Readonly<Record<string, { readonly comes: string; readonly signs: string }>> = {
+  worried: { comes: "I'm terribly worried about it. We're building it as fast as we can.", signs: "It grows by itself? I'm terribly worried about your lawn." },
+};
+
+type Lay = Pick<Building, "who" | "top"> & Partial<Building>;
+const of = (rank: Building["rank"], weeks: Building["weeks"]) => (lay: Lay): Building => ({ act: 4, rank, weeks, first: 3, least: 5, city: "careful", ...lay });
+const office = of("fight", [3.9, 7.2]), flat = of("hard", [4.4, 7.5]), last = of("boss", [3.6, 6.9, 12.6]);
+export const ACT4B_BUILDINGS: Readonly<Record<string, Building>> = {
+  offchart: office({ soft: true, who: [["banker", "yesman", "lawyer"], ["hustles", "consultant*2", "yesman"]], top: ["gardener", 2, 1800] }),
+  longlist: office({ who: [["poster", "intern*2", "yesman"], ["growth", "lawyer*2", "banker*2"]], top: ["rulekeeper", 2, 1900] }),
+  onebridge: office({ who: [["consultant", "hustles", "yesman"], ["partner", "hustles*2", "yesman"]], top: ["chief", 2, 2000] }),
+  cubes: office({ who: [["gardener", "poster", "intern*2"], ["banker*2", "lawyer*2", "yesman"]], top: ["brand", 2, 2000] }),
+  roundhouse: flat({ who: [["gardener", "podcast", "intern*2"], ["yesman", "morning*2", "lawyer*2"]], top: ["rulekeeper", 2, 2200] }),
+  greenhouse: flat({ who: [["gardener", "triathlon", "yesman"], ["gardener", "podcast", "recovery*2"]], top: ["night", 2, 2200] }),
+  bigtree: last({ who: [["poster", "yesman", "intern*2"], ["gardener", "lawyer*2", "banker*2", "yesman"], ["rulekeeper", "chief"]], top: ["worried", 1, 5400], again: 1 }),
+};

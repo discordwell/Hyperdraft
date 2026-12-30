@@ -33,6 +33,7 @@ export const CITIES: Readonly<Record<string, City>> = {
   washington: { act: 3, name: "Washington", sight: "Through the wall: \"Let's circle back.\"" },
   newyork: { act: 3, name: "New York", sight: "Far above you somebody is mowing a roof. It is half past four." },
   sanfrancisco: { act: 4, name: "San Francisco" },
+  careful: { act: 4, name: "Careful", sight: "There is a very small tree in a pot outside your door. The label says: Careful." },
 };
 
 const promised = (fights: readonly [number, number], met: number) => [{ kinds: ["fight", "hard"] as const, least: fights[0], most: fights[1] }, { kinds: ["unknown", "ride"] as const, least: met, most: 3 }];
@@ -100,7 +101,7 @@ function met(d: Die, act: number, city: string, stops: readonly Laid[]): { reado
 }
 
 /** Who is at the end of an act is a matter of which city it is (the owner, 2026-12-27: "eventually ending in either New York or San Francisco"); a city that is not here has any boss of its act. */
-const LAST: Readonly<Record<string, readonly string[]>> = { saltlake: ["retreat"], raleigh: ["cartbarn"], pittsburgh: ["thirteenth"], newyork: ["fatherslawn"], sanfrancisco: ["posted", "lighthouse"], austin: ["questions"], boston: ["market"], washington: ["breakfast"] };
+const LAST: Readonly<Record<string, readonly string[]>> = { saltlake: ["retreat"], raleigh: ["cartbarn"], pittsburgh: ["thirteenth"], newyork: ["fatherslawn"], careful: ["bigtree"], sanfrancisco: ["posted", "lighthouse"], austin: ["questions"], boston: ["market"], washington: ["breakfast"] };
 
 /** The stops at the next hour on the other streets: where a bus can let him off if he stays on it. None where nothing but a bed would come after them: another street has to have more on it than one stop. */
 export function elsewhere({ chart: { stops }, path }: Pick<RunState<Mine>, "chart" | "path">): readonly Laid[] {

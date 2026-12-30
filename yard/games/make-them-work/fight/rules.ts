@@ -9,6 +9,7 @@ import { words } from "../content/words.ts";
 import type { FightVerb, Stands, Work } from "./cards.ts";
 import { LATE_NIGHT, NOTHING, dropOn, stays } from "./cards.ts";
 import { type Hands, JOBS } from "./jobs.ts";
+import { larger } from "./act4b.ts";
 import { type Asked, questionOf } from "./survey.ts";
 import { TUNE, higherIn, joinRules, seatsOf, whoOf } from "./joins.ts";
 import type { Building, Does, Person } from "./people.ts";
@@ -65,6 +66,8 @@ export type Man = {
   readonly card?: string;
   /** For whoever grows by themselves (act3.ts): how often they have, and how many days of their week were full this morning. */
   grown?: number; marks?: number;
+  /** What they hand over is so many times as much (act4b.ts, whoever is watered); and what they have handed over the last time they worked, where somebody agrees with it. */
+  times?: number; gave?: number;
 };
 /**
  * Something that comes on a day of its own: so many hours by somebody, from his row (`side` 0) or to him. `on`: and every evening after that. `bare`: no shrug helps.
@@ -136,6 +139,8 @@ export type Fight = {
   asks?: readonly Asked[]; asked?: readonly string[];
   /** How many hours that come at his row today, and at the room, are put off until tomorrow. */
   off?: readonly [number, number];
+  /** How often everything has grown in this fight, on both sides (act4b.ts `larger`). */
+  grew?: number;
   /** How often everybody works this evening, where somebody has decided it: not at all, or twice. */
   tonight?: 0 | 2;
   /** Who signed and found no seat, or was sent home: they may go onto his list all the same. */
@@ -433,12 +438,21 @@ function filled(f: Fight, m: Man, ev: Log): void {
 
 /** What is due, with more of it: the same of the same day are one. */
 const addDue = (had: readonly Due[] | undefined, d: Due): readonly Due[] => ((same) => (same === undefined ? [...(had ?? []), d] : had!.map((x) => (x === same ? { ...x, n: x.n + d.n } : x))))((had ?? []).find((x) => x.day === d.day && x.by === d.by && x.side === d.side && x.on === d.on && x.bare === d.bare && x.keeps === d.keeps));
+/** Whether anybody here agrees with what others hand over (act4b.ts), so that it has to be remembered. */
+const agreed = (f: Pick<Fight, "crew" | "room" | "lift">): boolean => [f.crew, f.room, f.lift].some((row) => row.some((q) => PEOPLE[q.who]!.does === "agrees"));
 /** `n` hours go over: to whom his row goes for, or to `at`; from their side to his patience. */
-function strike(f: Fight, side: Side, n: number, by: number, ev: Log, at: Man | null = null, due = false): void {
+function strike(f: Fight, side: Side, n: number, by: number, ev: Log, at: Man | null = null, due = false, same = false): void {
   if (f.over !== null) return;
-  n += f.desk[side].push;
-  if (side === 0) n += f.stands.threes * Math.floor(f.desk[0].emails / 3) + f.stands.twos * Math.floor(f.desk[0].emails / 2);
-  if (side === 0 && f.round !== undefined && f.round >= LATE_NIGHT) n *= 1 + (f.stands.redeye ?? 0);
+  if (!same) n += f.desk[side].push;
+  if (side === 0 && !same) n += f.stands.threes * Math.floor(f.desk[0].emails / 3) + f.stands.twos * Math.floor(f.desk[0].emails / 2);
+  if (side === 0 && !same && f.round !== undefined && f.round >= LATE_NIGHT) n *= 1 + (f.stands.redeye ?? 0);
+  // What has been put off or lent was as large as this when it was; what somebody hands over now is as large as things are here.
+  if (!due) {
+    const m = by > 0 ? [...f.crew, ...f.room, ...f.lift].find((q) => q.id === by) : undefined;
+    n = Math.round(n * (m?.times ?? 1) * (same ? 1 : larger(f)));
+    if (m !== undefined && agreed(f)) m.gave = (m.gave ?? 0) + n;
+  }
+  for (const q of atWork(f, side === 0 ? 1 : 0)) if (!q.asleep && !q.full) n -= JOBS[PEOPLE[q.who]!.does]?.less?.(q, numberOf(q.who, side === 0 ? 1 : 0)) ?? 0;
   if (side === 1) n -= takenBy(f, n, ev);
   if (n <= 0) return;
   // A Press Secretary on the other side gets back to them on that tomorrow; what was put off once is not put off again.
@@ -584,6 +598,7 @@ function handsFor(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, n = PEO
       if (by.crunch) return;
       for (let i = 0; i < times; i++) for (const q of atWork(f, side)) if (q !== m && f.over === null) work(f, side, q, ev, { ...by, crunch: true }, m.id);
     },
+    same: (hours) => void ((side === 0 || f.room.includes(m) || f.lift.includes(m)) && hours > 0 && strike(f, side, hours, m.id, ev, null, false, true)),
     putsOff: (at, more) => void (f.off = at === 0 ? [(f.off?.[0] ?? 0) + more, f.off?.[1] ?? 0] : [f.off?.[0] ?? 0, (f.off?.[1] ?? 0) + more]),
     highest: (at) => (at === 0 ? f.crew.filter((q) => q.who !== ME) : f.room.filter((q) => q.top !== true)).reduce<Man | null>((a, b) => (a === null || b.step > a.step ? b : a), null),
     sleeps(q) {
@@ -711,6 +726,7 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
   const row = side === 0 ? f.crew : f.room.includes(m) ? f.room : [...f.room, m], T = f.desk[side], whose = jobIn(row, m, lastOut(f, side)) ?? m.who, { does } = PEOPLE[whose]!, n = numberOf(whose, side), k = m.step;
   const opens = side === 0 && f.works === 0 ? (f.rules["opens"] ?? 0) : 0;
   if (side === 0) f.works++;
+  if (m.gave !== undefined) m.gave = 0;
   ev?.push({ t: "work", side, id: m.id, why });
   // Whoever up there signs by what comes back to them hands him nothing more.
   const hand = (hours: number): void => void ((side === 0 || f.room.includes(m) || f.lift.includes(m)) && strike(f, side, hours, m.id, ev));
@@ -1026,7 +1042,8 @@ const doesAsBoss = (f: Pick<Fight, "left">, m: Man): Does => PEOPLE[jobIn([m], m
 export const worksFirst = (f: Pick<Fight, "left">, m: Man): boolean => doesAsBoss(f, m) === "push";
 /** Whatever stands open while a turn ends the gnome answers, one after the other, until nothing is asked any more. */
 function gnomes(f: Fight, ev: Log): void {
-  for (let x = f.asks?.find((q) => q.gnome !== undefined); x !== undefined && f.over === null; x = f.asks?.find((q) => q.gnome !== undefined)) answers(f, x, x.gnome!, ev, true);
+  const open = (): Asked | undefined => f.asks?.find((q) => (q.gnome ?? q.silent) !== undefined);
+  for (let x = open(); x !== undefined && f.over === null; x = open()) answers(f, x, (x.gnome ?? x.silent)!, ev, x.gnome !== undefined);
 }
 function finish(f: Fight, late: boolean, ev: Log): void {
   // What he was asked and has not answered, the gnome does; what was only offered is gone.

@@ -16,6 +16,7 @@ import { askedNow, questionOf, whoAsks } from "./survey.ts";
 
 /** What was answered last, and whether by the gnome; `n` tells two of them apart. */
 export type Told = { readonly q: string; readonly a: 0 | 1; readonly gnome: boolean; readonly n: number };
+const says = (told: Told): boolean => ((q) => q.share !== undefined || q.answers[told.a].then !== undefined)(questionOf(told.q));
 /** So long the form says what she says to an answer, in ms. */
 const SAYS = 2600;
 
@@ -31,7 +32,8 @@ export function AskedSheet({ f, l, can, told, weigh, hidden, spot }: { readonly 
     return () => clearTimeout(wait);
   }, [told?.n]);
   if (hidden) return null;
-  if (told !== null && told.n !== seen && ask === undefined) return <Said l={l} told={told} />;
+  // Whoever has nothing to say to an answer (a loan, a lunch) says nothing.
+  if (told !== null && told.n !== seen && ask === undefined && says(told)) return <Said l={l} told={told} />;
   const who = ask === undefined ? undefined : whoAsks(f, ask);
   if (ask === undefined || who === undefined || !can) return null;
   const { asks, words } = askedNow(f, ask, amid), id = `${f.day} ${ask.by} ${ask.q}`, name = PEOPLE[who.who]!.name;
@@ -53,6 +55,7 @@ export function AskedSheet({ f, l, can, told, weigh, hidden, spot }: { readonly 
             <span key={k} style={{ position: "relative", display: "flex", minHeight: 0 }} onPointerEnter={(e) => e.pointerType === "mouse" && weigh(k)} onPointerLeave={() => weigh(null)}>
               <ActionButton actionKey={key(`${FIGHT}${k}`)} control={`answer:${a}`} tip={null} onPressed={() => weigh(null)} style={{ flex: 1, minHeight: 0, padding: ask.gnome === a ? `0 ${gnome * 0.62}px 0 ${phone ? 6 : 12}px` : phone ? "0 6px" : "0 12px", fontSize: phone ? 12 : 19, lineHeight: 1.08, textTransform: "none", letterSpacing: 0, whiteSpace: "normal", textWrap: "balance" }}>{word}</ActionButton>
               {ask.gnome === a && <Stands a={a} h={gnome} phone={phone} />}
+              {ask.silent === a && <b data-region="silent" style={{ position: "absolute", right: phone ? 4 : 10, bottom: phone ? 2 : 6, background: "var(--focus)", color: "var(--ink)", borderRadius: 3, padding: phone ? "0 4px" : "2px 7px", fontSize: phone ? 9.5 : 14, lineHeight: 1.15, pointerEvents: "none" }}>if you don't answer</b>}
             </span>
           );
         })}
@@ -75,6 +78,8 @@ function Stands({ a, h, phone }: { readonly a: number; readonly h: number; reado
 const ANSWERS = "Answers if you don't.";
 /** Her chart, once he has answered. What the gnome has answered she writes down like any other. */
 function Said({ l, told }: { readonly l: Lay; readonly told: Told }) {
+  const then = questionOf(told.q).answers[told.a].then;
+  if (then !== undefined) return <div data-region="answered" data-words="story" style={{ ...place(l), ...PAPER, display: "grid", placeItems: "center", textAlign: "center", padding: "0 6%", fontSize: l.phone ? 14 : 26, fontWeight: 700, lineHeight: 1.15, textWrap: "balance", pointerEvents: "none" }}>{then}</div>;
   const { share, asks } = questionOf(told.q), { phone } = l, his = share === undefined ? null : told.a === 0 ? share : 100 - share, h = phone ? 40 : 84;
   return (
     <div data-region="answered" style={{ ...place(l), ...PAPER, display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 8 : 20, pointerEvents: "none" }}>

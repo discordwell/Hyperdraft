@@ -2,15 +2,16 @@
 // reference"; the ten of them and their words: letter of the stories, the same day). What stands on a button is all of the rule. Whoever does not answer lets the gnome answer:
 // he stands beside one of the two from the morning on, and his is the one that hurts more (main, the same day).
 
-// Only types are imported here and in act3.ts: people.ts takes both in while it loads itself.
+// Only types are imported here, and in act3.ts and act4b.ts, but for the questions themselves: people.ts takes all of them in while it loads itself.
 
+import { BUILDS } from "./act4b.ts";
 import type { Hands } from "./jobs.ts";
 import type { Fight, Man } from "./rules.ts";
 
 /** Somebody has asked him something: who, which question, on which step they were, and for whom the gnome stands there. */
-export type Asked = { readonly by: number; readonly q: string; readonly k: number; readonly gnome?: 0 | 1 };
+export type Asked = { readonly by: number; readonly q: string; readonly k: number; readonly gnome?: 0 | 1; /** The answer that counts if he gives none, where no gnome stands beside it. */ readonly silent?: 0 | 1 };
 type Moment = { readonly f: Fight; readonly k: number; /** What somebody is called in the middle of a sentence. */ readonly name: (m: Man | null) => string };
-type Answer = { readonly word: string | ((x: Moment) => string); readonly does: (h: Hands, k: number) => void };
+type Answer = { /** What whoever asked says to it. */ readonly then?: string; readonly word: string | ((x: Moment) => string); readonly does: (h: Hands, k: number) => void };
 export type Question = {
   readonly asks: string | ((x: Moment) => string);
   readonly answers: readonly [Answer, Answer];
@@ -101,7 +102,7 @@ export const OFFERS: Readonly<Record<string, Question>> = {
   loan: { asks: "Take it. We're friends.", answers: [{ word: ({ k }) => `Sure: 3 energy and 2 cards now, ${WORK(k)} hours back every evening from tomorrow on`, does: (h, k) => (h.energy(3), h.cards(2), h.books({ day: h.f.day + 1, side: 1, n: WORK(k), on: true })) }, NO] },
   lunch: { asks: ({ f, name }) => `May I take ${name(best(f))} out to lunch?`, can: (f) => best(f) !== null, answers: [{ word: ({ f, name }) => `Sure: 2 energy, and ${name(best(f))} does nothing today`, does: (h) => (h.energy(2), ((m) => m !== null && h.sleeps(m))(best(h.f))) }, NO] },
 };
-export const questionOf = (q: string): Question => QUESTIONS[q] ?? GOOD[q] ?? OFFERS[q]!;
+export const questionOf = (q: string): Question => QUESTIONS[q] ?? GOOD[q] ?? OFFERS[q] ?? BUILDS[q]!;
 const said = (w: string | ((x: Moment) => string), x: Moment): string => (typeof w === "string" ? w : w(x));
 /** What she says, and what stands on the two buttons. */
 export function askedNow(f: Fight, a: Asked, called: (who: string) => string): { readonly asks: string; readonly words: readonly [string, string] } {
