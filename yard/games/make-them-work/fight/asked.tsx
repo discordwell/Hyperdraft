@@ -12,7 +12,7 @@ import { Gnome } from "../client/figure/index.tsx";
 import type { Lay } from "./lay.ts";
 import { PEOPLE, amid } from "./people.ts";
 import type { Fight } from "./rules.ts";
-import { askedNow, questionOf, whoAsks } from "./survey.ts";
+import { ANSWERS, SILENT, askedNow, questionOf, whoAsks } from "./survey.ts";
 
 /** What was answered last, and whether by the gnome; `n` tells two of them apart. */
 export type Told = { readonly q: string; readonly a: 0 | 1; readonly gnome: boolean; readonly n: number };
@@ -57,7 +57,7 @@ export function AskedSheet({ f, l, can, told, weigh, hidden, spot }: { readonly 
             <span key={k} style={{ position: "relative", display: "flex", minHeight: 0 }} onPointerEnter={(e) => e.pointerType === "mouse" && weigh(k)} onPointerLeave={() => weigh(null)}>
               <ActionButton actionKey={key(`${FIGHT}${k}`)} control={`answer:${a}`} tip={null} onPressed={() => weigh(null)} style={{ flex: 1, minHeight: 0, padding: ask.gnome === a ? `0 ${gnome * 0.62}px 0 ${phone ? 6 : 12}px` : phone ? "0 6px" : "0 12px", fontSize: phone ? 12 : 19, lineHeight: 1.08, textTransform: "none", letterSpacing: 0, whiteSpace: "normal", textWrap: "balance" }}>{word}</ActionButton>
               {ask.gnome === a && <Stands a={a} h={gnome} phone={phone} />}
-              {ask.silent === a && !phone && <b data-region="silent" style={{ position: "absolute", right: phone ? 4 : 10, bottom: phone ? 2 : 6, background: "var(--focus)", color: "var(--ink)", borderRadius: 3, padding: phone ? "0 4px" : "2px 7px", fontSize: phone ? 9.5 : 14, lineHeight: 1.15, pointerEvents: "none" }}>if you don't answer</b>}
+              {ask.silent === a && !phone && <b data-region="silent" style={{ position: "absolute", right: phone ? 4 : 10, bottom: phone ? 2 : 6, background: "var(--focus)", color: "var(--ink)", borderRadius: 3, padding: phone ? "0 4px" : "2px 7px", fontSize: phone ? 9.5 : 14, lineHeight: 1.15, pointerEvents: "none" }}>{SILENT}</b>}
             </span>
           );
         })}
@@ -76,8 +76,6 @@ function Stands({ a, h, phone }: { readonly a: number; readonly h: number; reado
     </span>
   );
 }
-/** Main, 30 December 2026, after a player "never learned whether that is advice". */
-const ANSWERS = "Answers if you don't.";
 /** Her chart, once he has answered. What the gnome has answered she writes down like any other. */
 function Said({ l, told }: { readonly l: Lay; readonly told: Told }) {
   const then = questionOf(told.q).answers[told.a].then;

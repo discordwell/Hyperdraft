@@ -28,7 +28,7 @@ import { EncounterPage } from "./encounter.tsx";
 import { ChairsPage } from "../fight/chairs.tsx";
 import { JoinsPage } from "../fight/joins-page.tsx";
 import { coached } from "../fight/lesson.ts";
-import { linesOf } from "./list.tsx";
+import { linesOf } from "./says.ts";
 import { RunCorner, addsOf, faceOf, uidOf } from "./parts.tsx";
 import { leadsTo, seenBy } from "./seen.ts";
 import { skins } from "./skin.tsx";
@@ -76,7 +76,7 @@ export default defineGame<Shape>({
     keywords: {},
     terms,
     kinds: KINDS,
-    hard: `You have ${PATIENCE.hard} patience, and ${PATIENCE.regular} on Regular.`,
+    hard: `You have ${PATIENCE.hard} patience, and ${PATIENCE.regular} on Regular. From the third city on there are more of them, whoever sits at the top is a step higher, and whoever worked in a fight has the day off in the next.`,
     starts: { regular: `You have ${PATIENCE.regular} patience`, hard: `You have ${PATIENCE.hard} patience` },
     // The fight's own band says how it ended (fight/page.tsx).
     over: { won: null, lost: null },

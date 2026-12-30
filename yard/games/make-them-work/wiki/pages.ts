@@ -34,17 +34,17 @@ export function rulePages(): readonly RulePage[] {
     { id: "fight", name: "A turn", pic: "how/end", lines: [
       "You play cards for energy. Then you press END TURN: everybody in your row works once, from left to right, and then everybody up there in the room does.",
       "Your row works for whoever goes first in the room. Press somebody else up there, and they go first. What is too much for one goes on to the next, from left to right.",
-      "Both buttons say beforehand how many hours your row will hand over and how much patience the room will cost you. END TURN also says what the next turn will cost, if you play nothing in it.",
+      "Both buttons say beforehand how many hours your row will hand over and how much patience the room will cost you. END TURN also says what the next turn will cost, or that it wins, if you play nothing in it.",
       "In the morning your hand is put away and you draw five new cards. When the pile is empty, all the cards you have used are shuffled into a new one."] },
     { id: "night", name: "When to press OVERTIME", pic: "how/night", asks: ["asleep", "why are they sleeping", "wake up", "rounds"], lines: [
       "Everybody works once, and then once more for every can they have. Whoever is out of cans is asleep at the desk, and nobody can have them work.",
-      `It goes on for as many rounds as the most cans anybody has who works in it, ${NIGHT} at most. A can handed out on the way makes it no longer, and while ${HERO} sits his cans don't count.`,
+      `It goes on for as many rounds as the most cans anybody has who works in it, ${NIGHT} at most. They are counted when you press the button, so cans handed out during Overtime don't make it longer. While ${HERO} sits, his cans don't count.`,
       "Whoever has no can left sleeps the next day too, so your row stands still while the room goes on. On the day somebody sits down they have none yet.",
       "If the boss's week gets full on the way, the room costs you nothing: the fight is over."] },
     { id: "chairs", name: "Your people are cards", pic: "how/full", asks: ["day off", "who starts", "who comes along", "start of a fight", "grey", "take somebody along"], lines: [
       "After a fight one of those who signed in it can go on your list.",
       `As a fight begins some of your people come up, and you choose ${inWords(firstOf)} who start, for nothing. From ${inWords(more)} people on you choose one more. The others go back, and may come another morning.`,
-      `Once you have ${inWords(2 * firstOf)} people, whoever started the last fight has the day off: they lie there grey and can't start this one.`,
+      `Once you have ${inWords(2 * firstOf)} people, whoever started the last fight has the day off: they lie there grey and can't start this one. On Hard, from the third act on, whoever worked in it at all has.`,
       "Every morning after that one more comes up, besides your five cards. They cost energy, and work as you set them down.",
       "Whoever sits down stays until the fight is over. Underlined, somebody begins on step 2.",
       "Most owners can go on your list too."] },

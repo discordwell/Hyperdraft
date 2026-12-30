@@ -9,7 +9,6 @@
 import type { Hints } from "../../../packages/wiki/src/hints.ts";
 import { HERO, PARTNER } from "../content/who.ts";
 import { STOPS } from "../content/words.ts";
-import { THINGS } from "../fight/act4.ts";
 import { TUNE, inWords } from "../fight/joins.ts";
 import { MONEY_LASTS, PEOPLE } from "../fight/people.ts";
 import { LETTER } from "../fight/rules.ts";
@@ -67,7 +66,8 @@ export function hints(): OurHints {
       angel: "Three energy and two cards are a lot for one day, and he wants his hours back every evening from the next one on. Take it on a day that ends the fight, or not at all.",
       father: "He is one step higher every morning, and he has two weeks. Don't spend every can on the first.",
       cameback: `Every name under his letter is ${LETTER} more hours. The first time your own people sign it too, so look how many sit there on the day you let him go.`,
-      onething: `His board shows three days. What he has for you on the third gets smaller with every ${THINGS[2].n} hours you hand him before that.`,
+      // players/notes/act4-hard.md: three of three won with one person pushed up the steps, and his NO is for that one.
+      onething: "On a day he says no, let somebody else be the highest in your row, or do without that one. And hand him all you can before the day that says YOU: the less is left of his weeks, the less it costs.",
       worried: "Everything gets larger on your side too. Say no as long as your row does more than theirs.",
       passive: `He hands you ${n("passive")} hours for everybody in your row, and ${HERO} counts. Whoever does nothing for you today can be sent home before you end the turn.`,
       philanthropist: `He takes back whoever is highest in your row, and of several the one furthest to the right. He can't take ${HERO}.`,

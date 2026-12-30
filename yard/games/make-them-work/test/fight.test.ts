@@ -7,6 +7,7 @@ import { game, withChairs } from "../content/index.ts";
 import { words } from "../content/words.ts";
 import { CARDS } from "../fight/cards.ts";
 import { door } from "../fight/door.ts";
+import { comesTo } from "../fight/ends.ts";
 import { BUILDINGS, PEOPLE, canCome, isOwner } from "../fight/people.ts";
 import { ahead, tomorrow, type Turn, withIt, withPerson } from "../fight/read.ts";
 import { cardOfWho } from "../fight/joins.ts";
@@ -187,8 +188,18 @@ test("what tomorrow costs, and a turn he gives in on, is told to the end, howeve
   expect([last.end.over, sum(last)]).toEqual(["lost", sum(today)]);
 });
 
-/** The coordinator, 2026-12-30: "if nobody is left to sign, you have won is a fight one understands at once". As long as somebody is, he is back in the morning with so many hours for each of them. */
-test("The Man Who Came Back is back in the morning as long as somebody is there to sign for him, and else he is beaten", () => {
+/** 2026-12-30, a player on Hard in Careful: END TURN said "−5" and nothing more, with the boss at 625 hours and an evening that would do them the day after. */
+test("a turn says that tomorrow's evening wins, and only when it does", () => {
+  const f = start({ seed: 1, group: "cartbarn", deck: [], rules: RULES, patience: 150, most: 150, along: ["lawyer", "banker"] }), boss = [...f.room, ...f.lift].find((m) => m.top === true)!;
+  const left = (free: number): Fight => ({ ...f, lift: [], room: [{ ...boss, more: 0, free }], aim: [boss.id] });
+  const says = (g: Fight) => ((t) => ((c) => [c.won, c.soon, c.sleep.includes("wins")])(comesTo(t, g, { phone: false, bossFirst: false, late: false })))(ahead(g)!.end), wins = (g: Fight): string | null => step(step(g, "end").state, "end").state.over;
+  const evening = ahead(left(100_000))!.end.hours;
+  expect([says(left(evening)), says(left(evening + 1)), says(left(100_000))]).toEqual([[true, false, false], [false, true, true], [false, false, false]]);
+  expect([wins(left(evening + 1)), wins(left(100_000))]).toEqual(["won", null]);
+});
+
+/** The coordinator, 2026-12-30: "if nobody is left to sign, you have won is a fight one understands at once". As long as somebody is, he is back the same evening with so many hours for each of them. */
+test("The Man Who Came Back is back the same evening as long as somebody is there to sign for him, and else he is beaten", () => {
   const f = start({ seed: 1, group: "lobby", deck: [], rules: RULES, patience: 150, most: 150 }), boss = f.lift.find((m) => m.top === true)!, [group] = f.room;
   const alone = (left: typeof f.room): Fight => ({ ...f, lift: [], room: [{ ...boss, free: 1 }, ...left], aim: [boss.id, ...left.map((m) => m.id)] });
   const back = step(alone([{ ...group!, who: "assistant", many: 4, week: 900, free: 900 }]), "end").state, he = back.room.find((m) => m.top === true)!;
@@ -200,6 +211,14 @@ test("The Man Who Came Back is back in the morning as long as somebody is there 
   // Played by hand, 2026-12-30: a great night goes to everybody else first, wherever he stands, or nobody could clear the names.
   const two = alone([{ ...group!, id: 91 }, { ...group!, id: 92 }]);
   expect(step(two, "aim:92").state.aim).toEqual([92, 91, boss.id]);
+});
+
+/** 2026-12-30, found while counting: they double every morning, and each who signs works at once and fills the week of the next. On the seventh day of a last fight there was no stack left. */
+test("the evening on which a whole crowd signs can be played however long it has grown", () => {
+  const f = start({ seed: 1, group: "lobby", deck: [], rules: RULES, patience: 1e6, most: 1e6, people: true }), crowd = f.room.find((m) => m.who === "assistant")!;
+  const grown = Array.from({ length: 9 }).reduce<Fight>((x) => step(x, "end").state, { ...f, crew: [{ ...f.crew[0]!, asleep: true }], room: [crowd], lift: f.lift.filter((m) => m.top === true), aim: [crowd.id] });
+  const all: Fight = { ...grown, crew: [{ ...f.crew[0]!, asleep: false }], desk: [{ ...grown.desk[0], push: 1e6 }, grown.desk[1]] };
+  expect(() => step(all, "end")).not.toThrow();
 });
 
 /** 2026-12-30, a player on Hard: the two Departments stood side by side and had said their lines, and END TURN still showed 17 for one of them; and in his own row they had been put side by side, where nobody had chosen it. */
@@ -245,7 +264,7 @@ test("whatever is played: what the page says before a press is what happens, no 
           const said = act.kind === "end" ? seen.end : seen.night;
           expect([said.end.patience, said.end.over, said.end.room.map((m) => [m.who, m.free])], says).toEqual([state.patience, state.over, state.room.map((m) => [m.who, m.free])]);
           // What the button leaves of the boss's week is what he says himself (a player at a desk, 2026-12-30).
-          if (said.end.over === null && said.fails.size === 0) expect(said.top, says).toBe([...f.room, ...f.lift].reduce((k, m) => k + (m.top !== true ? 0 : (said.signs.has(m.id) ? 0 : (said.free.get(m.id) ?? m.free)) + m.more * m.week), 0));
+          if (said.end.over === null && said.fails.size === 0) expect(said.top, says).toBe([...f.room, ...f.lift].reduce((k, m) => k + (m.top !== true ? 0 : (said.letter.get(m.id)?.free ?? (said.signs.has(m.id) ? 0 : (said.free.get(m.id) ?? m.free))) + m.more * m.week), 0));
         }
         expect(freeSeats(state) >= 0 && state.crew.filter((m) => PEOPLE[m.who]!.seats !== 0).length <= DESKS + (state.stands.chairs ?? 0) && state.room.length <= PLACES && state.energy >= 0, says).toBe(true);
         keys.push(act.key);

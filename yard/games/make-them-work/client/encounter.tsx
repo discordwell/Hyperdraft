@@ -13,25 +13,17 @@ import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Use } from "../../../packages/run/src/index.ts";
 import { elsewhere } from "../content/cities.ts";
 import type { EncounterSeen } from "../content/events.ts";
-import { COMES, GROUP_NAMES, SHUT, awaySays, onlyMissing, words } from "../content/words.ts";
-import { CHAIRS } from "../fight/along.ts";
+import { COMES, SHUT, awaySays, onlyMissing, words } from "../content/words.ts";
 import { HIGHER_THERE, HIGHER_TODAY, BUILDINGS, PEOPLE, bearing, readWho } from "../fight/people.ts";
 import { jobOf } from "../fight/says.ts";
 import { GROUNDS } from "./city.tsx";
+import { SUMS, WHEN, amount, comesTo, officeSays } from "./says.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import type { Soon } from "../content/meet.ts";
 import type { Model } from "./engine.ts";
 import { Elevator, Ride, Striver } from "./figure/index.tsx";
 import type { Props } from "./parts.tsx";
 import { Bar, CORNER, Fitted, Grows, SOONS, barOf, faceOf, key, looksOf, useAdds } from "./parts.tsx";
-
-/** What is counted, large over its words. */
-const SUMS: Readonly<Record<string, { readonly glyph: "gold" | "health"; readonly sign: "+" | "−" }>> = {
-  pay: { glyph: "gold", sign: "−" }, gold: { glyph: "gold", sign: "+" }, purse: { glyph: "gold", sign: "+" }, owed: { glyph: "gold", sign: "+" }, fee: { glyph: "gold", sign: "−" }, paper: { glyph: "gold", sign: "+" }, hurt: { glyph: "health", sign: "−" }, heal: { glyph: "health", sign: "+" }, healthMax: { glyph: "health", sign: "+" },
-};
-/** Of a sum that is not now: when. */
-const WHEN: Readonly<Record<string, (u: Use, most: number) => string>> = { owed: () => "once the boss of this city has signed", paper: () => "if you get out then", /* "Patience or the maximum?" (two players by hand, 2026-12-30): both numbers say it. */ healthMax: (u, most) => `the most you can have: ${most} › ${most + Number(u["n"])}`, fee: (u) => `after each of your next ${String(u["fights"])} fights` };
-const amount = (u: Use): string => (u.v === "purse" ? `$${String(u["from"])} to $${String(u["to"])}` : `${SUMS[u.v]!.glyph === "gold" ? "$" : ""}${String(u["n"])}`);
 
 type Deed = "upgrade" | "remove" | "copy" | "change";
 const DEEDS: Readonly<Record<string, Deed>> = { upgrade: "upgrade", better: "upgrade", remove: "remove", copy: "copy", change: "change" };
@@ -118,7 +110,7 @@ function One({ u, nth, small, model, quits = false }: Shown & { readonly u: Use;
       </span>
     );
   if (u.v === "chance") return <Chance u={u} small={small} model={model} />;
-  if (u.v === "signs" || u.v === "quits") return <Who id={String(u["who"])} small={small} goes={u.v === "quits"} n={Number(u["n"] ?? 1)} comes={own === undefined ? null : own.people === "cards" ? COMES[u.v === "quits" ? "gone" : "list"] : COMES[own.along.length - (quits ? 1 : 0) < CHAIRS ? "free" : "full"]} />;
+  if (u.v === "signs" || u.v === "quits") return <Who id={String(u["who"])} small={small} goes={u.v === "quits"} n={Number(u["n"] ?? 1)} comes={own === undefined ? null : comesTo(own, u.v === "quits", quits)} />;
   if (u.v === "lends") return <Who id={String(u["who"])} small={small} goes={false} comes={awaySays(Number(u["fights"]))} />;
   if (u.v === "piece" || u.v === "strip") return <Piece id={id} small={small} goes={u.v === "strip"} />;
   if (u.v === "card") return <span style={{ position: "relative" }}><Card face={faceOf(id, Number(u["up"] ?? 0), 3000 + nth, adds)} w={small ? 112 : 150} h={small ? 144 : 210} zone="event" tips kindWord={false} />{Number(u["n"] ?? 1) > 1 && <b className="display" style={{ position: "absolute", left: -10, bottom: -8, padding: "2px 9px", background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", borderRadius: 4, fontSize: small ? 15 : 22 }}>× {String(u["n"])}</b>}</span>;
@@ -141,7 +133,7 @@ const Office = ({ group, small }: { readonly group: string; readonly small: bool
   <span className="col" style={{ alignItems: "center", gap: 4 }}>
     <Striver id={top} free={1} seed={2} w={small ? 70 : 130} h={small ? 56 : 104} />
     <b className="display" style={{ fontSize: small ? 15 : 22, color: "var(--focus)", lineHeight: 1.1 }}>A fight, now</b>
-    <span style={{ fontSize: small ? 13 : 17, lineHeight: 1.2 }}>{GROUP_NAMES[group]}, {PEOPLE[top]!.name} at the top</span>
+    <span style={{ fontSize: small ? 13 : 17, lineHeight: 1.2 }}>{officeSays(group)}</span>
   </span>
 ))(readWho(BUILDINGS[group]!.top[0])[0]);
 /** Both ways a gamble can go, each under its odds. */

@@ -13,7 +13,6 @@ import { EVENTS } from "../content/events.ts";
 import { GEAR } from "../content/gear.ts";
 import { game } from "../content/index.ts";
 import { STOPS } from "../content/words.ts";
-import { THINGS } from "../fight/act4.ts";
 import { CARDS } from "../fight/cards.ts";
 import { PLAIN_RULES } from "../fight/great.ts";
 import { dayOff } from "../fight/joins.ts";
@@ -119,7 +118,7 @@ describe("what is written by hand is as the rules have it", () => {
   const text = (id: string): string => ((x) => (x.kind === "e" ? [x.it.rule, ...(x.it.hint === undefined ? [] : [bare(x.it.hint)])].join(" ") : x.kind === "v" ? bare(x.it.text ?? "") : ""))(at.get(id)!), answer = (id: string): string => bare(e.asks.find((a) => a.id === id)!.a);
 
   test("the lines on the bosses", () => {
-    expect([MONEY_LASTS, OPENS, THINGS[2].word]).toEqual([3, 3, "YOU"]);
+    expect([MONEY_LASTS, OPENS]).toEqual([3, 3]);
     expect(text("v:saltlake")).toContain("three days, and then half of his week");
     expect(text("v:austin")).toContain("five questions");
     expect(jobOf("survey", 1, 1)).toContain("Has 5 questions");

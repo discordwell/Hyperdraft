@@ -90,7 +90,7 @@ export const GROUP_NAMES: Readonly<Record<string, string>> = {
 /** The kinds of stop on the map, and what each holds. The two random encounters are the owner's words, 2026-12-29: the title "Elevator Pitch", "Or ride the bus", and under it "Random Encounter". */
 export const STOPS = {
   fight: { name: "Office", says: "A fight." }, hard: { name: "Luxury apartment", says: "A harder fight, and always something to wear." },
-  shop: { name: "Closing-down sale", says: "Cards for sale. For a price you can also cross a line off your list for good." }, rest: { name: "A bed", says: "Get patience back, or underline a line of your list, which makes that card better." },
+  shop: { name: "Closing-down sale", says: "Cards for sale. For a price you can also cross one line off your list for good." }, rest: { name: "A bed", says: "Get patience back, or underline a line of your list, which makes that card better." },
   unknown: { name: "Elevator Pitch", says: "Random encounter" }, ride: { name: "Ride the Bus", says: "Random encounter" }, boss: { name: "The last building", says: "The boss of the city." },
 } as const;
 export const RESTS: Readonly<Record<string, string>> = { lie: "Lie down", feedback: "Go over your list", cross: "Cross a line off" };
@@ -215,14 +215,16 @@ export const ENDINGS = {
 } as const;
 /** Under the last picture, which is the first one again: on that morning it was Bryce, and his own lawn (the owner, 2026-12-29). */
 export const mowsNow = (boss: string, many: boolean): string => `${boss} ${many ? "are" : "is"} mowing your lawn.`;
-/** What a won run came to: how many signed, and its biggest day, with what the cards had them do before the evening: no button had ever said 7,093 (a player on Hard, 2026-12-30). The days of the fights stay in the fights, for the story takes one week. */
-export const wonBy = (signed: number, hard: boolean, biggest: number): string => `You have won${hard ? " on Hard" : ""}. ${signed} of them signed.${biggest > 0 ? ` In one day they did ${biggest.toLocaleString("en-US")} hours of your work.` : ""}`;
+/** What a won run came to: how many signed, and its biggest day, with what the cards had them do before the evening: no button had ever said 7,093 (a player on Hard, 2026-12-30). It says of when it is: another one had never seen more than 4,438 in the last act (the same day). The days of the fights stay in the fights, for the story takes one week. */
+export const wonBy = (signed: number, hard: boolean, biggest: number): string => `You have won${hard ? " on Hard" : ""}. ${signed} of them signed.${biggest > 0 ? ` On the best day of the whole run they did ${biggest.toLocaleString("en-US")} hours of your work.` : ""}`;
 /** How far a lost run came: which city, and how many had signed. */
 export const farOf = (act: number, city: string, signed: number): string => `${HERO} ${act === 1 ? `never got out of ${city}` : `got as far as ${city}`}${signed === 0 ? "." : `, and ${signed === 1 ? "one of them" : `${signed} of them`} signed.`}`;
 /** What stands over his list, on the paper itself: the owner's story, 2026-12-27 (letter 699). */
 export const LIST = "THIS WEEKEND";
 /** After a fight its noise has stopped, and "somebody holds a list of their own out of the window, draws the curtain and turns over" (letter 699). What it is for is said once in a run. */
 export const QUIET = { title: "Another list", first: "One line of it goes on yours." } as const;
+/** At a closing-down sale: two of three players had not known it until the button was gone (on Hard, 2026-12-30). */
+export const ONE_LINE = "One line at each sale.";
 /** A line picked off the list: the question, what comes of it, and the button. */
 export const PICKS = {
   remove: { ask: "Which line do you cross off?", gone: "It is off your list for the rest of the run.", take: "Cross it off" },
