@@ -13,6 +13,7 @@ import { ALL, whoOf } from "../fight/joins.ts";
 import type { Does } from "../fight/people.ts";
 import { PEOPLE } from "../fight/people.ts";
 import type { Fight } from "../fight/rules.ts";
+import { POWER, SAVES } from "./table.ts";
 import { EXPERT, NEWCOMER, type Sight, think } from "./think.ts";
 
 type S = RunState<Mine>;
@@ -47,36 +48,48 @@ function seats(s: S, never: ReadonlySet<string>, round: Round | null, how: How):
   return acts.some((a) => a.key === key) ? key : "done";
 }
 
-/**
- * What a card is worth to whoever has played a while: how much less patience a fight costs with it than with a plain line in its place (players/cards.ts, 156 fights of
- * 30 December 2026, ±1.5 before the scale), more with others of its kind, and less the more cards there are to draw it from, his people among them.
- */
-const POINTS: Readonly<Record<string, number>> = {
-  fasttrack: 10, month: 9.3, titles: 9.3, copier: 9.2, seating: 9.2, team: 8.6, openplan: 8, sowhat: 8, dayoff: 7.6, alarm: 7.6, headcount: 7.4, passwords: 7.1, treadmill: 7,
-  conference: 7, attic: 7, corner: 7, nightshift: 6.9, snooze: 6.9, quick: 6.7, firstday: 6.6, gossip: 6.6, olympics: 6.6, sleepin: 6.6, cake: 6.5, ooo: 6.5, openbar: 6.4,
-  urgent: 6.3, carpool: 6.3, party: 6.2, letgo: 6.2, welcome: 6.1, swap: 6.1, agency: 6, demotion: 6, sametitle: 5.9, offer: 5.9, wedding: 5.8, everyone: 5.8, everybody: 5.7,
-  readout: 5.7, hotdesk: 5.6, nepotism: 5.5, chairs: 7, noclocks: 5.4, returns: 5.4, hold: 5.4, groupchat: 5.2, thread: 5.2, unsubscribe: 5.2, inboxzero: 5.2, receipts: 5.1, meeting: 5.1,
-  sleepwalk: 5.1, redeye: 5, allhands: 5, archive: 5, fomo: 5, referral: 5, parachute: 5, micro: 4.9, parking: 4.8, overqualified: 4.8, options: 4.7, bookcase: 4.6, hedge: 4.6,
-  package: 4.6, voicemail: 4.4, trophy: 4.2, friends: 4.2, recycling: 3.9, tomorrow: 3.4, exit: 3,
-};
-const LEAST = 4, THIN = 14;
+/** What the test player goes by between the fights. `over`: so much better than the average of the list a card has to be, for what it keeps out of the hand is as good as that. `kin`: what each other card of its kind adds, up to three. */
+export const TASTE = { over: 0.5, kin: 0.4, twice: 1, way: true };
 /** Whom a run is built round, who sits beside them, and the cards that go with them, by kind or by name. */
 export type Round = { readonly who: string; readonly mates: readonly string[]; readonly cards: readonly string[] };
+const things = (deck: S["deck"]): S["deck"] => deck.filter((c) => whoOf(c.id) === null);
+const saves = (id: string, level: number): number => SAVES[id]?.[level > 0 ? 1 : 0] ?? 0;
+const average = (deck: S["deck"]): number => ((of) => of.reduce((n, c) => n + saves(c.id, c.level), 0) / Math.max(1, of.length))(things(deck));
 function points(id: string, level: number, deck: S["deck"], round: Round | null): number {
-  const { build } = CARDS[id]!, things = deck.filter((c) => whoOf(c.id) === null), kin = things.filter((c) => CARDS[c.id]!.build === build).length;
-  return (POINTS[id] ?? -5) + (round !== null && (round.cards.includes(id) || round.cards.includes(build)) ? 8 : 0) + 2 * level + Math.min(3, kin) * 0.8 - Math.max(0, deck.length - THIN) * 0.35 - (deck.filter((c) => c.id === id).length > 1 ? 2 : 0);
+  const { build } = CARDS[id]!, kin = things(deck).filter((c) => CARDS[c.id]!.build === build).length;
+  return saves(id, level) + (round !== null && (round.cards.includes(id) || round.cards.includes(build)) ? 8 : 0) + Math.min(3, kin) * TASTE.kin - (deck.filter((c) => c.id === id).length > 1 ? TASTE.twice : 0);
 }
-/** Takes, buys and leaves cards by that; null where no card is in question. `most`: of how many kinds at the most, for a count of what one kind alone is worth. */
+/** Takes, buys, underlines, crosses off and leaves cards by that; null where no card is in question. `most`: of how many kinds at the most, for a count of what one kind alone is worth. */
 function cards(s: S, most: number, never: ReadonlySet<string>, round: Round | null): string | null {
   const kinds = new Set(s.deck.map((c) => ALL[c.id]!.build).filter((b) => b !== "starter")), fits = (id: string): boolean => !never.has(id) && (kinds.size < most || kinds.has(CARDS[id]!.build));
-  const acts = game.rules.legal(s), [ask] = s.asks;
-  const best = (of: readonly { readonly key: string; readonly id: string; readonly level: number }[]): string | null => of.filter((c) => fits(c.id)).map((c) => [points(c.id, c.level, s.deck, round), c.key] as const).filter(([n]) => n >= LEAST).sort((a, b) => b[0] - a[0])[0]?.[1] ?? null;
-  if (ask?.ask === "offer" && ask.cards !== null) return best(ask.cards.map((c) => ({ key: `card:${c.id}`, ...c }))) ?? "pass";
+  const acts = game.rules.legal(s), [ask] = s.asks, mean = average(s.deck), n = things(s.deck).length;
+  if (ask?.ask === "offer" && ask.cards !== null) {
+    const [best] = ask.cards.filter((c) => fits(c.id)).map((c) => [points(c.id, c.level, s.deck, round), `card:${c.id}`] as const).sort((a, b) => b[0] - a[0]);
+    return best !== undefined && best[0] > mean + TASTE.over ? best[1] : "pass";
+  }
+  if (ask?.ask === "pick") {
+    const from = acts.flatMap((a) => (a.do === "pick" ? [s.deck.find((c) => c.uid === a.uid)!] : []));
+    // Somebody of his is seldom crossed off, and underlined they begin on the second step: worth about half of what they are worth.
+    const of = (c: S["deck"][number]): number => ((who) => who === null ? (ask.why === "remove" ? -saves(c.id, c.level) : ask.why === "upgrade" ? saves(c.id, 1) - saves(c.id, c.level) : saves(c.id, c.level)) : ask.why === "remove" ? -50 : (POWER[who] ?? 2) * (ask.why === "upgrade" ? 0.5 : 1))(whoOf(c.id));
+    return `pick:${from.reduce((x, y) => (of(y) > of(x) ? y : x)).uid}`;
+  }
   if (ask === undefined && s.place.at === "shop") {
-    const { shelf } = s.place, buys = best(shelf.cards.filter((c) => acts.some((a) => a.key === `buy:${c.id}`)).map((c) => ({ key: `buy:${c.id}`, ...c })));
-    return buys ?? (acts.some((a) => a.key === "remove") && s.deck.some((c) => CARDS[c.id]?.rarity === "starter") ? "remove" : "leave");
+    // Each purchase by what it does to the average of the list, for a dollar.
+    const { shelf } = s.place, worst = Math.min(...things(s.deck).map((c) => saves(c.id, c.level))), off = acts.find((a) => a.key === "remove");
+    const buys = shelf.cards.filter((c) => fits(c.id) && acts.some((a) => a.key === `buy:${c.id}`)).map((c) => [(points(c.id, c.level, s.deck, round) - mean - TASTE.over) / (n + 1) / Math.max(1, c.price), `buy:${c.id}`] as const);
+    const [best] = [...buys, ...(off === undefined || n < 6 ? [] : [[(mean - worst) / (n - 1) / Math.max(1, shelf.removal ?? 25), "remove"] as const])].sort((a, b) => b[0] - a[0]);
+    return best !== undefined && best[0] > 0 ? best[1] : "leave";
   }
   return null;
+}
+/** Into an apartment only with somebody to lead there and patience to spare: with one person on the list it ended every seventh run on Hard in the first act. */
+function way(s: S): string | null {
+  if (s.place.at !== "chart" || s.asks.length > 0 || !TASTE.way) return null;
+  const his = s.deck.filter((c) => whoOf(c.id) !== null).length, goes = game.rules.legal(s).flatMap((a) => (a.do === "go" ? [[a.key, s.chart.stops.find((x) => x.id === a.stop)?.kind ?? ""] as const] : []));
+  const ready = his >= 3 && s.health >= 0.7 * s.healthMax, others = goes.filter(([, kind]) => kind !== "hard");
+  if (ready || others.length === 0 || others.length === goes.length) return null;
+  const order = s.health * 2 >= s.healthMax ? ["fight", "shop", "unknown", "rest"] : ["rest", "shop", "unknown", "fight"], at = (kind: string): number => ((i) => (i < 0 ? 2 : i))(order.indexOf(kind));
+  return [...others].sort((a, b) => at(a[1]) - at(b[1]))[0]![0];
 }
 
 /** How often somebody who does not reckon presses their luck: as long as it is this likely to go well. */
@@ -107,7 +120,7 @@ export const whole = (player: Player<Mine>, sight: Sight, kinds: number | null, 
     if (ask?.ask === "joins") return joins(s, how);
     if (ask?.ask === "offer" && ask.cards !== null && how.cards !== undefined) return how.cards(ask.cards.map((c) => c.id), s) ?? "pass";
     if (s.place.at === "encounter" && ask === undefined) return encounter(s, kinds !== null);
-    if (s.place.at !== "fight" || ask !== undefined) return (kinds === null ? null : cards(s, kinds, never, round)) ?? player(s);
+    if (s.place.at !== "fight" || ask !== undefined) return (kinds === null ? null : (cards(s, kinds, never, round) ?? way(s))) ?? player(s);
     const f = s.place.fight as Fight, now = `${s.path.at(-1)}:${f.day}:${f.hand.join(" ")}`;
     if (plan.length === 0 || now !== hand) plan = think(f, sight);
     const [key, ...rest] = plan;
