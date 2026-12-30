@@ -35,7 +35,7 @@ export function JoinsPage(props: Props) {
         <div className="row" data-region="options" style={{ gap: GAP, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap" }}>
           {page.from.map((who) => <Signs key={who} who={who} w={wide} has={has.filter((x) => x === who).length} />)}
         </div>
-        {!phone && <span style={{ ...PLATE, fontSize: 17 }}>{withOneMore(has.length + 1)}</span>}
+        {!phone && <span style={{ ...PLATE, fontSize: 17 }}>{withOneMore(has.length + 1, obs)}</span>}
       </div>
       <div className="row" style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"], gap: 10, flexWrap: "nowrap", alignItems: "flex-end" }}><GoOn at="done" word="NOBODY" /><UndoButton /></div>
     </div>

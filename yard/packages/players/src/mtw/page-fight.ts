@@ -90,7 +90,7 @@ export function fightPart(g: Mtw, f: Fight, rank: string): FightPage {
     ...rowsOf(g, f, end, false),
     asked: ask === undefined || by === undefined ? undefined : ((x) => ({ by: nameOf(g, f, by), says: x.asks, answers: [answer(0, x.words[0]), answer(1, x.words[1])] as const }))(g.survey.askedNow(f, ask, amid)),
     stays: some(f.stays.map((uid) => ((c) => ({ name: cardName(g, c), says: [g.faces.faceOf(c.id, c.level, 0, f.rules).text, ...g.held.stayNote(f, uid)].join(" ") }))(r.cardOf(f, uid)))),
-    review: ((x) => (x === null ? undefined : `${x}.`))(g.held.reviewSays(f, undefined)), hand: over ? [] : f.hand.map((uid) => handCard(g, f, uid, plays.get(uid))), off: some(r.offToday(f).map((uid) => ({ name: cardName(g, r.cardOf(f, uid)), says: g.held.DAY_OFF }))),
+    review: ((x) => (x === null ? undefined : `${x}.`))(g.held.reviewSays(f, undefined)), hand: over ? [] : f.hand.map((uid) => handCard(g, f, uid, plays.get(uid))), off: some(r.offToday(f).map((uid) => ({ name: cardName(g, r.cardOf(f, uid)), says: g.held.dayOffSays(f) }))),
     piles: { draw: names(f.draw), gone: names(f.used) }, over: f.over ?? undefined,
   });
 }

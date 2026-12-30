@@ -65,7 +65,7 @@ export function tell(v: Fight, e: Ev, end: Fight): void {
       v.aim = v.aim.filter((id) => id !== e.id);
       break;
     }
-    case "done": ((m) => m !== undefined && Object.assign(m, { free: 0, asleep: true }))(find(v, e.id)); break;
+    case "done": ((m) => m !== undefined && Object.assign(m, { free: 0 }))(find(v, e.id)); break;
     case "anew": ((m) => m !== undefined && Object.assign(m, { more: e.more, step: e.step, free: e.free }))(find(v, e.id)); break;
     case "many": ((m) => {
       if (m === undefined) return;

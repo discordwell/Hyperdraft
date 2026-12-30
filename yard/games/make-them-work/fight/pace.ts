@@ -58,6 +58,7 @@ export function lay(ev: readonly Ev[], over: "won" | "lost" | null): Laid {
       case "many": t += b * (e.signs === true ? 0.25 : 0.6); break;
       case "back": t += 500; break;
       case "returned": t += b * 0.6; break;
+      case "no": t += b * 0.4; break;
       case "reopen": t += 320; break;
       case "join": t += night ? Math.max(40, b * 1.6) : 300; break;
       case "arrive": if (e.top === true) hold += SEEN; t += night ? 60 : 170; break;

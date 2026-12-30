@@ -7,7 +7,7 @@ import { ALL as CARDS, alsoSays, higherIn, seatsOf, whoOf } from "./joins.ts";
 import { amid, inSentence } from "./people.ts";
 import { SHOWS, noteOf } from "./notes.ts";
 import { showsNew } from "./read.ts";
-import { type Fight, type Man, type Missing, cardOf, costOf as costNow, foremost, forNothing, freeSeats, highest, hasSeat, idle, offerNow, reviewerOf } from "./rules.ts";
+import { type Fight, type Man, type Missing, allRest, cardOf, costOf as costNow, foremost, forNothing, freeSeats, highest, hasSeat, idle, offerNow, reviewerOf } from "./rules.ts";
 import { jobOf } from "./says.ts";
 
 /** Of whom a card speaks that says "the highest": of several who are level it is one, and he is shown (two players by hand, 2026-12-29). */
@@ -27,7 +27,9 @@ export const aimsAt = (f: Fight, uid: string, plays: readonly string[]): string 
 export const swaps = (f: Fight, uid: string | undefined): boolean => uid !== undefined && CARDS[cardOf(f, uid).id]!.does[0]!.v === "swap";
 /** What is said besides of a card, where it is somebody: that no seat is free for them. */
 export const noSeatFor = (f: Fight, uid: string): string | null => ((who) => (who === null || hasSeat(f, who) ? null : noSeat(f, who)))(whoOf(cardOf(f, uid).id));
-export const DAY_OFF = "Started the last fight, and has the day off. Comes up another morning.";
+export const dayOffSays = (f: Fight): string => `${allRest(f) ? "Worked in" : "Started"} the last fight, and has the day off. Comes up another morning.`;
+/** What setting somebody down takes besides, on Hard. */
+export const restsNext = (f: Fight): string => (allRest(f) ? " Has the day off in the next fight." : "");
 
 /** A card's words with what they come to in the row as it is now: "I have to count heads and multiply every time" (a player by hand, 2026-12-28). */
 export const textNow = (f: Fight, uid: string, text: string, phone: boolean): string => ((most) => (most === null || whoOf(cardOf(f, uid).id) !== null ? text : phone ? text.replace(/at most (\d+) (.*?) for each.*$/, `at most ${most} $2.`) : text.replace(/at most (\d+) (.*?) for each/, `at most ${most} $2, $1 for each`)))(offerNow(f, uid));
@@ -42,7 +44,7 @@ export const moreNow = (f: Fight, uid: string, play: string | undefined): string
 export function ruleNow(f: Fight, uid: string, text: string, play: string | undefined): string | undefined {
   const { id, level } = cardOf(f, uid), who = whoOf(id), more = moreNow(f, uid, play);
   if (who === null) return more === "" ? undefined : `${text} ${more}`;
-  return `${jobOf(who, level + 1, 0, 0, higherIn(f))}${alsoSays(who, forNothing(f, uid))}${play !== undefined && showsNew(f, play) ? ` ${SHOWS}` : ""}${hasSeat(f, who) || play === undefined ? "" : " No seat is free: let go on somebody, and that one goes home."}`;
+  return `${jobOf(who, level + 1, 0, 0, higherIn(f))}${alsoSays(who, forNothing(f, uid))}${restsNext(f)}${play !== undefined && showsNew(f, play) ? ` ${SHOWS}` : ""}${hasSeat(f, who) || play === undefined ? "" : " No seat is free: let go on somebody, and that one goes home."}`;
 }
 
 /** What is said besides of a card that lies on the table. */
