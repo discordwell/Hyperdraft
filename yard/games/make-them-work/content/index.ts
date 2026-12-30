@@ -42,12 +42,13 @@ export const FRIDGE = ["On his fridge hangs an old list: THIS WEEKEND. None of i
  * learning something for so many fights more, `back`: who came back from it with the last fight. `due`: what still comes after each of his next fights,
  * `got`: what of it came with the last one.
  */
-export type Own = { far: number; bag: string[]; signed: string[]; crossed: CardInDeck[]; along: string[]; biggest: number; bears?: boolean; met: string[]; later: Later[]; settled: { by: string; n: number }[]; roams: boolean; asked: number; passed: string[]; soon: Partial<Record<Soon, number>>; away: Away[]; back: string[]; due: Due[]; got: Got[]; /** Begun with the patience that the rooms of 30 December 2026 ask for (client/engine.ts). */ harder?: boolean; /** His people are cards of his list (fight/joins.ts), or sit on three chairs, as in a run begun before 30 December 2026 (fight/along.ts). */ people?: "cards" | "chairs" };
+export type Own = { /** The cards of those who started the last fight (fight/joins.ts `most`); absent until there was one. */ started?: string[]; far: number; bag: string[]; signed: string[]; crossed: CardInDeck[]; along: string[]; biggest: number; bears?: boolean; met: string[]; later: Later[]; settled: { by: string; n: number }[]; roams: boolean; asked: number; passed: string[]; soon: Partial<Record<Soon, number>>; away: Away[]; back: string[]; due: Due[]; got: Got[]; /** Begun with the patience that the rooms of 30 December 2026 ask for (client/engine.ts). */ harder?: boolean; /** His people are cards of his list (fight/joins.ts), or sit on three chairs, as in a run begun before 30 December 2026 (fight/along.ts). */ people?: "cards" | "chairs" };
 /** `bus`: the fight that begins now has the night bus outside. */
 export type Mine = { readonly gold: true; readonly begin: "bus"; readonly own: Own; /** `lift`: what an unknown stop always is. */ readonly stop: "lift" | "ride"; readonly place: Encounter; readonly ask: GearAsk | ChairsAsk | JoinsAsk; readonly page: GearAsk | ChairsAsk | JoinsAsk | EncounterSeen; readonly act: GearAct | ChairsAct | JoinsAct; readonly hands: GearHands & MeetHands };
 
 /** What a won fight adds to all there is to tell of the run. */
-function told(own: Own, { signed, biggest }: Signed): void {
+function told(own: Own, { signed, biggest, started }: Signed): void {
+  if (started !== undefined || own.started !== undefined) own.started = [...(started ?? [])];
   own.biggest = Math.max(own.biggest, biggest);
   own.signed.push(...signed);
 }

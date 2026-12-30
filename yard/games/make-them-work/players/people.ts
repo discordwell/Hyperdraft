@@ -17,16 +17,18 @@ import { lot } from "./power.ts";
 import { type How, kit, whole } from "./run.ts";
 import { EXPERT, NEWCOMER } from "./think.ts";
 
-/** What each is worth beside two others, in patience a fight and a quarter of it (players/power.ts `with2`, 155 fights of 30 December 2026, ±6 before the quarter). */
-export const POWER: Readonly<Record<string, number>> = { night: 10.1, poster: 8.9, morning: 8.8, efficiency: 8.6, vest: 8.5, brand: 7.4, chief: 6.4, partner: 6.4, growth: 6.2, triathlon: 6.1, lawyer: 6, recovery: 5.8, hustles: 5.6, rival: 5, runclub: 4, covers: 3.9, intern: 3.8, consultant: 3.6, banker: 2.8, hand: 2.1,
-  // Act 2: 98 fights of 30 December 2026, ±3 to 4 on this scale; the Doctor hands over a quarter less since. Retired at Forty is a guess.
-  reception: 9.5, review: 9, dean: 8, doctor: 6.5, interim: 6, middleman: 5, earlybird: 4.5, door: 3.5, retired: 6,
-  // Act 4: guesses until they are counted.
-  assistant: 7, working: 6, recruiter: 6, copyowner: 9, headofno: 8, newsletter: 7, rocket: 6, department: 6, otherdept: 6,
-  // Act 3: counted the same way on 135 fights of acts 2 to 4, the same day, and brought to the scale of the others.
-  fund: 8.5, podcast: 7.5, lobbyist: 6.4, coach: 6.3, angel: 5.9, valedictorian: 5.2, survey: 4.7, club: 4.5, kinder: 4.5, press: 4.3, remote: 4,
-  // The Frontier: guesses until they are counted.
-  yesman: 6, bridge: 5, rulekeeper: 6, gardener: 7 };
+/**
+ * What each is worth beside two others: half of the patience they save in a fight (players/power.ts `with2`, 172 fights of all four acts, 30 December 2026, ±1 to 2 on this scale). By the values of the evening before,
+ * from before whoever has others work passed over whoever else does, he took the Senior Partner and the Thought Leader first.
+ */
+export const POWER: Readonly<Record<string, number>> = {
+  headofno: 8, brand: 8.2, chief: 7.4, vest: 6.5, rocket: 6, fund: 7.7, rival: 7.6, efficiency: 5.8, reception: 6.6, otherdept: 5.8, coach: 5.7, department: 5.7, copyowner: 5.5,
+  review: 5.4, morning: 5.4, night: 5.1, podcast: 5.1, lobbyist: 4.9, newsletter: 4.9, growth: 4.8, founder: 4.7, angel: 4.5, assistant: 3.9, press: 3.8, carwash: 3.7, survey: 3.7,
+  partner: 3.7, passive: 3.4, philanthropist: 3.3, triathlon: 3.1, middleman: 3, poster: 2.8, recruiter: 2.8, club: 2.7, lawyer: 2.7, valedictorian: 2.7, doctor: 2.2, recovery: 2.2, dean: 2,
+  kinder: 1.7, covers: 1.7, remote: 1.5, consultant: 1.5, runclub: 1.4, hustles: 1.4, intern: 1.3, banker: 1.2, door: 1, earlybird: 0.9, hand: 0.7, interim: 0.5, retired: 0.2, working: 0,
+  // Counted anew the same day, when each step of an executive added one: those of the third place of The Frontier, and the first in the list above. The Head of No is a guess: he saved 26 with 25 a day.
+  rulekeeper: 8.8, yesman: 4, gardener: 2.9, bridge: 0.3,
+};
 
 export type Whole = { readonly seed: number; readonly won: boolean; readonly act: number; readonly lostTo: string | null; readonly people: readonly string[]; readonly things: number; readonly fights: readonly { readonly act: number; readonly rank: string; readonly won: boolean; readonly days: number; readonly cost: number; readonly days1: number; readonly end: number; readonly free: number; readonly home: number; /** Who was set down, and on which day. */ readonly sat: readonly (readonly [string, number])[]; readonly left: number }[] };
 

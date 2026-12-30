@@ -2,6 +2,7 @@
 
 import { expect, test } from "vitest";
 import { engine } from "../client/engine.ts";
+import { faceOf } from "../client/parts.tsx";
 import { game, withChairs } from "../content/index.ts";
 import { words } from "../content/words.ts";
 import { CARDS } from "../fight/cards.ts";
@@ -46,6 +47,49 @@ test("on a day of the horn nobody up there costs him anything, whoever signs", (
   f.aim = [71, 70, 72];
   expect(step(f, "play:c1:71").state.patience).toBeLessThan(100);
   expect(step(step(f, "horn").state, "play:c1:71").state.patience).toBe(100);
+});
+
+/** The page says so after every fight (30 December 2026), and the run has to remember it from one fight to the next. */
+test("he chooses who starts for nothing, the others go back, and nobody starts two fights in a row", () => {
+  const his = ["poster", "banker", "partner", "intern", "morning"].map((who, i) => ({ uid: `c${i}`, id: cardOfWho(who), level: 0 })), up = (f: Fight): readonly string[] => f.hand.filter((uid) => his.some((c) => c.uid === uid)).sort();
+  const begin = (own: object): Fight => door.start({ seed: 3, group: "lawn", deck: his, health: 100, healthMax: 100, rules: RULES, own: { people: "cards", ...own } } as unknown as Parameters<typeof door.start>[0]);
+  let f = begin({});
+  expect([up(f).length, f.gratis]).toEqual([5, 2]);
+  const energy = f.energy;
+  for (const uid of ["c1", "c3"]) f = step(f, legal(f).find((a) => a.kind === "play" && a.uid === uid)!.key).state;
+  expect([up(f), f.energy, f.crew.map((m) => m.who).sort()]).toEqual([[], energy, ["banker", "doug", "intern"]]);
+  expect(up(begin(door.result(f).own as object))).toEqual(["c0", "c2", "c4"]);
+});
+
+/** 2026-12-30, a player at a desk with the Red Beret, "Your cards hand over 3 more hours": All Hands had everybody hand over 9 as before. */
+test("what makes his cards hand over more counts for every card that says how many hours it hands over, and stands on it", () => {
+  const says = Object.keys(CARDS).filter((id) => /\b[Hh]ands? (?:somebody|over) \d+ hours/.test(words.card(id, 0).text));
+  const most = (id: string, louder: number): number => {
+    const f = start({ seed: 2, group: "triplex", deck: [{ uid: "c1", id, level: 0 }], rules: { ...RULES, louder }, patience: 400, most: 400, along: ["intern", "poster", "banker"] });
+    f.hand = ["c1"];
+    f.energy = 9;
+    f.crew = f.crew.map((m) => ({ ...m, cans: 2, rivals: f.crew.filter((q) => q.id !== m.id).map((q) => q.id) }));
+    return Math.max(...legal(f).filter((a) => a.kind === "play").map((a) => step(f, a.key).events.reduce((n, e) => n + (e.t === "strike" && e.side === 0 ? e.n : 0), 0)));
+  };
+  expect(says.length).toBeGreaterThan(8);
+  for (const id of says) expect([id, most(id, 3) > most(id, 0), faceOf(id, 0, 0, { ...RULES, louder: 3 }).text !== faceOf(id, 0).text]).toEqual([id, true, true]);
+});
+
+/** 2026-12-30: a Chief of Staff, a Networker, a Team Lead and an Accountability Partner, as they come and without a card, set each other off 2,745 times in one evening. */
+test("those who have others work add up, and do not set each other off", () => {
+  const jobs = (...who: readonly string[]): number => {
+    const f = start({ seed: 1, group: "gym", deck: [], rules: RULES, patience: 4000, most: 4000, people: true });
+    f.crew = [f.crew[0]!, ...["banker", "intern", ...who].map((id, i) => ({ ...f.crew[0]!, id: 80 + i, who: id, step: 1, cans: 0, rivals: [] }))];
+    f.lift = [];
+    f.room = f.room.slice(0, 1).map((m) => ({ ...m, free: 9000, week: 9000 }));
+    f.aim = f.room.map((m) => m.id);
+    return step(f, "end").events.filter((e) => e.t === "work" && e.id === 81).length;
+  };
+  const [alone, partner, lead, chief, coach] = [jobs(), jobs("partner"), jobs("vest"), jobs("chief"), jobs("brand")];
+  expect([alone, partner, lead, chief, coach]).toEqual([1, 2, 3, 2, 1]);
+  expect(jobs("partner", "vest", "chief")).toBe(partner + lead + chief - 2 * alone);
+  // Whoever goes up a step works too: a Chief of Staff had her do it five times more, and she lifted him for it.
+  expect(jobs("brand", "chief")).toBe(coach + chief - alone);
 });
 
 /** 2026-12-30: two players won a fight by setting somebody down, from two buttons that said YOU GIVE IN, and while she was held nothing on the page had said that it would. */

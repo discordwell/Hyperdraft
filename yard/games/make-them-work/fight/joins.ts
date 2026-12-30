@@ -20,14 +20,20 @@ export const ON_CHAIRS = "three-chairs";
 /** All that the counts turn. */
 export const TUNE = {
   /** How many of his people come up as a fight begins, and are set down for nothing that day: at the least so many. */
-  certain: 1,
-  /** And one of so many of them, rounded up, so that his crew grows with the run and the sixth is worth having too; 0: never more. It was one in three as long as they were drawn by lot. */
+  certain: 2,
+  /** One of so many of them starts a fight, rounded up, set down for nothing; 0: never more than are certain. */
   oneOf: 4,
   /**
-   * How many more come up as a fight begins than may be set down for nothing: whoever starts is chosen among them, and not drawn. While they were drawn each weak one made it less likely that the best was
-   * there, and a player on Hard turned everybody down eleven times running for it (30 December 2026). Among two more whoever knows the game won 70 of 100 on Hard, among one 48, and that is what Hard is to be.
+   * So many come up for him to choose from, at the most: everybody who did not start the last fight, for nobody starts two in a row. As soon as those who start have sat down the others go back into the pile, and may
+   * come another morning. By lot each one more made the opening worse: "after that more people hurt", and a player on Hard turned everybody down eleven times running. Among everybody the same two would open every
+   * fight. Counted on Hard with five, six, seven and eight people at the most: 22, 37, 48 and 47 of 100 won (30 December 2026).
    */
-  more: 1,
+  most: 6,
+  /**
+   * How many times as long every week of an act is as its table says. Whoever knows the game was through with a room of the last act in two or three days, and with one of the first in four or five: what somebody up there does
+   * from the third day on nobody ever saw (30 December 2026).
+   */
+  size: [1, 1, 1.1, 1.25] as readonly number[],
   /**
    * How many come up every morning after that, besides the cards of the day; 0: they lie among his cards and are drawn like them. So it was until 30 December 2026, and then
    * no other card was worth taking, for each kept his people in the pile: with good cards he won 80 of 100, with none 70, and now 62 and 27.
@@ -72,6 +78,12 @@ export const seatsOf = (f: Ruled, who: string): number => (f.rules["people"] ===
 
 /** How many seats somebody takes where his people are cards. */
 export const seatsTaken = (who: string): number => PEOPLE[who]!.seats ?? TUNE.takes[PEOPLE[who]!.rung];
+/** So many, in a sentence. */
+export const inWords = (n: number): string => ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][n] ?? String(n);
+/** How many of so many people start a fight, for nothing. */
+export const starters = (n: number): number => Math.min(n, Math.max(TUNE.certain, TUNE.oneOf === 0 ? 0 : Math.ceil(n / TUNE.oneOf)));
+/** What becomes of the others once so many have sat down. */
+export const CHOICE = (k: number): string => `${k === 1 ? "Set down whoever starts today, for nothing." : `Set down ${k} who start today, for nothing.`} The others go back then, and may come another morning.`;
 /** What is to say of them beside their job. `now`: they are one of those who came up as the fight began. */
 export const alsoSays = (who: string, now = false): string => ((n) => `${isSeveral(who) ? ` ${PEOPLE[who]!.several} of them come, on one seat, with those who sit there already.` : ""}${n > 1 ? ` Takes ${n} seats.` : ""}${TUNE.works > 0 && (!now || TUNE.atOnce) ? " Works as you set them down." : ""}${now ? " Costs nothing today." : TUNE.draws === 0 ? "" : TUNE.draws === 1 ? " Draw a card." : ` Draw ${TUNE.draws} cards.`}`)(seatsTaken(who));
 

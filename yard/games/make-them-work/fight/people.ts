@@ -50,11 +50,16 @@ export const DUE = 2, OPENS = 3, ALONE_HANDS = 5, MONEY_LASTS = 3;
  * Staff has somebody work without any call, or everybody else once and one more for each call. `raises`, `works`: how many a Brand Coach raises, and whether
  * they work at once. `cans`: what a Chief Efficiency Officer hands to everybody else.
  */
-export type Higher = { readonly before: number; readonly again: number; readonly calls: number | "all"; readonly raises: number; readonly works: boolean; readonly cans: number; /** How many hours an owner who goes up a step every morning hands over in his row, where everybody there goes up with him; 0: as he does in the room, and he alone. */ readonly row: number };
+export type Higher = { readonly before: number; readonly again: number; readonly calls: number | "all"; readonly raises: number; readonly works: boolean; readonly cans: number; /** What each step adds to `again`, `raises` and `cans`. */ readonly adds: number; /** How many hours an owner who goes up a step every morning hands over in his row, where everybody there goes up with him; 0: as he does in the room, and he alone. */ readonly row: number };
 /** Where three of his people sit on chairs, in a run that was begun so before 30 December 2026. */
-export const HIGHER_TODAY: Higher = { before: 2, again: 1, calls: 1, raises: 1, works: false, cans: 1, row: 0 };
+export const HIGHER_TODAY: Higher = { before: 2, again: 1, calls: 1, raises: 1, works: false, cans: 1, adds: 1, row: 0 };
 /** The same where his people are cards and whoever is higher up takes two seats (joins.ts): the coordinator, 2026-12-29, "an executive who takes two seats has to be worth two". */
-export const HIGHER_THERE: Higher = { before: 2, again: 2, calls: "all", raises: 2, works: true, cans: 2, row: 5 };
+export const HIGHER_THERE: Higher = { before: 2, again: 2, calls: "all", raises: 2, works: true, cans: 2, adds: 1, row: 5 };
+/**
+ * How often somebody higher up does it on step `k`. Each step adds one: while it added as much again as the first, a Team Lead on step 5 had both before him work ten times, each time for five times as much, and two thirds of
+ * the hours of a night of the last act came from whoever had been set off by somebody (30 December 2026).
+ */
+export const grown = (higher: Higher, what: "again" | "raises" | "cans", k: number): number => higher[what] + (k - 1) * higher.adds;
 /** So many emails make one hour more, for whoever works with them. */
 export const EMAILS = { every: 3 };
 /** And so many shrugs, for whoever works with those: they keep him from being hit besides. */
