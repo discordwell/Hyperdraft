@@ -45,7 +45,12 @@ week is full sits down in his row and does for him, at once, what they did to hi
 **What of it is decided** (`fight/`). `rules.ts` is the whole fight as plain JSON and one `step`; `people.ts` holds everybody and every building,
 `cards.ts` the cards as verbs with numbers. What the page promises is `step` played ahead (`read.ts`), never a second reckoning.
 - A fight is won when the week of the boss is full, in an office as in the last building. Hours that are too much for one go on to the next.
-- A boss whose own job only sets others off hands over 5 hours a step once nobody else is left in the room.
+- **The boss is met, and not only filled** (30 December 2026). Whoever sits at the top does his job from upstairs, from the first day on, as the last in the room, and what it
+  comes to stands on his door (`isAtIt`). From act 2 on he begins on step 1 and goes up one every morning, as Bryce has always done (`climbs`), but for those who have a clock of
+  their own: a loan, a second week, another shift, whoever takes from the row. One whose job only helps the others hands him 2, 3, 4 or 5 hours a step besides, by act (`besides`).
+- **A night is as long as the most cans on one desk when it begins.** What is handed out in it is for the next one. Before that a Chief Efficiency Officer and one card, or none,
+  made twelve rounds of the first day, and a quarter of the fights of acts 3 and 4 were won on it.
+- From act 2 on three are in the room on the first morning and more come each day, so that what it asks grows with the days and does not fall on the first.
 - From day 10 on everybody in the room goes up a step each morning, past the highest too, and whoever only helped the others hands him an hour a
   step besides, so that no fight stands still for ever. Being slow is never charged for (the owner).
 - What stays on the table is an owner's card; what makes somebody else work, an executive's.
@@ -56,10 +61,13 @@ week is full sits down in his row and does for him, at once, what they did to hi
   the turn with them there. Relocation Package, Job Swap and the Work Gloves make something of it; Hot Desk relocates too.
 - Whoever upstairs is pressed goes first, and after them the others from left to right. No press before that counts.
 - The night is the game's great moment and is played so that each round can be followed: each begins slower than the last one ended (`fight/pace.ts`).
-- Regular and Hard differ in his patience, 145 and 45, and in nothing else.
+- Regular and Hard differ in his patience, 100 and 55, and in nothing else. A Hard run begun with 45 gets the 10 more (`asHard` in `client/engine.ts`), and a fight begun by the rules
+  of before is fought to its end by them (`bites`: `on` in its rules is 1, and 2 in a new one).
 - Whoever comes along costs him patience once as each fight begins, 2, and 4 for whoever is higher up, and each is hard to bear in a way of their own; a
   chair may stay empty. Three chairs that cost nothing decided the run: the best three won 90 of 100 on Hard whatever cards there were.
-- Whoever sits at the top of an office comes down by day 2 in acts 3 and 4, so that one meets what he does before he is full.
+- Whoever sits at the top of an office comes down by day 2 in acts 3 and 4.
+- The Biohacker counts every second shrug (`SHRUGS`), for the same shrugs keep him from being hit: before, he alone did two thirds of all the hours of a run built on him.
+- What a card on the table does every morning it does at once too, as it is played (`DAILY` in `fight/rules.ts`): in a fight of four days the first morning is late.
 - Nothing waits for a later act: every rare, a card with its plus, all five executives and every piece of clothing can be met in the first. What a strong
   find costs is how rare it is, that there is one of it, and what it asks (a place in the row, a chair of three, energy, patience, a deck round it).
 - Some pieces are simply good for anybody and change what a row wants, and their one sentence names no kind: that they work together is found out and not
@@ -67,9 +75,7 @@ week is full sits down in his row and does for him, at once, what they did to hi
   shrugs, the Flat Cap lets the first who works each day work twice, the Fingerless Gloves draw into an empty hand; and the card Referral Bonus, energy for
   whoever signs. Pockets and gloves can lie in his room before the first stop. No page says what goes with what.
 
-**Counted, 27 December 2026** (whole runs of two test players, on the numbers of that evening). Regular: whoever sees the game for the first time wins 37 of
-100, whoever knows it 99. Hard: 2 and 59. With the ten cards of the start and no other, whoever knows it wins 16 of 100 on Hard, with cards of one
-kind 28, with whatever is good 59. A last building takes three to five days, and one night in it is nine tenths of all the hours.
+COUNTED
 
 | | Here, and why in this world |
 |---|---|

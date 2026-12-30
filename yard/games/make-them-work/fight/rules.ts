@@ -433,7 +433,7 @@ function take(f: Fight, side: Side, by: Man, ev: Log): number {
 }
 
 /** Whose job somebody does: their own, and a Temp's is that of whoever comes after, past any other Temp. Null where nobody does. */
-export const jobIn = (row: readonly Man[], m: Man): string | null => row.slice(row.indexOf(m)).find((q) => PEOPLE[q.who]!.does !== "next")?.who ?? null;
+export const jobIn = (row: readonly Man[], m: Man): string | null => (PEOPLE[m.who]!.does !== "next" ? m.who : (row.slice(row.indexOf(m)).find((q) => PEOPLE[q.who]!.does !== "next")?.who ?? null));
 
 /** Somebody works: once, and as often again as the Corner Office says where they sit last in his row. */
 function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): void {
@@ -576,9 +576,9 @@ function drink(f: Fight, m: Man, n: number, ev: Log): void {
 /** Everybody in his row works once, from left to right; `paid`: for a can. Whoever signs meanwhile sits down at its end and works along, and an Intern may leave the row for it, so nobody is counted by their place. */
 function round(f: Fight, ev: Log, paid: boolean): boolean {
   let any = false;
-  const had = new Set<number>();
-  for (let m = f.crew[0]; m !== undefined && f.over === null; m = f.crew.find((x) => !had.has(x.id))) {
-    had.add(m.id);
+  const had: number[] = [];
+  for (let m = f.crew[0]; m !== undefined && f.over === null; m = f.crew.find((x) => !had.includes(x.id))) {
+    had.push(m.id);
     if (m.asleep || (m.who === ME && f.sits)) continue;
     if (paid) {
       if (m.cans < 1) continue;
@@ -1115,11 +1115,13 @@ export function legal(f: Fight): readonly Do[] {
 /** Does it to this very state: for whoever looks ahead on copies of his own. */
 export function apply(f: Fight, key: string, ev: Log = null): Fight {
   if (f.over !== null) return f;
+  if (key === "end" || key === "ot") {
+    finish(f, key === "ot", ev);
+    return f;
+  }
   const [verb, x, a, b] = key.split(":");
   const id = (n: string | undefined): number | null => (n === undefined ? null : Number(n));
   switch (verb) {
-    case "end": finish(f, false, ev); break;
-    case "ot": finish(f, true, ev); break;
     case "sit":
       f.sits = !f.sits;
       ev?.push({ t: "sits", on: f.sits });

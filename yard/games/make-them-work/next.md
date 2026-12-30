@@ -18,6 +18,30 @@ did not work, how one plays and counts it by program, and what surprised. Last w
   nine on the branch `work/pictures`. A file laid into `client/figure/painted/` under its name there takes the place of the drawn one by itself. `Opens`
   (`client/figure/index.tsx`), the page an act begins with, is drawn and stands on no page yet: it waits for the four paintings `opens/…`.
 
+## Fights that bite (since 30 December 2026)
+
+Three people who had never seen the game played it by hand on 29 December, and nobody was ever in danger: 8 to 20 of 145 patience a fight, bosses full before they had done anything, one man
+who did it all, and cards that did not matter. Counted then, whole runs of whoever knows the game (`players/bite.ts`, read by `players/bites.ts`): BEFORE
+
+What was changed, each counted alone first:
+
+- **The boss is at it from upstairs,** goes up a step every morning from act 2 on, and hands something over himself where his job only helps the others (`isAtIt`, `climbs`, `besides` in `fight/rules.ts`;
+  `BOSS_HANDS` in `fight/people.ts`). His number stands on his door (`Glass` in `fight/board.tsx`).
+- **A night is as long as the most cans on one desk when it begins** (`finish`). It took away every win on the first day: they were a quarter of all in acts 3 and 4, 99 of 100 of them with the Chief
+  Efficiency Officer. He is as good as before beside two others, for after his nights nobody sleeps.
+- **Rooms from act 2 on** begin with three people, not four, and the weeks of the others are a fifth to a half longer (`office2` to `last4`), the bosses' a fifth. A room of act 4 had been no larger than one of act 3.
+- **The Biohacker counts every second shrug.**
+- **27 cards that saved no more than a plain line do half as much again or more** (`players/cards.ts` counts what a card saves), and what a rare does every morning it does at once too. That was the half of the
+  rares: whatever pays from tomorrow on is late in a fight of three days.
+- **100 patience on Regular and 55 on Hard,** in place of 145 and 45. They had lain three times apart, and nothing can be right for both.
+- **Where his people are cards** a third of them are there at the start and one more comes up every morning, besides the five cards (`TUNE` in `fight/joins.ts`). Before, each other card kept his people in the
+  pile, and the run without a card was as good as any.
+
+AFTER
+
+- The test player had to learn it anew: what people and cards are worth to him (`POWER`, `POINTS`) was counted under the new rules. Whoever changes a rule counts both again, or he plays yesterday's game.
+- Not known: how somebody new does by hand. The three people of 29 December played like the program that knows the game; on that the 100 patience rests.
+
 ## Whoever comes along costs patience (since 28 December)
 
 Main counted all 680 threes on the chairs: they decide the run, and they cost nothing. The best three as they come won 90 of 100 on Hard. So whoever sits on a
@@ -25,8 +49,6 @@ chair costs him patience once as each fight begins, 2 each, and 4 for the five h
 and whoever sits can be sent home. The best row comes down to 73 and stands level with plain people. `own.bears`; `fight/people.ts` `bearing`,
 `fight/along.ts`, `fight/chairs.tsx`, and why each is hard to bear in `content/words.ts`. A run saved before that has no `bears` and goes on as it began.
 
-- Regular pays for it with 30 patience more, 145 in place of 115 (`MORE_ON_REGULAR`): of 60 whole runs of a first-time player 23 are won, 20 were before.
-  The aim there is 35 to 40 of 100. On Hard whoever knows it wins 8 of 40 by program, 21 before; people do better than that program.
 - By hand on Hard (desk7 in `hands.md`): the price made them weigh a chair twice in the first two acts, when a dearer one stood against a cheap
   one; later "-8 is what the machine costs". It annoyed nobody, and it did not take the machine apart either: see the first point below.
 
