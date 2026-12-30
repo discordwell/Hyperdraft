@@ -525,7 +525,8 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
       {...(l.phone && first !== null ? { look: () => null } : {})}
       table={{ rect: table, says: "your row" }}
       places={placesOf(f, l, held === null ? null : dropOn(held), held !== null && ((u) => u?.v === "step" && Number((u as { readonly n?: number }).n) > 0)(CARDS[held]!.does[0]), held === null ? null : whoOf(held))}
-      heldOver={(place) => (place === TABLE ? undefined : l.phone ? { w: 46, h: 64, beside: 48 } : { w: 98, h: 136, beside: l.cell * 0.44 })}
+      // Somebody who sits down hangs over their place and not beside it: "the card I hold hangs to the right of the pointer, so my eye goes by the card", and twice it was the next seat (a player at a desk, 2026-12-30).
+      heldOver={(place) => (place === TABLE ? undefined : held !== null && whoOf(held) !== null ? (l.phone ? { w: 66, h: 84, above: 22 } : { w: 98, h: 136, above: Math.round(l.figure * 0.3) }) : l.phone ? { w: 46, h: 64, beside: 48 } : { w: 98, h: 136, beside: l.cell * 0.44 })}
       kindWord={() => false}
       hintClear
       least={l.phone ? 10.5 : 12}
