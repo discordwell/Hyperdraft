@@ -12,23 +12,24 @@ import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Use } from "../../../packages/run/src/index.ts";
 import { elsewhere } from "../content/cities.ts";
 import type { EncounterSeen } from "../content/events.ts";
-import { COMES, GROUP_NAMES, SHUT, onlyMissing, words } from "../content/words.ts";
+import { COMES, GROUP_NAMES, SHUT, awaySays, onlyMissing, words } from "../content/words.ts";
 import { CHAIRS } from "../fight/along.ts";
 import { BUILDINGS, PEOPLE, bearing, readWho } from "../fight/people.ts";
 import { jobOf } from "../fight/says.ts";
 import { GROUNDS } from "./city.tsx";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import type { Soon } from "../content/meet.ts";
 import type { Model } from "./engine.ts";
 import { Elevator, Ride, Striver } from "./figure/index.tsx";
 import type { Props } from "./parts.tsx";
-import { Bar, CORNER, Fitted, barOf, faceOf, key, looksOf, useAdds } from "./parts.tsx";
+import { Bar, CORNER, Fitted, SOONS, barOf, faceOf, key, looksOf, useAdds } from "./parts.tsx";
 
 /** What is counted, large over its words. */
 const SUMS: Readonly<Record<string, { readonly glyph: "gold" | "health"; readonly sign: "+" | "−" }>> = {
-  pay: { glyph: "gold", sign: "−" }, gold: { glyph: "gold", sign: "+" }, purse: { glyph: "gold", sign: "+" }, owed: { glyph: "gold", sign: "+" }, fee: { glyph: "gold", sign: "−" }, hurt: { glyph: "health", sign: "−" }, heal: { glyph: "health", sign: "+" },
+  pay: { glyph: "gold", sign: "−" }, gold: { glyph: "gold", sign: "+" }, purse: { glyph: "gold", sign: "+" }, owed: { glyph: "gold", sign: "+" }, fee: { glyph: "gold", sign: "−" }, paper: { glyph: "gold", sign: "+" }, hurt: { glyph: "health", sign: "−" }, heal: { glyph: "health", sign: "+" }, healthMax: { glyph: "health", sign: "+" },
 };
 /** Of a sum that is not now: when. */
-const WHEN: Readonly<Record<string, (u: Use) => string>> = { owed: () => "once the boss of this city has signed", fee: (u) => `after each of your next ${String(u["fights"])} fights` };
+const WHEN: Readonly<Record<string, (u: Use) => string>> = { owed: () => "once the boss of this city has signed", paper: () => "if you get out then", healthMax: (u) => `and ${String(u["n"])} more at the most`, fee: (u) => `after each of your next ${String(u["fights"])} fights` };
 const amount = (u: Use): string => (u.v === "purse" ? `$${String(u["from"])} to $${String(u["to"])}` : `${SUMS[u.v]!.glyph === "gold" ? "$" : ""}${String(u["n"])}`);
 
 type Deed = "upgrade" | "remove" | "copy" | "change";
@@ -65,7 +66,7 @@ function Who({ id, small, goes, comes }: { readonly id: string; readonly small: 
       <b style={{ fontSize: small ? 13 : 18, lineHeight: 1.1 }}>{PEOPLE[id]!.name}{goes ? " goes home" : ""}</b>
       {!goes && <span data-words="rules" style={{ fontSize: 16, lineHeight: 1.2 }}>{job}</span>}
       {!goes && price}
-      {!goes && comes !== null && <span style={{ fontSize: 16, lineHeight: 1.2 }}>{comes}</span>}
+      {(!goes || cards) && comes !== null && <span style={{ fontSize: small ? 12.5 : 16, lineHeight: 1.2 }}>{comes}</span>}
     </span>
   );
 }
@@ -115,12 +116,13 @@ function One({ u, nth, small, model, quits = false }: Shown & { readonly u: Use;
       </span>
     );
   if (u.v === "chance") return <Chance u={u} small={small} model={model} />;
-  if (u.v === "signs" || u.v === "quits") return <Who id={String(u["who"])} small={small} goes={u.v === "quits"} comes={own === undefined || own.people === "cards" ? null : COMES[own.along.length - (quits ? 1 : 0) < CHAIRS ? "free" : "full"]} />;
+  if (u.v === "signs" || u.v === "quits") return <Who id={String(u["who"])} small={small} goes={u.v === "quits"} comes={own === undefined ? null : own.people === "cards" ? COMES[u.v === "quits" ? "gone" : "list"] : COMES[own.along.length - (quits ? 1 : 0) < CHAIRS ? "free" : "full"]} />;
+  if (u.v === "lends") return <Who id={String(u["who"])} small={small} goes={false} comes={awaySays(Number(u["fights"]))} />;
   if (u.v === "piece" || u.v === "strip") return <Piece id={id} small={small} goes={u.v === "strip"} />;
   if (u.v === "card") return <span style={{ position: "relative" }}><Card face={faceOf(id, Number(u["up"] ?? 0), 3000 + nth, adds)} w={small ? 112 : 150} h={small ? 144 : 210} zone="event" tips kindWord={false} />{Number(u["n"] ?? 1) > 1 && <b className="display" style={{ position: "absolute", left: -10, bottom: -8, padding: "2px 9px", background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", borderRadius: 4, fontSize: small ? 15 : 22 }}>× {String(u["n"])}</b>}</span>;
   if (u.v === "roam") return <><Streets model={model} small={small} /><span style={{ fontSize: said, lineHeight: 1.2 }}>{words.words([u])}</span></>;
   if (u.v === "office") return <Office group={String(u["group"])} small={small} />;
-  const sign = u.v === "find" ? "find" : u.v === "next" ? "bus" : null, px = small ? 34 : 60;
+  const sign = u.v === "find" ? "find" : u.v === "soon" ? SOONS[u["rule"] as Soon] : u.v === "shuts" ? "rest" : u.v === "next" ? "bus" : null, px = small ? 34 : 60;
   return (
     <span className="col" style={{ alignItems: "center", gap: small ? 4 : 8 }}>
       {deed !== undefined && <Listed by={deed} h={small ? 48 : 84} twice={Number(u["n"]) > 1} />}
@@ -141,7 +143,7 @@ const Office = ({ group, small }: { readonly group: string; readonly small: bool
 /** Both ways a gamble can go, each under its odds. */
 function Chance({ u, small, model }: Shown & { readonly u: Use }) {
   const of = Number(u["of"]), side = (odds: number, uses: readonly Use[], good: boolean): ReactNode => (
-    <span className="col" style={{ flex: `${odds} 1 0`, minWidth: small ? 62 : 104, alignItems: "center", gap: small ? 3 : 10 }}>
+    <span className="col" style={{ flex: `${odds} 1 0`, minWidth: small ? 56 : 104, alignItems: "center", gap: small ? 3 : 10 }}>
       <span className="display" style={{ alignSelf: "stretch", textAlign: "center", padding: small ? "1px 0" : "3px 0", fontSize: small ? 16 : 24, lineHeight: 1.15, background: good ? "var(--paper)" : "var(--game-kerb)", color: good ? "var(--ink)" : "var(--paper)" }}>{odds}%</span>
       {uses.length === 0 ? <span style={{ fontSize: small ? 14 : 18 }}>Nothing</span> : uses.map((x, i) => <One key={i} u={x} nth={i} small={small} model={model} />)}
     </span>
@@ -170,7 +172,7 @@ export function EncounterPage(props: Props) {
   const chosen = done === null ? page.again : done.lost ? `${done.choice}-lost` : done.choice;
   return (
     <div style={{ position: "absolute", inset: 0, background: "var(--ground)" }}>
-      <div style={{ position: "absolute", left: 0, top }}>{kind === "lift" ? <Elevator holds={id} chosen={chosen} {...box} /> : <Ride aboard={{ holds: id, chosen, with: drawn.who, then: drawn.other }} {...box} />}</div>
+      <div style={{ position: "absolute", left: 0, top }}>{kind === "lift" ? <Elevator holds={id} chosen={chosen} who={drawn.who} {...box} /> : <Ride aboard={{ holds: id, chosen, with: drawn.who, then: drawn.other }} {...box} />}</div>
       <Bar {...props} />
       <div data-region="event" className="col" style={{ position: "absolute", left: wide, right: 0, top, bottom: 0, padding: `0 ${pad}px`, boxSizing: "border-box", alignItems: "center", justifyContent: "center" }}>
         <Fitted room={h - top - (phone ? 12 : 48)} gap={phone ? 7 : 24}>

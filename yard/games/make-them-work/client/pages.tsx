@@ -26,7 +26,7 @@ import type { Mine } from "../content/index.ts";
 import { FRIDGE } from "../content/index.ts";
 import { CITIES, DAYS, HOURS, cityOf, hourOf, moreOf } from "../content/cities.ts";
 import { GEAR, slotOf, wornOf } from "../content/gear.ts";
-import { ENDINGS, FIRST_RIDE, GROUP_NAMES, LAST_NIGHT, LATER, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, ROAMS, SALES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, homeRide, mowsNow, onlyMissing, postOf, wonBy, words } from "../content/words.ts";
+import { BACK, ENDINGS, FIRST_RIDE, GROUP_NAMES, LAST_NIGHT, LATER, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, ROAMS, SALES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, homeRide, mowsNow, onlyMissing, postOf, wonBy, words } from "../content/words.ts";
 import { HERO as NAME, PARTNER } from "../content/who.ts";
 import { hisPeople } from "../fight/joins.ts";
 import { CARDS } from "../fight/cards.ts";
@@ -268,7 +268,7 @@ export function OfferPage(props: Props) {
   return (
     <>
     <Page
-      {...props} region="reward" at="street" {...(phone ? { clear: true } : {})} part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{obs.act === 1 && signedAt(obs).length < 2 && QUIET.first}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold + pays.reduce((n, x) => n + x.n, 0)}`} /></span>}{pays.map((x) => <Worn key={x.id} id={x.id} text={`$${x.n}`} of />)}{obs.own.settled.filter((x) => x.n !== 0).map((x) => <span key={x.by} style={{ marginLeft: 12, whiteSpace: "nowrap" }}>{LATER[x.by]} <b className="display" style={{ fontSize: "var(--fs-lg)" }}>{x.n < 0 ? "−" : "+"}${Math.abs(x.n)}</b></span>)}{(mended > 0 || (heals.length > 0 && !brim)) && <Back n={mended + heals.reduce((n, x) => n + x.n, 0)} all={obs.health >= obs.healthMax} />}{heals.map((x) => <Worn key={x.id} id={x.id} text={`${brim ? "up to " : ""}${x.n}`} of />)}</>} over={<Evening still={still} />}
+      {...props} region="reward" at="street" {...(phone ? { clear: true } : {})} part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{obs.act === 1 && signedAt(obs).length < 2 && QUIET.first}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold + pays.reduce((n, x) => n + x.n, 0)}`} /></span>}{pays.map((x) => <Worn key={x.id} id={x.id} text={`$${x.n}`} of />)}{obs.own.settled.filter((x) => x.n !== 0).map((x) => <span key={x.by} style={{ marginLeft: 12, whiteSpace: "nowrap" }}>{LATER[x.by]} <b className="display" style={{ fontSize: "var(--fs-lg)" }}>{x.n < 0 ? "−" : "+"}${Math.abs(x.n)}</b></span>)}{obs.own.back.map((id) => <span key={id} style={{ marginLeft: 12, whiteSpace: "nowrap" }}><b>{words.name(id)}</b> {BACK}</span>)}{(mended > 0 || (heals.length > 0 && !brim)) && <Back n={mended + heals.reduce((n, x) => n + x.n, 0)} all={obs.health >= obs.healthMax} />}{heals.map((x) => <Worn key={x.id} id={x.id} text={`${brim ? "up to " : ""}${x.n}`} of />)}</>} over={<Evening still={still} />}
       foot={foot < 120 ? null : { h: foot, holds: <><OnTheLawn who={cameHome(obs)} says={postOf(turnOf(obs), atTop(obs))} h={foot} w={w} still={still} sweeps={atTop(obs) && obs.act === 1} /><div style={{ position: "absolute", right: 150, bottom: 20 }}>{none}</div></> }}
     >
       <div className="row" style={{ gap: phone ? 18 : 32, justifyContent: "center", alignItems: phone ? "flex-start" : "center", flexWrap: "nowrap" }}>

@@ -4,6 +4,7 @@
 // (index.tsx `PAINTED`).
 
 import { ALL, FAR, G, MOWN, THING } from "./cities.ts";
+import { BESIDE, HE_THERE, PLACES_OF } from "./local.ts";
 import { ROOM } from "./rooms.ts";
 import { person } from "./drawn/index.js";
 import { type Pen, lot, sheet, wide } from "./pen.ts";
@@ -326,7 +327,9 @@ const HE_THEN: Readonly<Record<string, "lies" | "climbs" | "carries">> = { "move
 const other = (p: Pen, who: string, t: number, zoom = 1): void => p.put(person(who, { grey: 1, pose: "stand", t: 1 + (t % 6), yaw: -60, zoom }), 220, 197);
 /** Between which floors it hangs: the houses grow from city to city (a player by hand, 2026-12-27: it said 7-8 in every one). */
 const floors = (far: number): string => ((n) => `${n}-${n + 1}`)(2 + Math.round(far * far * 70));
-function elevator(p: Pen, t: number, holds: string, chosen: string | null, him: Today): void {
+function elevator(p: Pen, t: number, holds: string, chosen: string | null, him: Today, who?: string): void {
+  const own = PLACES_OF[holds];
+  if (own !== undefined) return (own(p, t, { chosen, with: who }), BESIDE[holds]?.(p, t, { chosen, with: who }), inElevator(p, t, holds, chosen, him));
   p.rect(ALL.x0, -300, W, 900, G.dark);
   p.box(-30, -8, 435, 190, G.steel, G.line);
   for (let x = -30; x < 405; x += 62) p.box(x + 4, 14, 54, 118, holds === "mirror" ? G.sky : G.wall2, G.near);
@@ -338,6 +341,7 @@ function elevator(p: Pen, t: number, holds: string, chosen: string | null, him: 
   for (const x of [60, 246]) p.box(x, -3, 44, 4, G.lit, G.line);
   between(p, him);
   (AFTER[`${holds} ${chosen}`] ?? INSIDE[holds])?.(p, t);
+  BESIDE[holds]?.(p, t, { chosen, with: who });
   inElevator(p, t, holds, chosen, him);
   if (HE_THEN[`${holds} ${chosen}`] === "climbs") p.rect(ALL.x0, -300, W, 292, G.dark), p.rect(ALL.x0, -9, W, 1, G.line);
 }
@@ -356,7 +360,8 @@ function inMirrors(p: Pen, t: number, him: Today): void {
 /** He himself in it. */
 /** `large`: how much larger he is than in the drawing: a painted elevator is narrow, and whoever is in it fills it. */
 function inElevator(p: Pen, t: number, holds: string, chosen: string | null, him: Today, large = 1): void {
-  const he = HE_THEN[`${holds} ${chosen}`];
+  const he = HE_THEN[`${holds} ${chosen}`], sits = HE_THERE[`${holds} ${chosen}`] ?? HE_THERE[holds];
+  if (sits !== undefined) return p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose: sits, t: sits === "lie" ? 1.4 : 1 + (t % 6), sign: false, zoom: large }), 142, sits === "lie" ? 206 : 194);
   p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose: he === "lies" ? "lie" : he === "carries" ? "give" : "stand", t: he === "lies" ? 1.4 : he === "carries" ? 2 : 1 + (t % 6), sign: false, zoom: large }), he === "climbs" ? (large > 1 ? 125 : 224) : he === "lies" ? (large > 1 ? 154 : 146) : large > 1 ? (holds === "pitch" ? 112 : 126) : holds === "pitch" ? 122 : 138, he === "climbs" ? (large > 1 ? 58 : 34) + (Math.floor(t * 2) % 2) : he === "lies" ? 206 : 197);
   // Some of the forty stand by the door now, and he has one of them in his arms.
   if (he === "carries" && large > 1) (p.box(148, 78, 46, 37, "#8c8e80", G.line), p.rect(167, 79, 8, 9, "#b0b1a2"), p.box(72, 168, 42, 36, "#7b7d72", G.line), p.rect(89, 169, 8, 9, "#a3a496"));
@@ -555,8 +560,8 @@ export function paintInGivesIn(canvas: HTMLCanvasElement, t: number, w: number, 
   p.to.restore();
   isUp(p, t, at, him, true);
 }
-export function paintElevator(canvas: HTMLCanvasElement, t: number, w: number, h: number, holds: string, chosen: string | null, him: Today): void {
-  if (stale(canvas, w, h, holds, chosen, him, Math.floor(t * 4))) elevator(sheet(canvas, w, h, PLACE), t, holds, chosen, him);
+export function paintElevator(canvas: HTMLCanvasElement, t: number, w: number, h: number, holds: string, chosen: string | null, him: Today, who?: string): void {
+  if (stale(canvas, w, h, holds, chosen, him, who, Math.floor(t * 4))) elevator(sheet(canvas, w, h, PLACE), t, holds, chosen, him, who);
 }
 /** Where the painted grass is one meadow, and no path goes through it to a door. */
 const MEADOWS: ReadonlySet<string> = new Set(["sanfrancisco", "raleigh", "washington", "saltlake", "boston", "binghamton", "yakima", "lincoln", "mobile", "pueblo", "altoona"]);

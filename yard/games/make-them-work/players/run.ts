@@ -93,7 +93,7 @@ function encounter(s: S, knows: boolean): string {
   // Whoever has three along already would send one of them home.
   const worth = (u: Use): number => (u.v === "signs" && s.own.along.length >= CHAIRS ? 3 : book.tongue.worth([u], look));
   const best = open.map((x) => [[...x.pays, ...x.gives].reduce((n, u) => n + worth(u), 0), x.id] as const).sort((a, b) => b[0] - a[0])[0];
-  return best === undefined || best[0] <= 0 ? "leave" : `choose:${best[1]}`;
+  return best === undefined || best[0] <= page.leaves.reduce((n, u) => n + worth(u), 0) ? "leave" : `choose:${best[1]}`;
 }
 
 export const whole = (player: Player<Mine>, sight: Sight, kinds: number | null, never: ReadonlySet<string> = new Set(), round: Round | null = null, how: How = {}): Player<Mine> => {
