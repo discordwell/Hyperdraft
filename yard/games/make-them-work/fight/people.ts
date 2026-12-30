@@ -113,7 +113,7 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   runclub: white("Run Club Captain", 18, "interns", 1, "Running on the spot at a red light.", "Runs the errands"),
   poster: white("Thought Leader", 24, "perHead", 3, "Pressing return after every sentence.", "Writes the thank-you cards"),
   // Good for anybody (the owner, 2026-12-27): he asks for no emails, calls, shrugs or neighbors, and only for time.
-  triathlon: white("Triathlete", 20, "perDay", 3, "In the pool, and he has already run here.", "Brings the groceries, on a bicycle"),
+  triathlon: white("Triathlete", 20, "perDay", 3, "In the pool, and that is only the first part.", "Brings the groceries, on a bicycle"),
   // The Temp (main, 2026-12-28: "Does what whoever sits after him does"). Under this id the figures stand in for him with their office worker until he is drawn.
   covers: white("Temp", 16, "next", 1, "At somebody else's desk, with somebody else's badge.", "Goes to your meetings as you"),
   hand: white("Note Taker", 14, "callsToEmails", 2, "Her hand was up before you came in.", "Answers the phone"),
