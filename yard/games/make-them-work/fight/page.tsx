@@ -87,8 +87,8 @@ const swaps = (f: Fight, up: number | null): boolean => f.cards.some((c) => uidO
 const HIGHEST: Readonly<Record<string, (f: Fight) => Man | null>> = { month: highest, highest, thread: highest, party: foremost };
 const highestFor = (f: Fight, id: string | undefined): Man | null => (id === undefined ? null : ((v) => (v === undefined ? null : HIGHEST[v]!(f)))(CARDS[id]?.does.map((u) => u.v).find((v) => HIGHEST[v] !== undefined)));
 const GHOST = -7;
-/** Whether a card of his hand is somebody of his (joins.ts). */
-const isPerson = (f: Fight, uid: number): boolean => f.cards.some((c) => uidOf(c.uid) === uid && whoOf(c.id) !== null);
+/** Who of his hand has too few seats free, where the card that is up is somebody and one of the row has to go home for them (joins.ts); null for any other card. */
+const homeFor = (f: Fight, up: number | null): string | null => ((who) => (who === null || hasSeat(f, who) ? null : who))(whoOf(f.cards.find((c) => uidOf(c.uid) === up)?.id ?? ""));
 /**
  * The turn as it is, and what one of theirs would hand over in his row. Everybody else's number stays: with them all changed, and END TURN not, "I thought something was wrong until I moved the mouse away"
  * (a player at a desk, 2026-12-30). What the whole row would gain stands beside whoever is pointed at.
@@ -225,6 +225,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       {!phone && m.shell.coached === null && page !== undefined && "at" in page && page.at === "fight" && <h1 className="display" style={{ position: "absolute", left: 0, right: 0, top: 0, height: barOf(phone), margin: 0, display: "grid", placeItems: "center", fontSize: 20, pointerEvents: "none" }}>{GROUP_NAMES[page.group]}, day {f.day}{isLate(f) ? ". They all go up a step every morning now" : ""}</h1>}
       <Board s={scene} l={l} windows={windows} looks={{ ...props.looks, signed: [...(props.looks.signed ?? []), ...signedOf(f)] }} pose={doing.pose} act={String(doing.act)} pointed={hands ? null : pointed} onPoint={point} takes={takes} />
       {f.rules["people"] !== undefined && f.over === null && <SeatsLeft l={l} f={with_ ?? f} />}
+      {phone && can && homeFor(f, m.local.up) !== null && <span data-region="home-for" style={{ position: "absolute", left: 225, right: w - 590, top: 15, textAlign: "center", whiteSpace: "nowrap", zIndex: 60, pointerEvents: "none" }}><b style={{ background: "var(--focus)", color: "var(--ink)", fontSize: 10.5, lineHeight: 1.2, padding: "2px 7px", borderRadius: 3 }}>{((n, free) => (free === 0 ? "No seat is free." : `Takes ${n} seats, ${free === 1 ? "one is" : `${free} are`} free.`))(seatsOf(f, homeFor(f, m.local.up)!), freeSeats(f))} Tap whoever goes home.</b></span>}
       <Side l={l} f={f} then={with_} turn={over !== null ? turn : plain} send={send} />
       <Stays l={l} f={f} />
       {!now.playing && f.over === null && <Revisions l={l} f={f} />}
@@ -556,8 +557,8 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
       onGive={(uid, place) => send({ kind: "local", msg: { up: uid, first: Number(place.slice(2)) } })}
       row={l.hand}
       spots={layHand(cards.length, l.hand.w, { ...l.card, ...(l.phone ? { raised: 0 } : {}) })}
-      // The second of two is chosen on the row, and a seat too: on a phone the card would stand over them, and lay on two whom he could have tapped (a player on a phone, 2026-12-30).
-      {...(l.phone && (first !== null || (up !== null && isPerson(f, up))) ? { look: () => null } : {})}
+      // The second of two is chosen on the row, and so is whoever goes home for somebody: on a phone the card would stand over them, and lay on two whom he could have tapped (a player on a phone, 2026-12-30).
+      {...(l.phone && (first !== null || homeFor(f, up) !== null) ? { look: () => null } : {})}
       table={{ rect: table, says: "your row" }}
       places={placesOf(f, l, held === null ? null : dropOn(held), held !== null && ((u) => u?.v === "step" && Number((u as { readonly n?: number }).n) > 0)(CARDS[held]!.does[0]), held === null ? null : whoOf(held))}
       // Somebody who sits down hangs over their place and not beside it: "the card I hold hangs to the right of the pointer, so my eye goes by the card", and twice it was the next seat (a player at a desk, 2026-12-30).
