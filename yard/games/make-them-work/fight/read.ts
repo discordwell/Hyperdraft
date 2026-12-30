@@ -1,6 +1,7 @@
 // What the page reads off the fight before anything is pressed: the turn as it would go, played ahead by the very rules that will
 // play it. Nothing here is reckoned a second time.
 
+import { larger } from "./act4b.ts";
 import type { Ev, Fight, Man } from "./rules.ts";
 import { PLACES, clone, hasSeat, step } from "./rules.ts";
 
@@ -32,6 +33,15 @@ export type Turn = {
   readonly top: number;
 };
 
+/**
+ * What somebody's hours were before this morning made them larger, or null where nothing has grown: a player by hand "saw them grow in tooltips more than I felt them" (30 December 2026).
+ * While he is still asked whether to stop for a day, the numbers on the board are those of a day that grows, and so the old one is today's.
+ */
+export function yesterday(f: Fight, m: Man, hours: number): number | null {
+  const open = (f.asks ?? []).some((x) => x.q === "stop"), now = larger(open ? { grew: (f.grew ?? 0) + 1 } : f), then = open ? larger(f) : (f.before ?? now), times = m.times ?? 1;
+  const n = Math.round((hours * then * (m.before ?? times)) / (now * times));
+  return n > 0 && n < hours ? n : null;
+}
 /** Under whose id stands what he pays for the gnome's answers (survey.ts). */
 export const GNOME = -1;
 const add = (m: Map<number, number>, k: number, n: number): void => void m.set(k, (m.get(k) ?? 0) + n);
@@ -56,7 +66,8 @@ function turn(f: Fight, key: string): Turn {
       works.set(e.id, of);
     } else if (e.t === "tired") tired += e.n;
     else if (e.t === "signs" || e.t === "full") signs.add(e.id);
-    else if (e.t === "anew") fails.add(e.id);
+    // Whoever goes home with a full week begins the next one in the morning: said today, and not of the week that begins then.
+    else if (e.t === "done" || (e.t === "anew" && !night)) fails.add(e.id);
     else if (e.t === "closes") closes.set(e.id, e.free);
     else if (e.t === "letter") letter.set(e.id, { names: e.names, free: e.free });
     else if (e.t === "many" && e.signs === true) (add(some, e.id, 1), free.set(e.id, e.free!));
@@ -76,11 +87,12 @@ function topAfter(f: Fight, events: readonly Ev[]): number {
   for (const e of events) {
     if (e.t === "morning") night = true;
     if (night && e.t !== "strike") continue;
-    const of = e.t === "strike" ? left.get(e.at) : e.t === "anew" || e.t === "full" ? left.get(e.id) : undefined;
+    const of = e.t === "strike" ? left.get(e.at) : e.t === "anew" || e.t === "full" || e.t === "done" ? left.get(e.id) : undefined;
     if (of === undefined) continue;
     if (e.t === "strike") of.free = night ? Math.max(0, of.free - (e.n - e.held)) : e.left;
     else if (e.t === "anew") ((of.free = e.free), (of.more = e.more));
     else if (e.t === "full") ((of.free = 0), (of.more = 0));
+    else if (e.t === "done") of.free = 0;
   }
   return [...left.values()].reduce((n, x) => n + x.free + x.more * x.week, 0);
 }

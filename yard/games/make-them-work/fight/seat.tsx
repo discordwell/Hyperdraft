@@ -42,6 +42,12 @@ export const BOSS_STAYS = "The boss can't be relocated.";
 /** Whether it can be paid. */
 export const affords = (f: Fight, to: Lifted["to"] = null): boolean => f.energy >= feeTo(f, to);
 
+/**
+ * Which place they take, with their middle `u` places from the left end of the row and theirs the `from`th: they go past whoever's middle they have passed, and between two people is between
+ * them. Before, it was the place under them, and whoever was let go between two sat before the left one (a player by hand, 2026-12-30: "So: he takes the place I drop him on, not the gap").
+ */
+export const placeAt = (u: number, from: number): number => (u > from + 0.5 ? Math.max(from, Math.floor(u + 0.5 + 1e-6) - 1) : Math.min(from, Math.max(0, Math.ceil(u - 0.5 - 1e-6)) || 0));
+
 export function useLifted({ f, l, can, give }: { readonly f: Fight; readonly l: Lay; readonly can: boolean; readonly give: (key: string) => void }) {
   const [held, hold] = useState<Lifted | null>(null), took = useRef<Took | null>(null), dragged = useRef(false), now = useRef({ f, l, give });
   now.current = { f, l, give };
@@ -50,7 +56,7 @@ export function useLifted({ f, l, can, give }: { readonly f: Fight; readonly l: 
     const lies = (t: Took, e: PointerEvent): Lifted => {
       const { f, l } = now.current, n = rowOf(f, t.side).length, p = designPoint(e.clientX, e.clientY), x = p.x - t.dx, y = p.y - t.dy, first = cellOf(l, t.side, 0, laidFor(f, t.side)), mid = x + first.w / 2 - first.x, out = Math.abs(y - first.y) - first.h * (0.5 + ROUND), m = f.crew.find((q) => q.id === t.id), [mx, my] = [x + first.w / 2, y + first.h / 2];
       const home = t.side === 0 && m !== undefined && canGoHome(f, m) && my >= l.hand.y && mx >= l.hand.x && mx <= l.hand.x + l.hand.w;
-      return { id: t.id, side: t.side, x, y, to: home ? HOME : out > 0 ? null : Math.max(0, Math.min(n - 1, Math.floor(mid / first.w))) };
+      return { id: t.id, side: t.side, x, y, to: home ? HOME : out > 0 ? null : Math.max(0, Math.min(n - 1, placeAt(mid / first.w, rowOf(f, t.side).findIndex((q) => q.id === t.id)))) };
     };
     // The press that ends a drag is no press on whoever is under it, and the page may be another one before its click comes: with
     // Relocation Package out they are at work by then, hear no press of ours, and the click opened the rules at them (two players by hand, 2026-12-29).
