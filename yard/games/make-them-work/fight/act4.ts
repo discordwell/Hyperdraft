@@ -92,7 +92,7 @@ export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
     now: (_f, m, side) => [g("shrug"), t(numberFor(m, side) * m.step)],
   },
   mails: {
-    hands: true, run: (h) => void (first(h) && h.make("emails", h.n * h.k)),
+    hands: true, once: true, run: (h) => void (first(h) && h.make("emails", h.n * h.k)),
     says: ({ n }) => `Writes ${n} emails, to everybody: ${ONCE} he works.`,
     brief: ({ n }) => `Writes ${n} emails, once a day.`,
     signs: ({ n }) => [g("email"), t(n), o("a day")],
@@ -113,7 +113,7 @@ export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
   },
   // They have never met. Once they have, neither does it again, wherever they stand then.
   same: {
-    hands: true,
+    hands: true, once: true,
     run(h) {
       if (besideSame(h.row, h.m)) for (const q of h.row) if (SAME.has(q.who)) q.met = true;
       if (h.m.met !== true && first(h)) h.hand(h.n * h.k);
