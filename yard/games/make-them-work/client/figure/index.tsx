@@ -297,8 +297,8 @@ export const Shift = ({ him, hour, ...box }: { readonly w: number; readonly h: n
 /** The clock in that room, where drawn/ has it: its hands stand still there, and here they say the hour of the stop. */
 const WALL_CLOCK = { x: 262, y: 40, face: "#efe8d8", ink: "#2f1f22" } as const;
 /** The elevator between two floors, he at the left in it and beside him whoever is there already. `holds`: the event, by its name; `chosen`: what he has just chosen in it. */
-export const Elevator = ({ holds, chosen, him, ...box }: { readonly holds: string; readonly chosen: string | null; readonly city?: string; readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => (
-  <Frame {...box} name="elevator" size={PLACE} painted={PAINTED[`elevator/${holds}-${chosen ?? ""}`] ?? PAINTED[`elevator/${holds}`]} says={`${NAME} stands in the elevator, which has stopped between two floors`} paint={(canvas, t, wide, high) => paintElevator(canvas, t, wide, high, holds, chosen, today(him))} people={(canvas, t, wide, high) => paintInElevator(canvas, t, wide, high, holds, chosen, today(him))} />
+export const Elevator = ({ holds, chosen, him, who, ...box }: { readonly holds: string; readonly chosen: string | null; readonly city?: string; /** Whoever is drawn by lot. */ readonly who?: string | undefined; readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => (
+  <Frame {...box} name="elevator" size={PLACE} painted={PAINTED[`elevator/${holds}-${chosen ?? ""}`] ?? PAINTED[`elevator/${holds}`]} says={`${NAME} stands in the elevator, which has stopped between two floors`} paint={(canvas, t, wide, high) => paintElevator(canvas, t, wide, high, holds, chosen, today(him), who)} people={(canvas, t, wide, high) => paintInElevator(canvas, t, wide, high, holds, chosen, today(him))} />
 );
 /** A bus by day, he in it and whoever this encounter is about. */
 export const Ride = ({ aboard, him, ...box }: { readonly aboard: Aboard; readonly city?: string; readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => (

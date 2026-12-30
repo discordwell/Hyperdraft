@@ -3,43 +3,22 @@
 // and what it gives (`gain`), in the verbs of the run (words.ts, meet.ts), and a gamble its odds. One that can't be paid for is
 // drawn and can't be pressed. Getting out is always there and costs nothing.
 
-import type { Act, CardInDeck, Die, Doing, Look, PageRules, RunState, Use, UseOf } from "../../../packages/run/src/index.ts";
+import type { Act, CardInDeck, Die, Doing, Look, PageRules, Use } from "../../../packages/run/src/index.ts";
 import { lookOf, pick } from "../../../packages/run/src/index.ts";
 import { hisPeople } from "../fight/joins.ts";
 import { GROUPS, PEOPLE, amid, inSentence } from "../fight/people.ts";
-import { elsewhere, moreOf } from "./cities.ts";
+import { cityOf, elsewhere, moreOf } from "./cities.ts";
 import { GEAR, owns } from "./gear.ts";
 import type { Mine } from "./index.ts";
-import type { VERBS } from "./words.ts";
+import { LOCAL } from "./local.ts";
+import type { Drawn, Kind, Option, Run, Story, Told, Uses } from "./story.ts";
+import { NEARLY, lacks, others } from "./story.ts";
 import { PARTNER } from "./who.ts";
 
-type Run = RunState<Mine>;
-/** `lift`: somebody in an elevator; `ride`: a bus. */
-export type Kind = "lift" | "ride";
-/** Who and what is there, drawn as he comes in, so that a choice can name them. */
-type Drawn = { readonly who?: string; readonly other?: string; readonly mine?: string; readonly his?: string; readonly group?: string; /** He has nearly all his patience: whoever would give him some has something else for him. */ readonly full?: true };
-type Uses = readonly UseOf<typeof VERBS>[];
-/** `then`: what comes of it, `lost`: what comes of a gamble that goes the other way, `alone`: what comes of somebody who has signed and was not taken along. `more`: it can be done again. */
-type Option = { readonly id: string; readonly word: string; readonly price: Uses; readonly gain: Uses; readonly then: string; readonly lost?: string; readonly alone?: string; readonly more?: true };
-type Told = { readonly says: string; readonly options: readonly Option[]; /** What going on without any of them is called. */ readonly leave?: string };
-type Story = {
-  readonly kind: Kind;
-  readonly acts?: readonly number[];
-  /** Whether it can come at all as things stand. */
-  readonly when?: (s: Run) => boolean;
-  /** How much likelier it comes than another one; and it comes before those not met in earlier runs too. */
-  readonly often?: number;
-  readonly draws?: (s: Run, d: Die) => Drawn;
-  readonly tells: (at: Drawn & { readonly times: number }) => Told;
-};
 const lift = (says: string, options: readonly Option[] | ((full: boolean) => readonly Option[]), more: Partial<Pick<Story, "acts" | "when">> = {}): Story => ({ kind: "lift", tells: ({ full }) => ({ says, options: typeof options === "function" ? options(full === true) : options }), ...more });
+/** Whoever is one of the strivers too, and is not met by chance once they have signed. */
+const notYet = (who: string) => (s: Run): boolean => !s.own.signed.includes(who);
 
-/** Under so much patience to get back a rest is no choice: "+1", five times in ten fights (two players by hand, 2026-12-29). */
-const NEARLY = 8;
-const lacks = (s: Pick<Run, "health" | "healthMax">): number => s.healthMax - s.health;
-
-/** Whoever of a rung does not come along yet. */
-const others = (s: Run, rung: string): readonly string[] => Object.keys(PEOPLE).filter((id) => PEOPLE[id]!.rung === rung && PEOPLE[id]!.week > 0 && !hisPeople(s).includes(id));
 const notHis = (s: Run): readonly string[] => Object.keys(GEAR).filter((id) => !owns(s, id));
 /** An office of this city that is on none of its streets, before one that is. */
 const officeOf = (s: Run, d: Die): string => {
@@ -50,7 +29,7 @@ const officeOf = (s: Run, d: Die): string => {
 /** Six lunches: each eaten makes it likelier that somebody comes for them. */
 const LUNCHES = 6, eats = (times: number): number => Math.max(20, 80 - 20 * times);
 
-export const EVENTS: Readonly<Record<string, Story>> = {
+const EVERYWHERE: Readonly<Record<string, Story>> = {
   accounts: lift("The elevator is stuck. The man beside you opens a spreadsheet.", (full) => [
     { id: "hear", word: "Let him invest $25", price: [{ v: "pay", n: 25 }], gain: [{ v: "owed", by: "accounts", n: 75 }], then: "\"You won't regret it,\" he says. \"Statistically.\"" },
     { id: "yours", word: "Tell him about your day", price: [], ...(full ? { gain: [{ v: "gold", n: 15 }], then: "He gives you $15 and gets out at the next floor." } : { gain: [{ v: "heal", n: 8 }], then: "He gets out at the next floor." }) },
@@ -89,7 +68,7 @@ export const EVENTS: Readonly<Record<string, Story>> = {
   alarms: lift("A young doctor is asleep on her feet. She has set six alarms.", [
     { id: "off", word: "Turn them all off", price: [{ v: "hurt", n: 5 }], gain: [{ v: "card", id: "sleepin" }], then: "Somebody else takes her shift." },
     { id: "take", word: "Take one along", price: [], gain: [{ v: "card", id: "alarm", up: 1 }], then: "The one for 4:55. Nobody will miss it." },
-  ]),
+  ], { when: notYet("doctor") }),
   retired: lift("He retired at forty and has never been busier. It is time for his stretches.", (full) => [
     { id: "join", word: "Stretch with him", price: [{ v: "hurt", n: 6 }], gain: [{ v: "better", n: 2 }], then: "\"You're a natural,\" he says. You bent down once." },
     { id: "after", word: "Ask what comes after this", price: [], ...(full ? { gain: [{ v: "remove", n: 1 }], then: "He looks at the schedule for a long time. Then he lies down on the floor, and you cross something off too." } : { gain: [{ v: "heal", n: 9 }], then: "He looks at the schedule for a long time. Then he lies down on the floor." }) },
@@ -146,7 +125,7 @@ export const EVENTS: Readonly<Record<string, Story>> = {
   },
   seat: {
     kind: "ride",
-    draws: (s, d) => ({ who: pick(d, others(s, "white")) }),
+    draws: (s, d) => ({ who: pick(d, others(s, "white", cityOf(s.chart))) }),
     tells: ({ who = "", full }) => ({
       says: `${inSentence(who)} gives you a seat, and then asks what else there is to do.`,
       options: [
@@ -158,7 +137,7 @@ export const EVENTS: Readonly<Record<string, Story>> = {
   better: {
     kind: "ride",
     when: (s) => hisPeople(s).some((who) => PEOPLE[who]!.rung !== "owner"),
-    draws: (s, d) => ({ who: pick(d, hisPeople(s).filter((x) => PEOPLE[x]!.rung !== "owner")), other: pick(d, others(s, "executive")) }),
+    draws: (s, d) => ({ who: pick(d, hisPeople(s).filter((x) => PEOPLE[x]!.rung !== "owner")), other: pick(d, others(s, "executive", cityOf(s.chart))) }),
     tells: ({ who = "", other = "" }) => ({
       says: `${inSentence(who)} is on the phone. Somebody has made a better offer.`,
       options: [
@@ -225,13 +204,15 @@ export const EVENTS: Readonly<Record<string, Story>> = {
   },
 };
 
+export const EVENTS: Readonly<Record<string, Story>> = { ...EVERYWHERE, ...LOCAL };
+
 // ---------------------------------------------------------------------------
 // The page.
 
 /** The encounter he is in. `done`: what he has chosen, and what came of it; until then it stands open. `from`: the cards that came with it begin at this number. */
 export type Encounter = { readonly at: "encounter"; readonly id: string; readonly drawn: Drawn; times: number; done: { readonly choice: string; lost: boolean; readonly better: string[]; readonly from: number; /** What was in the envelope. */ got?: number } | null };
 export type EncounterSeen = {
-  readonly at: "encounter"; readonly id: string; readonly kind: Kind; readonly drawn: Drawn; readonly says: string; readonly leave: string; /** What he has done here already and can do again. */ readonly again: string | null;
+  readonly at: "encounter"; readonly id: string; readonly kind: Kind; readonly drawn: Drawn; readonly says: string; readonly leave: string; /** What he has by going on without a choice. */ readonly leaves: Uses; /** What he has done here already and can do again. */ readonly again: string | null;
   readonly options: readonly { readonly id: string; readonly word: string; readonly pays: readonly Use[]; readonly gives: readonly Use[]; /** The verb of it that can't be done now. */ readonly shut: string | null }[];
   readonly done: { readonly choice: string; readonly lost: boolean; /** The cards that came or got better. */ readonly cards: readonly CardInDeck[] } | null;
 };
@@ -246,7 +227,7 @@ const shut = (book: Book, uses: readonly Use[], look: Look): string | null => {
 /** What came of it, by how it went and what he did on the pages after it. */
 const cameOf = (s: Run, took: Option, { lost, got }: NonNullable<Encounter["done"]>): string => {
   const who = took.gain.flatMap((u) => (u.v === "signs" ? [u.who] : []))[0];
-  return ((lost ? took.lost : who !== undefined && !s.own.along.includes(who) ? took.alone : undefined) ?? took.then).replace("$N", got === undefined ? "money" : `$${got}`);
+  return ((lost ? took.lost : who !== undefined && !hisPeople(s).includes(who) ? (took.alone ?? `${inSentence(who)} goes to mow your lawn.`) : undefined) ?? took.then).replace("$N", got === undefined ? "money" : `$${got}`);
 };
 /** What a choice gives as things stand: 9 patience where 9 are gone, and then `full` says how much it would be. In full where its price changes that first. */
 const comes = (book: Book, { price, gain }: Option, look: Look): readonly Use[] => {
@@ -261,7 +242,10 @@ export const ENCOUNTER: PageRules<Encounter, Mine> = {
     { key: "leave", do: "leave" },
   ],
   act(w, a, at) {
-    if (a.do !== "choose") return w.leave();
+    if (a.do !== "choose") {
+      if (at.done === null) w.say(toldOf(at).leaves ?? []);
+      return w.leave();
+    }
     const { s } = w, o = toldOf(at).options.find((x) => x.id === a.id)!;
     s.chosen.push({ event: at.id, choice: o.id });
     at.done = { choice: o.id, lost: false, better: [], from: s.nextUid };
@@ -277,9 +261,9 @@ export const ENCOUNTER: PageRules<Encounter, Mine> = {
     if (o.gain.some((u) => u.v === "roam")) w.leave();
   },
   see(book, s, at): EncounterSeen {
-    const { says, options, leave } = toldOf(at), { kind } = EVENTS[at.id]!, look = lookOf(book, s), took = at.done === null ? undefined : options.find((o) => o.id === at.done!.choice);
+    const { says, options, leave, leaves = [] } = toldOf(at), { kind } = EVENTS[at.id]!, look = lookOf(book, s), took = at.done === null ? undefined : options.find((o) => o.id === at.done!.choice);
     return {
-      at: "encounter", id: at.id, kind, drawn: at.drawn, says: took === undefined ? says : cameOf(s, took, at.done!), again: at.times === 0 ? null : (toldOf({ ...at, times: 0 }).options.find((o) => o.more)?.id ?? null), leave: at.done !== null ? "GO ON" : (leave ?? (kind === "lift" ? "WAIT IT OUT" : "GET OFF")),
+      at: "encounter", id: at.id, kind, drawn: at.drawn, says: took === undefined ? says : cameOf(s, took, at.done!), again: at.times === 0 ? null : (toldOf({ ...at, times: 0 }).options.find((o) => o.more)?.id ?? null), leave: at.done !== null ? "GO ON" : (leave ?? (kind === "lift" ? "WAIT IT OUT" : "GET OFF")), leaves: at.done !== null ? [] : leaves,
       options: options.map((o) => ({ id: o.id, word: o.word, pays: o.price, gives: comes(book, o, look), shut: shut(book, [...o.price, ...o.gain], look) })),
       done: at.done === null ? null : { choice: at.done.choice, lost: at.done.lost, cards: s.deck.filter((c) => at.done!.better.includes(c.uid) || Number(c.uid.slice(1)) >= at.done!.from) },
     };
@@ -288,16 +272,24 @@ export const ENCOUNTER: PageRules<Encounter, Mine> = {
 
 /** So many of those met in earlier runs, the longest ago first, are drawn from once there is nothing new. */
 const OLDEST = 4;
-/** Comes to an encounter of a kind: one this run has not had, before all others one that no run had, and one that can give all it speaks of before one that can't. */
+/** How often one of the city's own comes, against one of `often`. */
+const AT_HOME = 4;
+/**
+ * Comes to an encounter of a kind: one this run has not had, and before all others one that no run had and one that can give all it speaks of. The first of
+ * a kind in a city is one of its own, unless it is one of those that come often.
+ */
 export function meets(w: Doing<Mine>, kind: Kind): void {
-  const { s, book } = w, d = w.die("events"), look = lookOf(book, s);
-  const all = Object.keys(EVENTS).filter((id) => ((e) => e.kind === kind && (e.acts ?? [s.act]).includes(s.act) && e.when?.(s) !== false)(EVENTS[id]!));
+  const { s, book } = w, d = w.die("events"), look = lookOf(book, s), city = cityOf(s.chart);
+  const all = Object.keys(EVENTS).filter((id) => ((e) => e.kind === kind && (e.acts ?? [s.act]).includes(s.act) && (e.city ?? city) === city && e.when?.(s) !== false)(EVENTS[id]!));
   const now = all.filter((id) => !s.shown.events.includes(id)), left = now.length > 0 ? now : all, known = s.own.met;
   const full: Pick<Drawn, "full"> = lacks(s) < NEARLY ? { full: true } : {};
   const whole = left.filter((id) => EVENTS[id]!.draws !== undefined || toldOf({ id, drawn: full, times: 0 }).options.every((o) => book.tongue.can(o.gain.filter((u) => u.v !== "heal" && u.v !== "chance"), look)));
   const unknown = (of: readonly string[]): readonly string[] => of.filter((id) => !known.includes(id));
-  const first = [unknown(whole), unknown(left), known.filter((x) => whole.includes(x)).slice(0, OLDEST), left].find((of) => of.length > 0)!, more = now.filter((id) => EVENTS[id]!.often !== undefined);
-  const id = pick(d, [...first.filter((x) => !more.includes(x)), ...more.flatMap((x) => Array.from({ length: EVENTS[x]!.often! }, () => x))]);
+  /** Of these the best to come, by what he has met and what they can give. */
+  const best = (of: readonly string[]): readonly string[] => ((able) => [unknown(able), unknown(of), known.filter((x) => able.includes(x)).slice(0, OLDEST), of].find((x) => x.length > 0) ?? [])(of.filter((id) => whole.includes(id)));
+  const home = now.filter((id) => EVENTS[id]!.city !== undefined), first = home.length > 0 && !s.shown.events.some((id) => EVENTS[id]?.city === city && EVENTS[id]?.kind === kind);
+  const usual = best(first ? home : left), more = now.filter((id) => EVENTS[id]!.often !== undefined);
+  const id = pick(d, [...usual.filter((x) => !more.includes(x)).flatMap((x) => Array.from({ length: first ? AT_HOME : 1 }, () => x)), ...more.flatMap((x) => Array.from({ length: EVENTS[x]!.often! }, () => x))]);
   s.shown.events.push(id);
   s.place = { at: "encounter", id, drawn: { ...EVENTS[id]!.draws?.(s, d), ...full }, times: 0, done: null };
 }
