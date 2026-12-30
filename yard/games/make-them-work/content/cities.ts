@@ -31,7 +31,7 @@ export const CITIES: Readonly<Record<string, City>> = {
   austin: { act: 3, name: "Austin", sight: "A man screams in an ice bath. Then he does it again for the camera." },
   boston: { act: 3, name: "Boston", sight: "On the river, somebody small is shouting at eight people in a boat." },
   washington: { act: 3, name: "Washington", sight: "Through the wall: \"Let's circle back.\"" },
-  newyork: { act: 3, name: "New York" },
+  newyork: { act: 3, name: "New York", sight: "Far above you somebody is mowing a roof. It is half past four." },
   sanfrancisco: { act: 4, name: "San Francisco" },
 };
 
