@@ -52,22 +52,17 @@ What was changed, each counted alone first:
   rares: whatever pays from tomorrow on is late in a fight of three days.
 - **His row has 6, 7, 8 and 9 seats** in the four acts, not ten, and his people and theirs share them (`TUNE.seats` in `fight/joins.ts`), after the owner's "maybe we can only take some of their people to our
   side, even for the fight". The empty ones stand in his row. Whoever signs and finds none works once and goes home; anybody of his can be sent home for nothing.
-- **Whoever starts is chosen.** One in four of his people, rounded up, is set down for nothing as a fight begins, and one more than that comes up for him to choose among (`TUNE.oneOf`, `TUNE.more`); one more comes up
-  every morning besides the five cards. While they lay in the pile each other card kept them there, and a run without a card was as good as any. While they were drawn by lot, one in three, each weak one made it less
-  likely that the best was there: a player on Hard turned everybody down eleven times running. Counted on Hard, 60 runs each with 60 patience (±13), eight people on the list and four at the most:
-
-  | | eight | four |
-  |---|---|---|
-  | One in three, by lot | 45 | 10 |
-  | One in three, among two more | 82 | 62 |
-  | One in three, among one more | 62 | |
-  | One in four, among two more | 62 | |
-  | One in four, among one more | 40 | |
-  | One in five, among two more | 57 | |
-
-  With acts 2 and 3 built out and the links curbed (above), one in four: among two more 70 of 100 on Hard with eight people and 48 with four, 95 on Regular; among one more 48 on Hard, and so it is. A Senior Partner of 3 hours
-  in place of 4 left it at 67, weeks longer by an eighth at 63.
-
+- **He chooses who starts, and nobody starts two fights in a row.** One in four of his people, rounded up, is set down for nothing as a fight begins, chosen among all who did not start the last one (`starters`, `TUNE.most` in
+  `fight/joins.ts`; the run keeps `own.started`). Then the others go back into the pile, and one comes up every morning besides the five cards. How it came to that, all on Hard with 60 patience, 60 runs each (±12):
+  - While his people lay in the pile each other card kept them there, and a run without a card was as good as any.
+  - While they were drawn by lot each weak one made it less likely that the best was there: 45 of 100 won with eight people, 10 with four, and a player on Hard turned everybody down eleven times running.
+  - Chosen among one or two more than may start, with the others left in his hand for what they cost: 48 and 70, and nearly all of the difference was one more who sat there on the first day. "I set down both. No
+    reason to hold one back", and from the sixth person on "more people hurt".
+  - Among everybody the same two would open every fight. So whoever started rests, one can be kept for a boss who is seen on the map, and with five, six, seven and eight people at the most he wins 22, 37, 48 and 47.
+- **Whoever has others work again passes over whoever else does** (`repeats` in `fight/rules.ts`): the Accountability Partner, the Team Lead, the Chief of Staff, the Rowing Coach. Two of them add up now and do not
+  multiply. A Chief of Staff, a Networker, a Team Lead and an Accountability Partner, as they come and without a card, had made 2,745 jobs in an evening (the rules stop at 3,000) and make 11; a row with one of them
+  is as it was. It took some ten of 100 off Hard. Whoever invents another one who has others work puts him into `REPEATS`.
+- **A night is as long as the cans of those who work in it** (`roundsOf`). Doug had sat, kept his cans and held it open for the others. Counted alone it changes nothing one can tell (37 and 35).
 - **White collar is weaker:** the Biohacker counts every second shrug, the Thought Leader hands over 3 and 1 for everybody (it was 2 for each), the Morning Person shrugs off 3 (4). Whoever is higher up
   takes two seats, Bryce too (three), and is worth them.
 - **Whoever is set down works at once,** also who costs nothing that day (`TUNE.atOnce`). Until then those of the first morning did not, and three of three players had planned their first turn on it.
@@ -168,8 +163,8 @@ The owner: "place your dudes and have them fight their dudes. They do an initial
 stands in `fight/joins.ts` and `fight/joins-page.tsx`, its numbers in `TUNE`, and what whoever is higher up does there in `HIGHER_THERE` (`fight/people.ts`). A run begun with three chairs goes on
 with them (`own.people`, `onChairs` in `client/engine.ts`; `withChairs` for a count).
 
-- After a fight one of those who signed goes onto his list, or nobody; whoever was sent home or found no seat may too. As a fight begins he sets one in four down for nothing, chosen among one more. Then one
-  more comes up every morning, for 1 energy (2 from an executive on). Whoever is set down works at once.
+- After a fight one of those who signed goes onto his list, or nobody; whoever was sent home or found no seat may too. As a fight begins he sets one in four down for nothing, chosen among
+  all who did not start the last one; the others go back. Then one more comes up every morning, for 1 energy (2 from an executive on). Whoever is set down works at once.
 - White collar takes one seat, whoever is higher up two. Whoever signs needs a seat too, and an Intern makes room for them. In a full row he sets
   somebody down on another one, who goes home and comes again by their card (`makesRoom` in `fight/rules.ts`), or drags somebody home.
 - For their seats they do more there, on both sides of a fight but Bryce: the Team Lead's two work again twice; with the Chief of Staff everybody else works again,

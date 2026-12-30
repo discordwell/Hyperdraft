@@ -21,24 +21,13 @@ export const ON_CHAIRS = "three-chairs";
 export const TUNE = {
   /** How many of his people come up as a fight begins, and are set down for nothing that day: at the least so many. */
   certain: 1,
-  /** And one of so many of them, rounded up, so that his crew grows with the run and the sixth is worth having too; 0: never more. It was one in three as long as they were drawn by lot. */
+  /** One of so many of them starts a fight, rounded up, set down for nothing; 0: never more than are certain. */
   oneOf: 4,
   /**
-   * How many more come up as a fight begins than may be set down for nothing: whoever starts is chosen among them, and not drawn. While they were drawn each weak one made it less likely that the best was
-   * there, and a player on Hard turned everybody down eleven times running for it (30 December 2026). Among two more whoever knows the game won 70 of 100 on Hard, among one 48, and that is what Hard is to be.
+   * So many come up for him to choose from, at the most: everybody who did not start the last fight, for nobody starts two in a row. As soon as those who start have sat down the others go back into the pile, and may
+   * come another morning. By lot each one more made the opening worse: "after that more people hurt", and a player on Hard turned everybody down eleven times running. Among everybody the same two would open every
+   * fight. Counted on Hard with five, six, seven and eight people at the most: 22, 37, 48 and 47 of 100 won (30 December 2026).
    */
-  more: 2,
-  /**
-   * Whether the others go back into the pile as soon as he has set down whoever starts, and may come another morning. While they stayed in his hand for what they cost, one more to choose among was one more
-   * who sat there on the first day: "I set down both. No reason to hold one back" (a player on Hard, 30 December 2026).
-   */
-  back: true,
-  /**
-   * Nobody starts two fights in a row: whoever did last time is not among those he chooses from, and comes up later like the others. Then there is no lot in it, nobody he takes is ever in the way, and the same two
-   * do not open every fight. By lot every one more made the opening worse, from five people to eight by an eighth: "after that more people hurt" (a player on Hard, 30 December 2026).
-   */
-  rests: true,
-  /** So many of the others come up for him to choose from, at the most. */
   most: 6,
   /**
    * How many come up every morning after that, besides the cards of the day; 0: they lie among his cards and are drawn like them. So it was until 30 December 2026, and then

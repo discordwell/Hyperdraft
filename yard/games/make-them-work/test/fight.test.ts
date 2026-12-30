@@ -48,6 +48,18 @@ test("on a day of the horn nobody up there costs him anything, whoever signs", (
   expect(step(step(f, "horn").state, "play:c1:71").state.patience).toBe(100);
 });
 
+/** The page says so after every fight (30 December 2026), and the run has to remember it from one fight to the next. */
+test("he chooses who starts for nothing, the others go back, and nobody starts two fights in a row", () => {
+  const his = ["poster", "banker", "partner", "intern", "morning"].map((who, i) => ({ uid: `c${i}`, id: cardOfWho(who), level: 0 })), up = (f: Fight): readonly string[] => f.hand.filter((uid) => his.some((c) => c.uid === uid)).sort();
+  const begin = (own: object): Fight => door.start({ seed: 3, group: "lawn", deck: his, health: 100, healthMax: 100, rules: RULES, own: { people: "cards", ...own } } as unknown as Parameters<typeof door.start>[0]);
+  let f = begin({});
+  expect([up(f).length, f.gratis]).toEqual([5, 2]);
+  const energy = f.energy;
+  for (const uid of ["c1", "c3"]) f = step(f, legal(f).find((a) => a.kind === "play" && a.uid === uid)!.key).state;
+  expect([up(f), f.energy, f.crew.map((m) => m.who).sort()]).toEqual([[], energy, ["banker", "doug", "intern"]]);
+  expect(up(begin(door.result(f).own as object))).toEqual(["c0", "c2", "c4"]);
+});
+
 /** 2026-12-30: a Chief of Staff, a Networker, a Team Lead and an Accountability Partner, as they come and without a card, set each other off 2,745 times in one evening. */
 test("those who have others work add up, and do not set each other off", () => {
   const jobs = (...who: readonly string[]): number => {

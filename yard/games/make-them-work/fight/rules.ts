@@ -116,9 +116,9 @@ export type Fight = {
   fewer: number;
   /** The cards of his people who came up as the fight began: today they are set down for nothing (joins.ts). */
   free?: readonly string[];
-  /** So many more of his people he may still set down for nothing today (joins.ts `more`). */
+  /** So many more of his people he may still set down for nothing today: those who start (joins.ts `starters`). */
   gratis?: number;
-  /** Whom he has set down so: they do not start the next fight (joins.ts `rests`). And who started the last one. */
+  /** Whom he has set down so: they do not start the next fight (joins.ts `most`). And who started the last one. */
   started?: readonly string[]; resting?: readonly string[];
   /** Doug sits, and does not work. */
   sits: boolean;
@@ -1201,7 +1201,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       if (drawn && (f.gratis ?? 0) > 0) {
         f.gratis!--;
         f.started = [...(f.started ?? []), uid];
-        const others = f.gratis === 0 && TUNE.back ? f.hand.filter((x) => x !== uid && isHis(f, x) && f.free?.includes(x) !== true) : [];
+        const others = f.gratis === 0 ? f.hand.filter((x) => x !== uid && isHis(f, x) && f.free?.includes(x) !== true) : [];
         if (others.length > 0) {
           f.hand = f.hand.filter((x) => !others.includes(x));
           f.draw = shuffle(f, [...f.draw, ...others]);
@@ -1362,8 +1362,8 @@ export function start({ seed, group, deck, patience, most, along = [], bears = f
   f.draw = shuffle(f, deck.map((c) => c.uid));
   // Those he chooses from lie in his hand before the day's cards do: all who did not start the last fight, or everybody where there is nobody else.
   if (people) {
-    const his = f.draw.filter((uid) => whoOf(cardOf(f, uid).id) !== null), resting = TUNE.rests ? his.filter((uid) => started.includes(uid)) : [], some = resting.length < his.length ? his.filter((uid) => !resting.includes(uid)) : his;
-    const n = starters(his.length), up = some.slice(0, TUNE.rests ? Math.max(n, TUNE.most) : n + TUNE.more);
+    const his = f.draw.filter((uid) => whoOf(cardOf(f, uid).id) !== null), resting = his.filter((uid) => started.includes(uid)), some = resting.length < his.length ? his.filter((uid) => !resting.includes(uid)) : his;
+    const n = starters(his.length), up = some.slice(0, Math.max(n, TUNE.most));
     if (some.length < his.length) f.resting = resting;
     f.gratis = Math.min(n, up.length);
     f.draw = f.draw.filter((uid) => !up.includes(uid));
