@@ -8,7 +8,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Use } from "../../../packages/run/src/index.ts";
 import { elsewhere } from "../content/cities.ts";
@@ -153,11 +153,11 @@ function Chance({ u, small, model }: Shown & { readonly u: Use }) {
   return <span className="row" style={{ alignSelf: "stretch", gap: 3, alignItems: "flex-start", flexWrap: "nowrap" }}>{side(of, u["win"] as readonly Use[], true)}{side(100 - of, u["lose"] as readonly Use[], false)}</span>;
 }
 
-/** A thing to choose: what it is called, and under it what it takes and gives. */
-function Choice({ o, ...shown }: Shown & { readonly o: EncounterSeen["options"][number] }) {
+/** A thing to choose: what it is called, and under it what it takes and gives. A finger presses all of it, and whoever is drawn on it says what they do when it rests there. */
+export function Choice({ o, ...shown }: Shown & { readonly o: EncounterSeen["options"][number] }) {
   const { small } = shown, uses = [...o.pays, ...o.gives];
   return (
-    <ActionButton actionKey={key(`choose:${o.id}`)} {...(o.shut === null ? { tip: null } : { reason: SHUT[o.shut] ?? "You can't do it now." })} style={{ flex: `${small && uses.some((u) => u.v === "chance") ? 1.7 : 1} 1 0`, maxWidth: 400, minWidth: 0, minHeight: small ? 110 : 150, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", gap: small ? 5 : 14, padding: small ? 8 : 18, textTransform: "none", whiteSpace: "normal" }}>
+    <ActionButton actionKey={key(`choose:${o.id}`)} attrs={{ [TAP_WHOLE]: "" }} {...(o.shut === null ? { tip: null } : { reason: SHUT[o.shut] ?? "You can't do it now." })} style={{ flex: `${small && uses.some((u) => u.v === "chance") ? 1.7 : 1} 1 0`, maxWidth: 400, minWidth: 0, minHeight: small ? 110 : 150, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", gap: small ? 5 : 14, padding: small ? 8 : 18, textTransform: "none", whiteSpace: "normal" }}>
       <span className="display" style={{ fontSize: small ? 16 : "var(--fs-xl)", lineHeight: 1.1, textWrap: "balance" }}>{o.word}</span>
       <span className={small && uses.length > 1 ? "row" : "col"} style={{ alignSelf: "stretch", alignItems: "center", justifyContent: "center", gap: small ? "4px 10px" : 12, flexWrap: small && uses.length > 1 ? "wrap" : "nowrap" }}>{uses.map((u, i) => <One key={i} u={u} nth={i} {...shown} quits={uses.some((x) => x.v === "quits")} />)}</span>
     </ActionButton>

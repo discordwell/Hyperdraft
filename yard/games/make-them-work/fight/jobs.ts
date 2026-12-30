@@ -73,8 +73,14 @@ export type Job = {
   readonly morning?: (h: Hands) => void;
   /** At the end of the day, once theirs have worked; not for those upstairs and in the room on a day the horn has taken from them. */
   readonly evening?: (h: Hands) => void;
-  /** Somebody else has just left their row for good: in the room whoever signs, in his row whoever goes home or is taken back. */
-  readonly leaves?: (h: Hands, gone: Man) => void;
+  /** Somebody else has just left their row for good: in the room whoever signs, in his row whoever goes home or is taken back. `at`: where they were, and so whoever is there now came after them. */
+  readonly leaves?: (h: Hands, gone: Man, at: number) => void;
+  /** Nobody gets past them: as long as they are in the room his hours go to them, and no card is let go on anybody else. */
+  readonly gate?: true;
+  /** In his row: so many hours a day that are meant for him go to them first, by the step they are on. They write an email about each. */
+  readonly takes?: (m: Man) => number;
+  /** Whoever leaves is there again the next morning: in the room another one like them, in his row they themselves, if there is a seat. */
+  readonly back?: true;
   /** Somebody else in their row has just done their job once. */
   readonly worked?: (h: Hands, who: Man) => void;
   /** What they do, as a sentence; in as few words as say it, for the card they are in his hand; and in signs. */

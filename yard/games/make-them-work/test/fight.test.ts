@@ -6,14 +6,16 @@ import { game, withChairs } from "../content/index.ts";
 import { words } from "../content/words.ts";
 import { CARDS } from "../fight/cards.ts";
 import { door } from "../fight/door.ts";
-import { BUILDINGS, PEOPLE } from "../fight/people.ts";
-import { ahead } from "../fight/read.ts";
+import { BUILDINGS, PEOPLE, canCome, isOwner } from "../fight/people.ts";
+import { ahead, withIt, withPerson } from "../fight/read.ts";
 import { cardOfWho } from "../fight/joins.ts";
 import { DESKS, type Fight, PLACES, apply, clone, freeSeats, legal, start, step } from "../fight/rules.ts";
 
 const freeze = <T>(x: T): T => (typeof x === "object" && x !== null && !Object.isFrozen(x) && Object.values(Object.freeze(x)).forEach(freeze), x);
 const dice = (seed: number) => (n: number): number => (seed = (seed * 16807) % 2147483647) % n;
 const { rules } = game.content.numbers, RULES = { offer: 0, mends: 0, price: 1, rest: 1, foeHits: 1, ...rules };
+/** The owners who can be hired. */
+const OWNERS = Object.keys(PEOPLE).filter((who) => isOwner(who) && canCome(who));
 const CROWD = ["lawyer", "banker", "partner", "intern", "hustles", "consultant", "poster", "covers", "triathlon"];
 
 /** 2026-12-27: a "Mine Too" made better threw in the hands of a test player, on an Intern whose first job made somebody sign who took his desk. */
@@ -24,6 +26,17 @@ test("somebody who makes room for the one he signed does not work a second time"
   const intern = f.crew.find((m) => m.who === "intern")!, signs = f.room[0]!.id;
   const { state } = step({ ...f, aim: f.room.map((m) => m.id) }, `play:c1:${intern.id}`);
   expect([state.crew.some((m) => m.id === signs), state.crew.some((m) => m.id === intern.id), state.over]).toEqual([true, false, null]);
+});
+
+/** 2026-12-30: two players won a fight by setting somebody down, from two buttons that said YOU GIVE IN, and while she was held nothing on the page had said that it would. */
+test("a card that wins the fight as it is let go is seen to win it while it is held", () => {
+  const f = start({ seed: 1, group: "lawn", deck: [{ uid: "c1", id: cardOfWho("intern"), level: 0 }], rules: RULES, patience: 1, most: 100, people: true });
+  f.lift = [];
+  f.room = f.room.filter((m) => m.top === true).map((m) => ({ ...m, free: 2 }));
+  f.aim = f.room.map((m) => m.id);
+  f.crew = f.crew.map((m) => ({ ...m, step: 0 }));
+  const held = withIt(f, "play:c1:1")!;
+  expect([ahead(f)!.end.end.over, held.end.end.over, held.night.end.over, held.end.hours]).toEqual(["lost", "won", "won", 2]);
 });
 
 /** 2026-12-29, read off the cards: "Whenever somebody drinks a can, he also writes an email", and nobody wrote one for the cans that a card has him drink. */
@@ -65,6 +78,28 @@ test("who goes first is all there is to press: whom he pressed before makes no d
   expect(["aim:52", "aim:51"].reduce((g, key) => step(g, key).state, f).aim).toEqual(step(f, "aim:51").state.aim);
 });
 
+/** 2026-12-30, a run on the page: a Team Lead was held over the row, the Lawyer worked at once because of him and a Banker signed, and as long as he was held the Banker stood in both rows. */
+test("while somebody is held over his row nobody stands in both rows", () => {
+  const f = start({ seed: 1, group: "study", deck: [{ uid: "c1", id: "who:vest", level: 0 }, { uid: "c2", id: "who:lawyer", level: 0 }], rules: RULES, patience: 45, most: 45, people: true });
+  f.free = [];
+  f.crew.push({ ...f.room[0]!, id: 90, who: "lawyer", card: "c2" });
+  f.hand = ["c1"];
+  f.room = f.room.map((m, i) => ({ ...m, free: i === 0 ? 1 : 500 }));
+  f.aim = f.room.map((m) => m.id);
+  const signs = f.room[0]!.id, after = step({ ...f, energy: 9 }, `play:c1:${f.crew.length}`).state, shown = withPerson(f, after), ids = [...shown.crew, ...shown.room].map((m) => m.id);
+  expect([after.crew.some((m) => m.id === signs), shown.crew.some((m) => m.who === "vest"), shown.room.some((m) => m.id === signs), new Set(ids).size]).toEqual([true, true, true, ids.length]);
+});
+
+/** 2026-12-30, a player by hand: the harmless Banker signed last, so that the boss would have his job, and he handed over 9 hours besides, which nothing had said: "cheated of a good idea". */
+test("Retired at Forty costs nothing on an evening on which he does the job of somebody who hands over nothing", () => {
+  const f = start({ seed: 1, group: "cartbarn", deck: [], rules: RULES, patience: 150, most: 150 });
+  f.left = [null, "banker"];
+  f.room = [];
+  f.aim = [];
+  const { events } = step(f, "end"), theirs = events.slice(events.findIndex((e) => e.t === "theirs"), events.findIndex((e) => e.t === "morning"));
+  expect([theirs.some((e) => e.t === "work"), theirs.some((e) => e.t === "strike")]).toEqual([true, false]);
+});
+
 /** 2026-12-27: a Crate of Cans threw in the hands of a test player, for its verb had the name of a glove's. */
 test("whatever is played: what the page says before a press is what happens, no step touches what it was given, and every fight ends", () => {
   const played = new Set<string>(), ids = Object.keys(CARDS), ends = new Set<string>();
@@ -72,7 +107,7 @@ test("whatever is played: what the page says before a press is what happens, no 
   Object.keys(BUILDINGS).forEach((group, i) => {
     for (const [n, level] of [0, 1, 0, 1].entries()) {
       // His people are cards of the list in every second one, and share the seats with theirs.
-      const people = (i + n) % 2 === 1, chance = dice(i * 4 + n + 5), deck = [...ids.filter((id, j) => (j + i) % 3 === 0 || j < 8 || (i > 20 && !played.has(`${id}+${level}`))), ...(people ? CROWD.map(cardOfWho) : [])].map((id, j) => ({ uid: `c${j + 1}`, id, level }));
+      const people = (i + n) % 2 === 1, chance = dice(i * 4 + n + 5), deck = [...ids.filter((id, j) => (j + i) % 3 === 0 || j < 8 || (i > 20 && !played.has(`${id}+${level}`))), ...(people ? [...CROWD, ...OWNERS].map(cardOfWho) : [])].map((id, j) => ({ uid: `c${j + 1}`, id, level }));
       let f: Fight = start({ seed: i * 4 + n + 1, group, deck, rules: { ...RULES, size: i % 4 === 0 ? 1 : 0.2, ...(i % 2 === 0 ? {} : { "keeps-energy": 1, "keeps-cards": 1, "keeps-shrugs": 1, empty: 1, opens: 1 }) }, patience: i % 4 === 0 ? 90 : 400, most: 400, people, along: people ? [] : [...CROWD.slice(i % 5), ...CROWD].slice(0, i % 2 === 0 ? 3 : 9) });
       // Two of them outdo each other already, for some cards can't be played where nobody does.
       if (!people) f.crew[1]!.rivals = [f.crew[2]!.id];
@@ -89,6 +124,8 @@ test("whatever is played: what the page says before a press is what happens, no 
         if (act.kind === "end" || act.kind === "overtime") {
           const said = act.kind === "end" ? seen.end : seen.night;
           expect([said.end.patience, said.end.over, said.end.room.map((m) => [m.who, m.free])], says).toEqual([state.patience, state.over, state.room.map((m) => [m.who, m.free])]);
+          // What the button leaves of the boss's week is what he says himself (a player at a desk, 2026-12-30).
+          if (said.end.over === null && said.fails.size === 0) expect(said.top, says).toBe([...f.room, ...f.lift].reduce((k, m) => k + (m.top !== true ? 0 : (said.signs.has(m.id) ? 0 : (said.free.get(m.id) ?? m.free)) + m.more * m.week), 0));
         }
         expect(freeSeats(state) >= 0 && state.crew.filter((m) => PEOPLE[m.who]!.seats !== 0).length <= DESKS + (state.stands.chairs ?? 0) && state.room.length <= PLACES && state.energy >= 0, says).toBe(true);
         keys.push(act.key);

@@ -6,7 +6,7 @@
 import type { Act, CardInDeck, Die, Doing, Look, PageRules, Use } from "../../../packages/run/src/index.ts";
 import { lookOf, pick } from "../../../packages/run/src/index.ts";
 import { hisPeople } from "../fight/joins.ts";
-import { GROUPS, PEOPLE, amid, inSentence } from "../fight/people.ts";
+import { GROUPS, PEOPLE, amid, inSentence, standsIn } from "../fight/people.ts";
 import { cityOf, elsewhere, moreOf } from "./cities.ts";
 import { GEAR, owns } from "./gear.ts";
 import type { Mine } from "./index.ts";
@@ -22,8 +22,9 @@ const notYet = (who: string) => (s: Run): boolean => !s.own.signed.includes(who)
 const notHis = (s: Run): readonly string[] => Object.keys(GEAR).filter((id) => !owns(s, id));
 /** An office of this city that is on none of its streets, before one that is. */
 const officeOf = (s: Run, d: Die): string => {
-  const all = Object.keys(GROUPS).filter((id) => GROUPS[id]!.act === s.act && GROUPS[id]!.rank === "fight" && !s.shown.groups.includes(id)), away = all.filter((id) => !s.chart.stops.some((x) => x.group === id));
-  return pick(d, away.length > 0 ? away : all);
+  const here = Object.keys(GROUPS).filter((id) => GROUPS[id]!.act === s.act && GROUPS[id]!.rank === "fight" && standsIn(id, cityOf(s.chart))), all = here.filter((id) => !s.shown.groups.includes(id)), away = all.filter((id) => !s.chart.stops.some((x) => x.group === id));
+  // A city has four or five of them now, and a run may have been in every one.
+  return pick(d, [away, all, here].find((of) => of.length > 0)!);
 };
 
 /** Six lunches: each eaten makes it likelier that somebody comes for them. */

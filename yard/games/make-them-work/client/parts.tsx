@@ -3,8 +3,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ActionKey, CardFace, ViewProps } from "../../../packages/shell/src/game.ts";
-import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
-import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { titleOf } from "../../../packages/shell/src/ui/card/name.ts";
@@ -21,6 +19,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { SLOTS, slotOf, wornOf } from "../content/gear.ts";
 import type { Soon } from "../content/meet.ts";
+import { cardSigns } from "../fight/signs.ts";
 import { GOES, LATER, SHUT, SLOT_NAMES, WAY, awaySays, laterSays, words } from "../content/words.ts";
 import { dropOn } from "../fight/cards.ts";
 import { whoOf } from "../fight/joins.ts";
@@ -42,11 +41,6 @@ export const key = (k: string): ActionKey => k as ActionKey;
 /** The shell's parts tell cards apart by a number; the run's are "c12". */
 export const uidOf = (uid: string): number => Number(uid.slice(1));
 
-/** What a card gives, for a face too narrow for its words. */
-const MARKS: readonly MarkRule[] = [
-  { find: /[Hh]ands? (?:over|somebody) (\d+) hours/, glyph: "hours" }, { find: /Shrug off (\d+)/, glyph: "shrug" }, { find: /gets? (\d+) cans/, glyph: "can" }, { find: /Draw (\d+)/, glyph: "draw" },
-];
-
 /** What the things he wears add to a card's own number. */
 const PLAIN: Rules = { offer: 0, mends: 0, price: 1, rest: 1, foeHits: 1, louder: 0, thicker: 0 };
 const ADDS: Readonly<Record<string, "louder" | "thicker">> = { hand: "louder", hands: "louder", perEmail: "louder", handCans: "louder", handSteps: "louder", shrug: "thicker", shrugEmails: "thicker", shrugSteps: "thicker", shrugSleep: "thicker" };
@@ -59,7 +53,7 @@ export function faceOf(id: string, level: number, uid = 0, adds: Rules = PLAIN):
   const said = words.card(id, level), counts = words.face(id, level).does.map((u) => ((by) => (by === undefined ? u : { ...u, n: Number((u as { readonly n?: number }).n) + (adds[by] ?? 0) }))(ADDS[u.v]));
   const c = { ...said, text: (adds["louder"] ?? 0) + (adds["thicker"] ?? 0) > 0 && said.cost !== null ? words.words(counts) : said.text };
   const kind = GOES[dropOn(id)], who = whoOf(id);
-  return { uid, id, tier: level, title: c.name, text: c.text, kind, rarity: who !== null ? ({ white: "common", executive: "uncommon", owner: "rare" } as const)[PEOPLE[who]!.rung] : c.rarity === "curse" ? "special" : c.rarity, art: `card/${id}`, glyph: null, cost: c.cost, upgraded: level > 0, marks: marksOf(c.text, MARKS) };
+  return { uid, id, tier: level, title: c.name, text: c.text, kind, rarity: who !== null ? ({ white: "common", executive: "uncommon", owner: "rare" } as const)[PEOPLE[who]!.rung] : c.rarity === "curse" ? "special" : c.rarity, art: `card/${id}`, glyph: null, cost: c.cost, upgraded: level > 0, marks: cardSigns(counts) };
 }
 export const thingOf = (id: string): Thing => ({ picture: `relic/${id}`, name: words.name(id), text: `${SLOT_NAMES[slotOf(id)]}. ${words.artifactWords(id)}` });
 /** How he looks now, for his picture (figure/index.tsx): the only place a page reads how far he is. */

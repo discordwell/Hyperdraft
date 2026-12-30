@@ -10,7 +10,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Props } from "../client/parts.tsx";
 import { Bar, Behind, CORNER, GoOn, PLATE, barOf, faceOf, key } from "../client/parts.tsx";
-import { ON_CHAIRS, TUNE, alsoSays, cardOfWho, seatsOf, whoOf } from "./joins.ts";
+import { ON_CHAIRS, TUNE, alsoSays, cardOfWho, seatsOf, seatsTaken, whoOf } from "./joins.ts";
 import { HERO } from "../content/who.ts";
 import type { Lay } from "./lay.ts";
 import { HIGHER_THERE, ME, PEOPLE, inSentence } from "./people.ts";
@@ -19,35 +19,45 @@ import { jobOf } from "./says.ts";
 
 /** The rules' panel tells of the three chairs where a run begun with them is played. */
 export const useTold = (on: boolean): void => useEffect(() => void (on && foesStood([ON_CHAIRS])), [on]);
-const GAP = 12;
+const GAP = 12, /** How high a phone's buttons stand at the foot of the page. */ FOOT = 62;
 export function JoinsPage(props: Props) {
   const { model: { obs }, box: { size: { w, h } } } = props, phone = useForm() === "phone", page = obs?.page;
   if (obs === null || page === undefined || !("ask" in page) || page.ask !== "joins") return null;
   const has = obs.deck.flatMap((c) => whoOf(c.id) ?? []), n = page.from.length, top = barOf(phone);
-  const high = h - top - (phone ? 80 : 230), wide = Math.min(phone ? 150 : 210, (w - 40 - GAP * (n - 1)) / n, high / 1.39);
+  // On a phone the headline stands clear of the number over a card's corner, and what is said under a card clear of the buttons (a player by hand, 2026-12-30).
+  const high = h - top - (phone ? FOOT + 82 : 230), wide = Math.min(phone ? 150 : 210, (w - 40 - GAP * (n - 1)) / n, high / 1.39);
   return (
     <div data-region="joins" style={{ position: "absolute", inset: 0 }}>
       <Behind {...props} at="street" clear />
       <Bar {...props} />
-      <div className="col" style={{ position: "absolute", left: 0, right: 0, top, bottom: phone ? 0 : 90, alignItems: "center", justifyContent: "center", gap: phone ? 18 : 26 }}>
+      <div className="col" style={{ position: "absolute", left: 0, right: 0, top, bottom: phone ? FOOT : 90, alignItems: "center", justifyContent: "center", gap: 26 }}>
         <h1 className="display" style={{ ...PLATE, margin: 0, fontSize: phone ? 20 : 44, whiteSpace: "nowrap" }}>One of them goes on your list.</h1>
         <div className="row" data-region="options" style={{ gap: GAP, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap" }}>
           {page.from.map((who) => <Signs key={who} who={who} w={wide} has={has.filter((x) => x === who).length} />)}
         </div>
-        {!phone && <span style={{ ...PLATE, fontSize: 17 }}>{COMES}</span>}
+        {!phone && <span style={{ ...PLATE, fontSize: 17 }}>{withOneMore(has.length + 1)}</span>}
       </div>
       <div className="row" style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"], gap: 10, flexWrap: "nowrap", alignItems: "flex-end" }}><GoOn at="done" word="NOBODY" /><UndoButton /></div>
     </div>
   );
 }
-/** Who of them is there, and when: the page and the wiki say the same. */
-export const COMES = `One in ${["", "", "two", "three", "four"][TUNE.oneOf]} of your people is there as a fight begins, drawn by lot, and costs nothing that day. Then one more comes up every morning, and works as you set them down.`;
+const WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight"];
+/**
+ * Who of them is there, and when, in the numbers of this list with whoever is taken now: whether a fourth makes it two who start "decides whether a fourth person is good or bad, and it is not
+ * said" (a player at a desk, 2026-12-30).
+ */
+export function withOneMore(n: number): string {
+  const k = Math.min(n, Math.max(TUNE.certain, Math.ceil(n / TUNE.oneOf))), up = Math.min(n, k + TUNE.more), word = (i: number): string => WORDS[i] ?? String(i), first = k === 1 ? "the first one you set down costs nothing" : `the first ${word(k)} you set down cost nothing`;
+  return `${n === 1 ? "Whoever you take comes up as every fight begins, and costs nothing that day." : `With one more you have ${word(n)} people. ${up === n ? "All of them come" : `${word(up)[0]!.toUpperCase()}${word(up).slice(1)} of them come`} up as a fight begins, and ${first}. Another comes up every morning.`} Whoever you set down works at once.`;
+}
 function Signs({ who, w, has }: { readonly who: string; readonly w: number; readonly has: number }) {
+  // Two green squares in the picture had said how many seats, and nobody read them so (a player at a desk, 2026-12-30).
+  const seats = seatsTaken(who), phone = useForm() === "phone", also = [...(seats > 1 ? [`${has > 0 ? "" : "takes "}${seats} seats`] : []), ...(has > 0 ? [has === 1 ? "one on your list" : `${has} on your list`] : [])].join(", ");
   const face = faceOf(cardOfWho(who), 0), tip = useTip({ title: PEOPLE[who]!.name, line: `${jobOf(who, 1, 0, 0, HIGHER_THERE)}${alsoSays(who)}` }, { page: `e:${who}` });
   return (
     <span className="col" style={{ alignItems: "center", gap: 4 }}>
       <ActionButton actionKey={key(`join:${who}`)} control={`joins:${who}`} tip={tip} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}><Card face={face} w={w} h={w * 1.39} zone="reward" tips pick kindWord={false} /></ActionButton>
-      <span style={{ ...PLATE, fontSize: 14, visibility: has === 0 ? "hidden" : undefined }}>{has === 1 ? "one on your list" : `${has} on your list`}</span>
+      <span style={{ width: 0, height: phone ? 18 : 24, display: "flex", justifyContent: "center", visibility: also === "" ? "hidden" : undefined }}><span style={{ ...PLATE, fontSize: phone ? 11 : 14, whiteSpace: "nowrap", flex: "none" }}>{also}</span></span>
     </span>
   );
 }
@@ -55,11 +65,11 @@ function Signs({ who, w, has }: { readonly who: string; readonly w: number; read
 /** The seats of his row, one box for each: whoever is higher up takes two of them, and whoever is only on their way home none. */
 export function SeatsLeft({ l, f }: { readonly l: Lay; readonly f: Fight }) {
   // Under his row where there is ground between it and the hand, and on a phone at its left end: over the row it lay on the last one's number.
-  const sit = f.crew.filter((m) => m.going !== true), free = Math.max(0, freeSeats({ ...f, crew: sit })), { phone } = l, size = phone ? 6 : 13, tip = useTip({ title: free === 0 ? "No seat is free" : `${free} ${free === 1 ? "seat is" : "seats are"} free`, line: `Your row has ${f.rules["seats"]! + (f.stands.chairs ?? 0)}. White collar takes one, whoever is higher up ${TUNE.takes.executive}. Whoever signs needs a seat too: an Intern gives theirs up, and else they work once and go home. Anybody but ${HERO} goes home if you drag them onto your cards.` });
+  const sit = f.crew.filter((m) => m.going !== true), free = Math.max(0, freeSeats({ ...f, crew: sit })), { phone } = l, size = phone ? 6 : 13, tip = useTip({ title: free === 0 ? "No seat is free" : `${free} ${free === 1 ? "seat is" : "seats are"} free`, line: `${(f.gratis ?? 0) === 0 ? "" : f.gratis === 1 ? "The next one you set down today costs nothing. " : `The next ${f.gratis} you set down today cost nothing. `}Your row has ${f.rules["seats"]! + (f.stands.chairs ?? 0)}. White collar takes one, whoever is higher up ${TUNE.takes.executive}. Whoever signs needs a seat too: an Intern gives theirs up, and else they work once and go home. Anybody but ${HERO} goes home if you drag them onto your cards.` });
   const box = (k: string, n: number, taken: boolean, title = "") => <span key={k} aria-label={title} style={{ width: size * n + 2 * (n - 1), height: size, boxSizing: "border-box", borderRadius: 2, border: "1px solid var(--paper)", background: taken ? "var(--game-week)" : "transparent" }} />;
   return (
     <span {...tip} data-region="seats-left" data-free={free} style={{ position: "absolute", ...(phone ? { left: 2, width: 42, top: l.his.y + l.his.h - 34, flexWrap: "wrap" } : { right: 12, top: l.his.y + l.his.h + 2 }), zIndex: 7, display: "inline-flex", alignItems: "center", gap: 2, background: "color-mix(in srgb, var(--ink) 78%, transparent)", color: "var(--paper)", borderRadius: 4, padding: phone ? 2 : "2px 8px", fontSize: phone ? 8 : 13, fontWeight: 700, lineHeight: 1, boxSizing: "border-box" }}>
-      {!phone && <span style={{ marginRight: 4 }}>{free === 0 ? "NO SEAT FREE" : `${free} ${free === 1 ? "SEAT" : "SEATS"} FREE`}</span>}
+      {!phone && <span style={{ marginRight: 4 }}>{free === 0 ? "NO SEAT FREE" : `${free} ${free === 1 ? "SEAT" : "SEATS"} FREE${(f.gratis ?? 0) > 0 ? `, ${f.gratis} FOR NOTHING` : ""}`}</span>}
       {sit.map((m) => box(String(m.id), seatsOf(f, m.who), true, m.who === ME ? "" : inSentence(m.who)))}
       {Array.from({ length: free }, (_, i) => box(`free ${i}`, 1, false))}
     </span>

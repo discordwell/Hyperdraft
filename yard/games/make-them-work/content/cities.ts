@@ -5,7 +5,7 @@
 
 import type { Chart, Die, MapOf, RunState, Stop, StopKind } from "../../../packages/run/src/index.ts";
 import { ahead, pick, rows } from "../../../packages/run/src/index.ts";
-import { BUILDINGS, GROUPS, readWho } from "../fight/people.ts";
+import { BUILDINGS, GROUPS, readWho, standsIn } from "../fight/people.ts";
 import type { Mine } from "./index.ts";
 import { RIVAL } from "./who.ts";
 
@@ -48,7 +48,9 @@ const act = (n: number, wide: readonly number[], fair: readonly [number, number]
 // "I do like the slightly longer slightly more complicated acts"; docs/yard/balance/pools.md).
 const ACTS: readonly { readonly rows: number; readonly map: MapOf<Mine> }[] = [
   { rows: 7, map: act(7, [2, 3], [2, 5], [2, 3], 2) },
-  { rows: 6, map: act(6, [2, 3], [2, 4], [2, 4]) },
+  // As long as the first since each city has rooms of its own to show (the coordinator, 2026-12-30: "longer and a bit more complicated, as act 1 has become").
+  // Three fights on every way: with two at the least four of ten had no more than that (counted on 30 December 2026).
+  { rows: 7, map: act(7, [2, 3], [2, 5], [3, 4], 2) },
   // Eight stops and then the boss, as act 1 has grown (main, 30 December 2026: "Whoever leaves act 1 should think: oh, it goes on").
   { rows: 8, map: act(8, [3], [2, 6], [3, 5], 2) },
   { rows: 8, map: act(8, [3, 4], [2, 6], [3, 6]) },
@@ -59,7 +61,7 @@ export const DEPTHS: readonly number[] = ACTS.map((a) => a.rows + 1);
 /** The hours of each act's appointments, stop by stop. The first act is the rival's Saturday; every one after begins earlier than a person should be up. */
 export const HOURS: readonly (readonly string[])[] = [
   ["7:00", "7:40", "8:20", "9:00", "9:45", "10:30", "11:15", "12:00"],
-  ["5:30", "7:00", "8:30", "10:00", "12:00", "2:00", "4:00"],
+  ["5:30", "6:30", "7:30", "8:45", "10:00", "11:30", "1:30", "4:00"],
   ["4:30", "5:30", "6:45", "8:00", "9:30", "11:00", "1:00", "3:00", "5:00"],
   ["3:00", "4:30", "6:00", "8:00", "10:00", "12:00", "2:00", "4:00", "6:00"],
 ];
@@ -73,22 +75,28 @@ export const moreOf = (s: Pick<Stop<string>, "more">): More | undefined => s.mor
 
 type Laid = Stop<StopKind<Mine>>;
 /** Says at every fight who is in it, so that one sees it ahead: nobody twice on one way where the act has somebody else, and the mild one first. */
-function met(d: Die, act: number, city: string, stops: readonly Laid[]): ReadonlyMap<string, string> {
-  const who = new Map<string, string>(), before = new Map<string, ReadonlySet<string>>();
+function met(d: Die, act: number, city: string, stops: readonly Laid[]): { readonly who: ReadonlyMap<string, string>; /** On how many ways through the act one building comes twice. */ readonly twice: number } {
+  // `led`: every way to a stop, by the buildings on it.
+  const who = new Map<string, string>(), led = new Map<string, readonly (readonly string[])[]>();
   for (const s of [...stops].sort((a, b) => a.row - b.row)) {
-    const seen = new Set(stops.filter((x) => x.next.includes(s.id)).flatMap((x) => [...(before.get(x.id) ?? []), who.get(x.id) ?? []].flat()));
-    before.set(s.id, seen);
+    const from = stops.filter((x) => x.next.includes(s.id)), ways = from.length === 0 ? [[]] : from.flatMap((x) => led.get(x.id)!.map((w) => [...w, ...(who.has(x.id) ? [who.get(x.id)!] : [])])), seen = new Set(ways.flat());
+    led.set(s.id, ways);
     if (s.kind !== "fight" && s.kind !== "hard") continue;
-    const all = Object.keys(GROUPS).filter((id) => GROUPS[id]!.act === act && GROUPS[id]!.rank === s.kind && (BUILDINGS[id]!.city ?? city) === city);
+    const all = Object.keys(GROUPS).filter((id) => GROUPS[id]!.act === act && GROUPS[id]!.rank === s.kind && standsIn(id, city));
     const soft = all.filter((id) => GROUPS[id]!.soft === true), rest = all.filter((id) => GROUPS[id]!.soft !== true), here = [...who].filter(([id]) => stops.find((x) => x.id === id)?.row === s.row).map(([, g]) => g);
     const fresh = rest.filter((id) => !seen.has(id));
     // Nor does one meet the same boss again on one way while there is another one.
     const top = (id: string): string => readWho(BUILDINGS[id]!.top[0])[0], bosses = new Set([...seen].map(top)), anew = (of: readonly string[]): string[] => other(of).filter((id) => !bosses.has(top(id)));
     const other = (of: readonly string[]): string[] => of.filter((id) => !here.includes(id));
+    // Where every building has been on some way here, it is one that has been on the fewest: a city has not many of its own.
+    const met = (id: string): number => ways.filter((w) => w.includes(id)).length, least = (of: readonly string[]): string[] => ((few) => of.filter((id) => met(id) === few))(Math.min(...of.map(met)));
     // Two doors beside each other are never the same office while there is another one.
-    who.set(s.id, pick(d, (s.row === 0 && s.kind === "fight" ? [other(soft), other(rest), soft] : [anew(fresh), anew(all.filter((id) => !seen.has(id))), other(fresh), other(all.filter((id) => !seen.has(id))), other(rest), other(all), fresh, rest]).find((x) => x.length > 0) ?? all));
+    const some = (s.row === 0 && s.kind === "fight" ? [other(soft), other(rest), soft] : [anew(fresh), anew(all.filter((id) => !seen.has(id))), other(fresh), other(all.filter((id) => !seen.has(id))), least(other(all)), other(rest), other(all), fresh, rest]).find((x) => x.length > 0) ?? all;
+    // Three times in four it is a building of the city's own, where both are left.
+    const own = some.filter((id) => BUILDINGS[id]!.city !== undefined);
+    who.set(s.id, pick(d, own.length > 0 && own.length < some.length && pick(d, [true, true, true, false]) ? own : some));
   }
-  return who;
+  return { who, twice: stops.filter((s) => s.kind === "boss").flatMap((s) => led.get(s.id)!).filter((w) => new Set(w).size < w.length).length };
 }
 
 /** Who is at the end of an act is a matter of which city it is (the owner, 2026-12-27: "eventually ending in either New York or San Francisco"); a city that is not here has any boss of its act. */
@@ -117,7 +125,10 @@ export const map: MapOf<Mine> = {
     let { stops } = ACTS[n - 1]!.map.draw(d, n);
     // Whoever finds somebody higher up in the first act may build the whole run on them, and an apartment is where they are at home (main, 2026-12-28).
     for (let i = 0; n === 1 && i < 60 && !apart(stops); i++) ({ stops } = ACTS[0]!.map.draw(d, n));
-    const who = met(d, n, city, stops);
+    // A city has few rooms of its own: it is drawn again until no way leads through one of them twice, or as good as that goes.
+    let best = met(d, n, city, stops);
+    for (let i = 0; i < TRIES && best.twice > 0; i++) ((x) => x.twice < best.twice && (best = x))(met(d, n, city, stops));
+    const { who } = best;
     const last = LAST[city] === undefined ? {} : { group: pick(d, LAST[city]) };
     const fights = stops.filter((s) => who.has(s.id)), later = fights.filter((s) => s.row > 0);
     const bus = pick(d, later.length > 0 ? later : fights).id;
@@ -125,5 +136,6 @@ export const map: MapOf<Mine> = {
   },
 };
 
+const TRIES = 40;
 /** Which city a chart is of. */
 export const cityOf = (chart: Pick<Chart<StopKind<Mine>>, "stops">): string => moreOf(chart.stops[0] ?? {})?.city ?? "dayton";

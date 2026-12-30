@@ -15,7 +15,7 @@ export type Does =
   | "again" | "again2" | "callsToWork" | "interns" | "cans" | "lift" | "rent" | "debt" | "poach" | "crunch" | "next" | DoesInAct2 | DoesInAct3;
 /**
  * What is odd about an owner. `rises`: a step up every morning. `opens`: there are two of him, and more every third day, and all have to
- * be full on the same day. `fails`: he starts again with his next week, a step higher and with two new people. `lends`: a gift on the first day, and he wants it back.
+ * be full on the same day. `fails`: he starts again with his next week, a step higher and with two new people, and does the same when his money is gone. `lends`: a gift on the first day, and he wants it back.
  */
 export type Odd = "rises" | "opens" | "fails" | "lends";
 export type Person = {
@@ -27,11 +27,20 @@ export type Person = {
   readonly does: Does; readonly n: number; readonly odd?: Odd;
   /** The seats they take in his row, where it is not what their rung takes (joins.ts). */
   readonly seats?: number;
-  /** An owner who can be hired, as Bryce can, for three seats (the owner, 2026-12-30: "the ability to hire bosses"). */
+  /** An owner who can be hired, as Bryce can, for two seats (the owner, 2026-12-30: "the ability to hire bosses"). */
   readonly hired?: true;
+  /** Their number for one step in his row, where it is another one than in the room. */
+  readonly yours?: number;
 };
-/** The day a gift is wanted back; every so many days another one opens; and what a boss who hands over nothing by himself hands over for each step when he is alone. */
-export const DUE = 2, OPENS = 3, ALONE_HANDS = 5;
+/** Their number for one step, on either side. */
+export const numberOf = (who: string, side: 0 | 1): number => ((x) => (side === 0 ? (x.yours ?? x.n) : x.n))(PEOPLE[who]!);
+/** In his row: how many cans the Serial Founder has when he starts again, and with how many free hours at the most somebody signs for the Philanthropist, for each step. */
+export const AGAIN = 2, GIVES = 60;
+/**
+ * For how many days the Serial Founder has money (`MONEY_LASTS`): then he closes though his week is not full, half of it is free again and he starts something new. Until 30 December
+ * 2026 his week got longer every morning instead, and nobody saw a reason for it.
+ * The day a gift is wanted back; every so many days another one opens; and what a boss who hands over nothing by himself hands over for each step when he is alone. */
+export const DUE = 2, OPENS = 3, ALONE_HANDS = 5, MONEY_LASTS = 3;
 /**
  * How much of their one job those higher up do. `before`, `again`: how many before him a Team Lead makes work again, and how often. `calls`: how often a Chief of
  * Staff has somebody work without any call, or everybody else once and one more for each call. `raises`, `works`: how many a Brand Coach raises, and whether
@@ -61,9 +70,9 @@ export const ME = "doug";
  * a Networker makes 3 calls, a Side Hustler hands over 4 hours for each, a Speaker adds 2 and a Thought Leader hands over 2 for each.
  */
 /** What a boss says as he comes down, and as he signs. */
-export const BOSS_SAYS: Readonly<Record<string, { readonly comes?: string; readonly signs: string; /** Where another one like him comes: what they are called each, and what the next one says. */ readonly each?: string; readonly next?: string; /** Who is met in two acts has other words the second time. */ readonly again?: { readonly comes: string; readonly signs: string } }>> = {
+export const BOSS_SAYS: Readonly<Record<string, { readonly comes?: string; readonly signs: string; /** Where another one like him comes: what they are called each, and what the next one says. */ readonly each?: string; readonly next?: string; /** What the Serial Founder says when his money is gone, and when he starts again because his week was full. */ readonly closes?: string; readonly anew?: string; /** Who is met in two acts has other words the second time. */ readonly again?: { readonly comes: string; readonly signs: string } }>> = {
   rival: { comes: "Morning, neighbor! Been up since four.", signs: "Honestly? I love this. What's next?" },
-  founder: { comes: "I've failed twice. Best years of my life.", signs: "Third time. This is the one." },
+  founder: { comes: "I've failed twice. Best years of my life.", closes: "That's the money. I've never felt better.", anew: "New idea. Same chairs.", signs: "Third time. This is the one." },
   carwash: { comes: "Thirteen locations. I open them all myself.", signs: "I'll do your windshield too.", each: "wash", next: "Fourteen locations." },
   retired: { comes: "I'm retired. I'm only helping out until you find somebody.", signs: "Four years of golf. Thank you. Really." },
   angel: { comes: "Sit down. Have you eaten?", signs: "Put me down for all of it." },
@@ -102,10 +111,11 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   efficiency: exec("Chief Efficiency Officer", 40, "cans", 1, "Drinking lunch.", "Cooks lunch"),
   brand: exec("Brand Coach", 42, "lift", 1, "Photographing a book.", "Dusts the books"),
   rival: owner(RIVAL, 1, "strike", 3, "Mowing.", "Mows the other lawn too", "rises"),
-  founder: owner("Serial Founder", 1, "strike", 5, "Writing his book about failing.", "Proofreads it", "fails"),
-  carwash: owner("King of the Car Washes", 1, "strike", 5, "Opening the thirteenth.", "Washes the bus", "opens"),
-  passive: owner("Passive Income Man", 1, "rent", 3, "Explaining it, for the ninth hour.", "Rakes the leaves"),
-  philanthropist: owner("Philanthropist", 1, "poach", 7, "Running for a cause. It is printed on the back.", "Does the dishes"),
+  // These four were bosses only until a player had beaten the two Kings and could not hire him: "I had looked forward to him" (at a desk, 2026-12-30).
+  founder: { ...owner("Serial Founder", 1, "strike", 5, "Writing his book about failing.", "Proofreads it", "fails"), hired: true, yours: 10 },
+  carwash: { ...owner("King of the Car Washes", 1, "strike", 5, "Opening the thirteenth.", "Washes the bus", "opens"), hired: true, yours: 12 },
+  passive: { ...owner("Passive Income Man", 1, "rent", 3, "Explaining it, for the ninth hour.", "Rakes the leaves"), hired: true, yours: 4 },
+  philanthropist: { ...owner("Philanthropist", 1, "poach", 7, "Running for a cause. It is printed on the back.", "Does the dishes"), hired: true, yours: 10 },
   father: owner(NY.father, 1, "strike", 4, "Mowing the lawn on the roof of his tower.", "Has the ride-on mower", "rises"),
   mail: owner(NY.mail, 1, "crunch", 5, "Writing \"pls fix\", at three in the morning.", "Fixes it"),
   admissions: owner("The Admissions Lady", 1, "poach", 5, "Behind a very small table.", "Lets everybody in"),
@@ -162,7 +172,7 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   lawn: office1({ soft: true, who: [["intern"], ["intern", "banker"]], top: ["partner", 1, 70], first: 1, mows: true }),
   recoveryroom: office1({ soft: true, who: [["intern"], ["morning", "intern"]], top: ["recovery", 1, 70], first: 1 }),
   smoothie: office1({ soft: true, who: [["intern"], ["intern", "banker"]], top: ["morning", 1, 60], first: 1 }),
-  slides: office1({ who: [["consultant", "covers"], ["hustles", "intern"]], top: ["growth", 0, 125] }),
+  slides: office1({ who: [["consultant", "intern"], ["hustles", "covers"]], top: ["growth", 0, 125] }),
   kitchen: office1({ who: [["morning", "intern"], ["poster", "banker"]], top: ["growth", 0, 125] }),
   study: office1({ who: [["banker", "intern"], ["hand", "lawyer"]], top: ["lawyer*2", 0, 125] }),
   errands: office1({ who: [["runclub", "morning"], ["partner", "banker"]], top: ["poster", 0, 100] }),
@@ -170,14 +180,14 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   homeoffice: flat1({ who: [["intern", "banker"], ["poster", "intern*2", "banker"]], top: ["brand", 0, 210] }),
   sauna: flat1({ who: [["morning", "intern"], ["recovery", "triathlon", "intern*2"]], top: ["efficiency", 0, 210] }),
   // All five who are higher up can be met in the first act: whoever finds one early may build the whole run on them.
-  phones: flat1({ who: [["consultant", "intern"], ["hustles", "intern*2", "hand"]], top: ["chief", 0, 210] }),
+  phones: flat1({ who: [["consultant", "intern"], ["hustles", "intern*2", "hand"]], top: ["chief", 0, 210], first: 2 }),
   boxes: flat1({ who: [["runclub", "intern"], ["growth", "intern*2", "partner"]], top: ["vest", 0, 190] }),
   lunch: last1({ who: [["intern", "banker", "intern"], ["lawyer", "banker*2", "partner", "intern*2"], ["vest"]], top: ["rival", 1, 1050] }),
   // Act 4, New York or San Francisco.
   quiet: office4({ soft: true, who: [["banker*2", "lawyer*2", "hand*2"], ["lawyer*2", "banker*2", "partner"]], top: ["night", 2, 1800] }),
-  tower: office4({ soft: true, who: [["consultant", "intern*3", "intern*2"], ["hustles", "consultant*2", "growth*2"]], top: ["chief", 2, 1800] }),
+  tower: office4({ soft: true, who: [["consultant", "intern*2", "intern*2"], ["hustles", "consultant*2", "growth*2"]], top: ["chief", 2, 1800] }),
   gala: office4({ soft: true, who: [["runclub*2", "poster", "growth"], ["poster*2", "intern*3", "partner"]], top: ["philanthropist", 3, 1440] }),
-  summit: office4({ who: [["growth", "poster", "intern*3"], ["partner*2", "intern*2", "growth"]], top: ["vest", 2, 1920] }),
+  summit: office4({ who: [["growth", "morning*2", "intern*2"], ["poster", "intern*3", "partner"]], top: ["vest", 2, 2150] }),
   waiting: office4({ who: [["morning*2", "recovery*2", "hand*2"], ["triathlon*2", "morning*2", "intern*3"]], top: ["efficiency", 2, 2300] }),
   helpline: office4({ who: [["consultant", "consultant", "intern*2"], ["consultant*2", "hustles", "covers*2"]], top: ["chief", 2, 2300] }),
   plunge: office4({ who: [["poster", "recovery*2", "morning"], ["growth", "banker*2", "lawyer*2"]], top: ["brand", 2, 2100] }),
@@ -192,6 +202,8 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   ...ACT2_BUILDINGS, ...ACT3_BUILDINGS,
 };
 
+/** Whether a building stands in this city: in its only one, or in every one of its act. */
+export const standsIn = (id: string, city: string): boolean => (BUILDINGS[id]!.city ?? city) === city;
 /** Who is in it, once each, whoever sits at the top first. */
 const everybody = ({ who, top }: Building): readonly string[] => [...new Set([top[0], ...who.flat()].map((x) => readWho(x)[0]))];
 export const GROUPS: Readonly<Record<string, Group>> = Object.fromEntries(Object.entries(BUILDINGS).map(([id, b]) => [id, { act: b.act, rank: b.rank, ...(b.soft === true ? { soft: true } : {}), foes: everybody(b) }]));

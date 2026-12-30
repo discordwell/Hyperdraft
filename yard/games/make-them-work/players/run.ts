@@ -20,10 +20,10 @@ const { places: _, ...plain } = book as typeof book & { readonly places?: unknow
 export const kit = pilotsOf<Mine>(plain as typeof book, { legal: (s) => game.rules.legal(s).filter((a) => a.do !== "dress" && a.do !== "chairs") });
 
 /** What somebody is worth on a chair: whoever hands over most by what lies on the table, then whoever makes others work, then whoever fills it. */
-const LIKES: Readonly<Partial<Record<Does, number>>> = { perEmail: 6, emailsPerCall: 6, perHead: 5, perCall: 4, perDay: 3, next: 4, again2: 3.5, again: 3, lift: 3, emails: 2.5, push: 2, callsToWork: 2, cans: 2.5, callsToEmails: 2, calls: 1.5 };
+const LIKES: Readonly<Partial<Record<Does, number>>> = { perEmail: 6, emailsPerCall: 6, perHead: 5, perCall: 4, perDay: 3, next: 4, again2: 3.5, again: 3, lift: 3, emails: 2.5, push: 2, callsToWork: 2, cans: 2.5, callsToEmails: 2, calls: 1.5, gate: 4, sends: 4, cover: 3.5, double: 4, interim: 3, cut: 2.5, early: 2, knocks: 1.5 };
 const liked = (who: string, along: readonly string[]): number => (LIKES[PEOPLE[who]!.does] ?? 1) - (along.includes(who) ? 2.6 : 0);
 /** Whoever fills the table sits first, and whoever sets others off last. */
-const ORDER: Readonly<Partial<Record<Does, number>>> = { emails: 0, calls: 0, push: 0, lift: 0, cans: 0, callsToEmails: 1, interns: 1, strike: 2, next: 2, perHead: 2, perEmail: 3, perCall: 3, emailsPerCall: 3, again: 4, again2: 4, callsToWork: 4 };
+const ORDER: Readonly<Partial<Record<Does, number>>> = { emails: 0, calls: 0, push: 0, lift: 0, cans: 0, callsToEmails: 1, interns: 1, strike: 2, next: 2, perHead: 2, perEmail: 3, perCall: 3, emailsPerCall: 3, cut: 0, again: 4, again2: 4, callsToWork: 4 };
 const place = (who: string): number => ORDER[PEOPLE[who]!.does] ?? 2;
 
 /** How somebody chooses who is not the test player himself (players/people.ts): whom he likes, how many of his people he takes at the most where they are cards, and how he takes cards. */
@@ -55,7 +55,7 @@ const POINTS: Readonly<Record<string, number>> = {
   fasttrack: 10, month: 9.3, titles: 9.3, copier: 9.2, seating: 9.2, team: 8.6, openplan: 8, sowhat: 8, dayoff: 7.6, alarm: 7.6, headcount: 7.4, passwords: 7.1, treadmill: 7,
   conference: 7, attic: 7, corner: 7, nightshift: 6.9, snooze: 6.9, quick: 6.7, firstday: 6.6, gossip: 6.6, olympics: 6.6, sleepin: 6.6, cake: 6.5, ooo: 6.5, openbar: 6.4,
   urgent: 6.3, carpool: 6.3, party: 6.2, letgo: 6.2, welcome: 6.1, swap: 6.1, agency: 6, demotion: 6, sametitle: 5.9, offer: 5.9, wedding: 5.8, everyone: 5.8, everybody: 5.7,
-  readout: 5.7, hotdesk: 5.6, nepotism: 5.5, chairs: 6, noclocks: 5.4, returns: 5.4, hold: 5.4, groupchat: 5.2, thread: 5.2, unsubscribe: 5.2, inboxzero: 5.2, receipts: 5.1, meeting: 5.1,
+  readout: 5.7, hotdesk: 5.6, nepotism: 5.5, chairs: 7, noclocks: 5.4, returns: 5.4, hold: 5.4, groupchat: 5.2, thread: 5.2, unsubscribe: 5.2, inboxzero: 5.2, receipts: 5.1, meeting: 5.1,
   sleepwalk: 5.1, redeye: 5, allhands: 5, archive: 5, fomo: 5, referral: 5, parachute: 5, micro: 4.9, parking: 4.8, overqualified: 4.8, options: 4.7, bookcase: 4.6, hedge: 4.6,
   package: 4.6, voicemail: 4.4, trophy: 4.2, friends: 4.2, recycling: 3.9, tomorrow: 3.4, exit: 3,
 };
