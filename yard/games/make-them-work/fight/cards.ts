@@ -311,7 +311,7 @@ export const CARDS: Readonly<Record<string, Card>> = {
   parachute: card("rare", "people", 1, [{ v: "parachute", n: 1 }], { does: [{ v: "parachute", n: 10 }] }),
   redeye: card("rare", "night", 1, [{ v: "redeye", n: 1 }], { does: [{ v: "redeye", n: 2 }] }),
   nepotism: card("rare", "steps", 1, [{ v: "nepotism", n: 1 }], { does: [{ v: "nepotism", n: 2 }] }),
-  fomo: card("rare", "rivals", 1, [{ v: "fomo", n: 1 }], { does: [{ v: "fomo", n: 2 }] }),
+  fomo: card("rare", "rivals", 1, [{ v: "fomo", n: 2 }], { does: [{ v: "fomo", n: 4 }] }),
   hold: card("rare", "emails", 1, [{ v: "hold", n: 2 }], { does: [{ v: "hold", n: 4 }] }),
   returns: card("rare", "chores", 1, [{ v: "returns", n: 2 }], { does: [{ v: "returns", n: 3 }] }),
   micro: card("rare", "chores", 1, [{ v: "micro", n: 1 }], { does: [{ v: "micro", n: 2 }] }),
