@@ -456,11 +456,12 @@ function Comes({ t, f, phone, w, bossFirst, late }: { readonly t: Turn; readonly
   const won = t.end.over === "won", lost = t.end.over === "lost", less = f.patience - t.end.patience, asleep = t.end.crew.filter((m) => m.asleep && f.crew.find((x) => x.id === m.id)?.asleep !== true).length;
   const gives = `+${few(t.hours)} h`, left = won ? (t.rounds > 0 ? `wins in round ${t.rounds}` : "wins") : bossFirst ? "boss first: wins" : `boss › ${few(t.top)} h`, costs = lost ? `you give in${phone ? "" : `, −${count([...t.costs.values()].reduce((a, b) => a + b, 0) - t.held + t.tired)}`}` : less > 0 ? `−${count(less)}` : "", sleep = won ? (theLast(f) ? "" : ((n) => (n === 0 ? "" : `${n} could join${phone ? "" : " you"}`))(mayCome(signedOf(t.end)).length)) : lost ? "" : asleep > 0 ? (phone ? `${asleep} sleep` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"}`) : late ? "" : ((n) => (n > 0 ? `tomorrow −${count(n)}` : ""))(tomorrow(t));
   // Each line is as large as its button lets it be.
-  const line = (long: number) => ({ display: "inline-flex", alignItems: "center", gap: phone ? 4 : 9, fontSize: Math.min(phone ? 10.5 : 15, (w - (phone ? 10 : 24)) / (long * 0.62)), lineHeight: 1.1, whiteSpace: "nowrap" }) as const;
+  const line = (long: number, wide = 0.62) => ({ display: "inline-flex", alignItems: "center", gap: phone ? 4 : 9, fontSize: Math.min(phone ? 10.5 : 15, (w - (phone ? 10 : 24)) / (long * wide)), lineHeight: 1.1, whiteSpace: "nowrap" }) as const;
   return (
     <>
       <span style={line(gives.length + left.length + 1)}><span>{gives}</span><span style={won || bossFirst ? { color: "var(--game-week)" } : undefined}>{left}</span></span>
-      <span style={line(costs.length + sleep.length + 4)}>
+      {/* In capitals and with the heart before it, this one is wider for its letters: on a phone "TOMORROW −61" stood out of the button on both sides. */}
+      <span style={line(costs.length + sleep.length + 4, phone ? 0.74 : 0.62)}>
         {costs !== "" && <span style={{ display: "inline-flex", alignItems: "center", gap: 2, background: "var(--game-red)", color: "var(--paper)", borderRadius: 3, padding: "0 5px", fontWeight: 700 }}><Glyph name="health" size={phone ? 10.5 : 15} />{costs}</span>}
         {sleep !== "" && <span style={{ color: "var(--focus)" }}>{sleep}</span>}
       </span>

@@ -249,8 +249,9 @@ who is at the end of which city.
 `fight/act4b.ts`. Everything there is larger every morning, on both sides, and nobody grows alone: by whoever stands beside them, by the order they stand in, or all at once.
 - **The Worried Builder** (boss): `f.grew` counts how often everything has grown, `larger(f)` is the factor for both rows (×1, ×1.5, ×2, ×3, ×4 ...). Every morning he asks whether to stop for a day; no
   answer is no (`silent` on a question: what counts where no gnome stands beside it). With the pointer on an answer every number on the board is what comes of it. He builds a week a day (`daily`): when it is full he
-  goes home, what is too much goes to the others in the room, and the next week begins in the morning. A player by hand had beaten both his weeks in one night and was asked once. Counted on the last fights of 24
-  Hard runs, three shuffles each, with 500 patience: three weeks of 2,000 cost whoever knows the game 38 (the Lobby 39, Hundred Zeros 42), he asks four times, and is beaten on day 4 to 6. Weeks of 2,800 cost 59.
+  goes home, what is too much goes to the others in the room, and the next week begins in the morning. A player by hand had beaten both his weeks in one night and was asked once. He has three weeks of 1,600
+  with 10 hours a hit: counted on 33 last fights on Hard, whoever knows the game, with 500 patience, that cost 51 (the Lobby 44, Hundred Zeros 51), 42 of it on the first two evenings, and he is beaten on day 5. With
+  2,000 and 7 he cost 46, and 35 on the first two. What is said is said at once: whoever says No has larger cards all day, and whoever says nothing only a larger evening.
 - **Yes-Man:** as much as the two before him together have handed over the last time they worked (`Man.gave`, kept only where somebody agrees); he passes over any other Yes-Man. **Man With the Bridge:** whoever sits
   beside him talks about it too from the next morning on, besides their own job (`Man.talks`, the day it began, so that it does not run through a whole row in one morning). At first they did nothing else any more,
   and whoever hired him in act 4 did worse than without him. **Rule Keeper:** hours off each thing handed over (`less`), twice as many every morning. **Gardener:** once a day, the first time she works, whoever sits after

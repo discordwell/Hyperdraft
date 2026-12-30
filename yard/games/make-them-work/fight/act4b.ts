@@ -103,7 +103,7 @@ export const ACT4B_PEOPLE: Readonly<Record<string, Person>> = {
   bridge: at("Man With the Bridge", "white", 18, "bridge", 3, "Telling the coffee machine about a bridge.", "Builds one over your flower bed"),
   rulekeeper: at("Rule Keeper", "executive", 44, "rulesheet", 2, "Adding a rule about adding rules.", "Has a rule for which way the grass lies"),
   gardener: at("Gardener", "executive", 40, "waters", 4, "Watering somebody at a desk.", "Waters whoever is mowing"),
-  worried: at("The Worried Builder", "owner", 1, "builds", 7, "Worrying, and carrying up the next beam.", "Measures the lawn every hour, and it worries him"),
+  worried: at("The Worried Builder", "owner", 1, "builds", 10, "Worrying, and carrying up the next beam.", "Measures the lawn every hour, and it worries him"),
 };
 export const ACT4B_BOSS_SAYS: Readonly<Record<string, { readonly comes: string; readonly signs: string }>> = {
   worried: { comes: "I'm terribly worried about it. We're building it as fast as we can.", signs: "It grows by itself? I'm terribly worried about your lawn." },
@@ -119,5 +119,5 @@ export const ACT4B_BUILDINGS: Readonly<Record<string, Building>> = {
   cubes: office({ who: [["poster", "intern*2", "yesman"], ["gardener", "banker*2", "lawyer*2"]], top: ["brand", 2, 2000] }),
   roundhouse: flat({ who: [["gardener", "podcast", "intern*2"], ["yesman", "morning*2", "lawyer*2"]], top: ["rulekeeper", 2, 2200] }),
   greenhouse: flat({ who: [["gardener", "triathlon", "yesman"], ["gardener", "podcast", "recovery*2"]], top: ["night", 2, 2200] }),
-  bigtree: last({ who: [["poster", "yesman", "intern*2"], ["gardener", "lawyer*2", "banker*2", "yesman"], ["rulekeeper", "chief"]], top: ["worried", 1, 2000], again: 2 }),
+  bigtree: last({ who: [["poster", "yesman", "intern*2"], ["gardener", "lawyer*2", "banker*2", "yesman"], ["rulekeeper", "chief"]], top: ["worried", 1, 1600], again: 2 }),
 };
