@@ -28,6 +28,16 @@ test("somebody who makes room for the one he signed does not work a second time"
   expect([state.crew.some((m) => m.id === signs), state.crew.some((m) => m.id === intern.id), state.over]).toEqual([true, false, null]);
 });
 
+/** 2026-12-30: "Everybody up there forgets what they were about to do, and costs you nothing this turn", and a Dean had the two beside somebody who signed work for it: 16 patience. */
+test("on a day of the horn nobody up there costs him anything, whoever signs", () => {
+  const f = start({ seed: 1, group: "triplex", deck: [{ uid: "c1", id: "lawn", level: 0 }], rules: RULES, patience: 100, most: 100, people: true, horn: true });
+  f.lift = [];
+  f.room = ["poster", "morning", "dean"].map((who, i) => ({ ...f.room[0]!, id: 70 + i, who, step: 3, free: i === 1 ? 1 : 500, week: 500, rivals: [] }));
+  f.aim = [71, 70, 72];
+  expect(step(f, "play:c1:71").state.patience).toBeLessThan(100);
+  expect(step(step(f, "horn").state, "play:c1:71").state.patience).toBe(100);
+});
+
 /** 2026-12-30: two players won a fight by setting somebody down, from two buttons that said YOU GIVE IN, and while she was held nothing on the page had said that it would. */
 test("a card that wins the fight as it is let go is seen to win it while it is held", () => {
   const f = start({ seed: 1, group: "lawn", deck: [{ uid: "c1", id: cardOfWho("intern"), level: 0 }], rules: RULES, patience: 1, most: 100, people: true });

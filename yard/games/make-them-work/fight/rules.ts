@@ -675,6 +675,8 @@ export const lastOut = (f: Pick<Fight, "left">, side: Side): string | null => f.
 
 /** Somebody works: once, and as often again as the Corner Office says where they sit last in his row. */
 function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): void {
+  // On a day of the horn nobody up there does anything, whoever would have them: a Dean covered twice for somebody who signed, and it cost 16 (a player at a desk, 30 December 2026).
+  if (side === 1 && f.horn?.now === true) return;
   const more = side === 0 && f.crew.at(-1) === m ? (f.stands.corner ?? 0) : 0;
   once(f, side, m, ev, by, why);
   for (let i = 0; i < more; i++) once(f, side, m, ev, by, m.id);
