@@ -171,14 +171,14 @@ export const LOCAL: Readonly<Record<string, Story>> = {
   // Boston.
   nearhere: {
     kind: "lift", city: "boston",
-    when: notHis("alum"),
-    draws: (s, d) => ({ who: somebody(s, d, "alum") }),
+    when: notHis("valedictorian"),
+    draws: (s, d) => ({ who: somebody(s, d, "valedictorian") }),
     tells: ({ who = "", full }) => ({
-      says: "He went to school near here. He is waiting for you to ask where.",
+      says: "She went to school near here. She is waiting for you to ask where.",
       options: [
-        { id: "ask", word: "Ask", price: [{ v: "hurt", n: 6 }], gain: [{ v: "card", id: "overqualified" }], then: "It has a river, a bell and a library. He would rather not say the name." },
-        ...(full ? [] : [{ id: "not", word: "Don't ask", price: [], gain: [{ v: "heal", n: 12 }], then: "He makes it to the fourth floor." } as const]),
-        { id: "too", word: "Say that you did too", price: [], gain: [{ v: "chance", of: 50, win: [{ v: "signs", who }], lose: [{ v: "hurt", n: 9 }] }], then: "He would do anything for somebody from school.", lost: "He wants to sing the song with you." },
+        { id: "ask", word: "Ask", price: [{ v: "hurt", n: 6 }], gain: [{ v: "card", id: "overqualified" }], then: "It has a river, a bell and a library. She would rather not say the name." },
+        ...(full ? [] : [{ id: "not", word: "Don't ask", price: [], gain: [{ v: "heal", n: 12 }], then: "She makes it to the fourth floor." } as const]),
+        { id: "too", word: "Say that you did too", price: [], gain: [{ v: "chance", of: 50, win: [{ v: "signs", who }], lose: [{ v: "hurt", n: 9 }] }], then: "She would do anything for somebody from school.", lost: "She wants to sing the song with you." },
       ],
     }),
   },
