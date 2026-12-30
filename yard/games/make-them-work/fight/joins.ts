@@ -29,6 +29,11 @@ export const TUNE = {
    */
   more: 1,
   /**
+   * Whether the others go back into the pile as soon as he has set down whoever starts, and may come another morning. While they stayed in his hand for what they cost, one more to choose among was one more
+   * who sat there on the first day: "I set down both. No reason to hold one back" (a player on Hard, 30 December 2026).
+   */
+  back: false,
+  /**
    * How many come up every morning after that, besides the cards of the day; 0: they lie among his cards and are drawn like them. So it was until 30 December 2026, and then
    * no other card was worth taking, for each kept his people in the pile: with good cards he won 80 of 100, with none 70, and now 62 and 27.
    */

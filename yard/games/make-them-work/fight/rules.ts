@@ -1196,7 +1196,13 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
     },
     joins(who, step) {
       const m: Man = { ...man(f, who, step, 1), cans: TUNE.cans === "days" ? f.day : TUNE.cans, card: uid }, drawn = f.free?.includes(uid) !== true;
-      if (drawn && (f.gratis ?? 0) > 0) f.gratis!--;
+      if (drawn && (f.gratis ?? 0) > 0 && --f.gratis! === 0 && TUNE.back) {
+        const others = f.hand.filter((x) => x !== uid && isHis(f, x) && f.free?.includes(x) !== true);
+        if (others.length > 0) {
+          f.hand = f.hand.filter((x) => !others.includes(x));
+          f.draw = shuffle(f, [...f.draw, ...others]);
+        }
+      }
       // They sit down before anybody goes: with Exit Interview out whoever goes may have somebody sign first, who took the seat (30 December 2026).
       const weak = makesRoom(f, who, b === null ? undefined : mine(b)) ?? [];
       for (const q of weak) q.going = true;
