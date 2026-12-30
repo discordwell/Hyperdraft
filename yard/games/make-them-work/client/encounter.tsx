@@ -23,7 +23,7 @@ import type { Soon } from "../content/meet.ts";
 import type { Model } from "./engine.ts";
 import { Elevator, Ride, Striver } from "./figure/index.tsx";
 import type { Props } from "./parts.tsx";
-import { Bar, CORNER, Fitted, SOONS, barOf, faceOf, key, looksOf, useAdds } from "./parts.tsx";
+import { Bar, CORNER, Fitted, Grows, SOONS, barOf, faceOf, key, looksOf, useAdds } from "./parts.tsx";
 
 /** What is counted, large over its words. */
 const SUMS: Readonly<Record<string, { readonly glyph: "gold" | "health"; readonly sign: "+" | "−" }>> = {
@@ -177,6 +177,8 @@ export function EncounterPage(props: Props) {
   return (
     <div style={{ position: "absolute", inset: 0, background: "var(--ground)" }}>
       <div style={{ position: "absolute", left: 0, top }}>{kind === "lift" ? <Elevator holds={id} chosen={chosen} who={drawn.who} {...box} /> : <Ride aboard={{ holds: id, chosen, with: drawn.who, then: drawn.other }} {...box} />}</div>
+      {/* Where there is room for it: of a tree behind two choices only a piece of the trunk was seen. */}
+      {model.obs !== null && (done !== null || page.options.length < 2) && <Grows obs={model.obs} h={(h - top) * 0.62} at={{ left: wide + (phone ? 2 : 10) }} />}
       <Bar {...props} />
       <div data-region="event" className="col" style={{ position: "absolute", left: wide, right: 0, top, bottom: 0, padding: `0 ${pad}px`, boxSizing: "border-box", alignItems: "center", justifyContent: "center" }}>
         <Fitted room={h - top - (phone ? 12 : 48)} gap={phone ? 7 : 24}>

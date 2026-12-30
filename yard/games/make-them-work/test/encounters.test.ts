@@ -126,3 +126,24 @@ test("whoever has everybody on his list and has seen every office can still meet
   }
   expect(met).toBeGreaterThan(200);
 });
+
+// Regression (a player by hand, 30 December 2026): The Rules of This Elevator pays after each of the next three fights, and it came one bed before the last building of the run.
+test("in the last act nothing is promised for later that can no longer come", () => {
+  const FIGHTS: readonly string[] = ["fight", "hard", "boss"];
+  let promised = 0;
+  for (let seed = 1; seed <= 120; seed++) {
+    const d = loose(seed), begun = rules.newRun({ seed, difficulty: "regular" });
+    let s: S = { ...begun, act: game.content.numbers.acts, chart: map.draw(d, game.content.numbers.acts), path: [], place: { at: "chart" }, asks: [] };
+    for (let i = 0; i < 60 && s.place.at !== "end"; i++) {
+      if (s.place.at === "fight" && s.asks.length === 0) { if (s.place.rank === "boss") break; s = { ...s, place: { at: "chart" } }; }
+      if (s.place.at === "encounter" && s.asks.length === 0 && s.place.done === null && s.place.times === 0) {
+        const fewest = (ids: readonly string[]): number => (ids.length === 0 ? 0 : Math.min(...ids.map((id) => ((x) => fewest(x.next) + (FIGHTS.includes(x.kind) ? 1 : 0))(s.chart.stops.find((x) => x.id === id)!))));
+        const left = fewest(s.chart.stops.find((x) => x.id === s.path.at(-1))!.next), { id, drawn, times } = s.place;
+        // After the last fight of all nothing is of use any more.
+        for (const u of EVENTS[id]!.tells({ ...drawn, times }).options.flatMap((o) => o.gain)) if (u.v === "due") (promised++, expect(left, id).toBeGreaterThan(u.each.length));
+      }
+      s = step(s, pick(d, rules.legal(s)).key);
+    }
+  }
+  expect(promised).toBeGreaterThan(0);
+});
