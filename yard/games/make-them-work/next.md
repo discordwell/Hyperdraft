@@ -145,7 +145,7 @@ After act 1 hardly anybody new came: the same fifteen people filled all four act
   hours will be free again. Waiting has its price too, for he goes up a step with every new company.
 - **It has eight stops with the boss, as act 1 has.** Nine were tried for one count: 56 of 100 came through the act on Hard, and 65 with eight and somewhat easier rooms (100 runs each, ±10, and two things
   changed at once, so it says only that a longer act is more fights and every fight costs).
-- No way leads through the same building twice (`met` in `content/cities.ts` draws again until that is so). A city needs six offices and two apartments for it; with four and one, every third way did.
+- No way leads through the same building twice (`met` in `content/cities.ts` draws again until that is so). A city needs six offices and two apartments for it, and act 3 with its eight stops six and three; with three and two, 42 of 100 ways did.
 - **What makes a room of act 2 hard is its first two days, and not the boss's week:** a fifth less for the boss changed nothing. Two who hit in several strokes (the Doctor), somebody who has others work again
   at the top (Team Lead, Chief of Staff) and the Middleman do not go together.
 
@@ -211,10 +211,13 @@ The owner: "I think we should start building out Acts 2 & 3." What act 3 asks: n
 `fight/survey.ts`, the shape of a new job in `fight/jobs.ts` (one entry: its rule, its words, its signs). A building with a `city` stands only there, and `LAST` in `content/cities.ts` says
 who is at the end of which city.
 
-- **Austin:** Surveygirl (the owner's word) asks a question every morning, and what he answers happens. The ten questions and their words are the stories'. If he gives no answer her
-  garden gnome does; he stands beside his answer from the morning on, and it is the one that hurts more (`gnome`). Podcast Host, Remote Worker (needs no seat; at it from upstairs).
+- **Austin:** Surveygirl (the owner's word) has five questions, each harder than the one before, and signs when all are answered (`ALL`, `holds`): one every morning, and one more whenever a
+  fifth of her week gets full. A player by hand had won after two of them: they are the fight. What he does not answer her garden gnome does, in Overtime at once; he stands beside his answer, and
+  pointed at he says "Answers if you don't." Podcast Host, Remote Worker (needs no seat; at it from upstairs); and for whoever thinks only of the boss a Receptionist, a Middleman, a Doctor, a Coach.
 - **Boston:** the Fund Manager doubles every morning and begins again on a day on which one of the seven days of his week gets full; the next one has a red edge. Kindergarten Strategist
   (hours for each of the next three evenings, off if she signs), Rowing Coach (when the boat is full), Valedictorian (on the step of the highest), Owner of the Members' Club (introduces two: outdoing, in the room too).
+- **New York** left act 4 on 30 December: Bryce's Father, Vivian, the Admissions Lady. Its rooms have names of their own there and `like` says whose painting each shows, so that a run that stood in act 4 before
+  goes on in the old ones.
 - **Washington:** the Angel Investor's loan may be refused every morning. Press Secretary (puts hours off until tomorrow), Lobbyist (may she take your highest out to lunch).
 - **What is due later** is `f.later`: a day, a side, by whom, how many hours. It stands on whoever it comes from (`Later` in `fight/board.tsx`), lands as the evening of that day begins, and is off
   once they leave. So END TURN shows it on the day it falls due, for the turn is played ahead.
@@ -224,6 +227,18 @@ who is at the end of which city.
 - **Counted** (Hard, people as cards, whoever knows the game): of 100 who come to act 3, 86 to 91 get past it (85 to 87 before it was built out, with one stop less). An office costs about 12, an
   apartment 19 to 21, a boss 21. By 60 runs the raised weeks of five offices changed next to nothing: whoever knows the game needs three days for them either way.
 - Working from home upstairs is work nobody can answer until they come down. Six of them on step 2 cost him 24 a day from the first day on and he lost 44 of 100 there: one or two, on step 1.
+
+## Careful, one of the three places of The Frontier (since 30 December)
+
+`fight/act4b.ts`. Everything there is larger every morning, on both sides, and nobody grows alone: by whoever stands beside them, by the order they stand in, or all at once.
+- **The Worried Builder** (boss): `f.grew` counts how often everything has grown, `larger(f)` is the factor for both rows (×1, ×1.5, ×2, ×3, ×4 ...). Every morning he asks whether to stop for a day; no
+  answer is no (`silent` on a question: what counts where no gnome stands beside it). With the pointer on an answer every number on the board is what comes of it.
+- **Yes-Man:** as much as the two before him together have handed over the last time they worked (`Man.gave`, kept only where somebody agrees). **Man With the Bridge:** whoever sits beside him does his job from the next
+  morning on (`Man.talks`, the day it began, so that it does not run through a whole row in one morning). **Rule Keeper:** hours off each thing handed over (`less`), twice as many every morning. **Gardener:** a
+  factor of its own on whoever sits after her (`Man.times`), which stays with them on whichever side they are.
+- All of it is reckoned in `strike`, in this order: what lies on the table, their own factor, everybody's, and then what a Rule Keeper takes off.
+- A tree stands before every page there, larger at each stop (`Grows` in `client/parts.tsx`). Nothing says why.
+- Counted by nobody yet.
 
 ## What is open, in this order
 
