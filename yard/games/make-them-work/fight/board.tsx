@@ -209,7 +209,7 @@ function jobNow(f: Fight, m: Man, side: Side, end: Fight = f): readonly Bit[] {
     case "push": return [{ sign: "hours" }, { n: `+${all}` }];
     case "again": case "again2": case "callsToWork": return [{ sign: "work-again" }];
     case "interns": return [{ sign: "person" }, { n: `+${m.step}` }];
-    case "cans": return [{ sign: "can" }, { n: `+${grown(higher, "cans", m.step)}` }];
+    case "cans": return higher.works && m.did === f.day ? [] : [{ sign: "can" }, { n: `+${grown(higher, "cans", m.step)}` }];
     case "lift": return [{ sign: "step" }, { n: `+${grown(higher, "raises", m.step)}` }];
     default: return JOBS[does]?.now?.(f, m, side, freeSeats(f)) ?? [];
   }

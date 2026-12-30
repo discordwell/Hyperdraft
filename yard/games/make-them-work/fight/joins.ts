@@ -6,7 +6,7 @@
 // are set down for nothing; the others come as he draws, and cost energy. Whoever sits stays until the fight is over. What limits them is seen: the
 // row has so many seats, and whoever is higher up takes more than one.
 
-import type { Card, Rules } from "../../../packages/run/src/index.ts";
+import type { Card, CardInDeck, Rules } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import type { PageRules } from "../../../packages/run/src/index.ts";
 import { CARDS } from "./cards.ts";
@@ -82,6 +82,10 @@ export const seatsTaken = (who: string): number => PEOPLE[who]!.seats ?? TUNE.ta
 export const inWords = (n: number): string => ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][n] ?? String(n);
 /** How many of so many people start a fight, for nothing. */
 export const starters = (n: number): number => Math.min(n, Math.max(TUNE.certain, TUNE.oneOf === 0 ? 0 : Math.ceil(n / TUNE.oneOf)));
+/** Who of his people, by their cards, has the day off as a fight begins: whoever started the last one, as long as there are enough others to start this one. */
+export const restingOf = (his: readonly string[], started: readonly string[]): readonly string[] => ((off) => (his.length - off.length < starters(his.length) ? [] : off))(his.filter((uid) => started.includes(uid)));
+/** The same between two fights, for his list. */
+export const restsNext = (deck: readonly CardInDeck[], own: { readonly started?: readonly string[]; readonly people?: string }): readonly string[] => (own.people === "cards" ? restingOf(deck.flatMap((c) => (whoOf(c.id) === null ? [] : [c.uid])), own.started ?? []) : []);
 /** What becomes of the others once so many have sat down. */
 export const CHOICE = (k: number): string => `${k === 1 ? "Set down whoever starts today, for nothing." : `Set down ${k} who start today, for nothing.`} The others go back then, and may come another morning.`;
 /** What is to say of them beside their job. `now`: they are one of those who came up as the fight began. */

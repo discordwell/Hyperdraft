@@ -12,7 +12,7 @@ import { LETTER, atTheEnds } from "./act4.ts";
 import { type Hands, JOBS } from "./jobs.ts";
 import { bridged, larger } from "./act4b.ts";
 import { type Asked, questionOf } from "./survey.ts";
-import { TUNE, higherIn, joinRules, seatsOf, starters, whoOf } from "./joins.ts";
+import { TUNE, higherIn, joinRules, restingOf, seatsOf, starters, whoOf } from "./joins.ts";
 import type { Building, Does, Person } from "./people.ts";
 import { AGAIN, ALONE_HANDS, BOSS_HANDS, BUILDINGS, DUE, EMAILS, GIVES, ME, OPENS, PEOPLE, SHRUGS, bearing, howMany, isOwner, isSeveral, numberOf, readWho, MONEY_LASTS, grown } from "./people.ts";
 export { DUE, OPENS } from "./people.ts";
@@ -913,6 +913,9 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
         f.fewer = Math.min(FEWER, f.fewer + k);
         break;
       }
+      // Once a day: whoever had him work again handed everybody the cans again, and a player on Hard filled the last boss of the run in eleven rounds of the first day, 60 patience before and 60 after (30 December 2026).
+      if (higherIn(f).works && m.did === f.day) break;
+      if (higherIn(f).works) m.did = f.day;
       for (const q of row) if (q !== m) q.cans += grown(higherIn(f), "cans", k);
       ev?.push({ t: "cans", side, by: m.id, n: grown(higherIn(f), "cans", k) });
       break;
@@ -1549,9 +1552,9 @@ export function start({ seed, group, deck, patience, most, along = [], bears = f
   f.draw = shuffle(f, deck.map((c) => c.uid));
   // Those he chooses from lie in his hand before the day's cards do: all who did not start the last fight, or everybody where there is nobody else.
   if (people) {
-    const his = f.draw.filter((uid) => whoOf(cardOf(f, uid).id) !== null), resting = his.filter((uid) => started.includes(uid)), n = starters(his.length), some = his.length - resting.length < n ? his : his.filter((uid) => !resting.includes(uid));
+    const his = f.draw.filter((uid) => whoOf(cardOf(f, uid).id) !== null), resting = restingOf(his, started), n = starters(his.length), some = his.filter((uid) => !resting.includes(uid));
     const up = some.slice(0, Math.max(n, TUNE.most));
-    if (some.length < his.length) f.resting = resting;
+    if (resting.length > 0) f.resting = resting;
     f.gratis = Math.min(n, up.length);
     f.draw = f.draw.filter((uid) => !up.includes(uid));
     f.hand = [...up];

@@ -29,7 +29,7 @@ import { GEAR, slotOf, wornOf } from "../content/gear.ts";
 import { wonHere } from "../content/events.ts";
 import { BACK, NEW, betterNow, ENDINGS, FIRST_RIDE, GROUP_NAMES, LAST_NIGHT, LATER, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, ROAMS, SALES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, homeRide, mowsNow, onlyMissing, postOf, wonBy, words } from "../content/words.ts";
 import { HERO as NAME, PARTNER } from "../content/who.ts";
-import { TUNE, hisPeople } from "../fight/joins.ts";
+import { TUNE, hisPeople, restsNext } from "../fight/joins.ts";
 import { CARDS } from "../fight/cards.ts";
 import { BUILDINGS, GROUPS, PEOPLE, inSentence, readWho, worksOf } from "../fight/people.ts";
 import type { Fight } from "../fight/door.ts";
@@ -364,7 +364,7 @@ export function PickPage(props: Props) {
       <Bar {...props} />
       <div data-region="take-out" role="dialog" aria-label={PICKS[page.another === true ? "change" : page.why].ask} style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, display: "flex", boxSizing: "border-box", padding: phone ? 8 : "24px 32px", background: "var(--ground)" }}>
         <TheList
-          key={`${page.why} ${page.left}`} deck={obs.deck} crossed={obs.own.crossed} zone={page.why}
+          key={`${page.why} ${page.left}`} deck={obs.deck} crossed={obs.own.crossed} off={restsNext(obs.deck, obs.own)} zone={page.why}
           deed={{ why: page.why, words: ((of) => ((won) => (won === undefined ? of : { ...of, ask: `${won} ${of.ask}` }))(["unknown", "ride"].includes(obs.chart.stops.find((x) => x.id === obs.chart.at)?.kind ?? "") ? wonHere(obs.chosen.at(-1)) : undefined))(PICKS[page.another === true ? "change" : page.why]), price: page.price > 0 ? <Gold n={page.price} {...(phone ? { size: 14 } : {})} /> : null, keyOf: (uid) => (page.cards.includes(uid) ? `pick:${uid}` : null), stays: page.why === "upgrade" ? "It is underlined already." : "It stays on your list.", ...(page.why === "upgrade" ? { becomes: (l) => faceOf(l.id, l.level + 1, uidOf(l.uid), adds) } : {}) }}
           back={<UiButton control={WAY_BACK} tip={tip} onClick={back} style={{ minHeight: phone ? 44 : 48, minWidth: 72, ...(phone && page.why !== "upgrade" ? { marginRight: 56 } : {}) }}>Back</UiButton>}
         />
@@ -474,7 +474,7 @@ function LastPicture(props: { readonly w: number; readonly h: number; readonly h
   return tag ? <Tag {...props} /> : <Room at="11:40" {...props} part={ENDS} />;
 }
 
-export const DeckDrawer = ({ model: { obs } }: Props) => (obs === null ? null : <TheList deck={obs.deck} crossed={obs.own.crossed} zone="deck" />);
+export const DeckDrawer = ({ model: { obs } }: Props) => (obs === null ? null : <TheList deck={obs.deck} crossed={obs.own.crossed} off={restsNext(obs.deck, obs.own)} zone="deck" />);
 /** A pile of the fight, in no order. */
 export const pileOf = (which: "draw" | "gone") => (props: Props) => {
   const f = props.model.view?.moment?.fight as Fight | undefined;
