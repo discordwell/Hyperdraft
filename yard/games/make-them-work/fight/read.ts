@@ -102,6 +102,9 @@ export function tried(f: Fight, key: string): Fight {
   return had;
 }
 
+/** The board with somebody of his who is held set down in his row, as `w` has it. Whoever signs because they work at once stands in the room still, as with any other card, and not in both rows. */
+export const withPerson = (f: Fight, w: Fight): Fight => ({ ...f, desk: w.desk, crew: w.crew.filter((m) => !f.room.some((x) => x.id === m.id)) });
+
 /** The hours a card hands over at once, by whoever works for it or by itself. */
 export function now(f: Fight, key: string): number {
   return step(f, key).events.reduce((n, e) => n + (e.t === "strike" && e.side === 0 ? e.n - e.held : 0), 0);

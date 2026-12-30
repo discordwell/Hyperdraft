@@ -45,7 +45,7 @@ import { type Lay, cellOf, heart, layOf } from "./lay.ts";
 import { BOSS_SAYS, ME, PEOPLE, amid, inSentence, readWho, worksOf } from "./people.ts";
 import { find, usePlay } from "./play.tsx";
 import { CLOCK_STANDS } from "./pace.ts";
-import { type Ahead, type Turn, ahead, now as hoursNow, moved, tomorrow, tried } from "./read.ts";
+import { type Ahead, type Turn, ahead, now as hoursNow, moved, tomorrow, tried, withPerson } from "./read.ts";
 import { WayHome, affords, goes, there, useLifted } from "./seat.tsx";
 import { DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, bites, buildingOf, cardOf, costOf as costNow, foremost, freeSeats, highest, hasSeat, idle, isAtIt, isLate, laidFor, offerNow, reviewerOf, seatKey } from "./rules.ts";
 import { stoppedOf } from "./noise.ts";
@@ -182,7 +182,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   const at_ = can && !hands && pointed !== null ? f.room.find((x) => x.id === pointed && x.top !== true && !x.full) : undefined;
   const ghost: Man | null = at_ !== undefined && hasSeat(f, at_.who) && PEOPLE[at_.who]!.rung !== "owner" ? { ...at_, id: GHOST, rivals: [] } : null;
   const plain = of(sums), turn = over !== null ? withSigned(of(over)!, f, with_!) : ghost !== null && plain !== null ? withGhost(plain, of(ahead(moved(f, at_!.id)))!, f, at_!.id) : plain;
-  const board = with_ === null || over === null ? null : answers ? with_ : joins ? { ...f, desk: with_.desk, crew: with_.crew } : withCard(seats === null ? f : there(f, lifted!), with_);
+  const board = with_ === null || over === null ? null : answers ? with_ : joins ? withPerson(f, with_) : withCard(seats === null ? f : there(f, lifted!), with_);
   const read = useHandNow((n) => n?.uid ?? null), named = can && read !== null ? highestFor(f, f.cards.find((c) => uidOf(c.uid) === read)?.id) : null;
   // In a full row somebody goes home for whoever is held, and it is said who.
   const card = !joins ? undefined : f.cards.find((c) => uidOf(c.uid) === read), roomy = card === undefined || hasSeat(f, whoOf(card.id)!), went = !joins || with_ === null ? [] : f.crew.filter((m) => !with_.crew.some((x) => x.id === m.id));
