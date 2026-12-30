@@ -22,8 +22,9 @@ const notYet = (who: string) => (s: Run): boolean => !s.own.signed.includes(who)
 const notHis = (s: Run): readonly string[] => Object.keys(GEAR).filter((id) => !owns(s, id));
 /** An office of this city that is on none of its streets, before one that is. */
 const officeOf = (s: Run, d: Die): string => {
-  const all = Object.keys(GROUPS).filter((id) => GROUPS[id]!.act === s.act && GROUPS[id]!.rank === "fight" && standsIn(id, cityOf(s.chart)) && !s.shown.groups.includes(id)), away = all.filter((id) => !s.chart.stops.some((x) => x.group === id));
-  return pick(d, away.length > 0 ? away : all);
+  const here = Object.keys(GROUPS).filter((id) => GROUPS[id]!.act === s.act && GROUPS[id]!.rank === "fight" && standsIn(id, cityOf(s.chart))), all = here.filter((id) => !s.shown.groups.includes(id)), away = all.filter((id) => !s.chart.stops.some((x) => x.group === id));
+  // A city has four or five of them now, and a run may have been in every one.
+  return pick(d, [away, all, here].find((of) => of.length > 0)!);
 };
 
 /** Six lunches: each eaten makes it likelier that somebody comes for them. */

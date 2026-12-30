@@ -112,6 +112,22 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F140. ~~Desk, three digits in both ("105 TO 100"): the red plate stands on the right edge of the black box. (1440x900, the first fight)~~ e9e74a049b
 - F132. ~~Phone, act 1's last building: Bryce's first line lies on the man beside him from the chest down, and at the same time a second talk runs in the bar above, "We'd love to have you on the team." from nobody one can see, and Doug's answer. Two talks at once. (With F116; phone3 0107-film)~~ 55ac9e5b3e
 
+### The round of 30 December (a desk and a phone on Regular, a desk on Hard; his people as cards, seats, a boss at it from upstairs)
+
+- F233. ~~A card that wins the fight as it is let go shows nothing while it is held: both buttons said YOU GIVE IN, and the Chief of Staff set down gave 1,415 hours and won, the Senior Partner 1,032.~~ mended, a test holds it
+- F234. ~~"Works as you set them down" was not so for those who cost nothing on the first day. All three had planned their first turn on it.~~ mended, everybody does
+- F235. ~~Whoever starts is drawn by lot, and each weak one makes it less likely that the best is there: NOBODY twelve times of sixteen on Hard.~~ mended: chosen among one more than cost nothing
+- F236. ~~Hard, desk: won at the first try with 67 of 70 patience. Somebody who hands hours over, somebody who has them work again, Healthy Competition+ for nothing between the two, FOMO on top: 264 hours became 1,048, 301 became 1,934, most fights over on day 2. "Without them I had 22 to 38 hours a day, and those were the good fights."~~ curbed: nobody is pulled along by what they set off themselves, FOMO once a round, the card costs 1
+- F237. ~~-64 of 64 on the first morning (The Summit): nothing could have said so the day before.~~ mended, no first evening asks more than some 40
+- F238. ~~END TURN says "boss > 392", the boss himself "497 > 132": what Stock Options hand over the next morning was in one of them.~~ mended, a test holds it
+- F239. ~~After a fight only those stand there who sat in the row at its end; two looked for somebody they had sent home. The Kings, the Philanthropist and the Angel Investor were not offered: "I had looked forward to him."~~ mended: whoever signed is offered, and these owners can be hired
+- F240. ~~Pointing at somebody changes everybody's number and not END TURN's.~~ mended, only the one who is shown "if they sat here" has a number
+- F241. ~~The card of somebody held hangs to the right of the pointer, and they sat down one place too far left, twice. On a phone the raised card lay on two whom one could have tapped.~~ mended
+- F242. ~~"One of yours" takes Doug on one card and not on another; Exit Interview read as one act; no card says that it stays.~~ mended
+- F243. ~~"4 TO PICK FROM" is read as cards.~~ "4 could join you"
+- F244. ~~"FULL" a black blot on a phone; the second King's number as in a mirror; the arcs through the hours and through "goes home"; the big number over what a boss says; "SHIFT 10" over the windows.~~ mended
+- F245. A phone's hand has no words from six cards on, and with his people in it that is most mornings (F208).
+
 ## The fight: not understood
 
 - F58. ~~How many emails there are is seen only while the night runs, at the edge over the shrug, under a letter that flies onto it. By the time one may look it is gone, the note says only "the more there are", and nothing says whether they are still there in the morning.~~ ae7e142ad0 (they stand at the left all day, and their note says that they stay)
@@ -389,6 +405,8 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 
 No number of the balance is changed from these: how a great turn is earned will be measured the same way for every game. What was seen is written down here, and every trick that wins by itself.
 
+- 30 December, Regular, both: on one day of the run both buttons said YOU GIVE IN, and both call it the best moment. Phone, act 2's apartment: One More Thing on the Networker, 12 calls and 51 emails, then the Senior Partner sits down, 1,032 hours. Desk, act 3's first office, day 2, -164: Demotion on Doug for 2 energy, FOMO, and "dead by 7 hours or won, side by side on two buttons". Earned.
+- 30 December, Hard, desk, The Summit: -64 of 64 on day 1, and -5 in the end, with every card doing something. "The best turn of the whole run. No rule had to be guessed, the red number counted down with each card." Earned.
 - Regular, desk, act 1's boss: OVERTIME +515 on day 6, where END TURN gave 109. It cost four days of cans saved, Conference Call+ on the Run Club Captain (four Interns walk in) and 19 of 64 patience. Earned.
 - Hard, phone, act 1's boss: a night of 734 hours on day 4, 45 of 45 patience left. Healthy Competition (the Thought Leader outdoes Doug), one Promotion on him, Doug's free work in the Track Pants: 48, 68, 80 hours a turn from day 2 on. Two cards and a piece of clothing, and the fight was over before it began.
 - Hard, phone, act 2's first fight, the same three things: 387 hours on day 3, nothing lost. **Perhaps a trick that wins by itself: one who outdoes Doug, a step for them, and saved cans.**

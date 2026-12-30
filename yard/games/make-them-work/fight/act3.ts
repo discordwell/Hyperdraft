@@ -182,7 +182,7 @@ export const ACT3_BUILDINGS: Readonly<Record<string, Building>> = {
   heights: flat({ city: "austin", who: [["banker*2", "consultant", "remote*2"], ["hand*2", "morning*2", "lawyer*2", "hustles"]], top: ["passive", 1, 1920] }),
   questions: last({ city: "austin", who: [["podcast", "consultant", "intern*2"], ["recovery*2", "growth", "hand*2", "remote"], ["brand", "chief"]], top: ["survey", 2, 4200] }),
   // Boston: everything is planned, and the boat is full.
-  boathouse: office({ city: "boston", soft: true, who: [["coach", "runclub", "intern*2"], ["intern*2", "partner", "intern*2"]], top: ["vest", 2, 1400], first: 3, least: 6 }),
+  boathouse: office({ city: "boston", soft: true, who: [["coach", "runclub", "intern*2"], ["intern", "morning", "intern*2"]], top: ["vest", 2, 1540], first: 3, least: 6 }),
   places: office({ city: "boston", who: [["morning*2", "recovery", "hand"], ["valedictorian", "intern*2", "partner"]], top: ["kinder", 2, 1900] }),
   screens: office({ city: "boston", who: [["banker*2", "lawyer", "intern"], ["banker*2", "kinder", "valedictorian"]], top: ["night", 2, 2200] }),
   members: flat({ city: "boston", who: [["poster", "growth", "banker*2"], ["lawyer", "valedictorian", "intern*3"]], top: ["club", 2, 1900] }),
@@ -194,5 +194,5 @@ export const ACT3_BUILDINGS: Readonly<Record<string, Building>> = {
   embassy: flat({ city: "washington", who: [["poster", "growth", "banker*2"], ["lobbyist", "partner", "press*2"]], top: ["philanthropist", 3, 1320] }),
   breakfast: last({ city: "washington", who: [["banker*2", "morning", "lawyer*2"], ["press*2", "lawyer*2", "recovery*2", "hand*2"], ["lobbyist", "night"]], top: ["angel", 1, 7000] }),
   // Any of the three.
-  gym: flat({ who: [["runclub*2", "growth", "intern*2"], ["partner", "morning*2", "intern*3"]], top: ["vest", 2, 1920] }),
+  gym: flat({ who: [["runclub*2", "growth", "intern*2"], ["partner", "morning*2", "intern*3"]], top: ["vest", 2, 2110] }),
 };

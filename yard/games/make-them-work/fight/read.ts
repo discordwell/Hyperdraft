@@ -31,18 +31,19 @@ export type Turn = {
 const add = (m: Map<number, number>, k: number, n: number): void => void m.set(k, (m.get(k) ?? 0) + n);
 const topOf = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + (m.top === true ? m.free + m.more * m.week : 0), 0);
 
-function turn(f: Fight, key: "end" | "ot"): Turn {
+function turn(f: Fight, key: string): Turn {
   const { state: end, events } = step(f, key), by = new Map<number, number>(), free = new Map<number, number>(), works = new Map<number, Map<number, number>>();
   const signs = new Set<number>(), fails = new Set<number>(), goes = new Set<number>(), poached = new Set<number>();
   const costs = new Map<number, number>(), closes = new Map<number, number>();
   let hours = 0, theirs = 0, tired = 0, held = 0, top = topOf(f);
-  // What the next morning does to a week (longer, half free again) is not yet said at the end of this one.
+  // What the next morning does to a week (longer, half free again) is not yet said at the end of this one; what his row hands over in it is, and the button and the boss say the same:
+  // "END TURN says 392, the boss himself says 132. Two numbers for the same thing" (Stock Options, a player at a desk, 2026-12-30).
   let night = false;
   for (const e of events as readonly Ev[]) {
     if (e.t === "strike") {
       add(by, e.by, e.n);
       if (e.side === 1) ((theirs += e.n), (held += e.held), add(costs, e.by, e.n));
-      else ((hours += e.n - e.held), free.set(e.at, e.left));
+      else ((hours += e.n - e.held), free.set(e.at, night ? Math.max(0, (free.get(e.at) ?? f.room.find((m) => m.id === e.at)?.free ?? e.left + e.n - e.held) - (e.n - e.held)) : e.left));
     } else if (e.t === "work") {
       const of = works.get(e.id) ?? new Map<number, number>();
       add(of, e.why, 1);
@@ -63,11 +64,13 @@ function turn(f: Fight, key: "end" | "ot"): Turn {
 /** The same sum as his row leaves it, before the morning. */
 function topAfter(f: Fight, events: readonly Ev[]): number {
   const left = new Map([...f.room, ...f.lift].flatMap((m) => (m.top === true ? [[m.id, { free: m.free, more: m.more, week: m.week }] as [number, { free: number; more: number; week: number }]] : [])));
+  let night = false;
   for (const e of events) {
-    if (e.t === "morning") break;
+    if (e.t === "morning") night = true;
+    if (night && e.t !== "strike") continue;
     const of = e.t === "strike" ? left.get(e.at) : e.t === "anew" || e.t === "full" ? left.get(e.id) : undefined;
     if (of === undefined) continue;
-    if (e.t === "strike") of.free = e.left;
+    if (e.t === "strike") of.free = night ? Math.max(0, of.free - (e.n - e.held)) : e.left;
     else if (e.t === "anew") ((of.free = e.free), (of.more = e.more));
     else if (e.t === "full") ((of.free = 0), (of.more = 0));
   }
@@ -93,6 +96,16 @@ export function tomorrow({ end }: Turn): number {
   const had = next.get(end) ?? step(end, "end").events.reduce((n, e) => n + (e.t === "strike" && e.side === 1 ? e.n - e.held : e.t === "tired" ? e.n : 0), 0);
   next.set(end, had);
   return had;
+}
+/**
+ * Both ways the turn can end with a card let go so; and where the card itself ends the fight, that. Two players won theirs by setting somebody down, from two buttons that said YOU GIVE IN, and while she was held
+ * nothing had said so (2026-12-30): there is no turn to play ahead any more once it is won, and the page showed the one without her.
+ */
+export function withIt(f: Fight, key: string): Ahead | null {
+  const then = tried(f, key);
+  if (then.over === null) return ahead(then);
+  const all = turn(f, key);
+  return { end: all, night: all };
 }
 const after = new WeakMap<Fight, Map<string, Fight>>();
 /** The fight with this done, kept as long as the fight it was done in stands on the page. */

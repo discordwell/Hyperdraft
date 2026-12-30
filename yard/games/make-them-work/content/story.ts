@@ -42,8 +42,11 @@ export const lacks = (s: Pick<Run, "health" | "healthMax">): number => s.healthM
 
 /** The cities whose buildings somebody is in; null: they are met in every one. */
 const homes = (who: string): readonly string[] | null => ((of) => (of.length === 0 || of.some((b) => b.city === undefined) ? null : of.map((b) => b.city!)))(Object.values(BUILDINGS).filter((b) => [...b.who.flat(), b.top[0]].some((x) => readWho(x)[0] === who)));
-/** Whoever of a rung is not his yet and is met in the city he is in: whoever lives in one city is met nowhere else. */
-export const others = (s: Run, rung: string): readonly string[] => ((city) => Object.keys(PEOPLE).filter((id) => PEOPLE[id]!.rung === rung && PEOPLE[id]!.week > 0 && !hisPeople(s).includes(id) && homes(id)?.includes(city) !== false))(cityOf(s.chart));
+/**
+ * Whoever of a rung is not his yet and is met in the city he is in: whoever lives in one city is met nowhere else. With all of them on his list it is any of them once more: a run
+ * with all five executives had ended in an error (30 December 2026).
+ */
+export const others = (s: Run, rung: string): readonly string[] => ((city) => ((all) => ((not) => (not.length > 0 ? not : all))(all.filter((id) => !hisPeople(s).includes(id))))(Object.keys(PEOPLE).filter((id) => PEOPLE[id]!.rung === rung && PEOPLE[id]!.week > 0 && homes(id)?.includes(city) !== false)))(cityOf(s.chart));
 /** Somebody of this name, or whoever else of a rung there is while nobody has it. */
 export const somebody = (s: Run, d: Die, name: string, rung = "white", but: readonly string[] = []): string => (PEOPLE[name] !== undefined && !hisPeople(s).includes(name) ? name : pick(d, others(s, rung).filter((id) => !but.includes(id))));
 /** While this one is not his: a story is about them and nobody else. */

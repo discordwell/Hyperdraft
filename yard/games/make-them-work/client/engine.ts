@@ -154,6 +154,8 @@ function asHard(saved: unknown): unknown {
 }
 /** Until 30 December 2026 three of his people sat on chairs, and nothing in a run said so. */
 const onChairs = (saved: unknown): unknown => ((s) => (s.own === undefined || s.own.people !== undefined ? s : { ...s, own: { ...s.own, people: "chairs" } }))(saved as Saved);
+/** A fight with his people as cards that began before he chose who starts (30 December 2026) has nobody more to set down for nothing than those whose cards say so: with nothing said of it, it began again. */
+const chosen = (saved: unknown): unknown => ((s) => ((f) => (s.place?.at === "fight" && f != null && f.rules?.["people"] !== undefined && f.gratis === undefined ? { ...s, place: { ...s.place, fight: { ...f, gratis: 0 } } } : s))(s.place?.fight))(saved as Saved);
 /** The encounters met by now: this run's last of all. */
 const met = (p: Shape["profile"], s: RunState<Mine>): readonly string[] => [...p.met.filter((id) => !s.shown.events.includes(id)), ...new Set(s.shown.events)];
 
@@ -162,7 +164,7 @@ export const engine: Engine<Shape> = {
   // A run with three chairs, begun before 30 December 2026, is kept without a name.
   contentHash: (variant) => (variant === null || variant === VARIANT ? CONTENT : null),
   // A run that an earlier build saved goes on here. Not where a card or a foe it holds is gone.
-  migrateSave: (saved) => carried(book, run, onChairs(asHard(stillThere(saved)))),
+  migrateSave: (saved) => carried(book, run, chosen(onChairs(asHard(stillThere(saved))))),
   variants: [{ name: VARIANT, title: "Your people are cards", isDefault: true }],
   starts: { [GREAT]: greatTurn },
   variantOf: (s) => (s.own.people === "cards" ? VARIANT : null),

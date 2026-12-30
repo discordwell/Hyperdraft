@@ -21,8 +21,13 @@ export const ON_CHAIRS = "three-chairs";
 export const TUNE = {
   /** How many of his people come up as a fight begins, and are set down for nothing that day: at the least so many. */
   certain: 1,
-  /** And one of so many of them, rounded up, so that his crew grows with the run and the sixth is worth having too; 0: never more. */
-  oneOf: 3,
+  /** And one of so many of them, rounded up, so that his crew grows with the run and the sixth is worth having too; 0: never more. It was one in three as long as they were drawn by lot. */
+  oneOf: 4,
+  /**
+   * How many more come up as a fight begins than may be set down for nothing: whoever starts is chosen among them, and not drawn. While they were drawn each weak one made it less likely that the best was
+   * there, and a player on Hard turned everybody down eleven times running for it (30 December 2026). Among two more whoever knows the game won 70 of 100 on Hard, among one 48, and that is what Hard is to be.
+   */
+  more: 1,
   /**
    * How many come up every morning after that, besides the cards of the day; 0: they lie among his cards and are drawn like them. So it was until 30 December 2026, and then
    * no other card was worth taking, for each kept his people in the pile: with good cards he won 80 of 100, with none 70, and now 62 and 27.
@@ -37,8 +42,8 @@ export const TUNE = {
   costs: { white: 1, executive: 2, owner: 2 } as Record<Rung, number>,
   /** The cans whoever is set down has with them: so many, or as many as the fight has days. */
   cans: 1 as number | "days",
-  /** How often whoever he has drawn works as they sit down. */
-  works: 1,
+  /** How often whoever is set down works as they sit down, and whether those do who cost nothing that day. Two of three players had planned their first turn on it, for the card says so (30 December 2026). */
+  works: 1, atOnce: true,
   /** The cards he draws for setting somebody down who came later. */
   draws: 0,
 };
@@ -68,7 +73,7 @@ export const seatsOf = (f: Ruled, who: string): number => (f.rules["people"] ===
 /** How many seats somebody takes where his people are cards. */
 export const seatsTaken = (who: string): number => PEOPLE[who]!.seats ?? TUNE.takes[PEOPLE[who]!.rung];
 /** What is to say of them beside their job. `now`: they are one of those who came up as the fight began. */
-export const alsoSays = (who: string, now = false): string => ((n) => `${n > 1 ? ` Takes ${n} seats.` : ""}${now ? "" : `${TUNE.works > 0 ? " Works as you set them down." : ""}`}${now ? " Came up by lot, and costs nothing today." : TUNE.draws === 0 ? "" : TUNE.draws === 1 ? " Draw a card." : ` Draw ${TUNE.draws} cards.`}`)(seatsTaken(who));
+export const alsoSays = (who: string, now = false): string => ((n) => `${n > 1 ? ` Takes ${n} seats.` : ""}${TUNE.works > 0 && (!now || TUNE.atOnce) ? " Works as you set them down." : ""}${now ? " Costs nothing today." : TUNE.draws === 0 ? "" : TUNE.draws === 1 ? " Draw a card." : ` Draw ${TUNE.draws} cards.`}`)(seatsTaken(who));
 
 /** The page after a fight: one of those who signed goes onto his list, or nobody. */
 export type JoinsAsk = { readonly ask: "joins"; readonly from: readonly string[] };
