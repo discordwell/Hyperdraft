@@ -23,8 +23,8 @@ did not work, how one plays and counts it by program, and what surprised. Last w
 Three people who had never seen the game played it by hand on 29 December, and nobody was ever in danger: 8 to 20 of 145 patience a fight, bosses full before they had done anything, one man
 who did it all, and cards that did not matter. Counted then, whole runs of whoever knows the game (`players/bite.ts`, read by `players/bites.ts`), 100 each: the rooms of acts 3 and 4 took 6.5 of 145
 patience a fight and in 46 of 100 fights nothing at all, a quarter of those fights were won on the first day, in half the offices and apartments the boss had not worked once, on a run built on the
-Biohacker he alone did 69 of 100 hours, and whoever took no card at all won nearly as often as whoever took good ones (his people as cards, Hard: 43 and 48 of 100). The owner played it in the
-night to the 30th: "this is a good balance by the way", and "We might consider making our hired guns weaker just because we have the ability to hire bosses". So how often one wins was to stay where it
+Biohacker he alone did 69 of 100 hours, and whoever took no card at all won nearly as often as whoever took good ones (his people as cards, Hard: 43 and 48 of 100). The owner, on
+30 December: "this is a good balance by the way", and "We might consider making our hired guns weaker just because we have the ability to hire bosses". So how often one wins was to stay where it
 was, and what decides it was to change.
 
 What was changed, each counted alone first:
