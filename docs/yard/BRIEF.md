@@ -6977,3 +6977,11 @@ About 06:15 UTC, having seen the rooms, streets and encounters of acts 2 and 3. 
 > All right, two things: the drawn scenes are too repetitive. It's just golf carts over and over, buildings over and over. I want you to add a full, proper Act 4 to Make Them Work it will be called The Frontier. A reference to frontier labs, though this is never explicitly stated. There's an [A]-themed biome, [a B]-themed biome, and a [C]-themed biome.
 >
 > [A]'s theme is swarms. [C]'s theme is big numbers. Specialized enemies with massive output in *some* sphere. [B]'s is scaling.
+
+### 5.255 A mechanic that has to be asked about (Make Them Work!, 2026-12-30)
+
+About 21:03 UTC, in the middle of the second act:
+
+> okay in make them work I don't understand how calls work
+
+Calls are made by one person and used by another, and wait in between. On the board that was a sign with "+3" over one head and "4 ×" over another; nothing showed that they lie there, who will take them, or that they come to nothing if nobody does. (Compare 12-21: "Make the mechanic something that a human will infer, without text, simply from how the visual elements work.")

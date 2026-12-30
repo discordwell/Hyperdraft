@@ -99,6 +99,7 @@ The page is public, as `BRIEF.md` is, where every line stands with its context. 
 
 **Screens and words**
 - "Make the mechanic something that a human will infer, without text, simply from how the visual elements work." (12-21)
+  Of things one person makes and another uses, shown as a sign over each: "I don't understand how calls work". (12-30, Make Them Work!) What waits lies there to be seen, and who will use it is seen before the turn ends.
 - "Too many words. I want the combat to be visual." (12-04) "Having a lot of text becomes annoying when you've played the game a bit, you have an
   idea of how most things work; an icon with numbers is all you need. Generally, icons + damage numbers + hover explanation + wiki is good". That
   one learns what a creature does only by pointing at it "is fine because it's expected for new players". (12-23)
