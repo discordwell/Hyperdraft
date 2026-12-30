@@ -182,6 +182,8 @@ export type Ev =
   /** `by` 0: a card. `at` 0: Doug's patience. `held`: what a shrug took. */
   | { readonly t: "strike"; readonly side: Side; readonly by: number; readonly at: number; readonly n: number; readonly held: number; readonly left: number; /** By the answer the gnome has given. */ readonly gnome?: true }
   | { readonly t: "make"; readonly side: Side; readonly by: number; readonly what: keyof Table; readonly n: number }
+  /** So many of the hours that somebody hands over right after this come of what lies on their table: what a push adds, or what they make of the paper or of the shrugs. */
+  | { readonly t: "plus"; readonly side: Side; readonly by: number; readonly what: "push" | "emails" | "shrug"; readonly n: number }
   /** So many phones are picked up, one at a time, each right before the job it is worth. `stays`: with Please Hold out they ring on. */
   | { readonly t: "picks"; readonly side: Side; readonly by: number; readonly n: number; readonly stays?: true }
   | { readonly t: "tired"; readonly n: number; readonly left: number }
@@ -560,13 +562,17 @@ function filled(f: Fight, m: Man, ev: Log): void {
 const addDue = (had: readonly Due[] | undefined, d: Due): readonly Due[] => ((same) => (same === undefined ? [...(had ?? []), d] : had!.map((x) => (x === same ? { ...x, n: x.n + d.n } : x))))((had ?? []).find((x) => x.day === d.day && x.by === d.by && x.side === d.side && x.on === d.on && x.bare === d.bare && x.keeps === d.keeps));
 /** Whether anybody here agrees with what others hand over (act4b.ts), so that it has to be remembered. */
 const agreed = (f: Pick<Fight, "crew" | "room" | "lift">): boolean => [f.crew, f.room, f.lift].some((row) => row.some((q) => PEOPLE[q.who]!.does === "agrees"));
+/** Says of the hours that come next how many of them come of what lies there, as large as things are here. */
+const plus = (f: Fight, side: Side, m: Man, what: "push" | "emails" | "shrug", n: number, ev: Log): void => void (n > 0 && ev?.push({ t: "plus", side, by: m.id, what, n: Math.round(n * (m.times ?? 1) * larger(f)) }));
 /** `n` hours go over: to whom his row goes for, or to `at`; from their side to his patience. */
 function strike(f: Fight, side: Side, n: number, by: number, ev: Log, at: Man | null = null, due = false, /** So many of them do it at once. */ heads = 1, /** As many hours as they are: nothing comes to them. */ same = false): void {
   if (f.over !== null) return;
-  if (!same) n += f.desk[side].push;
+  const push = same ? 0 : f.desk[side].push;
+  n += push;
   if (side === 0 && !same) n += f.stands.threes * Math.floor(f.desk[0].emails / 3) + f.stands.twos * Math.floor(f.desk[0].emails / 2);
   if (side === 0 && !same && f.round !== undefined && f.round >= LATE_NIGHT) n *= 1 + (f.stands.redeye ?? 0);
   const doer = by > 0 ? [...f.crew, ...f.room, ...f.lift].find((q) => q.id === by) : undefined;
+  if (doer !== undefined && !due && heads === 1) plus(f, side, doer, "push", push, ev);
   // What has been put off or lent was as large as this when it was; what somebody hands over now is as large as things are here.
   if (!due && !same) n = Math.round(n * (doer?.times ?? 1) * larger(f));
   for (const q of atWork(f, side === 0 ? 1 : 0)) if (!q.asleep && !q.full) n -= jobNow(q)?.less?.(q, numberOf(q.who, side === 0 ? 1 : 0)) ?? 0;
@@ -922,9 +928,19 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
     case "calls": make("calls", n * k); break;
     case "shrug": make("shrug", n * k); break;
     case "push": make("push", n * k); break;
-    case "perEmail": hand((n + Math.floor(T.emails / EMAILS.every)) * k); break;
+    case "perEmail": {
+      const more = Math.floor(T.emails / EMAILS.every);
+      plus(f, side, m, "emails", more * k, ev);
+      hand((n + more) * k);
+      break;
+    }
     case "perCall": each(f, side, m, ev, () => hand(n * k)); break;
-    case "perShrug": hand((n + Math.floor(T.shrug / (bites(f) ? SHRUGS.every : 1))) * k); break;
+    case "perShrug": {
+      const more = Math.floor(T.shrug / (bites(f) ? SHRUGS.every : 1));
+      plus(f, side, m, "shrug", more * k, ev);
+      hand((n + more) * k);
+      break;
+    }
     // Before 30 December 2026 two hours for everybody.
     case "perHead": hand(bites(f) ? (n + row.length) * k : 2 * k * row.length); break;
     case "perDay": hand(n * k * f.day); break;

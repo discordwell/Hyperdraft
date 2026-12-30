@@ -10,7 +10,7 @@ import { count, tableOf } from "./board-says.ts";
 import { useDot } from "./crowd.tsx";
 import { type Lay, cellOf } from "./lay.ts";
 import { isTaught, taught } from "../client/taught.ts";
-import { type Heap, type Lying, type Reads, type Worth, firstCall, firstMail, heapsOf } from "./lying.ts";
+import { type Heap, type Lying, type Reads, type Worth, firstCall, firstMail, heapsOf, readNow } from "./lying.ts";
 import type { Fight, Side } from "./rules.ts";
 
 /** While a turn plays: what lies is what the board has now, who picks up next on either side, or null, and who has just picked one up. */
@@ -93,7 +93,7 @@ export function Floor(props: Asks) {
   // The one that is being talked on stands there without its receiver.
   const ear = turn === null && plays!.ear !== null && row.some((m) => m.id === plays!.ear) ? plays!.ear : null;
   const at = (id: number | null): number | null => ((i) => (i < 0 ? null : i))(id === null ? -1 : row.findIndex((m) => m.id === id));
-  const has = turn === null ? now.emails : there.emails, reads = row.flatMap((m, i) => ((x) => (x === undefined ? [] : [{ i, x: turn !== null ? x : { ...x, n: now.emails, more: Math.floor(now.emails / x.every) * m.step } }]))(lies.reads.get(m.id)));
+  const has = turn === null ? now.emails : there.emails, reads = row.flatMap((m, i) => ((x) => (x === undefined ? [] : [{ i, x: turn !== null ? x : readNow(f, m, x, now.emails) }]))(lies.reads.get(m.id)));
   // What lies in one place, phones and paper together.
   const places = [...new Set([...heaps.map((h) => at(h.at)), ...(ear === null ? [] : [at(ear)]), ...reads.map((r) => r.i), ...(side === 0 && now.emails > 0 && reads.length === 0 ? [null] : [])])].map((i) => {
     const heap = heaps.filter((h) => at(h.at) === i), read = reads.find((r) => r.i === i), where = floorAt(l, side, i, of), unread = i === null && reads.length === 0 && side === 0 && now.emails > 0;
@@ -133,7 +133,7 @@ function useFirst(on: boolean, day: number, all: readonly Said[]): Said | null {
 
 /** It stands under the thing it is about, between the seats and the cards. */
 const First = ({ l, right, says }: { readonly l: Lay; readonly right: number; readonly says: string }) => (
-  <span data-first="" data-words="story" style={{ position: "absolute", left: Math.max(l.phone ? 150 : 280, right - (l.phone ? 40 : 60)), top: l.his.y + l.his.h - (l.phone ? 13 : -3), transform: "translateX(-50%)", zIndex: 8, whiteSpace: "nowrap", fontSize: l.phone ? 11 : 16, lineHeight: 1.15, background: "var(--paper)", color: "var(--ink)", borderRadius: 5, padding: l.phone ? "0 6px" : "3px 10px", pointerEvents: "none" }}>{says}</span>
+  <span data-first="" data-words="story" style={{ position: "absolute", left: /* Clear of the seats that are free, which stand at the other end of it. */ Math.max(l.phone ? 150 : 280, Math.min(right - (l.phone ? 40 : 60), l.his.w * (l.phone ? 0.8 : 0.68))), top: l.his.y + l.his.h - (l.phone ? 13 : -3), transform: "translateX(-50%)", zIndex: 8, whiteSpace: "nowrap", fontSize: l.phone ? 11 : 16, lineHeight: 1.15, background: "var(--paper)", color: "var(--ink)", borderRadius: 5, padding: l.phone ? "0 6px" : "3px 10px", pointerEvents: "none" }}>{says}</span>
 );
 
 function Pile({ f, l, side, where, rows, dot, size, ink, edge, lands, under, up }: { readonly f: Fight; readonly l: Lay; readonly side: Side; readonly where: ReturnType<typeof floorAt>; readonly rows: readonly (readonly Unit[])[]; readonly dot: number; readonly size: number; readonly ink: string; readonly edge: string; readonly lands: boolean; readonly under: string | null; /** Over "goes first", which stands on that floor. */ readonly up: boolean }) {

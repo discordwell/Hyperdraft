@@ -5,7 +5,7 @@ import { useEffect, useReducer, useRef } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Shown } from "./door.ts";
 import type { Plays } from "./floor.tsx";
-import { type Calls, type Lying, NO_CALLS, called, lying, paperOf, picksUp, takersIn } from "./lying.ts";
+import { type Calls, type Lying, NO_CALLS, called, lying, picksUp, takersIn } from "./lying.ts";
 import { lay } from "./pace.ts";
 import type { Ev, Fight, Man } from "./rules.ts";
 import { clone, seat } from "./rules.ts";
@@ -144,7 +144,7 @@ export function usePlay(shown: Shown, each: (e: Ev, v: Fight, late: boolean) => 
       while (r.i < ev.length && r.at[r.i]! <= t) {
         const e = ev[r.i++]!;
         tell(r.v, e, fight);
-        r.calls = called(r.calls, e, r.takes, (id) => ((m) => (m === undefined ? 0 : paperOf(r.lies?.reads.get(id), r.v.desk[r.v.crew.includes(m) ? 0 : 1].emails, m.step)))(find(r.v, id)));
+        r.calls = called(r.calls, e, r.takes);
         if (e.t === "evening") r.total = 0;
         else if (e.t === "night") r.night = 0;
         else if (e.t === "round") r.night = e.r;

@@ -275,12 +275,12 @@ function Lies(props: { readonly k: string; readonly n: number; readonly idle: bo
  *  too many that are all the same, how many. */
 function Calling({ l, side, calls: { ear, nth, jobs }, id, w, dot }: { readonly l: Lay; readonly side: Side; readonly calls: Calls; readonly id: number; readonly w: number; readonly dot: number }) {
   const all = jobs.get(id) ?? [], size = l.text.tag * (l.phone ? 1 : 1.1), chip = tag(l, side === 0 ? "var(--game-week)" : THEIRS, side === 0 ? "var(--ink)" : "var(--paper)"), fits = Math.floor((w * 1.15) / (size * (l.phone ? 1.2 : 1.35) + size * 0.5 * Math.max(0, ...all.map((x) => count(x.n).length))));
-  const one = (x: (typeof all)[number], k: string | number, more = "") => <span key={k} data-job="" style={{ ...chip, fontSize: size, padding: l.phone ? "0 2px" : "1px 4px", gap: 1 }}>{x.on !== null && <Glyph name={x.on} size={size * 0.8} />}{/* "3 ✉2" had been read as two letters. */ x.on === "email" ? worthSays(x, side, size, !l.phone) : x.sign === "hours" ? count(x.n) : worthSays(x, side, size)}{more}</span>;
+  const one = (x: (typeof all)[number], k: string | number, more = "") => <span key={k} data-job="" style={{ ...chip, fontSize: size, padding: l.phone ? "0 2px" : "1px 4px", gap: 1 }}>{x.on !== null && <Glyph name={x.on} size={size * 0.8} />}{/* "3 ✉2" had been read as two letters. */ x.on !== null && x.on !== "call" ? worthSays(x, side, size, !l.phone && x.on === "email") : x.sign === "hours" ? count(x.n) : worthSays(x, side, size)}{more}</span>;
   const said = all.length <= fits ? all.map((x, i) => one(x, i)) : all.every((x) => x.n === all[0]!.n && x.sign === all[0]!.sign) ? one({ ...all[0]!, on: null }, "all", ` ×${count(all.length)}`) : null;
   return (
     <>
       {ear === id && <OnCall key={nth} l={l} side={side} dot={dot} />}
-      {all.length > 1 && said !== null && <span data-jobs={all.length} style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", top: l.number + (side === 0 ? (l.phone ? 2 : 6) : l.figure * 0.42), zIndex: 6, display: "flex", gap: 2, pointerEvents: "none" }}>{said}</span>}
+      {all.some((x) => x.on !== null) && said !== null && <span data-jobs={all.length} style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", top: l.number + (side === 0 ? (l.phone ? 2 : 6) : l.figure * 0.42), zIndex: 6, display: "flex", gap: 2, pointerEvents: "none" }}>{said}</span>}
     </>
   );
 }
@@ -291,7 +291,7 @@ function OnCall({ l, side, dot }: { readonly l: Lay; readonly side: Side; readon
   return (
     <span aria-hidden="true" style={{ position: "absolute", left: "50%", top: 0, zIndex: 5, pointerEvents: "none" }}>
       <style>{"@keyframes picked { from { transform: translateY(55%) } }"}</style>
-      <svg shapeRendering="crispEdges" style={{ position: "absolute", left: 0, top: 0, width: 1, height: 1, overflow: "visible" }}><path d={cord} fill="none" stroke="var(--ink)" strokeWidth={dot * 1.5} /></svg>
+      <svg shapeRendering="crispEdges" style={{ position: "absolute", left: 0, top: 0, width: 1, height: 1, overflow: "visible" }}><path d={cord} fill="none" stroke="var(--ink)" strokeWidth={dot * 2} /><path d={cord} fill="none" stroke="#8f2a22" strokeWidth={dot * 0.8} /></svg>
       <span style={{ position: "absolute", left: ear.x - dot * 4.5, top: ear.y - dot * 7, height: l.figure * 0.6, animation: "picked .16s ease-out" }}><OnFloor id="receiver" dot={dot} /></span>
     </span>
   );
