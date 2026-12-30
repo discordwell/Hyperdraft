@@ -163,6 +163,9 @@ function chosen(saved: unknown): unknown {
   if (place?.at !== "fight" || f == null || f.rules?.["people"] === undefined) return saved;
   return { ...s, place: { ...place, fight: { gratis: 0, no: 0, asks: [], asked: [], ...f, room: one(f.room), lift: one(f.lift) } } };
 }
+/** The Boat Shoes and the One Golf Glove bend a number since the evening of 30 December 2026 that no fight before it had: in one that was saved with them on it is 0, or it would begin again. */
+const BENDS: Readonly<Record<string, string>> = { boat: "mail", golf: "tees" };
+const wore = (saved: unknown): unknown => ((s) => ((f) => (f == null ? s : { ...s, place: { ...s.place, fight: { ...f, rules: { ...Object.fromEntries((s.artifacts ?? []).flatMap(({ id }) => (BENDS[id] === undefined ? [] : [[BENDS[id], 0]]))), ...f.rules } } } }))(s.place?.fight))(saved as Saved & { readonly artifacts?: readonly { readonly id: string }[] });
 /** The encounters met by now: this run's last of all. */
 const met = (p: Shape["profile"], s: RunState<Mine>): readonly string[] => [...p.met.filter((id) => !s.shown.events.includes(id)), ...new Set(s.shown.events)];
 
@@ -171,7 +174,7 @@ export const engine: Engine<Shape> = {
   // A run with three chairs, begun before 30 December 2026, is kept without a name.
   contentHash: (variant) => (variant === null || variant === VARIANT ? CONTENT : null),
   // A run that an earlier build saved goes on here. Not where a card or a foe it holds is gone.
-  migrateSave: (saved) => carried(book, run, chosen(onChairs(asHard(stillThere(saved))))),
+  migrateSave: (saved) => carried(book, run, chosen(wore(onChairs(asHard(stillThere(saved)))))),
   variants: [{ name: VARIANT, title: "Your people are cards", isDefault: true }],
   starts: { [GREAT]: greatTurn },
   variantOf: (s) => (s.own.people === "cards" ? VARIANT : null),
