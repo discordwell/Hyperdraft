@@ -100,8 +100,8 @@ export type Work = {
   rival(): void;
   /** Two of his outdo each other, and work so many times. */
   mutual(works: number): void;
-  /** One of his works, whoever outdoes them so many times more than they, and so on to the end of the chain. */
-  standup(more: number): void;
+  /** The highest goes up so many steps, and everybody who outdoes somebody. */
+  standup(n: number): void;
   drawRivals(more: number): void;
   call(n: number): void;
   stand(what: keyof Stands, n: number): void;
@@ -177,7 +177,7 @@ export const FIGHT_VERBS = {
   highest: verb<{ readonly times: number }, Work>({ run: (c, p) => c.highest(p.times), words: (p) => `Whoever is highest goes up a step and works${times(p.times)} now`, worth: (p) => 8 + 6 * p.times, makes: ["steps"] }),
   titles: verb<{}, Work>({ run: (c) => c.titles(), words: () => "Everybody on the first step goes up a step", worth: () => 16, makes: ["steps"], reads: ["people"] }),
   rival: verb<{}, Work>({ ...on("mine"), run: (c) => c.rival(), words: () => "Two in your row: the first outdoes the second", worth: () => 11, makes: ["rivals"] }),
-  standup: verb<{ readonly more: number }, Work>({ ...on("mine"), run: (c, p) => c.standup(p.more), words: (p) => `One of yours works once, whoever outdoes him ${1 + p.more === 2 ? "twice" : `${1 + p.more} times`}, the next ${1 + 2 * p.more} times`, worth: (p) => 8 + 8 * p.more, reads: ["rivals"] }),
+  standup: verb<N, Work>({ run: (c, p) => c.standup(p.n), words: (p) => `Your highest goes up ${one(p.n, "step")}, and so does everybody who outdoes somebody`, worth: (p) => 8 + 8 * p.n, reads: ["rivals"], makes: ["steps"] }),
   drawRivals: verb<{ readonly more: number }, Work>({ run: (c, p) => c.drawRivals(p.more), words: (p) => `Draw ${p.more === 0 ? "" : `${one(p.more, "card")}, and `}a card for each who outdoes somebody${p.more === 0 ? ", at least one" : ""}`, worth: (p) => 5 + 3 * p.more, reads: ["rivals"] }),
   call: verb<N, Work>({ ...on("mine"), run: (c, p) => c.call(p.n), words: (p) => `Make ${one(p.n, "call")}. ${HERO} or one of yours works now, and for each call`, worth: (p) => 8 + 6 * p.n, reads: ["calls"] }),
   firstday: verb<N, Work>({ run: (c, p) => c.stand("firstday", p.n), words: (p) => `Whoever signs brings ${one(p.n, "can")}`, worth: (p) => 10 + 5 * p.n, makes: ["cans"], reads: ["people"] }),
@@ -273,7 +273,7 @@ export const CARDS: Readonly<Record<string, Card>> = {
   team: card("common", "rivals", 1, [{ v: "rival" }], { does: [{ v: "rival" }, { v: "draw", n: 1 }] }),
   gossip: card("common", "rivals", 0, [{ v: "drawRivals", more: 0 }], { does: [{ v: "drawRivals", more: 1 }] }),
   carpool: card("common", "rivals", 0, [{ v: "rivalcans", n: 2 }], { does: [{ v: "rivalcans", n: 3 }] }),
-  meeting: card("uncommon", "rivals", 1, [{ v: "standup", more: 1 }], { does: [{ v: "standup", more: 2 }] }),
+  meeting: card("uncommon", "rivals", 1, [{ v: "standup", n: 1 }], { does: [{ v: "standup", n: 2 }] }),
   openplan: card("rare", "rivals", 1, [{ v: "openplan", n: 1 }], { cost: 0 }),
 
   readout: card("common", "emails", 1, [{ v: "perEmail", n: 14, each: 8 }], { does: [{ v: "perEmail", n: 14, each: 16 }] }),

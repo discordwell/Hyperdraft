@@ -11,7 +11,7 @@ import { type Fight, type Man, type Missing, allRest, buildingOf, cardOf, costOf
 import { jobOf } from "./says.ts";
 
 /** Of whom a card speaks that says "the highest": of several who are level it is one, and he is shown (two players by hand, 2026-12-29). */
-const HIGHEST: Readonly<Record<string, (f: Fight) => Man | null>> = { month: highest, highest, party: foremost };
+const HIGHEST: Readonly<Record<string, (f: Fight) => Man | null>> = { month: highest, highest, standup: highest, party: foremost };
 export const highestFor = (f: Fight, id: string | undefined): Man | null => (id === undefined ? null : ((v) => (v === undefined ? null : HIGHEST[v]!(f)))(CARDS[id]?.does.map((u) => u.v).find((v) => HIGHEST[v] !== undefined)));
 /** Why a card that can be paid for can't be played now. */
 const IDLE: Readonly<Record<Missing | "nobody", string>> = {

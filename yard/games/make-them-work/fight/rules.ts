@@ -1439,13 +1439,9 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       pair(f, two[0], two[1], ev);
       for (const m of two) again(m, works);
     },
-    standup(more) {
-      const had: number[] = [], goes = (m: Man, times: number): void => {
-        had.push(m.id);
-        for (let i = 0; i < times && f.crew.includes(m) && f.over === null; i++) work(f, 0, m, ev, { ...ALONE, rival: true });
-        for (const id of m.rivals.slice()) ((q) => q !== undefined && !had.includes(id) && goes(q, times + more))(f.crew.find((x) => x.id === id));
-      };
-      goes(mine(a), 1);
+    standup(n) {
+      const some = new Set([...[highest(f) ?? foremost(f)], ...outdoing(f)]);
+      for (const m of f.crew.slice()) if (some.has(m) && f.crew.includes(m) && f.over === null) up(f, m, n, ev);
     },
     drawRivals: (more) => deal(f, Math.max(1, f.crew.reduce((n, p) => n + p.rivals.length, 0) + more), ev),
     call(n) {
@@ -1664,7 +1660,7 @@ export function fits(f: Fight, uid: string, m: Man): boolean {
   const { v, n } = useOf(f, uid) as { readonly v: string; readonly n?: number };
   if (v === "letGo") return m.who !== ME;
   if (v === "dayOff" || v === "last") return m.who !== ME && !m.asleep;
-  if ((v === "works" || v === "standup" || v === "urgent" || v === "call" || v === "sip" || v === "bySteps") && (m.asleep || (m.who === ME && f.sits))) return false;
+  if ((v === "works" || v === "urgent" || v === "call" || v === "sip" || v === "bySteps") && (m.asleep || (m.who === ME && f.sits))) return false;
   if (v === "sip") return m.cans > 0;
   if (v === "step") return n! > 0 ? m.step < TOP : m.step > 1;
   if (v === "same") return m.step < Math.max(...f.crew.map((q) => q.step));
