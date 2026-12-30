@@ -43,7 +43,7 @@ export const ACT3_JOBS: Readonly<Record<DoesInAct3, Job>> = {
     says: ({ n, side }) => `Has everything planned: each time she works she puts ${hours(n)} into each of the next ${AHEAD} evenings${side === 1 ? ", for you. If she signs, all of it is off" : ", asleep or not"}.`,
     brief: ({ n }) => `${hours(n)} for each of the next ${AHEAD} evenings, asleep or not.`,
     signs: ({ n }) => [g("hours"), t(n), o(`× ${AHEAD} evenings`)],
-    now: (_f, m, side) => [g("hours"), t(`${side === 1 ? "−" : "+"}${6 * m.step}`), o("›")],
+    now: (_f, m, side) => [g("hours"), t(`${side === 1 ? "−" : "+"}${ACT3_PEOPLE["kinder"]!.n * m.step}`), o("›")],
   },
   compounds: {
     hands: true, clock: true,
@@ -113,7 +113,7 @@ export const ACT3_JOBS: Readonly<Record<DoesInAct3, Job>> = {
     says: ({ n, side }) => `"I'll get back to you on that." Puts off ${hours(n)} until tomorrow, of what ${side === 1 ? "your row hands over next day" : "they hand you today"}.`,
     brief: ({ n }) => `Puts off ${hours(n)} of theirs until tomorrow.`,
     signs: ({ n }) => [g("hours"), t(n), o("› tomorrow")],
-    now: (_f, m) => [o("later"), t(8 * m.step)],
+    now: (_f, m) => [o("later"), t(ACT3_PEOPLE["press"]!.n * m.step)],
   },
   lunch: {
     hands: true,
@@ -131,13 +131,13 @@ export const ACT3_JOBS: Readonly<Record<DoesInAct3, Job>> = {
   loans: {
     dawn({ side, m, k, ask, cards, energy }) {
       if (side === 1) ask({ by: m.id, q: "loan", k });
-      else (energy(k), cards(k));
+      else (energy(k), cards(k + 1));
     },
     run() {},
-    says: ({ k, side }) => (side === 1 ? "Offers you a loan every morning. You can say no." : `Every morning ${k > 1 ? `${k} energy and ${k} cards` : "an energy and a card"} for you.`),
-    brief: ({ k }) => `Every morning ${k > 1 ? `${k} energy and ${k} cards` : "an energy and a card"} more.`,
-    signs: ({ side, k }) => (side === 1 ? [o("$")] : [o("+"), t(k), g("draw")]),
-    now: (_f, _m, side) => (side === 1 ? [o("$")] : [g("draw"), t("+1")]),
+    says: ({ k, side }) => (side === 1 ? "Offers you a loan every morning. You can say no." : `Every morning ${k > 1 ? `${k} energy and ${k + 1} cards` : "an energy and 2 cards"} for you.`),
+    brief: ({ k }) => `Every morning ${k > 1 ? `${k} energy and ${k + 1} cards` : "an energy and 2 cards"} more.`,
+    signs: ({ side, k }) => (side === 1 ? [o("$")] : [o("+"), t(k + 1), g("draw")]),
+    now: (_f, _m, side) => (side === 1 ? [o("$")] : [g("draw"), t("+2")]),
   },
   survey: {
     run() {},
@@ -159,14 +159,14 @@ const at = (name: string, rung: Person["rung"], week: number, does: DoesInAct3, 
 const HIRED = { hired: true } as const;
 export const ACT3_PEOPLE: Readonly<Record<string, Person>> = {
   // [words] all lines of at and job
-  kinder: at("Kindergarten Strategist", "executive", 40, "books", 6, "Reserving a place for a child who isn't born yet.", "Plans your next three naps"),
-  fund: at("Fund Manager", "owner", 1, "compounds", 5, "On the treadmill, in front of eight screens.", "Counts your change", HIRED),
+  kinder: at("Kindergarten Strategist", "executive", 40, "books", 12, "Reserving a place for a child who isn't born yet.", "Plans your next three naps", { seats: 1 }),
+  fund: at("Fund Manager", "owner", 1, "compounds", 8, "On the treadmill, in front of eight screens.", "Counts your change", HIRED),
   coach: at("Rowing Coach", "white", 20, "fullboat", 1, "Shouting at eight people through a megaphone.", "Shouts at the hedge"),
   valedictorian: at("Valedictorian", "white", 20, "levels", 4, "Raising her hand to ask if this will be graded.", "Mows in straight lines"),
-  podcast: at("Podcast Host", "white", 20, "episodes", 3, "Telling a microphone about his morning.", "Talks to the tomatoes"),
+  podcast: at("Podcast Host", "white", 20, "episodes", 2, "Telling a microphone about his morning.", "Talks to the tomatoes"),
   remote: at("Remote Worker", "white", 18, "remote", 4, "On a call, in a shirt and swimming trunks.", "Mows from his balcony, by phone", { seats: 0 }),
-  press: at("Press Secretary", "white", 22, "defers", 8, "Answering a question nobody asked.", "Says no comment to the neighbors"),
-  lobbyist: at("Lobbyist", "executive", 42, "lunch", 4, "Paying for somebody's lunch.", "Has the fence moved a foot"),
+  press: at("Press Secretary", "white", 22, "defers", 12, "Answering a question nobody asked.", "Says no comment to the neighbors"),
+  lobbyist: at("Lobbyist", "executive", 42, "lunch", 8, "Paying for somebody's lunch.", "Has the fence moved a foot"),
   angel: at("Angel Investor", "owner", 1, "loans", 1, "At his second breakfast.", "Makes breakfast", HIRED),
   club: at("Owner of the Members' Club", "owner", 1, "introduces", 1, "Looking over your shoulder for somebody better.", "Holds the gate", HIRED),
   survey: at("Surveygirl", "owner", 1, "survey", 1, "Asking a garden gnome how he feels about hats.", "Asks the lawn how it feels", HIRED),
@@ -178,23 +178,23 @@ const flat = (lay: Lay): Building => ({ act: 3, rank: "hard", weeks: [3.8, 6.6],
 const last = (lay: Lay): Building => ({ act: 3, rank: "boss", weeks: [3.4, 6.1, 11], first: 3, least: 5, ...lay });
 export const ACT3_BUILDINGS: Readonly<Record<string, Building>> = {
   // Austin: they ask, they record, they work from home.
-  studio: office({ city: "austin", soft: true, who: [["podcast", "morning", "growth"], ["intern*2", "podcast", "partner"]], top: ["brand", 2, 1200] }),
-  sleeplab: office({ city: "austin", who: [["recovery", "triathlon", "morning"], ["recovery*2", "morning*2", "remote*2"]], top: ["efficiency", 2, 1250] }),
-  coworking: office({ city: "austin", who: [["hustles", "consultant", "intern*2"], ["remote*2", "remote*2", "remote*2", "podcast"]], top: ["chief", 2, 1500] }),
+  studio: office({ city: "austin", soft: true, who: [["podcast", "morning", "growth"], ["intern*2", "podcast", "poster"]], top: ["brand", 2, 1450] }),
+  sleeplab: office({ city: "austin", who: [["recovery", "triathlon", "morning"], ["recovery*2", "morning*2", "remote"]], top: ["efficiency", 2, 1450] }),
+  coworking: office({ city: "austin", who: [["hustles", "banker", "intern*2"], ["remote", "remote", "podcast*2"]], top: ["chief", 2, 1600] }),
   heights: flat({ city: "austin", who: [["banker*2", "consultant", "remote*2"], ["hand*2", "morning*2", "lawyer*2", "hustles"]], top: ["passive", 1, 1920] }),
-  questions: last({ city: "austin", who: [["podcast", "consultant", "intern*2"], ["recovery*2", "growth", "hand*2", "remote*2"], ["brand", "chief"]], top: ["survey", 2, 4200] }),
+  questions: last({ city: "austin", who: [["podcast", "consultant", "intern*2"], ["recovery*2", "growth", "hand*2", "remote"], ["brand", "chief"]], top: ["survey", 2, 4200] }),
   // Boston: everything is planned, and the boat is full.
   boathouse: office({ city: "boston", soft: true, who: [["coach", "runclub", "intern*2"], ["intern*2", "partner", "intern*2"]], top: ["vest", 2, 1400], first: 3, least: 6 }),
   places: office({ city: "boston", who: [["morning*2", "recovery", "hand"], ["valedictorian", "intern*2", "partner"]], top: ["kinder", 2, 1850] }),
   screens: office({ city: "boston", who: [["banker*2", "lawyer", "intern"], ["banker*2", "kinder", "valedictorian"]], top: ["night", 2, 1700] }),
-  members: flat({ city: "boston", who: [["poster", "growth", "banker*2"], ["lawyer", "valedictorian", "intern*3"]], top: ["club", 2, 1700] }),
-  market: last({ city: "boston", who: [["banker*2", "lawyer", "intern*2"], ["valedictorian", "lawyer*2", "coach", "hand*2"], ["kinder", "night"]], top: ["fund", 1, 4200] }),
+  members: flat({ city: "boston", who: [["poster", "growth", "banker*2"], ["lawyer", "valedictorian", "intern*3"]], top: ["club", 2, 1900] }),
+  market: last({ city: "boston", who: [["banker*2", "lawyer", "intern*2"], ["valedictorian", "lawyer*2", "coach", "hand*2"], ["kinder", "night"]], top: ["fund", 1, 4400] }),
   // Washington: everything is a favor, and everything takes until tomorrow.
   corridor: office({ city: "washington", who: [["consultant", "press", "partner"], ["hustles", "hand", "lobbyist"]], top: ["chief", 2, 1800] }),
-  glassfloor: office({ city: "washington", soft: true, who: [["banker", "lawyer", "press"], ["hand*2", "lawyer*2", "banker*2"]], top: ["night", 2, 1380] }),
-  briefing: office({ city: "washington", who: [["press", "poster", "intern*2"], ["press*2", "consultant", "hustles", "intern*3"]], top: ["lobbyist", 2, 1500] }),
+  glassfloor: office({ city: "washington", soft: true, who: [["banker", "lawyer", "press"], ["hand*2", "lawyer*2", "banker*2"]], top: ["night", 2, 1550] }),
+  briefing: office({ city: "washington", who: [["press", "poster", "intern*2"], ["press*2", "consultant", "hustles", "intern*3"]], top: ["lobbyist", 2, 1750] }),
   embassy: flat({ city: "washington", who: [["poster", "growth", "banker*2"], ["lobbyist", "partner", "press*2"]], top: ["philanthropist", 3, 1320] }),
-  breakfast: last({ city: "washington", who: [["banker*2", "morning", "lawyer*2"], ["press*2", "lawyer*2", "recovery*2", "hand*2"], ["lobbyist", "night"]], top: ["angel", 1, 5600] }),
+  breakfast: last({ city: "washington", who: [["banker*2", "morning", "lawyer*2"], ["press*2", "lawyer*2", "recovery*2", "hand*2"], ["lobbyist", "night"]], top: ["angel", 1, 7000] }),
   // Any of the three.
   gym: flat({ who: [["runclub*2", "growth", "intern*2"], ["partner", "morning*2", "intern*3"]], top: ["vest", 2, 1920] }),
 };

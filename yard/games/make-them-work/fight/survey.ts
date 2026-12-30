@@ -78,9 +78,9 @@ export const QUESTIONS: Readonly<Record<string, Question>> = {
 };
 /** What she asks theirs once she works for him: two good things, and he chooses. Words of ours until the stories have better ones. */
 export const GOOD: Readonly<Record<string, Question>> = {
-  helps: { asks: "What would help you most right now?", answers: [{ word: "2 more cards", does: (h) => h.cards(2) }, { word: "1 more energy", does: (h) => h.energy(1) }] },
-  quiet: { asks: "How do you like your evenings?", answers: [{ word: ({ k }) => `Quiet: shrug off ${10 * k}`, does: (h, k) => h.make("shrug", 10 * k) }, { word: "Long: a can for everybody", does: (h) => h.cans(1) }] },
-  whose: { asks: "Whose day is it today?", answers: [{ word: ({ f, name }) => `${large(name(best(f)))} goes up a step`, does: ({ f, up }) => ((m) => m !== null && up(m, 1))(best(f)) }, { word: ({ k }) => `Theirs: ${20 * k} hours for whoever goes first`, does: (h, k) => h.hand(20 * k) }], can: (f) => best(f) !== null },
+  helps: { asks: "What would help you most right now?", answers: [{ word: "3 more cards", does: (h) => h.cards(3) }, { word: "2 more energy", does: (h) => h.energy(2) }] },
+  quiet: { asks: "How do you like your evenings?", answers: [{ word: ({ k }) => `Quiet: shrug off ${15 * k}`, does: (h, k) => h.make("shrug", 15 * k) }, { word: "Long: a can for everybody", does: (h) => h.cans(1) }] },
+  whose: { asks: "Whose day is it today?", answers: [{ word: ({ f, name }) => `${large(name(best(f)))} goes up two steps`, does: ({ f, up }) => ((m) => m !== null && up(m, 2))(best(f)) }, { word: ({ k }) => `Theirs: ${50 * k} hours for whoever goes first`, does: (h, k) => h.hand(50 * k) }], can: (f) => best(f) !== null },
 };
 /** What he is only offered, by whoever would like something for it: he may say no, and saying nothing is no. [words] */
 const NO: Answer = { word: "No, thanks", does: () => {} };

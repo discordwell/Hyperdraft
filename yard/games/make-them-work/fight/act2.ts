@@ -65,7 +65,7 @@ export const ACT2_BUILDINGS: Readonly<Record<string, Building>> = {
   garage: office({ who: [["intern", "runclub", "growth"], ["interim", "partner"]], top: ["vest", 0, 620] }),
   // Raleigh.
   thesis: office({ city: "raleigh", soft: true, who: [["hand", "banker", "partner"], ["lawyer", "banker*2"]], top: ["night", 0, 620] }),
-  longtable: office({ city: "raleigh", who: [["consultant", "intern", "covers"], ["growth", "hustles", "interim"]], top: ["chief", 0, 620] }),
+  longtable: office({ city: "raleigh", who: [["consultant", "intern", "covers"], ["growth", "hustles", "interim"]], top: ["chief", 0, 680] }),
   lab: office({ city: "raleigh", who: [["interim", "hand", "intern"], ["poster", "recovery"]], top: ["brand", 0, 620] }),
   triplex: flat({ city: "raleigh", who: [["morning", "recovery", "intern"], ["interim", "morning*2", "growth"]], top: ["efficiency", 2, 1020] }),
   cartbarn: last({ city: "raleigh", who: [["interim", "intern", "banker"], ["lawyer*2", "partner", "covers", "triathlon", "intern*2"], ["night", "poster*2"]], top: ["retired", 2, 1000], again: 1 }),
@@ -77,6 +77,6 @@ export const ACT2_BUILDINGS: Readonly<Record<string, Building>> = {
   // Pittsburgh. Of two doctors in one building one sleeps while the other works.
   nightdesk: office({ city: "pittsburgh", soft: true, who: [["doctor", "banker", "intern"], ["doctor", "lawyer"]], top: ["night", 0, 520] }),
   nightward: office({ city: "pittsburgh", who: [["doctor", "doctor", "intern"], ["partner", "morning"]], top: ["efficiency", 0, 620] }),
-  penthouse: flat({ city: "pittsburgh", who: [["consultant", "intern*2", "morning"], ["hustles", "poster", "doctor"]], top: ["chief", 2, 1020] }),
+  penthouse: flat({ city: "pittsburgh", who: [["consultant", "intern*2", "morning"], ["hustles", "poster", "doctor"]], top: ["chief", 2, 1150] }),
   thirteenth: last({ city: "pittsburgh", who: [["consultant", "intern", "intern"], ["intern*2", "hustles", "growth", "doctor"], ["chief", "poster*2"]], top: ["carwash", 1, 1250] }),
 };
