@@ -23,8 +23,8 @@ did not work, how one plays and counts it by program, and what surprised. Last w
 Three people who had never seen the game played it by hand on 29 December, and nobody was ever in danger: 8 to 20 of 145 patience a fight, bosses full before they had done anything, one man
 who did it all, and cards that did not matter. Counted then, whole runs of whoever knows the game (`players/bite.ts`, read by `players/bites.ts`), 100 each: the rooms of acts 3 and 4 took 6.5 of 145
 patience a fight and in 46 of 100 fights nothing at all, a quarter of those fights were won on the first day, in half the offices and apartments the boss had not worked once, on a run built on the
-Biohacker he alone did 69 of 100 hours, and whoever took no card at all won nearly as often as whoever took good ones (his people as cards, Hard: 43 and 48 of 100). The owner played it in the
-night to the 30th: "this is a good balance by the way", and "We might consider making our hired guns weaker just because we have the ability to hire bosses". So how often one wins was to stay where it
+Biohacker he alone did 69 of 100 hours, and whoever took no card at all won nearly as often as whoever took good ones (his people as cards, Hard: 43 and 48 of 100). The owner, on
+30 December: "this is a good balance by the way", and "We might consider making our hired guns weaker just because we have the ability to hire bosses". So how often one wins was to stay where it
 was, and what decides it was to change.
 
 What was changed, each counted alone first:
@@ -48,7 +48,7 @@ Counted after, his people as cards, 100 runs each (±8 to 10; before the rooms w
 | | Before | After |
 |---|---|---|
 | Whoever knows it wins on Regular | 91 | 81 (as it is) |
-| On Hard | 48 | 56 with 75 patience, 27 with 55 |
+| On Hard | 48 | 54 (as it is), 27 with 55 patience |
 | The same with a bare list, no card taken | 43 on Hard | 17 with 75 patience |
 | A first-time player on Regular | 37 (chairs) | 33 (as it is) |
 | What a fight costs, on Regular | 8 to 20 of 145 | 22 of 150; Bryce 33, the last boss 33 |
