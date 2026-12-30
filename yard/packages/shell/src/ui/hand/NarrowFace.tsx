@@ -1,10 +1,12 @@
 // A card of the hand of which the next one covers a part: its cost, its picture and its name, whole on a line of its own,
 // inside the part that is left in sight. Its rules are read on the raised card, and nothing of them stands here: asked for
-// so by the owner, 2026-12-23, of every game (a row of "+1 ..." and "2 ..." could be neither read nor compared).
+// so by the owner, 2026-12-23, of every game (a row of "+1 ..." and "2 ..." could be neither read nor compared). A game that
+// says what its cards do in signs has those over the name, each whole with its number (`CardFace.marks`; the owner, 2026-12-30:
+// "an icon with numbers is all you need").
 
 import type { CSSProperties, PointerEvent, RefObject } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
-import type { CardFace, Rect, SlotAt } from "../../game.ts";
+import type { CardFace, CardMark, Rect, SlotAt } from "../../game.ts";
 import type { Says } from "../../page.ts";
 import { saysAttrs } from "../../page.ts";
 import { useForm } from "../../app/box.ts";
@@ -67,6 +69,40 @@ function Name(props: { readonly title: string; readonly plus: string; readonly r
   );
 }
 
+/** The sizes its signs are tried at, the largest first: on a desk's card, and on one as low as a phone's. */
+const SIGN_PX = { tall: [24, 22, 20, 18, 17, 16, 15, 14], low: [18, 17, 16, 15, 14, 13, 12] } as const;
+/** Under this height a card is as low as a phone's. */
+const LOW_CARD = 150;
+/** Of a letter and of a sign, how wide it is at a size of 1; and between two marks, and a sign and its number, in px. */
+const LETTER = 0.52, ICON = 1.02, APART = 6, BESIDE = 1;
+
+/** How a card's signs stand in `room` px: in one line where that is readable, else in two, at the largest size at which each stands whole. */
+export function signsIn(marks: readonly CardMark[], room: number, sizes: readonly number[]): { readonly px: number; readonly lines: readonly (readonly CardMark[])[] } {
+  const wide = (m: CardMark, px: number): number => (m.glyph === undefined ? 0 : px * ICON) + (m.text === undefined ? 0 : BESIDE + m.text.length * px * LETTER);
+  const line = (of: readonly CardMark[], px: number): number => of.reduce((n, m) => n + wide(m, px), APART * (of.length - 1));
+  const broken = (px: number): readonly (readonly CardMark[])[] => marks.reduce<CardMark[][]>((all, m) => ((last) => (last !== undefined && line([...last, m], px) <= room ? [...all.slice(0, -1), [...last, m]] : [...all, [m]]))(all.at(-1)), []);
+  const stands = (most: number): number | undefined => sizes.find((px) => ((lines) => lines.length <= most && lines.every((of) => line(of, px) <= room))(broken(px)));
+  const px = stands(1) ?? stands(2) ?? sizes.at(-1)!;
+  return { px, lines: broken(px) };
+}
+function Signs(props: { readonly marks: readonly CardMark[]; readonly room: number; readonly low: boolean }) {
+  const { px, lines } = signsIn(props.marks, props.room, SIGN_PX[props.low ? "low" : "tall"]);
+  return (
+    <div data-card-marks="" aria-hidden="true" style={{ flex: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 1, fontSize: px, lineHeight: 1, fontWeight: 700, whiteSpace: "nowrap" }}>
+      {lines.map((line, i) => (
+        <span key={i} style={{ display: "flex", alignItems: "center", gap: APART }}>
+          {line.map((m, k) => (
+            <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: BESIDE, ...(m.faint === true ? { opacity: 0.45 } : {}) }}>
+              {m.glyph !== undefined && <Glyph name={m.glyph} size={px} />}
+              {m.text !== undefined && <span className="display">{m.text}</span>}
+            </span>
+          ))}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 const boxOf = (el: HTMLElement): Rect => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
 /** How far a mark of a card's top corner goes from its place, in px: under the cost where it would lie on it, and then in from the card's left edge. */
 export function offCost(mark: Rect, cost: Rect): { readonly x: number; readonly y: number } {
@@ -77,9 +113,10 @@ export function offCost(mark: Rect, cost: Rect): { readonly x: number; readonly 
 /**
  * Has the marks a game puts in a card's top right corner (`marks`; `CardSlots.rarity`: a creature's numbers) stand clear of
  * its cost, each that has no room beside it under it. Read after every drawing: a game's cost may say more of itself on a
- * face that is the same.
+ * face that is the same. `signs`: the card says in signs what it does, and those have the place under the cost: a mark that
+ * would go there is left out.
  */
-function useOffCost(marks: RefObject<HTMLElement | null>, cost: RefObject<HTMLElement | null>): void {
+function useOffCost(marks: RefObject<HTMLElement | null>, cost: RefObject<HTMLElement | null>, signs: boolean): void {
   useFontsIn();
   useLayoutEffect(() => {
     if (marks.current === null || cost.current === null) return;
@@ -88,6 +125,8 @@ function useOffCost(marks: RefObject<HTMLElement | null>, cost: RefObject<HTMLEl
       const { x, y } = offCost(boxOf(mark), boxOf(cost.current));
       const to = x === 0 && y === 0 ? "" : `${x}px ${y}px`;
       if (mark.style.translate !== to) mark.style.translate = to;
+      const seen = signs && y !== 0 ? "hidden" : "";
+      if (mark.style.visibility !== seen) mark.style.visibility = seen;
     }
   });
 }
@@ -125,7 +164,8 @@ export function NarrowFace(props: {
   const inSight = Math.min(w, props.inSight);
   const room = Math.max(DISC, inSight - 2 * PAD);
   const marksAt = useRef<HTMLDivElement>(null), costAt = useRef<HTMLSpanElement>(null);
-  useOffCost(marksAt, costAt);
+  const signs = (f.marks ?? []).flat();
+  useOffCost(marksAt, costAt, signs.length > 0);
   const says = props.says === null || props.says === undefined ? {} : saysAttrs(props.says);
   const cost = slots?.cost !== undefined ? slots.cost(f, at) : f.cost === null ? null : (
     <span className="card-cost display" data-playable={props.playable ? "true" : "false"} aria-label={`costs ${f.cost}${props.playable ? "" : ", cannot be played now"}`} style={{ width: DISC, height: DISC, fontSize: 20 }}>
@@ -162,6 +202,7 @@ export function NarrowFace(props: {
             <div className="card-window" style={{ position: "relative", width: room, flex: 1, minHeight: DISC, overflow: "hidden", borderRadius: 2 }}>
               {f.art !== null ? <Art artKey={f.art} w={2 * h} h={h} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /> : f.glyph !== null && <Glyph name={f.glyph} size={Math.min(40, room - 6)} />}
             </div>
+            {signs.length > 0 && <Signs marks={signs} room={room} low={h < LOW_CARD} />}
             <Name title={f.title} plus={plusesOf(f)} room={room - 4} lines={inSight < NAME_ROOM ? NAME_LINES + 1 : NAME_LINES} least={props.least ?? 14} />
           </div>
           {/* Over the picture, and in what is in sight. Regression (a lead's film, 2026-12-23): the picture lay over a creature's numbers, and in a hand of twelve they lay on its cost. */}
