@@ -8,7 +8,7 @@ import type { CardInDeck, Rules } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
 import type { FightVerb, Stands, Work } from "./cards.ts";
 import { LATE_NIGHT, NOTHING, dropOn, stays } from "./cards.ts";
-import { atTheEnds } from "./act4.ts";
+import { LETTER, atTheEnds } from "./act4.ts";
 import { type Hands, JOBS } from "./jobs.ts";
 import { type Asked, questionOf } from "./survey.ts";
 import { TUNE, higherIn, joinRules, seatsOf, whoOf } from "./joins.ts";
@@ -272,8 +272,7 @@ export const theLast = (f: Pick<Fight, "group">): boolean => ((b) => b.act === A
 const ACTS = Math.max(...Object.values(BUILDINGS).map((b) => b.act));
 /** How many names there would be under a letter: everybody up there but whoever sits at the top. */
 export const names = (f: Pick<Fight, "room" | "lift">): number => [...f.room, ...f.lift].reduce((n, m) => n + (m.top === true ? 0 : manyOf(m)), 0);
-/** So many hours are free again in the week of The Man Who Came Back for each name. */
-export const LETTER = 150;
+export { LETTER } from "./act4.ts";
 /** Whoever nobody gets past, if there is one in the room (act2.ts). */
 export const gateOf = (f: Pick<Fight, "room">): Man | null => f.room.find((m) => JOBS[PEOPLE[m.who]!.does]?.gate === true && !m.full) ?? null;
 /** And they go first. */
