@@ -115,17 +115,30 @@ export function ahead(f: Fight): Ahead | null {
   read.set(f, had);
   return had;
 }
-const next = new WeakMap<Fight, number>();
+/** What an evening costs him: by whom, what is shrugged off of it, and his own work; and whether it wins. */
+export type Evening = { readonly n: number; readonly by: ReadonlyMap<number, number>; readonly held: number; readonly tired: number; readonly wins: boolean };
+const next = new WeakMap<Fight, Evening>();
+const NONE: Evening = { n: 0, by: new Map(), held: 0, tired: 0, wins: false };
 /**
  * What the evening after this turn costs him if he plays nothing until then, whoever comes down in between among them; 0 once the fight is over. It is seen a day before,
  * for a room can take three times as much tomorrow as today (main, 30 December 2026: "the number has to be seen a day before and there has to be an answer"). With as much patience as he has it went on only
  * until he gave in, and TOMORROW fell from 34 to 18 on the day before the end: "I took it for good news" (a player on Hard, the same day).
  */
-export function tomorrow({ end }: Turn): number {
-  if (end.over !== null) return 0;
-  const had = next.get(end) ?? step({ ...end, patience: ENDLESS }, "end").events.reduce((n, e) => n + (e.t === "strike" && e.side === 1 ? e.n - e.held : e.t === "tired" ? e.n : 0), 0);
-  next.set(end, had);
-  return had;
+export const tomorrow = (t: Turn): number => tomorrowBy(t).n;
+export function tomorrowBy({ end }: Turn): Evening {
+  if (end.over !== null) return NONE;
+  const had = next.get(end);
+  if (had !== undefined) return had;
+  const by = new Map<number, number>();
+  let n = 0, held = 0, tired = 0;
+  const then = step({ ...end, patience: ENDLESS }, "end");
+  for (const e of then.events)
+    if (e.t === "strike" && e.side === 1) ((n += e.n - e.held), (held += e.held), add(by, e.gnome ? GNOME : e.by, e.n));
+    else if (e.t === "tired") ((n += e.n), (tired += e.n));
+  // With the patience he has: Doug's own work may be more than that.
+  const all: Evening = { n, by, held, tired, wins: then.state.over === "won" && step(end, "end").state.over === "won" };
+  next.set(end, all);
+  return all;
 }
 /**
  * Both ways the turn can end with a card let go so; and where the card itself ends the fight, that. Two players won theirs by setting somebody down, from two buttons that said YOU GIVE IN, and while she was held

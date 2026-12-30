@@ -59,6 +59,7 @@ and not this one; `--player strongest` thinks about its turns and tries its card
 | HOLD FAST | `hold-session` | yes | not yet | yes |
 | Put It Down | `put-it-down-session` | yes | yes | yes |
 | PONDEROUS | `broadside-session` | yes | not yet | yes |
+| Make Them Work! | `make-them-work-session`, which also opens a saved run and has `try` | not yet | yes | yes |
 | The Runt | being made | being made | | |
 
 A new game has its interface before anybody plays it, and before its page is finished.

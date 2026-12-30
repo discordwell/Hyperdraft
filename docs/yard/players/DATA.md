@@ -94,3 +94,7 @@ and now and then he takes more.
 **Put It Down** too, `node packages/players/bin/put-it-down-session.ts`. What only this game has (who sits where on the lid and
 on which slope he slides, both ends with their rungs, who is still behind the doors, the lift, what ending the turn would break and who comes then) is
 named in [`yard/packages/players/src/pid/page.ts`](../../../yard/packages/players/src/pid/page.ts). `tried` has what a key or a pull would do, without `--does`.
+
+**Make Them Work!** too, `node packages/players/bin/make-them-work-session.ts`. Both rows with what each does and would do, both buttons with their notes, who comes
+down tomorrow and the calendar are named in [`yard/packages/players/src/mtw/page.ts`](../../../yard/packages/players/src/mtw/page.ts). `tried` has what an act would do. Of the
+many ways to relocate somebody, or to pair two of a long row, it is there with `--moves` alone. `open --dir D FILE NAME` begins from a saved run, as `games/make-them-work/players/states.ts` writes them.
