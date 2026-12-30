@@ -245,7 +245,9 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, takes, ghost = f
     return () => clearTimeout(sits);
   }, [side]);
   // One number is never as wide as to touch the next one.
-  const says = side === 1 && f.horn?.now === true ? [{ mark: "huh?" }] : doesNow(f, m, side === 0 && s.by !== null ? (s.by.get(m.id) ?? 0) : hours, side, turn?.end ?? f), large = Math.min(number, (r.w * 0.94) / (0.56 * Math.max(1, says.reduce((n, b) => n + ("sign" in b ? 2 : ("n" in b ? b.n : b.mark).length), 0))));
+  const old = yesterday(s.then ?? f, m, hours), now = side === 1 && f.horn?.now === true ? [{ mark: "huh?" }] : doesNow(f, m, side === 0 && s.by !== null ? (s.by.get(m.id) ?? 0) : hours, side, turn?.end ?? f);
+  // Beside yesterday's number today's stands without its "h", and both have to go over one person: in a full row they had run into the next one's.
+  const says: readonly Bit[] = old === null ? now : now.map((b) => ("n" in b ? { n: b.n.replace(/ h$/, "") } : b)), large = Math.min(number, (r.w * 0.94) / (0.56 * Math.max(1, says.reduce((n, b) => n + ("sign" in b ? 2 : ("n" in b ? b.n : b.mark).length), old === null ? 0 : 0.5 + 0.68 * count(old).length))));
   // Whose job he will do this evening: also of somebody who signs only as the turn ends.
   const helps = standsIn(turn?.end ?? f, m, side);
   /** How often they work today. */
@@ -255,7 +257,6 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, takes, ghost = f
   const under = { alignSelf: "stretch", textAlign: "center", background: THEIRS, color: "var(--paper)", borderRadius: 2, padding: "0 4px" } as const;
   // Whose work it is to set others off sets off nobody today: the sign is there, and pale.
   const idle = hours === 0 && turn !== null && sets(PEOPLE[jobIn(side === 1 ? f.room : f.crew, m, lastOut(f, side)) ?? m.who]!.does) && ![...turn.works.values()].some((by) => by.has(m.id));
-  const old = yesterday(s.then ?? f, m, hours);
   /** As wide as there is page to the left of their head: at the left end a long name ran off it (a player by hand, 2026-12-30). */
   const badge = { maxWidth: Math.min(l.phone ? 104 : 190, r.x + r.w / 2 - l.figure * 0.17 - 3), width: "max-content", whiteSpace: "normal", textAlign: "right" } as const;
   const inner = (
