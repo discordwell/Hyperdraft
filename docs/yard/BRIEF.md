@@ -6965,3 +6965,7 @@ About 02:49 UTC, to a page with the six cities of acts 2 and 3 and a line on eac
 About 04:59 UTC:
 
 > So I would like another game, roguelike deckbuilder chess!
+
+Asked whether they play chess themselves, and told of four toys in a line each:
+
+> yeah I play chess. some chess w/ roguelike deckbuilder elements
