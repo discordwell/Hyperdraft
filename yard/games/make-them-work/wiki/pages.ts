@@ -10,6 +10,7 @@ import { CHAIRS } from "../fight/along.ts";
 import { ON_CHAIRS, PERSONS, TUNE, cardOfWho, seatsTaken } from "../fight/joins.ts";
 import { HIGHER_TODAY, ME, PEOPLE, bearing } from "../fight/people.ts";
 import { DESKS, LATE, MOVING, NIGHT, TOP } from "../fight/rules.ts";
+import { JOBS } from "../fight/jobs.ts";
 import { jobOf } from "../fight/says.ts";
 import { terms } from "./terms.ts";
 
@@ -32,6 +33,8 @@ const pages: readonly AskPage[] = [
   page("rule", "u:doug", `${HERO} himself`, [`${HERO} works too, and loses patience by it every time. Press him and he sits down, and does nothing more until you press him again.`]),
   page("rule", "u:late", "If it takes long", [`From day ${LATE} on everybody in the room goes up a step every morning, past step ${TOP} too, and whoever only helped the others until then hands you an hour a step besides.`]),
   { ...page("rule", "u:chairs", "Your people are cards", ["After a fight one of those who signed in it can go on your list.", `One in ${["", "", "two", "three", "four"][TUNE.oneOf]} of your people is there as every fight begins, drawn by lot, and costs nothing that day: with four of them it is two.`, "Every morning after that one more comes up, besides your five cards. They cost energy, and work as you set them down.", "Whoever sits down stays until the fight is over. Underlined, somebody begins on step 2.", `Of the owners only ${RIVAL} comes along.`]), asks: ["who comes along", "lot", "start of a fight", "people"] },
+  { ...page("rule", "u:later", "What comes later", ["Some of them have something for a later evening. It stands on them with its day and its number, and END TURN counts it on the day it comes.", "If they sign before that day, it is off. It is the same with yours: if they go home, nothing more comes of it."]), asks: ["tomorrow", "every evening", "day", "loan"] },
+  { ...page("rule", "u:asked", "When somebody asks you something", ["Some of them ask you something in the morning. What you answer happens at once, or on the day it says. While the pointer is on an answer, every number shows what would come of it.", "What Surveygirl asks is always answered: if you don't, her gnome does. He stands beside his answer from the morning on.", "A loan or a lunch you say nothing to is off."]), asks: ["question", "answer", "gnome", "no thanks", "refuse"] },
   page("rule", "u:gear", "What you wear", ["You can wear one thing in each of five places: head, torso, pants, feet and gloves. Each does one small thing while you wear it.", "Drag it onto yourself to put it on. What you wore there goes into the bag.", "Press yourself on the map to change."]),
   page("rule", "u:rarity", "White collar, executive, owner", [`Most cards you are offered are ${RARITIES["common"]!.toLowerCase()}, fewer are ${RARITIES["uncommon"]!.toLowerCase()}, and ${RARITIES["rare"]!.toLowerCase()} is the fewest.`, "In a luxury apartment you are offered more of the last two."]),
   page("rule", "u:bus", "The night bus", [`Once in each city the night bus is parked outside a fight. ${PARTNER} fights that one beside you.`, "Once in that fight she can lean on the horn: nobody costs you any patience that turn."]),
@@ -44,7 +47,7 @@ const pages: readonly AskPage[] = [
     return page("card", `c:${id}`, now.name, [`${RARITIES[now.rarity]}. ${costs(now.cost)}${now.text}`, ...(up === null ? [] : [`Underlined: ${costs(up.cost)}${up.text}`])]);
   }),
   ...Object.entries(GEAR).map(([id, piece]) => page("trophy", `r:${id}`, NAMES[id] ?? id, [`${SLOT_NAMES[piece.slot]}. ${words.artifactWords(id)}`])),
-  ...Object.entries(PEOPLE).map(([id, who]) => page("foe", `e:${id}`, who.name, id === ME ? ["That is you. You stand first in your row, until you relocate yourself.", jobOf(id, 1, 0), "Press yourself to sit down: then you do not work, and lose no patience by it."] : [`${RUNGS[who.rung]}. ${jobOf(id, 1, 0)}`, ...(PERSONS[cardOfWho(id)] === undefined ? [] : [`Takes ${["", "one seat", "two seats", "three seats"][seatsTaken(id)]} in your row.`]), `As you walk in: ${who.at}`, `Works for you: ${who.job}.`])),
+  ...Object.entries(PEOPLE).map(([id, who]) => page("foe", `e:${id}`, who.name, id === ME ? ["That is you. You stand first in your row, until you relocate yourself.", jobOf(id, 1, 0), "Press yourself to sit down: then you do not work, and lose no patience by it."] : [`${RUNGS[who.rung]}. ${jobOf(id, 1, 0)}`, ...(JOBS[who.does] === undefined ? [] : [`Up there: ${jobOf(id, 1, 1)}`]), ...(PERSONS[cardOfWho(id)] === undefined ? [] : [`Takes ${["no seat", "one seat", "two seats", "three seats"][seatsTaken(id)]} in your row.`]), `As you walk in: ${who.at}`, `Works for you: ${who.job}.`])),
 ];
 
 /** Where three of his people sit on chairs, in a run begun before 30 December 2026, these take the place of the pages of the same name (`ON_CHAIRS`, told by its pages). */

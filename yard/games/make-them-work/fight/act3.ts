@@ -40,7 +40,7 @@ export const ACT3_JOBS: Readonly<Record<DoesInAct3, Job>> = {
     run({ f, side, n, k, books }) {
       for (let d = 1; d <= AHEAD; d++) books({ day: f.day + d, side, n: n * k });
     },
-    says: ({ n, side }) => `Has the next ${AHEAD} evenings planned: each time ${side === 1 ? "she works, she puts" : "this one works, she puts"} ${hours(n)} into each of them, ${side === 1 ? "for you. If she signs, all of it is off" : "asleep or not"}.`,
+    says: ({ n, side }) => `Has everything planned: each time she works she puts ${hours(n)} into each of the next ${AHEAD} evenings${side === 1 ? ", for you. If she signs, all of it is off" : ", asleep or not"}.`,
     brief: ({ n }) => `${hours(n)} for each of the next ${AHEAD} evenings, asleep or not.`,
     signs: ({ n }) => [g("hours"), t(n), o(`× ${AHEAD} evenings`)],
     now: (_f, m, side) => [g("hours"), t(`${side === 1 ? "−" : "+"}${6 * m.step}`), o("›")],
