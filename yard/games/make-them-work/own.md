@@ -128,6 +128,17 @@ whom he has not passed over (`own.passed`): two players by hand had pressed NOBO
 **After a won fight** (`client/pages.tsx` `OfferPage`) it gets dark, and whoever has just signed comes along the street with a mower (`client/figure/mow.js`,
 made of the parts of `client/figure/drawn/`) onto the lawns that are green now. A page's name stands on a board of the town's own (`paintBoard`).
 
+**Its wiki** is the kit's, filled by the game's build (`wiki/build.ts`): `wiki/book.ts` reads the cards, clothes, people, bosses, cities and stories out of
+the game, `wiki/stills.ts` draws their pictures with the game's own figures, and `client/skin-wiki.tsx` gives it the colours. A new card, person or city
+is therefore in it by itself. Written by hand are the rules (`pages.ts`), the plain sentence of each word (`plain.ts`), the hints (`hints.ts`, each
+with the player or the count it comes from) and the small questions (`questions.ts`); their numbers are read from the rules, and `test/wiki.test.ts`
+plays what they claim. The same pages stand by themselves at `wiki/` beside the game (`client/wiki-page.tsx`).
+
+- **Held back** are the people, cities and stories of acts 2 and 3 until that act, those that stand in one place of the last act alone until one has been
+  there (`heldAt`, `heldOf` in `wiki/pages.ts`), and the page on chairs, which only a run from before 30 December 2026 sees.
+- **Never said in it:** that Doug changes, that the title does after a win, which clothes go with what, and what the last act is about.
+- A gamble says that luck decides, and not what can come of it.
+
 **After a win** the title shows the last picture of that run, whoever mowed in it (`client/lawn.ts`), and no word anywhere says so. There is no third step of difficulty.
 
 **What he says** (`content/says.ts`) shortens with the same number: "Sorry. Hi. Are you, um. Is that noise you?" on the first day, "Morning." on
