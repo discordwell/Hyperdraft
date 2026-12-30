@@ -46,7 +46,7 @@ import { find, usePlay } from "./play.tsx";
 import { CLOCK_STANDS } from "./pace.ts";
 import { type Ahead, type Turn, ahead, now as hoursNow, moved, tried } from "./read.ts";
 import { affords, there, useLifted } from "./seat.tsx";
-import { DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, buildingOf, cardOf, costOf as costNow, freeSeats, hasSeat, idle, isLate, offerNow, seatKey } from "./rules.ts";
+import { DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, buildingOf, cardOf, costOf as costNow, foremost, freeSeats, highest, hasSeat, idle, isLate, offerNow, seatKey } from "./rules.ts";
 import { stoppedOf } from "./noise.ts";
 import type { Sign } from "./says.ts";
 
@@ -80,6 +80,9 @@ function withSigned(t: Turn, f: Fight, w: Fight): Turn {
 }
 /** Whether the card that is up has two of his trade places, and not one outdo the other. */
 const swaps = (f: Fight, up: number | null): boolean => f.cards.some((c) => uidOf(c.uid) === up && CARDS[c.id]!.does[0]!.v === "swap");
+/** Of whom a card speaks that says "the highest": of several who are level it is one, and he is shown (two players by hand, 2026-12-29). */
+const HIGHEST: Readonly<Record<string, (f: Fight) => Man | null>> = { month: highest, highest, thread: highest, party: foremost };
+const highestFor = (f: Fight, id: string | undefined): Man | null => (id === undefined ? null : ((v) => (v === undefined ? null : HIGHEST[v]!(f)))(CARDS[id]?.does.map((u) => u.v).find((v) => HIGHEST[v] !== undefined)));
 const GHOST = -7;
 /** The turn with one of theirs at his next desk: what his row would hand over then, and all of theirs as the day stands, which is what the buttons say. */
 function withGhost(now: Turn, then: Turn, f: Fight, id: number): Turn {
@@ -168,7 +171,8 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   const ghost: Man | null = at_ !== undefined && hasSeat(f, at_.who) && PEOPLE[at_.who]!.rung !== "owner" ? { ...at_, id: GHOST, rivals: [] } : null;
   const plain = of(sums), turn = over !== null ? withSigned(of(over)!, f, with_!) : ghost !== null && plain !== null ? withGhost(plain, of(ahead(moved(f, at_!.id)))!, f, at_!.id) : plain;
   const board = with_ === null || over === null ? null : joins ? { ...f, desk: with_.desk, crew: with_.crew } : withCard(seats === null ? f : there(f, lifted!), with_);
-  const scene: Scene = { places: joins && board === null ? f.crew.length + 1 : null, f: board ?? f, turn, plain: turn === plain ? null : plain, then: board, held: lifted, ghost, night, playing: now.playing || !can, first: can && m.local.first !== null ? { id: m.local.first, asks: swaps(f, m.local.up) ? "trades places with?" : "outdoes whom?" } : null, goes: seated, by: now.playing || won ? now.by : null, late, now: with_ !== null && at_held !== null ? { id: at_held, n: hoursNow(f, did!) } : null };
+  const read = useHandNow((n) => n?.uid ?? null), named = can && read !== null ? highestFor(f, f.cards.find((c) => uidOf(c.uid) === read)?.id) : null;
+  const scene: Scene = { highest: named?.id ?? null, places: joins && board === null ? f.crew.length + 1 : null, f: board ?? f, turn, plain: turn === plain ? null : plain, then: board, held: lifted, ghost, night, playing: now.playing || !can, first: can && m.local.first !== null ? { id: m.local.first, asks: swaps(f, m.local.up) ? "trades places with?" : "outdoes whom?" } : null, goes: seated, by: now.playing || won ? now.by : null, late, now: with_ !== null && at_held !== null ? { id: at_held, n: hoursNow(f, did!) } : null };
 
   // The last building of a city: first it says so, and only then does anybody speak.
   const opening = m.obs !== null && m.shell.coached === null && page !== undefined && "at" in page && page.at === "fight" && page.rank === "boss" && f.day === 1, [opened, open] = useState(false);
@@ -247,7 +251,7 @@ function Opens({ l, w, f, last, gone }: { readonly l: Lay; readonly w: number; r
 }
 
 /** What a boss says as he comes down, for as long as one reads at it, for it lies on his body, and as he sits down in the row. */
-const heardFor = (words: string): number => 1600 + words.length * 60;
+const heardFor = (words: string): number => 2400 + words.length * 70;
 function BossSays({ l, f, won, hidden, asks, signed }: { readonly l: Lay; /** Who has signed so far. */ readonly signed: readonly string[]; readonly f: Fight; readonly won: boolean; readonly hidden: boolean; /** What he asks Doug as the fight begins, in place of his own words. */ readonly asks: string | null }) {
   // Where no such boss is there yet, whoever stands first asks.
   const boss = (won ? f.crew : f.room).findLast((m) => m.top === true && BOSS_SAYS[m.who] !== undefined) ?? (asks === null ? undefined : f.room[0]), [quiet, setQuiet] = useState(false), { phone } = l;
@@ -306,7 +310,7 @@ function Side({ l, f, then, turn, send }: { readonly l: Lay; readonly f: Fight; 
   // Three numbers in one line: they come closer together.
   const full = shrug > 0 && left < f.patience, wide = f.patience > 99;
   const patience = useTip({ title: `Patience ${f.patience} of ${f.most}`, line: `At 0 he gives in, and the run is over.${isLate(f) ? "" : ` From day ${LATE} on everybody up there goes up a step every morning.`}` }), bolts = useTip({ title: `Energy: ${f.energy}`, line: "Pays for the cards you play this turn, and for whoever you relocate." });
-  const horn = useTip({ title: `${PARTNER} leans on the horn`, line: "Everybody up there forgets what they were about to do: nobody costs you any patience today. Once in this fight." });
+  const horn = useTip({ title: `${PARTNER} leans on the horn`, line: "Everybody up there forgets what they were about to do, and costs you nothing this turn. Once in this fight." });
   const pile = (name: string, n: number, says: string) => <PileButton key={name} glyph={name === "draw" ? "draw" : "discard"} n={n} says={says} small={phone} open={() => send({ kind: "drawer", open: name })} control={name} />;
   return (
     <div className="col" data-region="side" style={at(l.side, { justifyContent: "space-between", alignItems: "flex-start", gap: 2, zIndex: 9, boxSizing: "border-box", padding: phone ? "4px 6px" : "10px 12px", background: "color-mix(in srgb, var(--ink) 78%, transparent)", borderRadius: 8 })}>
@@ -314,7 +318,7 @@ function Side({ l, f, then, turn, send }: { readonly l: Lay; readonly f: Fight; 
       <span {...bolts} role="img" aria-label={`Energy ${f.energy}`} style={{ display: "inline-flex", gap: 1, color: "var(--focus)" }}>{all > 6 ? <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: phone ? 16 : 26, lineHeight: 1 }}><Glyph name="energy" size={phone ? 17 : 27} />{energy}</span> : Array.from({ length: all }, (_, i) => <span key={i} style={{ opacity: i < energy ? 1 : i < f.energy ? 0.55 : 0.22, display: "inline-flex" }}><Glyph name="energy" size={phone ? 17 : 27} /></span>)}</span>
       {f.horn !== null && (
         <ActionButton actionKey={`${FIGHT}horn`} control="horn" reason={f.horn.now ? "She is leaning on it: they have forgotten what they were about to do." : "She has done it once in this fight."} tip={horn} style={{ minHeight: phone ? 34 : 50, maxWidth: "100%", padding: phone ? "0 3px" : "0 10px", display: "inline-flex", alignItems: "center", gap: phone ? 2 : 6, fontSize: phone ? 10 : 16, overflow: "hidden", boxSizing: "border-box", whiteSpace: "nowrap" }}>
-          <span style={{ background: "var(--game-glass)", display: "inline-flex" }}><Face who="tess" mood={f.horn.now ? "glad" : "calm"} h={phone ? 24 : 40} dot={1} /></span>{f.horn.now ? "HOOONK" : f.horn.left ? `${PARTNER}: HORN` : "once a fight"}
+          <span style={{ background: "var(--game-glass)", display: "inline-flex" }}><Face who="tess" mood={f.horn.now ? "glad" : "calm"} h={phone ? 24 : 40} dot={1} /></span>{f.horn.now ? "HOOONK" : f.horn.left ? <span className="col" style={{ gap: 1, alignItems: "flex-start", lineHeight: 1.05 }}><span>{PARTNER}: HORN</span><span style={{ fontSize: "0.8em", color: "var(--focus)", display: "inline-flex", alignItems: "center", gap: 2 }}><Glyph name="health" size={phone ? 8 : 12} />−0 today</span></span> : "once a fight"}
         </ActionButton>
       )}
       <span style={{ display: "inline-flex", gap: phone ? 4 : 8 }}>{pile("draw", f.draw.length, "Cards still to draw.")}{pile("gone", f.used.length, "Played and spent. They come back when the pile is empty.")}</span>
@@ -345,7 +349,8 @@ function Stays({ l, f }: { readonly l: Lay; readonly f: Fight }) {
 }
 function Stay({ f, uid, small }: { readonly f: Fight; readonly uid: string; readonly small: boolean }) {
   const { id, level } = cardOf(f, uid), face = faceOf(id, level, uidOf(uid), f.rules);
-  return <span {...useTip({ title: face.title, line: face.text })} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "var(--ink)", color: "var(--paper)", border: "1px solid var(--focus)", borderRadius: 4, padding: small ? 1 : "1px 8px", fontSize: 14, lineHeight: 1.25, whiteSpace: "nowrap" }}><Glyph name={KINDS_SIGN[CARDS[id]!.build]!} size={small ? 13 : 15} />{!small && face.title}</span>;
+  const him = highestFor(f, id);
+  return <span {...useTip({ title: face.title, line: `${face.text}${him === null ? "" : `\nThe highest is ${amid(him.who)} now.`}` })} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "var(--ink)", color: "var(--paper)", border: "1px solid var(--focus)", borderRadius: 4, padding: small ? 1 : "1px 8px", fontSize: 14, lineHeight: 1.25, whiteSpace: "nowrap" }}><Glyph name={KINDS_SIGN[CARDS[id]!.build]!} size={small ? 13 : 15} />{!small && face.title}</span>;
 }
 
 /** Who of the bosses works sitting down. */
@@ -360,12 +365,14 @@ function onBody(l: Lay, r: { readonly x: number; readonly y: number; readonly w:
 
 /** What he says, over his own head. When, and how long it stands, is his own page's (client/talk.tsx). */
 function Says({ l, w, model: { obs }, f, far, hidden }: { readonly l: Lay; readonly w: number; readonly model: Model; readonly f: Fight; readonly far: number; readonly hidden: boolean }) {
-  const now = heard(f);
+  const now = heard(f), [asks, thanks] = useState(false);
   if (obs === null || (l.phone && w < 760)) return null;
-  const where = l.phone ? { left: 340, right: 262, top: 0, height: barOf(true), display: "grid", alignItems: "center" } : onBody(l, cellOf(l, 0, 0, f.crew.length), w);
+  // Who has just signed says so themselves: over Doug the words were taken for his (a player by hand, 2026-12-29).
+  const at = (i: number) => onBody(l, cellOf(l, 0, Math.max(0, i), f.crew.length), w), newest = f.crew.findLastIndex((m) => f.today.includes(m.id)), theirs = asks && newest >= 0;
+  const where = theirs ? at(newest) : l.phone ? { left: 340, right: 262, top: 0, height: barOf(true), display: "grid", alignItems: "center" } : at(f.crew.findIndex((m) => m.who === ME));
   return (
-    <div style={{ position: "absolute", ...where, opacity: hidden ? 0 : 1, transition: "opacity .4s", pointerEvents: "none", zIndex: 7 }}>
-      <Talk hush={hidden} key={`${obs.act}:${obs.chart.at}`} nth={nth(obs)} act={obs.act} last={obs.chart.stops.find((x) => x.id === obs.chart.at)?.kind === "boss"} far={far} gear={wornOf(obs.artifacts)} now={now} phone={l.phone} asked={f.day === 1} />
+    <div data-region="says" style={{ position: "absolute", ...where, opacity: hidden ? 0 : 1, transition: "opacity .4s", pointerEvents: "none", zIndex: 7 }}>
+      <Talk hush={hidden} key={`${obs.act}:${obs.chart.at}`} nth={nth(obs)} act={obs.act} last={obs.chart.stops.find((x) => x.id === obs.chart.at)?.kind === "boss"} far={far} gear={wornOf(obs.artifacts)} now={now} phone={l.phone} asked={f.day === 1} onThanks={thanks} />
     </div>
   );
 }
@@ -478,7 +485,7 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
     const { id, level } = cardOf(f, uid), most = offerNow(f, uid), as = faceOf(id, level, uidOf(uid), f.rules), who = whoOf(id), mine = keys.filter((k) => k.split(":")[1] === uid), two = dropOn(id) === "two";
     // What it comes to with the row as it is now stands on the card: "I have to count heads and multiply every time" (a player by hand, 2026-12-28).
     // In a hand that still has its words a phone's card cut off the last line of the two longest jobs.
-    const brief = who !== null && l.phone && hand.length < 7 ? briefly(who, level + 1) : null, face = who !== null ? { ...as, cost: costNow(f, uid), ...(brief === null ? {} : { text: brief }) } : most === null ? as : { ...as, text: as.text.replace(/at most (\d+) (.*?) for each/, `at most ${most} $2, $1 for each`) };
+    const brief = who !== null && l.phone && hand.length < 7 ? briefly(who, level + 1) : null, face = who !== null ? { ...as, cost: costNow(f, uid), ...(brief === null ? {} : { text: brief }) } : most === null ? as : { ...as, text: l.phone ? as.text.replace(/at most (\d+) (.*?) for each.*$/, `at most ${most} $2.`) : as.text.replace(/at most (\d+) (.*?) for each/, `at most ${most} $2, $1 for each`) };
     const starts = two ? [...new Set(mine.map((k) => Number(k.split(":")[2])))] : [], begun = two && up === face.uid && first !== null && starts.includes(first);
     const ways = (two ? (begun ? mine.filter((k) => Number(k.split(":")[2]) === first) : []) : mine).map((k): Way => ((at) => ({ key: key(`${FIGHT}${k}`), at }))(((p) => (p.length === 2 ? TABLE : who !== null ? seatOf(Number(p[2])) : placeOf(Number(p.at(-1)))))(k.split(":"))));
     const none = mine.length === 0 && can;
@@ -488,7 +495,7 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
       // What is the same for all of his people stands in the note, and the seats they take in the picture: with it a phone's card lost its last line.
       ...(who === null ? {} : { rule: `${as.text}${alsoSays(who, f.free?.includes(uid))}` }),
       // On a phone the card itself is held up beside its note, which need not say the same again.
-      ...(l.phone && !two && !none ? { tip: { title: face.title, line: who === null ? "" : alsoSays(who, f.free?.includes(uid)).trim() } } : {}),
+      ...(l.phone && !two && !none ? { tip: { title: face.title, line: who === null ? (/(\d+) free hours for each.*$/.exec(most === null ? "" : as.text)?.[0] ?? "") : alsoSays(who, f.free?.includes(uid)).trim() } } : {}),
       ...(two && !none ? { tip: { title: face.title, line: begun ? id === "swap" ? `Now on whoever ${amid(f.crew.find((x) => x.id === first)!.who)} trades places with.` : `Now on whoever ${amid(f.crew.find((x) => x.id === first)!.who)} is to outdo.${((had) => (had === undefined ? "" : ` Until now that is ${amid(had.who)}, and one can only outdo one.`))(f.crew.find((x) => x.rivals.includes(first!)))}` : face.text } } : {}),
     };
   });

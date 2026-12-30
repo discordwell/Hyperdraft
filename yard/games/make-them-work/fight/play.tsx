@@ -8,7 +8,7 @@ import { lay } from "./pace.ts";
 import type { Ev, Fight, Man } from "./rules.ts";
 import { clone, seat } from "./rules.ts";
 
-/** What the page shows at a moment. `night`: the round it is in, or null by day. `total`: the hours handed over in this turn so far. */
+/** What the page shows at a moment. `night`: the round it is in, or null by day. `total`: the hours handed over in this turn so far, by the cards before it too, as the page a fight ends on counts them. */
 export type Now = { readonly fight: Fight; readonly playing: boolean; readonly night: number | null; readonly total: number; /** And by each of his, who has handed over anything. */ readonly by: ReadonlyMap<number, number> };
 
 /** Somebody of the fight, wherever they are in it. */
@@ -98,7 +98,7 @@ export function usePlay(shown: Shown, each: (e: Ev, v: Fight, late: boolean) => 
   if (run.current?.of !== shown) {
     // Whoever was set down on another place by hand sits there already.
     const sat = shown.ev[0]?.t === "seat" ? 1 : 0, plays = shown.ev.length > sat && shown.was !== null;
-    run.current = { of: shown, at: plays ? lay(shown.ev, shown.fight.over).at : [], v: clone(plays ? shown.was! : shown.fight), i: sat, night: null, total: 0, by: new Map(), done: !plays };
+    run.current = { of: shown, at: plays ? lay(shown.ev, shown.fight.over).at : [], v: clone(plays ? shown.was! : shown.fight), i: sat, night: null, total: plays ? (shown.was!.handed ?? 0) : 0, by: new Map(), done: !plays };
     if (plays && sat === 1) tell(run.current.v, shown.ev[0]!, shown.fight);
   }
   useEffect(() => {

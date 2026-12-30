@@ -24,7 +24,7 @@ export const ASKS = 2300;
 const SPEAKS = 7000;
 
 /** `nth`: which fight of his run this is, from 0. One stands for one fight: it is given a key of its own. */
-export function Talk(props: { readonly nth: number; readonly act: number; readonly last: boolean; readonly far: number; readonly gear: Worn; readonly now: Heard; readonly phone: boolean; /** Something is done meanwhile: what he was saying is over, and is not said again. */ readonly hush?: boolean; /** Whoever asks stands on the page and says it there. */ readonly asked?: boolean }) {
+export function Talk(props: { readonly nth: number; readonly act: number; readonly last: boolean; readonly far: number; readonly gear: Worn; readonly now: Heard; readonly phone: boolean; /** Something is done meanwhile: what he was saying is over, and is not said again. */ readonly hush?: boolean; /** Whoever asks stands on the page and says it there. */ readonly asked?: boolean; /** Told whether somebody thanks him now, who has just signed. */ readonly onThanks?: (on: boolean) => void }) {
   const { now, nth, phone } = props, first = beginsWith(nth, props.act, props.last);
   const [moment, setMoment] = useState<MomentId>(first), was = useRef(now), [quiet, setQuiet] = useState(true), fresh = useRef(now.turn === 1 && now.handed === 0);
   useEffect(() => {
@@ -35,6 +35,9 @@ export function Talk(props: { readonly nth: number; readonly act: number; readon
     else if (nth % 3 === 0 && before.handed === 0 && now.handed > 0) setMoment("hand");
   }, [now.turn, now.patience, now.handed, now.signed]);
   const { asks, says } = saidAt(moment, props.far), [asking, setAsking] = useState(true);
+  // What somebody says who has just signed stands on them, and his answer on him.
+  const { onThanks } = props, thanks = moment === "thank" && asking;
+  useEffect(() => onThanks?.(thanks), [thanks]);
   // First what he is asked, and then what he says to that, with the question over it; each of it once in a fight.
   useEffect(() => {
     // A night takes this off the page and brings it back: what was said is said.
@@ -52,8 +55,8 @@ export function Talk(props: { readonly nth: number; readonly act: number; readon
       {asks !== null && asking ? <span style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: phone ? "3px 8px" : "5px 9px", borderRadius: 10 }}>{asks}</span> : (
         // Whoever looked elsewhere for two seconds heard an answer to nothing (two players by hand, 2026-12-29): what he was asked stays, small.
         <span style={{ display: "grid", justifyItems: "start", gap: phone ? 1 : 3 }}>
-          {asks !== null && <span style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: phone ? "0 6px" : "3px 8px", borderRadius: 8, fontSize: phone ? 11 : 13, lineHeight: 1.15 }}>{asks}</span>}
-          <span style={{ background: "var(--paper)", color: "var(--ink)", padding: phone ? (asks === null ? "3px 8px" : "1px 8px") : "6px 9px", borderRadius: phone ? "10px 10px 10px 0" : 10 }}>{says}</span>
+          {asks !== null && moment !== "thank" && <span style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: phone ? "0 6px" : "3px 8px", borderRadius: 8, fontSize: phone ? 11 : 13, lineHeight: 1.15 }}>{asks}</span>}
+          <span style={{ background: "var(--paper)", color: "var(--ink)", padding: phone ? (asks === null || moment === "thank" ? "3px 8px" : "1px 8px") : "6px 9px", borderRadius: phone ? "10px 10px 10px 0" : 10 }}>{says}</span>
         </span>
       )}
     </div>
