@@ -202,8 +202,13 @@ export function cardStamp(id: string, side: number, ground: string): string | nu
 export const Money = ({ days, w }: { readonly days: number; readonly w: number }) => (
   <span aria-hidden="true" style={{ display: "block", width: w, height: (w * 36) / 84 }} dangerouslySetInnerHTML={{ __html: once(`money ${days} ${w}`, () => ((p) => `<svg ${crisp} width="100%" height="100%" viewBox="0 10 84 36">${paths(p.w, p.h, (x, y) => inkOf(p.data, (y * p.w + x) * 4))}</svg>`)(thing("money", { left: Math.min(3, days) }))) }} />
 );
+/** A thing beside somebody of the fight, `h` high as they are: the plant next to whoever is watered, and what the Worried Builder builds. Its foot is the foot of the box. */
+export function Beside({ id, much, h, dot }: { readonly id: "sprout" | "storeys"; readonly much: number; readonly h: number; readonly dot: number }) {
+  const zoom = h / (dot * MAN), p = thing(id, { zoom, ...(id === "sprout" ? { grown: much } : { high: much }) });
+  return <span aria-hidden="true" data-beside={`${id} ${much}`} style={{ display: "block", width: p.w * dot, height: p.h * dot }} dangerouslySetInnerHTML={{ __html: once(`${id} ${much} ${zoom.toFixed(3)}`, () => `<svg ${crisp} width="100%" height="100%" viewBox="0 0 ${p.w} ${p.h}">${paths(p.w, p.h, (x, y) => inkOf(p.data, (y * p.w + x) * 4))}</svg>`) }} />;
+}
 /** The tree of Careful, in a pot that stays as small as it is: 0 a seedling, 8 the last building's. No text says a word about it after the first morning. */
-export const Tree = ({ grown, h }: { readonly grown: number; readonly h: number }) => ((p) => <span aria-hidden="true" data-tree={grown} style={{ display: "block", height: h, width: (h * p.w) / p.h }} dangerouslySetInnerHTML={{ __html: once(`tree ${grown}`, () => `<svg ${crisp} width="100%" height="100%" viewBox="0 0 ${p.w} ${p.h}">${paths(p.w, p.h, (x, y) => inkOf(p.data, (y * p.w + x) * 4))}</svg>`) }} />)(thing("tree", { grown }));
+export const Tree = ({ grown, dot }: { readonly grown: number; /** How large one of its dots is: the same for each, so that the pot stays as small as it is. */ readonly dot: number }) => ((p) => <span aria-hidden="true" data-tree={grown} style={{ display: "block", height: p.h * dot, width: p.w * dot }} dangerouslySetInnerHTML={{ __html: once(`tree ${grown}`, () => ((x, y) => `<svg ${crisp} width="100%" height="100%" viewBox="0 0 ${p.w} ${p.h}">${paths(p.w, p.h, (x, y) => inkOf(p.data, (y * p.w + x) * 4))}<rect x="${x}" y="${y}" width="29" height="13" fill="#fdf6e3" stroke="#1b1b1b"/><text x="${x + 2}" y="${y + 9.4}" textLength="25" lengthAdjust="spacingAndGlyphs" font-family="Arial, sans-serif" font-weight="700" font-size="8" fill="#1b1b1b" shape-rendering="auto">CAREFUL</text></svg>`)(p.w / 2 - 5, p.h - 17)) }} />)(thing("tree", { grown }));
 /** A piece by itself, on its hook. */
 export function hung(id: string, high: number | string = "100%"): string {
   return `<svg ${crisp} width="${high}" height="${high}"${once(id, () => {
@@ -303,13 +308,15 @@ export const Shift = ({ him, hour, ...box }: { readonly w: number; readonly h: n
 );
 /** The clock in that room, where drawn/ has it: its hands stand still there, and here they say the hour of the stop. */
 const WALL_CLOCK = { x: 262, y: 40, face: "#efe8d8", ink: "#2f1f22" } as const;
+/** The painting of an encounter: after what he has chosen if that has one, and with this city's own street behind the windows if there is one, `ride/dayshift@careful`. */
+const encounter = (kind: "elevator" | "ride", holds: string, chosen: string | null, city: string | undefined): Paint | undefined => [`${holds}-${chosen ?? ""}`, holds].flatMap((name) => [PAINTED[`${kind}/${name}@${city ?? ""}`], PAINTED[`${kind}/${name}`]]).find((x) => x !== undefined);
 /** The elevator between two floors, he at the left in it and beside him whoever is there already. `holds`: the event, by its name; `chosen`: what he has just chosen in it. */
 export const Elevator = ({ holds, chosen, him, who, ...box }: { readonly holds: string; readonly chosen: string | null; readonly city?: string; /** Whoever is drawn by lot. */ readonly who?: string | undefined; readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => (
-  <Frame {...box} name="elevator" size={PLACE} painted={PAINTED[`elevator/${holds}-${chosen ?? ""}`] ?? PAINTED[`elevator/${holds}`]} says={`${NAME} stands in the elevator, which has stopped between two floors`} paint={(canvas, t, wide, high) => paintElevator(canvas, t, wide, high, holds, chosen, today(him), who)} people={(canvas, t, wide, high) => paintInElevator(canvas, t, wide, high, holds, chosen, today(him), who)} />
+  <Frame {...box} name="elevator" size={PLACE} painted={encounter("elevator", holds, chosen, box.city)} says={`${NAME} stands in the elevator, which has stopped between two floors`} paint={(canvas, t, wide, high) => paintElevator(canvas, t, wide, high, holds, chosen, today(him), who)} people={(canvas, t, wide, high) => paintInElevator(canvas, t, wide, high, holds, chosen, today(him), who)} />
 );
 /** A bus by day, he in it and whoever this encounter is about. */
 export const Ride = ({ aboard, him, ...box }: { readonly aboard: Aboard; readonly city?: string; readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => (
-  <Frame {...box} name="ride" size={PLACE} painted={PAINTED[`ride/${aboard.holds}-${aboard.chosen ?? ""}`] ?? PAINTED[`ride/${aboard.holds}`]} says={`${NAME} on a bus${aboard.with === undefined ? "" : `, and ${PEOPLE[aboard.with]?.name ?? ""}`}`} paint={(canvas, t, wide, high) => paintRide(canvas, t, wide, high, aboard, today(him), false)} people={(canvas, t, wide, high) => paintRide(canvas, t, wide, high, aboard, today(him), true)} />
+  <Frame {...box} name="ride" size={PLACE} painted={encounter("ride", aboard.holds, aboard.chosen, box.city)} says={`${NAME} on a bus${aboard.with === undefined ? "" : `, and ${PEOPLE[aboard.with]?.name ?? ""}`}`} paint={(canvas, t, wide, high) => paintRide(canvas, t, wide, high, aboard, today(him), false)} people={(canvas, t, wide, high) => paintRide(canvas, t, wide, high, aboard, today(him), true)} />
 );
 /** The ground under the map, `w` by `h`: one cell of it is `cell` of the page's points wide. */
 export function Ground({ ground, city, cell, w, h }: { readonly ground: GroundFacts; readonly city: string; readonly cell: number; readonly w: number; readonly h: number }) {

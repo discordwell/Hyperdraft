@@ -12,7 +12,8 @@ import { RIVAL } from "./who.ts";
 /** `sight`: what is going on there as he gets up, where it is funny. */
 export type City = { readonly act: number; readonly past?: true; readonly name: string; readonly sight?: string; /** What the whole act is called, where it is not only a city, what is said of it as it begins, and of every bed there but the last. */ readonly land?: { readonly name: string; readonly says: string; readonly bed: string } };
 /** Act 4 has a name of its own (the owner, 2026-12-30: "it will be called The Frontier"), and one of its places is drawn. */
-const FRONTIER = { name: "The Frontier", says: "The road ends here. They have started without it.", bed: "The hotel isn't finished. Your room has three walls and a very good view." } as const;
+// The first line is main's, 30 December 2026: "They have started without it" had meant nothing to two of two players ("Without what?").
+const FRONTIER = { name: "The Frontier", says: "The road ends here. Nobody waited for it.", bed: "The hotel isn't finished. Your room has three walls and a very good view." } as const;
 
 export const CITIES: Readonly<Record<string, City>> = {
   dayton: { act: 1, name: "Dayton, Ohio" },
@@ -123,6 +124,12 @@ function apart(stops: readonly { readonly id: string; readonly row: number; read
   return new Set(stops.filter((s) => s.row === 0).flatMap((s) => ways(s.id))).size === 2;
 }
 
+/** Whether no way on from a stop leads past a shop any more: what is paid in dollars there buys nothing in this act, and in the last one nothing at all. */
+export function noShopAfter(stops: readonly { readonly id: string; readonly kind: string; readonly next: readonly string[] }[], id: string): boolean {
+  return (stops.find((x) => x.id === id)?.next ?? []).every((n) => stops.find((x) => x.id === n)?.kind !== "shop" && noShopAfter(stops, n));
+}
+/** So many lines of his list an apartment makes better where no shop comes after it any more: it paid dollars, and "that was no choice" (a player on Hard, 2026-12-30). */
+export const NO_SHOP = 2;
 /** So many stops one may have to go in a row with nothing to choose, the last building counted. */
 const FORCED = 3;
 /** The longest road on it without a fork. */

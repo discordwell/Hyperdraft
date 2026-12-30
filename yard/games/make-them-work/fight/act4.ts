@@ -145,7 +145,8 @@ export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
   },
   returns: {
     hands: true, run: (h) => h.hand(h.n * h.k),
-    says: ({ n, hand }) => `${hand} ${hours(n)}. When his week is full he is let go, and everybody who is left up there signs a letter, the first time yours too: then he is back in the morning, with ${LETTER} free hours for each name. He is the last in line, if you do not press him.`,
+    // "Read it three times": one long sentence had it all (a player on Hard, 2026-12-30).
+    says: ({ n, hand }) => `${hand} ${hours(n)}. Once his week is full he is let go. Everybody left up there signs a letter, and in the morning he is back, with ${LETTER} free hours for each name. The first time yours sign too, and whoever has gone home comes back with him. He is the last in line, if you do not press him.`,
     brief: ({ n }) => `${hours(n)}.`,
     signs: ({ n }) => [g("hours"), t(n)],
   },

@@ -27,6 +27,8 @@ export type Look = {
   readonly grey: number;
   /** Which of the ways they are at it, for those who come in numbers: beside each other each is at something else. */
   readonly way?: number;
+  /** How long the Rule Keeper's list is by now, from 1 to 4. */
+  readonly long?: number;
 };
 /** In so many ways whoever comes in numbers is drawn at work (figure/drawn/strivers-6.js). */
 const WAYS = 3;
@@ -42,7 +44,7 @@ const loops = new Map<string, Loop>();
 /** So many loops are kept: the least lately seen go first. */
 const KEPT = 160;
 function loopOf(look: Look, zoom: number): Loop {
-  const ask = { ...look, wait: look.pose === "wait" ? quarter(look.wait) : 0, grey: quarter(look.grey) }, key = `${ask.who} ${ask.pose} ${ask.wait} ${ask.grey} ${ask.way ?? 0} ${zoom.toFixed(3)}`;
+  const ask = { ...look, wait: look.pose === "wait" ? quarter(look.wait) : 0, grey: quarter(look.grey) }, key = `${ask.who} ${ask.pose} ${ask.wait} ${ask.grey} ${ask.way ?? 0} ${ask.long ?? 0} ${zoom.toFixed(3)}`;
   const had = loops.get(key) ?? { frames: Array.from({ length: LOOP }, () => null), ask, zoom };
   loops.delete(key);
   loops.set(key, had);
@@ -56,7 +58,7 @@ function drawn({ frames, ask, zoom }: Loop, i: number): HTMLCanvasElement {
   // Asleep on a chair is the middle of sitting down for good: the chin is on the chest and the eyes are shut.
   if (ask.pose === "sleeps") drawPerson(sheet, ask.who, { pose: "sit", grey: ask.grey, zoom, t: ASLEEP });
   else if (ask.pose === "mows") drawPerson(sheet, ask.who, { pose: "mow", grey: ask.grey, seed: 0, zoom, t: i / RATE });
-  else drawPerson(sheet, ask.who, { pose: ask.pose, wait: ask.wait, grey: ask.grey, zoom, t: i / RATE, ...(ask.pose === "work" ? { yaw: AWAY } : {}), ...(ask.way === undefined ? {} : { seed: ask.way }) });
+  else drawPerson(sheet, ask.who, { pose: ask.pose, wait: ask.wait, grey: ask.grey, zoom, t: i / RATE, ...(ask.pose === "work" ? { yaw: AWAY } : {}), ...(ask.way === undefined ? {} : { seed: ask.way }), ...(ask.long === undefined ? {} : { long: ask.long }) });
   return (frames[i] = sheet);
 }
 /** The nearest frame there is already. */
@@ -107,7 +109,7 @@ export const useDot = (about: number): number => dotOf(useSharp(), about);
 /** One of them, `h` high as a man stands, their feet at the foot of the box and in its middle. `still`: they do not move (a window far up). */
 export function One(props: Look & { readonly h: number; readonly dot: number; readonly seed: number; readonly still?: boolean; /** Only their shape is seen, behind glass. */ readonly shape?: boolean }) {
   const { who, pose, wait, grey, h, dot } = props, canvas = useRef<HTMLCanvasElement>(null), body = useRef<Body | null>(null);
-  const off = levelOf(useSnap().shell.settings.motion) === "off", still = props.still === true || off, zoom = h / (dot * MAN), loop = loopOf({ who, pose, wait, grey, ...(isSeveral(who) && pose === "work" ? { way: props.seed % WAYS } : {}) }, zoom);
+  const off = levelOf(useSnap().shell.settings.motion) === "off", still = props.still === true || off, zoom = h / (dot * MAN), loop = loopOf({ who, pose, wait, grey, ...(isSeveral(who) && pose === "work" ? { way: props.seed % WAYS } : {}), ...(props.long === undefined ? {} : { long: props.long }) }, zoom);
   useLayoutEffect(() => {
     const b = body.current;
     if (b === null) return;

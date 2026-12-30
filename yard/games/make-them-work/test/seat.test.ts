@@ -8,7 +8,8 @@ import { forgetPages, setPagesFile } from "../../../packages/shell/src/wiki/page
 import { mounted } from "../../../packages/shell/test/mounted.ts";
 import { layOf, cellOf } from "../fight/lay.ts";
 import { type Fight, seatKey, start } from "../fight/rules.ts";
-import { type Takes, useLifted } from "../fight/seat.tsx";
+import { type Takes, placeAt, useLifted } from "../fight/seat.tsx";
+import { placesOf, seatOf } from "../fight/board.tsx";
 
 afterEach(() => forgetPages());
 
@@ -41,4 +42,18 @@ it("whoever is set down opens no page, though they are at work before the click 
   await at.press("data-in", "", { ...mouse(from), down: true });
   await click();
   expect(opened).toEqual(["e:vest"]);
+});
+
+/** 2026-12-30, two players by hand: a card let go just left of the Senior Partner landed left of Doug, and somebody of his own let go between two sat before the left one of them. */
+it("whoever is let go between two people sits between them, off a card and out of the row", () => {
+  const f: Fight = start({ seed: 1, group: "study", deck: [], rules: { offer: 0, mends: 0, price: 1, rest: 1, foeHits: 1, energy: 3, cards: 0, on: 1 }, patience: 45, most: 45, along: ["lawyer", "vest", "poster"] }), n = f.crew.length;
+  for (const l of [layOf(1440, 800, 36, false), layOf(844, 390, 30, true)]) {
+    const places = placesOf(f, l, "seat"), under = (x: number): string | undefined => places.find(({ rect: r }) => x >= r.x && x <= r.x + r.w)?.name;
+    f.crew.forEach((_, i) => {
+      const r = cellOf(l, 0, i, n + 1), middle = r.x + r.w / 2;
+      expect([under(middle - r.w * 0.2), under(middle + r.w * 0.2)]).toEqual([seatOf(i), seatOf(i + 1)]);
+    });
+  }
+  // Out of the row: from the first place to between the third and the fourth, and back from the last to between the first two; and onto somebody it is that one's place, as ever.
+  expect([placeAt(3, 0), placeAt(1, n - 1), placeAt(2.5, 0), placeAt(0.5, n - 1)]).toEqual([2, 1, 2, 0]);
 });

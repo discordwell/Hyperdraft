@@ -18,7 +18,7 @@ const HIRED: Readonly<Record<string, (n: number, k: number) => readonly [says: s
 };
 const hired = (who: string, n: number, k: number): readonly [string, string] | undefined => (PEOPLE[who]!.hired === true ? HIRED[PEOPLE[who]!.odd ?? PEOPLE[who]!.does]?.(n, k) : undefined);
 /** Of those who have others work (rules.ts `repeats`). */
-export const PASSES = " Passes over whoever else has others work.";
+export const PASSES = " Skips anybody who has others work again too.";
 /** What somebody does each time they work. `side`: 0 for him, 1 to him. `eased`: how much less Doug's own work costs him for each step, by what he wears. */
 export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Higher = HIGHER_THERE): string {
   const { does, odd } = PEOPLE[who]!, one = numberOf(who, side), n = one * k, row = side === 1 ? "the room" : "your row", hand = side === 1 ? "Hands you" : "Hands over";
@@ -29,7 +29,7 @@ export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Hig
       case "emails": return `Writes ${many(n, "email")}.`;
       case "calls": return `Makes ${many(n, "call")}.`;
       case "shrug": return `Shrugs off ${n}.`;
-      case "push": return `Everybody who hands over hours after this one hands over ${n} more.`;
+      case "push": return `Everybody who hands over hours after this one hands over ${n} more for the rest of the day, and ${n} more again each time this one works.`;
       case "perEmail": return `${hand} ${hours(n)}, and ${k} more for every ${EMAILS.every} emails${side === 1 ? " the room writes that evening" : ""}.`;
       case "perCall": return `Takes all calls. ${hand} ${hours(n)}, and the same again for each call.`;
       case "perShrug": return `${hand} ${hours(n)}, and ${k} more for every ${SHRUGS.every} ${side === 1 ? "they shrug" : "you shrug"} off.`;
@@ -43,7 +43,7 @@ export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Hig
         return `Takes all calls. For each one, and at least ${["", "once", "twice", "three times", "four times"][higher.calls]}, somebody works again${times(k)}, from the first in ${row} on.`;
       // "Once, or every day?" (a player by hand, 2026-12-29).
       case "interns": return `Brings ${k > 1 ? `${k} Interns` : "an Intern"} along${side === 1 ? ", with a short week" : " each time this one works"}.`;
-      case "cans": return side === 1 ? `Tomorrow you draw ${k > 1 ? "two cards" : "a card"} less.` : ((n) => `Everybody else gets ${n > 1 ? `${n} cans` : "a can"}.`)(grown(higher, "cans", k));
+      case "cans": return side === 1 ? `Tomorrow you draw ${k > 1 ? "two cards" : "a card"} less.` : ((n) => `Everybody else gets ${n > 1 ? `${n} cans` : "a can"}${higher.works ? ", once a day, however often this one works" : ""}.`)(grown(higher, "cans", k));
       case "lift": if (higher.works) return `Whoever is on the lowest step goes up a step and works${times(grown(higher, "raises", k))}.${PASSES}`;
         return `Whoever is on the lowest step goes up ${k > 1 ? `${k} steps, one by one` : "a step"}.`;
       case "rent": return `${hand} ${hours(n)} for everybody in your row.`;
@@ -66,11 +66,16 @@ export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Hig
  * their words were too small to read, and the picture was a strip (a player by hand, 2026-12-29).
  */
 export function briefly(who: string, k: number, higher: Higher): string {
+  // Three players took one and found three in their row (2026-12-30).
+  const up = k > 1 ? ` Sits down on step ${k}.` : "";
+  return PEOPLE[who]!.several === undefined ? shortly(who, k, higher) + up : `${["", "", "Two", "Three", "Four", "Five"][PEOPLE[who]!.several!] ?? PEOPLE[who]!.several} of them. ${shortly(who, k, higher)}${up}`;
+}
+function shortly(who: string, k: number, higher: Higher): string {
   const { does, odd } = PEOPLE[who]!, one = numberOf(who, 0), n = one * k, /* What is the same for all who have others work stands in the note. */ whole = (): string => jobOf(who, k, 0, 0, higher).replace(PASSES, "");
   if (odd === "rises") return `Hands over ${hours(higher.row * k)}. Every morning your whole row goes up a step.`;
   if (hired(who, n, k) !== undefined) return hired(who, n, k)![1];
   switch (does) {
-    case "push": return `Everybody after this one hands over ${n} more hours.`;
+    case "push": return `Everybody after this one hands over ${n} more hours. It adds up each time this one works.`;
     case "perEmail": return `${hours(n)}, and ${k} more for every ${EMAILS.every} emails.`;
     case "perCall": return `Takes calls. ${hours(n)}, and again for each call.`;
     case "perShrug": return `${hours(n)}, and ${k} more for every ${SHRUGS.every} you shrug off.`;
@@ -79,9 +84,11 @@ export function briefly(who: string, k: number, higher: Higher): string {
     case "emailsPerCall": return `${hours(n)}, ${k} more for each email, and all again for each call.`;
     case "callsToEmails": return `Takes calls. ${n} emails for each, at least ${n}.`;
     case "callsToWork": return higher.calls === "all" ? `Everybody else works again${times(k)}. Takes calls: for each, ${k > 1 ? `${k} of them work` : "one of them works"} once more.` : whole();
+    case "cans": return whole().replace(", however often this one works", "");
     case "next": return k > 1 ? `Does what whoever sits after this one does, on step ${k}.` : whole();
     case "interns": return `${k > 1 ? `${k} Interns come` : "An Intern comes"} along each time this one works.`;
-    default: return JOBS[does]?.brief({ k, n, one, side: 0, row: "your row", hand: "Hands over" }) ?? whole();
+    // "The card does not say that it is three of them" (a player on Hard, 2026-12-30).
+    default: return ((says) => (says === undefined ? whole() : PEOPLE[who]!.several === undefined ? says : `${PEOPLE[who]!.several} of them. ${says}`))(JOBS[does]?.brief({ k, n, one, side: 0, row: "your row", hand: "Hands over" }));
   }
 }
 
