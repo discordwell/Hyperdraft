@@ -146,7 +146,8 @@ export const BESIDE: Readonly<Record<string, Draws>> = {
 export const BY_LOT: Readonly<Record<string, Draws>> = {
   microphones: (p, t, { with: who = "poster", chosen }) => put(p, who, t, 226, { zoom: 1.6, pose: chosen === "guest" ? "signed" : "stand", grey: chosen === "guest" ? 0 : 1 }),
   nearhere: (p, t, { with: who = "consultant" }) => put(p, who, t, 224, { zoom: 1.6 }),
-  barbecue: (p, t, of) => BESIDE["barbecue"]!(p, t, of),
+  // The line is painted; whoever he has sided with is there alone.
+  barbecue: (p, t, { chosen, with: who = "lawyer", then = "morning" }) => ([[who, "vinegar", 198], [then, "tomato", 234]] as const).forEach(([id, side, x]) => (chosen === "vinegar" || chosen === "tomato") && chosen !== side ? undefined : put(p, id, t, chosen === side ? 206 : x, { zoom: NEAR, pose: chosen === side ? "signed" : "stand", grey: chosen === side ? 0 : 1 })),
   rowers: (p, t, { chosen, with: who = "runclub" }) => put(p, who, t, 222, { zoom: 1.35, y: 186, pose: chosen === "shout" ? "signed" : "stand", grey: chosen === "shout" ? 0 : 1 }),
   strangers: (p, t, { chosen, with: who = "hand" }) => put(p, who, t, 208, { pose: "sit", chair: false, zoom: NEAR, yaw: chosen === "talk" ? -50 : 0, grey: chosen === "talk" ? 0 : 1 }),
 };
