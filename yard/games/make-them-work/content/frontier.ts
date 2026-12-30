@@ -1,9 +1,9 @@
-// Random encounters of The Frontier, three for each of its places (30 December 2026). Each does what its place is about: at Open Range there are many and always
+// Random encounters of The Frontier, three for each of its places (30 December 2026). What pays later pays within two fights: with three, two of them came on 7 of 400 maps, for the last act seldom has so many left. Each does what its place is about: at Open Range there are many and always
 // more, at Grand Total there is one thing and that one enormous, and in Careful it is twice as much the next time. Nobody there says what they are making, and neither does a comment.
 
 import { pick } from "../../../packages/run/src/index.ts";
 import type { Run, Story } from "./story.ts";
-import { others } from "./story.ts";
+import { somebody } from "./story.ts";
 
 /** What he has crossed off and can have back: what he began with only where there is nothing else. */
 const gone = (s: Run) => ((own) => (own.length > 0 ? own : s.own.crossed))(s.own.crossed.filter((c) => !["lawn", "gutters", "garage", "drawer", "duck", "you"].includes(c.id)));
@@ -40,7 +40,7 @@ export const FRONTIER: Readonly<Record<string, Story>> = {
     tells: ({ full }) => ({
       says: "They have promised something new every day for twelve days. Today the bus has a second door, and everybody claps.",
       options: [
-        { id: "stay", word: "Stay for the rest of it", price: [{ v: "hurt", n: 8 }], gain: [{ v: "due", by: "daysix", gives: "card", each: [1, 1, 1] }], then: "Tomorrow it gets a third door." },
+        { id: "stay", word: "Stay for the rest of it", price: [{ v: "hurt", n: 5 }], gain: [{ v: "due", by: "daysix", gives: "card", each: [1, 1] }], then: "Tomorrow it gets a third door." },
         { id: "ask", word: "Ask what is wrong with the first door", price: [], ...(full ? { gain: [{ v: "remove", n: 1 }] } : { gain: [{ v: "heal", n: 16 }] }), then: "Nothing is wrong with it. It just isn't new." },
       ],
     }),
@@ -84,7 +84,7 @@ export const FRONTIER: Readonly<Record<string, Story>> = {
     tells: ({ full }) => ({
       says: "Yesterday there was one rule in this elevator. Today there are four pages of them, and a woman is pinning up the fifth.",
       options: [
-        { id: "read", word: "Read all of it", price: [{ v: "hurt", n: 14 }], gain: [{ v: "due", by: "rules", gives: "better", each: [1, 2, 3] }], then: "Page four says what to do if somebody reads all of it. She shakes your hand." },
+        { id: "read", word: "Read all of it", price: [{ v: "hurt", n: 14 }], gain: [{ v: "due", by: "rules", gives: "better", each: [2, 4] }], then: "Page four says what to do if somebody reads all of it. She shakes your hand." },
         { id: "add", word: "Add one", price: [], ...(full ? { gain: [{ v: "remove", n: 1 }] } : { gain: [{ v: "heal", n: 16 }] }), then: "\"You may sit down.\" They talk about it for nine floors, and then it is a rule." },
       ],
     }),
@@ -102,7 +102,7 @@ export const FRONTIER: Readonly<Record<string, Story>> = {
   },
   right: {
     kind: "ride", city: "careful",
-    draws: (s, d) => ({ who: pick(d, others(s, "white")) }),
+    draws: (s, d) => ({ who: somebody(s, d, "yesman") }),
     tells: ({ who = "", full }) => ({
       says: "The man beside you agrees with everybody on the bus. Two of them are having an argument.",
       options: [

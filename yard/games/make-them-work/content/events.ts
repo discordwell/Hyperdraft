@@ -278,15 +278,30 @@ export const ENCOUNTER: PageRules<Encounter, Mine> = {
 const OLDEST = 4;
 /** How often one of the city's own comes, against one of `often`. */
 const AT_HOME = 4;
+/** What still lies ahead: the fewest fights on any way from here, the last building counted, and whether a sale comes on one of them. Only the last act has an end. */
+function ahead(s: Run, acts: number): { readonly fights: number; readonly sale: boolean } {
+  if (s.act < acts) return { fights: Infinity, sale: true };
+  const at = (id: string | undefined) => s.chart.stops.find((x) => x.id === id);
+  const from = (ids: readonly string[]): { readonly fights: number; readonly sale: boolean } => ids.flatMap((id) => ((x) => (x === undefined ? [] : [((on) => ({ fights: on.fights + (["fight", "hard", "boss"].includes(x.kind) ? 1 : 0), sale: on.sale || x.kind === "shop" }))(from(x.next))]))(at(id)))
+    .reduce((a, b) => ({ fights: Math.min(a.fights, b.fights), sale: a.sale || b.sale }), { fights: ids.length === 0 ? 0 : Infinity, sale: false });
+  return from(at(s.path.at(-1))?.next ?? []);
+}
+/**
+ * Whether all that is promised for later still comes and is of use: what comes with the very last fight is of none, and neither is money after the last sale. Regression (a player by
+ * hand, 2026-12-30): The Rules of This Elevator pays after each of three fights, and came where one was left.
+ */
+const lasts = (uses: readonly Use[], on: ReturnType<typeof ahead>): boolean =>
+  uses.every((u) => (u.v === "due" ? on.fights > (u["each"] as readonly number[]).length : u.v === "lends" ? on.fights > Number(u["fights"]) : u.v === "owed" ? on.fights === Infinity : u.v === "gold" || u.v === "purse" ? on.sale : u.v === "chance" ? lasts(u["win"] as readonly Use[], on) : true));
 /**
  * Comes to an encounter of a kind: one this run has not had, and before all others one that no run had and one that can give all it speaks of. The first of
- * a kind in a city is one of its own, unless it is one of those that come often.
+ * a kind in a city is one of its own, unless it is one of those that come often. What could no longer pay what it promises stays away as long as there is anything else he has not had.
  */
 export function meets(w: Doing<Mine>, kind: Kind): void {
   const { s, book } = w, d = w.die("events"), look = lookOf(book, s), city = cityOf(s.chart);
   const all = Object.keys(EVENTS).filter((id) => ((e) => e.kind === kind && (e.acts ?? [s.act]).includes(s.act) && (e.city ?? city) === city && e.when?.(s) !== false)(EVENTS[id]!));
-  const now = all.filter((id) => !s.shown.events.includes(id)), left = now.length > 0 ? now : all, known = s.own.met;
-  const full: Pick<Drawn, "full"> = lacks(s) < NEARLY ? { full: true } : {};
+  const full: Pick<Drawn, "full"> = lacks(s) < NEARLY ? { full: true } : {}, on = ahead(s, book.numbers.acts);
+  const anew = all.filter((id) => !s.shown.events.includes(id)), pays = anew.filter((id) => toldOf({ id, drawn: full, times: 0 }).options.every((o) => lasts(o.gain, on)));
+  const now = pays.length > 0 ? pays : anew, left = now.length > 0 ? now : all, known = s.own.met;
   const whole = left.filter((id) => EVENTS[id]!.draws !== undefined || toldOf({ id, drawn: full, times: 0 }).options.every((o) => book.tongue.can(o.gain.filter((u) => u.v !== "heal" && u.v !== "chance"), look)));
   const unknown = (of: readonly string[]): readonly string[] => of.filter((id) => !known.includes(id));
   /** Of these the best to come, by what he has met and what they can give. */
