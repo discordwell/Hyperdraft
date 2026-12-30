@@ -14,7 +14,7 @@ function whoIn(g: Mtw, was: Fight, ev: readonly Ev[], fight: Fight): (id: number
   for (const e of ev) for (const m of e.t === "arrive" && e.man !== undefined ? [e.man] : e.t === "join" || e.t === "poach" ? [e.man] : e.t === "letter" ? (e.with ?? []) : []) if (!all.has(m.id)) all.set(m.id, m);
   const many = new Map<string, number>();
   for (const m of all.values()) many.set(m.who, (many.get(m.who) ?? 0) + 1);
-  return (id) => ((m) => (m === undefined ? "somebody" : `${g.people.amid(m.who)}${many.get(m.who)! > 1 ? ` ${letterOf(id)}` : ""}`))(all.get(id));
+  return (id) => ((m) => (m === undefined ? "somebody" : many.get(m.who)! > 1 ? `${g.people.PEOPLE[m.who]!.name} ${letterOf(id)}` : g.people.amid(m.who)))(all.get(id));
 }
 
 /** What a turn's end did, or a card, or anything else in a fight. */
@@ -22,16 +22,20 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
   if (was === null) return [];
   const name = whoIn(g, was, ev, fight), { count } = g.note, big = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1), card = (uid: string): string => cardName(g, g.rules.cardOf(fight, uid));
   const ended = ev.some((e) => e.t === "evening"), all: Told[] = [{ head: "", parts: [] }];
+  const aside = new Map<number, Map<string, number>>();
   let doing: Doing | null = null, round = 0, hours = 0, night = 0, held = 0, back = 0;
   const say = (x: string): void => void all.at(-1)!.parts.push(x);
+  const madeSays = (made: ReadonlyMap<string, number>): string => [...made].map(([k, n]) => `${n > 0 ? "+" : "−"}${count(Math.abs(n))} ${MADE[k as keyof typeof MADE]}`).join(", ");
   const flush = (): void => {
     if (doing === null) return;
-    const { id, times, hours: to, made, cost } = doing, says = [...[...to].map(([at, n]) => `${count(n)} h to ${name(at)}`), ...[...made].map(([k, n]) => `${n > 0 ? "+" : "−"}${count(Math.abs(n))} ${MADE[k as keyof typeof MADE]}`), ...(cost > 0 ? [`−${count(cost)}`] : [])];
+    const { id, times, hours: to, made, cost } = doing, says = [...[...to].map(([at, n]) => `${count(n)} h to ${name(at)}`), ...(made.size === 0 ? [] : [madeSays(made)]), ...(cost > 0 ? [`−${count(cost)}`] : [])];
     if (says.length > 0 || times > 0) say(`${id === 0 ? "" : `${name(id)}${times > 1 ? ` works ${times} times` : ""}: `}${says.length === 0 ? "nothing comes of it" : says.join(", ")}`);
     doing = null;
   };
+  // What somebody else writes while one is at it (a Receptionist, of what is meant for him) is told after the others: it had cut what that one did in two.
+  const beside = (): void => { for (const [id, made] of aside) say(`${name(id)}: ${madeSays(made)}`); aside.clear(); };
   const at = (id: number): Doing => { if (doing?.id !== id) { flush(); doing = { id, times: 0, hours: new Map(), made: new Map(), cost: 0 }; } return doing!; };
-  const head = (h: string): void => { flush(); all.push({ head: h, parts: [] }); };
+  const head = (h: string): void => { flush(); beside(); all.push({ head: h, parts: [] }); };
   const what = (x: string): void => { flush(); say(x); };
   const add = <K,>(m: Map<K, number>, k: K, n: number): void => void m.set(k, (m.get(k) ?? 0) + n);
   for (const e of ev) {
@@ -48,12 +52,12 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
         if (e.side === 0) { hours += e.n - e.held; back += e.held; if (late) night += e.n - e.held; else add(at(e.by).hours, e.at, e.n - e.held); }
         else { at(e.by).cost += e.n; held += e.held; }
         break;
-      case "make": if (!late && e.n !== 0) add(at(e.by).made, e.what, e.n); break;
+      case "make": if (!late && e.n !== 0) add(doing !== null && (doing as Doing).id !== e.by ? (aside.get(e.by) ?? aside.set(e.by, new Map()).get(e.by)!) : at(e.by).made, e.what, e.n); break;
       case "tired": if (e.n > 0) at(everybody(fight).find((m) => m.who === g.people.ME)?.id ?? 1).cost += e.n; else what(`${g.who.HERO}'s own work is forgotten, +${-e.n} patience`); break;
       case "signs": what(`${name(e.id)} signs`); break;
       case "join": if (e.from === "street" || late || ended) what(`${name(e.man.id)} sits down`); break;
       case "home": what(`${name(e.id)} goes home`); break;
-      case "many": what(e.signs === true ? `one of ${name(e.id)} signs, ×${e.many} left` : `${name(e.id)} ×${e.many}`); break;
+      case "many": what(e.signs === true ? `${name(e.id)}: one signs, ×${e.many} left` : `${name(e.id)} ×${e.many}`); break;
       case "full": what(`${name(e.id)}: the week is full`); break;
       case "done": what(`${name(e.id)} is done for today`); break;
       case "anew": what(`${name(e.id)}: next week, ${count(e.free)} h free, step ${e.step}`); break;
@@ -78,6 +82,7 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
     }
   }
   flush();
+  beside();
   if (round > 0) say(`round ${round} +${count(night)} h`);
   const out = all.filter((x) => x.parts.length > 0).map(({ head: h, parts }) => `${h === "" ? "" : `${h}: `}${big(together(parts))}.`);
   if (!ended) return out;

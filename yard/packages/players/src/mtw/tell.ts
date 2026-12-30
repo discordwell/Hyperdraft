@@ -73,13 +73,15 @@ const offer = (o: Offer): string => line(`  ${o.card !== undefined ? card(o.card
 function between(b: Between, acts: readonly Act[]): readonly string[] {
   const listed = acts.filter((a) => a.unlisted === undefined);
   return [
-    `${b.title}${/[.?!]$/.test(b.title) ? "" : "."}`, ...of(b.says).map((x) => `  ${x}`), ...of(b.offers).filter((o) => o.card !== undefined || o.thing !== undefined || o.says !== undefined || o.cannot !== undefined).map(offer), ...of(b.list).map(inList),
+    ...(b.place === "map" ? [] : [`${b.title}${/[.?!]$/.test(b.title) ? "" : "."}`]), ...of(b.says).map((x) => `  ${x}`), ...of(b.offers).filter((o) => o.card !== undefined || o.thing !== undefined || o.says !== undefined || o.cannot !== undefined).map(offer), ...of(b.list).map(inList),
     ...(listed.length === 0 ? [] : ["", "What you can do now:", ...listed.map((a, i) => act(`${i + 1}.`, a))]),
   ];
 }
 const calendar = (m: Calendar): readonly string[] => [
   `The calendar of ${m.day}: ${m.land === undefined ? "" : `${m.land.name} (${m.land.says}), `}${m.city}.${m.sight === undefined ? "" : ` ${m.sight}`} Last appointment: ${m.boss.name}. ${m.boss.says}`, "The arrow says to which stops of the next hour the way leads:",
-  ...m.stops.map((x) => `  ${x.id} ${x.hour} ${x.name}${x.name === x.kind ? "" : ` (${x.kind})`}${x.been === true ? " [you were here]" : x.open === true ? " [you can go there now]" : ""}: ${x.says}${x.to === undefined ? "" : ` -> ${x.to.join(", ")}`}`),
+  // What is the same of every stop of its kind is said once.
+  ...m.stops.map((x) => `  ${x.id} ${x.hour} ${x.name}${x.name === x.kind ? "" : ` (${x.kind})`}${x.been === true ? " [you were here]" : x.open === true ? " [you can go there now]" : ""}${x.name === x.kind ? "" : `: ${x.says}`}${x.to === undefined ? "" : ` -> ${x.to.join(", ")}`}`),
+  ...[...new Map(m.stops.filter((x) => x.name === x.kind).map((x) => [x.kind, x.says])).entries()].map(([kind, says]) => `  ${kind}: ${says}`),
 ];
 
 /** The screen of a page. It takes the page and nothing else, which is what keeps the two alike. */
@@ -89,7 +91,7 @@ export function tell(page: MtwPage): string {
     ...(page.line === undefined ? [] : [`After line ${page.line} of the log.`]),
     line(`Act ${r.act} of ${r.acts}, on ${big(r.difficulty)}.`, f === null ? `Patience ${r.patience.now} of ${r.patience.most}.` : undefined, `Petty cash $${r.money}.`, `Your list: ${r.deck} lines.`, f === null ? r.starts : undefined),
     ...(r.wears.length === 0 ? [] : [`You wear: ${r.wears.map(thing).join(" ")}`]), ...(r.bag === undefined || f !== null ? [] : [`In your bag: ${r.bag.map(thing).join(" ")}`]), ...of(r.later).map((x) => `Still to come: ${thing(x)}`), "",
-    ...(f !== null ? fight(f, acts) : [...(at.place === "map" && map !== undefined ? [...calendar(map), ""] : []), ...between(at as Between, acts)]),
+    ...(f !== null ? fight(f, acts) : [...(at.place === "map" && map !== undefined ? calendar(map) : []), ...between(at as Between, acts)]),
     ...(r.list === undefined ? [] : ["", "Your list:", ...r.list.map(inList), ...(r.crossed === undefined ? [] : [`  Crossed off: ${r.crossed.join(", ")}.`])]), ...(map !== undefined && at.place !== "map" ? ["", ...calendar(map)] : []),
     ...(page.rules === undefined ? [] : ["", "The rules:", ...page.rules.map((x) => `${x.name}. ${x.says.replace(/\n/g, " ")}`)]),
   ].join("\n");

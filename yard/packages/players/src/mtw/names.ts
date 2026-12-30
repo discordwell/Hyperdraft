@@ -9,8 +9,8 @@ export const everybody = (f: Fight): readonly Man[] => [...f.crew, ...f.room, ..
 export const letterOf = (id: number): string => { let n = id, at = ""; for (; n > 0; n = Math.floor((n - 1) / 26)) at = String.fromCharCode(65 + ((n - 1) % 26)) + at; return at; };
 /** What somebody is called at the head of a line: "Lawyer", "Intern G". */
 export const nameOf = (g: Mtw, f: Fight, m: Pick<Man, "id" | "who">): string => `${g.people.PEOPLE[m.who]!.name}${everybody(f).some((x) => x.who === m.who && x.id !== m.id) ? ` ${letterOf(m.id)}` : ""}`;
-/** The same in a sentence: "the Lawyer", "Doug". */
-export const amidOf = (g: Mtw, f: Fight, m: Pick<Man, "id" | "who">): string => `${g.people.amid(m.who)}${everybody(f).some((x) => x.who === m.who && x.id !== m.id) ? ` ${letterOf(m.id)}` : ""}`;
+/** The same in a sentence: "the Lawyer", "Doug", "Intern G". */
+export const amidOf = (g: Mtw, f: Fight, m: Pick<Man, "id" | "who">): string => (everybody(f).some((x) => x.who === m.who && x.id !== m.id) ? nameOf(g, f, m) : g.people.amid(m.who));
 /** All that somebody may be called by whoever types: the letter goes with the name also where it is not needed. */
 export const calledOf = (g: Mtw, f: Fight, m: Pick<Man, "id" | "who">): readonly string[] => ((n) => [amidOf(g, f, m), n, `${n} ${letterOf(m.id)}`, ...(g.people.PEOPLE[m.who]!.several === undefined ? [] : [`${n}s`])])(g.people.PEOPLE[m.who]!.name);
 
