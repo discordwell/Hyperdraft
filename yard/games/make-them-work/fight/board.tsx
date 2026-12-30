@@ -238,7 +238,7 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, takes, ghost = f
       <span data-figure="" style={{ position: "relative", width: "100%", height: l.figure, flex: "none", transformOrigin: "50% 100%", ...(m.asleep ? { filter: "brightness(.72) saturate(.7)" } : {}) }}>
         {/* The second of two is turned round, and nothing that is written beside him: his number had stood as in a mirror (a player at a desk, 2026-12-30). */}
         <span style={{ position: "absolute", inset: 0, ...(side === 1 && m.top === true && f.room.filter((x) => x.top === true).findIndex((x) => x.id === m.id) % 2 === 1 ? { scale: "-1 1" } : {}) }}>{m.who === ME ? me : <One who={m.who} pose={side === 0 ? (m.asleep ? "sleeps" : walks ? "signed" : "wait") : signs ? "signed" : m.top === true && buildingOf(f).mows === true ? "mows" : "work"} wait={side === 0 ? m.cans / 6 : 0} grey={side === 0 ? 0 : m.full ? 0 : Math.max(0.25, left / Math.max(1, m.week))} h={l.figure} dot={dot} seed={m.id} still={m.asleep} />}</span>
-        {(m.asleep || sleeps) && <b className="display" style={{ position: "absolute", ...(side === 1 ? { left: "12%" } : { right: "12%" }), top: "12%", fontSize: t.number, color: "var(--paper)", textShadow: "0 0 4px var(--ink), 0 0 3px var(--ink)" }}>z z</b>}
+        {(m.asleep || sleeps) && <b className="display" style={{ position: "absolute", ...(side === 1 && m.top !== true ? { left: "12%" } : { right: "12%" }), top: "12%", fontSize: t.number, color: "var(--paper)", textShadow: "0 0 4px var(--ink), 0 0 3px var(--ink)" }}>z z</b>}
         {(pointed || ghost) && !(m.who === ME && f.sits) && <span style={{ position: "absolute", ...(side === 1 ? { right: 0 } : { left: "50%", transform: "translateX(-50%)" }), /* Over the step they are on, which stands in the same corner. */ bottom: side === 1 && m.step > 1 ? (l.phone ? 16 : 28) : 0, zIndex: 2, ...row, gap: 2, fontSize: t.foot, lineHeight: 1, background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", borderRadius: 4, padding: l.phone ? "1px 4px" : "3px 7px" }}><Bits of={signsOf(m.who, m.step, side, f.rules["comfy"] ?? 0, higherIn(f))} size={t.foot} /></span>}
       </span>
       {side === 1 ? (
@@ -382,7 +382,8 @@ function Glass({ m, s, l, h, w = 200, word, door = false }: { readonly m: Man | 
 /** The noise of this fight, where it comes from: beside whoever makes it, or over his door. It never lies on what is upstairs, nor on the words over it, nor on what stands at anybody's feet (a player by hand could not read his step, 2026-12-29), and while a turn is played the hours that fly there have the place. */
 function Noise({ s, l }: { readonly s: Scene; readonly l: Lay }) {
   const { f } = s, word = noiseOf(f.group), i = f.room.findLastIndex((m) => m.top === true && !m.full), up = i < 0 && f.lift.some((m) => m.top === true);
-  if (word === null || f.over !== null || (i < 0 && !up)) return null;
+  // Whoever sleeps makes no noise.
+  if (word === null || f.over !== null || (i < 0 && !up) || f.room[i]?.asleep === true) return null;
   const b = l.building, size = up ? (l.phone ? 11 : 20) : l.phone ? 12 : 27, r = up ? null : cellOf(l, 1, i, f.room.length), end = (f.lift.length > 0 ? b.x : l.theirs.w) - 8;
   // Beside whoever makes it, as large as the room to the next one is; upstairs as large as the words over it leave.
   const left = r === null ? 0 : r.x + r.w / 2 + l.figure * (l.phone ? 0.34 : 0.2), room = r === null ? Infinity : (i < f.room.length - 1 ? r.x + r.w * 1.5 - l.figure * 0.36 : end) - left, fits = Math.min(size, room / (word.length * 0.6), up ? (b.w - (l.phone ? 154 : 246)) / (word.length * 0.64) : size);

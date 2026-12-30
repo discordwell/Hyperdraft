@@ -14,9 +14,13 @@ const TONES: Readonly<Record<string, Ramp>> = {
   austin: ["#1e1a2e", "#322a47", "#5d4c6c", "#8d7484", "#c9a596", "#f6dfb2"],
   boston: ["#363238", "#4b4247", "#75646a", "#99888a", "#bbb0b0", "#dedcdc"],
   washington: ["#3a3d42", "#5d6063", "#8e8f8b", "#b7b5aa", "#dedaca", "#fdfaec"],
+  // Where the road ends: dust and dry grass; deep water; fired clay.
+  openrange: ["#29231a", "#40372a", "#756751", "#a8977a", "#d6c6a2", "#f7ebca"],
+  grandtotal: ["#14262b", "#213d42", "#416a6e", "#749e9e", "#aecbc6", "#ebf5ec"],
+  careful: ["#30201f", "#4b302c", "#86574b", "#b88674", "#dfb9a3", "#f8e6d6"],
 };
 /** The ground a page's words and choices stand on: light letters are read on it, and a black box is still seen. */
-const GROUNDS: Readonly<Record<string, string>> = { saltlake: "#4f6377", raleigh: "#505d55", pittsburgh: "#574b4a", austin: "#54456a", boston: "#645459", washington: "#626569" };
+const GROUNDS: Readonly<Record<string, string>> = { saltlake: "#4f6377", raleigh: "#505d55", pittsburgh: "#574b4a", austin: "#54456a", boston: "#645459", washington: "#626569", openrange: "#5e5340", grandtotal: "#34595e", careful: "#6b4a42" };
 /** The ground of the pages in a city; undefined where the city has no greys of its own, and it is the skin's. */
 export const groundOf = (city: string): string | undefined => GROUNDS[city];
 /** How light a grey is that becomes each of them. */
