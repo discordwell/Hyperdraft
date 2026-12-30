@@ -6,11 +6,11 @@ import type { ActionKey, Gesture, Route } from "../../../packages/shell/src/game
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import { pickThen } from "../../../packages/shell/src/ui/CardsBeside.tsx";
-import { FRIDGE, MORE_ON_REGULAR, OPENING, PATIENCE } from "../content/index.ts";
+import { FRIDGE, OPENING, PATIENCE } from "../content/index.ts";
 import { CITIES, cityOf } from "../content/cities.ts";
 import { GROUP_NAMES, KINDS, WAY, words } from "../content/words.ts";
 import { dropOf } from "../fight/board.tsx";
-import { ALL, whoOf } from "../fight/joins.ts";
+import { ALL, VARIANT, whoOf } from "../fight/joins.ts";
 import type { Fight } from "../fight/rules.ts";
 import { terms } from "../wiki/terms.ts";
 import { art, stage } from "./art.tsx";
@@ -63,6 +63,9 @@ function gesture(at: string, o: Pick<NonNullable<Model["obs"]>, "deck" | "page">
   return { kind: "click", at: at === "back" ? `[data-control="${WAY_BACK}"]` : press };
 }
 
+/** The trial is played by the page's address, and he has less patience in it. */
+const HIS = PATIENCE[typeof location !== "undefined" && new URLSearchParams(location.search).get("variant") === VARIANT ? "cards" : "chairs"];
+
 export default defineGame<Shape>({
   id,
   ns: namespaceOf(id),
@@ -74,8 +77,8 @@ export default defineGame<Shape>({
     keywords: {},
     terms,
     kinds: KINDS,
-    hard: `You have ${PATIENCE} patience, and ${PATIENCE + MORE_ON_REGULAR} on Regular.`,
-    starts: { regular: `You have ${PATIENCE + MORE_ON_REGULAR} patience`, hard: `You have ${PATIENCE} patience` },
+    hard: `You have ${HIS.hard} patience, and ${HIS.regular} on Regular.`,
+    starts: { regular: `You have ${HIS.regular} patience`, hard: `You have ${HIS.hard} patience` },
     // The fight's own band says how it ended (fight/page.tsx).
     over: { won: null, lost: null },
     turn: "day",

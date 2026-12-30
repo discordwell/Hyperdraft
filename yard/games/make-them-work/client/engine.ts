@@ -7,7 +7,7 @@ import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
 import type { Act, FightAct, Observation, RunEvent, RunState } from "../../../packages/run/src/index.ts";
 import { SCHEMA, carried, printOf, undoSpan } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
-import { book, game, withPeople } from "../content/index.ts";
+import { PATIENCE, book, game, withPeople } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { GROUP_NAMES, RESTS, STOPS, words } from "../content/words.ts";
 import type { Fight, Shown } from "../fight/door.ts";
@@ -143,6 +143,15 @@ function told(e: PageEvent): string | null {
 
 /** Until 29 December 2026 whoever was in an elevator was the kit's `event`. */
 const stillThere = (saved: unknown): unknown => ((s) => (s.place?.at === "event" ? { ...s, place: { at: "encounter", id: s.place.id, drawn: {}, times: 0, done: null } } : s))(saved as { readonly place?: { readonly at?: string; readonly id?: string } });
+/** On Hard a run had 45 patience until 30 December 2026, and the rooms it will meet now ask for more: what a new one has more it gets too. */
+const HAD = 45;
+type Saved = { readonly difficulty?: string; readonly health?: number; readonly healthMax?: number; readonly own?: Partial<Mine["own"]>; readonly place?: { readonly at?: string; readonly fight?: Partial<Fight> | null } };
+function asHard(saved: unknown): unknown {
+  const s = saved as Saved, { own, place, health = 0, healthMax = 0 } = s;
+  if (own === undefined || own.harder === true || s.difficulty !== "hard") return saved;
+  const more = PATIENCE[own.people === "cards" ? "cards" : "chairs"].hard - HAD, f = place?.fight;
+  return { ...s, health: health + more, healthMax: healthMax + more, ...(place?.at === "fight" && f ? { place: { ...place, fight: { ...f, patience: (f.patience ?? 0) + more, most: (f.most ?? 0) + more } } } : {}) };
+}
 /** The encounters met by now: this run's last of all. */
 const met = (p: Shape["profile"], s: RunState<Mine>): readonly string[] => [...p.met.filter((id) => !s.shown.events.includes(id)), ...new Set(s.shown.events)];
 
@@ -151,7 +160,7 @@ export const engine: Engine<Shape> = {
   // The trial of 29 December (fight/joins.ts) is played by the page's address, ?variant=people, and no page of the game names it.
   contentHash: (variant) => (variant === null || variant === VARIANT ? CONTENT : null),
   // A run that an earlier build saved goes on here. Not where a card or a foe it holds is gone.
-  migrateSave: (saved) => carried(book, run, stillThere(saved)),
+  migrateSave: (saved) => carried(book, run, asHard(stillThere(saved))),
   variants: [{ name: VARIANT, title: "Your people are cards", isDefault: false }],
   starts: { [GREAT]: greatTurn },
   variantOf: (s) => (s.own.people === "cards" ? VARIANT : null),
