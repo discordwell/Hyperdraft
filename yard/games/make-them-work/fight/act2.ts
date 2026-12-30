@@ -117,10 +117,10 @@ export const ACT2_BUILDINGS: Readonly<Record<string, Building>> = {
   lawoffice: office({ soft: true, who: [["banker", "lawyer", "interim"], ["middleman", "lawyer"]], top: ["night", 0, 440] }),
   garage: office({ who: [["runclub", "intern", "growth"], ["interim", "intern*2"]], top: ["vest", 0, 480] }),
   farewell: office({ who: [["poster", "intern", "middleman"], ["interim", "covers"]], top: ["efficiency", 0, 540] }),
-  penthouse: flat({ who: [["consultant", "intern*2", "morning"], ["hustles", "interim", "poster"]], top: ["chief", 2, 900] }),
+  penthouse: flat({ who: [["consultant", "intern*2", "morning"], ["hustles", "interim", "poster"]], top: ["chief", 2, 1150] }),
   // Raleigh.
   thesis: office({ city: "raleigh", soft: true, who: [["review", "banker", "partner"], ["interim", "lawyer"]], top: ["night", 0, 460] }),
-  longtable: office({ city: "raleigh", who: [["consultant", "intern", "covers"], ["growth", "hustles", "interim"]], top: ["chief", 0, 480] }),
+  longtable: office({ city: "raleigh", who: [["consultant", "intern", "covers"], ["growth", "hustles", "interim"]], top: ["chief", 0, 620] }),
   lab: office({ city: "raleigh", who: [["review", "hand", "intern"], ["interim", "partner"]], top: ["dean", 0, 420] }),
   triplex: flat({ city: "raleigh", who: [["morning", "recovery", "intern"], ["interim", "morning*2", "growth"]], top: ["dean", 2, 800] }),
   cartbarn: last({ city: "raleigh", who: [["interim", "intern", "banker"], ["lawyer*2", "partner", "covers", "review", "intern*2"], ["dean", "poster*2"]], top: ["retired", 2, 1100], again: 1 }),

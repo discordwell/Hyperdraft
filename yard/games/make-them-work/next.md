@@ -34,6 +34,8 @@ What was changed, each counted alone first:
 - **A night is as long as the most cans on one desk when it begins** (`finish`). It took away every win on the first day: they were a quarter of all in acts 3 and 4, 99 of 100 of them with the Chief
   Efficiency Officer. He is as good as before beside two others, for after his nights nobody sleeps.
 - **Rooms from act 2 on** begin with three people, not four, and the weeks of the others are a fifth to a half longer (`office2` to `last4`), the bosses' a fifth. A room of act 4 had been no larger than one of act 3.
+- **A Brand Coach and a Chief of Staff who are the boss stay on their step** (`CLOCKS`), for what they do makes the whole room more: going up every morning too, a single day of theirs took 80 to 107, three times
+  the day before. And **END TURN says what tomorrow evening costs** if he plays nothing until then (`tomorrow` in `fight/read.ts`): the number is seen a day before.
 - **27 cards that saved no more than a plain line do half as much again or more** (`players/cards.ts` counts what a card saves), and what a rare does every morning it does at once too. That was the half of the
   rares: whatever pays from tomorrow on is late in a fight of three days.
 - **His row has 6, 7, 8 and 9 seats** in the four acts, not ten, and his people and theirs share them (`TUNE.seats` in `fight/joins.ts`), after the owner's "maybe we can only take some of their people to our
@@ -43,19 +45,20 @@ What was changed, each counted alone first:
   takes two seats, Bryce too (three), and is worth them.
 - **150 patience on Regular and 70 on Hard,** in place of 145 and 45. What a fight takes has grown by half.
 
-Counted after, his people as cards, 100 runs each (±8 to 10; before the rooms were evened out a last time, unless it says so):
+Counted after, his people as cards, 100 runs each (±8 to 10):
 
 | | Before | After |
 |---|---|---|
-| Whoever knows it wins on Regular | 91 | 81 (as it is) |
-| On Hard | 48 | 54 (as it is), 27 with 55 patience |
-| The same with a bare list, no card taken | 43 on Hard | 17 with 75 patience |
-| A first-time player on Regular | 37 (chairs) | 33 (as it is) |
-| What a fight costs, on Regular | 8 to 20 of 145 | 22 of 150; Bryce 33, the last boss 33 |
+| Whoever knows it wins on Regular | 91 | 83 |
+| On Hard | 48 | 56 |
+| The same with a bare list, no card taken, on Hard | 43 | 17 |
+| A first-time player on Regular | 37 (chairs) | 44 |
+| What a fight costs, on Regular | 8 to 20 of 145 | 21 of 150; Bryce 33, the last boss 32 |
 | Won on the first day, acts 3 and 4 | a quarter | none; on day 3 on average |
 | The boss never worked | half of the offices and apartments from act 2 on | 1 to 13 of 100 |
-| Whoever does most of a run's hours | 69 of 100 with the Biohacker | 51, and in 100 runs it is the Senior Partner 42 times, the Lawyer 28, the Thought Leader 14, the Biohacker 7 |
+| Whoever does most of a run's hours | 69 of 100 with the Biohacker | 51, and in 100 runs it is the Senior Partner 42 times, the Lawyer 28, the Thought Leader 16, the Biohacker 6 |
 | In his row at the end of a fight | 9 of ten seats | 4 to 7.5, of them 2 to 3 theirs, in 96 to 100 of 100 fights; somebody signs and finds no seat in 54 to 83 of 100 from act 2 on |
+| Other rows, on Hard | | days and shrugs 44, heads 41, calls 36, emails 29, anybody at random 14 |
 
 - The test player had to learn it anew: what people and cards are worth to him (`POWER`, `POINTS`) was counted under the new rules. Whoever changes a rule counts both again, or he plays yesterday's game.
 - Not known: how somebody new does by hand.

@@ -15,11 +15,12 @@ import { HERO, PARTNER, RIVAL } from "./who.ts";
 
 const RUN_VERBS = runVerbs({
   gold: (n) => `Get $${n}`, pay: (n) => `Pay $${n}`, heal: (n) => `Get ${n} patience back`, mend: (p) => `Get ${p}% of your patience back`, hurt: (n) => `Lose ${n} patience`,
+  healthMax: (n) => `Get ${n} patience, and ${n} more at the most`,
   card: (name, n, up) => `Get ${n === 1 ? "" : `${n} `}${name}${up ? "+" : ""}`,
   remove: (n) => (n === 1 ? "Cross a line off your list" : `Cross ${n} lines off your list`), upgrade: (n) => (n === 1 ? "Underline a line of your list: that card gets better" : `Underline ${n} lines of your list: those cards get better`),
   copy: (n) => (n === 1 ? "Write a line of your list a second time" : `Write ${n} lines of your list a second time`), change: (n) => `Turn ${n === 1 ? "a line" : `${n} lines`} of your list into another one, drawn by lot`, next: () => `${PARTNER} fights your next fight beside you`,
   price: (p) => `Everything at a closing-down sale costs ${-p}% less`, rests: (p) => `Lying down gives ${p}% more patience`,
-}, { gold: 0.25, low: { under: 0.4, times: 1.6 }, remove: 6, upgrade: 7, copy: 6, change: 7, next: { bus: 9 }, price: 15, rests: 10 });
+}, { gold: 0.25, healthMax: 1.4, low: { under: 0.4, times: 1.6 }, remove: 6, upgrade: 7, copy: 6, change: 7, next: { bus: 9 }, price: 15, rests: 10 });
 
 /** What a piece bends for the fight: a number of `book.numbers.rules` that the fight reads (fight/door.ts). */
 const bends = (rule: string, says: (n: number) => string, each: number) => verb<{ readonly n: number }>({ rule: (r, p) => void (r[rule] = (r[rule] ?? 0) + p.n), words: (p) => says(p.n), worth: (p) => p.n * each });
@@ -67,6 +68,9 @@ export const NAMES: Readonly<Record<string, string>> = {
   accounts: "Somebody from Accounts", mirror: "The Mirrored Elevator", movers: "Forty Boxes", clipboard: "The Girl with the Clipboard", voice: "Six Lunches",
   pitch: "Stuck with a Founder", leaving: "Somebody's Last Day", alarms: "The Night Shift", retired: "Retired at Forty", sleep: "An App for Sleeping", bet: "The Bet", club: "Have You Two Met?",
   shuttle: "The Company Shuttle", wrongbus: "The Wrong Bus", dayshift: "The Day Shift", seat: "A Free Seat", better: "A Better Offer", outfit: "Nice Outfit", gymbag: "The Gym Bag", interns: "Thirty Interns", race: "The Race", shoulder: "Asleep on Your Shoulder",
+  chairlift: "The Chairlift", soda: "With Cream in It", flag: "The Orange Flag", committee: "The Committee", barbecue: "Which Side Are You On?", doughnuts: "Twelve Doughnuts",
+  incline: "An Elevator Up a Hill", cookies: "Three Thousand Cookies", chair: "The Kitchen Chair", microphones: "Two Microphones", pedals: "The Bar with Pedals", brisket: "The Line for the Brisket",
+  nearhere: "School Near Here", engineers: "Eleven Engineers", rowers: "The Wrong Boat", members: "Members Only", strangers: "A Stranger's Car", staffcards: "Your Staff Cards",
 };
 /** The places on him, as the pages say them. */
 export const SLOT_NAMES: Readonly<Record<Slot, string>> = { head: "Head", torso: "Torso", pants: "Pants", feet: "Feet", gloves: "Gloves" };
@@ -202,10 +206,14 @@ export const KINDS: Readonly<Record<(typeof GOES)[keyof typeof GOES], string>> =
 /** Money that comes or goes later, by the encounter it was agreed in: whose it is, for the bar over every page and the page after a fight. */
 export const LATER: Readonly<Record<string, string>> = { accounts: "The spreadsheet", sleep: "The sleep app", shuttle: "The shuttle" };
 export const laterSays = (n: number, left: number | undefined): string => (left === undefined ? `You get $${n} once the boss of this city has signed.` : n > 0 ? `You get $${n} after this fight.` : `You pay $${-n} after ${left === 1 ? "your next fight" : `each of your next ${left} fights`}.`);
+/** Of somebody of his who is learning something, for the bar and beside the choice. */
+export const awaySays = (left: number): string => `Back ${left === 1 ? "after your next fight" : `after ${left} more fights`}, and better at it.`;
+/** On the page after the fight that somebody came back with. */
+export const BACK = "is back, and better.";
 /** Of a rest that would give him more than he has lost: "+8" of a bed was taken for all that a bed gives (a player by hand, 2026-12-29). */
 export const onlyMissing = (n: number): string => (n === 0 ? "You have all of it." : `You are only missing ${n}.`);
 /** Of somebody who would come along, by whether a chair of his is free. */
-export const COMES = { free: "Can come along, if you like.", full: "Can come along if one of yours goes home." } as const;
+export const COMES = { list: "Goes onto your list.", gone: "Off your list.", free: "Can come along, if you like.", full: "Can come along if one of yours goes home." } as const;
 /** On the map, while the bus takes him to any street. */
 export const ROAMS = "You are still on the bus. Get off wherever you like.";
 /** Why a rest or a choice can't be taken, by the verb of it that can't be done now. */
