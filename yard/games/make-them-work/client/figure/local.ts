@@ -38,6 +38,23 @@ const cup = (p: Pen, x: number, y: number): void => (p.poly([[x, y], [x + 13, y]
 
 /** Where it is, in the place of the elevator or the bus. */
 export const PLACES_OF: Readonly<Record<string, Draws>> = {
+  parkedcar(p, _t, { chosen }) {
+    street(p, 14, G.brick2);
+    // One car, large, he in it unless somebody else is.
+    p.poly([[176, 150], [196, 108], [286, 108], [310, 150]], G.line), p.poly([[182, 149], [199, 111], [240, 111], [240, 149]], G.glass), p.poly([[245, 149], [245, 111], [284, 111], [304, 149]], G.glass);
+    p.box(150, 150, 190, 34, G.steel, G.line);
+    for (const x of [184, 300]) (p.disc(x, 186, 13, G.line), p.disc(x, 186, 6, G.wall));
+    if (chosen !== "sit") (p.disc(214, 128, 9, G.stone), p.rect(204, 137, 21, 12, G.near));
+  },
+  atwork(p, t, { chosen }) {
+    p.rect(ALL.x0, -300, W, 900, G.wall);
+    for (let y = -300; y < 90; y += 12) for (let x: number = ALL.x0 + ((y / 12) % 2) * 12; x < ALL.x1; x += 24) p.rect(x, y, 22, 10, G.white2);
+    // The stairs go down to the right.
+    for (let i = -8; i < 9; i++) p.box(150 + i * 34, 118 + i * 14, 400, 300, i % 2 ? G.stone : G.stone2, G.line);
+    const k = chosen === "end" ? 3 : Math.floor(t / 2) % 3, x = 196 + k * 22, y = 126 + k * 14;
+    p.poly([[x, y], [x + 40, y + 5], [x + 6, y + 14]], G.line), p.poly([[x + 3, y + 2], [x + 35, y + 5], [x + 7, y + 11]], "#c99a5a"), p.disc(x + 12, y + 6, 1, "#a2503c"), p.disc(x + 20, y + 5, 1, "#a2503c");
+    p.disc(x + 46, y + 9, 5, G.dark, 0.8), p.disc(x + 54, y + 8, 3, G.dark), p.line(x + 41, y + 11, x + 30, y + 17, G.dark);
+  },
   cemetery(p, _t, { chosen }) {
     p.rect(ALL.x0, -300, W, 900, G.sky), p.rect(ALL.x0, 110, W, 500, G.grass);
     for (let x: number = ALL.x0; x < ALL.x1; x += 16) p.box(x, 92, 3, 26, G.dark, G.dark);
@@ -120,6 +137,7 @@ export const PLACES_OF: Readonly<Record<string, Draws>> = {
 
 /** Who is there, beside him, with their things: over a room of ours, and nothing over a painting but whoever is drawn by lot. */
 export const BESIDE: Readonly<Record<string, Draws>> = {
+  studio: (p, t) => (put(p, "consultant", t, 206, { pose: "point" }), ["stand-1", "banker"].forEach((who, i) => put(p, who, t, 234 + i * 22, { nod: -12 }))),
   // On The Frontier.
   open(p, t, { chosen }) {
     p.box(190, 66, 56, 34, G.white2, G.line), p.text("OPEN", 218 - 15, 74, chosen === "press" ? G.lit : G.dark, 2), p.disc(218, 92, 3, chosen === "press" ? G.lit : G.near);
@@ -183,4 +201,4 @@ export const BY_LOT: Readonly<Record<string, Draws>> = {
 /** Where the painting has something for him to sit on. */
 export const SEAT_THERE: ReadonlySet<string> = new Set(["chairlift", "rowers", "strangers", "pedals"]);
 /** How he is there, where he does not stand: he sits, or he lies. */
-export const HE_THERE: Readonly<Record<string, "sit" | "lie" | "stand">> = { "right lie": "lie", chairlift: "sit", "chairlift jump": "lie", rowers: "sit", "rowers lie": "lie", strangers: "sit", pedals: "sit", "pedals steer": "stand", "chair sit": "sit" };
+export const HE_THERE: Readonly<Record<string, "sit" | "lie" | "stand">> = { "studio lie": "lie", "parkedcar sit": "sit", "right lie": "lie", chairlift: "sit", "chairlift jump": "lie", rowers: "sit", "rowers lie": "lie", strangers: "sit", pedals: "sit", "pedals steer": "stand", "chair sit": "sit" };

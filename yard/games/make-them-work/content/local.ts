@@ -2,7 +2,8 @@
 // the orange flags, the chairlifts and the sodas with cream in them of Salt Lake City; the doctorates, the border between two kinds of
 // barbecue and the race with twelve doughnuts of Raleigh; the elevator up a hillside, the cookies at a wedding and the chair in a parking
 // space of Pittsburgh; the podcasts, the bars with pedals and the line for the brisket of Austin; the low bridges, the rowers and those
-// who went to school "near here" of Boston; the elevators for members, the strangers' cars and the first question anybody asks of Washington.
+// who went to school "near here" of Boston; the elevators for members, the strangers' cars and the first question anybody asks of Washington; the man in his
+// parked car while the street is swept, somebody who is paid for sitting there, and the rat with its slice of pizza of New York.
 
 import { pick } from "../../../packages/run/src/index.ts";
 import { amid, inSentence } from "../fight/people.ts";
@@ -240,6 +241,40 @@ export const LOCAL: Readonly<Record<string, Story>> = {
         { id: "let", word: "Let her think so", price: [], gain: [{ v: "gold", n: 30 }], then: "You are on a panel now. They pay you and give you another card to wear." },
         { id: "tell", word: "Say that you do nothing", price: [], ...(full ? { gain: [{ v: "card", id: "ooo", up: 1 }] } : { gain: [{ v: "heal", n: 14 }] }), then: "She writes it down. It is the best answer she has had all week." },
       ],
+    }),
+  },
+
+  // New York.
+  studio: {
+    kind: "lift", city: "newyork",
+    tells: ({ full }) => ({
+      says: "A woman is showing the elevator to nine people. It is $3,100 a month, and she calls it a studio.",
+      options: [
+        { id: "live", word: "Say that you live here", price: [{ v: "hurt", n: 6 }], gain: [{ v: "gold", n: 65 }], then: "All nine of them leave. She gives you $65 not to be here on Thursday." },
+        { id: "lie", word: "Lie down in it", price: [], ...(full ? { gain: [{ v: "soon", rule: "ready", n: 20 }] } : { gain: [{ v: "heal", n: 16 }] }), then: "\"And this is the bedroom,\" she says." },
+      ],
+    }),
+  },
+  parkedcar: {
+    kind: "ride", city: "newyork",
+    tells: ({ full }) => ({
+      says: "The bus can't get past a parked car with a man in it. He sits there twice a week for an hour and a half, so that nobody tows it away.",
+      options: [
+        { id: "sit", word: "Sit in it for him", price: [{ v: "hurt", n: 5 }], gain: [{ v: "gold", n: 60 }], then: "He goes to work. You are the best he has ever had." },
+        { id: "beside", word: "Sit down beside him", price: [], ...(full ? { gain: [{ v: "remove", n: 1 }] } : { gain: [{ v: "heal", n: 18 }] }), then: "They sweep the street around you. Neither of you says a word." },
+      ],
+      leave: "GET BACK ON",
+    }),
+  },
+  atwork: {
+    kind: "ride", city: "newyork",
+    tells: () => ({
+      says: "On the stairs beside the bus stop a rat is dragging a slice of pizza down to the subway, one step at a time. Everybody stops and lets it work.",
+      options: [
+        { id: "end", word: "Take the other end", price: [{ v: "hurt", n: 6 }], gain: [{ v: "better", n: 2 }], then: "You are down in no time. It doesn't say thank you, it has another one waiting." },
+        { id: "notes", word: "Take notes", price: [{ v: "hurt", n: 8 }], gain: [{ v: "any", rarity: "uncommon" }], then: "\"What a rat taught me about pizza.\" By noon four thousand people have agreed." },
+      ],
+      leave: "LET IT WORK",
     }),
   },
 };

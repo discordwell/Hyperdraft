@@ -68,6 +68,7 @@ export const NAMES: Readonly<Record<string, string>> = {
   accounts: "Somebody from Accounts", mirror: "The Mirrored Elevator", movers: "Forty Boxes", clipboard: "The Girl with the Clipboard", voice: "Six Lunches",
   pitch: "Stuck with a Founder", leaving: "Somebody's Last Day", alarms: "The Night Shift", retired: "Retired at Forty", sleep: "An App for Sleeping", bet: "The Bet", club: "Have You Two Met?",
   shuttle: "The Company Shuttle", wrongbus: "The Wrong Bus", dayshift: "The Day Shift", seat: "A Free Seat", better: "A Better Offer", outfit: "Nice Outfit", gymbag: "The Gym Bag", interns: "Thirty Interns", race: "The Race", shoulder: "Asleep on Your Shoulder",
+  studio: "A Studio", parkedcar: "The Parked Car", atwork: "At Work",
   open: "OPEN", tuesday: "Back on Tuesday", daysix: "Day Six", departments: "Two Departments", tennis: "Tennis Balls", cemetery: "The Small Cemetery", rules: "The Rules of This Elevator", cubes: "Iron Cubes", right: "Absolutely Right",
   chairlift: "The Chairlift", soda: "With Cream in It", flag: "The Orange Flag", committee: "The Committee", barbecue: "Which Side Are You On?", doughnuts: "Twelve Doughnuts",
   incline: "An Elevator Up a Hill", cookies: "Three Thousand Cookies", chair: "The Kitchen Chair", microphones: "Two Microphones", pedals: "The Bar with Pedals", brisket: "The Line for the Brisket",
