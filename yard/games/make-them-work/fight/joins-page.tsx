@@ -43,12 +43,12 @@ export function JoinsPage(props: Props) {
 }
 const WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight"];
 /**
- * Who of them is there, and when, in the numbers of this list with whoever is taken now: whether a fourth makes it two who are there "decides whether a fourth person is good or bad, and it is not
+ * Who of them is there, and when, in the numbers of this list with whoever is taken now: whether a fourth makes it two who start "decides whether a fourth person is good or bad, and it is not
  * said" (a player at a desk, 2026-12-30).
  */
 export function withOneMore(n: number): string {
-  const k = Math.max(TUNE.certain, Math.ceil(n / TUNE.oneOf)), word = (i: number): string => WORDS[i] ?? String(i);
-  return `${n === 1 ? "Whoever you take is there as every fight begins, and costs nothing that day." : `With one more you have ${word(n)} people. ${word(k)[0]!.toUpperCase()}${word(k).slice(1)} ${k === 1 ? "is" : "are"} there as a fight begins, drawn by lot, and ${k === 1 ? "costs" : "cost"} nothing. Another comes up every morning.`} Whoever you set down works at once.`;
+  const k = Math.min(n, Math.max(TUNE.certain, Math.ceil(n / TUNE.oneOf))), up = Math.min(n, k + TUNE.more), word = (i: number): string => WORDS[i] ?? String(i), first = k === 1 ? "the first one you set down costs nothing" : `the first ${word(k)} you set down cost nothing`;
+  return `${n === 1 ? "Whoever you take comes up as every fight begins, and costs nothing that day." : `With one more you have ${word(n)} people. ${up === n ? "All of them come" : `${word(up)[0]!.toUpperCase()}${word(up).slice(1)} of them come`} up as a fight begins, and ${first}. Another comes up every morning.`} Whoever you set down works at once.`;
 }
 function Signs({ who, w, has }: { readonly who: string; readonly w: number; readonly has: number }) {
   // Two green squares in the picture had said how many seats, and nobody read them so (a player at a desk, 2026-12-30).
@@ -65,11 +65,11 @@ function Signs({ who, w, has }: { readonly who: string; readonly w: number; read
 /** The seats of his row, one box for each: whoever is higher up takes two of them, and whoever is only on their way home none. */
 export function SeatsLeft({ l, f }: { readonly l: Lay; readonly f: Fight }) {
   // Under his row where there is ground between it and the hand, and on a phone at its left end: over the row it lay on the last one's number.
-  const sit = f.crew.filter((m) => m.going !== true), free = Math.max(0, freeSeats({ ...f, crew: sit })), { phone } = l, size = phone ? 6 : 13, tip = useTip({ title: free === 0 ? "No seat is free" : `${free} ${free === 1 ? "seat is" : "seats are"} free`, line: `Your row has ${f.rules["seats"]! + (f.stands.chairs ?? 0)}. White collar takes one, whoever is higher up ${TUNE.takes.executive}. Whoever signs needs a seat too: an Intern gives theirs up, and else they work once and go home. Anybody but ${HERO} goes home if you drag them onto your cards.` });
+  const sit = f.crew.filter((m) => m.going !== true), free = Math.max(0, freeSeats({ ...f, crew: sit })), { phone } = l, size = phone ? 6 : 13, tip = useTip({ title: free === 0 ? "No seat is free" : `${free} ${free === 1 ? "seat is" : "seats are"} free`, line: `${(f.gratis ?? 0) === 0 ? "" : f.gratis === 1 ? "The next one you set down today costs nothing. " : `The next ${f.gratis} you set down today cost nothing. `}Your row has ${f.rules["seats"]! + (f.stands.chairs ?? 0)}. White collar takes one, whoever is higher up ${TUNE.takes.executive}. Whoever signs needs a seat too: an Intern gives theirs up, and else they work once and go home. Anybody but ${HERO} goes home if you drag them onto your cards.` });
   const box = (k: string, n: number, taken: boolean, title = "") => <span key={k} aria-label={title} style={{ width: size * n + 2 * (n - 1), height: size, boxSizing: "border-box", borderRadius: 2, border: "1px solid var(--paper)", background: taken ? "var(--game-week)" : "transparent" }} />;
   return (
     <span {...tip} data-region="seats-left" data-free={free} style={{ position: "absolute", ...(phone ? { left: 2, width: 42, top: l.his.y + l.his.h - 34, flexWrap: "wrap" } : { right: 12, top: l.his.y + l.his.h + 2 }), zIndex: 7, display: "inline-flex", alignItems: "center", gap: 2, background: "color-mix(in srgb, var(--ink) 78%, transparent)", color: "var(--paper)", borderRadius: 4, padding: phone ? 2 : "2px 8px", fontSize: phone ? 8 : 13, fontWeight: 700, lineHeight: 1, boxSizing: "border-box" }}>
-      {!phone && <span style={{ marginRight: 4 }}>{free === 0 ? "NO SEAT FREE" : `${free} ${free === 1 ? "SEAT" : "SEATS"} FREE`}</span>}
+      {!phone && <span style={{ marginRight: 4 }}>{free === 0 ? "NO SEAT FREE" : `${free} ${free === 1 ? "SEAT" : "SEATS"} FREE${(f.gratis ?? 0) > 0 ? `, ${f.gratis} FOR NOTHING` : ""}`}</span>}
       {sit.map((m) => box(String(m.id), seatsOf(f, m.who), true, m.who === ME ? "" : inSentence(m.who)))}
       {Array.from({ length: free }, (_, i) => box(`free ${i}`, 1, false))}
     </span>
