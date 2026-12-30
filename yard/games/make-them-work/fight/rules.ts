@@ -559,6 +559,12 @@ function swaps(f: Fight, his: Man, theirs: Man, ev: Log): void {
   f.today.push(theirs.id);
   ev?.push({ t: "poach", man: { ...his } });
   ev?.push({ t: "join", man: { ...theirs, rivals: [] }, from: "room", to });
+  // Somebody higher up takes a seat more than whoever went: the lowest of the others gives theirs up (30 December 2026: nine sat on eight seats).
+  while (freeSeats(f) < 0 && f.over === null) {
+    const [q] = f.crew.filter((m) => m.who !== ME && m !== theirs).sort((x, y) => x.step - y.step);
+    if (q === undefined) return;
+    goesHome(f, q, ev);
+  }
 }
 /** What was due today arrives, of one side, before anybody there works. */
 function arrives(f: Fight, side: Side, ev: Log): void {
@@ -1089,10 +1095,13 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
     joins(who, step) {
       const m: Man = { ...man(f, who, step, 1), cans: TUNE.cans === "days" ? f.day : TUNE.cans, card: uid }, drawn = f.free?.includes(uid) !== true;
       if (drawn && (f.gratis ?? 0) > 0) f.gratis!--;
-      const weak = makesRoom(f, who, b === null ? undefined : mine(b)) ?? [], to = a! - weak.filter((q) => f.crew.indexOf(q) < a!).length;
+      // They sit down before anybody goes: with Exit Interview out whoever goes may have somebody sign first, who took the seat (30 December 2026).
+      const weak = makesRoom(f, who, b === null ? undefined : mine(b)) ?? [];
+      for (const q of weak) q.going = true;
+      f.crew.splice(a!, 0, m);
+      ev?.push({ t: "join", man: { ...m, rivals: [] }, from: "street", to: a! });
       for (const q of weak) goesHome(f, q, ev);
-      f.crew.splice(to, 0, m);
-      ev?.push({ t: "join", man: { ...m, rivals: [] }, from: "street", to });
+      if (f.over !== null || !f.crew.includes(m)) return;
       if (!drawn && !TUNE.atOnce) return;
       for (let i = 0; i < TUNE.works; i++) work(f, 0, m, ev);
       if (f.over === null) deal(f, TUNE.draws, ev);
@@ -1243,7 +1252,7 @@ export function start({ seed, group, deck, patience, most, along = [], bears = f
 }
 
 /** Whether a card costs nothing today whatever it costs else. */
-export const forNothing = (f: Pick<Fight, "free" | "gratis" | "cards">, uid: string): boolean => f.free?.includes(uid) === true || ((f.gratis ?? 0) > 0 && isHis(f, uid));
+export const forNothing = (f: Fight, uid: string): boolean => f.free?.includes(uid) === true || ((f.gratis ?? 0) > 0 && isHis(f, uid));
 
 /** Whether a card can be let go on this one of his. */
 export function fits(f: Fight, uid: string, m: Man): boolean {
