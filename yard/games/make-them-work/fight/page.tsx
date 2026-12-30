@@ -49,7 +49,7 @@ import { affords, goes, there } from "./moving.ts";
 import { comesTo, endNote, firstWins, saysEnd } from "./ends.ts";
 import { DAY_OFF, SHOWS, highestFor, moreNow, noSeatFor, reviewSays, ruleNow, stayNote, textNow, whyNow } from "./held.ts";
 import { WayHome, useLifted } from "./seat.tsx";
-import { DUE, type Ev, type Fight, type Man, LATE, NIGHT, buildingOf, cardOf, costOf as costNow, forNothing, freeSeats, hasSeat, isLate, laidFor, offerNow, seatKey, names } from "./rules.ts";
+import { DUE, type Ev, type Fight, type Man, LATE, NIGHT, buildingOf, cardOf, costOf as costNow, forNothing, freeSeats, hasSeat, isLate, laidFor, offToday, offerNow, seatKey, names } from "./rules.ts";
 import { stoppedOf } from "./noise.ts";
 import { type Sign } from "./says.ts";
 
@@ -515,7 +515,7 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
   // At a desk a card that was played leaves its place empty until the evening: four players had pulled a second one at once and took the wrong card, for the row had closed up (2026-12-29 and 30). Where they lie over
   // each other they close up all the same, and can be read again; and so they do once he has chosen who starts.
   // Whoever started the last fight lies among those he chooses from, and has the day off: else one thinks that somebody has got lost (main, 2026-12-30).
-  const off = (f.gratis ?? 0) > 0 && hand.length > 0 ? (f.resting ?? []) : [], his = (uid: string): boolean => whoOf(cardOf(f, uid).id) !== null, shown = off.length === 0 ? hand : [...hand.filter(his), ...off, ...hand.filter((uid) => !his(uid))];
+  const off = hand.length > 0 ? offToday(f) : [], his = (uid: string): boolean => whoOf(cardOf(f, uid).id) !== null, shown = off.length === 0 ? hand : [...hand.filter(his), ...off, ...hand.filter((uid) => !his(uid))];
   const laid = useRef<Seated | null>(null), stood = (laid.current = seated(laid.current, `${f.day}${(f.gratis ?? 0) > 0 ? ", who starts" : ""}`, shown.map(uidOf))), wide = { ...l.card, ...(l.phone ? { raised: 0 } : {}) }, places = layHand(stood.whose.length, l.hand.w, wide);
   const keeps = !l.phone && places.every((p) => !p.narrow), placed = (uid: string): number => stood.whose.indexOf(uidOf(uid)), row = keeps ? [...shown].sort((a, b) => placed(a) - placed(b)) : shown;
   const cards = row.map((uid): HandCard => {
@@ -525,6 +525,9 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
     const face = { ...as, text: textNow(f, uid, as.text, l.phone) };
     const starts = two ? [...new Set(mine.map((k) => Number(k.split(":")[2])))] : [], begun = two && up === face.uid && first !== null && starts.includes(first);
     const ways = (two ? (begun ? mine.filter((k) => Number(k.split(":")[2]) === first) : []) : mine).map((k): Way => ((at) => ({ key: key(`${FIGHT}${k}`), at }))(((p) => (p.length === 2 ? TABLE : who !== null && p.length === 3 ? seatOf(Number(p[2])) : placeOf(Number(p.at(-1)))))(k.split(":"))));
+    // "Hand somebody" let go on the open table goes to whoever goes first, or to the only one there is: it had gone back into the hand without a word (The Treadmill, a player on Hard, 2026-12-30).
+    const aims = who === null && !two && mine.length > 0 && !mine.some((k) => k.split(":").length === 2) ? (mine.length === 1 ? mine[0] : mine.find((k) => f.room.some((m) => m.id === f.aim[0]) && Number(k.split(":").at(-1)) === f.aim[0])) : undefined;
+    if (aims !== undefined) ways.push({ key: key(`${FIGHT}${aims}`), at: TABLE });
     const none = mine.length === 0 && can, shows = mine.length > 0 && showsNew(f, mine[0]!), more = moreNow(f, uid, mine[0]), rule = ruleNow(f, uid, face.text, none ? undefined : mine[0]);
     return {
       uid: face.uid, face, ways, waits: !can, ...(two && !begun ? { gives: starts.map(placeOf) } : {}),
