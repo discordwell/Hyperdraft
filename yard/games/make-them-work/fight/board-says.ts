@@ -6,12 +6,13 @@ import { sizeOf, thingOn } from "./act4.ts";
 import { bridged, larger } from "./act4b.ts";
 import { JOBS } from "./jobs.ts";
 import { higherIn } from "./joins.ts";
+import { TAKERS } from "./lying.ts";
 import { BOSS_STAYS, canSeat, pullsAt } from "./moving.ts";
 import { BOSS_SAYS, type Does, ME, PEOPLE, type Rung, amid, grown, inSentence, numberOf } from "./people.ts";
 import { type Turn, withThem } from "./read.ts";
 import { DESKS, DUE, type Due, type Fight, LATE, type Man, OPENS, type Side, afterDoug, besides, bites, buildingOf, canGoHome, climbs, fee, freeSeats, inTrial, isAtIt, isLate, jobIn, lastOut, manyOf, names, refused, wentHome, worksFirst } from "./rules.ts";
 import { type Bit, aloneOf, hours as hoursOf, jobOf } from "./says.ts";
-import { TAKERS, inYourRow } from "./yours.ts";
+import { inYourRow } from "./yours.ts";
 
 const RUNGS: Readonly<Record<Rung, string>> = { white: RARITIES["common"]!, executive: RARITIES["uncommon"]!, owner: RARITIES["rare"]! };
 /** Numbers are written one way on this page: 1,437. */

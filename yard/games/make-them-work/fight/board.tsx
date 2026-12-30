@@ -12,7 +12,7 @@ import { type Place, TABLE } from "../../../packages/shell/src/ui/hand/plays.ts"
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { type TipWords, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Looks } from "../client/figure/index.tsx";
-import { Beside, Money, roomIsPainted } from "../client/figure/index.tsx";
+import { Beside, Money, OnFloor, roomIsPainted } from "../client/figure/index.tsx";
 import { Me, One, useDot } from "./crowd.tsx";
 import { type Lay, cellOf, isTight } from "./lay.ts";
 import { noiseOf, whatOf } from "./noise.ts";
@@ -23,6 +23,8 @@ import { higherIn, seatsOf } from "./joins.ts";
 import { ME, PEOPLE, amid, inSentence } from "./people.ts";
 import { affords, canSeat, pullsAt } from "./moving.ts";
 import { comesDown, count, doesNow, doorSays, fornobody, laterOf, letterSays, moneySays, muchDue, nextOne, nthOf, oftenOf, sets, signsAs, standsFor, standsIn, tableOf, thingsOf, tipOf, upstairsSays, whenDue } from "./board-says.ts";
+import { Floor, type Plays, worthSays } from "./floor.tsx";
+import type { Calls } from "./play.tsx";
 import { Fee, LIFTS, type Lifted, Seats, type Takes } from "./seat.tsx";
 import { type Turn, gain, yesterday } from "./read.ts";
 import { TOP, type Fight, type Man, type Side, bites, buildingOf, feeTo, gateOf, hasSeat, isAtIt, jobIn, laidFor, lastOut, manyOf, refused, yoursSign } from "./rules.ts";
@@ -101,6 +103,8 @@ export type Scene = {
   readonly tires: number;
   /** While a turn plays: what each of his has handed over in it so far. */
   readonly by: ReadonlyMap<number, number> | null;
+  /** The phones and the paper of a turn that plays, and what of both lies there now, whatever the card that is held would add. */
+  readonly plays: Plays | null; readonly calls: Calls; readonly there: Fight["desk"];
   /** Somebody who is a card is held over somebody in a full row (joins.ts): who they are, and who goes home for them. */
   readonly out: { readonly id: number; readonly says: string } | null;
   /** It is won, and whoever has not signed goes home. */
@@ -205,6 +209,7 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, takes, ghost = f
       {side === 1 && order === 0 && (s.then ?? f).desk[1].shrug > 0 && !m.full && <span style={{ ...tag(l, "var(--game-slate)"), position: "absolute", right: 3, top: l.number + l.figure - (l.phone ? 28 : 49), zIndex: 2, pointerEvents: "none" }}><Glyph name="shrug" size={t.tag} />{count((s.then ?? f).desk[1].shrug)}{l.phone ? "" : " shrugged off"}</span>}
       {/* On him, and not only beside the number of his patience: he set two people down, was 14 patience shorter and had not seen it coming (a player at a desk, 2026-12-30). */}
       {m.who === ME && side === 0 && s.tires > 0 && <span style={{ ...tag(l, "var(--game-red)"), position: "absolute", left: "50%", top: l.number + l.figure * 0.55, transform: "translateX(-50%)", zIndex: 8, pointerEvents: "none" }}>now <Glyph name="health" size={t.tag} />−{s.tires}</span>}
+      {s.playing && !ghost && <Calling l={l} side={side} calls={s.calls} id={m.id} w={r.w} dot={dot} />}
       {s.now?.id === m.id && s.now.n > 0 && <span style={{ ...tag(l, "var(--focus)", "var(--ink)"), position: "absolute", left: "50%", top: l.number, transform: "translateX(-50%)", zIndex: 8, pointerEvents: "none" }}>now +{count(s.now.n)} h</span>}
       {s.first?.id === m.id && <span className="display" style={{ ...tag(l, "var(--focus)", "var(--ink)"), position: "absolute", left: "50%", top: l.number * 0.12, transform: "translateX(-50%)", zIndex: 2, pointerEvents: "none" }}>{s.first.asks}</span>}
       {side === 1 && !signs && !s.late && hours > 0 && m.top !== true && (often > 1 || covers > 0) && JOBS[who.does]?.once !== true && <span style={{ ...tag(l, THEIRS), position: "absolute", ...(narrow ? { left: "50%", top: l.number, transform: "translateX(-50%)" } : { right: beside, top: l.number + l.figure * 0.12 }), zIndex: 2, pointerEvents: "none" }}>{covers > 0 ? (l.phone ? "covers" : `has to cover${covers > 1 ? `, ${covers} times` : ""}`) : <>{l.phone ? "" : "works "}{often} times</>}</span>}
@@ -260,10 +265,22 @@ function Cans({ n, size, count }: { readonly n: number; readonly size: number; r
 function Tray({ f, side, l }: { readonly f: Fight; readonly side: Side; readonly l: Lay }) {
   const all = tableOf(f, side);
   // What he shrugs off stands beside his patience (page.tsx `Side`).
-  return <div className="col" style={at(((r) => ({ x: l.phone ? 4 : 16, y: r.y, w: l.x0 + 20, h: r.h }))(side === 1 ? l.theirs : l.his), { justifyContent: "center", alignItems: "flex-start", gap: l.phone ? 1 : 5, zIndex: 2 })}>{all.filter((x) => !(side === 0 && x.k === "shrug")).map((x) => <Lies key={x.k} {...x} size={l.text.tray} />)}</div>;
+  return <div className="col" style={at(((r) => ({ x: l.phone ? 4 : 16, y: r.y, w: l.x0 + 20, h: r.h }))(side === 1 ? l.theirs : l.his), { justifyContent: "center", alignItems: "flex-start", gap: l.phone ? 1 : 5, zIndex: 2 })}>{all.filter((x) => x.k !== "email" && x.k !== "call" && !(side === 0 && x.k === "shrug")).map((x) => <Lies key={x.k} {...x} size={l.text.tray} />)}</div>;
 }
 function Lies(props: { readonly k: string; readonly n: number; readonly idle: boolean; readonly plus?: boolean; readonly tip: TipWords; readonly size: number }) {
   return <span {...useTip(props.tip)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: props.size, lineHeight: 1.1, color: "var(--paper)", opacity: props.idle ? 0.5 : 1 }}><Glyph name={props.k} size={props.size * 1.1} />{props.plus === true ? "+" : ""}{props.n}</span>;
+}
+
+/** Whoever is at the phones: the receiver at their ear, and one number for each time they do their job, the one by itself first. Once there are too many of them, how many. */
+function Calling({ l, side, calls: { ear, jobs }, id, w, dot }: { readonly l: Lay; readonly side: Side; readonly calls: Calls; readonly id: number; readonly w: number; readonly dot: number }) {
+  const all = jobs.get(id) ?? [], size = l.text.tag * (l.phone ? 1 : 1.1), chip = tag(l, side === 0 ? "var(--game-week)" : THEIRS, side === 0 ? "var(--ink)" : "var(--paper)"), fits = Math.floor((w * 1.15) / (size * (l.phone ? 1.2 : 1.35) + size * 0.5 * Math.max(0, ...all.map((x) => count(x.n).length))));
+  const one = (x: (typeof all)[number], k: string | number, more = "") => <span key={k} data-job="" style={{ ...chip, fontSize: size, padding: l.phone ? "0 2px" : "1px 4px", gap: 1 }}>{x.on && <Glyph name="call" size={size * 0.8} />}{x.sign === "hours" ? count(x.n) : worthSays(x, side, size)}{more}</span>;
+  return (
+    <>
+      {ear === id && <span aria-hidden="true" style={{ position: "absolute", left: `calc(50% - ${Math.round(l.figure * (side === 0 ? 0.13 : 0.1)) + dot * 4}px)`, top: l.number + l.figure * (side === 0 ? 0.24 : 0.07), zIndex: 5, pointerEvents: "none" }}><OnFloor id="receiver" dot={dot} /></span>}
+      {all.length > 1 && <span data-jobs={all.length} style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", top: l.number + (side === 0 ? (l.phone ? 2 : 6) : l.figure * 0.42), zIndex: 6, display: "flex", gap: 2, pointerEvents: "none" }}>{all.length <= fits ? all.map((x, i) => one(x, i)) : one({ ...all.at(-1)!, on: false }, "all", ` ×${count(all.length)}`)}</span>}
+    </>
+  );
 }
 
 /** The three days on The One-Thing Man: what he does on each, as a sign, and how much of it. */
@@ -405,6 +422,7 @@ export function Board(props: { readonly s: Scene; readonly l: Lay; readonly wind
       {/* Once the Twelve Founders are won all twelve stand along the whole room, and there is no upstairs any more (a player on Hard, 2026-12-30). */}
       {f.lift.length > 0 && !(s.goes && f.crew.some((m) => m.who === "twelve")) && <Building s={s} l={l} windows={props.windows} />}
       <Noise s={s} l={l} />
+      {([0, 1] as const).map((side) => <Floor key={side} f={s.then ?? f} l={l} side={side} of={side === 0 ? desks : f.room.length} there={s.there[side]} turn={s.turn} plays={s.plays} ink={side === 0 ? HOURS : HURTS} edge={EDGE} />)}
       <Lines f={s.then ?? f} l={l} side={0} />
       <Lines f={s.then ?? f} l={l} side={1} />
       {((sit) => Array.from({ length: Math.max(0, desks - sit) }, (_, i) => <EmptySeat key={i} l={l} r={cellOf(l, 0, sit + i, desks)} night={s.night} />))(f.crew.filter((m) => m.going !== true).length)}

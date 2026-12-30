@@ -1,0 +1,134 @@
+// What lies on the floor of a row (lying.ts): phones that ring with whoever will pick them up, each with what it is worth to them, and paper with whoever reads it. What is still to come today is pale, and a line on the floor
+// says who puts it there. A phone that nobody picks up lies at the end of the row without its plug.
+
+import type { ReactNode } from "react";
+import { type Lies, PILED, onFloor } from "../client/figure/floor.ts";
+import { OnFloor } from "../client/figure/index.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { type TipWords, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { count, tableOf } from "./board-says.ts";
+import { useDot } from "./crowd.tsx";
+import { type Lay, cellOf } from "./lay.ts";
+import { type Heap, type Lying, type Reads, type Worth, heapsOf } from "./lying.ts";
+import type { Fight, Side } from "./rules.ts";
+
+/** While a turn plays: what lies is what the board has now, and who picks up next on either side, or null. */
+export type Plays = { readonly lies: Lying; readonly next: readonly [number | null, number | null] };
+type Asks = {
+  readonly f: Fight; readonly l: Lay; readonly side: Side;
+  /** For how many the row is laid out. */
+  readonly of: number;
+  /** What lies there now, whatever the card that is held would add. */
+  readonly there: { readonly calls: number; readonly emails: number };
+  /** The turn as it would go; null while one plays, and `plays` says how. */
+  readonly turn: { readonly lies: Lying; readonly end: Fight } | null; readonly plays: Plays | null;
+  /** The colour of the numbers of this side, and the edge they have. */
+  readonly ink: string; readonly edge: string;
+};
+
+/** So many phones in one place are seen each by itself at the most, in two rows; of more there is one, and their number. */
+const EACH = 6;
+/** How far the figures of a row reach to the left of their middle, of their height, and how much of that is taken from the room between two of them. */
+const BODY = [0.23, 0.27] as const, BOTH = [1.9, 1.75] as const;
+/** Where the things of somebody lie, on their left, up to their feet: its right edge, how much room there is, and the floor. `null`: at the left end of the row. */
+export function floorAt(l: Lay, side: Side, i: number | null, of: number): { readonly right: number; readonly w: number; readonly y: number } {
+  const r = cellOf(l, side, i ?? 0, of), right = r.x + r.w / 2 - l.figure * BODY[side];
+  return { right, w: i === null || i === 0 ? right - 2 : r.w - l.figure * BODY[side] * BOTH[side], y: r.y + l.number + l.figure };
+}
+
+type Unit = { readonly id: Lies; /** So many of them, where there are more than are drawn, and so many more come today. */ readonly n?: number; readonly more?: number; readonly says?: ReactNode; readonly pale?: boolean; readonly rings?: boolean };
+export const worthSays = (w: Worth, side: Side, size: number): ReactNode => (w.sign === "hours" ? `${side === 1 ? "−" : "+"}${count(w.n)}` : <><Glyph name={w.sign} size={size} />{w.sign === "work-again" && w.n === 1 ? "" : `${w.sign === "email" ? "+" : ""}${count(w.n)}`}</>);
+
+/** The phones of one heap: those that lie there, and pale those that come today; each by itself, or in one. */
+function phones({ lie, come, each, when }: Heap, side: Side, size: number, apart: boolean): readonly Unit[] {
+  const id: Lies = when === "never" ? "dead" : "phone", says = when === "today" && each !== null ? worthSays(each, side, size) : null, rings = when !== "never";
+  if (apart) return Array.from({ length: lie + come }, (_, i) => ({ id, says, pale: i >= lie, rings: i < lie && rings })).reverse();
+  return [...(come > 0 ? [{ id, n: come, says, pale: true }] : []), ...(lie > 0 ? [{ id, n: lie, says, rings }] : [])];
+}
+/** The paper somebody reads: a pile for each so many of it that make one more, or one pile of all. */
+function papers({ n, every, more }: Reads, there: number, side: Side, apart: boolean): readonly Unit[] {
+  const piles = Math.floor(n / every), sign = side === 1 ? "−" : "+";
+  if (n === 0) return [];
+  if (!apart) return [{ id: `letters ${Math.min(there > 0 ? there : n, PILED)}`, n: there > 0 ? there : n, ...(there > 0 && n > there ? { more: n - there } : {}), says: more > 0 ? `${sign}${count(more)}` : null, pale: there === 0 }];
+  return [...(n % every > 0 ? [{ id: `letters ${n % every}` as Lies, pale: n > there }] : []), ...Array.from({ length: piles }, (_, i): Unit => ({ id: `letters ${every}`, says: `${sign}${count(more / piles)}`, pale: (i + 1) * every > there })).reverse()];
+}
+const wideOf = (u: Unit, dot: number, size: number): number => onFloor(u.id).w * dot + (u.n === undefined ? 0 : (1 + count(u.n).length + (u.more === undefined ? 0 : 1 + count(u.more).length)) * size * 0.52);
+/** So many dots what lies there may reach over the feet of the one beside them. */
+const OVER = 8;
+/** Laid in rows from his feet to the left, the first row in front. */
+function inRows(units: readonly Unit[], w: number, dot: number, size: number): readonly (readonly Unit[])[] {
+  const rows: Unit[][] = [];
+  let left = 0;
+  for (const u of [...units].reverse()) {
+    const wide = wideOf(u, dot, size);
+    if (rows.length === 0 || wide > left) (rows.push([]), (left = w + dot * OVER));
+    rows.at(-1)!.unshift(u);
+    left -= wide + dot;
+  }
+  return rows;
+}
+/** All by themselves as long as there is room for it in two rows; else the paper goes into one pile, and then the phones into one. */
+function lay(of: readonly ((apart: boolean) => readonly Unit[])[], w: number, dot: number, size: number): readonly (readonly Unit[])[] {
+  for (let heaped = 0; heaped <= of.length; heaped++) {
+    const units = of.flatMap((x, i) => x(i >= heaped)), rows = inRows(units, w, dot, size);
+    if (heaped === of.length || (rows.length <= 2 && units.length <= EACH)) return rows;
+  }
+  return [];
+}
+
+const RINGS = "@keyframes rings { 0%, 88% { transform: none } 89.5%, 92.5%, 95.5% { transform: rotate(-7deg) } 91%, 94%, 97% { transform: rotate(7deg) } 98.5%, 100% { transform: none } } @media (prefers-reduced-motion: no-preference) { [data-rings] { animation: rings 5.2s steps(1) infinite; transform-origin: 50% 100% } [data-lies]:hover [data-rings] { animation: none } }";
+/** The cord to a phone, and what a letter goes along. */
+const CORD = { call: "#cc4433", email: "#f4f0e6" } as const;
+
+export function Floor(props: Asks) {
+  const { f, l, side, of, there, turn, plays, ink, edge } = props, { phone } = l, dot = useDot(phone ? 1 : 2), row = side === 0 ? f.crew : f.room, size = phone ? 11 : l.text.tag * 1.15, lies = turn?.lies ?? plays?.lies ?? null;
+  if (lies === null) return null;
+  const now = f.desk[side], heaps: readonly Heap[] = turn !== null ? heapsOf(f, side, lies, there.calls, turn.end) : now.calls === 0 ? [] : [((to) => ({ at: to, lie: now.calls, come: 0, from: [], each: lies.rings[side].find((x) => x.to === to)?.each ?? null, when: to === null ? ("never" as const) : ("today" as const) }))(plays!.next[side])];
+  const at = (id: number | null): number | null => ((i) => (i < 0 ? null : i))(id === null ? -1 : row.findIndex((m) => m.id === id));
+  const has = turn === null ? now.emails : there.emails, reads = row.flatMap((m, i) => ((x) => (x === undefined ? [] : [{ i, x: turn !== null ? x : { ...x, n: now.emails, more: Math.floor(now.emails / x.every) * m.step } }]))(lies.reads.get(m.id)));
+  // What lies in one place, phones and paper together.
+  const places = [...new Set([...heaps.map((h) => at(h.at)), ...reads.map((r) => r.i), ...(side === 0 && now.emails > 0 && reads.length === 0 ? [null] : [])])].map((i) => {
+    const heap = heaps.filter((h) => at(h.at) === i), read = reads.find((r) => r.i === i), where = floorAt(l, side, i, of), unread = i === null && reads.length === 0 && side === 0 && now.emails > 0;
+    const rows = lay([...(read === undefined ? [] : [(apart: boolean) => papers(read.x, has, side, apart)]), ...(unread ? [() => [{ id: `letters ${Math.min(PILED, now.emails)}` as Lies, n: now.emails, pale: has === 0 }]] : []), ...heap.map((h) => (apart: boolean) => phones(h, side, size, apart))], where.w, dot, size);
+    return { i, rows, where, end: where.right - (rows[0] ?? []).reduce((n, u) => n + wideOf(u, dot, size) + dot, 0), later: heap.some((h) => h.when === "tomorrow") };
+  });
+  const lines = [...heaps.flatMap((h) => h.from.map((by) => ({ from: at(by), to: at(h.at), kind: "call" as const }))), ...(turn === null ? [] : reads.flatMap(({ i, x }) => x.from.map((by) => ({ from: at(by), to: i as number | null, kind: "email" as const }))))];
+  return (
+    <>
+      <style>{RINGS}</style>
+      <svg aria-hidden="true" shapeRendering="crispEdges" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 2 }}>
+        {lines.map(({ from, to, kind }) => {
+          if (from === null || to === null || to <= from) return null;
+          const r = cellOf(l, side, from, of), a = Math.round(r.x + r.w / 2), { end, where } = places.find((p) => p.i === to)!, b = Math.round(end) - dot * 3, y = Math.round(where.y + dot * (side === 1 ? (kind === "call" ? -3 : -6) : kind === "call" ? 2 : 5));
+          return <g key={`${kind} ${from} ${to}`}><path d={`M${a} ${y}H${b}`} stroke="var(--ink)" strokeWidth={dot * 3} /><path d={`M${b + dot * 4} ${y}l${-dot * 5} ${-dot * 3}v${dot * 6}z`} fill={CORD[kind]} stroke="var(--ink)" strokeWidth={dot} /><path d={`M${a} ${y}H${b}`} stroke={CORD[kind]} strokeWidth={dot} /></g>;
+        })}
+      </svg>
+      {places.map(({ i, rows, where, later }) => <Pile key={i === null ? "end" : (row[i]?.id ?? i)} l={l} side={side} f={f} where={where} rows={rows} dot={dot} size={size} ink={ink} edge={edge} under={later ? "tomorrow" : null} up={side === 1 && (i === null || row[i]?.id === f.aim[0])} />)}
+    </>
+  );
+}
+
+function Pile({ f, l, side, where, rows, dot, size, ink, edge, under, up }: { readonly f: Fight; readonly l: Lay; readonly side: Side; readonly where: ReturnType<typeof floorAt>; readonly rows: readonly (readonly Unit[])[]; readonly dot: number; readonly size: number; readonly ink: string; readonly edge: string; readonly under: string | null; /** Over "goes first", which stands on that floor. */ readonly up: boolean }) {
+  const table = tableOf(f, side), tipOf = (k: "call" | "email"): TipWords => table.find((x) => x.k === k)?.tip ?? { title: k === "call" ? "Calls" : "Emails", line: "" };
+  const tips = { call: useTip(tipOf("call"), { page: "t:call" }), email: useTip(tipOf("email"), { page: "t:email" }) } as const;
+  return (
+    <span data-lies="" style={{ position: "absolute", left: 0, top: 0, width: 0, transform: `translate(${where.right}px, ${where.y + (side === 1 ? 0 : dot * 3) - (up ? (l.phone ? 15 : 28) : 0)}px)`, transition: "transform .34s cubic-bezier(.3,.8,.3,1)", zIndex: 4, pointerEvents: "none" }}>
+      <span style={{ position: "absolute", right: 0, bottom: 0, display: "flex", flexDirection: "column-reverse", alignItems: "flex-end", gap: dot }}>
+        {rows.map((units, y) => (
+          <span key={y} style={{ display: "flex", alignItems: "flex-end", gap: dot, position: "relative", zIndex: 3 - y }}>
+            {units.map((u, i) => (
+              <span key={i} {...tips[u.id.startsWith("letters") ? "email" : "call"]} style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-start", pointerEvents: "auto" }}>
+                {u.says != null && <b className="display" style={{ minWidth: onFloor(u.id).w * dot, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: size, lineHeight: 1, color: ink, textShadow: edge, whiteSpace: "nowrap" }}>{u.says}</b>}
+                <span style={{ display: "inline-flex", alignItems: "flex-end" }}>
+                  <span {...(u.rings === true ? { "data-rings": "" } : {})} style={{ display: "block", opacity: u.pale === true ? 0.55 : 1, animationDelay: `${-(i + y * 3) * 0.7}s` }}><OnFloor id={u.id} dot={dot} /></span>
+                  {u.n !== undefined && <b className="display" style={{ fontSize: size, lineHeight: 1, color: "var(--paper)", textShadow: edge, whiteSpace: "nowrap", marginLeft: dot }}>×{count(u.n)}{u.more !== undefined && <span style={{ opacity: 0.7 }}>+{count(u.more)}</span>}</b>}
+                </span>
+              </span>
+            ))}
+          </span>
+        ))}
+        {under !== null && <span style={{ position: "relative", zIndex: 4, fontSize: Math.max(10, size * 0.85), lineHeight: 1.1, background: "var(--paper)", color: "var(--ink)", borderRadius: 3, padding: "0 4px", fontWeight: 700 }}>{under}</span>}
+      </span>
+    </span>
+  );
+}

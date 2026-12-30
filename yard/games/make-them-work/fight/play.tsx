@@ -4,12 +4,31 @@
 import { useEffect, useReducer, useRef } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Shown } from "./door.ts";
+import type { Plays } from "./floor.tsx";
+import { type Lying, type Worth, lying, picksUp } from "./lying.ts";
 import { lay } from "./pace.ts";
 import type { Ev, Fight, Man } from "./rules.ts";
 import { clone, seat } from "./rules.ts";
 
 /** What the page shows at a moment. `night`: the round it is in, or null by day. `total`: the hours handed over since the morning, or since he ended the turn, as the button says and the page a fight ends on counts them. */
-export type Now = { readonly fight: Fight; readonly playing: boolean; readonly night: number | null; readonly total: number; /** His own are done, and it is not yet morning: who is up there now signs a letter, and nobody else. */ readonly evening: boolean; /** And by each of his, who has handed over anything. */ readonly by: ReadonlyMap<number, number> };
+export type Now = { readonly fight: Fight; readonly playing: boolean; readonly night: number | null; readonly total: number; /** His own are done, and it is not yet morning: who is up there now signs a letter, and nobody else. */ readonly evening: boolean; /** And by each of his, who has handed over anything. */ readonly by: ReadonlyMap<number, number>; /** Whose the phones and the paper are. */ readonly lies: Plays | null; /** Who has a receiver at their ear, and what came of each time those with calls have done their job since they began on it. */ readonly calls: Calls };
+/** `on`: by a phone, and not by itself. */
+export type Calls = { readonly ear: number | null; readonly jobs: ReadonlyMap<number, readonly (Worth & { readonly on: boolean })[]> };
+const NO_CALLS: Calls = { ear: null, jobs: new Map() };
+/** What an event does to that. `takes`: whose job it is to pick up. */
+function called({ ear, jobs }: Calls, e: Ev, takes: ReadonlySet<number>): Calls {
+  const more = (id: number, w: Worth): Calls => ({ ear, jobs: new Map([...jobs, [id, [...(jobs.get(id) ?? []), { ...w, on: ear === id }]]]) });
+  switch (e.t) {
+    case "work": return takes.has(e.id) && e.id !== ear ? { ear: null, jobs: new Map([...jobs, [e.id, []]]) } : e.why === ear ? { ear, jobs } : { ear: null, jobs };
+    case "picks": return { ear: e.by, jobs };
+    case "strike": return takes.has(e.by) && jobs.has(e.by) ? more(e.by, { sign: "hours", n: e.n }) : { ear, jobs };
+    case "make": return e.what === "emails" && takes.has(e.by) && jobs.has(e.by) ? more(e.by, { sign: "email", n: e.n }) : { ear, jobs };
+    // What came of the phones is still seen while theirs are at it.
+    case "theirs": return { ear: null, jobs };
+    case "night": case "evening": case "morning": return NO_CALLS;
+    default: return { ear, jobs };
+  }
+}
 
 /** Somebody of the fight, wherever they are in it. */
 export const find = (f: Fight, id: number): Man | undefined => f.crew.find((m) => m.id === id) ?? f.room.find((m) => m.id === id) ?? f.lift.find((m) => m.id === id);
@@ -33,6 +52,7 @@ export function tell(v: Fight, e: Ev, end: Fight): void {
       }
       break;
     case "make": v.desk[e.side][e.what] += e.n; break;
+    case "picks": if (e.stays !== true) v.desk[e.side].calls -= e.n; break;
     case "tired": v.patience = e.left; break;
     case "pay": ((m) => m !== undefined && m.cans--)(find(v, e.id)); break;
     case "cans": for (const m of e.side === 1 ? v.room : v.crew) if (m.id !== e.by && !(e.by === 0 && m.asleep)) m.cans += e.n; break;
@@ -103,19 +123,30 @@ export function tell(v: Fight, e: Ev, end: Fight): void {
   }
 }
 
+/** Who picks up next, at each event of a turn: in his row whoever does so tomorrow, once nobody does today. */
+function nextUp({ ev, fight }: Shown): readonly (readonly [number | null, number | null])[] {
+  const out: [number | null, number | null][] = [], now: [number | null, number | null] = [picksUp(fight)?.id ?? null, null];
+  for (let i = ev.length; i >= 0; i--) {
+    const e = ev[i];
+    out[i] = [...now];
+    if (e?.t === "picks") ((now[e.side] = e.by), (out[i] = [...now]));
+  }
+  return out;
+}
+
 /** So long may the replay take to begin, in ms, before what it was to show is shown at once. */
 const STARTS = 600;
 
 /** Plays `shown` for as long as the shell's replay runs, and tells `each` of every event as it comes (`late`: many at once, so none of them moves anything). */
 export function usePlay(shown: Shown, each: (e: Ev, v: Fight, late: boolean) => void): Now {
   const store = useStore(), [, again] = useReducer((n: number) => n + 1, 0);
-  type Run = { readonly of: Shown; readonly at: readonly number[]; v: Fight; i: number; night: number | null; total: number; by: Map<number, number>; done: boolean };
+  type Run = { readonly of: Shown; readonly at: readonly number[]; v: Fight; i: number; night: number | null; total: number; by: Map<number, number>; done: boolean; readonly lies: Lying | null; readonly next: ReturnType<typeof nextUp>; calls: Calls; readonly takes: ReadonlySet<number> };
   const run = useRef<Run | null>(null), tells = useRef(each);
   tells.current = each;
   if (run.current?.of !== shown) {
     // Whoever was set down on another place by hand sits there already.
     const sat = shown.ev[0]?.t === "seat" ? 1 : 0, plays = shown.ev.length > sat && shown.was !== null;
-    run.current = { of: shown, at: plays ? lay(shown.ev, shown.fight.over).at : [], v: clone(plays ? shown.was! : shown.fight), i: sat, night: null, total: plays ? (shown.was!.handed ?? 0) : 0, by: new Map(), done: !plays };
+    run.current = { of: shown, at: plays ? lay(shown.ev, shown.fight.over).at : [], v: clone(plays ? shown.was! : shown.fight), i: sat, night: null, total: plays ? (shown.was!.handed ?? 0) : 0, by: new Map(), done: !plays, lies: plays ? lying(shown.was!, shown.ev, shown.fight.over !== null) : null, next: plays ? nextUp(shown) : [], calls: NO_CALLS, takes: new Set(shown.ev.flatMap((e) => (e.t === "picks" ? [e.by] : []))) };
     if (plays && sat === 1) tell(run.current.v, shown.ev[0]!, shown.fight);
   }
   useEffect(() => {
@@ -131,6 +162,7 @@ export function usePlay(shown: Shown, each: (e: Ev, v: Fight, late: boolean) => 
       while (r.i < ev.length && r.at[r.i]! <= t) {
         const e = ev[r.i++]!;
         tell(r.v, e, fight);
+        r.calls = called(r.calls, e, r.takes);
         if (e.t === "evening") r.total = 0;
         else if (e.t === "night") r.night = 0;
         else if (e.t === "round") r.night = e.r;
@@ -146,5 +178,5 @@ export function usePlay(shown: Shown, each: (e: Ev, v: Fight, late: boolean) => 
     return () => cancelAnimationFrame(frame);
   }, [shown]);
   const r = run.current!;
-  return { fight: r.done ? shown.fight : r.v, playing: !r.done && r.i < r.of.ev.length, night: r.night, total: r.total, by: r.by, evening: !r.done && r.of.ev.slice(0, r.i).findLast((e) => e.t === "theirs" || e.t === "morning")?.t === "theirs" };
+  return { fight: r.done ? shown.fight : r.v, playing: !r.done && r.i < r.of.ev.length, night: r.night, total: r.total, by: r.by, lies: r.lies === null ? null : { lies: r.lies, next: r.next[Math.min(r.i, r.next.length - 1)]! }, calls: r.calls, evening: !r.done && r.of.ev.slice(0, r.i).findLast((e) => e.t === "theirs" || e.t === "morning")?.t === "theirs" };
 }

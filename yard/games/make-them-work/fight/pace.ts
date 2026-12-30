@@ -15,6 +15,9 @@ const BREATH = 0.5;
 /** How long it is looked at when somebody starts again or is taken back, or the boss comes down, the clock and the sum of a night stand, and the quiet after a won fight. */
 const MET = 650, SEEN = 1000, AFTER_NIGHT = 900, AFTER_WON = 4400, AFTER_LAST = 3600, AFTER_LOST = 1200;
 
+/** Somebody picks up the first phone in so many ms, and each one after it so much faster: with each their number comes again, and that is to be seen (the order for calls, 30 December 2026). */
+const PICKS = { first: 340, faster: 0.86, least: 34 } as const;
+
 /** When each event begins, in ms, and when all of it is over. */
 export type Laid = { readonly at: readonly number[]; readonly ms: number };
 
@@ -25,7 +28,7 @@ export function lay(ev: readonly Ev[], over: "won" | "lost" | null): Laid {
   if (ev.length === 1 && ev[0]!.t === "seat") return { at: [0], ms: 0 };
   const works = ev.reduce((n, e) => n + (e.t === "work" ? 1 : 0), 0), at: number[] = [];
   // `hold`: the moments that are as long in the longest night as in the shortest.
-  let t = 0, i = 0, night = false, hold = 0;
+  let t = 0, i = 0, night = false, hold = 0, phones = 0;
   // What theirs hand him is seen one after the other, however long his own night was.
   const hits = ev.reduce((n, e) => n + (e.t === "strike" && e.side === 1 ? 1 : 0), 0), hit = Math.min(230, 1700 / Math.max(1, hits));
   const great = Math.max(GREAT.least, GREAT.share * ev.reduce((n, e) => n + (e.t === "strike" && e.side === 0 ? e.n : 0), 0));
@@ -40,9 +43,11 @@ export function lay(ev: readonly Ev[], over: "won" | "lost" | null): Laid {
     if (night && e.t === "arrive" && came.size < 4) came.set(e.id, squeezed(t) + hold);
     const b = beat();
     switch (e.t) {
-      case "work": i++; t += b * 0.45; break;
+      case "work": i++; t += b * 0.45; if (e.why === 0) phones = 0; break;
+      case "picks": t += Math.max(night ? b * 0.6 : PICKS.least, PICKS.first * PICKS.faster ** phones++ * (night ? b / 210 : 1)); break;
       case "strike": hold += e.side === 1 ? hit : night && e.n >= great ? GREAT.looks : 0; t += b * 0.4; break;
-      case "make": t += b * 0.35; break;
+      // Phones are put down first, and picked up only then.
+      case "make": t += e.what === "calls" && !night ? Math.max(b * 0.35, PICKS.first) : b * 0.35; break;
       case "step": t += b * 0.5; break;
       case "card": t += 60; break;
       case "horn": t += 1250; break;

@@ -2,13 +2,12 @@
 // hours today" stood on the Networker and the Newsletter Editor, who were the two best people of the act (a player on Hard, 2026-12-30).
 
 import { higherIn } from "./joins.ts";
+import { TAKERS } from "./lying.ts";
 import { type Does, ME, PEOPLE, amid, numberOf } from "./people.ts";
 import { power } from "./read.ts";
 import { type Fight, type Man, clone, makesRoom } from "./rules.ts";
 import { PASSES, jobOf } from "./says.ts";
 
-/** Who does something with the calls and the emails that lie on a table, and with what is shrugged off. */
-export const TAKERS: Readonly<Record<"calls" | "emails" | "shrug", readonly Does[]>> = { calls: ["perCall", "emailsPerCall", "callsToEmails", "callsToWork"], emails: ["perEmail", "emailsPerCall"], shrug: ["perShrug"] };
 /** What somebody makes for the others. */
 const MAKES: Readonly<Partial<Record<Does, "calls" | "emails">>> = { emails: "emails", callsToEmails: "emails", mails: "emails", replies: "emails", calls: "calls" };
 const FOR = { emails: "whoever works with emails", calls: "whoever takes calls" } as const;

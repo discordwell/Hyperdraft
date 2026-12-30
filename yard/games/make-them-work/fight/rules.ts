@@ -182,6 +182,8 @@ export type Ev =
   /** `by` 0: a card. `at` 0: Doug's patience. `held`: what a shrug took. */
   | { readonly t: "strike"; readonly side: Side; readonly by: number; readonly at: number; readonly n: number; readonly held: number; readonly left: number; /** By the answer the gnome has given. */ readonly gnome?: true }
   | { readonly t: "make"; readonly side: Side; readonly by: number; readonly what: keyof Table; readonly n: number }
+  /** So many phones are picked up, one at a time, each right before the job it is worth. `stays`: with Please Hold out they ring on. */
+  | { readonly t: "picks"; readonly side: Side; readonly by: number; readonly n: number; readonly stays?: true }
   | { readonly t: "tired"; readonly n: number; readonly left: number }
   | { readonly t: "cans"; readonly side: Side; readonly by: number; readonly n: number }
   | { readonly t: "pay" | "sleep" | "signs" | "home"; readonly id: number }
@@ -834,12 +836,23 @@ export const roundsOf = (f: Pick<Fight, "crew" | "sits">): number => Math.min(NI
 type By = { readonly rival: boolean; readonly chief: boolean; readonly crunch: boolean; /** They joined in (FOMO), and nobody joins in with them. */ readonly joined?: true };
 const ALONE: By = { rival: false, chief: false, crunch: false };
 
+/** With Please Hold out his calls stay where they are, whoever picks them up. */
+const holds = (f: Fight, side: Side): boolean => side === 0 && (f.stands.hold ?? 0) > 0;
 /** Whoever works with calls takes all there are. */
-function take(f: Fight, side: Side, by: Man, ev: Log): number {
-  const T = f.desk[side], n = T.calls, hold = side === 0 ? (f.stands.hold ?? 0) : 0;
-  T.calls = hold > 0 ? n : 0;
-  if (T.calls !== n) ev?.push({ t: "make", side, by: by.id, what: "calls", n: T.calls - n });
+function take(f: Fight, side: Side): number {
+  const T = f.desk[side], n = T.calls;
+  if (!holds(f, side)) T.calls = 0;
   return n;
+}
+/** They pick up one of those they took (`take`), or so many. */
+const picks = (f: Fight, side: Side, by: Man, ev: Log, n = 1): void => void (n > 0 && ev?.push({ t: "picks", side, by: by.id, n, ...(holds(f, side) ? { stays: true as const } : {}) }));
+/** Their job once by itself, and once more for each call they took. */
+function each(f: Fight, side: Side, m: Man, ev: Log, job: () => void): void {
+  const taken = take(f, side);
+  for (let i = 0; i <= taken && f.over === null; i++) {
+    if (i > 0) picks(f, side, m, ev);
+    job();
+  }
 }
 
 /** Whoever comes after somebody in their row, past any Temp. */
@@ -910,13 +923,18 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
     case "shrug": make("shrug", n * k); break;
     case "push": make("push", n * k); break;
     case "perEmail": hand((n + Math.floor(T.emails / EMAILS.every)) * k); break;
-    case "perCall": for (let i = take(f, side, m, ev) + 1; i > 0 && f.over === null; i--) hand(n * k); break;
+    case "perCall": each(f, side, m, ev, () => hand(n * k)); break;
     case "perShrug": hand((n + Math.floor(T.shrug / (bites(f) ? SHRUGS.every : 1))) * k); break;
     // Before 30 December 2026 two hours for everybody.
     case "perHead": hand(bites(f) ? (n + row.length) * k : 2 * k * row.length); break;
     case "perDay": hand(n * k * f.day); break;
-    case "emailsPerCall": for (let i = take(f, side, m, ev) + 1; i > 0 && f.over === null; i--) hand((n + T.emails) * k); break;
-    case "callsToEmails": make("emails", n * k * Math.max(1, take(f, side, m, ev))); break;
+    case "emailsPerCall": each(f, side, m, ev, () => hand((n + T.emails) * k)); break;
+    case "callsToEmails":
+      for (let i = take(f, side), first = true; first || i > 0; i--, first = false) {
+        if (i > 0) picks(f, side, m, ev);
+        make("emails", n * k);
+      }
+      break;
     case "again": {
       const before = row.slice(0, row.indexOf(m)).findLast((q) => !repeats(f, side, row, q));
       if (before !== undefined) for (let i = 0; i < k; i++) work(f, side, before, ev, by, m.id);
@@ -930,8 +948,13 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
     case "callsToWork": {
       if (by.chief) break;
       // One of the row works once anyway, as whoever else takes calls does their job without one (main, 2026-12-28).
-      const { calls: least } = higherIn(f), taken = take(f, side, m, ev), rest = row.filter((q) => q !== m && !repeats(f, side, row, q)), calls = least === "all" ? rest.length + taken : Math.max(least, taken);
-      for (let i = 0; rest.length > 0 && i < calls * k && f.over === null; i++) work(f, side, rest[i % rest.length]!, ev, { ...by, chief: true }, m.id);
+      const { calls: least } = higherIn(f), taken = take(f, side), rest = row.filter((q) => q !== m && !repeats(f, side, row, q)), calls = least === "all" ? rest.length + taken : Math.max(least, taken);
+      if (rest.length === 0) picks(f, side, m, ev, taken);
+      // What they do without any call comes first.
+      for (let i = 0, uncalled = (calls - taken) * k; rest.length > 0 && i < calls * k && f.over === null; i++) {
+        if (i >= uncalled && (i - uncalled) % k === 0) picks(f, side, m, ev);
+        work(f, side, rest[i % rest.length]!, ev, { ...by, chief: true }, m.id);
+      }
       break;
     }
     case "interns":
@@ -1426,7 +1449,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       const m = mine(a);
       f.desk[0].calls += n;
       ev?.push({ t: "make", side: 0, by: 0, what: "calls", n });
-      for (let i = take(f, 0, m, ev) + 1; i > 0 && f.over === null; i--) work(f, 0, m, ev);
+      each(f, 0, m, ev, () => work(f, 0, m, ev));
     },
     joins(who, step) {
       const m: Man = { ...man(f, who, step, 1), cans: TUNE.cans === "days" ? f.day : TUNE.cans, card: uid, ...((PEOPLE[who]!.several ?? 1) > 1 ? { many: PEOPLE[who]!.several! } : {}) }, drawn = f.free?.includes(uid) !== true;

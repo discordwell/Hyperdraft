@@ -5,7 +5,7 @@ import type { Ev, Fight, Man, Mtw, Shown } from "./game.ts";
 import { cardName, everybody, letterOf } from "./names.ts";
 
 /** What somebody has done, one after the other or, in a long evening, in all of it. `sets`: somebody else worked because of them. */
-type Doing = { readonly id: number; times: number; readonly hours: Map<number, number>; readonly made: Map<string, number>; cost: number; sets: boolean };
+type Doing = { readonly id: number; times: number; readonly hours: Map<number, number>; readonly made: Map<string, number>; /** Calls. */ picked: number; cost: number; sets: boolean };
 /** So many on one place have signed, and so many are left there. */
 type Signed = { readonly place: number; n: number; left: number };
 type Part = string | Doing | Signed;
@@ -37,18 +37,18 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
   const closes = (): void => { if (round > 0) all.at(-1)!.parts.push(`round ${round} +${count(night)} h`, ...rounds.splice(0)); (round = 0), (night = 0); };
   // `more`: what is told next came of it, as cans for everybody do, so that it is not said that nothing did.
   const flush = (more = false): void => {
-    if (doing !== null && (doing.hours.size > 0 || doing.made.size > 0 || doing.cost > 0 || (doing.times > 0 && !more))) say(doing);
+    if (doing !== null && (doing.hours.size > 0 || doing.made.size > 0 || doing.picked > 0 || doing.cost > 0 || (doing.times > 0 && !more))) say(doing);
     doing = null;
   };
   // What somebody else writes while one is at it (a Receptionist, of what is meant for him) is told after the others: it had cut what that one did in two.
-  const beside = (): void => { for (const [id, made] of aside) say({ id, times: 0, hours: new Map(), made, cost: 0, sets: false }); aside.clear(); };
-  const at = (id: number): Doing => { if (doing?.id !== id) { flush(); doing = { id, times: 0, hours: new Map(), made: new Map(), cost: 0, sets: false }; } return doing!; };
+  const beside = (): void => { for (const [id, made] of aside) say({ id, times: 0, hours: new Map(), made, picked: 0, cost: 0, sets: false }); aside.clear(); };
+  const at = (id: number): Doing => { if (doing?.id !== id) { flush(); doing = { id, times: 0, hours: new Map(), made: new Map(), picked: 0, cost: 0, sets: false }; } return doing!; };
   const head = (h: string): void => { flush(); beside(); all.push({ head: h, parts: [] }); };
   const what = (x: string): void => { flush(true); say(x); };
   const says = (x: Part): string => {
     if (typeof x === "string") return x;
     if ("place" in x) return `${name(x.place)}: ${x.n === 1 ? "one signs" : `${count(x.n)} sign`}, ×${x.left} left`;
-    const did = [...[...x.hours].map(([to, n]) => `${count(n)} h to ${name(to)}`), ...[...x.made].map(([k, n]) => `${n > 0 ? "+" : "−"}${count(Math.abs(n))} ${MADE[k as keyof typeof MADE]}`), ...(x.cost > 0 ? [`−${count(x.cost)}`] : [])];
+    const did = [...(x.picked > 0 ? [`picks up ${count(x.picked)} ${x.picked === 1 ? "call" : "calls"}`] : []), ...[...x.hours].map(([to, n]) => `${count(n)} h to ${name(to)}`), ...[...x.made].map(([k, n]) => `${n > 0 ? "+" : "−"}${count(Math.abs(n))} ${MADE[k as keyof typeof MADE]}`), ...(x.cost > 0 ? [`−${count(x.cost)}`] : [])];
     return `${x.id === 0 ? "" : `${name(x.id)}${x.times > 1 ? ` works ${count(x.times)} times` : ""}: `}${did.length > 0 ? did.join(", ") : x.sets ? "work again" : "nothing comes of it"}`;
   };
   for (const e of ev) {
@@ -70,6 +70,7 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
         else { at(e.by).cost += e.n; held += e.held; }
         break;
       case "make": if (!late && e.n !== 0) add(doing !== null && (doing as Doing).id !== e.by ? (aside.get(e.by) ?? aside.set(e.by, new Map()).get(e.by)!) : at(e.by).made, e.what, e.n); break;
+      case "picks": if (!late) at(e.by).picked += e.n; break;
       case "tired": if (e.n > 0) at(everybody(fight).find((m) => m.who === g.people.ME)?.id ?? 1).cost += e.n; else what(`${g.who.HERO}'s own work is forgotten, +${-e.n} patience`); break;
       case "signs": what(`${name(e.id)} signs`); break;
       case "join":
@@ -121,8 +122,8 @@ function inAll(parts: readonly Part[]): readonly Part[] {
     if (typeof x === "string") out.set(k, x);
     else if ("place" in x) out.set(k, { ...x, n: x.n + (had === undefined ? 0 : (had as Signed).n) });
     else {
-      const all: Doing = had === undefined ? { id: x.id, times: 0, hours: new Map(), made: new Map(), cost: 0, sets: false } : (had as Doing);
-      (all.times += x.times), (all.cost += x.cost), (all.sets ||= x.sets);
+      const all: Doing = had === undefined ? { id: x.id, times: 0, hours: new Map(), made: new Map(), picked: 0, cost: 0, sets: false } : (had as Doing);
+      (all.times += x.times), (all.picked += x.picked), (all.cost += x.cost), (all.sets ||= x.sets);
       for (const [to, n] of x.hours) add(all.hours, to, n);
       for (const [what, n] of x.made) add(all.made, what, n);
       out.set(k, all);
