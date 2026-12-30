@@ -26,6 +26,12 @@ const FROM = 3;
 const besideSame = (row: readonly Man[], m: Man): boolean => [row[row.indexOf(m) - 1], row[row.indexOf(m) + 1]].some((q) => q !== undefined && q.who !== m.who && SAME.has(q.who));
 const SAME: ReadonlySet<string> = new Set(["department", "otherdept"]);
 const rowOf = (f: Fight, side: 0 | 1): readonly Man[] => (side === 0 ? f.crew : f.room);
+/** They have found out as soon as they stand side by side, whoever brought them together, and not only once one of them works: they had said "You do this too?" and "We do this.", and END TURN still showed 17 (a player on Hard, 2026-12-30). */
+export function introduces(...rows: readonly (readonly Man[])[]): void {
+  for (const row of rows) if (row.some((m) => m.met !== true && SAME.has(m.who) && besideSame(row, m))) for (const m of row) if (SAME.has(m.who)) m.met = true;
+}
+/** Where one of them sits down on their own: with the last of his people between them and the other, or they would meet on two chairs nobody had chosen (the same player). Null: at the end, like anybody. */
+export const sitsApart = (row: readonly Man[], m: Man): number | null => (SAME.has(m.who) && m.met !== true && row.length > 1 && SAME.has(row.at(-1)!.who) && row.at(-1)!.met !== true ? row.length - 2 : null);
 /** Who comes in together, in this order: the two Departments with everybody else between them, or they would meet at the door. */
 export const atTheEnds = (group: string[]): string[] => ((two) => (two.length < 2 ? group : [two[0]!, ...group.filter((x) => !two.includes(x)), two[1]!]))(group.filter((x) => SAME.has(x)));
 /** Whoever says no does it in the morning, or as they are set down: it holds on the day it is said. */
@@ -117,12 +123,13 @@ export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
   same: {
     hands: true, once: true,
     run(h) {
-      if (besideSame(h.row, h.m)) for (const q of h.row) if (SAME.has(q.who)) q.met = true;
+      introduces(h.row);
       if (h.m.met !== true && first(h)) h.hand(h.n * h.k);
     },
-    says: ({ n, hand, side }) => `${hand} ${hours(n)}, ${ONCE} they work. The other Department does exactly the same, and they have never met. If they ever ${side === 1 ? "stand" : "sit"} side by side, both stop for good.`,
+    says: ({ n, hand, side }) => `${hand} ${hours(n)}, ${ONCE} they work. The other Department does exactly the same, and they have never met. If they ever ${side === 1 ? "stand" : "sit"} side by side, both stop for good${side === 1 ? ", and do nothing for you either" : ""}.`,
     brief: ({ n }) => `${hours(n)}, once a day. Beside the other Department both stop for good.`,
     signs: ({ n }) => [g("hours"), t(n), o("a day")],
+    notes: (_f, m) => (m.met === true ? ["They have met, and do nothing any more."] : []),
     aside: (f, m, side) => ((row) => (m.met === true || besideSame(row, m) ? (row.findIndex((q) => SAME.has(q.who)) === row.indexOf(m) ? "You do this too?" : "We do this.") : null))(rowOf(f, side)),
   },
   onething: {

@@ -13,7 +13,7 @@ const GREAT = { share: 0.08, least: 60, looks: 220 } as const;
 /** Each round of a night begins slower again than the last one ended, by such a share of the jobs before it: 1,304 hours in three rounds were over in a second and a half (two players by hand, 2026-12-28). */
 const BREATH = 0.5;
 /** How long it is looked at when somebody starts again or is taken back, or the boss comes down, the clock and the sum of a night stand, and the quiet after a won fight. */
-const SEEN = 1000, AFTER_NIGHT = 900, AFTER_WON = 4400, AFTER_LAST = 3600, AFTER_LOST = 1200;
+const MET = 650, SEEN = 1000, AFTER_NIGHT = 900, AFTER_WON = 4400, AFTER_LAST = 3600, AFTER_LOST = 1200;
 
 /** When each event begins, in ms, and when all of it is over. */
 export type Laid = { readonly at: readonly number[]; readonly ms: number };
@@ -29,11 +29,15 @@ export function lay(ev: readonly Ev[], over: "won" | "lost" | null): Laid {
   // What theirs hand him is seen one after the other, however long his own night was.
   const hits = ev.reduce((n, e) => n + (e.t === "strike" && e.side === 1 ? 1 : 0), 0), hit = Math.min(230, 1700 / Math.max(1, hits));
   const great = Math.max(GREAT.least, GREAT.share * ev.reduce((n, e) => n + (e.t === "strike" && e.side === 0 ? e.n : 0), 0));
+  // Whoever comes down in the night and signs in the same one is seen first: he had never met the Junior Banker who sat in his row the next morning (a player on Hard, 2026-12-30).
+  const came = new Map<number, number>();
   const beat = (): number => (night ? Math.max(9, 210 * 0.93 ** i) : Math.max(45, Math.min(230, 2300 / Math.max(6, works))));
   for (const e of ev) {
     // The clock stands with its sum before theirs begin, as long after the longest night as after the shortest.
     if (e.t === "theirs" && night) hold += AFTER_NIGHT;
+    if (night && (e.t === "signs" || e.t === "full") && came.has(e.id)) hold += Math.max(0, MET - (squeezed(t) + hold - came.get(e.id)!));
     at.push(squeezed(t) + hold);
+    if (night && e.t === "arrive" && came.size < 4) came.set(e.id, squeezed(t) + hold);
     const b = beat();
     switch (e.t) {
       case "work": i++; t += b * 0.45; break;

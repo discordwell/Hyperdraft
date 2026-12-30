@@ -75,7 +75,8 @@ export function findAny(w: Doing<Mine>): void {
 function wear(w: Doing<Mine>, id: string): void {
   const { s } = w;
   const off = s.artifacts.filter((x) => slotOf(x.id) === slotOf(id)).map((x) => x.id);
-  s.own.bag = [...s.own.bag.filter((x) => x !== id), ...off];
+  // In its place, or the list moves under the pointer and a second press undoes the first (a player on Hard, 2026-12-30).
+  s.own.bag = s.own.bag.flatMap((x) => (x === id ? off : [x]));
   s.artifacts = s.artifacts.filter((x) => !off.includes(x.id));
   w.gain(id);
   s.artifacts.sort((a, b) => SLOTS.indexOf(slotOf(a.id)) - SLOTS.indexOf(slotOf(b.id)));
