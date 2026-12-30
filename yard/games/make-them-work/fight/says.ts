@@ -2,14 +2,14 @@
 // (people.ts). A sign is a glyph's name, a number or a small mark between two of them.
 
 import type { Side } from "./rules.ts";
-import { ALONE_HANDS, DUE, EMAILS, HIGHER_TODAY, type Higher, ME, OPENS, PEOPLE, SHRUGS } from "./people.ts";
+import { ALONE_HANDS, DUE, EMAILS, HIGHER_THERE, type Higher, ME, OPENS, PEOPLE, SHRUGS } from "./people.ts";
 
 const many = (n: number, one: string): string => `${n} ${one}${n === 1 ? "" : "s"}`;
 export const hours = (n: number): string => many(n, "hour");
 const times = (k: number): string => (k > 1 ? `, ${k} times` : "");
 
 /** What somebody does each time they work. `side`: 0 for him, 1 to him. `eased`: how much less Doug's own work costs him for each step, by what he wears. */
-export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Higher = HIGHER_TODAY): string {
+export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Higher = HIGHER_THERE): string {
   const { does, n: one, odd } = PEOPLE[who]!, n = one * k, row = side === 1 ? "the room" : "your row", hand = side === 1 ? "Hands you" : "Hands over";
   if (who === ME) return ((costs) => `${hand} ${hours(n)}${costs > 0 ? `, and loses ${costs} patience every time, which no shrug helps` : ". It costs him no patience"}.`)(Math.max(0, 1 - eased) * k);
   const says = ((): string => {
@@ -79,7 +79,7 @@ export type Sign = "hours" | "email" | "call" | "shrug" | "work-again" | "person
 export type Bit = { readonly sign: Sign; readonly small?: true } | { readonly n: string } | { readonly mark: string };
 const g = (sign: Sign): Bit => ({ sign }), t = (n: number | string): Bit => ({ n: String(n) }), o = (mark: string): Bit => ({ mark });
 /** The same in signs, for the plate under somebody. */
-export function signsOf(who: string, k: number, side: Side, eased = 0, higher: Higher = HIGHER_TODAY): readonly Bit[] {
+export function signsOf(who: string, k: number, side: Side, eased = 0, higher: Higher = HIGHER_THERE): readonly Bit[] {
   const { does, n: one } = PEOPLE[who]!, n = one * k, more = k > 1 ? [t(k)] : [];
   if (PEOPLE[who]!.odd === "rises" && side === 0 && higher.row > 0) return [g("hours"), t(higher.row * k), o("+"), g("step")];
   if (who === ME) return eased >= 1 ? [g("hours"), t(n)] : [g("hours"), t(n), o(" "), g("health"), t(`−${k}`)];

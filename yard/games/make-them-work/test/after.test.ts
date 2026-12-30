@@ -3,7 +3,7 @@
 import { expect, test } from "vitest";
 import type { RunState } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
-import { game } from "../content/index.ts";
+import { game, withChairs } from "../content/index.ts";
 import { finds } from "../content/gear.ts";
 import type { Fight } from "../fight/rules.ts";
 
@@ -34,7 +34,7 @@ function pagesOf(s: S): { readonly asks: readonly string[]; readonly at: (ask: s
 const inFight = (seed: number, own: Partial<S["own"]> = {}): S => ((s) => {
   s = step(step(s, "decline"), rules.legal(step(s, "decline")).find((a) => a.do === "go")!.key);
   return { ...s, own: { ...s.own, ...own } };
-})(rules.newRun({ seed, difficulty: "regular" }));
+})(withChairs(rules.newRun({ seed, difficulty: "regular" })));
 
 /** 2026-12-29, a player by hand: two pieces were found at once, each had a page, he put both on, and GO ON seemed not to be pressed. */
 test("all that is found at once lies on one page", () => {

@@ -2,7 +2,7 @@
 
 import { expect, test } from "vitest";
 import { engine } from "../client/engine.ts";
-import { game } from "../content/index.ts";
+import { game, withChairs } from "../content/index.ts";
 import { words } from "../content/words.ts";
 import { CARDS } from "../fight/cards.ts";
 import { door } from "../fight/door.ts";
@@ -116,12 +116,12 @@ test("a fight that the build of 28 December saved goes on where it was", () => {
   const FIELDS = "rng group rules cards day patience most energy over ids along works crew room lift aim desk hand draw used stays stands alarm fewer sits came today noDesk horn bore handed", STANDS = "firstday noclocks month openplan copier threes twos halves doubles party bar options trophy receipts referral";
   const only = (x: object, names: string): object => Object.fromEntries(Object.entries(x).filter(([k]) => names.split(" ").includes(k)));
   const run = game.rules;
-  let s = run.newRun({ seed: 3, difficulty: "regular" });
+  let s = withChairs(run.newRun({ seed: 3, difficulty: "regular" }));
   const go = (key: string): void => ((r) => { if (!r.ok) throw new Error(r.why); s = r.state; })(run.step(s, key));
   go("decline");
   go(run.legal(s).find((a) => a.do === "go")!.key);
   go("f:end");
-  const was = (s.place as { fight: Fight }).fight, saved = JSON.parse(JSON.stringify({ ...s, place: { ...s.place, fight: { ...only(was, FIELDS), stands: only(was.stands, STANDS) } } }));
+  const was = (s.place as { fight: Fight }).fight, { people: _, harder: __, ...own } = s.own, saved = JSON.parse(JSON.stringify({ ...s, own, place: { ...s.place, fight: { ...only(was, FIELDS), stands: only(was.stands, STANDS) } } }));
   expect(was.day).toBe(2);
   expect(((engine.migrateSave!(saved, "", "") as typeof s).place as { fight: Fight }).fight).toEqual(saved.place.fight);
 });
@@ -129,7 +129,7 @@ test("a fight that the build of 28 December saved goes on where it was", () => {
 /** main, 2026-12-27: "whoever signs comes along"; and an owner beside Bryce has a building of his own. */
 test("whoever signed in a won fight may take a chair, in the order he gives them, and sits in his row from the next first day", () => {
   const run = game.rules;
-  let s = run.newRun({ seed: 3, difficulty: "regular" });
+  let s = withChairs(run.newRun({ seed: 3, difficulty: "regular" }));
   const go = (key: string): void => ((r) => { if (!r.ok) throw new Error(r.why); s = r.state; })(run.step(s, key));
   go("decline");
   go(run.legal(s).find((a) => a.do === "go")!.key);

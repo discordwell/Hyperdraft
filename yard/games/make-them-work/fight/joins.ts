@@ -12,9 +12,10 @@ import type { PageRules } from "../../../packages/run/src/index.ts";
 import { CARDS } from "./cards.ts";
 import { HIGHER_THERE, HIGHER_TODAY, type Higher, ME, PEOPLE, type Rung, isOwner } from "./people.ts";
 
+/** The name by which the shell keeps such runs. It is the game itself since 30 December 2026 (main, on the owner's "I think one in a bigger crew would actually be nice"), and the three chairs (along.ts) are only for a run that was begun with them. */
 export const VARIANT = "people";
 /** By this name the wiki is told that a run is played so, as it is told whom he has met: its pages of the trial open then (wiki/pages.ts). */
-export const IN_TRIAL = "people-as-cards";
+export const ON_CHAIRS = "three-chairs";
 
 /** All that the counts turn. */
 export const TUNE = {

@@ -32,6 +32,7 @@ export const DUE = 2, OPENS = 3, ALONE_HANDS = 5;
  * they work at once. `cans`: what a Chief Efficiency Officer hands to everybody else.
  */
 export type Higher = { readonly before: number; readonly again: number; readonly calls: number | "all"; readonly raises: number; readonly works: boolean; readonly cans: number; /** How many hours an owner who goes up a step every morning hands over in his row, where everybody there goes up with him; 0: as he does in the room, and he alone. */ readonly row: number };
+/** Where three of his people sit on chairs, in a run that was begun so before 30 December 2026. */
 export const HIGHER_TODAY: Higher = { before: 2, again: 1, calls: 1, raises: 1, works: false, cans: 1, row: 0 };
 /** The same where his people are cards and whoever is higher up takes two seats (joins.ts): the coordinator, 2026-12-29, "an executive who takes two seats has to be worth two". */
 export const HIGHER_THERE: Higher = { before: 2, again: 2, calls: "all", raises: 2, works: true, cans: 2, row: 5 };

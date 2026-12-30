@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import type { CardInDeck, Rules } from "../../../packages/run/src/index.ts";
-import { game, withPeople } from "../content/index.ts";
+import { game, withChairs } from "../content/index.ts";
 import { CARDS, STARTER } from "../fight/cards.ts";
 import { TUNE } from "../fight/joins.ts";
 import { type Fight, apply, clone, start } from "../fight/rules.ts";
@@ -42,7 +42,7 @@ function played(f: Fight): { readonly cost: number; readonly days: number; reado
 }
 const mean = (of: readonly number[]): number => of.reduce((a, b) => a + b, 0) / Math.max(1, of.length);
 
-const { values: v } = parseArgs({ options: { snap: { type: "string" }, mode: { type: "string", default: "chairs" }, from: { type: "string", default: "" }, part: { type: "string", default: "0/1" }, only: { type: "string", default: "" }, level: { type: "string", default: "" }, read: { type: "string" }, tune: { type: "string", default: "{}" }, rule: { type: "string", default: "" } } });
+const { values: v } = parseArgs({ options: { snap: { type: "string" }, mode: { type: "string", default: "people" }, from: { type: "string", default: "" }, part: { type: "string", default: "0/1" }, only: { type: "string", default: "" }, level: { type: "string", default: "" }, read: { type: "string" }, tune: { type: "string", default: "{}" }, rule: { type: "string", default: "" } } });
 Object.assign(TUNE, JSON.parse(v.tune));
 turned(v.rule);
 if (v.snap !== undefined) {
@@ -50,7 +50,7 @@ if (v.snap !== undefined) {
   for (let seed = a; seed <= (b ?? a); seed++) {
     const run = game.rules, player = whole(kit.knows(seed), EXPERT, Infinity, new Set(), null, { likes: (who) => POWER[who]! });
     let s = run.newRun({ seed, difficulty: "regular" }), was = "";
-    if (v.mode === "people") s = withPeople(s);
+    if (v.mode === "chairs") s = withChairs(s);
     s = { ...s, health: PLENTY, healthMax: PLENTY };
     while (run.ended(s) === null) {
       if (s.place.at === "fight" && s.asks.length === 0 && s.path.at(-1) !== was) {

@@ -7,7 +7,7 @@
 
 import { parseArgs } from "node:util";
 import type { Difficulty } from "../../../packages/run/src/index.ts";
-import { game, withPeople } from "../content/index.ts";
+import { game, withChairs } from "../content/index.ts";
 import type { Shown } from "../fight/door.ts";
 import { CARDS } from "../fight/cards.ts";
 import { TUNE, whoOf } from "../fight/joins.ts";
@@ -55,7 +55,7 @@ const fresh = (f: Fight): Loose => ({ noSeat: 0, madeRoom: 0, sent: 0, by: {}, r
 export function bite(seed: number, mode: string, who: "knows" | "looks", difficulty: Difficulty, how: How, patience?: number, /** Cards he neither takes nor buys. */ never: ReadonlySet<string> = new Set()): Bitten {
   const run = game.rules, player = whole(kit[who](seed), who === "knows" ? EXPERT : NEWCOMER, who === "knows" ? Infinity : null, never, null, how), fights: Bite[] = [];
   let s = run.newRun({ seed, difficulty }), now: Open | null = null;
-  if (mode === "people") s = withPeople(s);
+  if (mode === "chairs") s = withChairs(s);
   if (patience !== undefined) s = { ...s, health: patience, healthMax: patience };
   const most = s.healthMax;
   while (run.ended(s) === null) {
@@ -118,7 +118,7 @@ export function turned(rule: string): void {
 }
 
 if (process.argv[1] === import.meta.filename) {
-  const { values: v } = parseArgs({ options: { mode: { type: "string", default: "chairs" }, seed: { type: "string", default: "1" }, runs: { type: "string", default: "1" }, who: { type: "string", default: "knows" }, difficulty: { type: "string", default: "hard" }, row: { type: "string", default: "power" }, cards: { type: "string", default: "good" }, most: { type: "string", default: "8" }, patience: { type: "string" }, rule: { type: "string", default: "" }, tune: { type: "string", default: "{}" } } });
+  const { values: v } = parseArgs({ options: { mode: { type: "string", default: "people" }, seed: { type: "string", default: "1" }, runs: { type: "string", default: "1" }, who: { type: "string", default: "knows" }, difficulty: { type: "string", default: "hard" }, row: { type: "string", default: "power" }, cards: { type: "string", default: "good" }, most: { type: "string", default: "8" }, patience: { type: "string" }, rule: { type: "string", default: "" }, tune: { type: "string", default: "{}" } } });
   const t = JSON.parse(v.tune) as Partial<typeof TUNE> & { readonly higher?: Partial<Higher>; readonly today?: Partial<Higher> };
   Object.assign(HIGHER_THERE, t.higher);
   Object.assign(HIGHER_TODAY, t.today);

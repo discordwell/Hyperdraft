@@ -201,7 +201,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   }, [pays]);
 
   useShown(can, send);
-  useTold(f.rules["people"] !== undefined);
+  useTold(m.obs !== null && m.obs.own.people !== "cards");
 
   // As many windows as people were upstairs on the first day.
   const B = buildingOf(f), windows = Math.max(f.lift.filter((x) => x.top !== true).length, B.who.flat().length - Math.min(B.first, B.who.flat().length));
