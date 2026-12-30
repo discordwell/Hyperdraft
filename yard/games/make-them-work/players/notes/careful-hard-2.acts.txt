@@ -1,0 +1,117 @@
+1 Go to 1a, Off the Chart
+2 Unpaid Internship+
+3 Set down Senior Partner behind Doug
+4 Promotion+ on the Senior Partner
+5 Set down Chief Efficiency Officer at the front
+6 End turn
+7 Nepotism
+8 Humblebrag+
+9 Somebody's Wedding+
+10 Fast Track+
+11 Quick Call on the Junior Banker
+12 Overtime
+13 Take Everybody, Now+
+14 Networker goes on your list
+15 Look in the mirror
+16 Put on: Flat Cap
+17 Put on: Dish Gloves
+18 Go on
+19 Go to 2a, Ride the Bus
+20 Say that something on your list is done
+21 Cross off Shrug
+22 Go on
+23 Go to 3a, The Greenhouse
+24 Doug sits down
+25 Press the Yes-Man
+26 Set down King of the Car Washes at the front
+27 Set down Brand Coach+ behind Doug
+28 Set down Bryce+ behind the Brand Coach
+29 Undo
+30 Undo
+31 Undo
+32 Set down King of the Car Washes behind Doug
+33 Undo
+34 Set down Biohacker behind Doug
+35 So What+
+36 Fast Track+
+37 Set down Brand Coach+ at the front
+38 Set down Bryce+ behind Biohacker I
+39 Somebody's Wedding+
+40 Humblebrag+
+41 Quick Call on the Brand Coach
+42 End turn
+43 Move the Gardener to the front
+44 Shrug+
+45 Everybody, Now+
+46 Promotion+ on Bryce
+47 End turn
+48 Shrug
+49 Overtime
+50 Take Quick Call
+51 Yes-Man goes on your list
+52 Put on: Golf Visor
+53 Go on
+54 Go to 4a, Closing-down sale
+55 Buy Same Time Tomorrow
+56 Buy Hot Desk
+57 Buy Welcome Pack
+58 Cross a line off your list
+59 Cross off Unpaid Internship
+60 Go on
+61 Look in the mirror
+62 Put on: Flat Cap
+63 Go on
+64 Go to 5a, Ride the Bus
+65 Let them do something for you
+66 Cross off Birthday Cake
+67 Go on
+68 Go to 6a, Elevator Pitch
+69 Become a member
+70 Go on
+71 Go to 7a, The Apartment with the Pool
+72 Doug sits down
+73 Set down Networker behind Doug
+74 Set down Senior Partner behind Networker I
+75 Set down Yes-Man behind the Senior Partner
+76 Fast Track+
+77 So What+
+78 Everybody, Now+
+79 Quick Call on Networker I
+80 End turn
+81 End turn
+82 Take Headcount+
+83 Newsletter Editor goes on your list
+84 Put on: Laced Boots
+85 Put on: Driving Gloves
+86 Go on
+87 Go to 8a, A bed
+88 Go over your list
+89 Underline Quick Call
+90 Look in the mirror
+91 Put on: Dish Gloves
+92 Go on
+93 Go to 9a, The Tree
+94 Doug sits down
+95 Set down Brand Coach+ at the front
+96 Same Time Tomorrow
+97 Set down Newsletter Editor behind Doug
+98 Set down Receptionist behind the Newsletter Editor
+99 Somebody's Wedding+
+100 Everybody, Now+
+101 Welcome Pack
+102 All Hands+
+103 Shrug+
+104 Promotion+ on the Newsletter Editor
+105 End turn
+106 Humblebrag+
+107 Answer: Yes: nothing grows today
+108 Promotion+ on the Brand Coach
+109 Set down Receptionist behind the Receptionist
+110 Quick Call on the Brand Coach
+111 Headcount+
+112 Hot Desk+ on Yes-Man B
+113 Quick Call+ on Yes-Man B
+114 Send Receptionist O home
+115 End turn
+116 End turn
+117 End turn

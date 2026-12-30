@@ -1,0 +1,108 @@
+1 Go to 1a, The Launch Pad
+2 Set down Peer Reviewer behind Doug
+3 Set down Bryce+ behind Doug
+4 Move the Junior Banker to the front
+5 Folding Chairs
+6 Set down Senior Partner behind the Peer Reviewer
+7 Set down Morning Person at the front
+8 End turn
+9 Nepotism
+10 Block Party+
+11 Block Party
+12 Doug sits down
+13 End turn
+14 Set down Chief of Staff in place of Morning Person K
+15 Mine Too on the Chief of Staff
+16 End turn
+17 End turn
+18 None of them
+19 Rocket Scientist goes on your list
+20 Put on: Laced Boots
+21 Put on: Running Shoes
+22 Go on
+23 Go to 2a, Elevator Pitch
+24 Introduce them
+25 Cross off Shrug
+26 Underline Chief of Staff
+27 Go on
+28 Go to 3a, Keep Me Posted
+29 Set down Rocket Scientist at the front
+30 Set down First-Year Lawyer behind Doug
+31 Set down Thought Leader behind First-Year Lawyer I
+32 Promotion+ on the Rocket Scientist
+33 Nepotism
+34 Block Party+
+35 Block Party
+36 Fast Track
+37 Mine Too on the Rocket Scientist
+38 Doug sits down
+39 End turn
+40 Mine Too on the Newsletter Editor
+41 Set down Senior Partner in place of the Thought Leader
+42 Press the Biohacker
+43 Undo
+44 Undo
+45 Undo
+46 Mine Too on the Newsletter Editor
+47 Press the Biohacker
+48 Fast Track
+49 Fast Track
+50 End turn
+51 Overtime
+52 Take Everybody, Now+
+53 Newsletter Editor goes on your list
+54 Put on: Red Beret
+55 Go on
+56 Go to 4a, Closing-down sale
+57 Buy The Red-Eye
+58 Buy Per My Last Email
+59 Buy Inbox Zero
+60 Buy Sleep In
+61 Cross a line off your list
+62 Cross off Shrug
+63 Go on
+64 Go to 5a, Elevator Pitch
+65 Become a member
+66 Go on
+67 Go to 6a, Two Doors
+68 Set down Newsletter Editor behind Doug
+69 Set down Senior Partner behind the Newsletter Editor
+70 Promotion+ on the Senior Partner
+71 Block Party+
+72 Block Party
+73 Set down Chief of Staff+ behind the Senior Partner
+74 Undo
+75 Doug sits down
+76 Set down Chief of Staff+ behind the Senior Partner
+77 End turn
+78 End turn
+79 Take Block Party
+80 The Department goes on your list
+81 Go to 7a, The Apartment with the Pool
+82 Set down Rocket Scientist at the front
+83 Set down Bryce+ behind Rocket Scientist I
+84 Set down Peer Reviewer behind Bryce
+85 Doug sits down
+86 Promotion+ on Rocket Scientist I
+87 Block Party
+88 Fast Track
+89 Everybody, Now+
+90 End turn
+91 Block Party+
+92 Block Party
+93 Per My Last Email on the Working Group
+94 None of them
+95 Networker goes on your list
+96 Go on
+97 Go to 8a, A bed
+98 Go over your list
+99 Underline Senior Partner
+100 Go to 9a, Hundred Zeros
+101 Doug sits down
+102 Set down Chief of Staff+ at the front
+103 Set down Newsletter Editor behind the Chief of Staff
+104 Set down Senior Partner+ behind Newsletter Editor M
+105 Nepotism
+106 Block Party+
+107 Fast Track
+108 End turn

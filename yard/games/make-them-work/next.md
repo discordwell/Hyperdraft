@@ -15,6 +15,7 @@ did not work, how one plays and counts it by program, and what surprised. Last w
 - `told.md`: what three players who saw it for the first time told of their whole evening, 28 December. Read it before anything is changed.
 - It is played without its page by `packages/players/bin/make-them-work-session.ts` (since 30 December): whoever wants to know how hard something is lets somebody play there, and not by mouse.
   `players/notes/act4-hard.md` is what the first three found there, on Hard in the last act: all won, and the last boss cost none of them anything.
+  `players/notes/act4-hard-2.md` is the second round, after Hard had been given numbers of its own: all won again, the last bosses took 7, 0 and 0, and one of them fell on the first evening. `players/before4.ts` makes such runs and plays them on.
 - `evenings.md`: five fights, one for each who is higher up, pressed out card by card, printed by `players/evening.ts`.
 - `pictures.md`: every picture the game shows, what is drawn by program now and what would be painted, in what order. A painter works on the first
   nine on the branch `work/pictures`. A file laid into `client/figure/painted/` under its name there takes the place of the drawn one by itself. `Opens`

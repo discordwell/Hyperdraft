@@ -71,7 +71,7 @@ export function bite(seed: number, mode: string, who: "knows" | "looks", difficu
       for (const e of r.events) if (e.e === "fight") {
         const { ev, fight } = e.event as Shown, names = new Map([...was.crew, ...was.room, ...was.lift].map((m) => [m.id, m])), d = at.day;
         for (const x of ev) {
-          if (x.t === "join" || (x.t === "arrive" && x.man !== undefined) || x.t === "poach") names.set(x.man!.id, x.man!);
+          if (x.t === "join" || x.t === "arrive" || x.t === "poach") names.set(x.man.id, x.man);
           if (x.t === "work" && x.side === 1 && names.get(x.id)?.top === true) d.topWorks++;
           if (x.t === "tired") d.tired += x.n;
           if (x.t === "home") {
