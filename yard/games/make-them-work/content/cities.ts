@@ -72,13 +72,13 @@ export const moreOf = (s: Pick<Stop<string>, "more">): More | undefined => s.mor
 
 type Laid = Stop<StopKind<Mine>>;
 /** Says at every fight who is in it, so that one sees it ahead: nobody twice on one way where the act has somebody else, and the mild one first. */
-function met(d: Die, act: number, stops: readonly Laid[]): ReadonlyMap<string, string> {
+function met(d: Die, act: number, city: string, stops: readonly Laid[]): ReadonlyMap<string, string> {
   const who = new Map<string, string>(), before = new Map<string, ReadonlySet<string>>();
   for (const s of [...stops].sort((a, b) => a.row - b.row)) {
     const seen = new Set(stops.filter((x) => x.next.includes(s.id)).flatMap((x) => [...(before.get(x.id) ?? []), who.get(x.id) ?? []].flat()));
     before.set(s.id, seen);
     if (s.kind !== "fight" && s.kind !== "hard") continue;
-    const all = Object.keys(GROUPS).filter((id) => GROUPS[id]!.act === act && GROUPS[id]!.rank === s.kind);
+    const all = Object.keys(GROUPS).filter((id) => GROUPS[id]!.act === act && GROUPS[id]!.rank === s.kind && (BUILDINGS[id]!.city ?? city) === city);
     const soft = all.filter((id) => GROUPS[id]!.soft === true), rest = all.filter((id) => GROUPS[id]!.soft !== true), here = [...who].filter(([id]) => stops.find((x) => x.id === id)?.row === s.row).map(([, g]) => g);
     const fresh = rest.filter((id) => !seen.has(id));
     // Nor does one meet the same boss again on one way while there is another one.
@@ -90,7 +90,7 @@ function met(d: Die, act: number, stops: readonly Laid[]): ReadonlyMap<string, s
   return who;
 }
 
-/** Who is at the end of the last act is a matter of which city it is (the owner, 2026-12-27: "eventually ending in either New York or San Francisco"). */
+/** Who is at the end of an act is a matter of which city it is (the owner, 2026-12-27: "eventually ending in either New York or San Francisco"); a city that is not here has any boss of its act. */
 const LAST: Readonly<Record<string, readonly string[]>> = { newyork: ["rooflawn", "plsfix", "smalltable"], sanfrancisco: ["posted", "lighthouse"] };
 
 /** The stops at the next hour on the other streets: where a bus can let him off if he stays on it. None where nothing but a bed would come after them: another street has to have more on it than one stop. */
@@ -116,7 +116,7 @@ export const map: MapOf<Mine> = {
     let { stops } = ACTS[n - 1]!.map.draw(d, n);
     // Whoever finds somebody higher up in the first act may build the whole run on them, and an apartment is where they are at home (main, 2026-12-28).
     for (let i = 0; n === 1 && i < 60 && !apart(stops); i++) ({ stops } = ACTS[0]!.map.draw(d, n));
-    const who = met(d, n, stops);
+    const who = met(d, n, city, stops);
     const last = LAST[city] === undefined ? {} : { group: pick(d, LAST[city]) };
     const fights = stops.filter((s) => who.has(s.id)), later = fights.filter((s) => s.row > 0);
     const bus = pick(d, later.length > 0 ? later : fights).id;

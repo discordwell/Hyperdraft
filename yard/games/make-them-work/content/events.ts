@@ -273,7 +273,7 @@ export const ENCOUNTER: PageRules<Encounter, Mine> = {
 /** So many of those met in earlier runs, the longest ago first, are drawn from once there is nothing new. */
 const OLDEST = 4;
 /** How often one of the city's own comes, against one of `often`. */
-const AT_HOME = 6;
+const AT_HOME = 4;
 /**
  * Comes to an encounter of a kind: one this run has not had, and before all others one that no run had and one that can give all it speaks of. The first of
  * a kind in a city is one of its own, unless it is one of those that come often.

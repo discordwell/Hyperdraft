@@ -1,6 +1,7 @@
 // A random encounter (content/events.ts): at the left the elevator or the bus and who is in it, at the right what they say and what he
 // can do. A choice shows all it takes and gives, a gamble both ways with their odds. Then what came of it stands there until he goes on.
 
+import { cityOf } from "../content/cities.ts";
 import type { ReactNode } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -14,7 +15,7 @@ import { elsewhere } from "../content/cities.ts";
 import type { EncounterSeen } from "../content/events.ts";
 import { COMES, GROUP_NAMES, SHUT, awaySays, onlyMissing, words } from "../content/words.ts";
 import { CHAIRS } from "../fight/along.ts";
-import { BUILDINGS, PEOPLE, bearing, readWho } from "../fight/people.ts";
+import { HIGHER_THERE, HIGHER_TODAY, BUILDINGS, PEOPLE, bearing, readWho } from "../fight/people.ts";
 import { jobOf } from "../fight/says.ts";
 import { GROUNDS } from "./city.tsx";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
@@ -47,7 +48,7 @@ const Listed = ({ by, h, twice }: { readonly by: Deed; readonly h: number; reado
 
 /** Somebody of theirs or his, what they do each time they work, what it costs him to have them along, and whether there is a chair for them. */
 function Who({ id, small, goes, comes }: { readonly id: string; readonly small: boolean; /** They go home. */ readonly goes: boolean; readonly comes: string | null }) {
-  const cards = (useSnap().shown as Model["obs"])?.own.people === "cards", h = small ? 62 : 128, job = jobOf(id, 1, 0), tip = useTip({ title: PEOPLE[id]!.name, line: cards ? job : `${job} Costs you ${bearing(id)} patience a fight.` });
+  const cards = (useSnap().shown as Model["obs"])?.own.people === "cards", h = small ? 62 : 128, job = jobOf(id, 1, 0, 0, cards ? HIGHER_THERE : HIGHER_TODAY), tip = useTip({ title: PEOPLE[id]!.name, line: cards ? job : `${job} Costs you ${bearing(id)} patience a fight.` });
   const price = !cards && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: small ? 12 : 16, whiteSpace: "nowrap", color: "var(--focus)" }}><Glyph name="health" size={small ? 11 : 15} />−{bearing(id)} a fight</span>;
   // A phone has no room for it under them: what they do stands beside them.
   if (small && !goes)
@@ -167,7 +168,7 @@ const INSIDE = { x0: 104, x1: 264 } as const, /** At the race the traffic light,
 export function EncounterPage(props: Props) {
   const { model, box: { size: { w, h } } } = props, at = model.obs?.page, page = at !== undefined && "at" in at && at.at === "encounter" ? at : null, him = looksOf(model), phone = useForm() === "phone", adds = useAdds();
   if (page === null || him === null) return null;
-  const { id, kind, drawn, done } = page, top = barOf(phone), wide = Math.round(w * WIDE[phone ? "phone" : "desk"]), pad = phone ? 10 : 32, box = { him, w: wide, h: h - top, part: id === "race" ? RACE : INSIDE };
+  const { id, kind, drawn, done } = page, top = barOf(phone), wide = Math.round(w * WIDE[phone ? "phone" : "desk"]), pad = phone ? 10 : 32, box = { him, city: cityOf(model.obs!.chart), w: wide, h: h - top, part: id === "race" ? RACE : INSIDE };
   // A gamble that was lost has a picture of its own, or none.
   const chosen = done === null ? page.again : done.lost ? `${done.choice}-lost` : done.choice;
   return (

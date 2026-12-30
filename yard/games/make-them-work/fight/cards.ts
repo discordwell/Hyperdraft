@@ -35,6 +35,8 @@ export type Stands = {
   receipts: number;
   /** Energy for whoever signs. */
   referral: number;
+  /** Seats more in his row. */
+  chairs?: number;
   /** Jobs for whoever of his is relocated, there and then. Not in a fight that has no such card out: one saved before there was any goes on (test/fight.test.ts). */
   moves?: number;
   // The ten of 30 December 2026, each absent as `moves` is until its card is out.
@@ -199,11 +201,12 @@ export const FIGHT_VERBS = {
   receipts: verb<N, Work>({ run: (c, p) => c.stand("receipts", p.n), words: (p) => `You get ${one(p.n, "call")} for every 5 emails, now and every morning`, worth: (p) => 14 * p.n, reads: ["emails"], makes: ["calls"] }),
   referral: verb<N, Work>({ run: (c, p) => c.stand("referral", p.n), words: (p) => `Whenever somebody signs, you get ${p.n} energy`, worth: (p) => 18 * p.n }),
   corner: verb<N, Work>({ run: (c, p) => c.stand("corner", p.n), words: (p) => `Whoever sits last in your row does everything ${p.n === 1 ? "twice" : `${p.n + 1} times`}`, worth: (p) => 22 * p.n, reads: ["people"] }),
+  chairs: verb<N, Work>({ run: (c, p) => c.stand("chairs", p.n), words: (p) => `There ${p.n === 1 ? "is one more seat" : `are ${p.n} more seats`} in your row`, worth: (p) => 9 * p.n, makes: ["people"] }),
   nepotism: verb<N, Work>({ run: (c, p) => { for (let i = 0; i < p.n; i++) c.highest(0); c.stand("nepotism", 1); }, words: (p) => `Your highest goes up ${one(p.n, "step")}. Whoever signs starts on the same one`, worth: (p) => 14 + 7 * p.n, reads: ["steps", "people"], makes: ["steps"] }),
   exit: verb<N, Work>({ run: (c, p) => c.stand("exit", p.n), words: (p) => `Send anybody home, free. Whoever goes works ${p.n} times`, worth: (p) => 5 * p.n, reads: ["people"] }),
   redeye: verb<N, Work>({ run: (c, p) => { c.cans(1, "all"); c.stand("redeye", p.n); }, words: (p) => `Everybody awake gets a can. After one round of Overtime hours count ${p.n === 1 ? "double" : p.n === 2 ? "triple" : `${p.n + 1} times`}`, worth: (p) => 6 + 16 * p.n, makes: ["cans"], reads: ["cans"] }),
   hold: verb<N, Work>({ run: (c, p) => { c.calls(p.n); c.stand("hold", 1); }, words: (p) => `Make ${one(p.n, "call")}. Whoever takes your calls leaves them there`, worth: (p) => 12 + 4 * p.n, reads: ["calls"], makes: ["calls"] }),
-  returns: verb<N, Work>({ run: (c, p) => c.stand("returns", p.n), words: (p) => `Whatever you shrug off goes back up to them as hours${times(p.n).replace(/^ /, ", ")}`, worth: (p) => 15 * p.n }),
+  returns: verb<N, Work>({ run: (c, p) => c.stand("returns", p.n), words: (p) => `Whatever you shrug off goes back up to them as hours${times(p.n).replace(/^ /, ", ")}`, worth: (p) => 10 * p.n }),
   micro: verb<N, Work>({ run: (c, p) => c.stand("micro", p.n), words: (p) => `Pay energy for a card: whoever sits after ${HERO} works${times(p.n)}`, worth: (p) => 20 * p.n, reads: ["people"] }),
   tomorrow: verb<N, Work>({ run: (c, p) => c.stand("tomorrow", p.n), words: (p) => (p.n === 1 ? "The day's last card comes back tomorrow, free" : `The day's last ${p.n} cards come back tomorrow, free`), worth: (p) => 14 * p.n }),
   parachute: verb<N, Work>({ run: (c, p) => c.stand("parachute", p.n), words: (p) => `Out of patience? Your highest goes home. Keep ${p.n}`, worth: (p) => 14 + p.n, reads: ["steps", "people"] }),
@@ -212,7 +215,7 @@ export const FIGHT_VERBS = {
   archive: verb<{ readonly all: boolean }, Work>({ run: (c, p) => c.stand(p.all ? "doubles" : "halves", 1), words: (p) => `Your emails ${p.all ? "double" : "grow by half"}, now and every morning`, worth: (p) => (p.all ? 16 : 10), makes: ["emails"], reads: ["emails"] }),
 };
 export type FightVerb = keyof typeof FIGHT_VERBS;
-const STANDING: ReadonlySet<string> = new Set<FightVerb>(["firstday", "noclocks", "month", "openplan", "copier", "each", "archive", "party", "openbar", "options", "trophy", "receipts", "referral", "package", "corner", "nepotism", "exit", "redeye", "hold", "returns", "micro", "tomorrow", "parachute", "fomo"]);
+const STANDING: ReadonlySet<string> = new Set<FightVerb>(["firstday", "noclocks", "month", "openplan", "copier", "each", "archive", "party", "openbar", "options", "trophy", "receipts", "referral", "package", "corner", "nepotism", "chairs", "exit", "redeye", "hold", "returns", "micro", "tomorrow", "parachute", "fomo"]);
 
 type Does = UseOf<typeof FIGHT_VERBS>[];
 /** What a deck can be built around, by the cards that want each other. */
@@ -310,12 +313,14 @@ export const CARDS: Readonly<Record<string, Card>> = {
   exit: card("rare", "people", 1, [{ v: "exit", n: 5 }], { does: [{ v: "exit", n: 8 }] }),
   parachute: card("rare", "people", 1, [{ v: "parachute", n: 1 }], { does: [{ v: "parachute", n: 10 }] }),
   redeye: card("rare", "night", 1, [{ v: "redeye", n: 1 }], { does: [{ v: "redeye", n: 2 }] }),
+  // His people and theirs share the seats, and here are two more of them (main, 30 December 2026: "a card, a piece of clothing or an act that brings one more chair is a find worth having").
+  chairs: card("rare", "people", 0, [{ v: "chairs", n: 2 }], { does: [{ v: "chairs", n: 3 }, { v: "draw", n: 1 }] }),
   nepotism: card("rare", "steps", 1, [{ v: "nepotism", n: 1 }], { does: [{ v: "nepotism", n: 2 }] }),
   fomo: card("rare", "rivals", 1, [{ v: "fomo", n: 2 }], { does: [{ v: "fomo", n: 4 }] }),
   hold: card("rare", "emails", 1, [{ v: "hold", n: 2 }], { does: [{ v: "hold", n: 4 }] }),
-  returns: card("rare", "chores", 1, [{ v: "returns", n: 2 }], { does: [{ v: "returns", n: 3 }] }),
+  returns: card("rare", "chores", 0, [{ v: "returns", n: 2 }], { does: [{ v: "returns", n: 3 }] }),
   micro: card("rare", "chores", 1, [{ v: "micro", n: 1 }], { does: [{ v: "micro", n: 2 }] }),
-  tomorrow: card("rare", "chores", 1, [{ v: "tomorrow", n: 1 }], { does: [{ v: "tomorrow", n: 2 }] }),
+  tomorrow: card("rare", "chores", 0, [{ v: "tomorrow", n: 1 }], { does: [{ v: "tomorrow", n: 2 }] }),
   receipts: card("rare", "emails", 1, [{ v: "receipts", n: 1 }], { does: [{ v: "receipts", n: 2 }] }),
 };
 

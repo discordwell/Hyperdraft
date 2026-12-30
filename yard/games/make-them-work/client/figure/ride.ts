@@ -8,6 +8,7 @@ import { person } from "./drawn/index.js";
 import { type Pen, lot, sheet } from "./pen.ts";
 import { BESIDE, HE_THERE, PLACES_OF } from "./local.ts";
 import type { Today } from "./places.ts";
+import { repainted } from "./tone.ts";
 import { PLACE } from "./places.ts";
 
 /** What of an encounter its picture shows. `with`: whoever is there; `then`: whoever comes in their place. */
@@ -103,6 +104,7 @@ export function paintRide(canvas: HTMLCanvasElement, t: number, w: number, h: nu
   const slow = Math.floor(t * 4) / 4, now = JSON.stringify([w, h, slow, aboard, him]);
   if (last.get(canvas) === now) return;
   last.set(canvas, now);
+  repainted.add(canvas);
   const p = sheet(canvas, w, h, PLACE);
   p.to.clearRect(0, 0, w, h);
   if (!painted) PLACES_OF[aboard.holds] === undefined ? bus(p, slow, aboard) : PLACES_OF[aboard.holds]!(p, slow, aboard);

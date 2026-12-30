@@ -8,6 +8,7 @@ import { BESIDE, HE_THERE, PLACES_OF } from "./local.ts";
 import { ROOM } from "./rooms.ts";
 import { person } from "./drawn/index.js";
 import { type Pen, lot, sheet, wide } from "./pen.ts";
+import { repainted } from "./tone.ts";
 
 export const PLACE = { w: 375, h: 203 } as const;
 export type PlaceName = "street" | "shop" | "office" | "apartment" | "terrace" | "roof" | "closet";
@@ -528,6 +529,7 @@ const drawn = new WeakMap<HTMLCanvasElement, string>();
 function stale(canvas: HTMLCanvasElement, ...ask: readonly unknown[]): boolean {
   const now = JSON.stringify(ask), was = drawn.get(canvas);
   drawn.set(canvas, now);
+  if (was !== now) repainted.add(canvas);
   return was !== now;
 }
 export function paintPlace(canvas: HTMLCanvasElement, w: number, h: number, name: PlaceName, at: Scenery): void {

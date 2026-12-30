@@ -74,7 +74,7 @@ if (process.argv[1] === import.meta.filename) {
     const all = readFileSync(v.from, "utf8").trim().split("\n").map((l) => JSON.parse(l) as Snap), [i, of] = v.part.split("/").map(Number) as [number, number];
     const tell = (at: number, who: string, n: number, r: ReturnType<typeof fight>): void => console.log(JSON.stringify({ at, act: all[at]!.act, rank: all[at]!.rank, what: v.what, who, n, ...r } satisfies Fight1));
     for (let at = i; at < all.length; at += of) {
-      const was = all[at]!, s = v.people === undefined ? was : { ...was, rules: joinRules(was.rules) }, two = [mate(at, 0), mate(at, 1)];
+      const was = all[at]!, s = v.people === undefined ? was : { ...was, rules: joinRules(was.rules, was.act) }, two = [mate(at, 0), mate(at, 1)];
       if (v.what === "number") for (let n = 0; n <= 9; n++) tell(at, "", n, fight(s, Array.from({ length: n }, (_, k) => mate(at, k))));
       else {
         const beside = v.what === "alone" ? [] : two;

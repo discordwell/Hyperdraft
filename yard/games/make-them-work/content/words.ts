@@ -61,7 +61,7 @@ export const NAMES: Readonly<Record<string, string>> = {
   attic: "The Attic", bookcase: "The Bookcase", passwords: "The Passwords", overqualified: "Overqualified", cake: "Birthday Cake", options: "Stock Options",
   groupchat: "The Group Chat", parking: "The Parking Space", olympics: "Team Olympics", seating: "The Seating Plan", trophy: "Trophy Shelf",
   urgent: "URGENT", voicemail: "Forty Voicemails", unsubscribe: "Unsubscribe", thread: "The Long Thread", inboxzero: "Inbox Zero", receipts: "Read Receipts",
-  corner: "Corner Office", nepotism: "Nepotism", exit: "Exit Interview", redeye: "The Red-Eye", hold: "Please Hold", returns: "Return to Sender", micro: "Micromanager", tomorrow: "Same Time Tomorrow", parachute: "Golden Parachute", fomo: "FOMO",
+  corner: "Corner Office", nepotism: "Nepotism", chairs: "Folding Chairs", exit: "Exit Interview", redeye: "The Red-Eye", hold: "Please Hold", returns: "Return to Sender", micro: "Micromanager", tomorrow: "Same Time Tomorrow", parachute: "Golden Parachute", fomo: "FOMO",
   visor: "Golf Visor", helmet: "Old Bike Helmet", beret: "Red Beret", fleece: "Fleece Vest", robe: "Bathrobe", jacket: "Work Jacket", chinos: "Pressed Chinos", track: "Track Pants", overalls: "Overalls",
   boat: "Boat Shoes", runners: "Running Shoes", boots: "Rubber Boots", golf: "One Golf Glove", driving: "Driving Gloves", work: "Work Gloves", dish: "Dish Gloves",
   dark: "Deep Pockets", mitts: "Fingerless Gloves", coat: "Green Coat", laced: "Laced Boots", flatcap: "Flat Cap",

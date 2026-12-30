@@ -2,13 +2,14 @@
 
 import { expect, test } from "vitest";
 import { engine } from "../client/engine.ts";
-import { game } from "../content/index.ts";
+import { game, withChairs } from "../content/index.ts";
 import { words } from "../content/words.ts";
 import { CARDS } from "../fight/cards.ts";
 import { door } from "../fight/door.ts";
 import { BUILDINGS, PEOPLE } from "../fight/people.ts";
 import { ahead } from "../fight/read.ts";
-import { DESKS, type Fight, PLACES, apply, clone, legal, start, step } from "../fight/rules.ts";
+import { cardOfWho } from "../fight/joins.ts";
+import { DESKS, type Fight, PLACES, apply, clone, freeSeats, legal, start, step } from "../fight/rules.ts";
 
 const freeze = <T>(x: T): T => (typeof x === "object" && x !== null && !Object.isFrozen(x) && Object.values(Object.freeze(x)).forEach(freeze), x);
 const dice = (seed: number) => (n: number): number => (seed = (seed * 16807) % 2147483647) % n;
@@ -70,10 +71,11 @@ test("whatever is played: what the page says before a press is what happens, no 
   // Short weeks and a long row in most of them: people sign all the time, somebody has to make room, and whoever fails starts again.
   Object.keys(BUILDINGS).forEach((group, i) => {
     for (const [n, level] of [0, 1, 0, 1].entries()) {
-      const chance = dice(i * 4 + n + 5), deck = ids.filter((id, j) => (j + i) % 3 === 0 || j < 8 || (i > 20 && !played.has(`${id}+${level}`))).map((id, j) => ({ uid: `c${j + 1}`, id, level }));
-      let f: Fight = start({ seed: i * 4 + n + 1, group, deck, rules: { ...RULES, size: i % 4 === 0 ? 1 : 0.2, ...(i % 2 === 0 ? {} : { "keeps-energy": 1, "keeps-cards": 1, "keeps-shrugs": 1, empty: 1, opens: 1 }) }, patience: i % 4 === 0 ? 90 : 400, most: 400, along: [...CROWD.slice(i % 5), ...CROWD].slice(0, i % 2 === 0 ? 3 : 9) });
+      // His people are cards of the list in every second one, and share the seats with theirs.
+      const people = (i + n) % 2 === 1, chance = dice(i * 4 + n + 5), deck = [...ids.filter((id, j) => (j + i) % 3 === 0 || j < 8 || (i > 20 && !played.has(`${id}+${level}`))), ...(people ? CROWD.map(cardOfWho) : [])].map((id, j) => ({ uid: `c${j + 1}`, id, level }));
+      let f: Fight = start({ seed: i * 4 + n + 1, group, deck, rules: { ...RULES, size: i % 4 === 0 ? 1 : 0.2, ...(i % 2 === 0 ? {} : { "keeps-energy": 1, "keeps-cards": 1, "keeps-shrugs": 1, empty: 1, opens: 1 }) }, patience: i % 4 === 0 ? 90 : 400, most: 400, people, along: people ? [] : [...CROWD.slice(i % 5), ...CROWD].slice(0, i % 2 === 0 ? 3 : 9) });
       // Two of them outdo each other already, for some cards can't be played where nobody does.
-      f.crew[1]!.rivals = [f.crew[2]!.id];
+      if (!people) f.crew[1]!.rivals = [f.crew[2]!.id];
       const first = structuredClone(f), keys: string[] = [];
       for (; f.over === null; ) {
         const now = legal(f), plays = now.filter((a) => a.kind === "play"), says = `${group}, ${level}, ${keys.length}`;
@@ -88,7 +90,7 @@ test("whatever is played: what the page says before a press is what happens, no 
           const said = act.kind === "end" ? seen.end : seen.night;
           expect([said.end.patience, said.end.over, said.end.room.map((m) => [m.who, m.free])], says).toEqual([state.patience, state.over, state.room.map((m) => [m.who, m.free])]);
         }
-        expect(state.crew.length <= DESKS && state.room.length <= PLACES && state.energy >= 0, says).toBe(true);
+        expect(freeSeats(state) >= 0 && state.crew.length <= DESKS + (state.stands.chairs ?? 0) && state.room.length <= PLACES && state.energy >= 0, says).toBe(true);
         keys.push(act.key);
         f = JSON.parse(JSON.stringify(state)) as Fight;
         expect(keys.length, says).toBeLessThan(900);
@@ -116,12 +118,12 @@ test("a fight that the build of 28 December saved goes on where it was", () => {
   const FIELDS = "rng group rules cards day patience most energy over ids along works crew room lift aim desk hand draw used stays stands alarm fewer sits came today noDesk horn bore handed", STANDS = "firstday noclocks month openplan copier threes twos halves doubles party bar options trophy receipts referral";
   const only = (x: object, names: string): object => Object.fromEntries(Object.entries(x).filter(([k]) => names.split(" ").includes(k)));
   const run = game.rules;
-  let s = run.newRun({ seed: 3, difficulty: "regular" });
+  let s = withChairs(run.newRun({ seed: 3, difficulty: "regular" }));
   const go = (key: string): void => ((r) => { if (!r.ok) throw new Error(r.why); s = r.state; })(run.step(s, key));
   go("decline");
   go(run.legal(s).find((a) => a.do === "go")!.key);
   go("f:end");
-  const was = (s.place as { fight: Fight }).fight, saved = JSON.parse(JSON.stringify({ ...s, place: { ...s.place, fight: { ...only(was, FIELDS), stands: only(was.stands, STANDS) } } }));
+  const was = (s.place as { fight: Fight }).fight, { people: _, harder: __, ...own } = s.own, saved = JSON.parse(JSON.stringify({ ...s, own, place: { ...s.place, fight: { ...only(was, FIELDS), stands: only(was.stands, STANDS) } } }));
   expect(was.day).toBe(2);
   expect(((engine.migrateSave!(saved, "", "") as typeof s).place as { fight: Fight }).fight).toEqual(saved.place.fight);
 });
@@ -129,7 +131,7 @@ test("a fight that the build of 28 December saved goes on where it was", () => {
 /** main, 2026-12-27: "whoever signs comes along"; and an owner beside Bryce has a building of his own. */
 test("whoever signed in a won fight may take a chair, in the order he gives them, and sits in his row from the next first day", () => {
   const run = game.rules;
-  let s = run.newRun({ seed: 3, difficulty: "regular" });
+  let s = withChairs(run.newRun({ seed: 3, difficulty: "regular" }));
   const go = (key: string): void => ((r) => { if (!r.ok) throw new Error(r.why); s = r.state; })(run.step(s, key));
   go("decline");
   go(run.legal(s).find((a) => a.do === "go")!.key);

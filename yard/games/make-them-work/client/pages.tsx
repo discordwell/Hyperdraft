@@ -28,7 +28,7 @@ import { CITIES, DAYS, HOURS, cityOf, hourOf, moreOf } from "../content/cities.t
 import { GEAR, slotOf, wornOf } from "../content/gear.ts";
 import { BACK, ENDINGS, FIRST_RIDE, GROUP_NAMES, LAST_NIGHT, LATER, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, ROAMS, SALES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, homeRide, mowsNow, onlyMissing, postOf, wonBy, words } from "../content/words.ts";
 import { HERO as NAME, PARTNER } from "../content/who.ts";
-import { hisPeople } from "../fight/joins.ts";
+import { TUNE, hisPeople } from "../fight/joins.ts";
 import { CARDS } from "../fight/cards.ts";
 import { BUILDINGS, GROUPS, PEOPLE, inSentence, readWho, worksOf } from "../fight/people.ts";
 import type { Fight } from "../fight/door.ts";
@@ -272,7 +272,7 @@ export function OfferPage(props: Props) {
       foot={foot < 120 ? null : { h: foot, holds: <><OnTheLawn who={cameHome(obs)} says={postOf(turnOf(obs), atTop(obs))} h={foot} w={w} still={still} sweeps={atTop(obs) && obs.act === 1} /><div style={{ position: "absolute", right: 150, bottom: 20 }}>{none}</div></> }}
     >
       <div className="row" style={{ gap: phone ? 18 : 32, justifyContent: "center", alignItems: phone ? "flex-start" : "center", flexWrap: "nowrap" }}>
-        {beside >= 150 && <Neighbour w={beside} h={z.h} nth={((x) => x.run + x.act * 5 + x.nth)(turnOf(obs))} tall={obs.act > 1} taken={taken !== null} />}
+        {beside >= 150 && <Neighbour city={cityOf(obs.chart)} w={beside} h={z.h} nth={((x) => x.run + x.act * 5 + x.nth)(turnOf(obs))} tall={obs.act > 1} taken={taken !== null} />}
         <div className="row" data-region="options" style={{ gap: 24, justifyContent: "center", flexWrap: "nowrap" }}>
           {cards.map((c, i) => (
             <span key={c.id} className="col" {...takes(c.id)} onClick={() => props.model.legal.has(`card:${c.id}`) && setTaken(c.id)} onPointerEnter={() => setNear(c)} onPointerLeave={() => setNear(null)} onFocus={() => setNear(c)} onBlur={() => setNear(null)} style={{ alignItems: "center", gap: 8, touchAction: "none", cursor: "grab", opacity: held?.id === c.id || (taken !== null && taken !== c.id) ? 0.3 : 1 }}><CardButton id={c.id} level={c.level} at={`card:${c.id}`} uid={1000 + i} zone="reward" /><Rung id={c.id} /></span>
@@ -403,7 +403,8 @@ export function SeamPage(props: Props) {
       <Told w={w} h={h} top={barOf(phone)} right={<Way at="on" />} picture={(w, h) => <BusWindow w={w} h={h} him={him} along={props.model.obs === null ? [] : hisPeople(props.model.obs).slice(0, 3)} speaks={owner} part={phone ? LOW_BUS : undefined} />}>
         <h1 className="display" style={{ margin: 0, fontSize: phone ? 17 : "var(--fs-xl)", lineHeight: 1.1 }}>{WAY.seam} to {DAYS[props.model.obs?.act ?? 1]}</h1>
         <p style={{ margin: 0 }}>{PEOPLE[owner]?.name}: "{MENTORS[(props.model.obs?.act ?? 1) - 1]}"{him.slippers === true && him.gear.feet === undefined && <><br />{FIRST_RIDE}</>}{RIDES[props.model.obs?.act ?? 0] !== undefined && <><br />{RIDES[props.model.obs!.act]}</>}</p>
-        {page.mends > 0 && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? 16 : "var(--fs-lg)" }}><Glyph name="health" size={phone ? 18 : 24} />The ride gives you {page.mends} patience back</span>}
+        {page.mends > 0 && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? 13 : "var(--fs-lg)", lineHeight: 1.1 }}><Glyph name="health" size={phone ? 14 : 24} />The ride gives you {page.mends} patience back</span>}
+        {props.model.obs?.own.people === "cards" && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? 13 : "var(--fs-lg)", lineHeight: 1.1 }}><Glyph name="person" size={phone ? 14 : 24} />{`${TUNE.seats[props.model.obs.act]} seats in your row from here on`}</span>}
       </Told>
       <Bar {...props} />
     </div>
