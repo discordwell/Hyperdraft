@@ -152,7 +152,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
     else if (e.t === "anew") {
       // Whoever fails is seen to: the word, and a moment in which nothing else happens (pace.ts).
       fly.move(e.id, "fails");
-      call(PEOPLE[find(v, e.id)?.who ?? ME]!.odd === "fails" ? "FAILED. AGAIN!" : "NEXT WEEK", 1900);
+      call(PEOPLE[find(v, e.id)?.who ?? ME]!.odd === "fails" ? "FAILED. AGAIN!" : find(v, e.id)?.who === "retired" ? "OUT OF RETIREMENT!" : "NEXT WEEK", 1900);
     }
     else if (e.t === "tired") fly.count(0, -e.n, spot(0), "var(--game-red)");
   };
