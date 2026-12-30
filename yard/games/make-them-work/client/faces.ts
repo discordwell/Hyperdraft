@@ -18,7 +18,7 @@ export const uidOf = (uid: string): number => Number(uid.slice(1));
 
 /** What the things he wears add to a card's own number, and what the run has added to the one long thread. */
 const PLAIN: Rules = { offer: 0, mends: 0, price: 1, rest: 1, foeHits: 1, louder: 0, thicker: 0 };
-const ADDS: Readonly<Record<string, "louder" | "thicker" | "thread">> = { thread: "thread", hand: "louder", hands: "louder", perEmail: "louder", handCans: "louder", handSteps: "louder", allhands: "louder", shrug: "thicker", outOfOffice: "thicker", shrugSteps: "thicker", shrugSleep: "thicker" };
+const ADDS: Readonly<Record<string, "louder" | "thicker" | "thread">> = { thread: "thread", hand: "louder", hands: "louder", perEmail: "louder", handCans: "louder", handSteps: "louder", allhands: "louder", shrug: "thicker", outOfOffice: "thicker", shrugSteps: "thicker", shrugRivals: "thicker", shrugSleep: "thicker" };
 /** The same for the run on the page. */
 export const addsOf = (obs: Model["obs"]): Rules => (obs === null ? PLAIN : { ...words.rules(PLAIN, obs.artifacts.map((x) => x.id)), thread: obs.own.thread ?? 0 });
 

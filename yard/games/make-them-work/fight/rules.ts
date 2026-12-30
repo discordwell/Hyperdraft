@@ -693,13 +693,6 @@ export function rivals(f: Pick<Fight, "crew">): ReadonlySet<number> {
 }
 /** Everybody who outdoes somebody, in the order they sit. */
 const outdoing = (f: Pick<Fight, "crew">): readonly Man[] => f.crew.filter((m) => f.crew.some((a) => a.rivals.includes(m.id)));
-/** Whom somebody outdoes. */
-const outdone = (f: Pick<Fight, "crew">, m: Man): Man | undefined => f.crew.find((a) => a.rivals.includes(m.id));
-/** Everybody who outdoes somebody or is outdone, the first of each chain before whoever outdoes them, with how many there are before them in it. */
-function chains(f: Pick<Fight, "crew">): readonly (readonly [Man, number])[] {
-  const some = rivals(f), before = (m: Man, seen: readonly Man[]): number => ((a) => (a === undefined || seen.includes(a) ? 0 : 1 + before(a, [...seen, a])))(outdone(f, m));
-  return f.crew.filter((m) => some.has(m.id)).map((m) => [m, before(m, [m])] as const).sort((a, b) => a[1] - b[1]);
-}
 /** The hours it takes each of them this evening to read what he has written, with Read Receipts out. */
 export const toRead = (f: Pick<Fight, "stands" | "desk" | "grew">): number => f.stands.receipts * f.desk[0].emails * larger(f);
 /** Everybody in the room reads it, each for themselves; where nobody gets past somebody only that one does. */
@@ -1457,7 +1450,12 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       for (const m of two) again(m, works);
     },
     standup(more) {
-      for (const [m, before] of chains(f)) for (let i = 1 + more * before; i > 0 && f.crew.includes(m) && f.over === null; i--) work(f, 0, m, ev, { ...ALONE, rival: true });
+      const had: number[] = [], goes = (m: Man, times: number): void => {
+        had.push(m.id);
+        for (let i = 0; i < times && f.crew.includes(m) && f.over === null; i++) work(f, 0, m, ev, { ...ALONE, rival: true });
+        for (const id of m.rivals.slice()) ((q) => q !== undefined && !had.includes(id) && goes(q, times + more))(f.crew.find((x) => x.id === id));
+      };
+      goes(mine(a), 1);
     },
     drawRivals: (more) => deal(f, Math.max(1, f.crew.reduce((n, p) => n + p.rivals.length, 0) + more), ev),
     call(n) {
@@ -1494,7 +1492,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       ev?.push({ t: "join", man: { ...m, rivals: [] }, from: "street", to: a!, ...(weak.length > 0 ? { out: weak.map((q) => q.id) } : {}) });
       for (const q of weak) goesHome(f, q, ev);
       if (f.over !== null || !f.crew.includes(m)) return;
-      if (starts && (f.rules["tees"] ?? 0) > 0) pair(f, before(f, m), m, ev);
+      if (f.stands.openplan > 0 || (starts && (f.rules["tees"] ?? 0) > 0)) pair(f, before(f, m), m, ev);
       if (!drawn && !TUNE.atOnce) return;
       for (let i = 0; i < TUNE.works; i++) work(f, 0, m, ev);
       if (f.over === null) deal(f, TUNE.draws, ev);
@@ -1518,6 +1516,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       brings(n);
     },
     handBy: (what, each) => strike(f, 0, louder + each * (what === "cans" ? f.crew.reduce((n, m) => n + m.cans, 0) : highestStep(f)), 0, ev, foe),
+    shrugRivals: (n, each) => shrug(n + each * outdoing(f).length),
     shrugBy: (what, each, least) => shrug(Math.max(least, each * (what === "highest" ? highestStep(f) : f.crew.filter((m) => m.asleep).length))),
     sleepwalk(times) {
       for (const m of f.crew.filter((x) => x.asleep)) {
@@ -1540,15 +1539,10 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       drink(f, m, m.cans, ev);
       up(f, m, n, ev);
     },
-    parks(each) {
-      const some = f.aim.flatMap((id) => f.room.filter((m) => m.id === id && !m.asleep && !m.full));
-      for (const m of some.slice(0, each * outdoing(f).length)) {
-        m.asleep = true;
-        ev?.push({ t: "sleep", id: m.id });
-      }
-    },
     podium(above) {
-      for (const [m] of chains(f)) ((a) => a !== undefined && a.step + above > m.step && up(f, m, a.step + above - m.step, ev))(outdone(f, m));
+      const [m, q] = [mine(a), mine(b)];
+      pair(f, q, m, ev);
+      if (q.step + above > m.step) up(f, m, q.step + above - m.step, ev);
     },
     seating() {
       for (const m of f.crew) pair(f, before(f, m), m, ev);
@@ -1678,7 +1672,7 @@ export function fits(f: Fight, uid: string, m: Man): boolean {
   const { v, n } = useOf(f, uid) as { readonly v: string; readonly n?: number };
   if (v === "letGo") return m.who !== ME;
   if (v === "dayOff" || v === "last") return m.who !== ME && !m.asleep;
-  if ((v === "works" || v === "urgent" || v === "call" || v === "sip" || v === "bySteps") && (m.asleep || (m.who === ME && f.sits))) return false;
+  if ((v === "works" || v === "standup" || v === "urgent" || v === "call" || v === "sip" || v === "bySteps") && (m.asleep || (m.who === ME && f.sits))) return false;
   if (v === "sip") return m.cans > 0;
   if (v === "step") return n! > 0 ? m.step < TOP : m.step > 1;
   if (v === "same") return m.step < Math.max(...f.crew.map((q) => q.step));
@@ -1713,7 +1707,7 @@ const NEEDS: Readonly<Partial<Record<FightVerb, (f: Fight, p: Asks) => Missing |
   intern: (f) => (hasSeat(f, "intern") ? null : "desks"),
   friends: (f) => (f.today.length === 0 ? "signed" : hasSeat(f, "intern") ? null : "desks"),
   newcans: (f) => (f.today.length === 0 ? "signed" : null),
-  ...(Object.fromEntries((["standup", "rivalcans", "parking", "olympics"] as const).map((v) => [v, (f: Fight) => (rivals(f).size === 0 ? "rivals" : null)])) as object),
+  ...(Object.fromEntries((["rivalcans"] as const).map((v) => [v, (f: Fight) => (rivals(f).size === 0 ? "rivals" : null)])) as object),
   ...(Object.fromEntries((["everybody", "cans"] as const).map((v) => [v, (f: Fight) => (f.crew.some((m) => !m.asleep && !(m.who === ME && f.sits)) ? null : "awake")])) as object),
   sleepwalk: (f) => (f.crew.some((m) => m.asleep) ? null : "sleepers"),
   titles: (f) => (f.crew.some((m) => m.step === 1) ? null : "steps"),
