@@ -9,7 +9,7 @@ import { mounted } from "../../../packages/shell/test/mounted.ts";
 import { layOf, cellOf } from "../fight/lay.ts";
 import { type Fight, seatKey, start } from "../fight/rules.ts";
 import { type Takes, placeAt, useLifted } from "../fight/seat.tsx";
-import { placesOf, seatOf } from "../fight/board.tsx";
+import { placesOf, seatOf, useWho } from "../fight/board.tsx";
 
 afterEach(() => forgetPages());
 
@@ -56,4 +56,21 @@ it("whoever is let go between two people sits between them, off a card and out o
   }
   // Out of the row: from the first place to between the third and the fourth, and back from the last to between the first two; and onto somebody it is that one's place, as ever.
   expect([placeAt(3, 0), placeAt(1, n - 1), placeAt(2.5, 0), placeAt(0.5, n - 1)]).toEqual([2, 1, 2, 0]);
+});
+
+/** 2026-12-28, a player by hand: they pressed whoever was first already, only to be sure, and the rules opened over the fight. On 2026-12-30 it came back: the wiki finds people by their name. */
+it("a press on whoever goes first already opens no page, and the wiki still knows who it is", async () => {
+  setPagesFile({ v: 1, game: "t", title: "T", build: "", pages: [{ id: "e:vest", kind: "foe", title: "Team Lead", text: "", links: [] }] });
+  const opened: string[] = [];
+  tips.setWiki((page) => void opened.push(page));
+  const One = ({ first }: { readonly first: boolean }) => createElement("div", { ...useWho({ title: "Team Lead", line: "" }, "vest", first), "data-one": "" });
+  const mouse = { pointerType: "mouse", pointerId: 1, isPrimary: true, button: 0, clientX: 5, clientY: 5, timeStamp: 1 };
+  for (const [first, opens] of [[true, []], [false, ["e:vest"]]] as const) {
+    const at = await mounted(createElement(One, { first }));
+    await at.point("data-one", "", mouse);
+    await at.press("data-one", "", mouse);
+    await at.click(mouse);
+    expect(opened).toEqual(opens);
+    expect(at.of("div").at(-1)?.["data-thing"]).toBe("e:vest");
+  }
 });

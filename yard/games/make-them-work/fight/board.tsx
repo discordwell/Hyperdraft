@@ -4,6 +4,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -226,14 +227,22 @@ const SETS: ReadonlySet<Does> = new Set<Does>(["again", "again2", "callsToWork"]
 /** So long takes the way from one row to the other, in ms. */
 const WALKS = 620;
 type Manned = { readonly s: Scene; readonly l: Lay; readonly m: Man; readonly side: Side; readonly i: number; readonly of: number; readonly me: ReactNode; readonly pointed: boolean; readonly onPoint: (id: number | null) => void; readonly takes?: ReturnType<Takes> | undefined; readonly ghost?: boolean };
+/**
+ * What is said of somebody, and the page in the wiki they lead to. Pressed, whoever upstairs is not the first becomes it.
+ * The first one, pressed again by the mouse, opens nothing: "I only wanted to be sure he was first" (a player by hand,
+ * 2026-12-28). A finger's tap still reads who it is, and the wiki still finds them in the picture of the fight.
+ */
+export function useWho(words: TipWords, who: string, first: boolean): ReturnType<typeof useTip> {
+  const input = useInputKind();
+  return useTip(words, { page: `e:${who}`, ...(first && input === "mouse" ? { acts: true } : {}) });
+}
 /** Somebody in a row. Over them is one large number, what they will do now; under them their week, or their cans. All else is said when they are pointed at. */
 function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, takes, ghost = false }: Manned) {
   const { f, turn, plain } = s, r = cellOf(l, side, i, of), held = !ghost && s.held?.id === m.id ? s.held : null, who = PEOPLE[m.who]!, dot = useDot(l.phone ? 1 : 2), t = l.text, small = isTight(l, r);
   const hours = turn?.by.get(m.id) ?? 0, before = plain?.by.get(m.id) ?? 0, changed = plain !== null && plain !== turn && hours !== before;
   const full = m.week - m.free, left = m.full ? 0 : turn?.signs.has(m.id) || turn?.fails.has(m.id) ? 0 : (turn?.free.get(m.id) ?? m.free), share = (n: number): string => `${Math.min(100, (100 * n) / Math.max(1, m.week))}%`;
   const signs = side === 1 && turn !== null && (turn.signs.has(m.id) || turn.fails.has(m.id)), order = f.aim.indexOf(m.id), more = pointed && side === 1 && turn !== null && m.top !== true && !m.full ? gain(f, m) : null;
-  // Pressed, whoever upstairs is not the first becomes it. The first one, pressed again, opens nothing: "I only wanted to be sure he was first" (a player by hand, 2026-12-28).
-  const tip = useTip(tipOf(s, m, side), side === 1 && order === 0 && f.room.length > 1 ? {} : { page: `e:${m.who}` });
+  const tip = useWho(tipOf(s, m, side), m.who, side === 1 && order === 0 && f.room.length > 1);
   const gate = side === 1 ? gateOf(f) : null, key = side === 1 ? (order > 0 && gate === null ? `f:aim:${m.id}` : null) : m.who === ME ? "f:sit" : null;
   const sleeps = side === 0 && turn?.sleeps.has(m.id) === true && turn.end.over === null;
   // What is said of somebody stands right beside their head.
