@@ -71,8 +71,8 @@ export function piece(id, o = {}) {
 /** A thing of somebody's that stands by itself, or lies there: its middle and its foot are where a person's feet are on their sheet. */
 export const THINGS_DRAWN = Object.keys(THINGS)
 export function thing(id, o = {}) {
-  const T = THINGS[id], { zoom = 1, grey = 0 } = o, w = Math.round(T.w * zoom), h = Math.round(T.h * zoom), r = new Raster(w, h, Math.round(T.feet * zoom), { zoom }), f = new Figure(r); r.begin(); f.mats = []; f.after = []; T.draw(f, o); r.resolve(); for (const g of f.after) g()
-  const all = palette(greyed({ colours: Object.fromEntries(Object.entries(T.colours).map(([k, v]) => [k, toLab(hexRgb(v))])) }, grey).colours), data = new Uint8ClampedArray(w * h * 4); r.paint(data, f.mats.map((m) => all[m])); return { w, h, data, feet: [w >> 1, Math.round(T.feet * zoom)] }
+  const T = THINGS[id], S = T.sheet?.(o) ?? T, { zoom = 1, grey = 0 } = o, w = Math.round(S.w * zoom), h = Math.round(S.h * zoom), r = new Raster(w, h, Math.round(S.feet * zoom), { zoom }), f = new Figure(r); r.begin(); f.mats = []; f.after = []; T.draw(f, o); r.resolve(); for (const g of f.after) g()
+  const all = palette(greyed({ colours: Object.fromEntries(Object.entries(T.colours).map(([k, v]) => [k, toLab(hexRgb(v))])) }, grey).colours), data = new Uint8ClampedArray(w * h * 4); r.paint(data, f.mats.map((m) => all[m])); return { w, h, data, feet: [w >> 1, Math.round(S.feet * zoom)] }
 }
 const SCENE = { first: First, last: Last, tag: Tag, bus: Bus, lost: Lost, pass: Pass }
 export const SCENES = Object.keys(SCENE), SCENE_SIZE = { w: 375, h: 203 }
