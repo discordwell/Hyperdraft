@@ -15,6 +15,10 @@ const TONES: Readonly<Record<string, Ramp>> = {
   boston: ["#363238", "#4b4247", "#75646a", "#99888a", "#bbb0b0", "#dedcdc"],
   washington: ["#3a3d42", "#5d6063", "#8e8f8b", "#b7b5aa", "#dedaca", "#fdfaec"],
 };
+/** The ground a page's words and choices stand on: light letters are read on it, and a black box is still seen. */
+const GROUNDS: Readonly<Record<string, string>> = { saltlake: "#4f6377", raleigh: "#505d55", pittsburgh: "#574b4a", austin: "#54456a", boston: "#645459", washington: "#626569" };
+/** The ground of the pages in a city; undefined where the city has no greys of its own, and it is the skin's. */
+export const groundOf = (city: string): string | undefined => GROUNDS[city];
 /** How light a grey is that becomes each of them. */
 const AT = [0.13, 0.21, 0.36, 0.52, 0.7, 0.88] as const;
 /** So far apart may red, green and blue lie in what counts as grey, and from here on it is a colour and stays. */
