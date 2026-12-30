@@ -47,9 +47,9 @@ const WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "e
  * said" (a player at a desk, 2026-12-30).
  */
 export function withOneMore(n: number): string {
-  const k = starters(n), up = Math.min(n, k + TUNE.more), word = (i: number): string => WORDS[i] ?? String(i), big = (i: number): string => word(i)[0]!.toUpperCase() + word(i).slice(1);
-  if (up === n && k === n) return "Whoever you take is there as every fight begins, and costs nothing that day.";
-  return `With one more you have ${word(n)} people. ${up === n ? "All of them come" : `${big(up)} of them come`} up as a fight begins, and you choose ${k === 1 ? "the one who starts, for nothing" : `${word(k)} who start, for nothing`}. After that one more comes up every morning.`;
+  const k = starters(n), word = (i: number): string => WORDS[i] ?? String(i);
+  if (n === 1) return "Whoever you take is there as every fight begins, and costs nothing that day.";
+  return `With one more you have ${word(n)} people. As a fight begins you choose ${k === 1 ? "who starts" : `${word(k)} who start`}, for nothing; nobody starts two fights in a row. Another one comes up every morning.`;
 }
 function Signs({ who, w, has }: { readonly who: string; readonly w: number; readonly has: number }) {
   // Two green squares in the picture had said how many seats, and nobody read them so (a player at a desk, 2026-12-30).

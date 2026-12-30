@@ -34,6 +34,13 @@ export const TUNE = {
    */
   back: true,
   /**
+   * Nobody starts two fights in a row: whoever did last time is not among those he chooses from, and comes up later like the others. Then there is no lot in it, nobody he takes is ever in the way, and the same two
+   * do not open every fight. By lot every one more made the opening worse, from five people to eight by an eighth: "after that more people hurt" (a player on Hard, 30 December 2026).
+   */
+  rests: true,
+  /** So many of the others come up for him to choose from, at the most. */
+  most: 6,
+  /**
    * How many come up every morning after that, besides the cards of the day; 0: they lie among his cards and are drawn like them. So it was until 30 December 2026, and then
    * no other card was worth taking, for each kept his people in the pile: with good cards he won 80 of 100, with none 70, and now 62 and 27.
    */
@@ -80,7 +87,7 @@ export const seatsTaken = (who: string): number => PEOPLE[who]!.seats ?? TUNE.ta
 /** How many of so many people start a fight, for nothing. */
 export const starters = (n: number): number => Math.min(n, Math.max(TUNE.certain, TUNE.oneOf === 0 ? 0 : Math.ceil(n / TUNE.oneOf)));
 /** What becomes of the others once so many have sat down. */
-export const CHOICE = (k: number): string => (k === 1 ? "Set down whoever starts today, for nothing. The others then go back, and may come another morning." : `Set down ${k} who start today, for nothing. The others then go back, and may come another morning.`);
+export const CHOICE = (k: number): string => `${k === 1 ? "Set down whoever starts today, for nothing." : `Set down ${k} who start today, for nothing.`} The others go back then, and may come another morning.`;
 /** What is to say of them beside their job. `now`: they are one of those who came up as the fight began. */
 export const alsoSays = (who: string, now = false): string => ((n) => `${n > 1 ? ` Takes ${n} seats.` : ""}${TUNE.works > 0 && (!now || TUNE.atOnce) ? " Works as you set them down." : ""}${now ? " Costs nothing today." : TUNE.draws === 0 ? "" : TUNE.draws === 1 ? " Draw a card." : ` Draw ${TUNE.draws} cards.`}`)(seatsTaken(who));
 

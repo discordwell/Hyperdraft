@@ -118,6 +118,8 @@ export type Fight = {
   free?: readonly string[];
   /** So many more of his people he may still set down for nothing today (joins.ts `more`). */
   gratis?: number;
+  /** Whom he has set down so: they do not start the next fight (joins.ts `rests`). And who started the last one. */
+  started?: readonly string[]; resting?: readonly string[];
   /** Doug sits, and does not work. */
   sits: boolean;
   /** The day whoever sits at the top came down; 0, still upstairs. */
@@ -1196,8 +1198,10 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
     },
     joins(who, step) {
       const m: Man = { ...man(f, who, step, 1), cans: TUNE.cans === "days" ? f.day : TUNE.cans, card: uid }, drawn = f.free?.includes(uid) !== true;
-      if (drawn && (f.gratis ?? 0) > 0 && --f.gratis! === 0 && TUNE.back) {
-        const others = f.hand.filter((x) => x !== uid && isHis(f, x) && f.free?.includes(x) !== true);
+      if (drawn && (f.gratis ?? 0) > 0) {
+        f.gratis!--;
+        f.started = [...(f.started ?? []), uid];
+        const others = f.gratis === 0 && TUNE.back ? f.hand.filter((x) => x !== uid && isHis(f, x) && f.free?.includes(x) !== true) : [];
         if (others.length > 0) {
           f.hand = f.hand.filter((x) => !others.includes(x));
           f.draw = shuffle(f, [...f.draw, ...others]);
@@ -1329,10 +1333,12 @@ export type Begins = {
   readonly bears?: boolean;
   /** Whether his people are cards of the deck (joins.ts). */
   readonly people?: boolean;
+  /** The cards of those who started the last fight. */
+  readonly started?: readonly string[];
   readonly horn?: boolean;
 };
 
-export function start({ seed, group, deck, patience, most, along = [], bears = false, people = false, horn = false, ...begins }: Begins): Fight {
+export function start({ seed, group, deck, patience, most, along = [], bears = false, people = false, started = [], horn = false, ...begins }: Begins): Fight {
   const B = BUILDINGS[group]!, rules = people ? joinRules(begins.rules, B.act) : begins.rules;
   let f: Fight = {
     rng: (seed * 7919 + 13) | 0, group, rules, cards: deck, day: 0, patience, most, energy: 0, over: null, ids: 0, along: along.length, works: 0, crew: [], room: [], lift: [], aim: [], desk: [table(), table()],
@@ -1354,12 +1360,12 @@ export function start({ seed, group, deck, patience, most, along = [], bears = f
   top.more = oddOf(top) === "fails" ? WEEKS - 1 : (B.again ?? 0);
   f.lift.push(top);
   f.draw = shuffle(f, deck.map((c) => c.uid));
-  // A few of his people come up for certain, whoever they are, and lie in his hand before the day's cards do.
+  // Those he chooses from lie in his hand before the day's cards do: all who did not start the last fight, or everybody where there is nobody else.
   if (people) {
-    const his = f.draw.filter((uid) => whoOf(cardOf(f, uid).id) !== null);
-    const n = starters(his.length), up = his.slice(0, n + TUNE.more);
-    if (TUNE.more > 0) f.gratis = Math.min(n, up.length);
-    else f.free = up;
+    const his = f.draw.filter((uid) => whoOf(cardOf(f, uid).id) !== null), resting = TUNE.rests ? his.filter((uid) => started.includes(uid)) : [], some = resting.length < his.length ? his.filter((uid) => !resting.includes(uid)) : his;
+    const n = starters(his.length), up = some.slice(0, TUNE.rests ? Math.max(n, TUNE.most) : n + TUNE.more);
+    if (some.length < his.length) f.resting = resting;
+    f.gratis = Math.min(n, up.length);
     f.draw = f.draw.filter((uid) => !up.includes(uid));
     f.hand = [...up];
   }
