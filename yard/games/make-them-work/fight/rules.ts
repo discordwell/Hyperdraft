@@ -289,6 +289,8 @@ function stands(f: Fight, row: readonly Man[], m: Man, side: Side, ev: Log): boo
 }
 /** Those of a kind that comes in numbers who sit in his row. */
 const theirKind = (f: Pick<Fight, "crew">, who: string): Man | undefined => (isSeveral(who) ? f.crew.find((q) => q.who === who && q.going !== true) : undefined);
+/** Who has the day off and lies grey among those he chooses from: as long as they are in the pile. Folding Chairs had drawn two of them, and each lay in the hand twice (a run on the page, 2026-12-30). */
+export const offToday = (f: Pick<Fight, "gratis" | "resting" | "draw">): readonly string[] => ((f.gratis ?? 0) > 0 ? (f.resting ?? []).filter((uid) => f.draw.includes(uid)) : []);
 /** The last building of all: nobody comes along any more after it. */
 export const theLast = (f: Pick<Fight, "group">): boolean => ((b) => b.act === ACTS && b.rank === "boss")(BUILDINGS[f.group]!);
 const ACTS = Math.max(...Object.values(BUILDINGS).map((b) => b.act));

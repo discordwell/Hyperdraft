@@ -14,7 +14,7 @@ import { CHOICE, ON_CHAIRS, TUNE, alsoSays, cardOfWho, inWords, seatsOf, seatsTa
 import { HERO } from "../content/who.ts";
 import type { Lay } from "./lay.ts";
 import { HIGHER_THERE, ME, amid, PEOPLE, inSentence } from "./people.ts";
-import { type Fight, freeSeats } from "./rules.ts";
+import { type Fight, cardOf, freeSeats, offToday } from "./rules.ts";
 import { jobOf } from "./says.ts";
 
 /** The rules' panel tells of the three chairs where a run begun with them is played. */
@@ -71,7 +71,7 @@ export function SeatsLeft({ l, f }: { readonly l: Lay; readonly f: Fight }) {
   // and there a phone says it in words too: the others leave his hand with the last one he sets down.
   const some = freeSeats(f) > 0 ? chooses(f) : 0, wide = !l.phone || some > 0, sit = f.crew.filter((m) => m.going !== true), free = Math.max(0, freeSeats({ ...f, crew: sit })), { phone } = l, size = phone ? 6 : 13, tip = useTip({ title: free === 0 ? "No seat is free" : `${free} ${free === 1 ? "seat is" : "seats are"} free`, line: `${some === 0 ? "" : `${CHOICE(some)} ${rests(f)}`}Your row has ${f.rules["seats"]! + (f.stands.chairs ?? 0)}. White collar takes one, whoever is higher up ${TUNE.takes.executive}. Whoever signs needs a seat too: an Intern gives theirs up, and else they work once and go home. Anybody but ${HERO} goes home if you drag them onto your cards.` });
   const box = (k: string, n: number, taken: boolean, title = "") => <span key={k} aria-label={title} style={{ width: size * n + 2 * (n - 1), height: size, boxSizing: "border-box", borderRadius: 2, border: "1px solid var(--paper)", background: taken ? "var(--game-week)" : "transparent" }} />;
-  const off = phone && some > 0 ? (f.resting ?? []).flatMap((uid) => whoOf(f.cards.find((c) => c.uid === uid)?.id ?? "") ?? []) : [];
+  const off = phone && some > 0 ? offToday(f).flatMap((uid) => whoOf(cardOf(f, uid).id) ?? []) : [];
   return (
     <>
     {off.length > 0 && <span style={{ position: "absolute", right: 12, top: l.his.y + l.his.h - 40, zIndex: 7, background: "color-mix(in srgb, var(--ink) 78%, transparent)", color: "var(--paper)", borderRadius: 4, padding: "2px 8px", fontSize: 11, lineHeight: 1.2 }}>Day off: {off.map((w) => PEOPLE[w]!.name).join(", ")}</span>}

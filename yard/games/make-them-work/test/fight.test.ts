@@ -10,7 +10,7 @@ import { door } from "../fight/door.ts";
 import { BUILDINGS, PEOPLE, canCome, isOwner } from "../fight/people.ts";
 import { ahead, tomorrow, type Turn, withIt, withPerson } from "../fight/read.ts";
 import { cardOfWho } from "../fight/joins.ts";
-import { DESKS, type Fight, LETTER, PLACES, apply, clone, freeSeats, legal, start, step } from "../fight/rules.ts";
+import { DESKS, type Fight, LETTER, PLACES, apply, clone, freeSeats, legal, offToday, start, step } from "../fight/rules.ts";
 
 const freeze = <T>(x: T): T => (typeof x === "object" && x !== null && !Object.isFrozen(x) && Object.values(Object.freeze(x)).forEach(freeze), x);
 const dice = (seed: number) => (n: number): number => (seed = (seed * 16807) % 2147483647) % n;
@@ -209,6 +209,15 @@ test("the two Departments stop as soon as they stand side by side, and are not p
   expect(costs(step({ ...f, energy: 3 }, `seat:${one!.id}:1`).state)).toEqual([undefined, undefined]);
   const sits = step({ ...f, room: [{ ...one!, free: 1 }, { ...two!, free: 1 }].map((m, i) => ({ ...m, id: 90 + i })), aim: [90, 91], crew: [{ ...f.crew[0]!, step: 5 }] }, "ot").state.crew.map((m) => m.who);
   expect(Math.abs(sits.indexOf("department") - sits.indexOf("otherdept"))).toBeGreaterThan(1);
+});
+
+/** 2026-12-30, a run on the page: Folding Chairs, let go while he chose who starts, drew two who had the day off, and each of them lay in the hand twice, grey and not. */
+test("whoever has the day off lies among the others only as long as they are in the pile", () => {
+  const people = ["night", "lawyer", "poster", "vest", "banker"].map((who, i) => ({ uid: `c${i + 1}`, id: `who:${who}`, level: 0 }));
+  const f = start({ seed: 1, group: "openhouse", deck: [...people, { uid: "c9", id: "chairs", level: 0 }], rules: RULES, patience: 60, most: 60, people: true, started: ["c1", "c2"] });
+  expect([...offToday(f)].sort()).toEqual(["c1", "c2"]);
+  const drawn = { ...f, draw: f.draw.filter((uid) => uid !== "c1"), hand: [...f.hand, "c1"] };
+  expect(offToday(drawn)).toEqual(["c2"]);
 });
 
 /** 2026-12-27: a Crate of Cans threw in the hands of a test player, for its verb had the name of a glove's. */
