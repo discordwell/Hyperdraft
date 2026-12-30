@@ -195,7 +195,7 @@ export const FIGHT_VERBS = {
   options: verb<N, Work>({ run: (c, p) => c.stand("options", p.n), words: (p) => `Whenever one of yours goes up a step, he works${times(p.n)}`, worth: () => 20, reads: ["steps"] }),
   rivalsHand: verb<N, Work>({ run: (c, p) => c.rivalsHand(p.n), words: (p) => `Whoever outdoes somebody hands over ${p.n} hours`, worth: (p) => 2 * p.n, reads: ["rivals"] }),
   olympics: verb<{}, Work>({ run: (c) => c.olympics(), words: () => "Whoever outdoes somebody goes up a step", worth: () => 14, reads: ["rivals", "steps"], makes: ["steps"] }),
-  seating: verb<{}, Work>({ run: (c) => c.seating(), words: () => "Everybody now in your row outdoes the one before him, past anybody with the same job", worth: () => 22, reads: ["people"], makes: ["rivals"] }),
+  seating: verb<{}, Work>({ run: (c) => c.seating(), words: () => "Everybody now in your row outdoes the one before him", worth: () => 22, reads: ["people"], makes: ["rivals"] }),
   trophy: verb<N, Work>({ run: (c, p) => c.stand("trophy", p.n), words: (p) => `Whoever outdoes somebody gets ${one(p.n, "can")}, now and every morning`, worth: (p) => 14 * p.n, reads: ["rivals"], makes: ["cans"] }),
   inboxZero: verb<{ readonly every: number }, Work>({ run: (c, p) => c.inboxZero(p.every), words: (p) => `All emails go. Everybody gets a can for every ${p.every} of them`, worth: (p) => 70 / p.every, reads: ["emails"], makes: ["cans"] }),
   thread: verb<{ readonly every: number }, Work>({ run: (c, p) => c.thread(p.every), words: (p) => `Whoever is highest goes up a step for every ${p.every} emails`, worth: (p) => 90 / p.every, reads: ["emails"], makes: ["steps"] }),
