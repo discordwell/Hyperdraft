@@ -272,7 +272,7 @@ export function OfferPage(props: Props) {
       foot={foot < 120 ? null : { h: foot, holds: <><OnTheLawn who={cameHome(obs)} says={postOf(turnOf(obs), atTop(obs))} h={foot} w={w} still={still} sweeps={atTop(obs) && obs.act === 1} /><div style={{ position: "absolute", right: 150, bottom: 20 }}>{none}</div></> }}
     >
       <div className="row" style={{ gap: phone ? 18 : 32, justifyContent: "center", alignItems: phone ? "flex-start" : "center", flexWrap: "nowrap" }}>
-        {beside >= 150 && <Neighbour w={beside} h={z.h} nth={((x) => x.run + x.act * 5 + x.nth)(turnOf(obs))} tall={obs.act > 1} taken={taken !== null} />}
+        {beside >= 150 && <Neighbour city={cityOf(obs.chart)} w={beside} h={z.h} nth={((x) => x.run + x.act * 5 + x.nth)(turnOf(obs))} tall={obs.act > 1} taken={taken !== null} />}
         <div className="row" data-region="options" style={{ gap: 24, justifyContent: "center", flexWrap: "nowrap" }}>
           {cards.map((c, i) => (
             <span key={c.id} className="col" {...takes(c.id)} onClick={() => props.model.legal.has(`card:${c.id}`) && setTaken(c.id)} onPointerEnter={() => setNear(c)} onPointerLeave={() => setNear(null)} onFocus={() => setNear(c)} onBlur={() => setNear(null)} style={{ alignItems: "center", gap: 8, touchAction: "none", cursor: "grab", opacity: held?.id === c.id || (taken !== null && taken !== c.id) ? 0.3 : 1 }}><CardButton id={c.id} level={c.level} at={`card:${c.id}`} uid={1000 + i} zone="reward" /><Rung id={c.id} /></span>
