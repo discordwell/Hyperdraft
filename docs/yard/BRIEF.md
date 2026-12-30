@@ -6951,3 +6951,11 @@ About 02:31 UTC, after having played it. The first sentence answers our line tha
 > I think one in a bigger crew would actually be nice. I think we should start building out Acts 2 & 3.
 >
 > [...] actually this is a good balance by the way. We might consider making our hired guns weaker just because we have the ability to hire bosses. So we have to balance the Capability of our hires with the fact that we are potentially taking all of their people. I don't know. It's possible that maybe we can only take some of their people to our side, even for the fight. Because by the time we fight the boss, we have his whole team.
+
+### 5.252 A boss whose name and rule are not one thought (Make Them Work!, 2026-12-30)
+
+About 02:49 UTC, to a page with the six cities of acts 2 and 3 and a line on each boss. The one meant was the Woman Who Sells Rest: "Whoever of yours did the most today sleeps all of tomorrow, unless they have a can left."
+
+> Okay make it an [...] reference, like the woman who sells rest makes no fucking sense.
+
+(Left out is the name of somebody known online for asking everybody odd questions. It stays a wink: no name, no likeness, nothing private.)
