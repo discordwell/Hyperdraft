@@ -173,7 +173,7 @@ export type Ev =
   /** Somebody comes into the room, down from upstairs or, with `man`, from outside. */
   | { readonly t: "arrive"; readonly id: number; readonly man?: Man; readonly top?: true }
   /** Somebody sits down in his row: out of the room, or in from the street. */
-  | { readonly t: "join"; readonly man: Man; readonly from: "room" | "street"; /** The place they take, where it is not the last. */ readonly to?: number }
+  | { readonly t: "join"; readonly man: Man; readonly from: "room" | "street"; /** The place they take, where it is not the last. */ readonly to?: number; /** Who goes home for them, and has stood up already. */ readonly out?: readonly number[] }
   /** Whoever sits at the top: the week is full; he fails and begins the next; it is longer; it is half free again. */
   | { readonly t: "full"; readonly id: number }
   | { readonly t: "anew"; readonly id: number; readonly more: number; readonly step: number; readonly free: number }
@@ -353,13 +353,8 @@ export function makesRoom(f: Row, who: string, out?: Man): readonly Man[] | null
 function sit(f: Fight, m: Man, ev: Log, from: "room" | "street"): boolean {
   if (from === "room" && (f.stands.nepotism ?? 0) > 0) m.step = Math.max(m.step, highestStep(f) - 1 + f.stands.nepotism!);
   m.step = Math.min(TOP, m.step);
-  // One after the other: whoever goes may have somebody else sign first (Exit Interview), and take a seat with it.
-  for (let weak = makesRoom(f, m.who); weak === null || weak.length > 0; weak = makesRoom(f, m.who)) {
-    if (weak !== null) {
-      goesHome(f, weak[0]!, ev);
-      if (f.over !== null) return false;
-      continue;
-    }
+  const weak = makesRoom(f, m.who);
+  if (weak === null) {
     // Whoever finds no seat does one thing for him, standing, and goes home (main, 2026-12-30: "or the best moment gets quieter"); with Exit Interview out as many as that says.
     if ((f.stands.exit ?? 0) > 0 || (from === "room" && inTrial(f))) {
       m.free = m.week;
@@ -375,13 +370,18 @@ function sit(f: Fight, m: Man, ev: Log, from: "room" | "street"): boolean {
     }
     return false;
   }
+  // They sit down before the Intern goes who makes room for them, and the seat is taken. While he went first, a Dean had a Run Club Captain work for it, who brought another Intern onto that seat, who went for them in turn:
+  // 802 of them in one night (30 December 2026).
+  for (const q of weak) q.going = true;
   m.free = m.week;
   m.asleep = false;
   m.cans = f.stands.firstday + (from === "room" && f.today.length === 0 ? (f.rules["welcome"] ?? 0) : 0);
   m.rivals = [];
   f.crew.push(m);
   f.today.push(m.id);
-  ev?.push({ t: "join", man: { ...m, rivals: [] }, from });
+  ev?.push({ t: "join", man: { ...m, rivals: [] }, from, ...(weak.length > 0 ? { out: weak.map((q) => q.id) } : {}) });
+  for (const q of weak) if (f.crew.includes(q)) goesHome(f, q, ev);
+  if (f.over !== null || !f.crew.includes(m)) return false;
   if (f.stands.openplan > 0) pair(f, before(f, m), m, ev);
   if (from === "room") for (let i = 0; i < f.stands.party && f.over === null; i++) work(f, 0, foremost(f), ev);
   return true;
@@ -1189,7 +1189,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       const weak = makesRoom(f, who, b === null ? undefined : mine(b)) ?? [];
       for (const q of weak) q.going = true;
       f.crew.splice(a!, 0, m);
-      ev?.push({ t: "join", man: { ...m, rivals: [] }, from: "street", to: a! });
+      ev?.push({ t: "join", man: { ...m, rivals: [] }, from: "street", to: a!, ...(weak.length > 0 ? { out: weak.map((q) => q.id) } : {}) });
       for (const q of weak) goesHome(f, q, ev);
       if (f.over !== null || !f.crew.includes(m)) return;
       if (!drawn && !TUNE.atOnce) return;
