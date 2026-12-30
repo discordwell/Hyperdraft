@@ -189,6 +189,15 @@ test("The Man Who Came Back is back in the morning as long as somebody is there 
   expect(step(two, "aim:92").state.aim).toEqual([92, 91, boss.id]);
 });
 
+/** 2026-12-30, a player on Hard: the two Departments stood side by side and had said their lines, and END TURN still showed 17 for one of them; and in his own row they had been put side by side, where nobody had chosen it. */
+test("the two Departments stop as soon as they stand side by side, and are not put there by themselves", () => {
+  const f = start({ seed: 1, group: "twodoors", deck: [], rules: RULES, patience: 500, most: 500 }), [one, , two] = f.room, costs = (x: Fight): readonly (number | undefined)[] => [one!, two!].map((m) => ahead(x)!.end.costs.get(m.id));
+  expect(costs(f).every((n) => (n ?? 0) > 0)).toBe(true);
+  expect(costs(step({ ...f, energy: 3 }, `seat:${one!.id}:1`).state)).toEqual([undefined, undefined]);
+  const sits = step({ ...f, room: [{ ...one!, free: 1 }, { ...two!, free: 1 }].map((m, i) => ({ ...m, id: 90 + i })), aim: [90, 91], crew: [{ ...f.crew[0]!, step: 5 }] }, "ot").state.crew.map((m) => m.who);
+  expect(Math.abs(sits.indexOf("department") - sits.indexOf("otherdept"))).toBeGreaterThan(1);
+});
+
 /** 2026-12-27: a Crate of Cans threw in the hands of a test player, for its verb had the name of a glove's. */
 test("whatever is played: what the page says before a press is what happens, no step touches what it was given, and every fight ends", () => {
   const played = new Set<string>(), ids = Object.keys(CARDS), ends = new Set<string>();

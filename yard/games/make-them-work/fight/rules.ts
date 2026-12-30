@@ -8,7 +8,7 @@ import type { CardInDeck, Rules } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
 import type { FightVerb, Stands, Work } from "./cards.ts";
 import { LATE_NIGHT, NOTHING, dropOn, stays } from "./cards.ts";
-import { LETTER, atTheEnds } from "./act4.ts";
+import { LETTER, atTheEnds, introduces, sitsApart } from "./act4.ts";
 import { type Hands, JOBS } from "./jobs.ts";
 import { bridged, larger } from "./act4b.ts";
 import { type Asked, questionOf } from "./survey.ts";
@@ -263,6 +263,7 @@ const places = (f: Fight): number => PLACES - (buildingOf(f).top[1] > 0 && f.cam
 const enter = (f: Fight, m: Man, ev: Log): void => {
   if (stands(f, f.room, m, 1, ev)) return;
   f.room.push(m);
+  introduces(f.room);
   f.aim.push(m.id);
   ev?.push({ t: "arrive", id: m.id, man: { ...m } });
   lineUp(f);
@@ -309,6 +310,7 @@ function arrive(f: Fight, ev: Log, top = false): void {
   const i = f.lift.findIndex((p) => (p.top === true) === top), [m] = f.lift.splice(i < 0 ? 0 : i, 1) as [Man];
   if (m.top !== true && stands(f, f.room, m, 1, ev)) return;
   f.room.push(m);
+  introduces(f.room);
   f.aim.push(m.id);
   ev?.push({ t: "arrive", id: m.id, ...(m.top === true ? { top: true } : {}) });
   lineUp(f);
@@ -343,6 +345,7 @@ function alone(f: Fight, b: number): void {
 function leave(f: Fight, m: Man, ev: Log): void {
   const at = f.crew.indexOf(m);
   f.crew.splice(at, 1);
+  introduces(f.crew);
   alone(f, m.id);
   hasLeft(f, 0, m, at, ev);
 }
@@ -457,9 +460,11 @@ function sit(f: Fight, m: Man, ev: Log, from: "room" | "street"): boolean {
   m.asleep = false;
   m.cans = f.stands.firstday + (from === "room" && f.today.length === 0 ? (f.rules["welcome"] ?? 0) : 0);
   m.rivals = [];
-  f.crew.push(m);
+  const to = sitsApart(f.crew, m);
+  f.crew.splice(to ?? f.crew.length, 0, m);
+  introduces(f.crew);
   f.today.push(m.id);
-  ev?.push({ t: "join", man: { ...m, rivals: [] }, from, ...(weak.length > 0 ? { out: weak.map((q) => q.id) } : {}) });
+  ev?.push({ t: "join", man: { ...m, rivals: [] }, from, ...(to === null ? {} : { to }), ...(weak.length > 0 ? { out: weak.map((q) => q.id) } : {}) });
   for (const q of weak) if (f.crew.includes(q)) goesHome(f, q, ev);
   if (f.over !== null || !f.crew.includes(m)) return false;
   if (f.stands.openplan > 0) pair(f, before(f, m), m, ev);
@@ -521,6 +526,7 @@ function filled(f: Fight, m: Man, ev: Log): void {
     ev?.push({ t: "many", side: 1, id: m.id, many: manyOf(m), signs: true, free: m.free });
   } else {
     f.room.splice(at, 1);
+    introduces(f.room);
     f.aim.splice(f.aim.indexOf(m.id), 1);
     ev?.push({ t: "signs", id: m.id });
   }
@@ -1717,6 +1723,7 @@ export function apply(f: Fight, key: string, ev: Log = null): Fight {
     }
     case "play": play(f, x!, id(a), id(b), ev);
   }
+  introduces(f.crew, f.room);
   return f;
 }
 export function step(was: Fight, key: string): { readonly state: Fight; readonly events: readonly Ev[] } {
