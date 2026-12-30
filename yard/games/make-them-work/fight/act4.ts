@@ -144,8 +144,8 @@ export const ACT4_PEOPLE: Readonly<Record<string, Person>> = {
   headofno: { name: "Head of No", rung: "executive", at: "Saying no to somebody who only said good morning.", job: "Tells the weeds no", week: 44, does: "saysno", n: 100, yours: 40 },
   newsletter: { name: "Newsletter Editor", rung: "white", at: "Sending the third one of this morning.", job: "Writes to everybody about the lawn", week: 18, does: "mails", n: 60, yours: 40 },
   rocket: { name: "Rocket Scientist", rung: "white", at: "At three.", job: "Does nothing for three days, and then there is no hedge", week: 24, does: "counts", n: 90, yours: 120 },
-  department: { name: "The Department", rung: "white", at: "Doing it from the left.", job: "Mows from the left", week: 26, does: "same", n: 25, yours: 45 },
-  otherdept: { name: "The Other Department", rung: "white", at: "Doing it from the right.", job: "Mows from the right", week: 26, does: "same", n: 25, yours: 45 },
+  department: { name: "The Department", rung: "white", at: "Doing it from the left.", job: "Mows from the left", week: 26, does: "same", n: 17, yours: 45 },
+  otherdept: { name: "The Other Department", rung: "white", at: "Doing it from the right.", job: "Mows from the right", week: 26, does: "same", n: 17, yours: 45 },
   onething: { name: "The One-Thing Man", rung: "owner", at: "Doing one thing.", job: "Does the edge. Only the edge.", week: 1, does: "onething", n: 1 },
   cameback: { name: "The Man Who Came Back", rung: "owner", at: "Carrying his box of things in again.", job: "Leaves on Fridays, and mows on Tuesdays", week: 1, does: "returns", n: 5, odd: "returns" },
 };
