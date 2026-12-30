@@ -73,21 +73,19 @@ What was changed, each counted alone first:
 - **Whoever is set down works at once,** also who costs nothing that day (`TUNE.atOnce`). Until then those of the first morning did not, and three of three players had planned their first turn on it.
 - **130 patience on Regular and 60 on Hard,** in place of 145 and 45. What a fight takes has grown by half.
 
-Counted after, his people as cards (200 runs each for the two who know it, ±5 to 7; the others 60 to 100, ±10):
+Counted after, with acts 2 and 3 built out, his people as cards (200 runs each for the two who know it, ±5 to 7; the others 60 to 100, ±10 to 13):
 
 | | Before | After |
 |---|---|---|
-| Whoever knows it wins on Regular | 91 | 86 |
-| On Hard | 48 | 49 |
+| Whoever knows it wins on Regular | 91 | 87 |
+| On Hard | 48 | 47 |
+| The same with four people at the most, on Hard | | some 20 fewer |
 | The same with a bare list, no card taken, on Hard | 43 | 17 |
-| A first-time player on Regular | 37 (chairs) | 48 to 53 |
-| What a fight costs, on Regular | 8 to 20 of 145 | 20 of 130; Bryce 36, the last boss 34 |
-| Won on the first day, acts 3 and 4 | a quarter | none; on day 3 on average |
-| The boss never worked | half of the offices and apartments from act 2 on | 1 to 12 of 100 |
-| Whoever does most of a run's hours | 69 of 100 with the Biohacker | 49, and in 200 runs it is the Senior Partner 85 times, the Lawyer 59, the Thought Leader 29, the Biohacker 12 |
-| In his row at the end of a fight | 9 of ten seats | 4 to 7.5, of them 2 to 3 theirs, in 91 to 99 of 100 fights; somebody signs and finds no seat in 46 to 83 of 100 from act 2 on |
-| Days that take 60 or more | | 5 of 10,638 on Regular |
-| Other rows, on Hard | | days and shrugs 44, heads 41, calls 36, emails 29, anybody at random 14 (with 70 patience) |
+| A first-time player on Regular | 37 (chairs) | 42 |
+| What a fight costs, on Regular | 8 to 20 of 145 | 20 of 130; on Hard 15 of 60 |
+| Won on the first day, acts 3 and 4 | a quarter | 5 of 100; on day 3 mostly |
+| Whoever does most of a run's hours | 69 of 100 with the Biohacker | 48; in 200 runs on Hard it is the Senior Partner 80 times, the Thought Leader 33, the Lawyer 30, the Intern 18, the Biohacker 16 |
+| In his row at the end of a fight | 9 of ten seats | 4 to 7.5, of them 2 to 3 theirs; somebody signs and finds no seat in half to four fifths of the fights from act 2 on |
 
 What a card saves him in a fight, more than a plain line in its place (124 fights): most 1 to 4 of some 20 patience, Nepotism and Folding Chairs 7, FOMO 7, Employee of the Month 6. Cards that count emails save
 hardly anything in a list that writes none.

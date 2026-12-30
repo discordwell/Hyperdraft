@@ -51,6 +51,7 @@ export function tell(v: Fight, e: Ev, end: Fight): void {
     case "join":
       gone(v, e.man.id);
       v.crew.splice(e.to ?? v.crew.length, 0, { ...e.man, rivals: [] });
+      if (e.out !== undefined) v.crew = v.crew.map((m) => (e.out!.includes(m.id) ? { ...m, going: true } : m));
       break;
     case "home": gone(v, e.id); break;
     case "arrive": {
