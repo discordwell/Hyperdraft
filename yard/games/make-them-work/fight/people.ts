@@ -66,11 +66,10 @@ export const BOSS_SAYS: Readonly<Record<string, { readonly comes?: string; reado
   founder: { comes: "I've failed twice. Best years of my life.", signs: "Third time. This is the one." },
   carwash: { comes: "Thirteen locations. I open them all myself.", signs: "I'll do your windshield too.", each: "wash", next: "Fourteen locations." },
   retired: { comes: "I'm retired. I'm only helping out until you find somebody.", signs: "Four years of golf. Thank you. Really." },
-  angel: { signs: "Put me down for all of it." },
-  // Surveygirl's two lines are the stories'. [words] the others
+  angel: { comes: "Sit down. Have you eaten?", signs: "Put me down for all of it." },
   survey: { comes: "Hi! It's only nine hundred questions.", signs: "You're asking me? Nobody ever asks me anything." },
   fund: { comes: "Give it time. It doubles.", signs: "I'm all in." },
-  club: { comes: "Have you two met?", signs: "Do I know anybody here?" },
+  club: { comes: "Have you two met?", signs: "Is there a list? Am I on it?" },
   passive: { comes: "I make money in my sleep.", signs: "I haven't slept in years. What do you need?", again: { comes: "Let me draw you the pyramid. It isn't a pyramid.", signs: "Is there a lawn I could own a part of?" } },
   philanthropist: { comes: "It's for a cause.", signs: "I just want to give something back.", again: { comes: "It's for another cause.", signs: "Put my name on the shed." } },
   father: { comes: "So you're the one with the lawn.", signs: "I'll take the early shift." },

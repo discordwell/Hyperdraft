@@ -1,7 +1,6 @@
 // Act 3: Austin, Boston and Washington, who lives there, what they do and where they are. people.ts and jobs.ts take it in. What it asks: now, or more tomorrow?
 // Whatever is due later stands on whoever it comes from, with its day and its number (rules.ts `later`), and is in what END TURN shows for that day.
 // Only types are imported from the other files of the fight: people.ts takes this one in while it loads itself.
-// Lines marked [words] are ours until the stories have better ones.
 
 import type { Hands, Job } from "./jobs.ts";
 import type { Building, Person } from "./people.ts";
@@ -124,8 +123,8 @@ export const ACT3_JOBS: Readonly<Record<DoesInAct3, Job>> = {
       if (side === 1) ask({ by: m.id, q: "lunch", k });
       else q.asleep = true;
     },
-    says: ({ n, side, hand }) => `${hand} ${hours(n)}. ${side === 1 ? "Every morning she would like to take the highest of your row out to lunch." : "Every morning she takes the highest of theirs out to lunch, and that one does nothing all day."}`,
-    brief: ({ n }) => `${hours(n)}. Every morning the highest of theirs is out to lunch with her.`,
+    says: ({ n, side, hand }) => `${hand} ${hours(n)}. ${side === 1 ? "Every morning he would like to take the highest of your row out to lunch." : "Every morning he takes the highest of theirs out to lunch, and that one does nothing all day."}`,
+    brief: ({ n }) => `${hours(n)}. Every morning the highest of theirs is out to lunch with him.`,
     signs: ({ n }) => [g("hours"), t(n), o("+ lunch")],
   },
   loans: {
@@ -158,18 +157,17 @@ export const ACT3_JOBS: Readonly<Record<DoesInAct3, Job>> = {
 const at = (name: string, rung: Person["rung"], week: number, does: DoesInAct3, n: number, is: string, job: string, more: Partial<Person> = {}): Person => ({ name, rung, week, does, n, at: is, job, ...more });
 const HIRED = { hired: true } as const;
 export const ACT3_PEOPLE: Readonly<Record<string, Person>> = {
-  // [words] all lines of at and job
   kinder: at("Kindergarten Strategist", "executive", 40, "books", 6, "Reserving a place for a child who isn't born yet.", "Plans your next three naps"),
-  fund: at("Fund Manager", "owner", 1, "compounds", 5, "On the treadmill, in front of eight screens.", "Counts your change", HIRED),
-  coach: at("Rowing Coach", "white", 20, "fullboat", 1, "Shouting at eight people through a megaphone.", "Shouts at the hedge"),
-  valedictorian: at("Valedictorian", "white", 20, "levels", 4, "Raising her hand to ask if this will be graded.", "Mows in straight lines"),
-  podcast: at("Podcast Host", "white", 20, "episodes", 3, "Telling a microphone about his morning.", "Talks to the tomatoes"),
-  remote: at("Remote Worker", "white", 18, "remote", 4, "On a call, in a shirt and swimming trunks.", "Mows from his balcony, by phone", { seats: 0 }),
-  press: at("Press Secretary", "white", 22, "defers", 8, "Answering a question nobody asked.", "Says no comment to the neighbors"),
-  lobbyist: at("Lobbyist", "executive", 42, "lunch", 4, "Paying for somebody's lunch.", "Has the fence moved a foot"),
-  angel: at("Angel Investor", "owner", 1, "loans", 1, "At his second breakfast.", "Makes breakfast", HIRED),
-  club: at("Owner of the Members' Club", "owner", 1, "introduces", 1, "Looking over your shoulder for somebody better.", "Holds the gate", HIRED),
-  survey: at("Surveygirl", "owner", 1, "survey", 1, "Asking a garden gnome how he feels about hats.", "Asks the lawn how it feels", HIRED),
+  fund: at("Fund Manager", "owner", 1, "compounds", 5, "On the treadmill, in front of eight screens.", "Bets on when the grass is long again", HIRED),
+  coach: at("Rowing Coach", "white", 20, "fullboat", 1, "Shouting \"Stroke!\" at eight people in a meeting.", "Shouts at the hedge"),
+  valedictorian: at("Valedictorian", "white", 20, "levels", 4, "Raising her hand to ask if this will be graded.", "Does the lawn for extra credit"),
+  podcast: at("Podcast Host", "white", 20, "episodes", 3, "Recording episode four hundred. It is about his morning.", "Interviews the tomatoes"),
+  remote: at("Remote Worker", "white", 18, "remote", 4, "On a call, in a shirt and swimming trunks.", "Mows your lawn from another country", { seats: 0 }),
+  press: at("Press Secretary", "white", 22, "defers", 8, "Not answering a question. It takes her nine minutes.", "Tells the neighbors that you are aware of the noise"),
+  lobbyist: at("Lobbyist", "executive", 42, "lunch", 4, "Paying for somebody's lunch.", "Gets your fence moved by a foot"),
+  angel: at("Angel Investor", "owner", 1, "loans", 1, "At his second breakfast.", "Makes your second breakfast", HIRED),
+  club: at("Owner of the Members' Club", "owner", 1, "introduces", 1, "Looking over your shoulder for somebody better.", "Decides who may walk on the lawn", HIRED),
+  survey: at("Surveygirl", "owner", 1, "survey", 1, "Asking a garden gnome how he feels about hats.", "Asks the lawn whether it wants to be mown", HIRED),
 };
 
 type Lay = Pick<Building, "who" | "top"> & Partial<Building>;
