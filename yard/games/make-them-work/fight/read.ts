@@ -1,6 +1,7 @@
 // What the page reads off the fight before anything is pressed: the turn as it would go, played ahead by the very rules that will
 // play it. Nothing here is reckoned a second time.
 
+import { larger } from "./act4b.ts";
 import type { Ev, Fight, Man } from "./rules.ts";
 import { PLACES, clone, hasSeat, step } from "./rules.ts";
 
@@ -32,6 +33,15 @@ export type Turn = {
   readonly top: number;
 };
 
+/**
+ * What somebody's hours were before this morning made them larger, or null where nothing has grown: a player by hand "saw them grow in tooltips more than I felt them" (30 December 2026).
+ * While he is still asked whether to stop for a day, the numbers on the board are those of a day that grows, and so the old one is today's.
+ */
+export function yesterday(f: Fight, m: Man, hours: number): number | null {
+  const open = (f.asks ?? []).some((x) => x.q === "stop"), now = larger(open ? { grew: (f.grew ?? 0) + 1 } : f), then = open ? larger(f) : (f.before ?? now), times = m.times ?? 1;
+  const n = Math.round((hours * then * (m.before ?? times)) / (now * times));
+  return n > 0 && n < hours ? n : null;
+}
 /** Under whose id stands what he pays for the gnome's answers (survey.ts). */
 export const GNOME = -1;
 const add = (m: Map<number, number>, k: number, n: number): void => void m.set(k, (m.get(k) ?? 0) + n);

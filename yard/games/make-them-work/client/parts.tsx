@@ -164,7 +164,8 @@ export function Page(props: Props & Before & { readonly region: string; readonly
 function Grows({ obs, h }: { readonly obs: NonNullable<Props["model"]["obs"]>; readonly h: number }) {
   if (cityOf(obs.chart) !== "careful") return null;
   const grown = Math.max(0, ...obs.chart.stops.filter((s) => s.been === "taken").map((s) => s.row + 1));
-  return <span style={{ position: "absolute", right: "3%", bottom: 0 }}><Tree grown={Math.min(8, grown)} h={h * 0.62} /></span>;
+  // At the edge, where no card lies; what has grown too large for that goes out of the page.
+  return <span style={{ position: "absolute", right: 0, bottom: 0, transform: `translateX(${Math.max(0, grown - 4) * 9}%)` }}><Tree grown={Math.min(8, grown)} dot={h * 0.002} /></span>;
 }
 /** The place of the town a page stands before. `part`: what of it has to be in sight. */
 type Before = { readonly at: PlaceName; /** The building, where it is a fight's. */ readonly building?: string; readonly clear?: true; readonly part?: Parameters<typeof Place>[0]["part"]; /** What lies over the place, and under everything else. */ readonly over?: ReactNode };

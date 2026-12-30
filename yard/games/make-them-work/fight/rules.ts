@@ -74,6 +74,8 @@ export type Man = {
   grown?: number; marks?: number;
   /** What they hand over is so many times as much (act4b.ts, whoever is watered); and what they have handed over the last time they worked, where somebody agrees with it. */
   times?: number; gave?: number;
+  /** What `times` was yesterday, on a morning on which it has grown: the page crosses the old number out. */
+  before?: number;
   /** They can talk about nothing but one bridge any more, and that is all they do: since this day (act4b.ts). */
   talks?: number;
 };
@@ -149,6 +151,8 @@ export type Fight = {
   off?: readonly [number, number];
   /** How often everything has grown in this fight, on both sides (act4b.ts `larger`). */
   grew?: number;
+  /** What everything was worth yesterday, on a morning on which it has grown. */
+  before?: number;
   /** How often everybody works this evening, where somebody has decided it: not at all, or twice. */
   tonight?: 0 | 2;
   /** Who signed and found no seat, or was sent home: they may go onto his list all the same. */
@@ -1040,6 +1044,8 @@ function morning(f: Fight, ev: Log): void {
   for (const what of ["noclocks", "trophy", "receipts", "month"] as const) daily(f, what, f.stands[what], ev);
   if (f.day > 1) for (const m of [...f.crew, ...f.room]) if (oddOf(m) === "rises") for (const q of higherIn(f).row > 0 && f.crew.includes(m) ? f.crew : [m]) up(f, q, 1, ev);
   if (f.day > 1) for (const m of [...f.room, ...f.lift]) if (climbs(f, m)) up(f, m, 1, ev);
+  for (const m of [...f.crew, ...f.room, ...f.lift]) if (m.before !== undefined) delete m.before;
+  if (f.before !== undefined) delete f.before;
   if (f.day > 1) for (const side of [0, 1] as const) for (const m of atWork(f, side)) if (f.over === null) jobNow(m)?.morning?.(handsFor(f, side, m, ev));
   if (f.day > 1) for (const m of f.crew.slice()) if (f.crew.includes(m)) hiredDoes(f, m, ev);
   if (isLate(f))

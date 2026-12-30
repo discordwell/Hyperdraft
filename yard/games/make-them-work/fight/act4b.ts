@@ -65,7 +65,7 @@ export const ACT4B_JOBS: Readonly<Record<DoesInAct4B, Job>> = {
   waters: {
     hands: true, clock: true,
     run: ({ n, k, hand }) => hand(n * k),
-    morning: ({ m, row }) => watered(row, m).forEach((q) => (q.times = (q.times ?? 1) * WATERS)),
+    morning: ({ m, row }) => watered(row, m).forEach((q) => ((q.before ??= q.times ?? 1), (q.times = (q.times ?? 1) * WATERS))),
     says: ({ n, k, side, hand }) => `${hand} ${hours(n)}. Waters ${k > 1 ? `the ${k}` : "whoever"} ${side === 1 ? (k > 1 ? "who stand" : "stands") : k > 1 ? "who sit" : "sits"} after this one: every morning ${k > 1 ? "they hand" : "that one hands"} over half as much again, for good.`,
     brief: ({ n, k }) => `${hours(n)}. ${k > 1 ? `The ${k} after this one hand` : "Whoever sits after this one hands"} over half as much again every morning, for good.`,
     signs: ({ n }) => [g("hours"), t(n), o("+"), g("after"), o("×1.5 a day")],
@@ -87,7 +87,7 @@ export const ACT4B_JOBS: Readonly<Record<DoesInAct4B, Job>> = {
 export const BUILDS: Readonly<Record<string, Question>> = {
   stop: {
     asks: "I'm terribly worried. Shall we stop for a day?",
-    answers: [{ word: "Yes: nothing grows today", then: "Thank you. I've slept so badly.", does: () => {} }, { word: "No: everything is larger today, yours too", then: "I was afraid of that. We start at five.", does: ({ f }: Hands) => void (f.grew = (f.grew ?? 0) + 1) }],
+    answers: [{ word: "Yes: nothing grows today", then: "Thank you. I've slept so badly.", does: () => {} }, { word: "No: everything is larger today, yours too", then: "I was afraid of that. We start at five.", does: ({ f }: Hands) => void ((f.before ??= larger(f)), (f.grew = (f.grew ?? 0) + 1)) }],
   },
 };
 

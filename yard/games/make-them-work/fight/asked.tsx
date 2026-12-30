@@ -41,13 +41,15 @@ export function AskedSheet({ f, l, can, told, weigh, hidden, spot }: { readonly 
     const [x, y] = spot(who.id), size = phone ? 26 : 44;
     return <span style={{ ...at({ x: x - size / 2, y: y - size, w: size, h: size }), zIndex: 12 }}><UiButton control="asked:open" label={`${name} has a question`} onClick={() => put(null)} style={{ width: "100%", height: "100%", minHeight: 0, minWidth: 0, padding: 0, fontSize: phone ? 18 : 30, lineHeight: 1, background: "var(--focus)", color: "var(--ink)" }}>?</UiButton></span>;
   }
-  const gnome = phone ? 32 : 78;
+  const gnome = phone ? 32 : 78, next = f.lift.find((m) => m.top !== true);
   return (
     <div data-region="asked" data-q={ask.q} style={{ ...place(l), ...PAPER, gap: phone ? 3 : 10, padding: phone ? "3px 5px 5px" : "12px 14px 14px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: phone ? 4 : 10, flex: "none" }}>
         <span data-words="story" style={{ fontSize: phone ? 12 : 21, lineHeight: 1.1, fontWeight: 700, textWrap: "balance" }}>{asks}</span>
         <UiButton control="asked:away" label="Put it away" onClick={() => put(id)} style={{ flex: "none", width: phone ? 30 : 34, height: phone ? 22 : 34, minHeight: 0, minWidth: 0, padding: 0, fontSize: phone ? 14 : 20, lineHeight: 1 }}>–</UiButton>
       </div>
+      {/* The form lies over the windows, and who comes down next is behind it (a player by hand, 2026-12-30). */}
+      {next !== undefined && <span data-region="asked-next" style={{ flex: "none", fontSize: phone ? 9 : 14, lineHeight: 1.1, opacity: 0.75, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Next down here: {PEOPLE[next.who]!.name}{next.step > 1 ? `, step ${next.step}` : ""}</span>}
       <div style={{ display: "grid", gridTemplateRows: "1fr 1fr", gap: phone ? 3 : 10, flex: 1, minHeight: 0 }}>
         {words.map((word, a) => {
           const k = `answer:${ask.by}:${a}`;
