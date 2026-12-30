@@ -21,7 +21,9 @@ export type Named = { readonly name: string; readonly also: readonly string[]; /
 export function alike<T extends { readonly uid: string }>(all: readonly T[], name: (c: T) => string, same: (c: T) => string): (uid: string) => Named {
   return (uid) => {
     const c = all.find((x) => x.uid === uid)!, first = all.find((x) => same(x) === same(c))!.uid, twice = all.some((x) => name(x) === name(c) && same(x) !== same(c)), its = name(c);
-    return { name: first === uid && !twice ? its : `${its} ${uid}`, also: [its, `${its} ${uid}`, uid].filter((x) => x !== its || (first === uid && !twice)), first };
+    // Without its plus it is understood where nothing else is called so.
+    const bare = its.replace(/\++$/, ""), names = [its, ...(bare !== its && !all.some((x) => name(x) === bare) ? [bare] : [])];
+    return { name: first === uid && !twice ? its : `${its} ${uid}`, also: [...(first === uid && !twice ? names : []), `${its} ${uid}`, uid], first };
   };
 }
 export const handNames = (g: Mtw, f: Fight): ((uid: string) => Named) => ((cards) => alike(cards, (c) => cardName(g, c), (c) => `${c.id} ${c.level} ${String(g.rules.costOf(f, c.uid))}`))(f.hand.map((uid) => g.rules.cardOf(f, uid)));

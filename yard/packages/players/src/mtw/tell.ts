@@ -28,18 +28,28 @@ const rows = ({ room, row }: Pick<FightPage, "room" | "row">): readonly string[]
   "", `Your row, from left to right:${row.seats === undefined ? "" : ` ${row.seats.name}. ${row.seats.says}`}`, ...row.who.map((m, i) => `  ${i + 1}. ${someone(m, true)}`), ...table(row.table, "your"),
 ];
 
+/** What only says again what the act is called. */
+const AGAIN: Readonly<Record<string, RegExp>> = { press: /goes first$/, sit: / (sits|is up)$/, home: /goes home$/, card: /^\S.*: outdone by [^,]*$/ };
+const again = (a: Act, x: string): boolean => (a.kind === "card" ? (/ outdoes /.test(a.says) && AGAIN["card"]!.test(x)) || (a.says.startsWith("Set down ") && /sits down$/.test(x)) : AGAIN[a.kind]?.test(x) === true);
 /** What an act would do: at once, and then what the buttons say where that is something else. */
-function tried(t: Tried): string {
+function tried(a: Act, t: Tried): string {
   // The energy it takes stands with the card.
-  const now = of(t.now).filter((x) => !/^energy \d+ › \d+$/.test(x) || Number(/› (\d+)/.exec(x)![1]) > Number(/^energy (\d+)/.exec(x)![1])), buttons = [...(t.end === undefined ? [] : [`END TURN ${brief(t.end)}`]), ...(t.night === undefined ? [] : [`OVERTIME ${brief(t.night)}`])];
+  const now = of(t.now).filter((x) => !again(a, x)).filter((x) => !/^energy \d+ › \d+$/.test(x) || Number(/› (\d+)/.exec(x)![1]) > Number(/^energy (\d+)/.exec(x)![1])), buttons = [...(t.end === undefined ? [] : [`END TURN ${brief(t.end)}`]), ...(t.night === undefined ? [] : [`OVERTIME ${brief(t.night)}`])];
   if (t.wins === true) return [...now, "it wins"].join("; ");
   return [...(now.length === 0 ? [] : [now.join("; ")]), ...buttons, ...(buttons.length === 0 ? ["both buttons as they are"] : []), ...(t.draws === undefined ? [] : [t.draws])].join(" | ");
 }
 
 const cost = (n: number | undefined): string => (n === undefined ? "can't be played" : `${n} energy`);
 const numbered = (acts: readonly Act[]): ((a: Act) => string) => { const listed = acts.filter((a) => a.unlisted === undefined); return (a) => `${listed.indexOf(a) + 1}.`; };
-const act = (n: string, a: Act): string => ` ${n} ${a.says}${a.undoes === undefined ? "" : ` (takes back "${a.undoes}")`}${a.tried === undefined ? "" : `: ${tried(a.tried)}`}`;
+const act = (n: string, a: Act): string => ` ${n} ${a.says}${a.undoes === undefined ? "" : ` (takes back "${a.undoes}")`}${a.tried === undefined ? "" : `: ${tried(a, a.tried)}`}`;
 
+/** The ways to play one card. Those that come to the same stand on one line, the first with what they come to: a row of eight has nine places to sit down on. */
+function ways(all: readonly Act[], n: (a: Act) => string): readonly string[] {
+  const by = new Map<string, Act[]>();
+  for (const a of all) { const to = a.tried === undefined ? a.says : tried(a, a.tried); by.set(to, [...(by.get(to) ?? []), a]); }
+  const short = (a: Act, first: Act): string => { let i = 0; while (i < first.says.length && first.says[i] === a.says[i]) i++; const from = first.says.lastIndexOf(" ", i) + 1; return a.says.slice(a.says.slice(0, from).endsWith(" the ") ? from - 4 : from); };
+  return [...by.values()].map(([first, ...rest]) => `   ${act(n(first!), { ...first!, says: `${first!.says}${rest.length === 0 ? "" : `, or ${rest.map((a) => `${n(a)} ${short(a, first!)}`).join(", ")}`}` })}`);
+}
 function hand(f: FightPage, acts: readonly Act[]): readonly string[] {
   const n = numbered(acts), its = (c: HandCard): readonly Act[] => acts.filter((a) => a.card === c.id && a.unlisted === undefined), more = (c: HandCard): number => f.hand.filter((x) => x.like === c.id).length;
   const first = (c: HandCard): HandCard => f.hand.find((x) => x.like === undefined && x.cost === c.cost && x.says === c.says && x.note === c.note && x.cannot === c.cannot)!;
@@ -47,7 +57,7 @@ function hand(f: FightPage, acts: readonly Act[]): readonly string[] {
   return [
     `Your hand${f.review === undefined ? "" : `. ${f.review}`}`,
     // Of several that do the same under other names the ways to play one of them are told.
-    ...f.hand.filter((c) => c.like === undefined && first(c) === c).flatMap((c) => ((all) => [line(`  ${list(all.map((x) => `${more(x) > 0 ? `${more(x) + 1} × ` : ""}${x.name}`))} (${cost(c.cost)}${all.length > 1 ? " each" : ""}):`, c.says, c.note, c.cannot === undefined ? undefined : `Not now: ${c.cannot}`), ...its(c).map((a) => `   ${act(n(a), a)}`)])(f.hand.filter((x) => x.like === undefined && first(x) === c))),
+    ...f.hand.filter((c) => c.like === undefined && first(c) === c).flatMap((c) => ((all) => [line(`  ${list(all.map((x) => `${more(x) > 0 ? `${more(x) + 1} × ` : ""}${x.name}`))} (${cost(c.cost)}${all.length > 1 ? " each" : ""}):`, c.says, c.note, c.cannot === undefined ? undefined : `Not now: ${c.cannot}`), ...ways(its(c), n)])(f.hand.filter((x) => x.like === undefined && first(x) === c))),
     ...of(f.off).map((x) => `  ${thing(x)}`),
   ];
 }
@@ -63,7 +73,7 @@ function fight(f: FightPage, acts: readonly Act[]): readonly string[] {
     ...(asked === undefined ? [] : ["", `${asked.by} asks: "${asked.says}"`, ...asked.answers.map((a, i) => line(`  ${i + 1}. ${a.says}`, a.gnome === undefined ? undefined : `[the gnome stands here: ${a.gnome}]`, a.silent === undefined ? undefined : `[${a.silent}]`)), ...kind("answer").map((a) => `  ${act(n(a), a)}`)]),
     ...(f.stays === undefined ? [] : ["", "Until you have won:", ...f.stays.map((x) => `  ${thing(x)}`)]),
     "", ...hand(f, acts), `Draw pile, in no order: ${f.piles.draw.length === 0 ? "empty" : counted(f.piles.draw)}. Discard pile: ${f.piles.gone.length === 0 ? "empty" : counted(f.piles.gone)}.`,
-    "", "What else you can do:", ...ends.map((a) => act(n(a), a)), ...others.filter((a) => a.kind !== "answer" && a.kind !== "home" && a.kind !== "move").map((a) => act(n(a), a)), ...kind("move").map((a) => act(n(a), a)), ...kind("home").map((a) => act(n(a), a)),
+    "", "What else you can do:", ...ends.map((a) => act(n(a), a)), ...others.filter((a) => a.kind !== "answer").map((a) => act(n(a), a)),
     ...(moves && kind("move").length === 0 ? ['  Relocate anybody but the boss, in either row: "move the Lawyer behind Doug", "move the Lawyer to the front". "try" says what one of them would change, and show --moves what each would.'] : []),
   ];
 }
