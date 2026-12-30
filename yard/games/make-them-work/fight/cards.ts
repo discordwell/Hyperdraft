@@ -213,7 +213,7 @@ export const FIGHT_VERBS = {
   inboxZero: verb<{ readonly every: number }, Work>({ run: (c, p) => c.inboxZero(p.every), words: (p) => `All your emails go. Get 1 energy and a card for every ${p.every} of them`, worth: (p) => 100 / p.every, reads: ["emails"] }),
   thread: verb<N & { readonly more: number }, Work>({ ...on("foe"), run: (c, p) => c.thread(p.n, p.more), words: (p) => `Hand somebody ${p.n} hours and write as many emails. ${p.more} more each time, for the whole run`, worth: (p) => 2 * p.n + 3 * p.more, makes: ["emails"] }),
   unsubscribe: verb<{ readonly more: number }, Work>({ run: (c, p) => c.unsubscribe(p.more), words: (p) => `What you hold from your fridge is out of this fight. Draw as many${p.more > 0 ? `, and ${p.more}` : ""}`, worth: (p) => 9 + 3 * p.more }),
-  receipts: verb<N, Work>({ run: (c, p) => c.stand("receipts", p.n), words: (p) => `Each evening everybody up there reads all your emails, ${one(p.n, "hour")} each`, worth: (p) => 16 * p.n, reads: ["emails"] }),
+  receipts: verb<N, Work>({ run: (c, p) => c.stand("receipts", p.n), words: (p) => `Each evening everybody up there reads all your emails, ${one(p.n, "hour")} an email`, worth: (p) => 16 * p.n, reads: ["emails"] }),
   referral: verb<N, Work>({ run: (c, p) => c.stand("referral", p.n), words: (p) => `Every morning you get ${p.n} energy for each who signed the day before`, worth: (p) => 18 * p.n }),
   demote: verb<{}, Work>({ ...on("foe"), run: (c) => c.demote(), words: () => "Somebody up there goes down to the first step", worth: () => 9 }),
   corner: verb<N, Work>({ run: (c, p) => c.stand("corner", p.n), words: (p) => `Whoever sits last in your row does everything ${p.n === 1 ? "twice" : `${p.n + 1} times`}`, worth: (p) => 22 * p.n, reads: ["people"] }),
