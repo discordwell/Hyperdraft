@@ -4,6 +4,8 @@ import { expect, test } from "vitest";
 import { loose, pick } from "../../../packages/run/src/index.ts";
 import type { RunState, Use } from "../../../packages/run/src/index.ts";
 import { elsewhere } from "../content/cities.ts";
+import { EVENTS } from "../content/events.ts";
+import { PERSONS } from "../fight/joins.ts";
 import type { Mine } from "../content/index.ts";
 import { game } from "../content/index.ts";
 import { engine } from "../client/engine.ts";
@@ -109,4 +111,12 @@ test("what an encounter has drawn by lot can't be taken back on Regular either, 
     }
   });
   expect(Math.min(came.by, came.not)).toBeGreaterThan(5);
+});
+
+/** 2026-12-30: a run with all five executives on his list ended in an error on the bus, for there was nobody left to be drawn. */
+test("whoever has everybody on his list already can still meet every encounter", () => {
+  for (let act = 1; act <= 4; act++) {
+    const new_ = rules.newRun({ seed: act, difficulty: "regular" }), s: S = { ...new_, act, path: [new_.chart.stops[0]!.id], deck: [...new_.deck, ...Object.keys(PERSONS).map((id, i) => ({ uid: `p${i}`, id, level: 0 }))] };
+    for (const [id, e] of Object.entries(EVENTS)) if ((e.acts ?? [act]).includes(act) && e.when?.(s) !== false) expect(() => e.draws?.(s, loose(7)), id).not.toThrow();
+  }
 });

@@ -42,8 +42,8 @@ export const lacks = (s: Pick<Run, "health" | "healthMax">): number => s.healthM
 /** Who lives in one city alone, by the names of fight/people.ts: nobody meets them anywhere else. */
 const LIVES: Readonly<Record<string, readonly string[]>> = { austin: ["podcast", "remote"], boston: ["coach", "alum"], washington: ["press", "lobbyist"], pittsburgh: ["doctor", "reception"] };
 const elsewhereAtHome = (who: string, city: string): boolean => Object.entries(LIVES).some(([c, of]) => c !== city && of.includes(who));
-/** Whoever of a rung is not his yet and can be met in this city. */
-export const others = (s: Run, rung: string, city = ""): readonly string[] => Object.keys(PEOPLE).filter((id) => PEOPLE[id]!.rung === rung && PEOPLE[id]!.week > 0 && !hisPeople(s).includes(id) && !elsewhereAtHome(id, city));
+/** Whoever of a rung is not his yet and can be met in this city. With all of them on his list it is any of them once more: a run with all five executives had ended in an error (30 December 2026). */
+export const others = (s: Run, rung: string, city = ""): readonly string[] => ((all) => ((not) => (not.length > 0 ? not : all))(all.filter((id) => !hisPeople(s).includes(id))))(Object.keys(PEOPLE).filter((id) => PEOPLE[id]!.rung === rung && PEOPLE[id]!.week > 0 && !elsewhereAtHome(id, city)));
 /** Somebody of this name, or whoever else of a rung there is while nobody has it. */
 export const somebody = (s: Run, d: Die, name: string, rung = "white", but: readonly string[] = []): string => (PEOPLE[name] !== undefined && !hisPeople(s).includes(name) ? name : pick(d, others(s, rung).filter((id) => !but.includes(id))));
 /** While this one is not his: a story is about them and nobody else. */

@@ -43,7 +43,8 @@ What was changed, each counted alone first:
 - **A third of his people is there at the start,** and one more comes up every morning besides the five cards. While they lay in the pile each other card kept them there, and a run without a card was as good as any.
 - **White collar is weaker:** the Biohacker counts every second shrug, the Thought Leader hands over 3 and 1 for everybody (it was 2 for each), the Morning Person shrugs off 3 (4). Whoever is higher up
   takes two seats, Bryce too (three), and is worth them.
-- **150 patience on Regular and 70 on Hard,** in place of 145 and 45. What a fight takes has grown by half.
+- **Whoever is set down works at once,** also who costs nothing that day (`TUNE.atOnce`). Until then those of the first morning did not, and three of three players had planned their first turn on it.
+- **130 patience on Regular and 60 on Hard,** in place of 145 and 45. What a fight takes has grown by half.
 
 Counted after, his people as cards, 100 runs each (±8 to 10):
 
@@ -119,7 +120,7 @@ stands in `fight/joins.ts` and `fight/joins-page.tsx`, its numbers in `TUNE`, an
 with them (`own.people`, `onChairs` in `client/engine.ts`; `withChairs` for a count).
 
 - After a fight one of those who signed goes onto his list, or nobody. One in three of them comes up as a fight begins and is set down for nothing that day; then one more every morning, for 1 energy (2 from
-  an executive on), and works as they sit down.
+  an executive on). Whoever is set down works at once.
 - White collar takes one seat, whoever is higher up two. Whoever signs needs a seat too, and an Intern makes room for them. In a full row he sets
   somebody down on another one, who goes home and comes again by their card (`makesRoom` in `fight/rules.ts`), or drags somebody home.
 - For their seats they do more there, on both sides of a fight but Bryce: the Team Lead's two work again twice; with the Chief of Staff everybody else works again,
