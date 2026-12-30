@@ -2,6 +2,7 @@
 //   node games/make-them-work/players/bite.ts --seed 1 --runs 2 [--mode chairs|people] [--who knows|looks] [--difficulty hard|regular]
 //       [--row power|shrugs|heads|emails|calls|steps|taste|any]   whom he takes along: whoever the counts say is worth most, or whoever goes with one way of winning
 //       [--cards good|any|none|bare]   how he takes cards: `none` passes every reward and still buys, `bare` does neither
+//       [--most 5]                    where his people are cards: how many of them at the most
 //       [--patience 105] [--rule late=10,mends=4] [--tune '{"certain":3}']     other numbers, for this count only
 
 import { parseArgs } from "node:util";
@@ -108,7 +109,7 @@ export function turned(rule: string): void {
 }
 
 if (process.argv[1] === import.meta.filename) {
-  const { values: v } = parseArgs({ options: { mode: { type: "string", default: "chairs" }, seed: { type: "string", default: "1" }, runs: { type: "string", default: "1" }, who: { type: "string", default: "knows" }, difficulty: { type: "string", default: "hard" }, row: { type: "string", default: "power" }, cards: { type: "string", default: "good" }, patience: { type: "string" }, rule: { type: "string", default: "" }, tune: { type: "string", default: "{}" } } });
+  const { values: v } = parseArgs({ options: { mode: { type: "string", default: "chairs" }, seed: { type: "string", default: "1" }, runs: { type: "string", default: "1" }, who: { type: "string", default: "knows" }, difficulty: { type: "string", default: "hard" }, row: { type: "string", default: "power" }, cards: { type: "string", default: "good" }, most: { type: "string", default: "8" }, patience: { type: "string" }, rule: { type: "string", default: "" }, tune: { type: "string", default: "{}" } } });
   const t = JSON.parse(v.tune) as Partial<typeof TUNE> & { readonly higher?: Partial<Higher>; readonly today?: Partial<Higher> };
   Object.assign(HIGHER_THERE, t.higher);
   Object.assign(HIGHER_TODAY, t.today);
@@ -116,6 +117,6 @@ if (process.argv[1] === import.meta.filename) {
   turned(v.rule);
   for (let seed = Number(v.seed); seed < Number(v.seed) + Number(v.runs); seed++) {
     const likes = likesOf(v.row, seed), cards: How["cards"] = v.cards === "good" ? undefined : v.cards === "none" || v.cards === "bare" ? () => null : (of, s) => `card:${of[Math.floor(lot(seed, s.path.length, s.deck.length) * of.length)]}`;
-    console.log(JSON.stringify(bite(seed, v.mode, v.who as "knows", v.difficulty as Difficulty, { ...(likes === undefined ? {} : { likes }), ...(cards === undefined ? {} : { cards }), most: 8, least: v.row === "power" || v.row === "taste" ? 2 : 0 }, v.patience === undefined ? undefined : Number(v.patience), v.cards === "bare" ? new Set(Object.keys(CARDS)) : undefined)));
+    console.log(JSON.stringify(bite(seed, v.mode, v.who as "knows", v.difficulty as Difficulty, { ...(likes === undefined ? {} : { likes }), ...(cards === undefined ? {} : { cards }), most: Number(v.most), least: v.row === "power" || v.row === "taste" ? 2 : 0 }, v.patience === undefined ? undefined : Number(v.patience), v.cards === "bare" ? new Set(Object.keys(CARDS)) : undefined)));
   }
 }
