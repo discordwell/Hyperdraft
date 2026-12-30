@@ -49,4 +49,19 @@ const ring = ([y, w]) => ({ c: [0, y, 0], X: X1, Z: [0, 0, 1], w, f: w, b: w, e:
     const s = [7.6 + Math.max(0, thick - 6), 13, 8.4], c = [s[0] + 2.6, 5.6, 9.6]; f.tube(part(f, 'string', 'string', { thick: 1.2 }), [[[thick * 0.7, 15, thick], 0.3], [s, 0.3], [[c[0], c[1] + 3.6, 9.8], 0.3]], [0, 0, 1], { cols: 5 }); slab(f, part(f, 'label', 'label', { tones: [-9, -8, 2] }), c, X1, up, [0, 0, 1], 17, 7.4, 0.8)
     f.after.push(() => { const r = f.r, x = Math.round(r.sx(c)), y = Math.round(r.sy(c)), z = r.sz(c) + 4; if (r.zoom < 1.7) for (let i = -5; i < 6; i++) i % 3 && r.stamp(x + i, y, z, f.code('ink', 2)); else { const w = 27; let o = -(w >> 1); for (const ch of 'CAREFUL') { TINY[ch].forEach((row, j) => [...row].forEach((on, k) => on === '1' && r.stamp(x + o + k, y - 2 + j, z, f.code('ink', 2)))); o += TINY[ch][0].length + 1 } } })
   } },
+  /** `long`: 1 the sheet hangs from its stand, 2 it reaches the floor and lies in folds, 3 it has run away over the floor. Everybody has signed it. */
+  letter: { sheet: ({ long = 1 }) => ({ w: long > 2 ? 236 : long > 1 ? 120 : 60, h: 92, feet: 80 }), colours: { page: '#f4ecd8', back: '#d8ccb0', wood: '#8a5c40', clip: '#8b9098', ink: '#4a4660', inkB: '#a8443c', string: '#c8b890', pen: '#2f4f8a' }, draw(f, { long = 1 }) {
+    const X1 = [1, 0, 0], F1 = [0, 0, 1], rod = (n, m, a, b, r) => f.tube(part(f, n, m, { thick: 1.4 }), [[a, r], [b, r]], F1, { cols: 6 })
+    for (const s of [-1, 1]) rod('leg' + s, 'wood', [s * 13, 0.6, -3], [s * 8, 70, -4], 1.1); rod('back leg', 'wood', [0, 0.6, -17], [0, 68, -6], 1); rod('bar', 'wood', [-13, 68, -3], [13, 68, -3], 1.3); slab(f, part(f, 'clip', 'clip'), [0, 67, -1], X1, up, F1, 8, 4, 3)
+    const drop = long > 1 ? 66 : 47, bottom = 66 - drop, page = (n, c, U, Y, Z, w, h, m = 'page') => slab(f, part(f, n, m, { tones: [-9, -8, 2], noShadow: true }), c, U, Y, Z, w, h, 0.8)
+    page('sheet', [0, 66 - drop / 2, 1], X1, up, F1, 19, drop)
+    // Where it goes on the floor: each fold a little further, once there and once back, and then it is off.
+    const floor = [], lie = (x0, x1, y, z, i) => { const c = [(x0 + x1) / 2, y, z]; floor.push([c, Math.abs(x1 - x0)]); slab(f, part(f, 'fold' + i, i % 2 ? 'back' : 'page', { tones: [-9, 0.3, 2] }), c, norm([1, i % 2 ? 0.03 : -0.03, 0]), norm([0, 1, 0.5]), norm([0, -0.5, 1]), Math.abs(x1 - x0), 0.9, 15) }
+    if (long > 1) { lie(-8, 30, 1.2, 8, 0); lie(2, 30, 3.2, 9, 1); lie(2, long > 2 ? 26 : 44, 5, 10, 2) }
+    if (long > 2) { [[24, 48, 3], [46, 72, 1.4], [70, 94, 1.2]].forEach(([a, b, y], i) => lie(a, b, y, 10 + (i % 2) * 3, 3 + i)); f.tube(part(f, 'curl', 'back'), [[[96, 4, 4], 3.6], [[96, 4, 19], 3.6]], up, { cols: 10 }) } else if (long > 1) f.tube(part(f, 'curl', 'back'), [[[45, 6.6, 3], 2.6], [[45, 6.6, 17], 2.6]], up, { cols: 10 })
+    rod('string', 'string', [9, 67, 0], [17, 44, 3], 0.35); rod('pen', 'pen', [17, 44, 3], [18, 35, 4], 0.8)
+    // The signatures: no two are alike, and one is in red.
+    f.after.push(() => { const r = f.r, k = Math.max(1, Math.round(r.zoom)), sign = (x, y, z, w, n) => { let X = Math.round(r.sx([x, y, z])), Y = Math.round(r.sy([x, y, z])); for (let i = 0; i < w * k; i++) { const h = Math.round(Math.sin(i / k * (1.3 + (n * 7 % 5) * 0.3) + n) * k * 0.9); r.stamp(X + i, Y + h, r.sz([x, y, z]) + 5, f.code(n % 9 === 4 ? 'inkB' : 'ink', 2)) } }
+      let n = 0; for (let y = 60; y > bottom + 3; y -= 4.6) { const two = (n * 5) % 3 > 0; sign(-8 + (n * 3) % 3, y, 1.6, two ? 6 + n % 3 : 9 + (n * 5) % 6, n); if (two) sign(1 + (n % 3), y - 0.6, 1.6, 5 + (n * 3) % 4, n + 5); n++ } })
+  } },
 }
