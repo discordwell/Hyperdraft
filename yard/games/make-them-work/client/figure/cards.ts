@@ -292,6 +292,13 @@ const THINGS: Readonly<Record<string, (p: Pen) => void>> = {
     for (const [x, h] of [[-21, 7], [-16, 11], [-11, 6], [-7, 9], [4, 8], [9, 12], [14, 6], [19, 10]] as const) p.rect(x, -4 - h, 4, h, S2), p.rect(x + 1, -3 - h, 1, 1, Y);
     p.line(-13, -26, -13, -2, L), p.line(12, -26, 12, -2, L), floor(p, O), p.box(-9, -15, 13, 13, R2, L), p.rect(-7, -13, 9, 2, R), p.box(-12, -6, 19, 5, R2, L), p.rect(-3, -1, 2, 5, L), p.rect(-8, 4, 12, 2, L);
   },
+  chairs(p) {
+    // Two that lean against the garage wall, folded, and one that stands.
+    p.rect(-40, -32, 80, 34, "#8d9a86"), many(4, (i) => p.rect(-40, -26 + i * 8, 80, 1, "#7c8976")), floor(p, S2);
+    for (const x of [-22, -13] as const) p.poly([[x, 2], [x + 5, -16], [x + 7, -16], [x + 2, 2]], L), p.poly([[x + 3, -5], [x + 6, -16], [x + 11, -15], [x + 8, -4]], L), p.poly([[x + 4, -6], [x + 6.5, -15], [x + 10, -14], [x + 7.5, -5]], O2);
+    p.box(2, -15, 14, 5, O2, L), p.rect(3, -14, 12, 1, K), p.rect(3, -10, 2, 5, L), p.rect(13, -10, 2, 5, L), p.box(1, -5, 18, 2, O2, L);
+    p.line(3, -2, 16, 3, L), p.line(4, -2, 17, 3, D), p.line(17, -2, 4, 3, L), p.line(16, -2, 3, 3, D);
+  },
   nepotism(p) {
     // His plate stands on the desk already, and his dummy beside it.
     p.rect(-40, -32, 80, 34, "#6b5a78"), p.box(-28, 0, 56, 6, O, L), p.rect(-26, 1, 52, 1, O2);
