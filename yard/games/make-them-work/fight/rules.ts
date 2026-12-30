@@ -93,6 +93,8 @@ export type Fight = {
   works: number;
   /** The round of the night, while The Red-Eye is out and one is played. */
   round?: number;
+  /** Who has joined in this round, or since the last thing he did, with FOMO out. */
+  joined?: readonly number[];
   /** The last cards he has played today, while Same Time Tomorrow is out. */
   last?: readonly string[];
   /** How often he has relocated somebody by hand today; absent until he does. */
@@ -676,10 +678,15 @@ function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): v
   const more = side === 0 && f.crew.at(-1) === m ? (f.stands.corner ?? 0) : 0;
   once(f, side, m, ev, by, why);
   for (let i = 0; i < more; i++) once(f, side, m, ev, by, m.id);
-  // FOMO: whoever sits after somebody who was set off cannot sit still either.
+  // FOMO: whoever sits after somebody who was set off cannot sit still either: each of them once a round, and never because of what they set off themselves. While neither held, two who have
+  // others work again made 2,093 jobs of 15, and a whole act was won by it (a player on Hard, 30 December 2026).
   if (side === 1 || why === 0 || by.joined === true) return;
   const at = f.crew.indexOf(m);
-  for (const q of at < 0 ? [] : f.crew.slice(at + 1, at + 1 + (f.stands.fomo ?? 0))) work(f, 0, q, ev, { ...by, joined: true }, m.id);
+  for (const q of at < 0 ? [] : f.crew.slice(at + 1, at + 1 + (f.stands.fomo ?? 0))) {
+    if (q.id === why || f.joined?.includes(q.id) === true) continue;
+    f.joined = [...(f.joined ?? []), q.id];
+    work(f, 0, q, ev, { ...by, joined: true }, m.id);
+  }
 }
 /** Somebody does their job once. */
 function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void {
@@ -800,7 +807,7 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
   if (!by.rival && m.rivals.length > 0 && f.over === null)
     for (const id of m.rivals.slice()) {
       const q = row.find((x) => x.id === id);
-      if (q !== undefined) work(f, side, q, ev, { ...by, rival: true }, m.id);
+      if (q !== undefined && q.id !== why) work(f, side, q, ev, { ...by, rival: true }, m.id);
     }
   for (let i = 0; i < opens; i++) work(f, side, m, ev, by, why);
 }
@@ -822,6 +829,7 @@ function drink(f: Fight, m: Man, n: number, ev: Log): void {
 /** Everybody in his row works once, from left to right; `paid`: for a can. Whoever signs meanwhile sits down at its end and works along, and an Intern may leave the row for it, so nobody is counted by their place. */
 function round(f: Fight, ev: Log, paid: boolean): boolean {
   let any = false;
+  delete f.joined;
   const had: number[] = [];
   for (let m = f.crew[0]; m !== undefined && f.over === null; m = f.crew.find((x) => !had.includes(x.id))) {
     had.push(m.id);
@@ -1439,6 +1447,7 @@ export function legal(f: Fight): readonly Do[] {
 /** Does it to this very state: for whoever looks ahead on copies of his own. */
 export function apply(f: Fight, key: string, ev: Log = null): Fight {
   if (f.over !== null) return f;
+  delete f.joined;
   if (key === "end" || key === "ot") {
     finish(f, key === "ot", ev);
     return f;

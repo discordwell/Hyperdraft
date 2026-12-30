@@ -65,7 +65,7 @@ const CHAIRS_ASKED: PageRules<ChairsAsk, Mine> = {
 export { STARTER };
 
 /** How much patience he has, and nothing else differs between Hard and Regular. */
-export const PATIENCE = { hard: 50, regular: 110 } as const;
+export const PATIENCE = { hard: 60, regular: 130 } as const;
 
 /** The fight's door, with what an encounter has bent for this one fight. */
 const bent: typeof door = { ...door, start: (x) => door.start({ ...x, rules: Object.entries((x.own as Partial<Own> | undefined)?.soon ?? {}).reduce((r, [k, n]) => ({ ...r, [k]: (r[k] ?? 0) + n }), x.rules) }) };

@@ -56,7 +56,7 @@ What was changed, each counted alone first:
 - **White collar is weaker:** the Biohacker counts every second shrug, the Thought Leader hands over 3 and 1 for everybody (it was 2 for each), the Morning Person shrugs off 3 (4). Whoever is higher up
   takes two seats, Bryce too (three), and is worth them.
 - **Whoever is set down works at once,** also who costs nothing that day (`TUNE.atOnce`). Until then those of the first morning did not, and three of three players had planned their first turn on it.
-- **110 patience on Regular and 50 on Hard,** in place of 145 and 45. What a fight takes has grown by half.
+- **130 patience on Regular and 60 on Hard,** in place of 145 and 45. What a fight takes has grown by half.
 
 Counted after, his people as cards (200 runs each for the two who know it, ±5 to 7; the others 60 to 100, ±10):
 
