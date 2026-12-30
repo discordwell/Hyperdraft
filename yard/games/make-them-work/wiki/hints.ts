@@ -42,7 +42,7 @@ export function hints(): OurHints {
       // players/notes/act4-hard.md: the day off is what made three of three players win in another way.
       "You build everything round one person. Whoever started a fight has the day off in the next one. Take a second one along who can carry a fight without the first.",
       // players/notes/act4-hard.md, 7: the Networker and the Newsletter Editor "were the two best people in the act".
-      "You pass over somebody because their note says that they add no hours today. That is said of today and of them alone. Whoever writes emails or makes calls is worth what the others in your row make of it.",
+      "You pass over somebody because they would hand over nothing today. Whoever writes emails or makes calls is worth what the others in your row make of it, and their note says who that is.",
       // Rules: whoever signs sits down last, and a row works from the left.
       "You leave whoever makes calls at the end of your row. Whoever signs sits down there, and if the one who picks up sits further left, the phones ring until tomorrow. Drag one of them past the other, and the red line shows who picks up today.",
       // F59, and the lesson's fourth step.
