@@ -63,7 +63,7 @@ week is full sits down in his row and does for him, at once, what they did to hi
   whoever signs and finds none works once and goes home, and anybody of his can be sent home for nothing (`fight/joins.ts`).
 - Anybody can be relocated: picked up by hand and set down on another place in their own row, for 1 energy however far (`MOVING`, `seat`; `fight/seat.tsx`).
   It goes for his row, him included, and for the room, where only whoever sits at the top stays where he is. While somebody is held every number is that of
-  the turn with them there. Relocation Package, Job Swap and the Work Gloves make something of it; Hot Desk relocates too.
+  the turn with them there. With Relocation Package out it is free, and whoever is relocated outdoes whoever sits before them (30 December 2026: at an energy a move it had been used once in 312 acts); Job Swap, Hot Desk and the Work Gloves make something of it too.
 - Whoever upstairs is pressed goes first, and after them the others from left to right. No press before that counts.
 - The night is the game's great moment and is played so that each round can be followed: each begins slower than the last one ended (`fight/pace.ts`).
 - Regular and Hard differ in his patience, 130 and 60, and from the third act on in what `TUNE.hard` (`fight/joins.ts`) adds on Hard: one more of them on the first morning, longer weeks, a boss a step higher, and the day off for whoever worked in the last fight. A Hard run begun with 45 gets the 15 more (`asHard` in `client/engine.ts`), and a fight begun by the rules

@@ -72,3 +72,12 @@ What each email card saves plain and underlined in fights of email runs then (82
 
 **Outdoing adds and does not multiply.** The first count in its own fights (82, ±2): Team Olympics 1.8 and 2.8, Open Plan 1.2 and 2.7, The Parking Space 0.9, Seating Plan 0.7 and 1.5, The Group Chat 0.6 and 1.4, and nothing else more than 0.5. A link at most doubles one person, a step makes a job of 5 one of
 10, and a job more on day 1 is five hours against a week of a hundred. So Stand-Up as "once, twice, three times along the chain" was worth −0.2, and is a step for the highest and for everybody who outdoes somebody; Relocation Package (0.4) makes relocating free, and whoever moves outdoes whoever sits before them.
+
+Counted again after that (82 fights of outdoing runs each): Stand-Up 1.6 and 2.8, Relocation Package 1.0 and 2.3. Trophy Shelf in three versions: a job every morning for each city so far 0.6, a can for each city −0.1, a step every morning 1.2. It is the step.
+
+| Hard, seeds 1 to 60 | |
+|---|---|
+| outdoing, before | 23 |
+| outdoing, new cards, a player who takes them for what they were | 33 |
+| outdoing, with Stand-Up, Trophy Shelf and Relocation Package as they are now, and a player who knows them | 47 |
+| a mixed list on the same seeds, before | 43 |

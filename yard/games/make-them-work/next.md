@@ -110,7 +110,7 @@ What a card saves him in a fight, more than a plain line in its place, is `SAVES
 Runs built round emails won 10 of 100 on Hard and round outdoing 23, where a mixed list won 41, and some twenty cards did nothing even in their own list. The whole way there, with what was dropped, is `players/notes/ways.md`. What whoever changes a card has to know:
 - **A card comes up once in a fight,** on day 1 or 2, beside four others and for 3 energy. What only counts emails or pairs is not played then, and does not come again. So every card of a way does a starter's worth alone.
 - **Ten emails on day 1 had been worth less than a point of patience.** Whoever lives on them is one person or two, who rest every second fight on Hard. So there are payoffs that need nobody: Read Receipts, Per My Last Email, Inbox Zero, Forty Voicemails, Cc Everybody.
-- **A pair is worth 5 to 6 on the first day** and nothing on the third. The Group Chat makes two at once, Team Olympics one with steps, Relocation Package one for each energy.
+- **A pair is worth 5 to 6 on the first day** and nothing on the third. The Group Chat makes two at once, Team Olympics one with steps, Relocation Package as many as one likes, for relocating is free with it.
 - `--change` in `players/bite.ts` did nothing for most cards until that evening: the kit keeps each face from the first time it was asked for (`changed`).
 
 - The test player had to learn it anew: what people and cards are worth to him (`POWER`, `SAVES` in `players/table.ts`) was counted under the new rules. Whoever changes a rule counts both again, or he plays yesterday's game.
