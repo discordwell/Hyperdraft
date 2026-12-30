@@ -85,9 +85,11 @@ test("those who have others work add up, and do not set each other off", () => {
     f.aim = f.room.map((m) => m.id);
     return step(f, "end").events.filter((e) => e.t === "work" && e.id === 81).length;
   };
-  const [alone, partner, lead, chief] = [jobs(), jobs("partner"), jobs("vest"), jobs("chief")];
-  expect([alone, partner, lead, chief]).toEqual([1, 2, 3, 2]);
+  const [alone, partner, lead, chief, coach] = [jobs(), jobs("partner"), jobs("vest"), jobs("chief"), jobs("brand")];
+  expect([alone, partner, lead, chief, coach]).toEqual([1, 2, 3, 2, 2]);
   expect(jobs("partner", "vest", "chief")).toBe(partner + lead + chief - 2 * alone);
+  // Whoever goes up a step works too: a Chief of Staff had her do it five times more, and she lifted him for it.
+  expect(jobs("brand", "chief")).toBe(coach + chief - alone);
 });
 
 /** 2026-12-30: two players won a fight by setting somebody down, from two buttons that said YOU GIVE IN, and while she was held nothing on the page had said that it would. */

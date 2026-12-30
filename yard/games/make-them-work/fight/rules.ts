@@ -519,7 +519,7 @@ function strike(f: Fight, side: Side, n: number, by: number, ev: Log, at: Man | 
   if (side === 0 && !same && f.round !== undefined && f.round >= LATE_NIGHT) n *= 1 + (f.stands.redeye ?? 0);
   const doer = by > 0 ? [...f.crew, ...f.room, ...f.lift].find((q) => q.id === by) : undefined;
   // What has been put off or lent was as large as this when it was; what somebody hands over now is as large as things are here.
-  if (!due) n = Math.round(n * (doer?.times ?? 1) * (same ? 1 : larger(f)));
+  if (!due && !same) n = Math.round(n * (doer?.times ?? 1) * larger(f));
   for (const q of atWork(f, side === 0 ? 1 : 0)) if (!q.asleep && !q.full) n -= jobNow(q)?.less?.(q, numberOf(q.who, side === 0 ? 1 : 0)) ?? 0;
   // What one of them hands over stands above, and is multiplied only then.
   n *= heads;
@@ -766,9 +766,10 @@ function answers(f: Fight, asked: Asked, a: 0 | 1, ev: Log, gnome = false): void
 const REPEATS: ReadonlySet<Does> = new Set<Does>(["again", "again2", "callsToWork", "fullboat"]);
 /**
  * Whether somebody has others work again. Whoever does passes over everybody else who does: two of them add up, and do not multiply. While they set each other off a Chief of Staff, a Networker, a
- * Team Lead and an Accountability Partner, all as they come and without a card, made 2,089 jobs on the first day (30 December 2026).
+ * Team Lead and an Accountability Partner, all as they come and without a card, made 2,089 jobs on the first day (30 December 2026). A Brand Coach is one of them, for whoever goes up a step works: she lifted a
+ * Chief of Staff, who had her work five times more, and with three plain ones between them a night of the fourth day came to 27,000 hours.
  */
-export const repeats = (f: Pick<Fight, "left">, side: Side, row: readonly Man[], m: Man): boolean => REPEATS.has(PEOPLE[jobIn(row, m, lastOut(f, side)) ?? m.who]!.does);
+export const repeats = (f: Pick<Fight, "left" | "rules">, side: Side, row: readonly Man[], m: Man): boolean => ((does) => REPEATS.has(does) || (does === "lift" && higherIn(f).works))(PEOPLE[jobIn(row, m, lastOut(f, side)) ?? m.who]!.does);
 
 /** The most cans of anybody who works tonight. */
 export const mostCans = (f: Pick<Fight, "crew" | "sits">): number => Math.max(0, ...f.crew.filter((m) => !m.asleep && !(m.who === ME && f.sits)).map((m) => m.cans));
@@ -900,7 +901,7 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
     case "lift":
       for (let i = 0; i < grown(higherIn(f), "raises", k); i++) {
         let low: Man | null = null;
-        for (const q of row) if (q !== m && q.top !== true && !isOwner(q.who) && q.step < TOP && (low === null || q.step < low.step)) low = q;
+        for (const q of row) if (q !== m && q.top !== true && !isOwner(q.who) && q.step < TOP && !(higherIn(f).works && repeats(f, side, row, q)) && (low === null || q.step < low.step)) low = q;
         if (low !== null) up(f, low, 1, ev);
         if (low !== null && higherIn(f).works) work(f, side, low, ev, by, m.id);
       }

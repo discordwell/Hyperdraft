@@ -44,7 +44,7 @@ export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Hig
       // "Once, or every day?" (a player by hand, 2026-12-29).
       case "interns": return `Brings ${k > 1 ? `${k} Interns` : "an Intern"} along${side === 1 ? ", with a short week" : " each time this one works"}.`;
       case "cans": return side === 1 ? `Tomorrow you draw ${k > 1 ? "two cards" : "a card"} less.` : ((n) => `Everybody else gets ${n > 1 ? `${n} cans` : "a can"}.`)(grown(higher, "cans", k));
-      case "lift": if (higher.works) return `Whoever is on the lowest step goes up a step and works${times(grown(higher, "raises", k))}.`;
+      case "lift": if (higher.works) return `Whoever is on the lowest step goes up a step and works${times(grown(higher, "raises", k))}.${PASSES}`;
         return `Whoever is on the lowest step goes up ${k > 1 ? `${k} steps, one by one` : "a step"}.`;
       case "rent": return `${hand} ${hours(n)} for everybody in your row.`;
       case "debt": return `On day 1 he gave you 3 energy and 2 cards. On day ${DUE} he wants ${n} hours back, and every day after that ${n} more.`;

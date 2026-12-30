@@ -22,20 +22,18 @@ const GROWS = [1, 1.5, 2, 3, 4, 6, 8, 12] as const;
 export const larger = (f: Pick<Fight, "grew">): number => GROWS[Math.min(GROWS.length - 1, f.grew ?? 0)]!;
 /** How many rules the Rule Keeper has by now. */
 const rulesOf = (m: Pick<Man, "grown" | "step">, n: number): number => n * m.step * 2 ** (m.grown ?? 0);
-/** Whom the Gardener waters: whoever stands after her, on a higher step more of them. */
-const watered = (row: readonly Man[], m: Man): readonly Man[] => ((i) => (i < 0 ? [] : row.slice(i + 1, i + 1 + m.step).filter((q) => q.top !== true)))(row.indexOf(m));
+/** Whom the Gardener waters: whoever stands after her, on a higher step more of them. A Yes-Man has nothing of his own that could grow: he repeats what has grown already. */
+const watered = (row: readonly Man[], m: Man): readonly Man[] => ((i) => (i < 0 ? [] : row.slice(i + 1, i + 1 + m.step).filter((q) => q.top !== true && q.who !== "yesman")))(row.indexOf(m));
 
 /** Everybody in a row who talks about the bridge. */
 const talking = (row: readonly Man[]): readonly Man[] => row.filter((q) => q.who === "bridge" || q.talks !== undefined);
 
 export const ACT4B_JOBS: Readonly<Record<DoesInAct4B, Job>> = {
+  // Two of them add up and do not multiply, as with those who have others work (rules.ts `repeats`): on step 5 each made five times as much of what the other had made of it, and a night came to 25,000 hours (30 December 2026).
   agrees: {
     hands: true,
-    run({ m, k, row, same }) {
-      const i = row.indexOf(m);
-      same(k * row.slice(Math.max(0, i - 2), i).reduce((n, q) => n + (q.gave ?? 0), 0));
-    },
-    says: ({ hand, k }) => `"You're absolutely right." ${hand} as much as the two before this one together have just handed over${k > 1 ? `, ${k} times` : ""}.`,
+    run: ({ m, k, row, same }) => same(k * row.slice(0, row.indexOf(m)).filter((q) => q.who !== m.who).slice(-2).reduce((n, q) => n + (q.gave ?? 0), 0)),
+    says: ({ hand, k }) => `"You're absolutely right." ${hand} as much as the two before this one together have just handed over${k > 1 ? `, ${k} times` : ""}. Passes over any other Yes-Man.`,
     brief: ({ k }) => `As much as the two before together${k > 1 ? `, ${k} times` : ""}.`,
     signs: ({ k }) => [g("hours"), o("= the 2 before"), ...(k > 1 ? [o(`×${k}`)] : [])],
   },
