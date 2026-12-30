@@ -10,7 +10,7 @@ import type { Card, Rules } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import type { PageRules } from "../../../packages/run/src/index.ts";
 import { CARDS } from "./cards.ts";
-import { HIGHER_THERE, HIGHER_TODAY, type Higher, ME, PEOPLE, type Rung, isOwner } from "./people.ts";
+import { HIGHER_THERE, HIGHER_TODAY, type Higher, PEOPLE, type Rung, canCome } from "./people.ts";
 
 /** The name by which the shell keeps such runs. It is the game itself since 30 December 2026 (main, on the owner's "I think one in a bigger crew would actually be nice"), and the three chairs (along.ts) are only for a run that was begun with them. */
 export const VARIANT = "people";
@@ -47,11 +47,9 @@ const PRE = "who:";
 export const cardOfWho = (who: string): string => `${PRE}${who}`;
 /** Whom a card is, or null for one that is a thing. */
 export const whoOf = (id: string): string | null => (id.startsWith(PRE) ? id.slice(PRE.length) : null);
-/** Who can be a card: whoever can come along today. */
-const canJoin = (who: string): boolean => who !== ME && (!isOwner(who) || who === "rival");
 
 /** They are never offered nor sold as cards are, and so they have the one rarity that is not; what they are called on the page is their rung. */
-export const PERSONS: Readonly<Record<string, Card>> = Object.fromEntries(Object.keys(PEOPLE).filter(canJoin).map((who) => [cardOfWho(who), {
+export const PERSONS: Readonly<Record<string, Card>> = Object.fromEntries(Object.keys(PEOPLE).filter(canCome).map((who) => [cardOfWho(who), {
   rarity: "starter", build: "people", get cost() { return TUNE.costs[PEOPLE[who]!.rung]; }, does: [{ v: "joins", who, step: 1 }], up: [{ does: [{ v: "joins", who, step: 2 }] }],
 } satisfies Card]));
 export const ALL: Readonly<Record<string, Card>> = { ...CARDS, ...PERSONS };

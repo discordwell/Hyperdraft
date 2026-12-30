@@ -5,7 +5,7 @@ import { type FightAct, type FightDoor, loose, some } from "../../../packages/ru
 import { words } from "../content/words.ts";
 import { whoOf } from "./joins.ts";
 import { msOf } from "./pace.ts";
-import { ME, PEOPLE, amid, isOwner, readWho } from "./people.ts";
+import { ME, PEOPLE, amid, readWho } from "./people.ts";
 import { HOME, type Do, type Ev, type Fight, apply, buildingOf, cardOf, clone, legal, start, step } from "./rules.ts";
 
 export type { Fight } from "./rules.ts";
@@ -41,8 +41,7 @@ export function signedOf(f: Fight): readonly string[] {
   const [top] = readWho(buildingOf(f).top[0]);
   return [...f.crew.filter((m) => m.id > f.along + 1 && m.card === undefined).map((m) => m.who), ...(f.noDesk ?? []), ...(f.over === "won" ? [top] : [])];
 }
-/** Whether somebody who signed can come along to the next building: an owner has a building of his own, but for the first. */
-export const canCome = (who: string): boolean => who !== ME && (!isOwner(who) || who === "rival");
+export { canCome } from "./people.ts";
 
 const free = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + m.free + m.more * m.week, 0);
 

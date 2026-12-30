@@ -17,6 +17,7 @@ import { Me, One, useDot } from "./crowd.tsx";
 import { type Lay, cellOf, isTight } from "./lay.ts";
 import { noiseOf } from "./noise.ts";
 import type { DropOn } from "./cards.ts";
+import { JOBS } from "./jobs.ts";
 import { higherIn, seatsOf } from "./joins.ts";
 import { BOSS_SAYS, type Does, ME, PEOPLE, type Rung, amid, inSentence } from "./people.ts";
 import { BOSS_STAYS, Fee, LIFTS, type Lifted, Seats, type Takes, affords, canSeat, pullsAt } from "./seat.tsx";
@@ -100,6 +101,7 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
     const job = jobIn(side === 1 ? f.room : f.crew, m);
     lines.push(job === null ? "Nobody is there, so nothing comes of it." : `Now: ${jobOf(job, m.step, side, 1, higherIn(f))}`);
   }
+  lines.push(...(JOBS[who.does]?.notes?.(f, m, side === 0 ? 0 : 1) ?? []));
   const own = side === 0 ? 0 : besides(f, m), alone = side !== 0 && m.top === true && !bites(f) ? aloneOf(m.who, m.step) : null;
   if (own > 0) lines.push(`Hands you ${hoursOf(own)} besides.`);
   if (alone !== null) lines.push(alone);
@@ -172,11 +174,11 @@ function jobNow(f: Fight, m: Man, side: Side): readonly Bit[] {
     case "interns": return [{ sign: "person" }, { n: `+${m.step}` }];
     case "cans": return [{ sign: "can" }, { n: `+${m.step * higher.cans}` }];
     case "lift": return [{ sign: "step" }, { n: `+${m.step * higher.raises}` }];
-    default: return [];
+    default: return JOBS[does]?.now?.(f, m, side) ?? [];
   }
 }
 
-const SETS: ReadonlySet<Does> = new Set<Does>(["again", "again2", "callsToWork"]);
+const SETS: ReadonlySet<Does> = new Set<Does>(["again", "again2", "callsToWork"]), sets = (does: Does): boolean => SETS.has(does) || JOBS[does]?.sets === true;
 /** So long takes the way from one row to the other, in ms. */
 const WALKS = 620;
 type Manned = { readonly s: Scene; readonly l: Lay; readonly m: Man; readonly side: Side; readonly i: number; readonly of: number; readonly me: ReactNode; readonly pointed: boolean; readonly onPoint: (id: number | null) => void; readonly takes?: ReturnType<Takes> | undefined; readonly ghost?: boolean };
@@ -209,7 +211,7 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, takes, ghost = f
   const often = [...(turn?.works.get(m.id)?.values() ?? [])].reduce((a, b) => a + b, 0);
   const under = { alignSelf: "stretch", textAlign: "center", background: THEIRS, color: "var(--paper)", borderRadius: 2, padding: "0 4px" } as const;
   // Whose work it is to set others off sets off nobody today: the sign is there, and pale.
-  const idle = hours === 0 && turn !== null && SETS.has(PEOPLE[jobIn(side === 1 ? f.room : f.crew, m) ?? m.who]!.does) && ![...turn.works.values()].some((by) => by.has(m.id));
+  const idle = hours === 0 && turn !== null && sets(PEOPLE[jobIn(side === 1 ? f.room : f.crew, m) ?? m.who]!.does) && ![...turn.works.values()].some((by) => by.has(m.id));
   const inner = (
     <>
       <span className="display" data-does="" style={{ ...row, height: l.number, gap: l.phone ? 2 : 4, fontSize: large, lineHeight: 1, color: changed ? "var(--focus)" : side === 1 ? (hours > 0 ? HURTS : "var(--paper)") : HOURS, textShadow: "0 0 4px var(--ink), 0 0 4px var(--ink), 0 1px 2px var(--ink)", position: "relative", zIndex: 1, ...(m.who === ME && !f.sits && !l.phone ? { alignSelf: "stretch", justifyContent: "flex-start", transform: `translate(${-Math.round(l.number * 0.2)}px, ${Math.round(l.number * 0.95)}px)` } : {}) }}>
