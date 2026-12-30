@@ -160,7 +160,7 @@ After act 1 hardly anybody new came: the same fifteen people filled all four act
 
 ## Act 4 is The Frontier (since 30 December 2026)
 
-The owner, that day: "I want you to add a full, proper Act 4", "it will be called The Frontier". One of three places is drawn, each with a question, a boss and people of its own. Two stand in `fight/act4.ts`; until the third is there New York and San Francisco are drawn too, with the rooms of before (`past` in `fight/people.ts`).
+The owner, that day: "I want you to add a full, proper Act 4", "it will be called The Frontier". One of three places is drawn, each with a question, a boss and people of its own. Open Range and Grand Total stand in `fight/act4.ts`, Careful in `fight/act4b.ts`. San Francisco and the rooms of before (`past`) stay for runs that had begun there.
 
 - **Open Range: can he get rid of them faster than they come?** Several stand on one place with one number (`many` on somebody, `several` on a person), for a phone cannot show more than six places that can be read. Each has a very short week,
   and what is too much for one goes on to the next. In his row they share one seat, however many they are: the first way round what one is short of in acts 2 and 3.
@@ -172,7 +172,7 @@ The owner, that day: "I want you to add a full, proper Act 4", "it will be calle
 - **Grand Total: what does this one do too much of, and what is there against that?** Everybody does one thing once a day, however often they work, or a night would make twelve times as much of it (`first`).
 - **The One-Thing Man** has a board with three days on him, and on his door upstairs before he comes down. He goes first in the evening, wherever he stands (`first` in `fight/jobs.ts`), or his emails would come when everybody has counted them; what he says no to holds on the day it is said.
 - His second week begins with a no to 1,000 hours, whatever day it is (`renews` in `fight/jobs.ts`): one evening of 11,879 hours had filled both weeks, and nobody had seen the second.
-- What he does to one on the fourth day is an hour for every 150 he has left (`sizeOf`). A hundred hours, said three days ahead, could not be worked on: nobody keeps a card that long. So it is a race that one sees getting shorter.
+- What he does to one on the third day is an hour for every so many he has left (`THINGS`, `sizeOf`). A flat hundred, seen days ahead, could not be worked on: nobody keeps a card that long. So it is a race that one sees getting shorter.
 - **Five rooms stand in every place of the act** (the Quiet Floor, the Summit, the Help Line, the Cold Plunge, the Apartment with the Pool), with the many and the one enormous thing in one room. They had kept their people of before, and were 45 of 100 rooms on the map. More rooms alone
   changed nothing: nobody meets the same boss twice on one way, so a room whose boss another one has is drawn for only one of the two. With a boss of its own for nearly each and one office more for each place they are 22 and 25 of 100.
 - **The two Departments stand at the two ends from the first morning** (`atTheEnds`), with somebody between them. When the second came a day later the first had signed, and in 4 of 5 fights there was nobody to bring together.
