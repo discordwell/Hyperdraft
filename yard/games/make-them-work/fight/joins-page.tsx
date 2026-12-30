@@ -10,7 +10,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Props } from "../client/parts.tsx";
 import { Bar, Behind, CORNER, GoOn, PLATE, barOf, faceOf, key } from "../client/parts.tsx";
-import { CHOICE, ON_CHAIRS, TUNE, alsoSays, cardOfWho, seatsOf, seatsTaken, starters, whoOf } from "./joins.ts";
+import { CHOICE, ON_CHAIRS, TUNE, alsoSays, cardOfWho, inWords, seatsOf, seatsTaken, starters, whoOf } from "./joins.ts";
 import { HERO } from "../content/who.ts";
 import type { Lay } from "./lay.ts";
 import { HIGHER_THERE, ME, amid, PEOPLE, inSentence } from "./people.ts";
@@ -41,15 +41,13 @@ export function JoinsPage(props: Props) {
     </div>
   );
 }
-const WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight"];
-/**
- * Who of them is there, and when, in the numbers of this list with whoever is taken now: whether a fourth makes it two who start "decides whether a fourth person is good or bad, and it is not
- * said" (a player at a desk, 2026-12-30).
- */
+/** Who of them is there, and when, in the numbers of this list with whoever is taken now: what one more would change "is not said" (a player at a desk, 2026-12-30). */
 export function withOneMore(n: number): string {
-  const k = starters(n), word = (i: number): string => WORDS[i] ?? String(i);
-  if (n === 1) return "Whoever you take is there as every fight begins, and costs nothing that day.";
-  return `With one more you have ${word(n)} people. As a fight begins you choose ${k === 1 ? "who starts" : `${word(k)} who start`}, for nothing; nobody starts two fights in a row. Another one comes up every morning.`;
+  const k = starters(n);
+  if (n === 1) return "Whoever you take is there as every fight begins, and costs nothing.";
+  const has = `With one more you have ${inWords(n)} people.`;
+  if (k === n) return `${has} ${n === 2 ? "Both" : "All of them"} are there as every fight begins, for nothing.`;
+  return `${has} As a fight begins you choose ${k === 1 ? "who starts" : `${inWords(k)} who start`}, for nothing${n >= 2 * k ? "; nobody starts two fights in a row" : ""}. Another one comes up every morning.`;
 }
 function Signs({ who, w, has }: { readonly who: string; readonly w: number; readonly has: number }) {
   // Two green squares in the picture had said how many seats, and nobody read them so (a player at a desk, 2026-12-30).

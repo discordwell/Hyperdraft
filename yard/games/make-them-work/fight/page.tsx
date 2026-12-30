@@ -168,7 +168,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
     }
     else if (e.t === "back") call("MAJOR REVISIONS", 1300);
     else if (e.t === "returned") ((p) => p !== null && fly.word("SENT BACK", [p[0], p[1] + l.number * 1.1], phone ? 15 : 30, 750))(fly.placed(e.id));
-    else if (e.t === "tired") fly.count(0, -e.n, spot(0), "var(--game-red)");
+    else if (e.t === "tired") fly.count(0, -e.n, spot(0), e.n > 0 ? "var(--game-red)" : "var(--game-week)");
   };
   const [weighs, weigh] = useState<string | null>(null), [told, setTold] = useState<Told | null>(null);
   const [horn, setHorn] = useState(0), worker = useRef<number | null>(null);

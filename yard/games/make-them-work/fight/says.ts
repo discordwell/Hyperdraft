@@ -22,7 +22,7 @@ export const PASSES = " Passes over whoever else has others work.";
 /** What somebody does each time they work. `side`: 0 for him, 1 to him. `eased`: how much less Doug's own work costs him for each step, by what he wears. */
 export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Higher = HIGHER_THERE): string {
   const { does, odd } = PEOPLE[who]!, one = numberOf(who, side), n = one * k, row = side === 1 ? "the room" : "your row", hand = side === 1 ? "Hands you" : "Hands over";
-  if (who === ME) return ((costs) => `${hand} ${hours(n)}${costs > 0 ? `, and loses ${costs} patience every time, which no shrug helps` : ". It costs him no patience"}.`)(Math.max(0, 1 - eased) * k);
+  if (who === ME) return ((costs) => `${hand} ${hours(n)}${costs > 0 ? `, and loses ${costs} patience every time, which no shrug helps. The evening you win costs him none` : ". It costs him no patience"}.`)(Math.max(0, 1 - eased) * k);
   const says = ((): string => {
     switch (does) {
       case "strike": return `${hand} ${hours(n)}.`;

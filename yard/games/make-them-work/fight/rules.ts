@@ -1109,12 +1109,13 @@ export const besides = (f: Pick<Fight, "group" | "rules" | "left">, m: Man): num
 const doesAsBoss = (f: Pick<Fight, "left">, m: Man): Does => PEOPLE[jobIn([m], m, lastOut(f, 1)) ?? m.who]!.does;
 /** From up there he counts as the last in the room, and as the first where what he does is for whoever comes after him. */
 export const worksFirst = (f: Pick<Fight, "left">, m: Man): boolean => doesAsBoss(f, m) === "push" || JOBS[doesAsBoss(f, m)]?.first === true;
+const isWon = (f: Pick<Fight, "over">): boolean => f.over === "won";
 function finish(f: Fight, late: boolean, ev: Log): void {
   // What he was asked and has not answered, the gnome does; what was only offered is gone.
   for (const x of f.asks ?? []) if (x.gnome !== undefined && f.over === null) answers(f, x, x.gnome, ev, true);
   if (f.asks !== undefined) f.asks = [];
   if (f.over !== null) return;
-  const night = late && f.tonight !== 0;
+  const night = late && f.tonight !== 0, had = f.patience;
   const long = bites(f) ? roundsOf(f) : NIGHT;
   arrives(f, 0, ev);
   for (let i = f.tonight ?? 1; i > 0 && f.over === null; i--) round(f, ev, false);
@@ -1126,6 +1127,11 @@ function finish(f: Fight, late: boolean, ev: Log): void {
       if (!round(f, ev, true)) break;
     }
     delete f.round;
+  }
+  // What his own work took this evening is his again once it is won. Before that he was seated first, by one press more and for nothing: "no reason ever to let him work in a winning overtime" (a player at a desk, 30 December 2026).
+  if (isWon(f) && f.patience < had) {
+    ev?.push({ t: "tired", n: f.patience - had, left: had });
+    f.patience = had;
   }
   if (f.over !== null) return;
   const slept = f.crew.filter((p) => p.asleep);
@@ -1204,7 +1210,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
     hand: (n) => strike(f, 0, n + louder, 0, ev, foe),
     handEmails: (n, each) => strike(f, 0, n + louder + each * f.desk[0].emails, 0, ev, foe),
     allHand(n) {
-      for (let i = f.crew.length; i > 0 && f.over === null; i--) strike(f, 0, n, 0, ev);
+      for (let i = f.crew.length; i > 0 && f.over === null; i--) strike(f, 0, n + louder, 0, ev);
     },
     shrug, shrugEmails: (n, every) => shrug(n + Math.floor(f.desk[0].emails / every)),
     draw: (n) => deal(f, n, ev),
@@ -1355,7 +1361,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       up(f, m, n, ev);
     },
     rivalsHand(n) {
-      for (const m of outdoing(f)) if (f.over === null) strike(f, 0, n, m.id, ev);
+      for (const m of outdoing(f)) if (f.over === null) strike(f, 0, n + louder, m.id, ev);
     },
     olympics() {
       const over = new Set(f.crew.flatMap((m) => m.rivals));
@@ -1457,8 +1463,8 @@ export function start({ seed, group, deck, patience, most, along = [], bears = f
   f.draw = shuffle(f, deck.map((c) => c.uid));
   // Those he chooses from lie in his hand before the day's cards do: all who did not start the last fight, or everybody where there is nobody else.
   if (people) {
-    const his = f.draw.filter((uid) => whoOf(cardOf(f, uid).id) !== null), resting = his.filter((uid) => started.includes(uid)), some = resting.length < his.length ? his.filter((uid) => !resting.includes(uid)) : his;
-    const n = starters(his.length), up = some.slice(0, Math.max(n, TUNE.most));
+    const his = f.draw.filter((uid) => whoOf(cardOf(f, uid).id) !== null), resting = his.filter((uid) => started.includes(uid)), n = starters(his.length), some = his.length - resting.length < n ? his : his.filter((uid) => !resting.includes(uid));
+    const up = some.slice(0, Math.max(n, TUNE.most));
     if (some.length < his.length) f.resting = resting;
     f.gratis = Math.min(n, up.length);
     f.draw = f.draw.filter((uid) => !up.includes(uid));

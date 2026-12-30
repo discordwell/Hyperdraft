@@ -20,7 +20,7 @@ export const ON_CHAIRS = "three-chairs";
 /** All that the counts turn. */
 export const TUNE = {
   /** How many of his people come up as a fight begins, and are set down for nothing that day: at the least so many. */
-  certain: 1,
+  certain: 2,
   /** One of so many of them starts a fight, rounded up, set down for nothing; 0: never more than are certain. */
   oneOf: 4,
   /**
@@ -29,6 +29,7 @@ export const TUNE = {
    * fight. Counted on Hard with five, six, seven and eight people at the most: 22, 37, 48 and 47 of 100 won (30 December 2026).
    */
   most: 6,
+  size: [1, 1, 1, 1] as readonly number[],
   /**
    * How many come up every morning after that, besides the cards of the day; 0: they lie among his cards and are drawn like them. So it was until 30 December 2026, and then
    * no other card was worth taking, for each kept his people in the pile: with good cards he won 80 of 100, with none 70, and now 62 and 27.
@@ -64,7 +65,7 @@ export const ALL: Readonly<Record<string, Card>> = { ...CARDS, ...PERSONS };
 export const hisPeople = (s: { readonly deck: readonly { readonly id: string }[]; readonly own?: unknown }): readonly string[] => ((own) => (own?.people === "cards" ? s.deck.flatMap((c) => whoOf(c.id) ?? []) : (own?.along ?? [])))(s.own as Partial<Mine["own"]> | undefined);
 
 /** What the fight's rules hold more in such a run. */
-export const joinRules = (rules: Rules, act: number): Rules => ({ ...rules, people: 1, seats: TUNE.seats[act - 1]!, certain: TUNE.certain });
+export const joinRules = (rules: Rules, act: number): Rules => ({ ...rules, ...(TUNE.size[act - 1] === 1 ? {} : { size: (rules["size"] ?? 1) * TUNE.size[act - 1]! }), people: 1, seats: TUNE.seats[act - 1]!, certain: TUNE.certain });
 type Ruled = { readonly rules: Rules };
 /** What whoever is higher up does in this fight, on either side of it. */
 export const higherIn = (f: Ruled): Higher => (f.rules["people"] === undefined ? HIGHER_TODAY : HIGHER_THERE);
@@ -73,6 +74,8 @@ export const seatsOf = (f: Ruled, who: string): number => (f.rules["people"] ===
 
 /** How many seats somebody takes where his people are cards. */
 export const seatsTaken = (who: string): number => PEOPLE[who]!.seats ?? TUNE.takes[PEOPLE[who]!.rung];
+/** So many, in a sentence. */
+export const inWords = (n: number): string => ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][n] ?? String(n);
 /** How many of so many people start a fight, for nothing. */
 export const starters = (n: number): number => Math.min(n, Math.max(TUNE.certain, TUNE.oneOf === 0 ? 0 : Math.ceil(n / TUNE.oneOf)));
 /** What becomes of the others once so many have sat down. */
