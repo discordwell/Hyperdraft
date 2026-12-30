@@ -24,32 +24,40 @@ export function JoinsPage(props: Props) {
   const { model: { obs }, box: { size: { w, h } } } = props, phone = useForm() === "phone", page = obs?.page;
   if (obs === null || page === undefined || !("ask" in page) || page.ask !== "joins") return null;
   const has = obs.deck.flatMap((c) => whoOf(c.id) ?? []), n = page.from.length, top = barOf(phone);
-  const high = h - top - (phone ? 80 : 230), wide = Math.min(phone ? 150 : 210, (w - 40 - GAP * (n - 1)) / n, high / 1.39);
+  const high = h - top - (phone ? 142 : 230), wide = Math.min(phone ? 150 : 210, (w - 40 - GAP * (n - 1)) / n, high / 1.39);
   return (
     <div data-region="joins" style={{ position: "absolute", inset: 0 }}>
       <Behind {...props} at="street" clear />
       <Bar {...props} />
-      <div className="col" style={{ position: "absolute", left: 0, right: 0, top, bottom: phone ? 0 : 90, alignItems: "center", justifyContent: "center", gap: phone ? 18 : 26 }}>
+      {/* On a phone too all of it stands above the button, which had lain over what is said under the last one. */}
+      <div className="col" style={{ position: "absolute", left: 0, right: 0, top, bottom: phone ? 62 : 90, alignItems: "center", justifyContent: "center", gap: phone ? 18 : 26 }}>
         <h1 className="display" style={{ ...PLATE, margin: 0, fontSize: phone ? 20 : 44, whiteSpace: "nowrap" }}>One of them goes on your list.</h1>
         <div className="row" data-region="options" style={{ gap: GAP, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap" }}>
           {page.from.map((who) => <Signs key={who} who={who} w={wide} has={has.filter((x) => x === who).length} />)}
         </div>
-        {!phone && <span style={{ ...PLATE, fontSize: 17 }}>{COMES}</span>}
+        {!phone && <span style={{ ...PLATE, fontSize: 17 }}>{withOneMore(has.length + 1)}</span>}
       </div>
       <div className="row" style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"], gap: 10, flexWrap: "nowrap", alignItems: "flex-end" }}><GoOn at="done" word="NOBODY" /><UndoButton /></div>
     </div>
   );
 }
-/** Who of them is there, and when: the page and the wiki say the same. */
-export const COMES = `One in ${["", "", "two", "three", "four"][TUNE.oneOf]} of your people is there as a fight begins, drawn by lot, and costs nothing that day. Then one more comes up every morning. Whoever you set down works at once.`;
+const WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight"];
+/**
+ * Who of them is there, and when, in the numbers of this list with whoever is taken now: whether a fourth makes it two who are there "decides whether a fourth person is good or bad, and it is not
+ * said" (a player at a desk, 2026-12-30).
+ */
+export function withOneMore(n: number): string {
+  const k = Math.max(TUNE.certain, Math.ceil(n / TUNE.oneOf)), word = (i: number): string => WORDS[i] ?? String(i);
+  return `${n === 1 ? "Whoever you take is there as every fight begins, and costs nothing that day." : `With one more you have ${word(n)} people. ${word(k)[0]!.toUpperCase()}${word(k).slice(1)} ${k === 1 ? "is" : "are"} there as a fight begins, drawn by lot, and ${k === 1 ? "costs" : "cost"} nothing. Another comes up every morning.`} Whoever you set down works at once.`;
+}
 function Signs({ who, w, has }: { readonly who: string; readonly w: number; readonly has: number }) {
   // Two green squares in the picture had said how many seats, and nobody read them so (a player at a desk, 2026-12-30).
-  const seats = seatsTaken(who), also = [...(seats > 1 ? [`takes ${seats} seats`] : []), ...(has > 0 ? [has === 1 ? "one on your list" : `${has} on your list`] : [])].join(", ");
+  const seats = seatsTaken(who), phone = useForm() === "phone", also = [...(seats > 1 ? [`${has > 0 ? "" : "takes "}${seats} seats`] : []), ...(has > 0 ? [has === 1 ? "one on your list" : `${has} on your list`] : [])].join(", ");
   const face = faceOf(cardOfWho(who), 0), tip = useTip({ title: PEOPLE[who]!.name, line: `${jobOf(who, 1, 0, 0, HIGHER_THERE)}${alsoSays(who)}` }, { page: `e:${who}` });
   return (
     <span className="col" style={{ alignItems: "center", gap: 4 }}>
       <ActionButton actionKey={key(`join:${who}`)} control={`joins:${who}`} tip={tip} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}><Card face={face} w={w} h={w * 1.39} zone="reward" tips pick kindWord={false} /></ActionButton>
-      <span style={{ ...PLATE, fontSize: 14, visibility: also === "" ? "hidden" : undefined }}>{also}</span>
+      <span style={{ width: 0, height: phone ? 18 : 24, display: "flex", justifyContent: "center", visibility: also === "" ? "hidden" : undefined }}><span style={{ ...PLATE, fontSize: phone ? 11 : 14, whiteSpace: "nowrap", flex: "none" }}>{also}</span></span>
     </span>
   );
 }
