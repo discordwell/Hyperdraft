@@ -1,14 +1,14 @@
 {
- "commit": "ee44b4b8a3e5564c53c93f358c1b3668d7a31057",
+ "commit": "db9fbda961edfb58cf131d0fa19eb80e068385fc",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "Yeah go ahead and do that.",
   "at": "2026-12-29T20:08:00Z"
  },
- "moved": "2026-12-29T23:49:26Z",
+ "moved": "2026-12-30T00:14:08Z",
  "news": {
-  "said": "Moving somebody no longer opens the rules by accident, and the phone shows every card whole.",
-  "at": "2026-12-29T23:49:26Z"
+  "said": "Act 1 is longer: one more fight and one more encounter on the way to Bryce. A lost bet stays lost.",
+  "at": "2026-12-30T00:14:08Z"
  }
 }
