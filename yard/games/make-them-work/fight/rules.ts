@@ -8,6 +8,7 @@ import type { CardInDeck, Rules } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
 import type { FightVerb, Stands, Work } from "./cards.ts";
 import { LATE_NIGHT, NOTHING, dropOn, stays } from "./cards.ts";
+import { atTheEnds } from "./act4.ts";
 import { type Hands, JOBS } from "./jobs.ts";
 import { type Asked, questionOf } from "./survey.ts";
 import { TUNE, higherIn, joinRules, seatsOf, starters, whoOf } from "./joins.ts";
@@ -249,6 +250,7 @@ const enter = (f: Fight, m: Man, ev: Log): void => {
   f.room.push(m);
   f.aim.push(m.id);
   ev?.push({ t: "arrive", id: m.id, man: { ...m } });
+  lineUp(f);
   bars(f, ev);
 };
 /** So many more on somebody's place. */
@@ -267,6 +269,9 @@ function stands(f: Fight, row: readonly Man[], m: Man, side: Side, ev: Log): boo
 }
 /** Those of a kind that comes in numbers who sit in his row. */
 const theirKind = (f: Pick<Fight, "crew">, who: string): Man | undefined => (isSeveral(who) ? f.crew.find((q) => q.who === who && q.going !== true) : undefined);
+/** The last building of all: nobody comes along any more after it. */
+export const theLast = (f: Pick<Fight, "group">): boolean => ((b) => b.act === ACTS && b.rank === "boss")(BUILDINGS[f.group]!);
+const ACTS = Math.max(...Object.values(BUILDINGS).map((b) => b.act));
 /** How many names there would be under a letter: everybody up there but whoever sits at the top. */
 export const names = (f: Pick<Fight, "room" | "lift">): number => [...f.room, ...f.lift].reduce((n, m) => n + (m.top === true ? 0 : manyOf(m)), 0);
 /** So many hours are free again in the week of The Man Who Came Back for each name. */
@@ -288,6 +293,7 @@ function arrive(f: Fight, ev: Log, top = false): void {
   f.room.push(m);
   f.aim.push(m.id);
   ev?.push({ t: "arrive", id: m.id, ...(m.top === true ? { top: true } : {}) });
+  lineUp(f);
   bars(f, ev);
   if (m.top !== true || f.came > 0) return;
   f.came = f.day;
@@ -443,6 +449,7 @@ function filled(f: Fight, m: Man, ev: Log): void {
       if (oddOf(m) === "fails") m.money = MONEY_LASTS;
       ev?.push({ t: "anew", id: m.id, more: m.more, step: m.step, free: Math.max(0, m.free) });
       team(f, m, ev);
+      JOBS[PEOPLE[m.who]!.does]?.renews?.(handsFor(f, 1, m, ev));
     }
     if (m.free > 0) return;
     m.free = 0;
@@ -1187,7 +1194,17 @@ function settles(f: Fight, m: Man, ev: Log): void {
   for (let i = f.stands.moves ?? 0; i > 0; i--) work(f, 0, m, ev);
 }
 /** After whoever goes first it is from left to right. */
-const inOrder = (f: Pick<Fight, "aim" | "room">, first: number | undefined): number[] => [...(first === undefined ? [] : [first]), ...f.room.map((m) => m.id).filter((n) => n !== first && f.aim.includes(n))];
+const inOrder = (f: Pick<Fight, "aim" | "room">, first: number | undefined): number[] => [...(first === undefined ? [] : [first]), ...f.room.toSorted((a, b) => Number(waitsLast(a)) - Number(waitsLast(b))).map((m) => m.id).filter((n) => n !== first && f.aim.includes(n))];
+/**
+ * The Man Who Came Back is the last in line wherever he stands, if he is not pressed: a great night empties the room first, and what is left over is his. While it went from left to right all of it was his as soon
+ * as the first one had signed, and nobody could clear the names (played by hand, 30 December 2026).
+ */
+const waitsLast = (m: Man): boolean => m.top === true && oddOf(m) === "returns";
+/** Somebody has come into the room: they stand in line before him. */
+function lineUp(f: Fight): void {
+  const he = f.room.find((m) => waitsLast(m) && f.aim.includes(m.id));
+  if (he !== undefined) f.aim = [...f.aim.filter((id) => id !== he.id), he.id];
+}
 
 /** The hours a Job Offer takes somebody with: so many for each in his row. */
 export const offerLimit = (f: Pick<Fight, "crew">, each: number): number => each * f.crew.length;
@@ -1451,7 +1468,7 @@ export function start({ seed, group, deck, patience, most, along = [], bears = f
   if (bears && along.length > 0) f = { ...f, bore: Object.fromEntries(f.crew.slice(1).map((m) => [m.id, bearing(m.who)])), patience: Math.max(1, patience - along.reduce((n, who) => n + bearing(who), 0)) };
   const size = rules["size"] ?? 1;
   B.who.forEach((group, i) => {
-    for (const who of shuffle(f, group.slice())) f.lift.push({ ...man(f, ...readWho(who), (B.weeks[i] ?? 1) * size), ...(howMany(who) > 1 ? { many: howMany(who) } : {}) });
+    for (const who of atTheEnds(shuffle(f, group.slice()))) f.lift.push({ ...man(f, ...readWho(who), (B.weeks[i] ?? 1) * size), ...(howMany(who) > 1 ? { many: howMany(who) } : {}) });
   });
   // Of two who work double shifts one sleeps while the other works.
   f.lift.filter((m) => PEOPLE[m.who]!.does === "double").forEach((m, i) => (m.asleep = i % 2 === 1));

@@ -154,7 +154,7 @@ export function withThem(f: Fight, id: number): Fight | null {
   return ahead(x)?.end.end ?? null;
 }
 
-export type Power = { readonly hours: number; readonly shrug: number };
+export type Power = { readonly hours: number; readonly shrug: number; readonly by: ReadonlyMap<number, number> };
 /** What his row hands over in one plain turn, if nobody it reaches signs. */
 export function power(f: Fight): Power {
   const x = clone(f);
@@ -164,17 +164,20 @@ export function power(f: Fight): Power {
   x.desk[1].shrug = 0;
   x.patience = 1e9;
   let hours = 0, shrug = 0;
+  const by = new Map<number, number>();
   for (const e of step(x, "end").events) {
     if (e.t === "theirs") break;
-    if (e.t === "strike") hours += e.n;
-    else if (e.t === "make" && e.what === "shrug") shrug += e.n;
+    if (e.t === "strike") {
+      hours += e.n;
+      by.set(e.by, (by.get(e.by) ?? 0) + e.n);
+    } else if (e.t === "make" && e.what === "shrug") shrug += e.n;
   }
-  return { hours, shrug };
+  return { hours, shrug, by };
 }
-const gains = new WeakMap<Fight, Map<string, Power>>();
+const gains = new WeakMap<Fight, Map<string, Omit<Power, "by">>>();
 /** What one of theirs would add to it from the next desk. */
-export function gain(f: Fight, m: Man): Power {
-  const of = gains.get(f) ?? new Map<string, Power>(), key = `${m.who}*${m.step}`, had = of.get(key);
+export function gain(f: Fight, m: Man): Omit<Power, "by"> {
+  const of = gains.get(f) ?? new Map<string, Omit<Power, "by">>(), key = `${m.who}*${m.step}`, had = of.get(key);
   if (had !== undefined) return had;
   const now = of.get("now") ?? power(f), then = power(moved(f, m.id)), more = { hours: then.hours - now.hours, shrug: then.shrug - now.shrug };
   gains.set(f, of.set("now", now).set(key, more));

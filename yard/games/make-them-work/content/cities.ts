@@ -10,9 +10,9 @@ import type { Mine } from "./index.ts";
 import { RIVAL } from "./who.ts";
 
 /** `sight`: what is going on there as he gets up, where it is funny. */
-export type City = { readonly act: number; readonly name: string; readonly sight?: string; /** What the whole act is called, where it is not only a city, and what is said of it as it begins. */ readonly land?: { readonly name: string; readonly says: string } };
+export type City = { readonly act: number; readonly name: string; readonly sight?: string; /** What the whole act is called, where it is not only a city, what is said of it as it begins, and of every bed there but the last. */ readonly land?: { readonly name: string; readonly says: string; readonly bed: string } };
 /** Act 4 has a name of its own (the owner, 2026-12-30: "it will be called The Frontier"), and one of its places is drawn. */
-const FRONTIER = { name: "The Frontier", says: "The road ends here. They have started without it." } as const;
+const FRONTIER = { name: "The Frontier", says: "The road ends here. They have started without it.", bed: "The hotel isn't finished. Your room has three walls and a very good view." } as const;
 
 export const CITIES: Readonly<Record<string, City>> = {
   dayton: { act: 1, name: "Dayton, Ohio" },
@@ -96,9 +96,9 @@ function met(d: Die, act: number, city: string, stops: readonly Laid[]): { reado
     const met = (id: string): number => ways.filter((w) => w.includes(id)).length, least = (of: readonly string[]): string[] => ((few) => of.filter((id) => met(id) === few))(Math.min(...of.map(met)));
     // Two doors beside each other are never the same office while there is another one.
     const some = (s.row === 0 && s.kind === "fight" ? [other(soft), other(rest), soft] : [anew(fresh), anew(all.filter((id) => !seen.has(id))), other(fresh), other(all.filter((id) => !seen.has(id))), least(other(all)), other(rest), other(all), fresh, rest]).find((x) => x.length > 0) ?? all;
-    // Three times in four it is a building of the city's own, where both are left.
+    // Three times in four it is a building of the city's own, where both are left; in The Frontier always.
     const own = some.filter((id) => BUILDINGS[id]!.city !== undefined);
-    who.set(s.id, pick(d, own.length > 0 && own.length < some.length && pick(d, [true, true, true, false]) ? own : some));
+    who.set(s.id, pick(d, own.length > 0 && own.length < some.length && (CITIES[city]!.land !== undefined || pick(d, [true, true, true, false])) ? own : some));
   }
   return { who, twice: stops.filter((s) => s.kind === "boss").flatMap((s) => led.get(s.id)!).filter((w) => new Set(w).size < w.length).length };
 }
@@ -121,6 +121,14 @@ function apart(stops: readonly { readonly id: string; readonly row: number; read
   return new Set(stops.filter((s) => s.row === 0).flatMap((s) => ways(s.id))).size === 2;
 }
 
+/** So many stops one may have to go in a row with nothing to choose, the last building counted. */
+const FORCED = 3;
+/** The longest road on it without a fork. */
+function forced(stops: readonly { readonly id: string; readonly next: readonly string[] }[]): number {
+  const from = (id: string): number => (({ next }) => (next.length === 1 ? 1 + from(next[0]!) : 0))(stops.find((x) => x.id === id)!);
+  return Math.max(...stops.map((s) => from(s.id)));
+}
+
 export const map: MapOf<Mine> = {
   kinds: ACTS[0]!.map.kinds,
   ahead: (s) => [...ahead(s.chart, s.path), ...(s.own.roams === true ? elsewhere(s) : [])].sort((a, b) => a.col - b.col),
@@ -128,7 +136,9 @@ export const map: MapOf<Mine> = {
     const city = pick(d, Object.keys(CITIES).filter((id) => CITIES[id]!.act === n));
     let { stops } = ACTS[n - 1]!.map.draw(d, n);
     // Whoever finds somebody higher up in the first act may build the whole run on them, and an apartment is where they are at home (main, 2026-12-28).
-    for (let i = 0; n === 1 && i < 60 && !apart(stops); i++) ({ stops } = ACTS[0]!.map.draw(d, n));
+    const fits = (s: typeof stops): number => forced(s) + (n === 1 && !apart(s) ? 100 : 0);
+    // After the first elevator of an act there was no choice left to its end (a player at a desk, 2026-12-30): on half of all ways one went four stops or more without one.
+    for (let i = 0; i < 60 && fits(stops) > FORCED; i++) ((x) => fits(x) < fits(stops) && (stops = x))(ACTS[n - 1]!.map.draw(d, n).stops);
     // A city has few rooms of its own: it is drawn again until no way leads through one of them twice, or as good as that goes.
     let best = met(d, n, city, stops);
     for (let i = 0; i < TRIES && best.twice > 0; i++) ((x) => x.twice < best.twice && (best = x))(met(d, n, city, stops));

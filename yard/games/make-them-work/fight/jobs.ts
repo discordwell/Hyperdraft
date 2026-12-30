@@ -84,6 +84,8 @@ export type Job = {
   readonly evening?: (h: Hands) => void;
   /** Somebody else has just left their row for good: in the room whoever signs, in his row whoever goes home or is taken back. `at`: where they were, and so whoever is there now came after them. */
   readonly leaves?: (h: Hands, gone: Man, at: number) => void;
+  /** Another week of theirs has just begun, in the middle of whatever filled the last one. */
+  readonly renews?: (h: Hands) => void;
   /** Nobody gets past them: as long as they are in the room his hours go to them, and no card is let go on anybody else. */
   readonly gate?: true;
   /** In his row: so many hours a day that are meant for him go to them first, by the step they are on. They write an email about each. */

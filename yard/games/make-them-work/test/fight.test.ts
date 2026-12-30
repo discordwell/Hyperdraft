@@ -169,6 +169,9 @@ test("The Man Who Came Back is back in the morning as long as somebody is there 
   const back = step(alone([{ ...group!, who: "assistant", many: 4, week: 900, free: 900 }]), "end").state, he = back.room.find((m) => m.top === true)!;
   expect([back.over, he.full, he.free, he.returned]).toEqual([null, false, 4 * LETTER, 1]);
   expect(step(alone([]), "end").state.over).toBe("won");
+  // Played by hand, 2026-12-30: a great night goes to everybody else first, wherever he stands, or nobody could clear the names.
+  const two = alone([{ ...group!, id: 91 }, { ...group!, id: 92 }]);
+  expect(step(two, "aim:92").state.aim).toEqual([92, 91, boss.id]);
 });
 
 /** 2026-12-27: a Crate of Cans threw in the hands of a test player, for its verb had the name of a glove's. */
