@@ -24,12 +24,12 @@ export function JoinsPage(props: Props) {
   const { model: { obs }, box: { size: { w, h } } } = props, phone = useForm() === "phone", page = obs?.page;
   if (obs === null || page === undefined || !("ask" in page) || page.ask !== "joins") return null;
   const has = obs.deck.flatMap((c) => whoOf(c.id) ?? []), n = page.from.length, top = barOf(phone);
-  const high = h - top - (phone ? 66 : 230), wide = Math.min(phone ? 150 : 210, (w - 40 - GAP * (n - 1)) / n, high / 1.39);
+  const high = h - top - (phone ? 80 : 230), wide = Math.min(phone ? 150 : 210, (w - 40 - GAP * (n - 1)) / n, high / 1.39);
   return (
     <div data-region="joins" style={{ position: "absolute", inset: 0 }}>
       <Behind {...props} at="street" clear />
       <Bar {...props} />
-      <div className="col" style={{ position: "absolute", left: 0, right: 0, top, bottom: phone ? 0 : 90, alignItems: "center", justifyContent: "center", gap: phone ? 6 : 26 }}>
+      <div className="col" style={{ position: "absolute", left: 0, right: 0, top, bottom: phone ? 0 : 90, alignItems: "center", justifyContent: "center", gap: phone ? 18 : 26 }}>
         <h1 className="display" style={{ ...PLATE, margin: 0, fontSize: phone ? 20 : 44, whiteSpace: "nowrap" }}>One of them goes on your list.</h1>
         <div className="row" data-region="options" style={{ gap: GAP, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap" }}>
           {page.from.map((who) => <Signs key={who} who={who} w={wide} has={has.filter((x) => x === who).length} />)}
