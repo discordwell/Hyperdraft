@@ -69,9 +69,9 @@ test("whatever is played: what the page says before a press is what happens, no 
   const played = new Set<string>(), ids = Object.keys(CARDS), ends = new Set<string>();
   // Short weeks and a long row in most of them: people sign all the time, somebody has to make room, and whoever fails starts again.
   Object.keys(BUILDINGS).forEach((group, i) => {
-    for (const level of [0, 1]) {
-      const chance = dice(i * 2 + level + 5), deck = ids.filter((_, j) => (j + i) % 3 === 0 || j < 8).map((id, j) => ({ uid: `c${j + 1}`, id, level }));
-      let f: Fight = start({ seed: i + 1, group, deck, rules: { ...RULES, size: i % 4 === 0 ? 1 : 0.2, ...(i % 2 === 0 ? {} : { "keeps-energy": 1, "keeps-cards": 1, "keeps-shrugs": 1, empty: 1, opens: 1 }) }, patience: i % 4 === 0 ? 90 : 400, most: 400, along: [...CROWD.slice(i % 5), ...CROWD].slice(0, i % 2 === 0 ? 3 : 9) });
+    for (const [n, level] of [0, 1, 0, 1].entries()) {
+      const chance = dice(i * 4 + n + 5), deck = ids.filter((id, j) => (j + i) % 3 === 0 || j < 8 || (i > 20 && !played.has(`${id}+${level}`))).map((id, j) => ({ uid: `c${j + 1}`, id, level }));
+      let f: Fight = start({ seed: i * 4 + n + 1, group, deck, rules: { ...RULES, size: i % 4 === 0 ? 1 : 0.2, ...(i % 2 === 0 ? {} : { "keeps-energy": 1, "keeps-cards": 1, "keeps-shrugs": 1, empty: 1, opens: 1 }) }, patience: i % 4 === 0 ? 90 : 400, most: 400, along: [...CROWD.slice(i % 5), ...CROWD].slice(0, i % 2 === 0 ? 3 : 9) });
       // Two of them outdo each other already, for some cards can't be played where nobody does.
       f.crew[1]!.rivals = [f.crew[2]!.id];
       const first = structuredClone(f), keys: string[] = [];

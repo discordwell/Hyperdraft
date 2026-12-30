@@ -42,6 +42,7 @@ export function tell(v: Fight, e: Ev, end: Fight): void {
       find(v, e.a)?.rivals.push(e.b);
       break;
     case "sits": v.sits = e.on; break;
+    case "chute": v.patience = e.left; break;
     case "horn": v.horn = { left: false, now: true }; break;
     case "aim": v.aim = [e.id, ...v.aim.filter((id) => id !== e.id)]; break;
     case "seat": seat(v, e.id, e.to); break;

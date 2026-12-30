@@ -53,6 +53,7 @@ export function lay(ev: readonly Ev[], over: "won" | "lost" | null): Laid {
       case "arrive": if (e.top === true) hold += SEEN; t += night ? 60 : 170; break;
       case "poach": hold += SEEN; break;
       case "home": hold += 500; break;
+      case "chute": hold += SEEN; break;
       case "sleep": t += 60; break;
       case "night": night = true; t += 420; break;
       case "round": i = Math.floor(i * BREATH); t += Math.max(60, 200 - 14 * e.r); break;
