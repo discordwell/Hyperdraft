@@ -157,12 +157,15 @@ type Lay = Pick<Building, "who" | "top"> & Partial<Omit<Building, "act" | "rank"
 const of = (rank: Building["rank"], weeks: readonly number[]) => (lay: Lay): Building => ({ act: 4, rank, weeks, first: 3, least: 5, ...lay });
 const office = of("fight", [3.9, 7.2]), flat = of("hard", [4.4, 7.5]), last = of("boss", [3.6, 6.9, 12.6]);
 
+// Nobody meets the same boss twice on one way (`met` in content/cities.ts), so a room whose boss another room of its place has too is drawn for only one of them: each has its own here.
 export const ACT4_BUILDINGS: Readonly<Record<string, Building>> = {
   openhouse: office({ city: "openrange", soft: true, who: [["assistant x3", "banker*2", "lawyer*2"], ["working x4", "morning*2"]], top: ["night", 2, 2000] }),
   theletter: office({ city: "openrange", soft: true, who: [["working x5", "lawyer*2", "intern*2"], ["assistant x4", "hand*2"]], top: ["recruiter", 2, 1800] }),
   copyshop: office({ city: "openrange", who: [["assistant x3", "consultant", "intern*2"], ["hustles", "partner"]], top: ["copyowner", 2, 2400] }),
-  twelvedays: office({ city: "openrange", who: [["runclub*2", "assistant x3", "growth"], ["poster", "intern*2"]], top: ["recruiter", 2, 2400] }),
-  everyroom: flat({ city: "openrange", who: [["assistant x5", "recovery*2", "morning*2"], ["working x6", "lawyer*2", "poster*2"]], top: ["copyowner", 2, 3400] }),
+  twelvedays: office({ city: "openrange", who: [["runclub*2", "assistant x3", "growth"], ["poster", "intern*2"]], top: ["brand", 2, 2400] }),
+  // Whoever is called works: the Networkers call, and the Chief of Staff has somebody work for each call.
+  rollcall: office({ city: "openrange", who: [["consultant", "assistant x4", "intern*2"], ["working x3", "consultant*2"]], top: ["chief", 2, 2300] }),
+  everyroom: flat({ city: "openrange", who: [["assistant x5", "recovery*2", "morning*2"], ["working x6", "lawyer*2", "poster*2"]], top: ["vest", 2, 3400] }),
   // The house of before, with its twelve founders, in this city and as an apartment.
   nightlight: flat({ city: "openrange", who: [["assistant x3", "consultant", "intern*2"], ["growth", "hustles"]], top: ["twelve", 1, 1000], first: 2 }),
   lobby: last({ city: "openrange", who: [["assistant x3", "banker*2", "intern*2"], ["working x5", "lawyer*2", "poster"], ["recruiter", "copyowner"]], top: ["cameback", 2, 6500] }),
@@ -170,7 +173,9 @@ export const ACT4_BUILDINGS: Readonly<Record<string, Building>> = {
   launchpad: office({ city: "grandtotal", soft: true, who: [["rocket", "intern*2", "banker*2"], ["morning*2", "lawyer*2"]], top: ["night", 2, 2100] }),
   weatherroom: office({ city: "grandtotal", soft: true, who: [["newsletter", "morning*2", "intern*2"], ["lawyer*2", "hand*2"]], top: ["efficiency", 2, 2200] }),
   graveyard: office({ city: "grandtotal", who: [["lawyer*2", "newsletter", "partner"], ["rocket", "poster"]], top: ["headofno", 2, 1800] }),
-  twodoors: office({ city: "grandtotal", who: [["department", "recovery*2", "intern*2"], ["banker*2", "otherdept"]], top: ["headofno", 2, 1900] }),
+  twodoors: office({ city: "grandtotal", who: [["department", "recovery*2", "intern*2"], ["banker*2", "otherdept"]], top: ["vest", 2, 2200] }),
+  // And here each call has somebody count down once more.
+  powerplant: office({ city: "grandtotal", who: [["rocket", "intern*2", "morning*2"], ["consultant", "newsletter"]], top: ["chief", 2, 2200] }),
   finishedgame: flat({ city: "grandtotal", who: [["department", "lawyer*2", "morning*2"], ["newsletter", "hand*2", "otherdept"]], top: ["headofno", 2, 2300] }),
   keepposted: flat({ city: "grandtotal", who: [["banker*2", "morning*2", "lawyer*2"], ["newsletter", "recovery*2"]], top: ["investor", 1, 5500] }),
   hundredzeros: last({ city: "grandtotal", who: [["newsletter", "morning*2", "intern*2"], ["lawyer", "department", "banker*2"], ["rocket", "otherdept", "headofno"]], top: ["onething", 2, 5800], again: 1 }),
