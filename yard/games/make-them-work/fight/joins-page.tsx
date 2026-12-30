@@ -10,18 +10,17 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Props } from "../client/parts.tsx";
 import { Bar, Behind, CORNER, GoOn, PLATE, barOf, faceOf, key } from "../client/parts.tsx";
-import { IN_TRIAL, TUNE, alsoSays, cardOfWho, seatsOf, whoOf } from "./joins.ts";
+import { ON_CHAIRS, TUNE, alsoSays, cardOfWho, seatsOf, whoOf } from "./joins.ts";
 import { RIVAL } from "../content/who.ts";
 import type { Lay } from "./lay.ts";
 import { HIGHER_THERE, ME, PEOPLE, inSentence } from "./people.ts";
 import { type Fight, freeSeats } from "./rules.ts";
 import { jobOf } from "./says.ts";
 
-/** The rules' panel tells of the trial once it is played. */
-export const useTold = (on: boolean): void => useEffect(() => void (on && foesStood([IN_TRIAL])), [on]);
+/** The rules' panel tells of the three chairs where a run begun with them is played. */
+export const useTold = (on: boolean): void => useEffect(() => void (on && foesStood([ON_CHAIRS])), [on]);
 const GAP = 12;
 export function JoinsPage(props: Props) {
-  useTold(true);
   const { model: { obs }, box: { size: { w, h } } } = props, phone = useForm() === "phone", page = obs?.page;
   if (obs === null || page === undefined || !("ask" in page) || page.ask !== "joins") return null;
   const has = obs.deck.flatMap((c) => whoOf(c.id) ?? []), n = page.from.length, top = barOf(phone);

@@ -15,7 +15,7 @@ import { elsewhere } from "../content/cities.ts";
 import type { EncounterSeen } from "../content/events.ts";
 import { COMES, GROUP_NAMES, SHUT, onlyMissing, words } from "../content/words.ts";
 import { CHAIRS } from "../fight/along.ts";
-import { BUILDINGS, PEOPLE, bearing, readWho } from "../fight/people.ts";
+import { HIGHER_THERE, HIGHER_TODAY, BUILDINGS, PEOPLE, bearing, readWho } from "../fight/people.ts";
 import { jobOf } from "../fight/says.ts";
 import { GROUNDS } from "./city.tsx";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
@@ -47,7 +47,7 @@ const Listed = ({ by, h, twice }: { readonly by: Deed; readonly h: number; reado
 
 /** Somebody of theirs or his, what they do each time they work, what it costs him to have them along, and whether there is a chair for them. */
 function Who({ id, small, goes, comes }: { readonly id: string; readonly small: boolean; /** They go home. */ readonly goes: boolean; readonly comes: string | null }) {
-  const cards = (useSnap().shown as Model["obs"])?.own.people === "cards", h = small ? 62 : 128, job = jobOf(id, 1, 0), tip = useTip({ title: PEOPLE[id]!.name, line: cards ? job : `${job} Costs you ${bearing(id)} patience a fight.` });
+  const cards = (useSnap().shown as Model["obs"])?.own.people === "cards", h = small ? 62 : 128, job = jobOf(id, 1, 0, 0, cards ? HIGHER_THERE : HIGHER_TODAY), tip = useTip({ title: PEOPLE[id]!.name, line: cards ? job : `${job} Costs you ${bearing(id)} patience a fight.` });
   const price = !cards && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: small ? 12 : 16, whiteSpace: "nowrap", color: "var(--focus)" }}><Glyph name="health" size={small ? 11 : 15} />−{bearing(id)} a fight</span>;
   // A phone has no room for it under them: what they do stands beside them.
   if (small && !goes)

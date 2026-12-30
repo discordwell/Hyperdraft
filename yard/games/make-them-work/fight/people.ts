@@ -3,14 +3,16 @@
 // by these names (client/figure/drawn).
 
 import type { Group } from "../../../packages/run/src/index.ts";
+import { ACT2_BUILDINGS, ACT2_PEOPLE, type DoesInAct2 } from "./act2.ts";
+import { ACT3_BUILDINGS, ACT3_PEOPLE, type DoesInAct3 } from "./act3.ts";
 import { HERO, RIVAL, NY } from "../content/who.ts";
 
 /** The owner's three words, 2026-12-27: "Rarity is white collar / executive / owner". */
 export type Rung = "white" | "executive" | "owner";
-/** What somebody does each time they work; rules.ts `work` has each of these once. */
+/** What somebody does each time they work; rules.ts `work` has each of these once, and jobs.ts those of acts 2 and 3. */
 export type Does =
   | "strike" | "emails" | "calls" | "shrug" | "push" | "perEmail" | "perCall" | "perShrug" | "perHead" | "perDay" | "emailsPerCall" | "callsToEmails"
-  | "again" | "again2" | "callsToWork" | "interns" | "cans" | "lift" | "rent" | "debt" | "poach" | "crunch" | "next";
+  | "again" | "again2" | "callsToWork" | "interns" | "cans" | "lift" | "rent" | "debt" | "poach" | "crunch" | "next" | DoesInAct2 | DoesInAct3;
 /**
  * What is odd about an owner. `rises`: a step up every morning. `opens`: there are two of him, and more every third day, and all have to
  * be full on the same day. `fails`: he starts again with his next week, a step higher and with two new people. `lends`: a gift on the first day, and he wants it back.
@@ -23,6 +25,8 @@ export type Person = {
   /** The hours in their week, before the building makes them more. */
   readonly week: number;
   readonly does: Does; readonly n: number; readonly odd?: Odd;
+  /** An owner who can be hired, as Bryce can, for three seats (the owner, 2026-12-30: "the ability to hire bosses"). */
+  readonly hired?: true;
 };
 /** The day a gift is wanted back; every so many days another one opens; and what a boss who hands over nothing by himself hands over for each step when he is alone. */
 export const DUE = 2, OPENS = 3, ALONE_HANDS = 5;
@@ -32,6 +36,7 @@ export const DUE = 2, OPENS = 3, ALONE_HANDS = 5;
  * they work at once. `cans`: what a Chief Efficiency Officer hands to everybody else.
  */
 export type Higher = { readonly before: number; readonly again: number; readonly calls: number | "all"; readonly raises: number; readonly works: boolean; readonly cans: number; /** How many hours an owner who goes up a step every morning hands over in his row, where everybody there goes up with him; 0: as he does in the room, and he alone. */ readonly row: number };
+/** Where three of his people sit on chairs, in a run that was begun so before 30 December 2026. */
 export const HIGHER_TODAY: Higher = { before: 2, again: 1, calls: 1, raises: 1, works: false, cans: 1, row: 0 };
 /** The same where his people are cards and whoever is higher up takes two seats (joins.ts): the coordinator, 2026-12-29, "an executive who takes two seats has to be worth two". */
 export const HIGHER_THERE: Higher = { before: 2, again: 2, calls: "all", raises: 2, works: true, cans: 2, row: 5 };
@@ -74,12 +79,12 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   consultant: white("Networker", 13, "calls", 3, "First in line at the gate, on a Monday.", "Puts the chairs in a row"),
   lawyer: white("First-Year Lawyer", 22, "perEmail", 3, "Charging somebody for this minute.", "Reads the terms and conditions"),
   hustles: white("Side Hustler", 20, "perCall", 4, "Driving, selling, typing, eating, and on a call.", "Delivers lunch"),
-  morning: white("Morning Person", 22, "shrug", 4, "Filming a glass of water.", "Brings the milk in"),
+  morning: white("Morning Person", 22, "shrug", 3, "Filming a glass of water.", "Brings the milk in"),
   recovery: white("Biohacker", 20, "perShrug", 2, "Reading out his sleep score.", "Shakes out the blankets"),
   growth: white("Motivational Speaker", 16, "push", 2, "Drawing a line that goes up.", "Waters the tomatoes"),
   partner: white("Accountability Partner", 12, "again", 1, "Holding a stopwatch for somebody else.", "Mows your lawn"),
   runclub: white("Run Club Captain", 18, "interns", 1, "Running on the spot at a red light.", "Runs the errands"),
-  poster: white("Thought Leader", 24, "perHead", 2, "Pressing return after every sentence.", "Writes the thank-you cards"),
+  poster: white("Thought Leader", 24, "perHead", 3, "Pressing return after every sentence.", "Writes the thank-you cards"),
   // Good for anybody (the owner, 2026-12-27): he asks for no emails, calls, shrugs or neighbors, and only for time.
   triathlon: white("Triathlete", 20, "perDay", 3, "In the pool, on a call.", "Brings the groceries, on a bicycle"),
   // The Temp (main, 2026-12-28: "Does what whoever sits after him does"). Under this id the figures stand in for him with their office worker until he is drawn.
@@ -101,6 +106,7 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   admissions: owner("The Admissions Lady", 1, "poach", 5, "Behind a very small table.", "Lets everybody in"),
   investor: owner("The Investor", 1, "debt", 15, "Saying \"Love this. Keep me posted.\"", "Says no", "lends"),
   twelve: owner("Twelve Founders", 1, "strike", 5, "Sleeping in turns, so that one is always awake.", "Trim the edges", "opens"),
+  ...ACT2_PEOPLE, ...ACT3_PEOPLE,
 };
 /** Those who are called by a name of their own; every other one is "the" somebody in a sentence. */
 const OWN_NAMES: ReadonlySet<string> = new Set([HERO, RIVAL, NY.father, NY.mail]);
@@ -112,6 +118,8 @@ export const amid = (id: string): string => inSentence(id).replace(/^The /, "the
 /** What it costs him in patience to have somebody along, once as each fight begins: the higher up, the harder to bear (main, 2026-12-28). */
 export const bearing = (id: string): number => (PEOPLE[id]?.rung === "white" ? 2 : 4);
 export const isOwner = (id: string): boolean => PEOPLE[id]?.rung === "owner";
+/** Whether somebody who signed can come along to the next building: everybody but an owner, who has a building of his own, and of those Bryce and whoever is `hired`. */
+export const canCome = (id: string): boolean => id !== ME && (!isOwner(id) || id === "rival" || PEOPLE[id]!.hired === true);
 
 // ---------------------------------------------------------------------------
 // The buildings.
@@ -120,6 +128,8 @@ export const isOwner = (id: string): boolean => PEOPLE[id]?.rung === "owner";
 type Who = string;
 export type Building = {
   readonly act: number; readonly rank: Group["rank"]; readonly soft?: boolean;
+  /** The only city it stands in (content/cities.ts); absent: every one of its act. */
+  readonly city?: string;
   /** Who comes down, in groups, each group in an order the seed draws. */
   readonly who: readonly (readonly Who[])[];
   /** How many times as long the weeks of each group are. */
@@ -200,6 +210,7 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   smalltable: last4({ who: [["morning*2", "poster", "intern*2"], ["recovery", "morning*2", "intern*2"], ["efficiency", "brand"]], top: ["admissions", 2, 6600], again: 1 }),
   posted: last4({ who: [["banker*2", "morning*2", "lawyer*2"], ["banker*2", "lawyer*2", "recovery*2", "hand*2"], ["consultant", "night*2"]], top: ["investor", 1, 11500], again: 1 }),
   lighthouse: last4({ who: [["consultant", "intern*2", "intern*2"], ["growth", "hustles", "runclub*2"], ["chief", "vest"]], top: ["twelve", 1, 1950], first: 2 }),
+  ...ACT2_BUILDINGS, ...ACT3_BUILDINGS,
 };
 
 /** Who is in it, once each, whoever sits at the top first. */

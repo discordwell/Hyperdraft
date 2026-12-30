@@ -17,11 +17,12 @@ import { Me, One, useDot } from "./crowd.tsx";
 import { type Lay, cellOf, isTight } from "./lay.ts";
 import { noiseOf } from "./noise.ts";
 import type { DropOn } from "./cards.ts";
+import { JOBS } from "./jobs.ts";
 import { higherIn, seatsOf } from "./joins.ts";
 import { BOSS_SAYS, type Does, ME, PEOPLE, type Rung, amid, inSentence } from "./people.ts";
 import { BOSS_STAYS, Fee, LIFTS, type Lifted, Seats, type Takes, affords, canSeat, pullsAt } from "./seat.tsx";
 import { type Turn, gain, moved, power, withThem } from "./read.ts";
-import { DESKS, DUE, GROWS, OPENS, TOP, type Fight, type Man, type Side, afterDoug, besides, bites, buildingOf, canGoHome, climbs, fee, feeTo, freeSeats, hasSeat, isAtIt, isLate, jobIn, worksFirst } from "./rules.ts";
+import { DESKS, DUE, GROWS, OPENS, TOP, type Fight, type Man, type Side, afterDoug, besides, bites, buildingOf, canGoHome, climbs, fee, feeTo, freeSeats, hasSeat, isAtIt, isLate, jobIn, laidFor, worksFirst } from "./rules.ts";
 import { type Bit, aloneOf, hours as hoursOf, jobOf, signsOf } from "./says.ts";
 
 /** A dark edge round what stands over the heads: every city has greys of its own (client/figure/tone.ts), and it has to be read before ice and marble too. Its signs have the same (seat.tsx). */
@@ -37,12 +38,12 @@ export const seatOf = (i: number): string => `seat:${i}`;
 /** Everybody is a place of their own, and a card is let go right on them. `held`: the card that is held; on somebody it can do nothing with it goes back to the hand, and they say why. */
 export const placesOf = (f: Fight, l: Lay, held: DropOn | null, raises = false, who: string | null = null): readonly Place[] =>
   who !== null && !hasSeat(f, who) ? f.crew.map((m, i): Place => ({
-    name: placeOf(m.id), rect: ((r) => ({ ...r, x: r.x + 2, w: r.w - 4 }))(cellOf(l, 0, i, f.crew.length)), says: PEOPLE[m.who]!.name, line: `${inSentence(m.who)} goes home for them.`, exact: true, near: 0,
+    name: placeOf(m.id), rect: ((r) => ({ ...r, x: r.x + 2, w: r.w - 4 }))(cellOf(l, 0, i, laidFor(f, 0))), says: PEOPLE[m.who]!.name, line: `${inSentence(m.who)} goes home for them.`, exact: true, near: 0,
     shut: m.who === ME ? "he stays" : `takes ${seatsOf(f, who)} seats`,
   })) :
-  held === "seat" ? Array.from({ length: f.crew.length + 1 }, (_, i): Place => ({ name: seatOf(i), rect: ((r) => ({ ...r, x: r.x + 2, w: (i < f.crew.length ? r.w : Math.max(r.w, l.his.w - r.x)) - 4 }))(cellOf(l, 0, i, f.crew.length + 1)), says: `place ${i + 1}`, exact: true, near: 0 })) :
+  held === "seat" ? Array.from({ length: f.crew.length + 1 }, (_, i): Place => ({ name: seatOf(i), rect: ((r) => ({ ...r, x: r.x + 2, w: (i < f.crew.length ? r.w : Math.max(r.w, l.his.w - r.x)) - 4 }))(cellOf(l, 0, i, Math.max(f.crew.length + 1, laidFor(f, 0)))), says: `place ${i + 1}`, exact: true, near: 0 })) :
   ([[f.room, 1], [f.crew, 0]] as const).flatMap(([row, side]) => row.map((m, i): Place => ({
-    name: placeOf(m.id), rect: ((r) => ({ ...r, x: r.x + 2, w: r.w - 4 }))(cellOf(l, side, i, row.length)), says: PEOPLE[m.who]!.name, exact: true, near: 0,
+    name: placeOf(m.id), rect: ((r) => ({ ...r, x: r.x + 2, w: r.w - 4 }))(cellOf(l, side, i, laidFor(f, side))), says: PEOPLE[m.who]!.name, exact: true, near: 0,
     ...(held === null || held === "none" ? {} : { shut: side === (held === "foe" ? 0 : 1) ? (side === 0 ? "for one of theirs" : "for one of yours") : raises && m.step >= TOP ? `step ${TOP} is the highest` : m.asleep ? "asleep" : "not now" }),
   })));
 
@@ -102,6 +103,7 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
     const job = jobIn(side === 1 ? f.room : f.crew, m);
     lines.push(job === null ? "Nobody is there, so nothing comes of it." : `Now: ${jobOf(job, m.step, side, 1, higherIn(f))}`);
   }
+  lines.push(...(JOBS[who.does]?.notes?.(f, m, side === 0 ? 0 : 1) ?? []));
   const own = side === 0 ? 0 : besides(f, m), alone = side !== 0 && m.top === true && !bites(f) ? aloneOf(m.who, m.step) : null;
   if (own > 0) lines.push(`Hands you ${hoursOf(own)} besides.`);
   if (alone !== null) lines.push(alone);
@@ -147,7 +149,7 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
   }
   if (side !== "up" && canSeat(f, side, m)) lines.push(m.who === ME ? `Drag him, and he works from another place in the row: ${fee(f)} energy.` : `Open to relocation: drag them to another place in ${side === 0 ? "your row" : "the room"}, ${fee(f)} energy.`);
   else if (side === 1 && m.top === true && pullsAt(f, 1)) lines.push(BOSS_STAYS);
-  if (side === 0 && canGoHome(f, m)) lines.push(`Drag them onto your cards, and they work ${f.stands.exit} times and go home.`);
+  if (side === 0 && canGoHome(f, m)) lines.push((f.stands.exit ?? 0) > 0 ? `Drag them onto your cards, and they work ${f.stands.exit} times and go home.` : "Drag them onto your cards, and they go home. It costs nothing, and a seat is free.");
   return { title: m.who === ME || m.step === 1 ? who.name : `${who.name}, step ${m.step}`, line: lines.join("\n") };
 }
 
@@ -174,11 +176,11 @@ function jobNow(f: Fight, m: Man, side: Side): readonly Bit[] {
     case "interns": return [{ sign: "person" }, { n: `+${m.step}` }];
     case "cans": return [{ sign: "can" }, { n: `+${m.step * higher.cans}` }];
     case "lift": return [{ sign: "step" }, { n: `+${m.step * higher.raises}` }];
-    default: return [];
+    default: return JOBS[does]?.now?.(f, m, side) ?? [];
   }
 }
 
-const SETS: ReadonlySet<Does> = new Set<Does>(["again", "again2", "callsToWork"]);
+const SETS: ReadonlySet<Does> = new Set<Does>(["again", "again2", "callsToWork"]), sets = (does: Does): boolean => SETS.has(does) || JOBS[does]?.sets === true;
 /** So long takes the way from one row to the other, in ms. */
 const WALKS = 620;
 type Manned = { readonly s: Scene; readonly l: Lay; readonly m: Man; readonly side: Side; readonly i: number; readonly of: number; readonly me: ReactNode; readonly pointed: boolean; readonly onPoint: (id: number | null) => void; readonly takes?: ReturnType<Takes> | undefined; readonly ghost?: boolean };
@@ -211,7 +213,7 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, takes, ghost = f
   const often = [...(turn?.works.get(m.id)?.values() ?? [])].reduce((a, b) => a + b, 0);
   const under = { alignSelf: "stretch", textAlign: "center", background: THEIRS, color: "var(--paper)", borderRadius: 2, padding: "0 4px" } as const;
   // Whose work it is to set others off sets off nobody today: the sign is there, and pale.
-  const idle = hours === 0 && turn !== null && SETS.has(PEOPLE[jobIn(side === 1 ? f.room : f.crew, m) ?? m.who]!.does) && ![...turn.works.values()].some((by) => by.has(m.id));
+  const idle = hours === 0 && turn !== null && sets(PEOPLE[jobIn(side === 1 ? f.room : f.crew, m) ?? m.who]!.does) && ![...turn.works.values()].some((by) => by.has(m.id));
   const inner = (
     <>
       <span className="display" data-does="" style={{ ...row, height: l.number, gap: l.phone ? 2 : 4, fontSize: large, lineHeight: 1, color: changed ? "var(--focus)" : side === 1 ? (hours > 0 ? HURTS : "var(--paper)") : HOURS, textShadow: EDGE, position: "relative", zIndex: 1, ...(m.who === ME && !f.sits && !l.phone ? { alignSelf: "stretch", justifyContent: "flex-start", transform: `translate(${-Math.round(l.number * 0.2)}px, ${Math.round(l.number * 0.95)}px)` } : {}) }}>
@@ -370,9 +372,19 @@ function Noise({ s, l }: { readonly s: Scene; readonly l: Lay }) {
   );
 }
 
+/** A seat nobody has taken yet, of the same wood and steel as those they sit on, in dots of the figures' size: x, y, width, height and colour, from the foot of the figure's box up. */
+const SEAT: readonly (readonly [number, number, number, number, string])[] = ((L, wood, light, steel) => [
+  [2, 0, 17, 10, L], [3, 1, 15, 8, wood], [3, 1, 15, 2, light], [3, 10, 4, 12, L], [4, 10, 2, 11, steel], [14, 10, 4, 12, L], [15, 10, 2, 11, steel],
+  [2, 20, 23, 5, L], [3, 21, 21, 3, wood], [3, 21, 21, 1, light], [3, 25, 4, 13, L], [4, 25, 2, 12, steel], [9, 25, 4, 15, L], [10, 25, 2, 14, steel], [15, 25, 4, 13, L], [16, 25, 2, 12, steel], [21, 25, 4, 15, L], [22, 25, 2, 14, steel],
+] as const)("var(--ink)", "#7a4f39", "#99684c", "#3a3f58");
+function EmptySeat({ l, r, night }: { readonly l: Lay; readonly r: Rect; readonly night: boolean }) {
+  const dot = l.figure / 98, w = 27 * dot, h = 40 * dot, tip = useTip({ title: "A free seat", line: "Whoever signs sits down here, and your own people do. When none is left whoever signs works once and goes home." }, { page: "u:desks" });
+  return <span {...tip} data-region="empty-seat" style={{ position: "absolute", left: r.x + (r.w - w) / 2, top: r.y + l.number + l.figure - h, width: w, height: h, zIndex: 2, opacity: night ? 0.45 : 0.9, transition: "opacity .4s" }}><svg viewBox="0 0 27 40" width="100%" height="100%" shapeRendering="crispEdges" aria-hidden="true">{SEAT.map(([x, y, a, b, ink], i) => <rect key={i} x={x} y={y} width={a} height={b} fill={ink} />)}</svg></span>;
+}
+
 /** Who outdoes whom: a line over their heads from the one to the other, its point at whoever works along. */
 function Lines({ f, l }: { readonly f: Fight; readonly l: Lay }) {
-  const n = f.crew.length, w = l.phone ? 2.5 : 5, ink = "color-mix(in srgb, var(--game-plum) 70%, var(--paper))", over = (i: number): number => l.his.y + l.number + l.figure * (f.crew[i]!.who === ME && !f.sits ? 0.02 : 0.2);
+  const n = laidFor(f, 0), w = l.phone ? 2.5 : 5, ink = "color-mix(in srgb, var(--game-plum) 70%, var(--paper))", over = (i: number): number => l.his.y + l.number + l.figure * (f.crew[i]!.who === ME && !f.sits ? 0.02 : 0.2);
   return (
     <svg aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 4 }}>
       {f.crew.flatMap((m, i) => m.rivals.map((id) => {
@@ -390,7 +402,7 @@ export function Board(props: { readonly s: Scene; readonly l: Lay; readonly wind
   const { s, l, pointed, onPoint, takes } = props, { f } = s, dot = useDot(l.phone ? 1 : 2);
   const band = (r: Rect, day: string): CSSProperties => at(r, { background: s.night ? "color-mix(in srgb, var(--ink) 70%, transparent)" : day, borderBottom: "3px solid var(--game-kerb)", boxSizing: "border-box", transition: "background .5s" });
   // A painted room has two floors of its own, and is left to be seen.
-  const tint = roomIsPainted(f.group) ? { theirs: 10, his: 15 } : { theirs: 34, his: 58 }, desks = s.places ?? f.crew.length;
+  const tint = roomIsPainted(f.group) ? { theirs: 10, his: 15 } : { theirs: 34, his: 58 }, desks = Math.max(s.places ?? 0, laidFor(f, 0));
   const me = <Me looks={props.looks} h={l.figure * (l.phone && !f.sits ? 0.96 : 1)} dot={dot} sits={f.sits} pose={props.pose} act={props.act} sign={!l.phone} />;
   // Both rows in one list, so that whoever signs is the same somebody who walks over.
   const all = [...f.room.map((m, i) => ({ m, i, side: 1 as const, of: f.room.length })), ...f.crew.map((m, i) => ({ m, i, side: 0 as const, of: desks }))].sort((a, b) => a.m.id - b.m.id);
@@ -405,9 +417,10 @@ export function Board(props: { readonly s: Scene; readonly l: Lay; readonly wind
       {f.lift.length > 0 && <Building s={s} l={l} windows={props.windows} />}
       <Noise s={s} l={l} />
       <Lines f={s.then ?? f} l={l} />
-      {([0, 1] as const).map((side) => <Seats key={side} l={l} side={side} n={side === 0 ? f.crew.length : f.room.length} held={s.held?.side === side && (s.then !== null || affords(f)) ? s.held : null} />)}
+      {Array.from({ length: Math.max(0, desks - f.crew.filter((m) => m.going !== true).length) }, (_, i) => <EmptySeat key={i} l={l} r={cellOf(l, 0, f.crew.length + i, desks)} night={s.night} />)}
+      {([0, 1] as const).map((side) => <Seats key={side} l={l} side={side} n={side === 0 ? f.crew.length : f.room.length} of={side === 0 ? desks : f.room.length} held={s.held?.side === side && (s.then !== null || affords(f)) ? s.held : null} />)}
       {all.map(({ m, i, side, of }) => <Somebody key={m.id} s={s} l={l} m={m} side={side} i={i} of={of} me={me} pointed={pointed === m.id && !s.playing} onPoint={onPoint} takes={!s.playing && pullsAt(f, side) ? takes(m.id, side) : undefined} />)}
-      {s.ghost !== null && cellOf(l, 0, desks, desks).x >= cellOf(l, 0, desks - 1, desks).x + cellOf(l, 0, 0, desks).w * 0.9 && <Somebody key="ghost" s={s} l={l} m={{ ...s.ghost, cans: 0 }} side={0} i={f.crew.length} of={desks} me={null} pointed={false} onPoint={() => {}} ghost />}
+      {s.ghost !== null && (f.crew.length < desks || cellOf(l, 0, desks, desks).x >= cellOf(l, 0, desks - 1, desks).x + cellOf(l, 0, 0, desks).w * 0.9) && <Somebody key="ghost" s={s} l={l} m={{ ...s.ghost, cans: 0 }} side={0} i={f.crew.length} of={desks} me={null} pointed={false} onPoint={() => {}} ghost />}
     </div>
   );
 }

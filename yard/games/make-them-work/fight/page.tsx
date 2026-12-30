@@ -46,7 +46,7 @@ import { find, usePlay } from "./play.tsx";
 import { CLOCK_STANDS } from "./pace.ts";
 import { type Ahead, type Turn, ahead, now as hoursNow, moved, tried } from "./read.ts";
 import { WayHome, affords, goes, there, useLifted } from "./seat.tsx";
-import { DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, bites, buildingOf, cardOf, costOf as costNow, foremost, freeSeats, highest, hasSeat, idle, isAtIt, isLate, offerNow, seatKey } from "./rules.ts";
+import { DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, bites, buildingOf, cardOf, costOf as costNow, foremost, freeSeats, highest, hasSeat, idle, isAtIt, isLate, laidFor, offerNow, seatKey } from "./rules.ts";
 import { stoppedOf } from "./noise.ts";
 import { type Sign, jobOf } from "./says.ts";
 
@@ -67,7 +67,7 @@ function spotOf(f: Fight, l: Lay, id: number): readonly [number, number] {
   const i = f.crew.findIndex((m) => m.id === id), j = f.room.findIndex((m) => m.id === id);
   // Whoever is at it from upstairs stands behind his door.
   if (i < 0 && j < 0 && f.lift.some((m) => m.id === id)) return [l.building.x + l.building.w - l.building.h * 0.4, l.building.y + l.building.h * 0.45];
-  return i >= 0 ? heart(l, cellOf(l, 0, i, f.crew.length)) : j >= 0 ? heart(l, cellOf(l, 1, j, f.room.length)) : [l.hand.x + l.hand.w / 2, l.hand.y];
+  return i >= 0 ? heart(l, cellOf(l, 0, i, laidFor(f, 0))) : j >= 0 ? heart(l, cellOf(l, 1, j, f.room.length)) : [l.hand.x + l.hand.w / 2, l.hand.y];
 }
 
 /** The board with a card let go on it, as far as it shows before the turn: steps, cans, rivals, weeks and what lies on the table. */
@@ -201,7 +201,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   }, [pays]);
 
   useShown(can, send);
-  useTold(f.rules["people"] !== undefined);
+  useTold(m.obs !== null && m.obs.own.people !== "cards");
 
   // As many windows as people were upstairs on the first day.
   const B = buildingOf(f), windows = Math.max(f.lift.filter((x) => x.top !== true).length, B.who.flat().length - Math.min(B.first, B.who.flat().length));
@@ -274,7 +274,7 @@ function BossSays({ l, f, won, hidden, asks, signed }: { readonly l: Lay; /** Wh
   }, [asks === null ? boss?.id : "asks", won]);
   if (boss === undefined || words === undefined || hidden) return null;
   return (
-    <span data-region="boss-says" data-words="story" style={{ position: "absolute", ...onBody(l, cellOf(l, side, row.indexOf(boss), row.length), l.his.w, won ? 0.72 : LOW.has(boss.who) ? 0.61 : undefined), zIndex: 7, pointerEvents: "none", opacity: quiet ? 0 : 1, transition: "opacity .5s" }}>
+    <span data-region="boss-says" data-words="story" style={{ position: "absolute", ...onBody(l, cellOf(l, side, row.indexOf(boss), laidFor(f, side)), l.his.w, won ? 0.72 : LOW.has(boss.who) ? 0.61 : undefined), zIndex: 7, pointerEvents: "none", opacity: quiet ? 0 : 1, transition: "opacity .5s" }}>
       <span style={{ background: "var(--paper)", color: "var(--ink)", borderRadius: 10, padding: phone ? "2px 7px" : "6px 10px", fontSize: phone ? 11 : 16, lineHeight: 1.15 }}>{words}</span>
     </span>
   );
@@ -376,7 +376,7 @@ function Says({ l, w, model: { obs }, f, far, hidden }: { readonly l: Lay; reado
   const now = heard(f), last = f.crew.at(-1)?.id ?? null, [thanks, setThanks] = useState<number | null>(null);
   if (obs === null || (l.phone && w < 760)) return null;
   // Who has just signed says so themselves: over Doug the words were taken for his (a player by hand, 2026-12-29).
-  const at = (i: number) => onBody(l, cellOf(l, 0, Math.max(0, i), f.crew.length), w), newest = f.crew.findIndex((m) => m.id === thanks);
+  const at = (i: number) => onBody(l, cellOf(l, 0, Math.max(0, i), laidFor(f, 0)), w), newest = f.crew.findIndex((m) => m.id === thanks);
   const where = newest >= 0 ? at(newest) : l.phone ? { left: 340, right: 262, top: 0, height: barOf(true), display: "grid", alignItems: "center" } : at(f.crew.findIndex((m) => m.who === ME));
   return (
     <div data-region="says" style={{ position: "absolute", ...where, opacity: hidden ? 0 : 1, transition: "opacity .4s", pointerEvents: "none", zIndex: 7 }}>
