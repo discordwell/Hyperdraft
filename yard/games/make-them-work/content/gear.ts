@@ -44,7 +44,10 @@ export type Worn = Readonly<Partial<Record<Slot, string>>>;
 export const wornOf = (artifacts: readonly { readonly id: string }[]): Worn => Object.fromEntries(artifacts.flatMap(({ id }) => (GEAR[id] === undefined ? [] : [[slotOf(id), id]])));
 
 /** The page he is dressed on. `found`: the piece that opened it, or null where he only looks in the mirror. */
-export type GearAsk = { readonly ask: "gear"; readonly found: string | null };
+/** `more`: what was found with it. */
+export type GearAsk = { readonly ask: "gear"; readonly found: string | null; more?: string[] };
+/** All that was found and is not put on yet. */
+export const finds = ({ found, more = [] }: GearAsk, bag: readonly string[]): readonly string[] => [...(found === null ? [] : [found]), ...more].filter((id) => bag.includes(id));
 export type GearAct = { readonly do: "dress" } | { readonly do: "wear"; readonly id: string } | { readonly do: "done" };
 /** What a verb that gives a piece acts with. */
 export type GearHands = { found(id: string): void };
@@ -56,7 +59,10 @@ export const gearVerb = verb<{ readonly id: string }, GearHands>({ run: (c, p) =
 
 export function found(w: Doing<Mine>, id: string): void {
   w.s.own.bag.push(id);
-  w.ask({ ask: "gear", found: id });
+  // Two finds lie on one page: each had one, and as he had put both on by then the second looked as if GO ON had not been pressed (a player by hand, 2026-12-29).
+  const waits = w.s.asks.find((a) => a.ask === "gear" && a.found !== null) as GearAsk | undefined;
+  if (waits === undefined) w.ask({ ask: "gear", found: id });
+  else waits.more = [...(waits.more ?? []), id];
 }
 
 /** Any piece he does not have; money where he has them all. */

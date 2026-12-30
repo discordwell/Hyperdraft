@@ -111,6 +111,9 @@ file: `audio/noises/` holds the code that draws one, 0.2 to 1 s of reckoning and
 fights one can go to from here are drawn while one is on the pages before. `client/sound.ts` tells `audio/` what it has to know of the run;
 the fight's page tells it of each event as it is shown (`follows`), and `client/cues.ts` lays the sounds of a turn.
 
+**Who comes along** is asked after every won fight as long as a chair is free. With all three taken only those ask whom he has not passed over in this run (`own.passed`), and if there
+is nobody, no page comes: two players by hand had pressed NOBODY five times running.
+
 **After a won fight** (`client/pages.tsx` `OfferPage`) it gets dark, and whoever has just signed comes along the street with a mower (`client/figure/mow.js`,
 made of the parts of `client/figure/drawn/`) onto the lawns that are green now. A page's name stands on a board of the town's own (`paintBoard`).
 
@@ -131,6 +134,9 @@ map such a stop says its name and that it is one, and nothing else. Two kinds, e
 - A choice shows all it takes and gives, and a gamble both ways with their odds. What came of it stands there until he goes on. Going on without any of them costs nothing.
 - **Being moved is the player's choice** (the owner, the same day: "Moving the player should be an optional thing"). The Wrong Bus comes only where another street has more on it than
   one stop. Whoever stays on it may go to any stop of the next hour, his own too: nothing is passed over, and the button shows those streets before it is pressed.
+- What was drawn by lot stands, on Regular too: UNDO goes back over no wager (`stands` in `client/engine.ts`). What was only chosen can be taken back until he moves on.
+- Whoever would let him rest has something else for him when he lacks less than 8 patience (`full` in `content/events.ts`): money, a line crossed off, the cake. Two stories do not come then.
+- The Wrong Bus is the one the owner asked for by name, and it comes eight times as readily as another one wherever it can.
 - None comes twice in a run, and what no run has met yet comes first: the shell keeps `met` in the profile, and the run has it in `own.met`.
 - Money agreed on for later (`own.later`) stands in the bar over every page, and the page after a fight says what of it came or went.
 

@@ -4,7 +4,7 @@
 import type { Doing, Look, Sold, Use } from "../../../packages/run/src/index.ts";
 import { pick, some, verb, whole } from "../../../packages/run/src/index.ts";
 import { canCome } from "../fight/door.ts";
-import { hisPeople, whoOf } from "../fight/joins.ts";
+import { cardOfWho, hisPeople, whoOf } from "../fight/joins.ts";
 import { PEOPLE, inSentence } from "../fight/people.ts";
 import { findAny } from "./gear.ts";
 import type { Mine } from "./index.ts";
@@ -56,8 +56,13 @@ export const MEET_VERBS = {
   office: verb<{ readonly group: string }, MeetHands>({ run: (c, p) => c.office(p.group), words: () => "A fight, now", worth: () => -5, needs: () => [{ rank: "fight" }] }),
 };
 
+/** Asks who of these comes along. `asked` counts the pages, so that whoever asks him has words of their own. */
+export function asks(w: Doing<Mine>, from: readonly string[]): void {
+  w.s.own.asked++;
+  w.ask(w.s.own.people === "cards" ? { ask: "joins", from } : { ask: "chairs", from, came: null });
+}
 /** What the encounter he is in keeps of what came of it, for its page. */
-const came = (w: Doing<Mine>): { lost: boolean; readonly better: string[] } | null => (w.s.place.at === "encounter" ? w.s.place.done : null);
+const came = (w: Doing<Mine>): { lost: boolean; readonly better: string[]; got?: number } | null => (w.s.place.at === "encounter" ? w.s.place.done : null);
 
 export const meetHands = (w: Doing<Mine>): MeetHands => ({
   falls(percent) {
@@ -77,7 +82,9 @@ export const meetHands = (w: Doing<Mine>): MeetHands => ({
   },
   signs(who) {
     w.s.own.signed.push(who);
-    if (canCome(who)) w.ask(w.s.own.people === "cards" ? { ask: "joins", from: [who] } : { ask: "chairs", from: [who], came: null });
+    // He has chosen them already: where his people are cards no page asks a second time (a player by hand, 2026-12-29).
+    if (w.s.own.people === "cards") return void (canCome(who) && w.addCard(cardOfWho(who), 0, false));
+    if (canCome(who)) asks(w, [who]);
   },
   quits(who) {
     const card = w.s.deck.find((c) => whoOf(c.id) === who);
@@ -86,7 +93,11 @@ export const meetHands = (w: Doing<Mine>): MeetHands => ({
   },
   strip: (id) => void (w.s.artifacts = w.s.artifacts.filter((x) => x.id !== id)),
   later: (what) => void w.s.own.later.push(what),
-  purse: (from, to) => w.earn(whole(w.die("encounter"), from, to)),
+  purse(from, to) {
+    const n = whole(w.die("encounter"), from, to), done = came(w);
+    if (done !== null) done.got = n;
+    w.earn(n);
+  },
   roam: () => void (w.s.own.roams = true),
   // The stop is from now on where that fight was: whoever signs there has a lawn on the map as after any other.
   office(group) {

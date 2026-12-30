@@ -28,7 +28,7 @@ export type Page<G extends Game = {}> =
   | { readonly at: "chart" }
   | { readonly at: "fight"; readonly rank: Rank; readonly group: string; /** The turn it is in, as its door counts them (`FightResult.turns`). */ readonly turn: number; readonly fight: unknown }
   | { readonly at: "shop"; readonly cards: readonly SeenWare<CardOffer>[]; readonly artifacts: readonly SeenWare<{ readonly id: string }>[]; readonly odd: readonly SeenWare<{ readonly id: string; readonly words: string }>[]; readonly removal: { readonly price: number; readonly open: boolean } | null }
-  | { readonly at: "rest"; readonly offers: readonly { readonly id: string; readonly words: string; readonly open: boolean; /** The verb of it that cannot be done now; null where it is open. */ readonly shut: string | null; /** Health this mends, exactly. */ readonly mends: number }[] }
+  | { readonly at: "rest"; readonly offers: readonly { readonly id: string; readonly words: string; readonly open: boolean; /** The verb of it that cannot be done now; null where it is open. */ readonly shut: string | null; /** Health this mends, exactly, and what it would mend where so much is gone. */ readonly mends: number; readonly gives: number }[] }
   | { readonly at: "event"; readonly id: string; readonly choices: readonly { readonly id: string; readonly price: string; readonly gain: string; /** The same in verbs, for the page to draw. */ readonly pays: readonly Use[]; readonly gives: readonly Use[]; readonly open: boolean; /** As at a rest. */ readonly shut: string | null }[] }
   | { readonly at: "seam"; /** Health mended on the way to the next act. */ readonly mends: number }
   | { readonly at: "end"; readonly won: boolean }
