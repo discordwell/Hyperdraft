@@ -36,7 +36,7 @@ export const LATE = 10;
 export const isLate = (f: Pick<Fight, "day" | "rules">): boolean => f.day >= (f.rules["late"] ?? Infinity);
 /** A fight that began with the bosses and the nights of 30 December 2026 has at least this much under `on`; one that was saved before goes on by the rules it began with. */
 const BITES = 2;
-const bites = (f: Pick<Fight, "rules">): boolean => (f.rules["on"] ?? 0) >= BITES;
+export const bites = (f: Pick<Fight, "rules">): boolean => (f.rules["on"] ?? 0) >= BITES;
 /** How many weeks whoever fails has in all, how much longer each is every morning, and whom he starts again with. */
 export const GROWS = 1.3;
 const WEEKS = 3, TEAM = ["intern", "banker", "lawyer", "poster", "hustles", "consultant", "growth"] as const;

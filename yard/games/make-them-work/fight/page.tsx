@@ -46,7 +46,7 @@ import { find, usePlay } from "./play.tsx";
 import { CLOCK_STANDS } from "./pace.ts";
 import { type Ahead, type Turn, ahead, now as hoursNow, moved, tried } from "./read.ts";
 import { affords, there, useLifted } from "./seat.tsx";
-import { DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, buildingOf, cardOf, costOf as costNow, foremost, freeSeats, highest, hasSeat, idle, isAtIt, isLate, offerNow, seatKey } from "./rules.ts";
+import { DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, bites, buildingOf, cardOf, costOf as costNow, foremost, freeSeats, highest, hasSeat, idle, isAtIt, isLate, offerNow, seatKey } from "./rules.ts";
 import { stoppedOf } from "./noise.ts";
 import { type Sign, jobOf } from "./says.ts";
 
@@ -462,7 +462,7 @@ function Ends({ l, f, sums, over, onLate, night }: { readonly l: Lay; readonly f
   );
   return (
     <div className="col" data-region="ends" style={at(l.buttons, { gap, alignItems: "stretch", zIndex: 9, opacity: night ? 0.35 : 1, transition: "opacity .4s" })}>
-      {button("night", "OVERTIME", `Everybody works once, and then again and again, a can for each round and ${NIGHT} rounds at the most, until nobody has one left. Whoever signs in the night works along. ${f.alarm ? "Nobody sleeps tomorrow, for the alarm is set." : "Whoever has no can left sleeps the next day, all but Doug."}`)}
+      {button("night", "OVERTIME", `Everybody works once, and then once more for each can. ${bites(f) ? ((n) => `That is ${n === 0 ? "no round" : n === 1 ? "one round" : `${n} rounds`} tonight, for nobody has more cans now.`)(Math.min(NIGHT, Math.max(...f.crew.map((m) => m.cans)))) : `It has ${NIGHT} rounds at the most.`} Whoever signs in the night works along. ${f.alarm ? "Nobody sleeps tomorrow, for the alarm is set." : "Whoever has no can left sleeps the next day, all but Doug."}`)}
       {button("end", "END TURN", "Everybody in your row works once, from left to right. Then theirs do.")}
       <UndoButton style={{ ...small, height: undo, padding: 0, width: "100%", flex: "none", flexDirection: "row", fontSize: phone ? 12 : 16 }} />
     </div>
