@@ -87,7 +87,7 @@ eight at a time: forty of the strongest take some ten minutes on eight threads.
 the line "Tests" and not the exit code behind a pipe, which is the pipe's.
 
 By program at the interface: `play:session --game ID`; Hold Fast `hold-session`, Put It Down `put-it-down-session`,
-PONDEROUS `broadside-session`. By hand: `yard/tools/hands/README.md`.
+PONDEROUS `broadside-session`, Make Them Work! `make-them-work-session`. By hand: `yard/tools/hands/README.md`.
 
 **Machines are made when they are needed and deleted after.** Ask for a worker only when this one is full, fetch
 each result as it is made, and leave nothing there that is nowhere else.

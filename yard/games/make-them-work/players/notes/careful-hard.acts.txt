@@ -1,0 +1,100 @@
+1 Go to 1b, The Quiet Floor
+2 Set down Junior Banker at the front
+3 Set down Senior Partner behind Junior Banker H
+4 Crate of Cans
+5 The Treadmill+ on the Working Group
+6 One More Thing+ on Junior Banker H
+7 Fast Track+
+8 Doug sits down
+9 Overtime
+10 Alarm, 4:55
+11 Crate of Cans+
+12 Sleep In on Senior Partner G
+13 Overtime
+14 Vending Machine+
+15 Overtime
+16 Take Headcount
+17 Working Group goes on your list
+18 Go to 2c, Elevator Pitch
+19 Buy one and sell it back
+20 Buy two and sell them back
+21 That's enough
+22 Go to 3d, The Apartment with the Pool
+23 Set down Senior Partner behind Doug
+24 Set down Chief Efficiency Officer+ behind the Senior Partner
+25 Set down Working Group at the front
+26 Promotion+ on the Senior Partner
+27 Doug sits down
+28 Healthy Competition+: the Senior Partner outdoes Working Group K
+29 Headcount
+30 Fast Track+
+31 The Red-Eye
+32 Overtime
+33 Take The Seating Plan+
+34 Newsletter Editor goes on your list
+35 Put on: Golf Visor
+36 Go on
+37 Go to 4b, Closing-down sale
+38 Buy Per My Last Email+
+39 Buy Same Title+
+40 Cross a line off your list
+41 Cross off The Drawer Nobody Opens
+42 Go on
+43 Look in the mirror
+44 Put on: Flat Cap
+45 Go on
+46 Go to 5b, Elevator Pitch
+47 Stretch with him
+48 Go on
+49 Go to 6c, The House Around the House
+50 Set down Junior Banker at the front
+51 Set down Newsletter Editor behind the Junior Banker
+52 Set down Thought Leader+ behind the Newsletter Editor
+53 Doug sits down
+54 Vending Machine+
+55 The Red-Eye
+56 Shrug+
+57 End turn
+58 Headcount
+59 Press the Intern
+60 One More Thing+ on the Thought Leader
+61 Same Title+ on the Newsletter Editor
+62 The Seating Plan+
+63 Set down Triathlete behind the Thought Leader
+64 Overtime
+65 Send the Newsletter Editor home
+66 Send the Thought Leader home
+67 Send the Intern home
+68 Set down Senior Partner at the front
+69 Nepotism+
+70 Doug gets up
+71 Press the First-Year Lawyer
+72 Fast Track+
+73 Healthy Competition+: the Senior Partner outdoes the First-Year Lawyer
+74 Doug sits down
+75 Press the Yes-Man
+76 End turn
+77 End turn
+78 Take Out of Office
+79 First-Year Lawyer goes on your list
+80 Go on
+81 Go to 7a, Elevator Pitch
+82 Take one along
+83 Go on
+84 Go to 8a, A bed
+85 Say good night
+86 Go to 9a, The Tree
+87 Set down Senior Partner+ at the front
+88 Fast Track+
+89 Nepotism+
+90 Set down Working Group+ at the front
+91 Same Title+ on the Working Group
+92 Set down Chief Efficiency Officer+ behind Doug
+93 Doug sits down
+94 Alarm, 4:55
+95 Overtime
+96 Send the Yes-Man home
+97 Send the Thought Leader home
+98 Answer: No: everything is larger today, yours too
+99 End turn
+100 End turn

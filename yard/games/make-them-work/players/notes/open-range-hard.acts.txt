@@ -1,0 +1,113 @@
+1 Go to 1a, The Letter
+2 Set down Senior Partner behind Doug
+3 Promotion+ on the Senior Partner
+4 Set down Team Lead behind the Senior Partner
+5 Same Title+ on the Team Lead
+6 The Passwords
+7 Doug sits down
+8 The Gutters+ on the Intern
+9 End turn
+10 The Passwords+
+11 Overtime
+12 Take Everybody, Now+
+13 First-Year Lawyer goes on your list
+14 Go on
+15 Go to 2a, Ride the Bus
+16 Look under the seats
+17 Go on
+18 Go to 3a, The House Where the Light Is Always On
+19 Set down Motivational Speaker behind Doug
+20 Set down Thought Leader behind Motivational Speaker I
+21 Promotion+ on the Thought Leader
+22 Set down Accountability Partner behind the Thought Leader
+23 The Seating Plan+
+24 Doug sits down
+25 Everybody, Now+
+26 Humblebrag
+27 Welcome Pack
+28 Healthy Competition+: Motivational Speaker I outdoes the Thought Leader
+29 End turn
+30 Healthy Competition+: the Assistant outdoes the Intern
+31 Overtime
+32 Take Titles for All+
+33 Assistant goes on your list
+34 Go on
+35 Go to 4a, The Twelve Days
+36 Set down Assistant behind Doug
+37 Set down First-Year Lawyer behind Assistant H
+38 Set down Team Lead behind the First-Year Lawyer
+39 Titles for All+
+40 Doug sits down
+41 Healthy Competition+: Assistant H outdoes the First-Year Lawyer
+42 Healthy Competition+: the Team Lead outdoes Assistant H
+43 End turn
+44 Everybody, Now+
+45 Overtime
+46 Take Crate of Cans
+47 Brand Coach goes on your list
+48 Go to 5a, Closing-down sale
+49 Buy Somebody's Wedding+
+50 Cross a line off your list
+51 Cross off The Lawn
+52 Buy Sleep In+
+53 Go on
+54 Look in the mirror
+55 Put on: Work Gloves
+56 Go on
+57 Go to 6a, A bed
+58 Go over your list
+59 Underline Assistant
+60 Go to 7d, The Apartment with the Pool
+61 Press the Newsletter Editor
+62 Set down Motivational Speaker behind Doug
+63 Set down Senior Partner behind the Motivational Speaker
+64 Set down Accountability Partner behind the Senior Partner
+65 Titles for All+
+66 Quick Call on the Senior Partner
+67 Doug sits down
+68 Sleep In on the Passive Income Man
+69 End turn
+70 Healthy Competition+: the Accountability Partner outdoes the Motivational Speaker
+71 Nepotism
+72 Overtime
+73 Take Quick Call
+74 Nobody
+75 Put on: Boat Shoes
+76 Go on
+77 Go to 8c, A bed
+78 Go over your list
+79 Underline Team Lead
+80 Go to 9a, The Lobby on a Friday
+81 Press the Assistant
+82 Set down Thought Leader behind Doug
+83 Set down Team Lead+ behind Thought Leader K
+84 Set down Chief Efficiency Officer behind Doug
+85 Same Title+ on Thought Leader K
+86 The Gutters+ on Assistant C
+87 Doug sits down
+88 Undo
+89 Undo
+90 Undo
+91 Undo
+92 Undo
+93 Undo
+94 Undo
+95 Doug sits down
+96 Press the Assistant
+97 Set down Thought Leader behind Doug
+98 Set down Team Lead+ behind Thought Leader K
+99 Set down Chief Efficiency Officer behind Doug
+100 Same Title+ on Thought Leader K
+101 The Gutters+ on Assistant C
+102 Welcome Pack
+103 Healthy Competition+: the Team Lead outdoes Thought Leader K
+104 A Day Off on the Chief Efficiency Officer
+105 Shrug
+106 End turn
+107 Set down Motivational Speaker+ behind the Chief Efficiency Officer
+108 Everybody, Now+
+109 Quick Call on the Assistant
+110 Send the Junior Banker home
+111 Healthy Competition+: the Assistant outdoes the Thought Leader
+112 End turn
+113 Overtime

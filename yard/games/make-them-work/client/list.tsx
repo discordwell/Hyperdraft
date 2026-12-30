@@ -8,7 +8,7 @@ import type { CSSProperties, MouseEvent, ReactNode, Ref } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { CardFace, Size } from "../../../packages/shell/src/game.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
-import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { listArrows, usePutBack } from "../../../packages/shell/src/ui/CardList.tsx";
@@ -20,24 +20,11 @@ import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { TAP_WHOLE, against, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import type { CardInDeck } from "../../../packages/run/src/index.ts";
-import { STARTER } from "../content/index.ts";
 import { LIST } from "../content/words.ts";
-import { dayOff, startsOf, whoOf } from "../fight/joins.ts";
+import { startsOf, whoOf } from "../fight/joins.ts";
+import { type Line, linesOf } from "./says.ts";
 import { faceOf, uidOf, useAdds } from "./parts.tsx";
 import { HAND, INK } from "./skin.tsx";
-
-/** A line of the list: equal cards that were written with the same pen stand on one, by the first of them. */
-export type Line = CardInDeck & { readonly n: number; readonly pen: "first" | "later"; readonly crossed: boolean; readonly uids: readonly string[]; /** Somebody who started the last fight, and has the day off in the next. */ readonly rests?: true };
-export function linesOf(deck: readonly CardInDeck[], crossed: readonly CardInDeck[] = [], started: readonly string[] = []): readonly Line[] {
-  // Two of one name are two lines where one of them has the day off: he underlined "Thought Leader ×2", and the better one was not there for the last boss: "wasted, and I swore" (a player on Hard, 2026-12-30).
-  const lines = new Map<string, Line>(), off = dayOff(deck.filter((c) => whoOf(c.id) !== null).map((c) => c.uid), started);
-  const all = [...deck.map((c) => ({ ...c, crossed: false })), ...crossed.map((c) => ({ ...c, crossed: true }))].sort((a, b) => uidOf(a.uid) - uidOf(b.uid));
-  for (const c of all) {
-    const pen = uidOf(c.uid) <= STARTER.length ? "first" : "later", rests = !c.crossed && off.includes(c.uid), same = `${c.id} ${c.level} ${pen} ${c.crossed} ${rests}`, had = lines.get(same);
-    lines.set(same, had === undefined ? { ...c, pen, n: 1, uids: [c.uid], ...(rests ? { rests: true as const } : {}) } : { ...had, n: had.n + 1, uids: [...had.uids, c.uid] });
-  }
-  return [...lines.values()];
-}
 
 const PEN = { first: INK.pencil, later: INK.biro } as const;
 const SHEET: CSSProperties = { background: INK.list, color: INK.pencil, border: `3px solid ${INK.dark}`, boxSizing: "border-box" };

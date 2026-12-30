@@ -8,7 +8,6 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { EndingParts } from "../../../packages/shell/src/app/Ending.tsx";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { fullDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
@@ -24,14 +23,13 @@ import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import type { Page as RunPage } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { FRIDGE } from "../content/index.ts";
-import { CITIES, DAYS, HOURS, NO_SHOP, cityOf, hourOf, moreOf, noShopAfter } from "../content/cities.ts";
-import { GEAR, slotOf, wornOf } from "../content/gear.ts";
+import { CITIES, DAYS, HOURS, cityOf } from "../content/cities.ts";
+import { wornOf } from "../content/gear.ts";
 import { wonHere } from "../content/events.ts";
-import { BACK, NEW, betterNow, ENDINGS, FIRST_RIDE, GROUP_NAMES, LAST_NIGHT, LATER, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, REST_SAYS, RIDES, ROAMS, SALES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, homeRide, mowsNow, onlyMissing, postOf, wonBy, words } from "../content/words.ts";
-import { HERO as NAME, PARTNER } from "../content/who.ts";
+import { BACK, NEW, betterNow, ENDINGS, FIRST_RIDE, LAST_NIGHT, LATER, MENTORS, PICKS, QUIET, RARE, RARITIES, REST_SAYS, RIDES, ROAMS, SALES, SHUT, STOPS, WAY, farOf, homeRide, mowsNow, onlyMissing, postOf, wonBy, words } from "../content/words.ts";
 import { TUNE, hisPeople } from "../fight/joins.ts";
 import { CARDS } from "../fight/cards.ts";
-import { BUILDINGS, GROUPS, PEOPLE, inSentence, readWho, worksOf } from "../fight/people.ts";
+import { GROUPS, PEOPLE, inSentence, worksOf } from "../fight/people.ts";
 import type { Fight } from "../fight/door.ts";
 import { jobOf } from "../fight/says.ts";
 import { useCarry } from "./carry.ts";
@@ -39,13 +37,14 @@ import { CityPlan } from "./city.tsx";
 import { wareUid } from "./cues.ts";
 import type { Looks } from "./figure/index.tsx";
 import { dotOf, useSharp } from "./figure/canvas.tsx";
-import { Bedroom, BusHome, BusWindow, FIRST_DAY, Face, GivenIn, Hanging, Him, Kitchen, Mower, Neighbour, Opens, Room, Shift, Striver, Tag, hasOpening } from "./figure/index.tsx";
+import { Bedroom, BusHome, BusWindow, FIRST_DAY, Face, GivenIn, Him, Kitchen, Mower, Neighbour, Opens, Room, Shift, Striver, Tag, hasOpening } from "./figure/index.tsx";
 import type { Model } from "./engine.ts";
 import { Foot, TheList } from "./list.tsx";
 import type { Props } from "./parts.tsx";
 import { lastNight, metAt, signedAt, townOf, turnOf } from "./town.ts";
 import { keepLawn, lawnKept } from "./lawn.ts";
-import { Bar, CORNER, CardButton, Fitted, GoOn, Gold, PLATE, Page, Pile, barOf, faceOf, key, looksOf, meaning, thingOf, uidOf, useAdds } from "./parts.tsx";
+import { mapIn, putsOn, restName, restsShown, signsOf, wearing } from "./says.ts";
+import { Bar, CORNER, CardButton, GoOn, Gold, PLATE, Page, Pile, barOf, faceOf, key, looksOf, meaning, thingOf, uidOf, useAdds } from "./parts.tsx";
 
 /** The page the run is on, when it is the one asked for. */
 type At<K> = Extract<RunPage<Mine>, { readonly at: K }>;
@@ -106,27 +105,10 @@ export function FirstMorning({ screen, box: { size: { w, h } }, skip, dots, go }
   );
 }
 
+export { mapIn };
 /** The act's map as the shell draws it, and what a harness reads of it. */
 export const mapOf = (m: Model): MapFacts | undefined => (m.obs === null ? undefined : mapIn(m.obs));
-export function mapIn(o: NonNullable<Model["obs"]>): MapFacts {
-  const whoIn = (group: string): string => (GROUPS[group]?.foes ?? []).map((id) => PEOPLE[id]!.name).join(", ");
-  const says = (s: (typeof o.chart.stops)[number]): string => `${s.kind === "boss" ? ((b) => `${PEOPLE[readWho(b.top[0])[0]]!.name} at the top, and ${b.who.flat().length} more on the way there.${o.act < DAYS.length ? " After that he sleeps on the night bus, and all his patience is back." : ""}`)(BUILDINGS[o.chart.boss]!) : s.group !== undefined ? `${whoIn(s.group)}.` : STOPS[s.kind as keyof typeof STOPS].says}${moreOf(s)?.bus === true ? ` ${PARTNER} from next door fights beside you.` : ""}${s.pays === null ? "" : ` Pays $${s.pays.gold.join(" to $")}${s.pays.cards > 0 ? " and a card" : ""}.`}${s.kind === "hard" && noShopAfter(o.chart.stops, s.id) ? ` No shop comes after it, so ${NO_SHOP} lines of your list get better too.` : ""}`;
-  return {
-    at: o.chart.at,
-    kinds: Object.fromEntries(Object.entries(STOPS).map(([k, s]) => [k, s.name])),
-    paths: o.chart.stops.flatMap((s) => s.next.map((n) => [s.id, n] as const)),
-    next: o.chart.stops.filter((s) => s.open).map((s) => s.id),
-    stops: o.chart.stops.map((s) => ({ id: s.id, kind: s.kind, row: s.row, col: s.col, says: says(s),  ...(s.been === "ahead" ? {} : { been: s.been }), ...(s.pays === null ? {} : { pays: { gold: s.pays.gold[1], relic: s.pays.artifact, card: s.pays.cards > 0, takes: [] } }) })),
-  };
-}
-
 /** Where he stands large beside the plan, with the way to the mirror. */
-type Signs = Parameters<typeof CityPlan>[0]["signs"];
-/** What stands at each stop: its hour, and who or what it is. */
-const signsOf = (o: NonNullable<Model["obs"]>): Signs => (id) => {
-  const s = o.chart.stops.find((x) => x.id === id)!, group = s.kind === "boss" ? o.chart.boss : s.group;
-  return { hour: hourOf(o.act, s), what: group === undefined ? STOPS[s.kind as keyof typeof STOPS].name : (GROUP_NAMES[group] ?? ""), bus: moreOf(s)?.bus === true };
-};
 /** The stops with a lawn that is mown. */
 const mownOf = (o: NonNullable<Model["obs"]>): readonly string[] => signedAt(o).map((s) => s.id);
 const cityName = (id: string): string => CITIES[id]?.name ?? "";
@@ -253,10 +235,6 @@ function Evening({ still }: { readonly still: boolean }) {
 /** The patience that a won fight gives back, as a number and nothing else: "all of it back" was read as "each fight heals me fully", and it was 8 (a player by hand, 2026-12-30). */
 const Back = ({ n }: { readonly n: number }) => <span className="display" aria-label={`${n} patience back`} style={{ marginLeft: 14, display: "inline-flex", alignItems: "baseline", gap: 6, fontSize: "var(--fs-lg)" }}><span style={{ alignSelf: "center", display: "inline-flex" }}><Glyph name="health" size={20} /></span>{`+${n}`}</span>;
 
-/** What a piece he wears does for a page, said where it does it: `n` for each piece that does it. */
-type Does = { readonly v: string; readonly n?: number; readonly by?: number | string };
-const wearing = (on: readonly { readonly id: string }[], v: string): readonly { readonly id: string; readonly n: number }[] =>
-  on.flatMap(({ id }) => ((g): readonly Does[] => [...(g?.always ?? []), ...(g?.when ?? []).flatMap((w) => (w.on === "fightWon" ? w.does : []))])(GEAR[id]).flatMap((u) => (u.v === v ? [{ id, n: u.n ?? Number(u.by ?? 0) }] : [])));
 /** `of`: what it did is in the sum beside it already, and stands in brackets. */
 const Worn = ({ id, text, of = false }: { readonly id: string; readonly text: string; readonly of?: boolean }) => (
   <span style={{ marginLeft: of ? 8 : 12, whiteSpace: "nowrap" }}>{of ? `(${words.name(id)} ${text})` : <>{words.name(id)} <b className="display" style={{ fontSize: "var(--fs-lg)" }}>{text}</b></>}</span>
@@ -316,12 +294,11 @@ function Rung(props: { readonly id: string }) {
 /** `gone`: it was bought, and its place stands empty. */
 function Things(props: { readonly ids: readonly { readonly id: string; readonly price?: number; readonly sale?: boolean; readonly gone?: boolean }[]; readonly at: string; readonly model: Model }) {
   const w = offerWidth(props.ids.length), worn = wornOf(props.model.obs?.artifacts ?? []);
-  const says = (id: string): string => ((has) => (has === undefined ? `${NAME} wears nothing there yet.` : `${NAME} puts it on, and what he wears there now goes into his bag: ${words.name(has)}.`))(worn[slotOf(id)]);
   return (
     <div className="row" style={{ gap: 18, justifyContent: "center" }}>
       {props.ids.map(({ id, price, sale, gone }) => (
         <span key={id} className="col" style={{ alignItems: "center", gap: 8, width: w, visibility: gone ? "hidden" : undefined }}>
-          <ThingOffer thing={thingOf(id)} actionKey={key(`${props.at}:${id}`)} width={w} take={{ title: words.name(id), line: [meaning(words.artifactWords(id)), says(id)].filter(Boolean).join("\n") }} style={{ width: "100%", flex: "none" }} />
+          <ThingOffer thing={thingOf(id)} actionKey={key(`${props.at}:${id}`)} width={w} take={{ title: words.name(id), line: [meaning(words.artifactWords(id)), putsOn(worn, id)].filter(Boolean).join("\n") }} style={{ width: "100%", flex: "none" }} />
           {price !== undefined && <Price n={price} sale={sale === true} />}
         </span>
       ))}
@@ -399,9 +376,9 @@ export function RestPage(props: Props) {
     <div data-region="rest" onClickCapture={(e) => void ((e.target as Element).closest(`[data-rest="lie"]`) !== null && lie(true))}>
       <Told w={w} h={h} top={barOf(phone)} right={<Way at="leave" />} picture={(w, h) => ((part) => (last ? <Shift w={w} h={h} him={him} hour={town.hour ?? ""} part={part} /> : <Bedroom town={town} w={w} h={h} him={him} lies={lies} part={part} />))(phone ? (last ? LOW_SHIFT : LOW_NIGHT) : undefined)}>
         <div className="row" data-region="choices" style={{ gap: phone ? 10 : 18, justifyContent: "center", alignItems: "stretch", flexWrap: "nowrap" }}>
-          {/* With all his patience there is nothing to lie down for, and another thing stands in its place. */ page.offers.filter((x) => x.shut !== "mend" || page.offers.length < 3).map((x) => (
+          {/* With all his patience there is nothing to lie down for, and another thing stands in its place. */ restsShown(page.offers).map((x) => (
             <ActionButton key={x.id} actionKey={`rest:${x.id}`} attrs={{ "data-rest": x.shut === null ? x.id : "" }} reason={x.shut === null ? undefined : (SHUT[x.shut] ?? "You can't do it now.")} style={{ width: phone ? Math.min(250, (w - 266) / 2) : 370, minHeight: phone ? 76 : 138, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 10, padding: phone ? 6 : 14, textTransform: "none", whiteSpace: "normal" }}>
-              <span className="display" style={{ fontSize: phone ? 18 : "var(--fs-xl)" }}>{(last ? LAST_NIGHT.rests[x.id] : undefined) ?? RESTS[x.id] ?? x.id}</span>
+              <span className="display" style={{ fontSize: phone ? 18 : "var(--fs-xl)" }}>{restName(x.id, last)}</span>
               {x.gives > 0 ? <><span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? 20 : "var(--fs-title)", lineHeight: 1.1 }}><Glyph name="health" size={phone ? 20 : 34} />+{x.gives}</span>{x.mends < x.gives && <span style={{ fontSize: phone ? 13 : 17, lineHeight: 1.1 }}>{onlyMissing(x.mends)}</span>}</> : <span data-words="rules" style={{ fontSize: phone ? 14 : 18 }}>{REST_SAYS[x.id] ?? x.words}</span>}
             </ActionButton>
           ))}
