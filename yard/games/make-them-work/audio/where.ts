@@ -11,6 +11,7 @@ export const FIGHTS: Readonly<Record<string, NoiseName>> = {
   studio: "icebath", glassfloor: "peptalk", corridor: "speakercall", boathouse: "megaphone", places: "violin", members: "espresso", questions: "typing", market: "phones", embassy: "espresso", coworking: "speakercall", briefing: "holdmusic", heights: "blender", breakfast: "espresso", screens: "phones", standing: "treadmill", gym: "treadmill", helpline: "holdmusic", plunge: "icebath", winewall: "espresso", sleeplab: "sleepapp", offchart: "phones", longlist: "typing", onebridge: "speakercall", cubes: "icemachine", roundhouse: "robotvac", greenhouse: "massage", bigtree: "blower",
   foodtruck: "blender", lecture: "peptalk", redphone: "phones", stairs: "runclub",
   scaffold: "blender", waitinglist: "violin", overnight: "phones", interview: "violin", roofgarden: "blower", fatherslawn: "rideon", finishline: "runclub", wineladder: "espresso",
+  openhouse: "phones", copyshop: "robotvac", theletter: "typing", twelvedays: "peptalk", everyroom: "speakercall", nightlight: "lighthouse", lobby: "icemachine", launchpad: "holdmusic", weatherroom: "blower", graveyard: "violin", twodoors: "typing", finishedgame: "espresso", keepposted: "holdmusic", hundredzeros: "robotvac",
   quiet: "robotvac", tower: "blender", gala: "runclub", summit: "blower", waiting: "violin", pool: "pickleball", garden: "blower", rooflawn: "rideon", plsfix: "phones", smalltable: "violin", calmvoice: "calmvoice", posted: "holdmusic", lighthouse: "lighthouse",
 };
 

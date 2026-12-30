@@ -138,11 +138,12 @@ const begun = new Set<string>();
 export function ActBegins(props: Props & { readonly him: Looks; readonly on: () => void }) {
   const { model: { obs }, box: { size: { w, h } }, him, on } = props, phone = useForm() === "phone", top = barOf(phone);
   if (obs === null) return null;
-  const city = cityOf(obs.chart);
+  const city = cityOf(obs.chart), land = CITIES[city]?.land;
   return (
     <div data-region="begins" style={{ position: "absolute", inset: 0, background: "var(--ink)" }}>
       <div style={{ position: "absolute", left: 0, top }}><Opens act={obs.act} city={city} him={him} w={w} h={h - top} /></div>
       <div style={{ position: "absolute", left: phone ? 12 : 28, bottom: phone ? 10 : 24, padding: phone ? "6px 12px" : "10px 20px", background: "var(--ink)", color: "var(--paper)", borderRadius: 4 }}>
+        {land !== undefined && <><h1 className="display" style={{ margin: 0, fontSize: phone ? 30 : 56, lineHeight: 1 }}>{land.name}</h1><p style={{ margin: phone ? "2px 0 6px" : "6px 0 14px", fontSize: phone ? 14 : 20, lineHeight: 1.25 }}>{land.says}</p></>}
         <h1 className="display" style={{ margin: 0, fontSize: phone ? 18 : 30, lineHeight: 1.1 }}>{DAYS[obs.act - 1]}, {HOURS[obs.act - 1]?.[0]}</h1>
         <p style={{ margin: 0, fontSize: phone ? 14 : 20, lineHeight: 1.25 }}>{cityName(city)}</p>
       </div>
@@ -166,6 +167,7 @@ export function MapPage(props: Props) {
       </div>
       <Bar {...props} />
       <div data-tip-clear="" style={{ position: "absolute", left: 0, width: side, top: barOf(phone) + (phone ? 6 : 42), padding: phone ? "0 8px" : "0 12px", boxSizing: "border-box", textAlign: "center" }}>
+        {CITIES[city]?.land !== undefined && <span className="display" style={{ display: "block", fontSize: phone ? 11 : 15, lineHeight: 1.2, color: "var(--focus)" }}>{CITIES[city]!.land!.name}</span>}
         <h1 className="display" style={{ margin: phone ? 0 : "0 -4px 10px", fontSize: Math.min(phone ? 15 : 24, (side - 16) / (0.78 * Math.max(...cityName(city).split(/\s/).map((x) => x.length)))), lineHeight: 1.1, textWrap: "balance" }}>{cityName(city)}</h1>
         {phone && <span style={{ fontSize: 14 }}>{DAYS[m.obs.act - 1]}</span>}
         {!phone && (

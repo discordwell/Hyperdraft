@@ -3,6 +3,7 @@
 
 import { ACT2_JOBS } from "./act2.ts";
 import { ACT3_JOBS } from "./act3.ts";
+import { ACT4_JOBS } from "./act4.ts";
 import { ACT4B_JOBS } from "./act4b.ts";
 import type { Due, Fight, Log, Man, Side, Table } from "./rules.ts";
 import type { Bit } from "./says.ts";
@@ -17,6 +18,12 @@ export type Hands = {
   readonly row: readonly Man[];
   readonly ev: Log;
   hand(hours: number): void;
+  /** How many of them stand on this place, and so many hours from each of them. */
+  readonly many: number;
+  handEach(hours: number): void;
+  /** So many more of somebody on the place they have, and so many new ones of a kind that comes in numbers, with those who are there already. */
+  gains(q: Man, n: number): void;
+  brings(who: string, n: number): void;
   make(what: keyof Table, n: number): void;
   /** Has somebody of the row work, because of them. */
   works(q: Man): void;
@@ -68,6 +75,8 @@ export type Job = {
   readonly clock?: true;
   /** They work from home: in the room's building from upstairs too, before anybody can hand them anything. */
   readonly home?: true;
+  /** They are the first at it in the evening, wherever they stand. */
+  readonly first?: true;
   /** It sets others off: where there is nobody to set off, its sign is pale. */
   readonly sets?: true;
   /** Every morning, the first too, once everybody is there and the cards are dealt: what they ask him. */
@@ -98,7 +107,9 @@ export type Job = {
   readonly signs: (x: Say) => readonly Bit[];
   /** What stands over them as the turn is now, where they hand over no hours; absent: nothing. */
   readonly now?: (f: Fight, m: Man, side: Side, /** The free seats of his row. */ free: number) => readonly Bit[];
+  /** What they say aloud, as the row is now. */
+  readonly aside?: (f: Fight, m: Man, side: Side) => string | null;
   /** What their note says besides, of this very moment. */
   readonly notes?: (f: Fight, m: Man, side: Side) => readonly string[];
 };
-export const JOBS: Readonly<Record<string, Job>> = { ...ACT2_JOBS, ...ACT3_JOBS, ...ACT4B_JOBS };
+export const JOBS: Readonly<Record<string, Job>> = { ...ACT2_JOBS, ...ACT3_JOBS, ...ACT4_JOBS, ...ACT4B_JOBS };

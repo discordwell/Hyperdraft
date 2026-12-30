@@ -83,6 +83,7 @@ export const GROUP_NAMES: Readonly<Record<string, string>> = {
   studio: "The Podcast Studio", glassfloor: "The Glass Floor", corridor: "The Corridor", boathouse: "The Boathouse", places: "The Kindergarten Office", members: "The Members' Club", heights: "Marina Heights", breakfast: "Second Breakfast", questions: "Nine Hundred Questions", market: "The Trading Floor", embassy: "The Embassy", coworking: "The Coworking Space", briefing: "The Briefing Room", screens: "Eight Screens", sleeplab: "The Sleep Lab", offchart: "Off the Chart", longlist: "The Long List", onebridge: "The Bridge", cubes: "Sold at a Loss", roundhouse: "The House Around the House", greenhouse: "The Greenhouse", bigtree: "The Tree",
   foodtruck: "The Food Truck", lecture: "The Lecture Hall", redphone: "The Red Telephone", stairs: "The Office on the Stairs",
   scaffold: "The Tower", waitinglist: "The Waiting List", overnight: "Pls Fix", interview: "The Very Small Table", roofgarden: "The Garden on the Roof", fatherslawn: "The Lawn on the Roof", finishline: "The Charity Run", wineladder: "The Apartment with the Wine Wall", standing: "The Standing Desks", gym: "The House with the Gym", helpline: "The Help Line", plunge: "The Cold Plunge", winewall: "The Apartment with the Wine Wall",
+  openhouse: "Open House", copyshop: "The Copy Shop", theletter: "The Letter", twelvedays: "The Twelve Days", everyroom: "The Apartment With Somebody in Every Room", nightlight: "The House Where the Light Is Always On", lobby: "The Lobby on a Friday", launchpad: "The Launch Pad", weatherroom: "The Weather Room", graveyard: "The Graveyard of Good Ideas", twodoors: "Two Doors", finishedgame: "The House of the Man Who Finished the Board Game", keepposted: "Keep Me Posted", hundredzeros: "Hundred Zeros",
   quiet: "The Quiet Floor", tower: "The Tower", gala: "The Charity Run", summit: "The Summit", waiting: "The Waiting List", pool: "The Apartment with the Pool", garden: "The Garden on the Roof",
   rooflawn: "The Lawn on the Roof", plsfix: "Pls Fix", smalltable: "The Very Small Table", calmvoice: "The Calm Voice", posted: "Keep Me Posted", lighthouse: "The House Where the Light Is Always On",
 };
@@ -111,6 +112,8 @@ const POSTS = [
 ] as const;
 /** Whoever sat at the top of an act has a post of their own. */
 const TOPS: Readonly<Record<string, string>> = {
+  onething: "Today I did the edge. Tomorrow I will do the edge.",
+  cameback: "I have been let go. I have been hired back. I have been mowing.",
   rival: `Taking a step up. It is ${HERO}'s front step. I'm sweeping it.`,
   founder: "Big news: we're pivoting. To a lawn.",
   carwash: "Big announcement: I'm in lawns now. I don't own a single one.",
@@ -126,6 +129,8 @@ const lineOf = (lines: readonly string[], { act, nth, run }: Turn): string => ((
 export const postOf = (at: Turn, top: string | undefined): string => (top === undefined ? undefined : TOPS[top]) ?? lineOf(POSTS, at);
 /** What whoever sat at the top says after a won fight, where that is an owner, who does not come along: each has a reason of their own. */
 const STAYS: Readonly<Record<string, string>> = {
+  cameback: "Go without me. Something will happen on Friday.",
+  onething: "Go without me. I'd have to do it all day.",
   rival: "Go without me. It's my turn on the mower.",
   founder: "Go without me. I'm about to start something. I'm always about to.",
   carwash: "Go without me. Tomorrow I open the fourteenth.",
@@ -161,6 +166,15 @@ const HARD_TO_BEAR: Readonly<Record<string, string>> = {
   reception: "asks whether you have an appointment, on your own bus",
   door: "rings, although the door is open",
   dean: "gives you a grade",
+  assistant: "asks who your assistant is",
+  working: "takes a vote on where to sit",
+  recruiter: "offers your seat to two people",
+  copyowner: "says everything twice",
+  headofno: "says no before you have asked",
+  newsletter: "has signed you up",
+  rocket: "counts backwards",
+  department: "is sure that nobody else does this",
+  otherdept: "is sure that nobody else does this",
   earlybird: "is back before you are awake, and tells you what you missed",
   review: "has a few comments",
   hand: "reads your own words back to you",

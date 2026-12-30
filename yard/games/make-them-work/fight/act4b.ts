@@ -53,7 +53,7 @@ export const ACT4B_JOBS: Readonly<Record<DoesInAct4B, Job>> = {
     notes: (f, m, side) => ((all) => (all > 1 ? [`${all} of them talk about it now.`] : []))(talking(side === 0 ? f.crew : f.room).length),
   },
   rulesheet: {
-    hands: true,
+    hands: true, clock: true,
     run: ({ n, k, hand }) => hand(n * k),
     morning: ({ m }) => void (m.grown = (m.grown ?? 0) + 1),
     less: rulesOf,
@@ -63,7 +63,7 @@ export const ACT4B_JOBS: Readonly<Record<DoesInAct4B, Job>> = {
     now: (_f, m) => [g("shrug"), t(`−${rulesOf(m, ACT4B_PEOPLE["rulekeeper"]!.n)} each`)],
   },
   waters: {
-    hands: true,
+    hands: true, clock: true,
     run: ({ n, k, hand }) => hand(n * k),
     morning: ({ m, row }) => watered(row, m).forEach((q) => (q.times = (q.times ?? 1) * WATERS)),
     says: ({ n, k, side, hand }) => `${hand} ${hours(n)}. Waters ${k > 1 ? `the ${k}` : "whoever"} ${side === 1 ? (k > 1 ? "who stand" : "stands") : k > 1 ? "who sit" : "sits"} after this one: every morning ${k > 1 ? "they hand" : "that one hands"} over half as much again, for good.`,

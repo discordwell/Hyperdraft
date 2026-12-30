@@ -5,6 +5,7 @@
 import type { Group } from "../../../packages/run/src/index.ts";
 import { ACT2_BUILDINGS, ACT2_PEOPLE, type DoesInAct2 } from "./act2.ts";
 import { ACT3_BUILDINGS, ACT3_PEOPLE, type DoesInAct3 } from "./act3.ts";
+import { ACT4_BUILDINGS, ACT4_PEOPLE, type DoesInAct4 } from "./act4.ts";
 import { ACT4B_BOSS_SAYS, ACT4B_BUILDINGS, ACT4B_PEOPLE, type DoesInAct4B } from "./act4b.ts";
 import { HERO, RIVAL, NY } from "../content/who.ts";
 
@@ -13,12 +14,12 @@ export type Rung = "white" | "executive" | "owner";
 /** What somebody does each time they work; rules.ts `work` has each of these once, and jobs.ts those of acts 2 and 3. */
 export type Does =
   | "strike" | "emails" | "calls" | "shrug" | "push" | "perEmail" | "perCall" | "perShrug" | "perHead" | "perDay" | "emailsPerCall" | "callsToEmails"
-  | "again" | "again2" | "callsToWork" | "interns" | "cans" | "lift" | "rent" | "debt" | "poach" | "crunch" | "next" | DoesInAct2 | DoesInAct3 | DoesInAct4B;
+  | "again" | "again2" | "callsToWork" | "interns" | "cans" | "lift" | "rent" | "debt" | "poach" | "crunch" | "next" | DoesInAct2 | DoesInAct3 | DoesInAct4 | DoesInAct4B;
 /**
  * What is odd about an owner. `rises`: a step up every morning. `opens`: there are two of him, and more every third day, and all have to
  * be full on the same day. `fails`: he starts again with his next week, a step higher and with two new people, and does the same when his money is gone. `lends`: a gift on the first day, and he wants it back.
  */
-export type Odd = "rises" | "opens" | "fails" | "lends";
+export type Odd = "rises" | "opens" | "fails" | "lends" | "returns";
 export type Person = {
   readonly name: string; readonly rung: Rung;
   /** What they are at as he walks in, and what they do on his lawn in the end. */
@@ -30,6 +31,8 @@ export type Person = {
   readonly seats?: number;
   /** An owner who can be hired, as Bryce can, for two seats (the owner, 2026-12-30: "the ability to hire bosses"). */
   readonly hired?: true;
+  /** They come in numbers: several on one place, and in his row on one seat, whoever joins them later too. So many of them come with one card. */
+  readonly several?: number;
   /** Their number for one step in his row, where it is another one than in the room. */
   readonly yours?: number;
 };
@@ -71,7 +74,7 @@ export const ME = "doug";
  * a Networker makes 3 calls, a Side Hustler hands over 4 hours for each, a Speaker adds 2 and a Thought Leader hands over 2 for each.
  */
 /** What a boss says as he comes down, and as he signs. */
-export const BOSS_SAYS: Readonly<Record<string, { readonly comes?: string; readonly signs: string; /** Where another one like him comes: what they are called each, and what the next one says. */ readonly each?: string; readonly next?: string; /** What the Serial Founder says when his money is gone, and when he starts again because his week was full. */ readonly closes?: string; readonly anew?: string; /** Who is met in two acts has other words the second time. */ readonly again?: { readonly comes: string; readonly signs: string } }>> = {
+export const BOSS_SAYS: Readonly<Record<string, { readonly comes?: string; readonly signs: string; /** Where another one like him comes: what they are called each, and what the next one says. */ readonly each?: string; readonly next?: string; /** What the Serial Founder says when his money is gone, and when he starts again because his week was full. */ readonly closes?: string; readonly anew?: string; /** What The Man Who Came Back says each time he is back, and when nobody has signed for him. */ readonly returns?: readonly string[]; readonly nobody?: string; /** Who is met in two acts has other words the second time. */ readonly again?: { readonly comes: string; readonly signs: string } }>> = {
   rival: { comes: "Morning, neighbor! Been up since four.", signs: "Honestly? I love this. What's next?" },
   founder: { comes: "I've failed twice. Best years of my life.", closes: "That's the money. I've never felt better.", anew: "New idea. Same chairs.", signs: "Third time. This is the one." },
   carwash: { comes: "Thirteen locations. I open them all myself.", signs: "I'll do your windshield too.", each: "wash", next: "Fourteen locations." },
@@ -87,6 +90,8 @@ export const BOSS_SAYS: Readonly<Record<string, { readonly comes?: string; reado
   mail: { comes: "pls fix", signs: "thx. on it" },
   admissions: { comes: "We had nine thousand applicants.", signs: "Oh, I got in? I got in!" },
   investor: { signs: "Love this. Keep me busy." },
+  onething: { comes: "I do one thing a day. Today it's you.", signs: "Which thing?" },
+  cameback: { comes: "They fired me on Friday. It's fine. I've brought my things back.", signs: "Is there a letter I can sign?", returns: ["They all signed. I cried a little.", "I've left the box by the door.", "I didn't even get to the car."], nobody: "Oh. Nobody signed." },
   twelve: { comes: "One of us is always up.", signs: "We'll take turns.", each: "shift", next: "My shift. You can go to bed." },
 };
 export const PEOPLE: Readonly<Record<string, Person>> = {
@@ -123,7 +128,7 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   admissions: owner("The Admissions Lady", 1, "poach", 5, "Behind a very small table.", "Lets everybody in"),
   investor: owner("The Investor", 1, "debt", 15, "Saying \"Love this. Keep me posted.\"", "Says no", "lends"),
   twelve: owner("Twelve Founders", 1, "strike", 5, "Sleeping in turns, so that one is always awake.", "Trim the edges", "opens"),
-  ...ACT2_PEOPLE, ...ACT3_PEOPLE, ...ACT4B_PEOPLE,
+  ...ACT2_PEOPLE, ...ACT3_PEOPLE, ...ACT4_PEOPLE, ...ACT4B_PEOPLE,
 };
 /** Those who are called by a name of their own; every other one is "the" somebody in a sentence. */
 const OWN_NAMES: ReadonlySet<string> = new Set([HERO, RIVAL, NY.father, NY.mail]);
@@ -145,6 +150,8 @@ export const canCome = (id: string): boolean => id !== ME && (!isOwner(id) || id
 type Who = string;
 export type Building = {
   readonly act: number; readonly rank: Group["rank"]; readonly soft?: boolean;
+  /** It stands only in the two cities that act 4 had until The Frontier came, and no other place of the act draws it. */
+  readonly past?: true;
   /** The only city it stands in (content/cities.ts); absent: every one of its act. */
   readonly city?: string;
   /** The building whose painting it has, where it has none of its own. */
@@ -162,9 +169,13 @@ export type Building = {
   /** So many more weeks after the first: with each the boss is a step higher and two new people come in, and what was too much for one week counts for the next. */
   readonly again?: number;
 };
-export const readWho = (who: Who): readonly [id: string, step: number] => ((at) => (at < 0 ? [who, 1] : [who.slice(0, at), Number(who.slice(at + 1))]))(who.indexOf("*"));
+export const readWho = (who: Who): readonly [id: string, step: number] => (([one]) => ((at) => (at < 0 ? [one!, 1] : [one!.slice(0, at), Number(one!.slice(at + 1))] as const))(one!.indexOf("*")))(who.split(" x"));
+/** How many of them stand on that place: "assistant x3". */
+export const howMany = (who: Who): number => Number(who.split(" x")[1] ?? 1);
+/** Whether they come in numbers. */
+export const isSeveral = (id: string): boolean => PEOPLE[id]?.several !== undefined;
 
-type Lay = Pick<Building, "who" | "top"> & Partial<Pick<Building, "weeks" | "first" | "least" | "soft" | "mows" | "again">>;
+type Lay = Pick<Building, "who" | "top"> & Partial<Pick<Building, "weeks" | "first" | "least" | "soft" | "mows" | "again" | "past">>;
 const of = (act: number, rank: Group["rank"], usual: Pick<Building, "weeks" | "first" | "least">) => (lay: Lay): Building => ({ act, rank, ...usual, ...lay });
 
 // From act 2 on three are there on the first morning and more come each day; what they are at grows with the days, and not all of it falls on the first (30 December 2026).
@@ -189,27 +200,28 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   lunch: last1({ who: [["intern", "banker", "intern"], ["lawyer", "banker*2", "partner", "intern*2"], ["vest"]], top: ["rival", 1, 1050] }),
   // Act 4, New York or San Francisco.
   quiet: office4({ soft: true, who: [["banker*2", "lawyer*2", "hand*2"], ["lawyer*2", "banker*2", "partner"]], top: ["night", 2, 1800] }),
-  tower: office4({ soft: true, who: [["consultant", "intern*2", "intern*2"], ["hustles", "consultant*2", "growth*2"]], top: ["chief", 2, 1800] }),
-  gala: office4({ soft: true, who: [["runclub*2", "poster", "growth"], ["poster*2", "intern*3", "partner"]], top: ["philanthropist", 3, 1440] }),
+  tower: office4({ past: true, soft: true, who: [["consultant", "intern*2", "intern*2"], ["hustles", "consultant*2", "growth*2"]], top: ["chief", 2, 1800] }),
+  gala: office4({ past: true, soft: true, who: [["runclub*2", "poster", "growth"], ["poster*2", "intern*3", "partner"]], top: ["philanthropist", 3, 1440] }),
   summit: office4({ who: [["growth", "morning*2", "intern*2"], ["poster", "intern*3", "partner"]], top: ["vest", 2, 2150] }),
-  waiting: office4({ who: [["morning*2", "recovery*2", "hand*2"], ["triathlon*2", "morning*2", "intern*3"]], top: ["efficiency", 2, 2300] }),
+  waiting: office4({ past: true, who: [["morning*2", "recovery*2", "hand*2"], ["triathlon*2", "morning*2", "intern*3"]], top: ["efficiency", 2, 2300] }),
   helpline: office4({ who: [["consultant", "consultant", "intern*2"], ["consultant*2", "hustles", "covers*2"]], top: ["chief", 2, 2300] }),
   plunge: office4({ who: [["poster", "recovery*2", "morning"], ["growth", "banker*2", "lawyer*2"]], top: ["brand", 2, 2100] }),
-  winewall: flat4({ who: [["lawyer*2", "hand*2", "banker*2"], ["partner", "lawyer*2", "intern*3"]], top: ["night", 2, 2400] }),
+  winewall: flat4({ past: true, who: [["lawyer*2", "hand*2", "banker*2"], ["partner", "lawyer*2", "intern*3"]], top: ["night", 2, 2400] }),
   pool: flat4({ who: [["banker*2", "consultant", "lawyer*2"], ["intern*3", "lawyer*2", "hand*2"]], top: ["passive", 1, 2400], first: 3 }),
-  garden: flat4({ who: [["poster", "growth", "runclub*2"], ["vest", "intern*3", "partner"]], top: ["philanthropist", 3, 2200] }),
-  rooflawn: last4({ who: [["banker*2", "lawyer*2", "intern*2"], ["lawyer*2", "banker*2", "partner", "poster"], ["vest", "night"]], top: ["father", 2, 4300], again: 1 }),
-  plsfix: last4({ who: [["banker", "hand", "consultant"], ["lawyer*2", "banker*2", "intern*3"], ["night", "chief"]], top: ["mail", 2, 5400], again: 1 }),
-  smalltable: last4({ who: [["morning*2", "poster", "intern*2"], ["recovery", "morning*2", "intern*2"], ["efficiency", "brand"]], top: ["admissions", 2, 6600], again: 1 }),
-  posted: last4({ who: [["banker*2", "morning*2", "lawyer*2"], ["banker*2", "lawyer*2", "recovery*2", "hand*2"], ["consultant", "night*2"]], top: ["investor", 1, 11500], again: 1 }),
-  lighthouse: last4({ who: [["consultant", "intern*2", "intern*2"], ["growth", "hustles", "runclub*2"], ["chief", "vest"]], top: ["twelve", 1, 1950], first: 2 }),
-  ...ACT2_BUILDINGS, ...ACT3_BUILDINGS, ...ACT4B_BUILDINGS,
+  garden: flat4({ past: true, who: [["poster", "growth", "runclub*2"], ["vest", "intern*3", "partner"]], top: ["philanthropist", 3, 2200] }),
+  rooflawn: last4({ past: true, who: [["banker*2", "lawyer*2", "intern*2"], ["lawyer*2", "banker*2", "partner", "poster"], ["vest", "night"]], top: ["father", 2, 4300], again: 1 }),
+  plsfix: last4({ past: true, who: [["banker", "hand", "consultant"], ["lawyer*2", "banker*2", "intern*3"], ["night", "chief"]], top: ["mail", 2, 5400], again: 1 }),
+  smalltable: last4({ past: true, who: [["morning*2", "poster", "intern*2"], ["recovery", "morning*2", "intern*2"], ["efficiency", "brand"]], top: ["admissions", 2, 6600], again: 1 }),
+  posted: last4({ past: true, who: [["banker*2", "morning*2", "lawyer*2"], ["banker*2", "lawyer*2", "recovery*2", "hand*2"], ["consultant", "night*2"]], top: ["investor", 1, 11500], again: 1 }),
+  lighthouse: last4({ past: true, who: [["consultant", "intern*2", "intern*2"], ["growth", "hustles", "runclub*2"], ["chief", "vest"]], top: ["twelve", 1, 1950], first: 2 }),
+  ...ACT2_BUILDINGS, ...ACT3_BUILDINGS, ...ACT4_BUILDINGS, ...ACT4B_BUILDINGS,
 };
 
-/** Whether a building stands in this city: in its only one, or in every one of its act. */
 /** By what name the painting of a building goes. */
 export const paintedAs = (id: string | undefined): string => BUILDINGS[id ?? ""]?.like ?? id ?? "";
-export const standsIn = (id: string, city: string): boolean => (BUILDINGS[id]!.city ?? city) === city;
+/** Whether a building stands in this city: in its only one, or in every one of its act. */
+export const standsIn = (id: string, city: string): boolean => (BUILDINGS[id]!.city ?? city) === city && (BUILDINGS[id]!.past !== true || BEFORE.has(city));
+const BEFORE: ReadonlySet<string> = new Set(["newyork", "sanfrancisco"]);
 /** Who is in it, once each, whoever sits at the top first. */
 const everybody = ({ who, top }: Building): readonly string[] => [...new Set([top[0], ...who.flat()].map((x) => readWho(x)[0]))];
 export const GROUPS: Readonly<Record<string, Group>> = Object.fromEntries(Object.entries(BUILDINGS).map(([id, b]) => [id, { act: b.act, rank: b.rank, ...(b.soft === true ? { soft: true } : {}), foes: everybody(b) }]));
