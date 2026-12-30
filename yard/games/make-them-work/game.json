@@ -7,7 +7,7 @@
     "ground": "#8794ab"
   },
   "cover": "yard/games/make-them-work/cover.webp",
-  "hook": "You just lost the last job in town. Give the people who love to work more than they can do, and they come and work for you.",
+  "hook": "Give the people who love to work more than they can do, and they come and work for you.",
   "pack": {
     "module": "yard/games/make-them-work/content/index.ts",
     "export": "game"
