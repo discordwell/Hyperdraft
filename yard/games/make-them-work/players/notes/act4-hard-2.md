@@ -111,6 +111,8 @@ told me in time". Nobody names again what was said anew after the first round: w
 - **"somebody ×14"**: a Recruiter had found Assistants for a full room, and they came down and signed within one night. The event did not say who came, so neither the interface nor the page could show them (`arrive` in `fight/rules.ts`; no rule has changed).
 - **"The One-Thing Man: steps no."** stood for the sign over his head. It is "no to your highest" now.
 - Not mended: somebody taken back and set down in another order comes in under another letter (Assistant H, then I), and a command that worked before is refused. It names what comes near it, and the name without a letter is understood.
+- Not mended, on the page alone: when the last of a crowd signs and one of that kind sits in the row already, nothing tells the playback that they have left (`tell` in `fight/play.tsx`), and they stand in the room until the turn is over. Four
+  times in the run in Open Range, found by playing the three runs through that code; where the turn leads is right.
 - "Mine Too on the Newsletter Editor gave its emails a second time" (Grand Total) was not so: it was the next day.
 
 ## To do it again
