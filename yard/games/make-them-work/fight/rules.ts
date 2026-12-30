@@ -1000,7 +1000,7 @@ export const isAtIt = (f: Pick<Fight, "lift" | "rules">, m: Man): boolean => bit
 /** Whether whoever sits at the top goes up a step every morning: from the second act on all of them do as the first one did, but for those who have a clock of their own. */
 export const climbs = (f: Pick<Fight, "group" | "rules">, m: Pick<Man, "who" | "top">): boolean => bites(f) && m.top === true && buildingOf(f).act > 1 && oddOf(m) === undefined && !CLOCKS.has(PEOPLE[m.who]!.does) && JOBS[PEOPLE[m.who]!.does]?.clock !== true;
 /** Those who take from his row what it has grown by, day after day, or who make the whole room more: with a step more every morning a single day took 80 to 107 (30 December 2026). */
-const CLOCKS: ReadonlySet<Does> = new Set<Does>(["poach", "rent", "lift", "callsToWork"]);
+const CLOCKS: ReadonlySet<Does> = new Set<Does>(["poach", "rent", "lift", "callsToWork", "again2"]);
 /** What a boss hands over himself for each step where his job only helps the others; 0 for one whose job hands over hours, and in a fight that began before. */
 export const besides = (f: Pick<Fight, "group" | "rules" | "left">, m: Man): number => (bites(f) && m.top === true && !handsOver(doesAsBoss(f, m)) ? ownHours(f) * m.step : 0);
 /** The job of whoever sits at the top, as the last in the room: his own, or that of whoever signed last. */
