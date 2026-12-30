@@ -25,6 +25,8 @@ const LEFTMOST = "Of several on the same step it is the first from the left.";
 export const SHOWS = "A new card is drawn then, so you can't undo it.";
 /** Why nobody can sit down now (joins.ts). */
 const noSeat = (f: Fight, who: string): string => ((n, free) => (free === 0 ? "Every seat in your row is taken." : `${inSentence(who)} takes ${n} seats, and ${free === 1 ? "one is" : `${free} are`} free.`))(seatsOf(f, who), freeSeats(f));
+/** Whether a card has two of his trade places, and not one outdo the other. */
+export const swaps = (f: Fight, uid: string | undefined): boolean => uid !== undefined && CARDS[cardOf(f, uid).id]!.does[0]!.v === "swap";
 /** What is said besides of a card, where it is somebody: that no seat is free for them. */
 export const noSeatFor = (f: Fight, uid: string): string | null => ((who) => (who === null || hasSeat(f, who) ? null : noSeat(f, who)))(whoOf(cardOf(f, uid).id));
 export const DAY_OFF = "Started the last fight, and has the day off. Comes up another morning.";

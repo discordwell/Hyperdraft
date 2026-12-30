@@ -22,7 +22,7 @@ export const turnOf = (o: Obs): Turn => ({ asked: o.own.asked, act: o.act, nth: 
 export const townOf = (o: Obs): Scenery => ({ city: cityOf(o.chart), act: o.act, hour: ((s) => (s === undefined ? "" : hourOf(o.act, s)))(o.chart.stops.find((s) => s.id === o.chart.at)), mown: signedAt(o).reduce((n, s) => n + metAt(o, s).length, 0) });
 
 /** The night before the last building of all: from the bed he is at, the way goes to whoever owns everything. */
-export const lastNight = ({ act, chart: { at, stops } }: Obs): boolean => act === DEPTHS.length && stops.some((s) => s.id === at && s.next.some((id) => stops.some((x) => x.id === id && x.kind === "boss")));
+export { lastNight } from "./says.ts";
 
 /** Where a fight is, by its name in fight/people.ts: an apartment where somebody higher up is at home, and else an office, but for these. */
 const ELSEWHERE: Readonly<Record<string, PlaceName>> = {

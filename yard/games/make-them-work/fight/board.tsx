@@ -21,7 +21,7 @@ import { factor } from "./act4b.ts";
 import { higherIn, seatsOf } from "./joins.ts";
 import { ME, PEOPLE, amid, inSentence } from "./people.ts";
 import { affords, canSeat, pullsAt } from "./moving.ts";
-import { comesDown, count, doesNow, doorSays, fornobody, laterOf, letterSays, moneySays, muchDue, nextOne, nthOf, oftenOf, sets, signsAs, standsFor, standsIn, thingsOf, tipOf, upstairsSays, whenDue } from "./note.ts";
+import { comesDown, count, doesNow, doorSays, fornobody, laterOf, letterSays, moneySays, muchDue, nextOne, nthOf, oftenOf, sets, signsAs, standsFor, standsIn, tableOf, thingsOf, tipOf, upstairsSays, whenDue } from "./note.ts";
 import { Fee, LIFTS, type Lifted, Seats, type Takes } from "./seat.tsx";
 import { type Turn, gain, yesterday } from "./read.ts";
 import { TOP, type Fight, type Man, type Side, bites, buildingOf, feeTo, gateOf, hasSeat, isAtIt, jobIn, laidFor, lastOut, manyOf, yoursSign } from "./rules.ts";
@@ -247,19 +247,10 @@ function Cans({ n, size, count }: { readonly n: number; readonly size: number; r
   return <span aria-label={`${n} cans`} style={{ display: "inline-flex", alignItems: "center", gap: 0, opacity: n === 0 ? 0.6 : 1 }}>{all && n > 0 ? Array.from({ length: n }, (_, i) => <Glyph key={i} name="can" size={size * 0.95} />) : <><Glyph name="can" size={size * 0.95} />{n}</>}</span>;
 }
 
-/** What lies on a side's table. */
-const USES = { emails: ["perEmail", "emailsPerCall"], calls: ["perCall", "emailsPerCall", "callsToEmails", "callsToWork"] } as const;
 function Tray({ f, side, l }: { readonly f: Fight; readonly side: Side; readonly l: Lay }) {
-  const T = f.desk[side], used = (k: "emails" | "calls"): boolean => side === 1 || f.crew.some((m) => (USES[k] as readonly string[]).includes(PEOPLE[m.who]!.does)) || (k === "emails" && f.stands.threes + f.stands.twos > 0);
-  const nobody = (k: "emails" | "calls"): string => (used(k) ? "" : "\nNobody in your row uses them.");
-  const all = [
-    { k: "email", n: T.emails, idle: !used("emails"), tip: { title: `Emails: ${T.emails}`, line: `${side === 0 ? "Yours pile up, because Doug never answers." : "Theirs are gone every evening."}${nobody("emails")}` } },
-    { k: "call", n: T.calls, idle: !used("calls"), tip: { title: `Calls: ${T.calls}`, line: `They wait for somebody who takes calls. The first one takes them all.${nobody("calls")}` } },
-    { k: "hours", n: T.push, idle: false, plus: true, tip: { title: `${T.push} more`, line: "Whatever this side hands over is so much more, until morning." } },
-    { k: "shrug", n: T.shrug, idle: false, tip: { title: `Shrug: ${T.shrug}`, line: `So many hours do not count, until ${side === 0 ? "your next morning" : "their next day"}.` } },
-  ];
+  const all = tableOf(f, side);
   // What he shrugs off stands beside his patience (page.tsx `Side`).
-  return <div className="col" style={at(((r) => ({ x: l.phone ? 4 : 16, y: r.y, w: l.x0 + 20, h: r.h }))(side === 1 ? l.theirs : l.his), { justifyContent: "center", alignItems: "flex-start", gap: l.phone ? 1 : 5, zIndex: 2 })}>{all.filter((x) => x.n > 0 && !(side === 0 && x.k === "shrug")).map((x) => <Lies key={x.k} {...x} size={l.text.tray} />)}</div>;
+  return <div className="col" style={at(((r) => ({ x: l.phone ? 4 : 16, y: r.y, w: l.x0 + 20, h: r.h }))(side === 1 ? l.theirs : l.his), { justifyContent: "center", alignItems: "flex-start", gap: l.phone ? 1 : 5, zIndex: 2 })}>{all.filter((x) => !(side === 0 && x.k === "shrug")).map((x) => <Lies key={x.k} {...x} size={l.text.tray} />)}</div>;
 }
 function Lies(props: { readonly k: string; readonly n: number; readonly idle: boolean; readonly plus?: boolean; readonly tip: TipWords; readonly size: number }) {
   return <span {...useTip(props.tip)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: props.size, lineHeight: 1.1, color: "var(--paper)", opacity: props.idle ? 0.5 : 1 }}><Glyph name={props.k} size={props.size * 1.1} />{props.plus === true ? "+" : ""}{props.n}</span>;

@@ -9,7 +9,7 @@ import { higherIn } from "./joins.ts";
 import { BOSS_STAYS, canSeat, pullsAt } from "./moving.ts";
 import { BOSS_SAYS, type Does, ME, PEOPLE, type Rung, amid, grown, inSentence, numberOf } from "./people.ts";
 import { type Turn, moved, power, withThem } from "./read.ts";
-import { DESKS, DUE, type Due, type Fight, type Man, OPENS, type Side, afterDoug, besides, bites, buildingOf, canGoHome, climbs, fee, freeSeats, inTrial, isAtIt, isLate, jobIn, lastOut, manyOf, names, wentHome, worksFirst } from "./rules.ts";
+import { DESKS, DUE, type Due, type Fight, LATE, type Man, OPENS, type Side, afterDoug, besides, bites, buildingOf, canGoHome, climbs, fee, freeSeats, inTrial, isAtIt, isLate, jobIn, lastOut, manyOf, names, wentHome, worksFirst } from "./rules.ts";
 import { type Bit, aloneOf, hours as hoursOf, jobOf } from "./says.ts";
 
 const RUNGS: Readonly<Record<Rung, string>> = { white: RARITIES["common"]!, executive: RARITIES["uncommon"]!, owner: RARITIES["rare"]! };
@@ -168,3 +168,21 @@ export function laterOf(f: Fight, m: Man, side: Side): { readonly due: readonly 
 }
 export const whenDue = (f: Fight, d: Due, phone: boolean): string => (d.on === true ? (phone ? "daily" : "every day") : d.day === f.day + 1 ? (phone ? "tmrw" : "tomorrow") : `day ${d.day}`);
 export const muchDue = (d: Due, side: Side): string => `${d.side === 1 ? "−" : "+"}${count(d.n)}${side === 0 && d.side === 0 ? " h" : ""}`;
+
+const USES = { emails: ["perEmail", "emailsPerCall"], calls: ["perCall", "emailsPerCall", "callsToEmails", "callsToWork"] } as const;
+/** What lies on a side's table: what of it there is, whether nobody of his uses it, and what its note says. */
+export function tableOf(f: Fight, side: Side): readonly { readonly k: string; readonly n: number; readonly idle: boolean; readonly plus?: boolean; readonly tip: Note }[] {
+  const T = f.desk[side], used = (k: "emails" | "calls"): boolean => side === 1 || f.crew.some((m) => (USES[k] as readonly string[]).includes(PEOPLE[m.who]!.does)) || (k === "emails" && f.stands.threes + f.stands.twos > 0);
+  const nobody = (k: "emails" | "calls"): string => (used(k) ? "" : "\nNobody in your row uses them.");
+  return [
+    { k: "email", n: T.emails, idle: !used("emails"), tip: { title: `Emails: ${T.emails}`, line: `${side === 0 ? "Yours pile up, because Doug never answers." : "Theirs are gone every evening."}${nobody("emails")}` } },
+    { k: "call", n: T.calls, idle: !used("calls"), tip: { title: `Calls: ${T.calls}`, line: `They wait for somebody who takes calls. The first one takes them all.${nobody("calls")}` } },
+    { k: "hours", n: T.push, idle: false, plus: true, tip: { title: `${T.push} more`, line: "Whatever this side hands over is so much more, until morning." } },
+    { k: "shrug", n: T.shrug, idle: false, tip: { title: `Shrug: ${T.shrug}`, line: `So many hours do not count, until ${side === 0 ? "your next morning" : "their next day"}.` } },
+  ].filter((x) => x.n > 0);
+}
+
+/** Of his patience, of the energy, and of the day over the page. */
+export const patienceNote = (f: Fight): Note => ({ title: `Patience ${f.patience} of ${f.most}`, line: `At 0 he gives in, and the run is over.${isLate(f) ? "" : ` From day ${LATE} on everybody up there goes up a step every morning.`}` });
+export const LATE_NOW = "They all go up a step every morning now";
+export const hornNote = (f: Fight): string => (f.horn?.now === true ? "She is leaning on it: they have forgotten what they were about to do." : f.horn?.left === true ? "Everybody up there forgets what they were about to do, and costs you nothing this turn. Once in this fight." : "She has done it once in this fight.");

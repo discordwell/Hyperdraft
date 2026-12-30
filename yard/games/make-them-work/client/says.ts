@@ -3,7 +3,7 @@
 
 import type { MapFacts } from "../../../packages/shell/src/game.ts";
 import type { CardInDeck, Use } from "../../../packages/run/src/index.ts";
-import { DAYS, NO_SHOP, hourOf, moreOf, noShopAfter } from "../content/cities.ts";
+import { DAYS, DEPTHS, NO_SHOP, hourOf, moreOf, noShopAfter } from "../content/cities.ts";
 import { GEAR, type Slot, slotOf } from "../content/gear.ts";
 import { STARTER } from "../content/index.ts";
 import { COMES, GROUP_NAMES, LAST_NIGHT, RESTS, STOPS, words } from "../content/words.ts";
@@ -40,6 +40,8 @@ export const wearing = (on: readonly { readonly id: string }[], v: string): read
   on.flatMap(({ id }) => ((g): readonly Does[] => [...(g?.always ?? []), ...(g?.when ?? []).flatMap((w) => (w.on === "fightWon" ? w.does : []))])(GEAR[id]).flatMap((u) => (u.v === v ? [{ id, n: u.n ?? Number(u.by ?? 0) }] : [])));
 /** What becomes of what he wears in that place, if he takes this. */
 export const putsOn = (worn: Readonly<Partial<Record<Slot, string>>>, id: string): string => ((has) => (has === undefined ? `${NAME} wears nothing there yet.` : `${NAME} puts it on, and what he wears there now goes into his bag: ${words.name(has)}.`))(worn[slotOf(id)]);
+/** Whether he is in the bed before the last building of all. */
+export const lastNight = ({ act, chart: { at, stops } }: Obs): boolean => act === DEPTHS.length && stops.some((s) => s.id === at && s.next.some((id) => stops.some((x) => x.id === id && x.kind === "boss")));
 /** What can be done in a bed: with all his patience there is nothing to lie down for, and another thing stands in its place. */
 export const restsShown = <T extends { readonly shut: string | null }>(offers: readonly T[]): readonly T[] => offers.filter((x) => x.shut !== "mend" || offers.length < 3);
 /** What each of them is called; `last`: in the bed before the last building of all. */

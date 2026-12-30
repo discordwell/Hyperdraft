@@ -47,9 +47,10 @@ import { CLOCK_STANDS } from "./pace.ts";
 import { type Ahead, type Turn, ahead, now as hoursNow, moved, showsNew, tried, withIt, withPerson } from "./read.ts";
 import { affords, goes, there } from "./moving.ts";
 import { comesTo, endNote, firstWins, saysEnd } from "./ends.ts";
-import { DAY_OFF, SHOWS, highestFor, moreNow, noSeatFor, reviewSays, ruleNow, stayNote, textNow, whyNow } from "./held.ts";
+import { DAY_OFF, SHOWS, highestFor, moreNow, noSeatFor, reviewSays, ruleNow, stayNote, swaps, textNow, whyNow } from "./held.ts";
+import { LATE_NOW, hornNote, patienceNote } from "./note.ts";
 import { WayHome, useLifted } from "./seat.tsx";
-import { DUE, type Ev, type Fight, type Man, LATE, NIGHT, buildingOf, cardOf, costOf as costNow, forNothing, freeSeats, hasSeat, isLate, laidFor, offToday, offerNow, seatKey, names } from "./rules.ts";
+import { DUE, type Ev, type Fight, type Man, NIGHT, buildingOf, cardOf, costOf as costNow, forNothing, freeSeats, hasSeat, isLate, laidFor, offToday, offerNow, seatKey, names } from "./rules.ts";
 import { stoppedOf } from "./noise.ts";
 import { type Sign } from "./says.ts";
 
@@ -83,8 +84,6 @@ function withSigned(t: Turn, f: Fight, w: Fight): Turn {
   const gone = f.room.filter((m) => !w.room.some((x) => x.id === m.id)).map((m) => m.id), home = [...f.crew.map((m) => m.id), ...gone].filter((id) => !w.crew.some((x) => x.id === id));
   return gone.length + home.length === 0 ? t : { ...t, signs: new Set([...t.signs, ...gone]), goes: new Set([...t.goes, ...home]) };
 }
-/** Whether the card that is up has two of his trade places, and not one outdo the other. */
-const swaps = (f: Fight, up: number | null): boolean => f.cards.some((c) => uidOf(c.uid) === up && CARDS[c.id]!.does[0]!.v === "swap");
 const GHOST = -7;
 /** Who of his hand has too few seats free, where the card that is up is somebody and one of the row has to go home for them (joins.ts); null for any other card. */
 const homeFor = (f: Fight, up: number | null): string | null => ((who) => (who === null || hasSeat(f, who) ? null : who))(whoOf(f.cards.find((c) => uidOf(c.uid) === up)?.id ?? ""));
@@ -196,7 +195,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   // In a full row somebody goes home for whoever is held, and it is said who.
   const card = !joins ? undefined : f.cards.find((c) => uidOf(c.uid) === read), roomy = card === undefined || hasSeat(f, whoOf(card.id)!), went = !joins || with_ === null ? [] : f.crew.filter((m) => !with_.crew.some((x) => x.id === m.id));
   const out = went.length === 0 || at_held === null ? null : { id: at_held, says: `${went.map((m) => PEOPLE[m.who]!.name).join(", ")} ${went.length === 1 ? "goes" : "go"} home` };
-  const scene: Scene = { signing: now.evening, highest: named?.id ?? null, places: joins && board === null && roomy ? f.crew.length + 1 : null, out, f: board ?? f, turn, plain: turn === plain ? null : plain, then: board, held: lifted, ghost, night, playing: now.playing || !can, first: can && m.local.first !== null ? { id: m.local.first, asks: swaps(f, m.local.up) ? "trades places with?" : "outdoes whom?" } : null, goes: seated, by: now.playing || won ? now.by : null, late, now: with_ !== null && at_held !== null ? { id: at_held, n: hoursNow(f, did!) } : null, tires: with_ === null ? 0 : Math.max(0, f.patience - with_.patience) };
+  const scene: Scene = { signing: now.evening, highest: named?.id ?? null, places: joins && board === null && roomy ? f.crew.length + 1 : null, out, f: board ?? f, turn, plain: turn === plain ? null : plain, then: board, held: lifted, ghost, night, playing: now.playing || !can, first: can && m.local.first !== null ? { id: m.local.first, asks: swaps(f, f.cards.find((c) => uidOf(c.uid) === m.local.up)?.uid) ? "trades places with?" : "outdoes whom?" } : null, goes: seated, by: now.playing || won ? now.by : null, late, now: with_ !== null && at_held !== null ? { id: at_held, n: hoursNow(f, did!) } : null, tires: with_ === null ? 0 : Math.max(0, f.patience - with_.patience) };
 
   // The last building of a city: first it says so, and only then does anybody speak.
   const opening = m.obs !== null && m.shell.coached === null && page !== undefined && "at" in page && page.at === "fight" && page.rank === "boss" && f.day === 1, [opened, open] = useState(false);
@@ -229,7 +228,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       <Behind {...props} at={placeOfFight(f.group)} building={f.group} />
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "var(--ink)", opacity: night ? 0.72 : 0, transition: "opacity .45s", pointerEvents: "none" }} />
       <Bar {...bar} />
-      {!phone && m.shell.coached === null && page !== undefined && "at" in page && page.at === "fight" && <h1 className="display" style={{ position: "absolute", left: 0, right: 0, top: 0, height: barOf(phone), margin: 0, display: "grid", placeItems: "center", fontSize: 20, pointerEvents: "none" }}>{GROUP_NAMES[page.group]}, day {f.day}{isLate(f) ? ". They all go up a step every morning now" : ""}</h1>}
+      {!phone && m.shell.coached === null && page !== undefined && "at" in page && page.at === "fight" && <h1 className="display" style={{ position: "absolute", left: 0, right: 0, top: 0, height: barOf(phone), margin: 0, display: "grid", placeItems: "center", fontSize: 20, pointerEvents: "none" }}>{GROUP_NAMES[page.group]}, day {f.day}{isLate(f) ? `. ${LATE_NOW}` : ""}</h1>}
       <Board s={scene} l={l} windows={windows} looks={{ ...props.looks, signed: [...(props.looks.signed ?? []), ...signedOf(f)] }} pose={doing.pose} act={String(doing.act)} pointed={hands ? null : pointed} onPoint={point} takes={takes} />
       {f.rules["people"] !== undefined && f.over === null && <SeatsLeft l={l} f={with_ ?? f} />}
       {phone && can && homeFor(f, m.local.up) !== null && <span data-region="home-for" style={{ position: "absolute", left: 225, right: w - 590, top: 15, textAlign: "center", whiteSpace: "nowrap", zIndex: 60, pointerEvents: "none" }}><b style={{ background: "var(--focus)", color: "var(--ink)", fontSize: 10.5, lineHeight: 1.2, padding: "2px 7px", borderRadius: 3 }}>{((n, free) => (free === 0 ? "No seat is free." : `Takes ${n} seats, ${free === 1 ? "one is" : `${free} are`} free.`))(seatsOf(f, homeFor(f, m.local.up)!), freeSeats(f))} Tap whoever goes home.</b></span>}
@@ -347,15 +346,15 @@ function Side({ l, f, then, turn, send }: { readonly l: Lay; readonly f: Fight; 
   const { phone } = l, at_once = then !== null && then.patience < f.patience, left = at_once ? then.patience : (turn?.end.patience ?? f.patience), shrug = (then ?? f).desk[0].shrug, energy = then?.energy ?? f.energy, all = Math.max(f.rules["energy"]!, f.energy);
   // Three numbers in one line: they come closer together.
   const full = shrug > 0 && left < f.patience, wide = f.patience > 99;
-  const patience = useTip({ title: `Patience ${f.patience} of ${f.most}`, line: `At 0 he gives in, and the run is over.${isLate(f) ? "" : ` From day ${LATE} on everybody up there goes up a step every morning.`}` }), bolts = useTip({ title: `Energy: ${f.energy}`, line: "Pays for the cards you play this turn, and for whoever you relocate." });
-  const horn = useTip({ title: `${PARTNER} leans on the horn`, line: "Everybody up there forgets what they were about to do, and costs you nothing this turn. Once in this fight." });
+  const patience = useTip(patienceNote(f)), bolts = useTip({ title: `Energy: ${f.energy}`, line: "Pays for the cards you play this turn, and for whoever you relocate." });
+  const horn = useTip({ title: `${PARTNER} leans on the horn`, line: hornNote({ ...f, horn: { left: true, now: false } }) });
   const pile = (name: string, n: number, says: string) => <PileButton key={name} glyph={name === "draw" ? "draw" : "discard"} n={n} says={says} small={phone} open={() => send({ kind: "drawer", open: name })} control={name} />;
   return (
     <div className="col" data-region="side" style={at(l.side, { justifyContent: "space-between", alignItems: "flex-start", gap: 2, zIndex: 9, boxSizing: "border-box", padding: phone ? "4px 6px" : "10px 12px", background: "color-mix(in srgb, var(--ink) 78%, transparent)", borderRadius: 8 })}>
       <span {...patience} className="display" data-region="patience" style={{ display: "inline-flex", alignItems: "center", gap: full ? (phone ? 2 : 5) : phone ? 4 : 7, fontSize: phone ? (full && wide ? 13 : full || wide || shrug > 0 ? 16 : 21) : full && wide ? 23 : full || wide ? 28 : 36, lineHeight: 1, whiteSpace: "nowrap", height: phone ? 22 : 38, color: "var(--paper)" }}><Glyph name="health" size={full ? (phone ? 14 : 22) : phone ? 20 : 30} />{f.patience}{left < f.patience && <span style={{ fontSize: "0.6em", color: "var(--game-red)", background: "var(--paper)", padding: "2px 5px", borderRadius: 4 }}>{at_once ? "now" : "to"} {left}</span>}{shrug > 0 && <span style={{ display: "inline-flex", alignItems: "center", fontSize: "0.6em" }}><Glyph name="shrug" size={full ? (phone ? 11 : 18) : phone ? 13 : 22} />{shrug}</span>}</span>
       <span {...bolts} role="img" aria-label={`Energy ${f.energy}`} style={{ display: "inline-flex", gap: 1, color: "var(--focus)" }}>{all > 6 ? <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: phone ? 16 : 26, lineHeight: 1 }}><Glyph name="energy" size={phone ? 17 : 27} />{energy}</span> : Array.from({ length: all }, (_, i) => <span key={i} style={{ opacity: i < energy ? 1 : i < f.energy ? 0.55 : 0.22, display: "inline-flex" }}><Glyph name="energy" size={phone ? 17 : 27} /></span>)}</span>
       {f.horn !== null && (
-        <ActionButton actionKey={`${FIGHT}horn`} control="horn" reason={f.horn.now ? "She is leaning on it: they have forgotten what they were about to do." : "She has done it once in this fight."} tip={horn} style={{ minHeight: phone ? 34 : 50, maxWidth: "100%", padding: phone ? "0 3px" : "0 10px", display: "inline-flex", alignItems: "center", gap: phone ? 2 : 6, fontSize: phone ? 10 : 16, overflow: "hidden", boxSizing: "border-box", whiteSpace: "nowrap" }}>
+        <ActionButton actionKey={`${FIGHT}horn`} control="horn" reason={hornNote(f.horn.now ? f : { ...f, horn: { left: false, now: false } })} tip={horn} style={{ minHeight: phone ? 34 : 50, maxWidth: "100%", padding: phone ? "0 3px" : "0 10px", display: "inline-flex", alignItems: "center", gap: phone ? 2 : 6, fontSize: phone ? 10 : 16, overflow: "hidden", boxSizing: "border-box", whiteSpace: "nowrap" }}>
           <span style={{ background: "var(--game-glass)", display: "inline-flex" }}><Face who="tess" mood={f.horn.now ? "glad" : "calm"} h={phone ? 24 : 40} dot={1} /></span>{f.horn.now ? "HOOONK" : f.horn.left ? <span className="col" style={{ gap: 1, alignItems: "flex-start", lineHeight: 1.05 }}><span>{PARTNER}: HORN</span><span style={{ fontSize: "0.8em", color: "var(--focus)", display: "inline-flex", alignItems: "center", gap: 2 }}><Glyph name="health" size={phone ? 8 : 12} />−0 today</span></span> : "once a fight"}
         </ActionButton>
       )}
