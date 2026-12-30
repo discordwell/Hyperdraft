@@ -177,8 +177,8 @@ function another(w: Doing<Mine>): string {
   return id;
 }
 
-/** After a won fight what was agreed on comes or goes, and the page after the fight says so. */
-export function settles(w: Doing<Mine>, boss: boolean): void {
+/** After a won fight what was agreed on comes or goes, and the page after the fight says so. `more`: so many lines get better besides, for this fight. */
+export function settles(w: Doing<Mine>, boss: boolean, more = 0): void {
   const { own } = w.s;
   // What was meant for one fight is over with it, and whoever was away for so many is back.
   own.soon = {};
@@ -186,6 +186,7 @@ export function settles(w: Doing<Mine>, boss: boolean): void {
   for (const x of own.away) if (x.left <= 1) w.addCard(x.id, w.book.tongue.more(x.id, x.level) ? x.level + 1 : x.level, false);
   own.away = own.away.flatMap((x) => (x.left <= 1 ? [] : [{ ...x, left: x.left - 1 }]));
   own.got = own.due.map(({ gives, each: [n = 0] }) => ({ gives, ids: gives === "better" ? betters(w, n) : Array.from({ length: n }, () => another(w)) }));
+  if (more > 0) own.got.push({ gives: "better", ids: betters(w, more) });
   own.due = own.due.flatMap((x) => (x.each.length > 1 ? [{ ...x, each: x.each.slice(1) }] : []));
   own.settled = own.later.filter((x) => x.left !== undefined || boss).map(({ by, n }) => {
     const paid = n < 0 ? -Math.min(-n, w.s.gold) : n;

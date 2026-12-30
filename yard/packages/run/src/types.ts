@@ -95,7 +95,7 @@ export type Hook<U extends Use = Use, On extends string = string> = {
 };
 
 /** One thing a rest offers. */
-export type RestOffer<U extends Use = Use> = { readonly id: string; readonly does: readonly U[] };
+export type RestOffer<U extends Use = Use> = { readonly id: string; readonly does: readonly U[]; /** Offered only to whoever has all their health, for whom there is nothing to mend. */ readonly only?: "whole" };
 
 export type Artifact<U extends Use = Use> = {
   readonly tier: Tier;

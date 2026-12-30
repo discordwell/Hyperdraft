@@ -43,7 +43,7 @@ function route({ obs, view }: Model): Route {
 }
 
 /** What a hand does on the page for an action: a card dragged to its place, a pick out of the deck, a press. */
-function gesture(at: string, o: Pick<NonNullable<Model["obs"]>, "deck" | "page">): Gesture {
+function gesture(at: string, o: Pick<NonNullable<Model["obs"]>, "deck" | "own" | "page">): Gesture {
   const play = at.startsWith(FIGHT) ? ((k) => dropOf(k, ((c) => c !== undefined && whoOf(c.id) !== null)(o.deck.find((c) => c.uid === k.split(":")[1]))))(at.slice(FIGHT.length)) : null;
   if (play !== null) return play.first === null ? { kind: "drag", from: `[data-card-uid="${uidOf(play.uid)}"]`, to: `[data-drop="${play.at}"]` } : { kind: "steps", steps: [play.first, play.at].map((to) => ({ kind: "drag", from: `[data-card-uid="${uidOf(play.uid)}"]`, to: `[data-drop="${to}"]` })) };
   if (at.startsWith(`${FIGHT}seat:`) && "at" in o.page && o.page.at === "fight") {
@@ -57,7 +57,7 @@ function gesture(at: string, o: Pick<NonNullable<Model["obs"]>, "deck" | "page">
   if (at.startsWith("pick:") && "ask" in o.page && o.page.ask === "pick") {
     const { cards } = o.page;
     // Equal cards stand on one line, by the first of them.
-    const line = linesOf(o.deck).find((l) => l.uids.includes(at.slice(5)));
+    const line = linesOf(o.deck, [], o.own.started).find((l) => l.uids.includes(at.slice(5)));
     if (line !== undefined && cards.includes(line.uid)) return pickThen(uidOf(line.uid), `pick:${line.uid}`);
   }
   return { kind: "click", at: at === "back" ? `[data-control="${WAY_BACK}"]` : press };

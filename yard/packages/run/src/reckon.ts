@@ -23,9 +23,9 @@ export function rulesOf(book: Reads<"numbers" | "tongue">, s: Pick<Has, "difficu
 export const asked = (rules: Rules, price: number): number => Math.round(price * rules.price);
 
 /** What can be done at a rest now: what any rest offers and what the artifacts add. */
-export function restsOf(book: Reads<"numbers" | "tongue" | "rest" | "artifacts">, s: Pick<Has, "difficulty" | "artifacts">): readonly RestOffer[] {
+export function restsOf(book: Reads<"numbers" | "tongue" | "rest" | "artifacts">, s: Pick<Has, "difficulty" | "artifacts" | "health" | "healthMax">): readonly RestOffer[] {
   const { rest } = rulesOf(book, s);
-  const own = (book.rest ?? []).map((b) => ({ ...b, does: b.does.map((u): Use => (u.v === "mend" ? { ...u, share: (u["share"] as number) * rest } : u)) }));
+  const own = (book.rest ?? []).filter((b) => b.only !== "whole" || s.health >= s.healthMax).map((b) => ({ ...b, does: b.does.map((u): Use => (u.v === "mend" ? { ...u, share: (u["share"] as number) * rest } : u)) }));
   return [...own, ...s.artifacts.flatMap((h) => book.artifacts?.[h.id]?.rest ?? [])];
 }
 

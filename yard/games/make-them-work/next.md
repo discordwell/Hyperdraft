@@ -184,6 +184,9 @@ The owner, that day: "I want you to add a full, proper Act 4", "it will be calle
 
 - **What is said ahead goes to the end also where he gives in before.** TOMORROW and the cost of a turn were added up only as far as whoever finished him, so TOMORROW fell from 34 to 18 on the day before the end. Both play the turn ahead with as much patience as nobody can take (`ENDLESS` in `fight/read.ts`).
 
+- **An apartment after the last shop makes two lines of the list better** (`noShopAfter`, `NO_SHOP` in `content/cities.ts`), besides what it pays: half of the last act's apartments stand there, and dollars buy nothing any more. At full patience a bed offers to cross a line off where lying down would do nothing (`only: "whole"` in the kit's `RestOffer`).
+- **Who has the day off in the next fight is said in the list** (`dayOff` in `fight/joins.ts`, the one rule for the fight and the page), and two of one name are two lines where only one of them has it.
+
 ## Relocating (since 29 December)
 
 The owner asked for it. Anybody goes to any place in their own row for 1 energy, in his row and in the room, but for whoever sits at the top. `seat` in

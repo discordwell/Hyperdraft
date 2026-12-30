@@ -11,7 +11,7 @@ import { type ChairsAct, type ChairsAsk, CHAIRS, CHAIRS_PAGE, mayCome } from "..
 import type { Signed } from "../fight/door.ts";
 import { door } from "../fight/door.ts";
 import { GROUPS } from "../fight/people.ts";
-import { map, moreOf } from "./cities.ts";
+import { NO_SHOP, map, moreOf, noShopAfter } from "./cities.ts";
 import type { Encounter, EncounterSeen } from "./events.ts";
 import { ENCOUNTER, meets } from "./events.ts";
 import { further } from "./far.ts";
@@ -90,7 +90,9 @@ export const book: Book<Mine> = {
     shelf: { common: 2, uncommon: 2, rare: 1 }, removal: { price: 25, more: 15 },
   },
   artifacts: GEAR, prizes: { opening: 3 },
-  rest: [{ id: "lie", does: [{ v: "mend", share: 0.35 }] }, { id: "feedback", does: [{ v: "upgrade", n: 1 }] }],
+  rest: [{ id: "lie", does: [{ v: "mend", share: 0.35 }] }, { id: "feedback", does: [{ v: "upgrade", n: 1 }] },
+    // At full patience a bed was no choice (a player on Hard, 2026-12-30).
+    { id: "cross", only: "whole", does: [{ v: "remove", n: 1 }] }],
   unknown: { lift: 1 }, stops: { lift: (w) => meets(w, "lift"), ride: (w) => meets(w, "ride") },
   own: () => ({ far: 0, bag: [], signed: [], crossed: [], along: [], biggest: 0, bears: false, met: [], later: [], settled: [], roams: false, asked: 0, passed: [], soon: {}, away: [], back: [], due: [], got: [], harder: true, people: "cards" }),
   begin(w) {
@@ -108,7 +110,7 @@ export const book: Book<Mine> = {
   won(w, { rank, result }) {
     const { own } = w.s, came = mayCome((result.own as Signed).signed), from = own.people === "cards" || own.along.length < CHAIRS ? came : came.filter((who) => !own.passed.includes(who));
     told(w.s.own, result.own as Signed);
-    settles(w, rank === "boss");
+    settles(w, rank === "boss", rank === "hard" && noShopAfter(w.s.chart.stops, w.s.path.at(-1)!) ? NO_SHOP : 0);
     if (from.length > 0) asks(w, from);
     if (rank === "hard" || (rank === "fight" && w.die("gear")() < 0.3)) findAny(w);
   },

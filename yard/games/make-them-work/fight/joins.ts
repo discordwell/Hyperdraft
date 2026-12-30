@@ -82,6 +82,8 @@ export const seatsTaken = (who: string): number => PEOPLE[who]!.seats ?? TUNE.ta
 export const inWords = (n: number): string => ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][n] ?? String(n);
 /** How many of so many people start a fight, for nothing. */
 export const starters = (n: number): number => Math.min(n, Math.max(TUNE.certain, TUNE.oneOf === 0 ? 0 : Math.ceil(n / TUNE.oneOf)));
+/** Which of his people have the day off in the next fight: whoever started the last one, as long as there are enough others to start. */
+export const dayOff = (his: readonly string[], started: readonly string[]): readonly string[] => ((off) => (his.length - off.length < starters(his.length) ? [] : off))(his.filter((uid) => started.includes(uid)));
 /** The same over his list, and from how many on it is one more: only the pick that got one there had said so (a player on Hard, 2026-12-30). */
 export function startsOf(n: number): string {
   const k = starters(n), up = Array.from({ length: 60 }, (_, i) => n + 1 + i).find((x) => starters(x) > k);

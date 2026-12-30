@@ -24,10 +24,10 @@ import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import type { Page as RunPage } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { FRIDGE } from "../content/index.ts";
-import { CITIES, DAYS, HOURS, cityOf, hourOf, moreOf } from "../content/cities.ts";
+import { CITIES, DAYS, HOURS, NO_SHOP, cityOf, hourOf, moreOf, noShopAfter } from "../content/cities.ts";
 import { GEAR, slotOf, wornOf } from "../content/gear.ts";
 import { wonHere } from "../content/events.ts";
-import { BACK, NEW, betterNow, ENDINGS, FIRST_RIDE, GROUP_NAMES, LAST_NIGHT, LATER, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, ROAMS, SALES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, homeRide, mowsNow, onlyMissing, postOf, wonBy, words } from "../content/words.ts";
+import { BACK, NEW, betterNow, ENDINGS, FIRST_RIDE, GROUP_NAMES, LAST_NIGHT, LATER, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, REST_SAYS, RIDES, ROAMS, SALES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, homeRide, mowsNow, onlyMissing, postOf, wonBy, words } from "../content/words.ts";
 import { HERO as NAME, PARTNER } from "../content/who.ts";
 import { TUNE, hisPeople } from "../fight/joins.ts";
 import { CARDS } from "../fight/cards.ts";
@@ -110,7 +110,7 @@ export function FirstMorning({ screen, box: { size: { w, h } }, skip, dots, go }
 export const mapOf = (m: Model): MapFacts | undefined => (m.obs === null ? undefined : mapIn(m.obs));
 export function mapIn(o: NonNullable<Model["obs"]>): MapFacts {
   const whoIn = (group: string): string => (GROUPS[group]?.foes ?? []).map((id) => PEOPLE[id]!.name).join(", ");
-  const says = (s: (typeof o.chart.stops)[number]): string => `${s.kind === "boss" ? ((b) => `${PEOPLE[readWho(b.top[0])[0]]!.name} at the top, and ${b.who.flat().length} more on the way there.${o.act < DAYS.length ? " After that he sleeps on the night bus, and all his patience is back." : ""}`)(BUILDINGS[o.chart.boss]!) : s.group !== undefined ? `${whoIn(s.group)}.` : STOPS[s.kind as keyof typeof STOPS].says}${moreOf(s)?.bus === true ? ` ${PARTNER} from next door fights beside you.` : ""}${s.pays === null ? "" : ` Pays $${s.pays.gold.join(" to $")}${s.pays.cards > 0 ? " and a card" : ""}.`}`;
+  const says = (s: (typeof o.chart.stops)[number]): string => `${s.kind === "boss" ? ((b) => `${PEOPLE[readWho(b.top[0])[0]]!.name} at the top, and ${b.who.flat().length} more on the way there.${o.act < DAYS.length ? " After that he sleeps on the night bus, and all his patience is back." : ""}`)(BUILDINGS[o.chart.boss]!) : s.group !== undefined ? `${whoIn(s.group)}.` : STOPS[s.kind as keyof typeof STOPS].says}${moreOf(s)?.bus === true ? ` ${PARTNER} from next door fights beside you.` : ""}${s.pays === null ? "" : ` Pays $${s.pays.gold.join(" to $")}${s.pays.cards > 0 ? " and a card" : ""}.`}${s.kind === "hard" && noShopAfter(o.chart.stops, s.id) ? ` No shop comes after it, so ${NO_SHOP} lines of your list get better too.` : ""}`;
   return {
     at: o.chart.at,
     kinds: Object.fromEntries(Object.entries(STOPS).map(([k, s]) => [k, s.name])),
@@ -206,6 +206,16 @@ const ON_LAWN = { most: 5, high: 330, cards: 548, foot: 30, apart: 0.62, paces: 
 /** Everybody who signed in the fight that is just won, whoever sat at the top first. */
 const cameHome = (o: NonNullable<Model["obs"]>): readonly string[] => ((s) => o.own.signed.slice(-Math.min(ON_LAWN.most, Math.max(1, s === undefined ? 1 : metAt(o, s).length))).reverse())(o.chart.stops.find((s) => s.id === o.chart.at));
 
+/** What got better by itself, as the cards they are now, at the edge of the page: the line over the street names them, and one look says which they were (main, 2026-12-30). */
+function Better({ ids, w, top }: { readonly ids: readonly string[]; readonly w: number; readonly top: number }) {
+  if (ids.length === 0 || w < 1500) return null;
+  const wide = 84, high = (wide * 292) / 210;
+  return (
+    <div data-region="better" style={{ position: "absolute", right: 14, top, width: wide * 2 + 8, display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "flex-end", zIndex: 3 }}>
+      {ids.slice(0, 4).map((id, i) => <span key={`${id}${i}`} style={{ width: wide, height: high }}><span style={{ display: "block", width: 210, transformOrigin: "0 0", transform: `scale(${wide / 210})` }}><Card face={faceOf(id, 1)} w={210} h={292} zone="better" read tips kindWord={false} /></span></span>)}
+    </div>
+  );
+}
 /** Whoever is at the end of this act, on the calendar: also what he does, for he had a name and a picture from the first day and said nothing (a player on Hard, 2026-12-30). */
 function LastBoss({ who, w }: { readonly who: string; readonly w: number }) {
   const tip = useTip({ title: PEOPLE[who]!.name, line: jobOf(who, 1, 1) }, { page: `e:${who}` });
@@ -277,7 +287,7 @@ export function OfferPage(props: Props) {
   return (
     <>
     <Page
-      {...props} region="reward" at="street" {...(phone ? { clear: true } : {})} part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{obs.act === 1 && signedAt(obs).length < 2 && QUIET.first}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold + pays.reduce((n, x) => n + x.n, 0)}`} /></span>}{pays.map((x) => <Worn key={x.id} id={x.id} text={`$${x.n}`} of />)}{obs.own.settled.filter((x) => x.n !== 0).map((x) => <span key={x.by} style={{ marginLeft: 12, whiteSpace: "nowrap" }}>{LATER[x.by]} <b className="display" style={{ fontSize: "var(--fs-lg)" }}>{x.n < 0 ? "−" : "+"}${Math.abs(x.n)}</b></span>)}{obs.own.got.flatMap(({ gives, ids }) => (gives === "card" ? ids.map((id, i) => <span key={`new ${i}`} style={{ marginLeft: 12, whiteSpace: "nowrap" }}><b>{words.name(id)}+</b> {NEW}</span>) : ids.length === 0 ? [] : [<span key="better" style={{ marginLeft: 12, whiteSpace: "nowrap" }}>{ids.length === 1 && <b>{words.name(ids[0]!)} </b>}{betterNow(ids.length)}</span>]))}{obs.own.back.map((id) => <span key={id} style={{ marginLeft: 12, whiteSpace: "nowrap" }}><b>{words.name(id)}</b> {BACK}</span>)}{(mended > 0 || (heals.length > 0 && !brim)) && <Back n={mended + (brim ? 0 : heals.reduce((n, x) => n + x.n, 0))} />}{heals.map((x) => <Worn key={x.id} id={x.id} text={`${brim ? "up to " : ""}${x.n}`} of />)}</>} over={<Evening still={still} />}
+      {...props} region="reward" at="street" {...(phone ? { clear: true } : {})} part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{obs.act === 1 && signedAt(obs).length < 2 && QUIET.first}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold + pays.reduce((n, x) => n + x.n, 0)}`} /></span>}{pays.map((x) => <Worn key={x.id} id={x.id} text={`$${x.n}`} of />)}{obs.own.settled.filter((x) => x.n !== 0).map((x) => <span key={x.by} style={{ marginLeft: 12, whiteSpace: "nowrap" }}>{LATER[x.by]} <b className="display" style={{ fontSize: "var(--fs-lg)" }}>{x.n < 0 ? "−" : "+"}${Math.abs(x.n)}</b></span>)}{obs.own.got.flatMap(({ gives, ids }) => (gives === "card" ? ids.map((id, i) => <span key={`new ${i}`} style={{ marginLeft: 12, whiteSpace: "nowrap" }}><b>{words.name(id)}+</b> {NEW}</span>) : ids.length === 0 ? [] : [<span key="better" style={{ marginLeft: 12, whiteSpace: "nowrap" }}>{betterNow(ids.map((id) => words.name(id)))}</span>]))}{obs.own.back.map((id) => <span key={id} style={{ marginLeft: 12, whiteSpace: "nowrap" }}><b>{words.name(id)}</b> {BACK}</span>)}{(mended > 0 || (heals.length > 0 && !brim)) && <Back n={mended + (brim ? 0 : heals.reduce((n, x) => n + x.n, 0))} />}{heals.map((x) => <Worn key={x.id} id={x.id} text={`${brim ? "up to " : ""}${x.n}`} of />)}</>} over={<Evening still={still} />}
       foot={foot < 120 ? null : { h: foot, holds: <><OnTheLawn who={cameHome(obs)} says={postOf(turnOf(obs), atTop(obs) ? cameHome(obs)[0] : undefined)} h={foot} w={w} still={still} sweeps={atTop(obs) && obs.act === 1} /><div style={{ position: "absolute", right: 150, bottom: 20 }}>{none}</div></> }}
     >
       <div className="row" style={{ gap: phone ? 18 : 32, justifyContent: "center", alignItems: phone ? "flex-start" : "center", flexWrap: "nowrap" }}>
@@ -291,6 +301,7 @@ export function OfferPage(props: Props) {
       </div>
       {foot < 120 && none}
     </Page>
+    {!phone && <Better ids={obs.own.got.flatMap((x) => (x.gives === "better" ? x.ids : []))} w={w} top={barOf(phone) + 16} />}
     {held !== null && up !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: held.x - wide / 2, top: held.y - wide * (held.over ? 1.5 : 0.7), width: 210, transformOrigin: "0 0", transform: `scale(${wide / 210})`, pointerEvents: "none", zIndex: 50 }}><Card face={faceOf(up.id, up.level, 0, adds)} w={210} h={292} zone="carried" kindWord={false} /></div>}
     </>
   );
@@ -370,7 +381,7 @@ export function PickPage(props: Props) {
       <Bar {...props} />
       <div data-region="take-out" role="dialog" aria-label={PICKS[page.another === true ? "change" : page.why].ask} style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, display: "flex", boxSizing: "border-box", padding: phone ? 8 : "24px 32px", background: "var(--ground)" }}>
         <TheList
-          key={`${page.why} ${page.left}`} deck={obs.deck} crossed={obs.own.crossed} zone={page.why}
+          key={`${page.why} ${page.left}`} deck={obs.deck} crossed={obs.own.crossed} started={obs.own.started} zone={page.why}
           deed={{ why: page.why, words: ((of) => ((won) => (won === undefined ? of : { ...of, ask: `${won} ${of.ask}` }))(["unknown", "ride"].includes(obs.chart.stops.find((x) => x.id === obs.chart.at)?.kind ?? "") ? wonHere(obs.chosen.at(-1)) : undefined))(PICKS[page.another === true ? "change" : page.why]), price: page.price > 0 ? <Gold n={page.price} {...(phone ? { size: 14 } : {})} /> : null, keyOf: (uid) => (page.cards.includes(uid) ? `pick:${uid}` : null), stays: page.why === "upgrade" ? "It is underlined already." : "It stays on your list.", ...(page.why === "upgrade" ? { becomes: (l) => faceOf(l.id, l.level + 1, uidOf(l.uid), adds) } : {}) }}
           back={<UiButton control={WAY_BACK} tip={tip} onClick={back} style={{ minHeight: phone ? 44 : 48, minWidth: 72, ...(phone && page.why !== "upgrade" ? { marginRight: 56 } : {}) }}>Back</UiButton>}
         />
@@ -388,10 +399,10 @@ export function RestPage(props: Props) {
     <div data-region="rest" onClickCapture={(e) => void ((e.target as Element).closest(`[data-rest="lie"]`) !== null && lie(true))}>
       <Told w={w} h={h} top={barOf(phone)} right={<Way at="leave" />} picture={(w, h) => ((part) => (last ? <Shift w={w} h={h} him={him} hour={town.hour ?? ""} part={part} /> : <Bedroom town={town} w={w} h={h} him={him} lies={lies} part={part} />))(phone ? (last ? LOW_SHIFT : LOW_NIGHT) : undefined)}>
         <div className="row" data-region="choices" style={{ gap: phone ? 10 : 18, justifyContent: "center", alignItems: "stretch", flexWrap: "nowrap" }}>
-          {page.offers.map((x) => (
+          {/* With all his patience there is nothing to lie down for, and another thing stands in its place. */ page.offers.filter((x) => x.shut !== "mend" || page.offers.length < 3).map((x) => (
             <ActionButton key={x.id} actionKey={`rest:${x.id}`} attrs={{ "data-rest": x.shut === null ? x.id : "" }} reason={x.shut === null ? undefined : (SHUT[x.shut] ?? "You can't do it now.")} style={{ width: phone ? Math.min(250, (w - 266) / 2) : 370, minHeight: phone ? 76 : 138, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 10, padding: phone ? 6 : 14, textTransform: "none", whiteSpace: "normal" }}>
               <span className="display" style={{ fontSize: phone ? 18 : "var(--fs-xl)" }}>{(last ? LAST_NIGHT.rests[x.id] : undefined) ?? RESTS[x.id] ?? x.id}</span>
-              {x.gives > 0 ? <><span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? 20 : "var(--fs-title)", lineHeight: 1.1 }}><Glyph name="health" size={phone ? 20 : 34} />+{x.gives}</span>{x.mends < x.gives && <span style={{ fontSize: phone ? 13 : 17, lineHeight: 1.1 }}>{onlyMissing(x.mends)}</span>}</> : <span data-words="rules" style={{ fontSize: phone ? 14 : 18 }}>{x.words}</span>}
+              {x.gives > 0 ? <><span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? 20 : "var(--fs-title)", lineHeight: 1.1 }}><Glyph name="health" size={phone ? 20 : 34} />+{x.gives}</span>{x.mends < x.gives && <span style={{ fontSize: phone ? 13 : 17, lineHeight: 1.1 }}>{onlyMissing(x.mends)}</span>}</> : <span data-words="rules" style={{ fontSize: phone ? 14 : 18 }}>{REST_SAYS[x.id] ?? x.words}</span>}
             </ActionButton>
           ))}
         </div>
@@ -480,7 +491,7 @@ function LastPicture(props: { readonly w: number; readonly h: number; readonly h
   return tag ? <Tag {...props} /> : <Room at="11:40" {...props} part={ENDS} />;
 }
 
-export const DeckDrawer = ({ model: { obs } }: Props) => (obs === null ? null : <TheList deck={obs.deck} crossed={obs.own.crossed} zone="deck" />);
+export const DeckDrawer = ({ model: { obs } }: Props) => (obs === null ? null : <TheList deck={obs.deck} crossed={obs.own.crossed} started={obs.own.started} zone="deck" />);
 /** A pile of the fight, in no order. */
 export const pileOf = (which: "draw" | "gone") => (props: Props) => {
   const f = props.model.view?.moment?.fight as Fight | undefined;

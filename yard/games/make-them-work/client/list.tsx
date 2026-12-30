@@ -22,18 +22,19 @@ import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import type { CardInDeck } from "../../../packages/run/src/index.ts";
 import { STARTER } from "../content/index.ts";
 import { LIST } from "../content/words.ts";
-import { startsOf, whoOf } from "../fight/joins.ts";
+import { dayOff, startsOf, whoOf } from "../fight/joins.ts";
 import { faceOf, uidOf, useAdds } from "./parts.tsx";
 import { HAND, INK } from "./skin.tsx";
 
 /** A line of the list: equal cards that were written with the same pen stand on one, by the first of them. */
-export type Line = CardInDeck & { readonly n: number; readonly pen: "first" | "later"; readonly crossed: boolean; readonly uids: readonly string[] };
-export function linesOf(deck: readonly CardInDeck[], crossed: readonly CardInDeck[] = []): readonly Line[] {
-  const lines = new Map<string, Line>();
+export type Line = CardInDeck & { readonly n: number; readonly pen: "first" | "later"; readonly crossed: boolean; readonly uids: readonly string[]; /** Somebody who started the last fight, and has the day off in the next. */ readonly rests?: true };
+export function linesOf(deck: readonly CardInDeck[], crossed: readonly CardInDeck[] = [], started: readonly string[] = []): readonly Line[] {
+  // Two of one name are two lines where one of them has the day off: he underlined "Thought Leader ×2", and the better one was not there for the last boss: "wasted, and I swore" (a player on Hard, 2026-12-30).
+  const lines = new Map<string, Line>(), off = dayOff(deck.filter((c) => whoOf(c.id) !== null).map((c) => c.uid), started);
   const all = [...deck.map((c) => ({ ...c, crossed: false })), ...crossed.map((c) => ({ ...c, crossed: true }))].sort((a, b) => uidOf(a.uid) - uidOf(b.uid));
   for (const c of all) {
-    const pen = uidOf(c.uid) <= STARTER.length ? "first" : "later", same = `${c.id} ${c.level} ${pen} ${c.crossed}`, had = lines.get(same);
-    lines.set(same, had === undefined ? { ...c, pen, n: 1, uids: [c.uid] } : { ...had, n: had.n + 1, uids: [...had.uids, c.uid] });
+    const pen = uidOf(c.uid) <= STARTER.length ? "first" : "later", rests = !c.crossed && off.includes(c.uid), same = `${c.id} ${c.level} ${pen} ${c.crossed} ${rests}`, had = lines.get(same);
+    lines.set(same, had === undefined ? { ...c, pen, n: 1, uids: [c.uid], ...(rests ? { rests: true as const } : {}) } : { ...had, n: had.n + 1, uids: [...had.uids, c.uid] });
   }
   return [...lines.values()];
 }
@@ -66,6 +67,7 @@ function Name(props: { readonly line: Pick<Line, "id" | "level" | "n" | "pen">; 
 }
 const Head = (props: { readonly size: number }) => <h2 style={{ margin: 0, fontFamily: HAND, fontWeight: 400, fontSize: props.size, lineHeight: 1.2, whiteSpace: "nowrap", textAlign: "center", borderBottom: `2px solid ${INK.pencil}` }}>{LIST}</h2>;
 
+const OFF_NEXT = "day off next fight";
 /** What is done to the line picked: `why` is the run's, `keyOf` the act for a card or null where it can't be done to that one. */
 export type Deed = { readonly why: "remove" | "upgrade" | "copy"; readonly words: { readonly ask: string; readonly gone: string; readonly take: string }; readonly price: ReactNode; readonly keyOf: (uid: string) => string | null; readonly becomes?: (line: Line) => CardFace; readonly stays: string };
 
@@ -81,11 +83,11 @@ const Large = (props: { readonly face: CardFace | null; readonly w: number; read
 /** How far a list was scrolled when it went: whoever has one line more to pick finds the next one where he was (a player by hand, 2026-12-30). */
 const WAS = new Map<string, { readonly top: number; readonly at: number }>();
 /** The whole list, in all the room it is given. */
-export function TheList(props: { readonly deck: readonly CardInDeck[]; readonly crossed: readonly CardInDeck[]; readonly zone: string; readonly deed?: Deed; readonly back?: ReactNode; readonly style?: CSSProperties }) {
+export function TheList(props: { readonly deck: readonly CardInDeck[]; readonly crossed: readonly CardInDeck[]; /** The cards of those who started the last fight. */ readonly started?: readonly string[] | undefined; readonly zone: string; readonly deed?: Deed; readonly back?: ReactNode; readonly style?: CSSProperties }) {
   const { deed, zone } = props, adds = useAdds(), phone = useForm() === "phone", z = SIZES[phone ? "phone" : "desk"], px = useTextPx();
   // A phone's drawer has no room for two columns of words: what a card does stands under its name.
   const narrow = phone && deed === undefined;
-  const all = linesOf(props.deck, deed === undefined ? props.crossed : []), scroll = useRef<HTMLDivElement>(null);
+  const all = linesOf(props.deck, deed === undefined ? props.crossed : [], props.started), scroll = useRef<HTMLDivElement>(null);
   const [picked, setPicked] = useState<string | null>(null), [pointed, setPointed] = useState<string | null>(null);
   const keyed = (l: Line): string | null => (l.crossed ? null : (deed?.keyOf(l.uid) ?? null));
   // Where a line is to be picked, those that can be stand first: five lines are all a phone shows, and half of them were done with already (a player by hand, 2026-12-28).
@@ -134,6 +136,7 @@ export function TheList(props: { readonly deck: readonly CardInDeck[]; readonly 
           <Large face={now} w={w} zone={zone} />
           {two && <><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><path d="M8 4l8 8-8 8" fill="none" stroke="currentColor" strokeWidth="3" /></svg><Large face={next} w={w} zone={zone} /></>}
         </div>
+        {deed !== undefined && large?.rests === true && <b style={{ textAlign: "center", color: "var(--focus)" }}>Has the day off in the next fight.</b>}
         {deed !== undefined && (
           <>
             {!phone && <span style={{ minHeight: 42, fontSize: px(16), lineHeight: "21px", textAlign: "center", textWrap: "balance" }}>{large === null ? null : keyed(large) === null ? deed.stays : deed.words.gone}</span>}
@@ -167,7 +170,7 @@ function Row({ line, z, px, narrow, act, takes, shown, picked, drawn, stays, onP
       >
         <span className="card-cost display" style={{ width: 26, height: 26, fontSize: 16 }}>{face.cost}</span>
         <Name line={line} size={px(z.name)} under={picked && act === "upgrade" ? "one" : line.level > 0} struck={picked && act === "remove" ? "one" : undefined} drawn={drawn ? act : undefined} within={{ w: z.name * 12, h: z.row - 6 }} />
-        <span className="card-text" data-words="rules" style={{ gridColumn: narrow ? 2 : undefined, fontFamily: "var(--font-body)", fontSize: px(z.words), lineHeight: 1.2 }}>{/* Marked, they say what they mean here too, and not on the large card alone (a player at a desk, 2026-12-29). */}<RulesText text={face.text} size={px(z.words)} tips={!narrow} /></span>
+        <span className="card-text" data-words="rules" style={{ gridColumn: narrow ? 2 : undefined, fontFamily: "var(--font-body)", fontSize: px(z.words), lineHeight: 1.2 }}>{/* Marked, they say what they mean here too, and not on the large card alone (a player at a desk, 2026-12-29). */}{line.rests === true && <b style={{ background: INK.pencil, color: INK.list, borderRadius: 3, padding: "1px 6px", marginRight: 7, whiteSpace: "nowrap", fontSize: "0.86em" }}>{OFF_NEXT}</b>}<RulesText text={face.text} size={px(z.words)} tips={!narrow} /></span>
       </UiButton>
     </span>
   );

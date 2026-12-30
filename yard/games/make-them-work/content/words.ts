@@ -93,7 +93,9 @@ export const STOPS = {
   shop: { name: "Closing-down sale", says: "Cards for sale. For a price you can also cross a line off your list for good." }, rest: { name: "A bed", says: "Get patience back, or underline a line of your list, which makes that card better." },
   unknown: { name: "Elevator Pitch", says: "Random encounter" }, ride: { name: "Ride the Bus", says: "Random encounter" }, boss: { name: "The last building", says: "The boss of the city." },
 } as const;
-export const RESTS: Readonly<Record<string, string>> = { lie: "Lie down", feedback: "Go over your list" };
+export const RESTS: Readonly<Record<string, string>> = { lie: "Lie down", feedback: "Go over your list", cross: "Cross a line off" };
+/** What one of them does, where the kit's own words only say its name again. */
+export const REST_SAYS: Readonly<Record<string, string>> = { cross: "That card never comes up again." };
 /** The bed before the last building of all, where she comes home as he gets up. */
 export const LAST_NIGHT = { says: `${PARTNER} comes home from her shift.`, rests: { lie: "Say good night" } as Readonly<Record<string, string>> } as const;
 
@@ -240,7 +242,7 @@ export const awaySays = (left: number): string => `Back ${left === 1 ? "after yo
 /** On the page after the fight that somebody came back with. */
 export const BACK = "is back, and better.";
 /** The same for what came with it: a card, or lines of his list that got better. */
-export const NEW = "is new on your list.", betterNow = (n: number): string => (n === 1 ? "got better." : `${n} lines of your list got better.`);
+export const NEW = "is new on your list.", /** Which of them got better: "2 lines of your list" said not which (a player on Hard, 2026-12-30). */ betterNow = (names: readonly string[]): string => `${names.length < 2 ? (names[0] ?? "") : names.length > 4 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`} got better.`;
 /** Of a rest that would give him more than he has lost: "+8" of a bed was taken for all that a bed gives (a player by hand, 2026-12-29). */
 export const onlyMissing = (n: number): string => (n === 0 ? "You have all of it." : `You are only missing ${n}.`);
 /** Of somebody who would come along, by whether a chair of his is free. */
