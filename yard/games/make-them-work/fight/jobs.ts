@@ -72,6 +72,8 @@ export type Job = {
   readonly clock?: true;
   /** They work from home: in the room's building from upstairs too, before anybody can hand them anything. */
   readonly home?: true;
+  /** They are the first at it in the evening, wherever they stand. */
+  readonly first?: true;
   /** It sets others off: where there is nobody to set off, its sign is pale. */
   readonly sets?: true;
   /** Every morning, the first too, once everybody is there and the cards are dealt: what they ask him. */

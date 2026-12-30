@@ -10,7 +10,9 @@ import type { Mine } from "./index.ts";
 import { RIVAL } from "./who.ts";
 
 /** `sight`: what is going on there as he gets up, where it is funny. */
-export type City = { readonly act: number; readonly name: string; readonly sight?: string };
+export type City = { readonly act: number; readonly name: string; readonly sight?: string; /** What the whole act is called, where it is not only a city, and what is said of it as it begins. */ readonly land?: { readonly name: string; readonly says: string } };
+/** Act 4 has a name of its own (the owner, 2026-12-30: "it will be called The Frontier"), and one of its places is drawn. */
+const FRONTIER = { name: "The Frontier", says: "The road ends here. They have started without it." } as const;
 
 export const CITIES: Readonly<Record<string, City>> = {
   dayton: { act: 1, name: "Dayton, Ohio" },
@@ -33,8 +35,8 @@ export const CITIES: Readonly<Record<string, City>> = {
   washington: { act: 3, name: "Washington", sight: "Through the wall: \"Let's circle back.\"" },
   newyork: { act: 4, name: "New York" },
   sanfrancisco: { act: 4, name: "San Francisco" },
-  grandtotal: { act: 4, name: "Grand Total", sight: "The sign at the edge of town says how many people live here. It is a very long sign." },
-  openrange: { act: 4, name: "Open Range", sight: "Last night there were four of them outside. This morning there are sixty." },
+  grandtotal: { act: 4, land: FRONTIER, name: "Grand Total", sight: "The sign at the edge of town says how many people live here. It is a very long sign." },
+  openrange: { act: 4, land: FRONTIER, name: "Open Range", sight: "Last night there were four of them outside. This morning there are sixty." },
 };
 
 const promised = (fights: readonly [number, number], met: number) => [{ kinds: ["fight", "hard"] as const, least: fights[0], most: fights[1] }, { kinds: ["unknown", "ride"] as const, least: met, most: 3 }];

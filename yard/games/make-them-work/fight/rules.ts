@@ -976,6 +976,8 @@ function daily(f: Fight, what: keyof Stands, n: number, ev: Log): void {
 }
 
 function morning(f: Fight, ev: Log): void {
+  // Who signs for The Man Who Came Back is who was there as he was let go: the Assistants who are new this morning do not know him.
+  const signed = names(f);
   f.day++;
   f.energy = f.rules["energy"]! + (f.rules["keeps-energy"] === undefined ? 0 : f.energy);
   f.works = f.handed = 0;
@@ -1017,7 +1019,7 @@ function morning(f: Fight, ev: Log): void {
       }
     }
     if (m.full && oddOf(m) === "returns") {
-      const some = names(f);
+      const some = signed;
       m.full = false;
       m.free = m.week = LETTER * some;
       m.returned = (m.returned ?? 0) + 1;
@@ -1087,7 +1089,7 @@ export const besides = (f: Pick<Fight, "group" | "rules" | "left">, m: Man): num
 /** The job of whoever sits at the top, as the last in the room: his own, or that of whoever signed last. */
 const doesAsBoss = (f: Pick<Fight, "left">, m: Man): Does => PEOPLE[jobIn([m], m, lastOut(f, 1)) ?? m.who]!.does;
 /** From up there he counts as the last in the room, and as the first where what he does is for whoever comes after him. */
-export const worksFirst = (f: Pick<Fight, "left">, m: Man): boolean => doesAsBoss(f, m) === "push";
+export const worksFirst = (f: Pick<Fight, "left">, m: Man): boolean => doesAsBoss(f, m) === "push" || JOBS[doesAsBoss(f, m)]?.first === true;
 function finish(f: Fight, late: boolean, ev: Log): void {
   // What he was asked and has not answered, the gnome does; what was only offered is gone.
   for (const x of f.asks ?? []) if (x.gnome !== undefined && f.over === null) answers(f, x, x.gnome, ev, true);
@@ -1125,7 +1127,7 @@ function finish(f: Fight, late: boolean, ev: Log): void {
     arrives(f, 1, ev);
     for (let i = f.tonight ?? 1; i > 0; i--) {
       if (up !== undefined && first) doTheirs(up);
-      for (const m of f.room.slice()) if (f.room.includes(m)) doTheirs(m);
+      for (const m of [...f.room.filter(goesFirst), ...f.room.filter((q) => !goesFirst(q))]) if (f.room.includes(m)) doTheirs(m);
       for (const m of f.lift.filter((q) => q !== up && isAtIt(f, q))) doTheirs(m);
       if (up !== undefined && !first) doTheirs(up);
     }
@@ -1352,6 +1354,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
   };
 }
 
+const goesFirst = (m: Man): boolean => JOBS[PEOPLE[m.who]!.does]?.first === true;
 const sendsBack = (m: Man): boolean => PEOPLE[m.who]!.does === "sends" && !m.asleep && !m.full;
 /** Whoever sends back the card he plays next, or null (act2.ts). */
 export const reviewerOf = (f: Pick<Fight, "room" | "sent">): Man | null => (f.sent === true ? null : (f.room.find(sendsBack) ?? null));

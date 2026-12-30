@@ -27,12 +27,20 @@ function hands(f: Fight): void {
   // Of a day's energy two go for cards that cost some.
   if ((f.stands.micro ?? 0) > 0) for (let i = 0; i < 2; i++) stoodOver(f);
 }
+/**
+ * Looks over the wall of a Head of No for the days ahead: it is only there until the row is large enough. By what gets over it today nobody of his was worth a seat, one alone hands over
+ * less than it holds, and whoever knows the game sat there for eleven days without setting anybody down (30 December 2026).
+ */
+function overTheWall(f: Fight): void {
+  if ([...f.room, ...f.lift].some((m) => PEOPLE[m.who]!.does === "saysno")) f.desk[1].shrug = Math.max(0, f.desk[1].shrug - 100);
+}
 export function worth(f: Fight, deep: number): number {
   const val = (x: Fight, off: number): number => (x.over === "won" ? 1000 - 25 * off + 2 * x.patience : x.over === "lost" ? -600 + 40 * off - left(x) / 4 : 1.5 * x.patience - left(x) / 2 + 60);
   if (f.over !== null) return val(f, 0);
   let best = -Infinity, at = f;
   for (let d = 1; d <= deep; d++) {
     const x = clone(at);
+    overTheWall(x);
     hands(x);
     const night = apply(clone(x), "ot");
     best = Math.max(best, val(night, d));
