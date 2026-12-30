@@ -13,6 +13,8 @@ did not work, how one plays and counts it by program, and what surprised. Last w
 - The last picture is the first one again (`Last` in `client/figure/drawn/scene.js`; the owner, 29 December): the same bed, the same cut, he beams, Tess holds a reel for him,
   and the last boss mows where Bryce mowed on the first morning, the others smaller behind. After a win the title shows it too (`client/lawn.ts`). There is no third step of difficulty (main, 28 December).
 - `told.md`: what three players who saw it for the first time told of their whole evening, 28 December. Read it before anything is changed.
+- It is played without its page by `packages/players/bin/make-them-work-session.ts` (since 30 December): whoever wants to know how hard something is lets somebody play there, and not by mouse.
+  `players/notes/act4-hard.md` is what the first three found there, on Hard in the last act: all won, and the last boss cost none of them anything.
 - `evenings.md`: five fights, one for each who is higher up, pressed out card by card, printed by `players/evening.ts`.
 - `pictures.md`: every picture the game shows, what is drawn by program now and what would be painted, in what order. A painter works on the first
   nine on the branch `work/pictures`. A file laid into `client/figure/painted/` under its name there takes the place of the drawn one by itself. `Opens`
