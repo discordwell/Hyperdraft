@@ -23,8 +23,8 @@ import { higherIn, seatsOf } from "./joins.ts";
 import { ME, PEOPLE, amid, inSentence } from "./people.ts";
 import { affords, canSeat, pullsAt } from "./moving.ts";
 import { comesDown, count, doesNow, doorSays, fornobody, laterOf, letterSays, moneySays, muchDue, nextOne, nthOf, oftenOf, sets, signsAs, standsFor, standsIn, tableOf, thingsOf, tipOf, upstairsSays, whenDue } from "./board-says.ts";
-import { Floor, type Plays, worthSays } from "./floor.tsx";
-import type { Calls } from "./play.tsx";
+import { BODY, Floor, type Plays, worthSays } from "./floor.tsx";
+import type { Calls } from "./lying.ts";
 import { Fee, LIFTS, type Lifted, Seats, type Takes } from "./seat.tsx";
 import { type Turn, gain, yesterday } from "./read.ts";
 import { TOP, type Fight, type Man, type Side, bites, buildingOf, feeTo, gateOf, hasSeat, isAtIt, jobIn, laidFor, lastOut, manyOf, refused, yoursSign } from "./rules.ts";
@@ -209,7 +209,7 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, takes, ghost = f
       {side === 1 && order === 0 && (s.then ?? f).desk[1].shrug > 0 && !m.full && <span style={{ ...tag(l, "var(--game-slate)"), position: "absolute", right: 3, top: l.number + l.figure - (l.phone ? 28 : 49), zIndex: 2, pointerEvents: "none" }}><Glyph name="shrug" size={t.tag} />{count((s.then ?? f).desk[1].shrug)}{l.phone ? "" : " shrugged off"}</span>}
       {/* On him, and not only beside the number of his patience: he set two people down, was 14 patience shorter and had not seen it coming (a player at a desk, 2026-12-30). */}
       {m.who === ME && side === 0 && s.tires > 0 && <span style={{ ...tag(l, "var(--game-red)"), position: "absolute", left: "50%", top: l.number + l.figure * 0.55, transform: "translateX(-50%)", zIndex: 8, pointerEvents: "none" }}>now <Glyph name="health" size={t.tag} />−{s.tires}</span>}
-      {s.playing && !ghost && <Calling l={l} side={side} calls={s.calls} id={m.id} w={r.w} dot={dot} />}
+      {!ghost && (s.playing || (side === 0 && turn !== null && !walks)) && <Calling l={l} side={side} calls={s.playing ? s.calls : { ...s.calls, ear: null, jobs: turn!.lies.jobs }} id={m.id} w={r.w} dot={dot} />}
       {s.now?.id === m.id && s.now.n > 0 && <span style={{ ...tag(l, "var(--focus)", "var(--ink)"), position: "absolute", left: "50%", top: l.number, transform: "translateX(-50%)", zIndex: 8, pointerEvents: "none" }}>now +{count(s.now.n)} h</span>}
       {s.first?.id === m.id && <span className="display" style={{ ...tag(l, "var(--focus)", "var(--ink)"), position: "absolute", left: "50%", top: l.number * 0.12, transform: "translateX(-50%)", zIndex: 2, pointerEvents: "none" }}>{s.first.asks}</span>}
       {side === 1 && !signs && !s.late && hours > 0 && m.top !== true && (often > 1 || covers > 0) && JOBS[who.does]?.once !== true && <span style={{ ...tag(l, THEIRS), position: "absolute", ...(narrow ? { left: "50%", top: l.number, transform: "translateX(-50%)" } : { right: beside, top: l.number + l.figure * 0.12 }), zIndex: 2, pointerEvents: "none" }}>{covers > 0 ? (l.phone ? "covers" : `has to cover${covers > 1 ? `, ${covers} times` : ""}`) : <>{l.phone ? "" : "works "}{often} times</>}</span>}
@@ -271,15 +271,29 @@ function Lies(props: { readonly k: string; readonly n: number; readonly idle: bo
   return <span {...useTip(props.tip)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: props.size, lineHeight: 1.1, color: "var(--paper)", opacity: props.idle ? 0.5 : 1 }}><Glyph name={props.k} size={props.size * 1.1} />{props.plus === true ? "+" : ""}{props.n}</span>;
 }
 
-/** Whoever is at the phones: the receiver at their ear, and one number for each time they do their job, the one by itself first. Once there are too many of them, how many. */
-function Calling({ l, side, calls: { ear, jobs }, id, w, dot }: { readonly l: Lay; readonly side: Side; readonly calls: Calls; readonly id: number; readonly w: number; readonly dot: number }) {
+/** Whoever is at the phones: the receiver at their ear, its cord down to the phone, and one number for each time they do their job, the one by itself first; so also what somebody does by themselves and what the paper adds. Of
+ *  too many that are all the same, how many. */
+function Calling({ l, side, calls: { ear, nth, jobs }, id, w, dot }: { readonly l: Lay; readonly side: Side; readonly calls: Calls; readonly id: number; readonly w: number; readonly dot: number }) {
   const all = jobs.get(id) ?? [], size = l.text.tag * (l.phone ? 1 : 1.1), chip = tag(l, side === 0 ? "var(--game-week)" : THEIRS, side === 0 ? "var(--ink)" : "var(--paper)"), fits = Math.floor((w * 1.15) / (size * (l.phone ? 1.2 : 1.35) + size * 0.5 * Math.max(0, ...all.map((x) => count(x.n).length))));
-  const one = (x: (typeof all)[number], k: string | number, more = "") => <span key={k} data-job="" style={{ ...chip, fontSize: size, padding: l.phone ? "0 2px" : "1px 4px", gap: 1 }}>{x.on && <Glyph name="call" size={size * 0.8} />}{x.sign === "hours" ? count(x.n) : worthSays(x, side, size)}{more}</span>;
+  const one = (x: (typeof all)[number], k: string | number, more = "") => <span key={k} data-job="" style={{ ...chip, fontSize: size, padding: l.phone ? "0 2px" : "1px 4px", gap: 1 }}>{x.on !== null && <Glyph name={x.on} size={size * 0.8} />}{x.sign === "hours" ? count(x.n) : worthSays(x, side, size)}{more}</span>;
+  const said = all.length <= fits ? all.map((x, i) => one(x, i)) : all.every((x) => x.n === all[0]!.n && x.sign === all[0]!.sign) ? one({ ...all[0]!, on: null }, "all", ` ×${count(all.length)}`) : null;
   return (
     <>
-      {ear === id && <span aria-hidden="true" style={{ position: "absolute", left: `calc(50% - ${Math.round(l.figure * (side === 0 ? 0.13 : 0.1)) + dot * 4}px)`, top: l.number + l.figure * (side === 0 ? 0.24 : 0.07), zIndex: 5, pointerEvents: "none" }}><OnFloor id="receiver" dot={dot} /></span>}
-      {all.length > 1 && <span data-jobs={all.length} style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", top: l.number + (side === 0 ? (l.phone ? 2 : 6) : l.figure * 0.42), zIndex: 6, display: "flex", gap: 2, pointerEvents: "none" }}>{all.length <= fits ? all.map((x, i) => one(x, i)) : one({ ...all.at(-1)!, on: false }, "all", ` ×${count(all.length)}`)}</span>}
+      {ear === id && <OnCall key={nth} l={l} side={side} dot={dot} />}
+      {all.length > 1 && said !== null && <span data-jobs={all.length} style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", top: l.number + (side === 0 ? (l.phone ? 2 : 6) : l.figure * 0.42), zIndex: 6, display: "flex", gap: 2, pointerEvents: "none" }}>{said}</span>}
     </>
+  );
+}
+/** The receiver comes up from the phone that stands without it at their feet (floor.tsx), and hangs on its cord. */
+function OnCall({ l, side, dot }: { readonly l: Lay; readonly side: Side; readonly dot: number }) {
+  const ear = { x: -l.figure * (side === 0 ? 0.12 : 0.09), y: l.number + l.figure * (side === 0 ? 0.31 : 0.12) }, phone = { x: -l.figure * BODY[side] - dot * 9, y: l.number + l.figure - dot * 7 }, turns = 14;
+  const cord = Array.from({ length: turns + 1 }, (_, i) => ((t) => `${i === 0 ? "M" : "L"}${ear.x + (phone.x - ear.x) * t ** 1.6 + (i % 2 === 0 ? -1 : 1) * dot * (i === 0 || i === turns ? 0 : 1.2)} ${ear.y + dot * 6 + (phone.y - ear.y - dot * 6) * t}`)(i / turns)).join("");
+  return (
+    <span aria-hidden="true" style={{ position: "absolute", left: "50%", top: 0, zIndex: 5, pointerEvents: "none" }}>
+      <style>{"@keyframes picked { from { transform: translateY(55%) } }"}</style>
+      <svg shapeRendering="crispEdges" style={{ position: "absolute", left: 0, top: 0, width: 1, height: 1, overflow: "visible" }}><path d={cord} fill="none" stroke="var(--ink)" strokeWidth={dot * 1.5} /></svg>
+      <span style={{ position: "absolute", left: ear.x - dot * 4.5, top: ear.y - dot * 7, height: l.figure * 0.6, animation: "picked .16s ease-out" }}><OnFloor id="receiver" dot={dot} /></span>
+    </span>
   );
 }
 

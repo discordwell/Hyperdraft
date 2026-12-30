@@ -13,7 +13,36 @@ export type Worth = { readonly sign: "hours" | "email" | "work-again"; readonly 
 export type Rings = { readonly by: number; readonly to: number | null; n: number; each: Worth | null };
 /** What somebody has read of the paper when they first work: how much there is by then, how many of it make one more, and what more they do for all of it. `from`: who has written of it today. */
 export type Reads = { readonly n: number; readonly every: number; readonly more: number; readonly from: readonly number[] };
-export type Lying = { readonly rings: readonly [readonly Rings[], readonly Rings[]]; readonly reads: ReadonlyMap<number, Reads> };
+/** `jobs`: what comes of each time somebody with phones or paper does their job this day (`Calls`), up to the night. */
+export type Lying = { readonly rings: readonly [readonly Rings[], readonly Rings[]]; readonly reads: ReadonlyMap<number, Reads>; readonly jobs: ReadonlyMap<number, readonly Job[]> };
+
+/** `on`: what it came by, a phone or the paper that lies there; null: they do it anyway. */
+export type Job = Worth & { readonly on: "call" | "email" | null };
+/** Who has a receiver at their ear, how many they have picked up before it, and what came of each time those with phones or paper have done their job. */
+export type Calls = { readonly ear: number | null; readonly nth: number; readonly jobs: ReadonlyMap<number, readonly Job[]> };
+export const NO_CALLS: Calls = { ear: null, nth: 0, jobs: new Map() };
+export const takersIn = (events: readonly Ev[]): ReadonlySet<number> => new Set(events.flatMap((e) => (e.t === "picks" ? [e.by] : [])));
+/** How many of the hours that somebody hands over at once come of the paper that lies there. */
+export const paperOf = (reads: Reads | undefined, emails: number, step: number): number => (reads === undefined ? 0 : Math.floor(emails / reads.every) * step);
+/** What an event does to that. `takes`: who picks up in this turn. `paper`: `paperOf` whoever it is asked of. */
+export function called(was: Calls, e: Ev, takes: ReadonlySet<number>, paper: (id: number) => number): Calls {
+  const { ear, nth, jobs } = was, more = (id: number, ...w: readonly Job[]): Calls => ({ ear, nth, jobs: new Map([...jobs, [id, [...(jobs.get(id) ?? []), ...w]]]) }), on = (id: number): Job["on"] => (ear === id ? "call" : null);
+  switch (e.t) {
+    case "work": return ear === null || e.why === ear ? was : { ear: null, nth: 0, jobs };
+    case "picks": return { ear: e.by, nth: ear === e.by ? nth + 1 : 0, jobs };
+    case "make": return e.what === "emails" && e.n > 0 && takes.has(e.by) ? more(e.by, { sign: "email", n: e.n, on: on(e.by) }) : was;
+    case "strike": {
+      if (e.by <= 0) return was;
+      if (takes.has(e.by)) return more(e.by, { sign: "hours", n: e.n, on: on(e.by) });
+      const read = Math.min(e.n, paper(e.by));
+      return read > 0 ? more(e.by, { sign: "hours", n: e.n - read, on: null }, { sign: "hours", n: read, on: "email" }) : was;
+    }
+    // What came of the phones is still seen while theirs are at it.
+    case "theirs": return { ear: null, nth: 0, jobs };
+    case "round": case "evening": case "morning": return NO_CALLS;
+    default: return was;
+  }
+}
 
 const doesIn = (f: Fight, side: Side, m: Man): Does | null => ((who) => (who === null ? null : PEOPLE[who]!.does))(jobIn(side === 0 ? f.crew : f.room.includes(m) ? f.room : [...f.room, m], m, lastOut(f, side)));
 /** Who picks up next as the row sits now. */
@@ -25,7 +54,8 @@ export function lying(f: Fight, events: readonly Ev[], over: boolean): Lying {
   const floor: [Lot[], Lot[]] = [[], []], rings: [Rings[], Rings[]] = [[], []], reads = new Map<number, Reads>(), mail = [f.desk[0].emails, f.desk[1].emails], wrote: [number[], number[]] = [[], []];
   for (const side of [0, 1] as const) if (f.desk[side].calls > 0) floor[side].push({ by: 0, n: f.desk[side].calls });
   // The phone that was picked up last, until it is seen what comes of it.
-  let now: Rings | null = null;
+  let now: Rings | null = null, calls = NO_CALLS, day = true;
+  const takes = takersIn(events), stepOf = (id: number): number => [...f.crew, ...f.room, ...f.lift].find((m) => m.id === id)?.step ?? 1;
   const put = (side: Side, by: number, to: number | null, n: number): Rings => {
     const had = rings[side].find((x) => x.by === by && x.to === to) ?? { by, to, n: 0, each: null };
     if (had.n === 0) rings[side].push(had);
@@ -35,6 +65,10 @@ export function lying(f: Fight, events: readonly Ev[], over: boolean): Lying {
   for (const e of events) {
     if (e.t === "morning") break;
     if (e.t === "theirs") ((floor[1] = []), (mail[1] = 0), (now = null));
+    // What a night comes to is no row of numbers any more.
+    if (e.t === "night") day = false;
+    if (day) calls = called(calls, e, takes, (id) => paperOf(reads.get(id), mail[f.crew.some((m) => m.id === id) ? 0 : 1]!, stepOf(id)));
+    else calls = NO_CALLS;
     if (e.t === "make" && e.n !== 0) {
       if (e.what === "calls") floor[e.side].push({ by: e.by, n: e.n });
       else if (e.what === "emails") {
@@ -71,7 +105,7 @@ export function lying(f: Fight, events: readonly Ev[], over: boolean): Lying {
     const last = events.findLast((e) => e.t === "picks" && e.side === side), by = over && last?.t === "picks" ? last.by : null;
     for (const lot of floor[side]) if (lot.stays !== true) ((ring) => void (ring.each ??= by === null ? null : (rings[side].find((x) => x.to === by && x.each !== null)?.each ?? null)))(put(side, lot.by, by, lot.n));
   }
-  return { rings, reads };
+  return { rings, reads, jobs: calls.jobs };
 }
 
 /** What is said once in a player's life beside the first phones of his that somebody will pick up, and beside the first paper somebody reads: short, for from then on the picture says it. */

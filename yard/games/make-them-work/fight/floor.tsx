@@ -13,8 +13,8 @@ import { isTaught, taught } from "../client/taught.ts";
 import { type Heap, type Lying, type Reads, type Worth, firstCall, firstMail, heapsOf } from "./lying.ts";
 import type { Fight, Side } from "./rules.ts";
 
-/** While a turn plays: what lies is what the board has now, and who picks up next on either side, or null. */
-export type Plays = { readonly lies: Lying; readonly next: readonly [number | null, number | null] };
+/** While a turn plays: what lies is what the board has now, who picks up next on either side, or null, and who has just picked one up. */
+export type Plays = { readonly lies: Lying; readonly next: readonly [number | null, number | null]; readonly ear: number | null };
 type Asks = {
   readonly f: Fight; readonly l: Lay; readonly side: Side;
   /** For how many the row is laid out. */
@@ -32,7 +32,7 @@ type Asks = {
 /** So many phones in one place are seen each by itself at the most, in two rows; of more there is one, and their number. */
 const EACH = 6;
 /** How far the figures of a row reach to the left of their middle, of their height, and to the left and the right together. */
-const BODY = [0.18, 0.22] as const, BOTH = [0.4, 0.44] as const;
+export const BODY = [0.18, 0.22] as const, BOTH = [0.4, 0.44] as const;
 /** Where the things of somebody lie, on their left, up to their feet: its right edge, how much room there is, and the floor. `null`: at the left end of the row. */
 export function floorAt(l: Lay, side: Side, i: number | null, of: number): { readonly right: number; readonly w: number; readonly y: number } {
   const r = cellOf(l, side, i ?? 0, of), right = r.x + r.w / 2 - l.figure * BODY[side];
@@ -81,19 +81,21 @@ function lay(of: readonly ((apart: boolean) => readonly Unit[])[], w: number, do
 
 /** While a turn plays what is put down is not there before it has flown there (page.tsx). */
 const RINGS = "@keyframes lands { from, to { opacity: 0 } } [data-lands] { animation: lands .3s } @keyframes rings { 0%, 88% { transform: none } 89.5%, 92.5%, 95.5% { transform: rotate(-7deg) } 91%, 94%, 97% { transform: rotate(7deg) } 98.5%, 100% { transform: none } } @media (prefers-reduced-motion: no-preference) { [data-rings] { animation: rings 5.2s steps(1) infinite; transform-origin: 50% 100% } [data-lies]:hover [data-rings] { animation: none } }";
-/** The cord to a phone, and what a letter goes along. */
+/** The cord of the phones, from whoever puts them down to the feet of whoever picks them up: they stand along it, for before they had been taken for those of whoever sits on the other side of them (three readers who did not know the game, 30 December 2026). And what a letter goes along. */
 const CORD = { call: "#cc4433", email: "#f4f0e6" } as const;
 
 export function Floor(props: Asks) {
   const { f, l, side, of, there, turn, plays, ink, edge } = props, { phone } = l, dot = useDot(phone ? 1 : 2), row = side === 0 ? f.crew : f.room, size = phone ? 11 : l.text.tag * 1.15, lies = turn?.lies ?? plays?.lies ?? null;
   if (lies === null) return null;
   const now = f.desk[side], heaps: readonly Heap[] = turn !== null ? heapsOf(f, side, lies, there.calls, turn.end) : now.calls === 0 ? [] : [((to) => ({ at: to, lie: now.calls, come: 0, from: [], each: lies.rings[side].find((x) => x.to === to)?.each ?? null, when: to === null ? ("never" as const) : ("today" as const) }))(plays!.next[side])];
+  // The one that is being talked on stands there without its receiver.
+  const ear = turn === null && plays!.ear !== null && row.some((m) => m.id === plays!.ear) ? plays!.ear : null;
   const at = (id: number | null): number | null => ((i) => (i < 0 ? null : i))(id === null ? -1 : row.findIndex((m) => m.id === id));
   const has = turn === null ? now.emails : there.emails, reads = row.flatMap((m, i) => ((x) => (x === undefined ? [] : [{ i, x: turn !== null ? x : { ...x, n: now.emails, more: Math.floor(now.emails / x.every) * m.step } }]))(lies.reads.get(m.id)));
   // What lies in one place, phones and paper together.
-  const places = [...new Set([...heaps.map((h) => at(h.at)), ...reads.map((r) => r.i), ...(side === 0 && now.emails > 0 && reads.length === 0 ? [null] : [])])].map((i) => {
+  const places = [...new Set([...heaps.map((h) => at(h.at)), ...(ear === null ? [] : [at(ear)]), ...reads.map((r) => r.i), ...(side === 0 && now.emails > 0 && reads.length === 0 ? [null] : [])])].map((i) => {
     const heap = heaps.filter((h) => at(h.at) === i), read = reads.find((r) => r.i === i), where = floorAt(l, side, i, of), unread = i === null && reads.length === 0 && side === 0 && now.emails > 0;
-    const rows = lay([...(read === undefined ? [] : [(apart: boolean) => papers(read.x, has, side, apart)]), ...(unread ? [() => [{ id: `letters ${Math.min(PILED, now.emails)}` as Lies, n: now.emails, pale: has === 0 }]] : []), ...heap.map((h) => (apart: boolean) => phones(h, side, size, apart))], where.w, dot, size);
+    const rows = lay([...(read === undefined ? [] : [(apart: boolean) => papers(read.x, has, side, apart)]), ...(unread ? [() => [{ id: `letters ${Math.min(PILED, now.emails)}` as Lies, n: now.emails, pale: has === 0 }]] : []), ...heap.map((h) => (apart: boolean) => phones(h, side, size, apart)), ...(ear !== null && at(ear) === i ? [() => [{ id: "offhook" as Lies }]] : [])], where.w, dot, size);
     return { i, rows, where, end: where.right - (rows[0] ?? []).reduce((n, u) => n + wideOf(u, dot, size) + dot, 0), later: heap.some((h) => h.when === "tomorrow") };
   });
   const call = heaps.find((h) => h.when === "today" && h.at !== null && h.lie + h.come > 0), mail = reads.find((r) => r.x.more > 0 && has > 0);
@@ -105,7 +107,7 @@ export function Floor(props: Asks) {
       <svg aria-hidden="true" shapeRendering="crispEdges" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 2 }}>
         {lines.map(({ from, to, kind }) => {
           if (from === null || to === null || to <= from) return null;
-          const r = cellOf(l, side, from, of), a = Math.round(r.x + r.w / 2), { end, where } = places.find((p) => p.i === to)!, b = Math.round(end) - dot * 3, y = Math.round(where.y + dot * (side === 1 ? (kind === "call" ? -3 : -6) : kind === "call" ? 2 : 5));
+          const r = cellOf(l, side, from, of), a = Math.round(r.x + r.w / 2 + l.figure * 0.09), { where } = places.find((p) => p.i === to)!, b = Math.round(where.right) + dot * (kind === "call" ? 3 : 0), y = Math.round(where.y + dot * (side === 1 ? (kind === "call" ? -1 : -3) : kind === "call" ? 4 : 6));
           return <g key={`${kind} ${from} ${to}`}><path d={`M${a} ${y}H${b}`} stroke="var(--ink)" strokeWidth={dot * 3} /><path d={`M${b + dot * 4} ${y}l${-dot * 5} ${-dot * 3}v${dot * 6}z`} fill={CORD[kind]} stroke="var(--ink)" strokeWidth={dot} /><path d={`M${a} ${y}H${b}`} stroke={CORD[kind]} strokeWidth={dot} /></g>;
         })}
       </svg>
@@ -136,7 +138,7 @@ function Pile({ f, l, side, where, rows, dot, size, ink, edge, lands, under, up 
   const table = tableOf(f, side), tipOf = (k: "call" | "email"): TipWords => table.find((x) => x.k === k)?.tip ?? { title: k === "call" ? "Calls" : "Emails", line: "" };
   const tips = { call: useTip(tipOf("call"), { page: "t:call" }), email: useTip(tipOf("email"), { page: "t:email" }) } as const;
   return (
-    <span data-lies="" style={{ position: "absolute", left: 0, top: 0, width: 0, transform: `translate(${where.right}px, ${where.y + (side === 1 ? 0 : dot * 3) - (up ? (l.phone ? 15 : 28) : 0)}px)`, transition: "transform .34s cubic-bezier(.3,.8,.3,1)", zIndex: 4, pointerEvents: "none" }}>
+    <span data-lies="" style={{ position: "absolute", left: 0, top: 0, width: 0, transform: `translate(${where.right}px, ${where.y + (side === 1 ? 0 : dot * 2) - (up ? (l.phone ? 15 : 28) : 0)}px)`, transition: "transform .34s cubic-bezier(.3,.8,.3,1)", zIndex: 4, pointerEvents: "none" }}>
       <span style={{ position: "absolute", right: 0, bottom: 0, display: "flex", flexDirection: "column-reverse", alignItems: "flex-end", gap: dot }}>
         {rows.map((units, y) => (
           <span key={y} style={{ display: "flex", alignItems: "flex-end", gap: dot, position: "relative", zIndex: 3 - y }}>
@@ -144,7 +146,7 @@ function Pile({ f, l, side, where, rows, dot, size, ink, edge, lands, under, up 
               <span key={i} {...tips[u.id.startsWith("letters") ? "email" : "call"]} {...(lands ? { "data-lands": "" } : {})} style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-start", pointerEvents: "auto" }}>
                 {u.says != null && <b className="display" style={{ minWidth: onFloor(u.id).w * dot, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: size, lineHeight: 1, color: ink, textShadow: edge, whiteSpace: "nowrap" }}>{u.says}</b>}
                 <span style={{ display: "inline-flex", alignItems: "flex-end" }}>
-                  <span {...(u.rings === true ? { "data-rings": "" } : {})} style={{ display: "block", opacity: u.pale === true ? 0.55 : 1, animationDelay: `${-(i + y * 3) * 0.7}s` }}><OnFloor id={u.id} dot={dot} /></span>
+                  <span {...(u.rings === true ? { "data-rings": "" } : {})} style={{ display: "block", opacity: u.pale === true ? 0.42 : 1, animationDelay: `${-(i + y * 3) * 0.7}s` }}><OnFloor id={u.id} dot={dot} /></span>
                   {u.n !== undefined && <b className="display" style={{ fontSize: size, lineHeight: 1, color: "var(--paper)", textShadow: edge, whiteSpace: "nowrap", marginLeft: dot }}>×{count(u.n)}{u.more !== undefined && <span style={{ opacity: 0.7 }}>+{count(u.more)}</span>}</b>}
                 </span>
               </span>

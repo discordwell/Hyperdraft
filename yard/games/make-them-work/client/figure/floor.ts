@@ -22,18 +22,21 @@ const BODY: Rows = [
   ".LrrrrrrrrrrrrrrrL.",
   "..LLLLLLLLLLLLLLL..",
 ];
+/** As one sees it from behind at somebody's ear: a cup at each end. */
 const HAND: Rows = [
-  "..LLLLL.....",
-  ".LRHHRRL....",
-  "LRHRRRRL....",
-  "LRRRLLL.....",
-  "LRRL........",
-  "LRRL........",
-  "LRRL........",
-  "LRRRLLL.....",
-  "LrRRRRRL....",
-  ".LrrrRRL....",
-  "..LLLLL.....",
+  "..LLLL...",
+  ".LRHHRL..",
+  "LRHRRRRL.",
+  "LRRRRRRL.",
+  ".LRRRRL..",
+  "..LRRL...",
+  "..LRRL...",
+  "..LRRL...",
+  ".LRRRRL..",
+  "LRHRRRRL.",
+  "LrRRRRrL.",
+  ".LrrrrL..",
+  "..LLLL...",
 ];
 const INKS: Readonly<Record<string, string>> = { L, W, w: W2, R, r: R2, H, S, s: S2 };
 /** Without its colour: nobody has plugged it in. */
@@ -56,7 +59,7 @@ function drawn(rows: Rows, inks = INKS): Drawn {
 const LETTER = { w: 17, h: 10 } as const;
 /** `n` letters, one on the other, each a little out of line; the topmost shows its flap. */
 function letters(n: number): Rows {
-  const { w, h } = LETTER, up = 3, all = Array.from({ length: h + (n - 1) * up }, () => Array.from({ length: w + 2 }, () => "."));
+  const { w, h } = LETTER, up = 4, all = Array.from({ length: h + (n - 1) * up }, () => Array.from({ length: w + 2 }, () => "."));
   for (let i = 0; i < n; i++) {
     const top = (n - 1 - i) * up, left = n === 1 ? 0 : (i * 2) % 3;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -70,14 +73,14 @@ function letters(n: number): Rows {
 const LOOSE: Rows = [...Array.from({ length: 10 }, () => "........"), "...L.L..", "..LLLLL.", "..LSSSLL", "...LLL.L", "........"];
 const beside = (a: Rows, b: Rows): Rows => Array.from({ length: Math.max(a.length, b.length) }, (_, y) => (a[y] ?? ".".repeat(a[0]!.length)) + (b[y] ?? ""));
 
-export type Lies = "phone" | "dead" | "receiver" | `letters ${number}`;
+export type Lies = "phone" | "offhook" | "dead" | "receiver" | `letters ${number}`;
 const had = new Map<Lies, Drawn>();
 /** So many letters lie on one another at the most. */
 export const PILED = 9;
 export function onFloor(what: Lies): Drawn {
   const was = had.get(what);
   if (was !== undefined) return was;
-  const now = what === "phone" ? drawn([...DESK, ...BODY]) : what === "dead" ? drawn(beside(LOOSE, [...DESK, ...BODY]), DEAD) : what === "receiver" ? drawn(HAND) : drawn(letters(Math.max(1, Math.min(PILED, Number(what.slice(8))))));
+  const now = what === "phone" ? drawn([...DESK, ...BODY]) : what === "dead" ? drawn(beside(LOOSE, [...DESK, ...BODY]), DEAD) : what === "offhook" ? drawn(BODY) : what === "receiver" ? drawn(HAND) : drawn(letters(Math.max(1, Math.min(PILED, Number(what.slice(8))))));
   had.set(what, now);
   return now;
 }

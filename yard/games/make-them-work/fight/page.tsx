@@ -161,7 +161,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       const from = e.by === 0 ? hand : spot(e.by), what = LANDS[e.what];
       if (what === undefined) fly.fly(FLIES[e.what]!, from, tray(e.side), ms);
       else for (const to of landsAt(v, l, e, shown)) for (let i = 0; i < Math.min(e.n, night ? 1 : 4); i++) fly.fly(what, from, to, ms * 1.3, i * 70);
-    } else if (e.t === "picks") ((i) => fly.fly("receiver", ((p) => [p.right - (phone ? 10 : 20), p.y - (phone ? 7 : 14)] as const)(floorAt(l, e.side, i, e.side === 0 ? laidFor(v, 0) : v.room.length)), [spot(e.by)[0] - l.figure * 0.1, spot(e.by)[1] - l.figure * 0.15], Math.min(ms, 200)))((e.side === 0 ? v.crew : v.room).findIndex((m) => m.id === e.by));
+    }
     else if (e.t === "step") {
       const by = worker.current, lifts = by !== null && by !== e.id ? find(v, by) : undefined;
       if (lifts !== undefined && PEOPLE[lifts.who]!.does === "lift") fly.fly("step", spot(by!), spot(e.id), 380);

@@ -28,7 +28,7 @@ export function lay(ev: readonly Ev[], over: "won" | "lost" | null): Laid {
   if (ev.length === 1 && ev[0]!.t === "seat") return { at: [0], ms: 0 };
   const works = ev.reduce((n, e) => n + (e.t === "work" ? 1 : 0), 0), at: number[] = [];
   // `hold`: the moments that are as long in the longest night as in the shortest.
-  let t = 0, i = 0, night = false, hold = 0, phones = 0;
+  let t = 0, i = 0, night = false, hold = 0, phones = 0, put = 0;
   // What theirs hand him is seen one after the other, however long his own night was.
   const hits = ev.reduce((n, e) => n + (e.t === "strike" && e.side === 1 ? 1 : 0), 0), hit = Math.min(230, 1700 / Math.max(1, hits));
   const great = Math.max(GREAT.least, GREAT.share * ev.reduce((n, e) => n + (e.t === "strike" && e.side === 0 ? e.n : 0), 0));
@@ -46,8 +46,8 @@ export function lay(ev: readonly Ev[], over: "won" | "lost" | null): Laid {
       case "work": i++; t += b * 0.45; if (e.why === 0) phones = 0; break;
       case "picks": t += Math.max(night ? b * 0.6 : PICKS.least, PICKS.first * PICKS.faster ** phones++ * (night ? b / 210 : 1)); break;
       case "strike": hold += e.side === 1 ? hit : night && e.n >= great ? GREAT.looks : 0; t += b * 0.4; break;
-      // Phones are put down first, and picked up only then.
-      case "make": t += e.what === "calls" && !night ? Math.max(b * 0.35, PICKS.first) : b * 0.35; break;
+      // Phones and letters are put down first, and used only then.
+      case "make": t += (e.what === "calls" || e.what === "emails") && e.n > 0 && !night ? Math.max(b * 0.35, PICKS.first * (e.what === "calls" ? 1 : 0.7) * PICKS.faster ** put++) : b * 0.35; break;
       case "step": t += b * 0.5; break;
       case "card": t += 60; break;
       case "horn": t += 1250; break;
