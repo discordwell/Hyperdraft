@@ -92,6 +92,19 @@ test("those who have others work add up, and do not set each other off", () => {
   expect(jobs("brand", "chief")).toBe(coach + chief - alone);
 });
 
+/** 2026-12-30, a player on Hard: "rounds follow the most cans anybody has", so one with ten of them who has others work kept a whole row going, and the last boss of the run was full on the first day. */
+test("whoever is out of cans in a night is asleep, whoever would have them work", () => {
+  const jobs = (cans: number): number => {
+    const f = start({ seed: 1, group: "gym", deck: [], rules: RULES, patience: 4000, most: 4000, people: true });
+    f.crew = [f.crew[0]!, ...["intern", "vest"].map((who, i) => ({ ...f.crew[0]!, id: 80 + i, who, step: 1, cans: who === "vest" ? cans : 1, rivals: [] }))];
+    f.lift = [];
+    f.room = f.room.slice(0, 1).map((m) => ({ ...m, free: 9000, week: 9000 }));
+    f.aim = f.room.map((m) => m.id);
+    return step(f, "ot").events.filter((e) => e.t === "work" && e.id === 80).length;
+  };
+  expect([jobs(1), jobs(10)]).toEqual([6, 6]);
+});
+
 /** 2026-12-30: two players won a fight by setting somebody down, from two buttons that said YOU GIVE IN, and while she was held nothing on the page had said that it would. */
 test("a card that wins the fight as it is let go is seen to win it while it is held", () => {
   const f = start({ seed: 1, group: "lawn", deck: [{ uid: "c1", id: cardOfWho("intern"), level: 0 }], rules: RULES, patience: 1, most: 100, people: true });

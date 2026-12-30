@@ -105,6 +105,8 @@ export type Fight = {
   works: number;
   /** The round of the night, while The Red-Eye is out and one is played. */
   round?: number;
+  /** While a night lasts: who has paid for this round with a can. */
+  paid?: number[];
   /** Who has joined in this round, or since the last thing he did, with FOMO out. */
   joined?: readonly number[];
   /** The last cards he has played today, while Same Time Tomorrow is out. */
@@ -827,9 +829,11 @@ function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): v
     work(f, 0, q, ev, { ...by, joined: true }, m.id);
   }
 }
+/** Whether somebody of his is asleep at the desk in this round of the night. One with ten cans who has others work had kept a whole row going for ten rounds, on the first day of a fight (a player on Hard, 30 December 2026). */
+const outOfCans = (f: Fight, m: Man): boolean => f.paid !== undefined && m.cans < 1 && !f.paid.includes(m.id);
 /** Somebody does their job once. */
 function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void {
-  if (f.over !== null || m.asleep || m.full || (m.who === ME && f.sits) || f.works >= MOST_WORKS || (side === 0 && !f.crew.includes(m))) return;
+  if (f.over !== null || m.asleep || m.full || (m.who === ME && f.sits) || f.works >= MOST_WORKS || (side === 0 && (!f.crew.includes(m) || outOfCans(f, m)))) return;
   const row = side === 0 ? f.crew : f.room.includes(m) ? f.room : [...f.room, m], T = f.desk[side], whose = jobIn(row, m, lastOut(f, side)) ?? m.who, { does } = PEOPLE[whose]!, n = numberOf(whose, side), k = m.step;
   const opens = side === 0 && f.works === 0 ? (f.rules["opens"] ?? 0) : 0;
   if (side === 0) f.works++;
@@ -970,6 +974,7 @@ function drink(f: Fight, m: Man, n: number, ev: Log): void {
 function round(f: Fight, ev: Log, paid: boolean): boolean {
   let any = false;
   delete f.joined;
+  if (paid && TUNE.awake && f.rules["people"] !== undefined) f.paid = [];
   const had: number[] = [];
   for (let m = f.crew[0]; m !== undefined && f.over === null; m = f.crew.find((x) => !had.includes(x.id))) {
     had.push(m.id);
@@ -977,6 +982,7 @@ function round(f: Fight, ev: Log, paid: boolean): boolean {
     if (paid) {
       if (m.cans < 1) continue;
       ev?.push({ t: "pay", id: m.id });
+      f.paid?.push(m.id);
       drink(f, m, 1, ev);
     }
     any = true;
@@ -1185,6 +1191,7 @@ function finish(f: Fight, late: boolean, ev: Log): void {
       if (!goes) break;
     }
     delete f.round;
+    delete f.paid;
   }
   // What his own work took this evening is his again once it is won. Before that he was seated first, by one press more and for nothing: "no reason ever to let him work in a winning overtime" (a player at a desk, 30 December 2026).
   if (isWon(f) && f.patience < had) {

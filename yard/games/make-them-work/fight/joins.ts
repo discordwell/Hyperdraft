@@ -46,8 +46,13 @@ export const TUNE = {
   seats: [6, 7, 8, 9] as readonly number[], takes: { white: 1, executive: 2, owner: 2 } as Record<Rung, number>,
   /** What it costs to set somebody down whom he has drawn. */
   costs: { white: 1, executive: 2, owner: 2 } as Record<Rung, number>,
-  /** The cans whoever is set down has with them: so many, or as many as the fight has days. */
-  cans: 1 as number | "days",
+  /**
+   * The cans whoever is set down has with them. None: a night on the first day needs a card that was paid for it, and whoever signs has none either. A player on Hard filled the last boss of the run in eleven rounds of
+   * the first day, 60 patience before and 60 after (30 December 2026; main: "it should cost several days or several cards").
+   */
+  cans: 0 as number | "days",
+  /** Whether whoever is out of cans in a night is asleep, and nobody can have them work: one with ten cans who has others work had kept a whole row going for ten rounds. A usual night of the third day is as large as before. */
+  awake: true,
   /** How often whoever is set down works as they sit down, and whether those do who cost nothing that day. Two of three players had planned their first turn on it, for the card says so (30 December 2026). */
   works: 1, atOnce: true,
   /** The cards he draws for setting somebody down who came later. */
@@ -89,7 +94,7 @@ export const restsNext = (deck: readonly CardInDeck[], own: { readonly started?:
 /** What becomes of the others once so many have sat down. */
 export const CHOICE = (k: number): string => `${k === 1 ? "Set down whoever starts today, for nothing." : `Set down ${k} who start today, for nothing.`} The others go back then, and may come another morning.`;
 /** What is to say of them beside their job. `now`: they are one of those who came up as the fight began. */
-export const alsoSays = (who: string, now = false): string => ((n) => `${isSeveral(who) ? ` ${PEOPLE[who]!.several} of them come, on one seat, with those who sit there already.` : ""}${n > 1 ? ` Takes ${n} seats.` : ""}${TUNE.works > 0 && (!now || TUNE.atOnce) ? " Works as you set them down." : ""}${now ? " Costs nothing today." : TUNE.draws === 0 ? "" : TUNE.draws === 1 ? " Draw a card." : ` Draw ${TUNE.draws} cards.`}`)(seatsTaken(who));
+export const alsoSays = (who: string, now = false): string => ((n) => `${isSeveral(who) ? ` ${PEOPLE[who]!.several} of them come, on one seat, with those who sit there already.` : ""}${n > 1 ? ` Takes ${n} seats.` : ""}${TUNE.works > 0 && (!now || TUNE.atOnce) ? " Works as you set them down, and has no can until tomorrow." : ""}${now ? " Costs nothing today." : TUNE.draws === 0 ? "" : TUNE.draws === 1 ? " Draw a card." : ` Draw ${TUNE.draws} cards.`}`)(seatsTaken(who));
 
 /** The page after a fight: one of those who signed goes onto his list, or nobody. */
 export type JoinsAsk = { readonly ask: "joins"; readonly from: readonly string[] };
