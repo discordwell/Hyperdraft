@@ -40,7 +40,7 @@ export const FRIDGE = ["On his fridge hangs an old list: THIS WEEKEND. None of i
  * bus, and the next stop can be on any street. `asked`: how often somebody wanted to come along. `passed`: who wanted to come along and
  * was not taken: with three along he is not asked about them again.
  */
-export type Own = { far: number; bag: string[]; signed: string[]; crossed: CardInDeck[]; along: string[]; biggest: number; bears?: boolean; met: string[]; later: Later[]; settled: { by: string; n: number }[]; roams: boolean; asked: number; passed: string[]; /** Begun with the patience that the rooms of 30 December 2026 ask for (client/engine.ts). */ harder?: boolean; /** His people are cards of his list, and nobody sits on a chair (fight/joins.ts). */ people?: "cards" };
+export type Own = { far: number; bag: string[]; signed: string[]; crossed: CardInDeck[]; along: string[]; biggest: number; bears?: boolean; met: string[]; later: Later[]; settled: { by: string; n: number }[]; roams: boolean; asked: number; passed: string[]; /** Begun with the patience that the rooms of 30 December 2026 ask for (client/engine.ts). */ harder?: boolean; /** His people are cards of his list (fight/joins.ts), or sit on three chairs, as in a run begun before 30 December 2026 (fight/along.ts). */ people?: "cards" | "chairs" };
 /** `bus`: the fight that begins now has the night bus outside. */
 export type Mine = { readonly gold: true; readonly begin: "bus"; readonly own: Own; /** `lift`: what an unknown stop always is. */ readonly stop: "lift" | "ride"; readonly place: Encounter; readonly ask: GearAsk | ChairsAsk | JoinsAsk; readonly page: GearAsk | ChairsAsk | JoinsAsk | EncounterSeen; readonly act: GearAct | ChairsAct | JoinsAct; readonly hands: GearHands & MeetHands };
 
@@ -86,7 +86,7 @@ export const book: Book<Mine> = {
   artifacts: GEAR, prizes: { opening: 3 },
   rest: [{ id: "lie", does: [{ v: "mend", share: 0.35 }] }, { id: "feedback", does: [{ v: "upgrade", n: 1 }] }],
   unknown: { lift: 1 }, stops: { lift: (w) => meets(w, "lift"), ride: (w) => meets(w, "ride") },
-  own: () => ({ far: 0, bag: [], signed: [], crossed: [], along: [], biggest: 0, bears: true, met: [], later: [], settled: [], roams: false, asked: 0, passed: [], harder: true }),
+  own: () => ({ far: 0, bag: [], signed: [], crossed: [], along: [], biggest: 0, bears: false, met: [], later: [], settled: [], roams: false, asked: 0, passed: [], harder: true, people: "cards" }),
   begin(w) {
     w.s.own.asked = w.s.dice.seed % 97;
     if (w.s.difficulty === "regular") w.hands.healthMax(PATIENCE.regular - PATIENCE.hard);
@@ -113,8 +113,8 @@ export const book: Book<Mine> = {
 };
 
 export const game = { content: book, rules: runOf(book) };
-/** A run that has just begun, played as the trial is: his people are cards of his list, and nobody costs him patience. */
-export const withPeople = (s: RunState<Mine>): RunState<Mine> => ({ ...s, own: { ...s.own, bears: false, people: "cards" } });
+/** A run that has just begun, played as before 30 December 2026: three of his people on chairs, who cost him patience as each fight begins. For the counts. */
+export const withChairs = (s: RunState<Mine>): RunState<Mine> => ({ ...s, own: { ...s.own, bears: true, people: "chairs" } });
 
 /** What the rules' panel in the page and the wiki beside it say. */
 export { ask } from "../wiki/pages.ts";

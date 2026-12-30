@@ -8,7 +8,7 @@
 
 import { parseArgs } from "node:util";
 import type { Difficulty } from "../../../packages/run/src/index.ts";
-import { game, withPeople } from "../content/index.ts";
+import { game, withChairs } from "../content/index.ts";
 import type { Shown } from "../fight/door.ts";
 import { TUNE, whoOf } from "../fight/joins.ts";
 import { HIGHER_THERE, type Higher } from "../fight/people.ts";
@@ -25,7 +25,7 @@ export type Whole = { readonly seed: number; readonly won: boolean; readonly act
 export function play(seed: number, mode: string, who: string, difficulty: Difficulty, how: How, patience?: number): Whole {
   const run = game.rules, player = whole(kit[who as "knows"](seed), who === "knows" ? EXPERT : NEWCOMER, who === "knows" ? Infinity : null, new Set(), null, how), fights: Whole["fights"][number][] = [];
   let s = run.newRun({ seed, difficulty }), now: { from: number; days1: number; home: number; sat: [string, number][]; free: number } | null = null;
-  if (mode === "people") s = withPeople(s);
+  if (mode === "chairs") s = withChairs(s);
   if (patience !== undefined) s = { ...s, health: patience, healthMax: patience };
   while (run.ended(s) === null) {
     const key = player(s), { place, act, health } = s, r = run.step(s, key);

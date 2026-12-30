@@ -7,7 +7,7 @@ import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
 import type { Act, FightAct, Observation, RunEvent, RunState } from "../../../packages/run/src/index.ts";
 import { SCHEMA, carried, printOf, undoSpan } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
-import { PATIENCE, book, game, withPeople } from "../content/index.ts";
+import { PATIENCE, book, game } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { GROUP_NAMES, RESTS, STOPS, words } from "../content/words.ts";
 import type { Fight, Shown } from "../fight/door.ts";
@@ -152,21 +152,23 @@ function asHard(saved: unknown): unknown {
   const more = PATIENCE.hard - HAD, f = place?.fight;
   return { ...s, health: health + more, healthMax: healthMax + more, ...(place?.at === "fight" && f ? { place: { ...place, fight: { ...f, patience: (f.patience ?? 0) + more, most: (f.most ?? 0) + more } } } : {}) };
 }
+/** Until 30 December 2026 three of his people sat on chairs, and nothing in a run said so. */
+const onChairs = (saved: unknown): unknown => ((s) => (s.own === undefined || s.own.people !== undefined ? s : { ...s, own: { ...s.own, people: "chairs" } }))(saved as Saved);
 /** The encounters met by now: this run's last of all. */
 const met = (p: Shape["profile"], s: RunState<Mine>): readonly string[] => [...p.met.filter((id) => !s.shown.events.includes(id)), ...new Set(s.shown.events)];
 
 export const engine: Engine<Shape> = {
   schema: SCHEMA,
-  // The trial of 29 December (fight/joins.ts) is played by the page's address, ?variant=people, and no page of the game names it.
+  // A run with three chairs, begun before 30 December 2026, is kept without a name.
   contentHash: (variant) => (variant === null || variant === VARIANT ? CONTENT : null),
   // A run that an earlier build saved goes on here. Not where a card or a foe it holds is gone.
-  migrateSave: (saved) => carried(book, run, asHard(stillThere(saved))),
-  variants: [{ name: VARIANT, title: "Your people are cards", isDefault: false }],
+  migrateSave: (saved) => carried(book, run, onChairs(asHard(stillThere(saved)))),
+  variants: [{ name: VARIANT, title: "Your people are cards", isDefault: true }],
   starts: { [GREAT]: greatTurn },
   variantOf: (s) => (s.own.people === "cards" ? VARIANT : null),
-  newRun({ seed, difficulty, variant }, { met }) {
+  newRun({ seed, difficulty }, { met }) {
     const s = run.newRun({ seed, difficulty }), now = { ...s, own: { ...s.own, met: met.filter((id) => EVENTS[id] !== undefined) } };
-    return variant === VARIANT ? withPeople(now) : now;
+    return now;
   },
   observe: (s) => run.observe(s),
   legal: (o) => o.legal.map((action): Legal<Shape> => ({ key: action.key as ActionKey, action })),

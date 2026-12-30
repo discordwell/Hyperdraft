@@ -7,7 +7,7 @@
 
 import { parseArgs } from "node:util";
 import type { Difficulty } from "../../../packages/run/src/index.ts";
-import { game, withPeople } from "../content/index.ts";
+import { game, withChairs } from "../content/index.ts";
 import type { Shown } from "../fight/door.ts";
 import { CARDS } from "../fight/cards.ts";
 import { TUNE, whoOf } from "../fight/joins.ts";
@@ -41,19 +41,21 @@ export type Day = {
   readonly topWorks: number; readonly plays: number; readonly crew: number; readonly up: number;
   /** Whether a night would have won it as the day began, before any card. */
   readonly sure: boolean;
+  /** How many of theirs sat in his row as it ended, and who went home that day: whoever signed and found no seat, an Intern for somebody who signed, somebody he sent or set another one down on. */
+  readonly theirs: number; readonly noSeat: number; readonly madeRoom: number; readonly sent: number;
 };
 export type Bite = { readonly group: string; readonly act: number; readonly rank: string; readonly won: boolean; readonly from: number; readonly bore: number; readonly to: number; readonly came: number; /** What came back after it, of so much. */ readonly back: number; readonly of: number; readonly days: readonly Day[]; readonly along: readonly string[] };
 export type Bitten = { readonly seed: number; readonly won: boolean; readonly act: number; readonly most: number; readonly lostTo: string | null; readonly people: readonly string[]; readonly deck: readonly string[]; readonly fights: readonly Bite[] };
 
 type Open = { group: string; act: number; rank: string; from: number; bore: number; along: readonly string[]; days: Day[]; day: Loose; last: Fight };
-type Loose = { by: Record<string, number>; room: number; tired: number; top: number; held: number; topWorks: number; plays: number; sure: boolean };
+type Loose = { noSeat: number; madeRoom: number; sent: number; by: Record<string, number>; room: number; tired: number; top: number; held: number; topWorks: number; plays: number; sure: boolean };
 const sure = (f: Fight): boolean => apply(clone(f), "ot").over === "won";
-const fresh = (f: Fight): Loose => ({ by: {}, room: 0, tired: 0, top: 0, held: 0, topWorks: 0, plays: 0, sure: sure(f) });
+const fresh = (f: Fight): Loose => ({ noSeat: 0, madeRoom: 0, sent: 0, by: {}, room: 0, tired: 0, top: 0, held: 0, topWorks: 0, plays: 0, sure: sure(f) });
 
 export function bite(seed: number, mode: string, who: "knows" | "looks", difficulty: Difficulty, how: How, patience?: number, /** Cards he neither takes nor buys. */ never: ReadonlySet<string> = new Set()): Bitten {
   const run = game.rules, player = whole(kit[who](seed), who === "knows" ? EXPERT : NEWCOMER, who === "knows" ? Infinity : null, never, null, how), fights: Bite[] = [];
   let s = run.newRun({ seed, difficulty }), now: Open | null = null;
-  if (mode === "people") s = withPeople(s);
+  if (mode === "chairs") s = withChairs(s);
   if (patience !== undefined) s = { ...s, health: patience, healthMax: patience };
   const most = s.healthMax;
   while (run.ended(s) === null) {
@@ -69,13 +71,18 @@ export function bite(seed: number, mode: string, who: "knows" | "looks", difficu
           if (x.t === "join" || (x.t === "arrive" && x.man !== undefined) || x.t === "poach") names.set(x.man!.id, x.man!);
           if (x.t === "work" && x.side === 1 && names.get(x.id)?.top === true) d.topWorks++;
           if (x.t === "tired") d.tired += x.n;
+          if (x.t === "home") {
+            if (!was.crew.some((m) => m.id === x.id) && names.get(x.id)?.who !== undefined && !key.includes("seat")) d.noSeat++;
+            else if (key.startsWith("f:seat") || key.startsWith("f:play")) d.sent++;
+            else d.madeRoom++;
+          }
           if (x.t !== "strike") continue;
           const m = names.get(x.by), whose = x.by === 0 ? "card" : (m?.who ?? "?");
           if (x.side === 0) d.by[whose] = (d.by[whose] ?? 0) + x.n - x.held;
           else (d.room += x.n - x.held), (d.held += x.held), m?.top === true && (d.top += x.n - x.held);
         }
         at.last = fight;
-        if (key === "f:end" || key === "f:ot" || fight.over !== null) (at.days.push({ night: key === "f:ot", ...d, crew: fight.crew.length, up: fight.room.length }), (at.day = fresh(fight)));
+        if (key === "f:end" || key === "f:ot" || fight.over !== null) (at.days.push({ night: key === "f:ot", ...d, crew: fight.crew.length, up: fight.room.length, theirs: fight.crew.filter((m) => m.who !== "doug" && m.card === undefined && m.id > fight.along + 1).length }), (at.day = fresh(fight)));
         if (fight.over !== null) {
           const { last, day: _, ...rest } = at, back = r.state.act > act || run.ended(r.state) !== null ? 0 : r.state.health - fight.patience;
           fights.push({ ...rest, won: last.over === "won", to: last.patience, came: last.came, back, of: most - fight.patience });
@@ -111,7 +118,7 @@ export function turned(rule: string): void {
 }
 
 if (process.argv[1] === import.meta.filename) {
-  const { values: v } = parseArgs({ options: { mode: { type: "string", default: "chairs" }, seed: { type: "string", default: "1" }, runs: { type: "string", default: "1" }, who: { type: "string", default: "knows" }, difficulty: { type: "string", default: "hard" }, row: { type: "string", default: "power" }, cards: { type: "string", default: "good" }, most: { type: "string", default: "8" }, patience: { type: "string" }, rule: { type: "string", default: "" }, tune: { type: "string", default: "{}" } } });
+  const { values: v } = parseArgs({ options: { mode: { type: "string", default: "people" }, seed: { type: "string", default: "1" }, runs: { type: "string", default: "1" }, who: { type: "string", default: "knows" }, difficulty: { type: "string", default: "hard" }, row: { type: "string", default: "power" }, cards: { type: "string", default: "good" }, most: { type: "string", default: "8" }, patience: { type: "string" }, rule: { type: "string", default: "" }, tune: { type: "string", default: "{}" } } });
   const t = JSON.parse(v.tune) as Partial<typeof TUNE> & { readonly higher?: Partial<Higher>; readonly today?: Partial<Higher> };
   Object.assign(HIGHER_THERE, t.higher);
   Object.assign(HIGHER_TODAY, t.today);
