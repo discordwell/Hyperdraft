@@ -33,7 +33,7 @@ import { ASKS, type Heard, Talk } from "../client/talk.tsx";
 import { placeOfFight } from "../client/town.ts";
 import { seatOf, Board, type Scene, count, placeOf, placesOf } from "./board.tsx";
 import { One, useDot } from "./crowd.tsx";
-import { doublesFrom, dropOn } from "./cards.ts";
+import { LATE_NIGHT, dropOn } from "./cards.ts";
 import { ALL as CARDS, alsoSays, briefly, seatsOf, whoOf } from "./joins.ts";
 import { SeatsLeft } from "./joins-page.tsx";
 import { type Shown, signedOf } from "./door.ts";
@@ -215,7 +215,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       {(opened || !opening) && <BossSays l={l} f={f} signed={m.obs?.own.signed ?? []} won={seated} hidden={night || hands} asks={m.obs !== null && m.shell.coached === null && f.day === 1 ? saidAt(beginsWith(nth(m.obs), m.obs.act, opening), 0).asks : null} />}
       {m.obs !== null && m.shell.coached === null && f.over === null && (opened || !opening) && <Says l={l} w={w} model={m} f={f} far={props.looks.far} hidden={night || hands} />}
       {horn > 0 && <Honks key={horn} l={l} />}
-      {night && <Night l={l} r={now.night!} total={now.total} doubled={(f.stands.redeye ?? 0) > 0 && now.night! >= doublesFrom(f.stands.redeye!)} />}
+      {night && <Night l={l} r={now.night!} total={now.total} times={now.night! >= LATE_NIGHT ? 1 + (f.stands.redeye ?? 0) : 1} />}
       <Ends l={l} f={f} sums={sums} over={over} onLate={setLate} night={night} />
       {/* Whatever flies lies over the board and under the hand. */}
       <div ref={layer} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 8 }} />
@@ -380,7 +380,7 @@ function Says({ l, w, model: { obs }, f, far, hidden }: { readonly l: Lay; reado
 }
 
 /** A night: the clock goes round once for every can, and the hours run up. */
-function Night({ l, r, total, doubled }: { readonly l: Lay; readonly r: number; readonly total: number; /** The Red-Eye is out, and it is late enough. */ readonly doubled: boolean }) {
+function Night({ l, r, total, times }: { readonly l: Lay; readonly r: number; readonly total: number; /** What The Red-Eye makes of every hour by now. */ readonly times: number }) {
   const { x, y, w, h } = l.clock;
   return (
     <div data-region="night" style={{ position: "absolute", left: x, top: y, height: h, display: "flex", alignItems: "center", gap: l.phone ? 16 : 34, zIndex: 6, pointerEvents: "none" }}>
@@ -393,7 +393,7 @@ function Night({ l, r, total, doubled }: { readonly l: Lay; readonly r: number; 
       </svg>
       <span className="col" style={{ gap: 0, alignItems: "flex-start", color: "var(--paper)" }}>
         <b className="display" data-region="total" style={{ fontSize: l.phone ? 58 : 128, lineHeight: 0.95, fontVariantNumeric: "tabular-nums" }}>{total.toLocaleString("en-US")}</b>
-        <span style={{ fontSize: l.phone ? 13 : 22 }}>hours of work{doubled && <b style={{ color: "var(--focus)" }}>, each twice</b>}</span>
+        <span style={{ fontSize: l.phone ? 13 : 22 }}>hours of work{times > 1 && <b style={{ color: "var(--focus)" }}>, ×{times}</b>}</span>
       </span>
     </div>
   );

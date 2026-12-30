@@ -7,7 +7,7 @@
 import type { CardInDeck, Rules } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
 import type { FightVerb, Stands, Work } from "./cards.ts";
-import { NOTHING, doublesFrom, dropOn, stays } from "./cards.ts";
+import { LATE_NIGHT, NOTHING, dropOn, stays } from "./cards.ts";
 import { TUNE, higherIn, joinRules, seatsOf, whoOf } from "./joins.ts";
 import type { Building, Does, Person } from "./people.ts";
 import { ALONE_HANDS, BUILDINGS, DUE, EMAILS, ME, OPENS, PEOPLE, bearing, isOwner, readWho } from "./people.ts";
@@ -316,7 +316,7 @@ function strike(f: Fight, side: Side, n: number, by: number, ev: Log, at: Man | 
   if (f.over !== null) return;
   n += f.desk[side].push;
   if (side === 0) n += f.stands.threes * Math.floor(f.desk[0].emails / 3) + f.stands.twos * Math.floor(f.desk[0].emails / 2);
-  if (side === 0 && f.round !== undefined && f.round >= doublesFrom(f.stands.redeye ?? 0)) n *= 2;
+  if (side === 0 && f.round !== undefined && f.round >= LATE_NIGHT) n *= 1 + (f.stands.redeye ?? 0);
   if (n <= 0) return;
   const from = f.desk[side === 0 ? 1 : 0], held = Math.min(from.shrug, n), hit = n - held;
   if (side === 1) {
@@ -669,7 +669,7 @@ function morning(f: Fight, ev: Log): void {
     f.last = [];
     for (const uid of back) ev?.push({ t: "draw", uid });
   }
-  deal(f, f.rules["cards"]! - back.length - f.fewer + (f.day === 1 ? (f.rules["early"] ?? 0) : 0), ev);
+  deal(f, f.rules["cards"]! - f.fewer + (f.day === 1 ? (f.rules["early"] ?? 0) : 0), ev);
   f.fewer = 0;
   if (f.day === 1 && PEOPLE[topId(f)]!.odd === "lends") {
     f.energy += GIFT.energy;
