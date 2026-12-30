@@ -24,7 +24,7 @@ import { higherIn, seatsOf } from "./joins.ts";
 import { BOSS_SAYS, type Does, ME, PEOPLE, type Rung, amid, inSentence, numberOf, grown } from "./people.ts";
 import { BOSS_STAYS, Fee, LIFTS, type Lifted, Seats, type Takes, affords, canSeat, pullsAt } from "./seat.tsx";
 import { type Turn, gain, moved, power, withThem, yesterday } from "./read.ts";
-import { DESKS, DUE, OPENS, TOP, type Fight, type Man, type Side, afterDoug, besides, bites, buildingOf, canGoHome, climbs, fee, feeTo, freeSeats, gateOf, hasSeat, inTrial, isAtIt, isLate, jobIn, laidFor, lastOut, manyOf, names, worksFirst, yoursSign } from "./rules.ts";
+import { DESKS, DUE, OPENS, TOP, type Fight, type Man, type Side, afterDoug, besides, bites, buildingOf, canGoHome, climbs, fee, feeTo, freeSeats, gateOf, hasSeat, inTrial, isAtIt, isLate, jobIn, laidFor, lastOut, manyOf, names, wentHome, worksFirst, yoursSign } from "./rules.ts";
 import { type Bit, aloneOf, hours as hoursOf, jobOf, signsOf } from "./says.ts";
 
 /** A dark edge round what stands over the heads: every city has greys of its own (client/figure/tone.ts), and it has to be read before ice and marble too. Its signs have the same (seat.tsx). */
@@ -171,7 +171,8 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
     if (takes !== undefined) lines.push(`${inSentence(takes.who)} takes this one back today: whoever is on the highest step in your row, and of those the last.`);
     if (turn?.goes.has(m.id) === true) lines.push("Goes home this turn: every seat is taken, and somebody who signs needs this one.");
     if (hours > 0 && COUNTS.has(who.does)) lines.push("The number is for this one's turn: it counts what the others do before.");
-    if (m.asleep && who.does !== "double") lines.push(m.cans > 0 ? "Sleeps today." : "Sleeps today: no can was left after the night.");
+    if (wentHome(m)) lines.push("Has done enough for today, and takes nothing more. The next week begins in the morning.");
+    else if (m.asleep && who.does !== "double") lines.push(m.cans > 0 ? "Sleeps today." : "Sleeps today: no can was left after the night.");
     if (who.does === "cans" && bites(f)) lines.push("What is handed out in a night makes it no longer.");
     if (who.does === "interns" && freeSeats(f) < m.step) lines.push(freeSeats(f) < 1 ? "No seat is free, so nobody comes." : `Only ${freeSeats(f) === 1 ? "one seat is" : `${freeSeats(f)} seats are`} free.`);
     if (m.who === ME) lines.push("Press him and he sits down, and works no more.");

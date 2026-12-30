@@ -196,6 +196,8 @@ export type Ev =
   | { readonly t: "join"; readonly man: Man; readonly from: "room" | "street"; /** The place they take, where it is not the last. */ readonly to?: number; /** Who goes home for them, and has stood up already. */ readonly out?: readonly number[] }
   /** Whoever sits at the top: the week is full; he fails and begins the next; it is longer; it is half free again. */
   | { readonly t: "full"; readonly id: number }
+  /** They have done enough for today, and go home until the morning (jobs.ts `daily`). */
+  | { readonly t: "done"; readonly id: number }
   | { readonly t: "anew"; readonly id: number; readonly more: number; readonly step: number; readonly free: number }
   /** So many are on that place now. `signs`: one of them has signed, and the next has so many free hours. */
   | { readonly t: "many"; readonly side: Side; readonly id: number; readonly many: number; readonly signs?: true; readonly free?: number; /** Who came down from upstairs to stand with them. */ readonly from?: number }
@@ -453,7 +455,21 @@ function sit(f: Fight, m: Man, ev: Log, from: "room" | "street"): boolean {
   return true;
 }
 /** Whoever sits at the top has a full week, and something is still to come before that counts (Surveygirl's last questions). */
-const holdsBack = (f: Fight, m: Man): boolean => m.top === true && JOBS[PEOPLE[m.who]!.does]?.holds?.(f, m) === true;
+const holdsBack = (f: Fight, m: Man): boolean => m.top === true && (JOBS[PEOPLE[m.who]!.does]?.holds?.(f, m) === true || wentHome(m));
+/** The Worried Builder has done a week today, and is there again in the morning with the next one: what is handed over until then goes to whoever else is in the room. */
+export const wentHome = (m: Pick<Man, "who" | "top" | "free" | "more">): boolean => m.top === true && m.free <= 0 && m.more > 0 && JOBS[PEOPLE[m.who]!.does]?.daily === true;
+/** Whether nobody in the room has a free hour for what he hands over. */
+const nobodyTakes = (f: Pick<Fight, "aim" | "room">): boolean => !f.aim.some((id) => (f.room.find((p) => p.id === id)?.free ?? 0) > 0);
+/** The next week of whoever has more than one, and two new people come in with it. */
+function nextWeek(f: Fight, m: Man, ev: Log): void {
+  m.more--;
+  m.free += m.week;
+  if (JOBS[PEOPLE[m.who]!.does]?.daily !== true) up(f, m, 1, null);
+  if (oddOf(m) === "fails") m.money = MONEY_LASTS;
+  ev?.push({ t: "anew", id: m.id, more: m.more, step: m.step, free: Math.max(0, m.free) });
+  team(f, m, ev);
+  JOBS[PEOPLE[m.who]!.does]?.renews?.(handsFor(f, 1, m, ev));
+}
 /** Something has come over them, or been answered; and whoever only waited for that is full now. */
 function landed(f: Fight, m: Man, ev: Log): void {
   if (f.over !== null || !f.room.includes(m)) return;
@@ -464,15 +480,14 @@ function landed(f: Fight, m: Man, ev: Log): void {
 function filled(f: Fight, m: Man, ev: Log): void {
   if (m.top === true) {
     // Whoever fails starts again at once: what was too much for this week counts for the next one, and two new people come in.
-    while (m.free <= 0 && m.more > 0) {
-      m.more--;
-      m.free += m.week;
-      up(f, m, 1, null);
-      if (oddOf(m) === "fails") m.money = MONEY_LASTS;
-      ev?.push({ t: "anew", id: m.id, more: m.more, step: m.step, free: Math.max(0, m.free) });
-      team(f, m, ev);
-      JOBS[PEOPLE[m.who]!.does]?.renews?.(handsFor(f, 1, m, ev));
+    if (wentHome(m)) {
+      m.free = 0;
+      m.asleep = true;
+      ev?.push({ t: "done", id: m.id });
+      if (nobodyTakes(f)) arrive(f, ev);
+      return;
     }
+    while (m.free <= 0 && m.more > 0) nextWeek(f, m, ev);
     if (m.free > 0) return;
     m.free = 0;
     if (holdsBack(f, m)) return;
@@ -501,7 +516,7 @@ function filled(f: Fight, m: Man, ev: Log): void {
   bars(f, ev);
   hasLeft(f, 1, one, at, ev);
   f.energy += f.stands.referral ?? 0;
-  if (f.aim.length === 0) arrive(f, ev);
+  if (nobodyTakes(f)) arrive(f, ev);
   sit(f, one, ev, "room");
   // Whoever was let go stays so as soon as nobody is left to sign for him.
   if (f.over === null && !holdsOut(f)) f.over = "won";
@@ -587,7 +602,8 @@ function lands(f: Fight, m: Man, hit: number, n: number, held: number, by: numbe
   const past = (): Man | undefined => f.aim.map((id) => f.room.find((p) => p.id === id)).find((p) => p !== undefined && p.free > 0);
   if (m.free <= 0 && holdsBack(f, m)) return ((q) => q !== undefined && lands(f, q, hit, n, held, by, ev))(past()) as void;
   m.free -= hit;
-  const over = m.more > 0 ? 0 : Math.max(0, -m.free);
+  // What is too much for one week counts for the next one, but for whoever goes home in between.
+  const over = m.more > 0 && !wentHome(m) ? 0 : Math.max(0, -m.free);
   // What finds nobody any more was no work: counted all the same, a won turn had two sums on the page (two players by hand, 2026-12-29).
   f.handed = (f.handed ?? 0) + (f.rules["on"] === undefined ? hit : hit - over);
   f.biggest = Math.max(f.biggest ?? 0, f.handed);
@@ -1068,6 +1084,7 @@ function morning(f: Fight, ev: Log): void {
   for (const what of ["noclocks", "trophy", "receipts", "month"] as const) daily(f, what, f.stands[what], ev);
   if (f.day > 1) for (const m of [...f.crew, ...f.room]) if (oddOf(m) === "rises") for (const q of higherIn(f).row > 0 && f.crew.includes(m) ? f.crew : [m]) up(f, q, 1, ev);
   if (f.day > 1) for (const m of [...f.room, ...f.lift]) if (climbs(f, m)) up(f, m, 1, ev);
+  for (const m of f.room.slice()) if (wentHome(m)) nextWeek(f, m, ev);
   for (const m of [...f.crew, ...f.room, ...f.lift]) if (m.before !== undefined) delete m.before;
   if (f.before !== undefined) delete f.before;
   if (f.day > 1) for (const side of [0, 1] as const) for (const m of atWork(f, side)) if (f.over === null) jobNow(m)?.morning?.(handsFor(f, side, m, ev));

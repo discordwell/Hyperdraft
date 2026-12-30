@@ -75,13 +75,14 @@ export const ACT4B_JOBS: Readonly<Record<DoesInAct4B, Job>> = {
     brief: ({ n, k }) => `${hours(n)}. ${k > 1 ? `The ${k} after this one hand` : "Whoever sits after this one hands"} over half as much again each day.`,
     signs: ({ n }) => [g("hours"), t(n), o("+"), g("after"), o("×1.5 a day")],
   },
+  // A player by hand beat both his weeks in one night, and was asked once (30 December 2026): so there is a morning between them, and the question of the morning is the fight.
   builds: {
-    hands: true, clock: true,
+    hands: true, clock: true, daily: true,
     run: ({ n, k, hand }) => hand(n * k),
     dawn({ f, side, m, k, ask }) {
       if (side === 1 && f.day > 1) ask({ by: m.id, q: "stop", k, silent: 1 });
     },
-    says: ({ n, hand }) => `${hand} ${hours(n)}. What he builds makes everything larger every morning, on both sides: ${GROWS.slice(0, 5).map(factor).join(", ")}. Every morning he asks you whether to stop for a day.`,
+    says: ({ n, hand }) => `${hand} ${hours(n)}. What he builds makes everything larger every morning, on both sides: ${GROWS.slice(0, 5).map(factor).join(", ")}. Every morning he asks you whether to stop for a day. He builds a week a day: when it is full he goes home, and the next one begins in the morning.`,
     brief: ({ n }) => `${hours(n)}. Everything is larger every morning, on both sides.`,
     signs: ({ n }) => [g("hours"), t(n), o("+"), o("everything ×")],
     notes: (f, _m, side) => (side === 0 ? [] : [`Everything is ${factor(larger(f))} now, theirs and yours. The next time it grows it is ${factor(larger({ grew: (f.grew ?? 0) + 1 }))}.`]),
@@ -118,5 +119,5 @@ export const ACT4B_BUILDINGS: Readonly<Record<string, Building>> = {
   cubes: office({ who: [["poster", "intern*2", "yesman"], ["gardener", "banker*2", "lawyer*2"]], top: ["brand", 2, 2000] }),
   roundhouse: flat({ who: [["gardener", "podcast", "intern*2"], ["yesman", "morning*2", "lawyer*2"]], top: ["rulekeeper", 2, 2200] }),
   greenhouse: flat({ who: [["gardener", "triathlon", "yesman"], ["gardener", "podcast", "recovery*2"]], top: ["night", 2, 2200] }),
-  bigtree: last({ who: [["poster", "yesman", "intern*2"], ["gardener", "lawyer*2", "banker*2", "yesman"], ["rulekeeper", "chief"]], top: ["worried", 1, 4320], again: 1 }),
+  bigtree: last({ who: [["poster", "yesman", "intern*2"], ["gardener", "lawyer*2", "banker*2", "yesman"], ["rulekeeper", "chief"]], top: ["worried", 1, 2000], again: 2 }),
 };
