@@ -190,7 +190,7 @@ export const BESIDE: Readonly<Record<string, Draws>> = {
 };
 /** Over a painting, as large as he is in it: whoever is drawn by lot. All the others are painted. */
 export const BY_LOT: Readonly<Record<string, Draws>> = {
-  right: (p, t, { chosen, with: who = "stand-1" }) => put(p, who, t, 220, { zoom: NEAR, grey: chosen === "yours" ? 0 : 1, nod: 8 }),
+  right: (p, t, { chosen, with: who = "stand-1" }) => put(p, who, t, 240, { zoom: NEAR, grey: chosen === "yours" ? 0 : 1, nod: 8 }),
   microphones: (p, t, { with: who = "poster", chosen }) => put(p, who, t, 226, { zoom: 1.6, pose: chosen === "guest" ? "signed" : "stand", grey: chosen === "guest" ? 0 : 1 }),
   nearhere: (p, t, { with: who = "consultant" }) => put(p, who, t, 224, { zoom: 1.6 }),
   // The line is painted; whoever he has sided with is there alone.
@@ -199,6 +199,6 @@ export const BY_LOT: Readonly<Record<string, Draws>> = {
   strangers: (p, t, { chosen, with: who = "hand" }) => put(p, who, t, 208, { pose: "sit", chair: false, zoom: NEAR, yaw: chosen === "talk" ? -50 : 0, grey: chosen === "talk" ? 0 : 1 }),
 };
 /** Where the painting has something for him to sit on. */
-export const SEAT_THERE: ReadonlySet<string> = new Set(["chairlift", "rowers", "strangers", "pedals"]);
+export const SEAT_THERE: ReadonlySet<string> = new Set(["chairlift", "rowers", "strangers", "pedals", "parkedcar"]);
 /** How he is there, where he does not stand: he sits, or he lies. */
 export const HE_THERE: Readonly<Record<string, "sit" | "lie" | "stand">> = { "studio lie": "lie", "parkedcar sit": "sit", "right lie": "lie", chairlift: "sit", "chairlift jump": "lie", rowers: "sit", "rowers lie": "lie", strangers: "sit", pedals: "sit", "pedals steer": "stand", "chair sit": "sit" };
