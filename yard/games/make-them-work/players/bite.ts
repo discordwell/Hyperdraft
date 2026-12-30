@@ -6,7 +6,7 @@
 //       [--patience 105] [--rule late=10,mends=4] [--tune '{"certain":3}']     other numbers, for this count only
 //       [--change '{"you":{"up":[{"cost":0}]}}']     other cards, for this count only
 //       [--taste '{"over":1}']     another test player (run.ts `TASTE`)
-//       [--round '{"who":"night","mates":["lawyer","newsletter","working","banker"],"cards":["emails"]}']     a run built round one list: these people before all others, and these cards by kind or by name (run.ts `Round`)
+//       [--round '{"who":"night","mates":["lawyer","newsletter","working","banker"],"cards":["emails"]}']     a run built round one list: these people before all others, and these cards by kind or by name (run.ts `Round`; `"way":"emails"` or `"outdoing"`: by what they are worth there)
 
 import { parseArgs } from "node:util";
 import type { Difficulty } from "../../../packages/run/src/index.ts";

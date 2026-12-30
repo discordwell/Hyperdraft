@@ -357,7 +357,8 @@ All from `yard/`:
   by day), `players/great.ts` (a great turn to show), `players/evening.ts` (one fight as a list of what was pressed), `players/run.ts` `keepsTo(1)`
   (whoever knows it, with cards of one kind). `tell.ts --still` has nobody relocated, and `--rule moving=2` changes a number of the fight for one count. Twenty runs tell little: seven wins of 60 either way may be chance.
 - `players/bite.ts` (whole runs of either player, a line each, read by `players/bites.ts`), `players/cards.ts` (what each card saves in the same fight) and `players/power.ts` (what somebody does in it) made `players/table.ts`, by which the one who knows the
-  game chooses. `--round` in the first two builds a run around one list.
+  game chooses. `--round` in the first two builds a run around one list, and in `players/before4.ts save DIR --act 3` keeps
+  such runs for a player by hand. The two ways as they were counted on 30 December: `{"who":"night","mates":["lawyer","newsletter"],"cards":["emails","passwords"],"way":"emails"}` and `{"who":"vest","mates":[],"cards":["rivals","package"],"way":"outdoing"}`; `way` has him go by `WAYS` of the table.
 - `players/states.ts OUT.json`: runs as they stand at each kind of page. `players/look.mjs` takes them to a picture of any page in seconds, in both
   sizes (1440x800@1 and 844x390@2), and to a film of what one press does. `players/cities.ts` and `look.mjs --names`: whether a name lies on
   anything on the plans of all twenty cities.
