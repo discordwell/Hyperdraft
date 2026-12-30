@@ -33,16 +33,16 @@ export const TUNE = {
    * How many times as long every week of an act is as its table says. Whoever knows the game was through with a room of the last act in two or three days, and with one of the first in four or five: what somebody up there does
    * from the third day on nobody ever saw (30 December 2026).
    */
-  size: [1, 1, 1.1, 1.2] as readonly number[],
+  size: [1, 1, 1.05, 1.1] as readonly number[],
   /**
    * What Hard adds, act by act; Regular has nothing of it. A little of everything, and nothing by patience: `boss`, so many steps higher whoever sits at the top is from the first day on (whoever makes the whole room more
    * hands over as much more himself); `first`, so many more of them are down on the first morning; `size`, how many times as long their weeks are; `rest`, whoever was set down in a fight at all has the day off in the next one,
    * and not only those who started it. The first two acts are easy for whoever knows them, and the danger is in the last two.
    * Counted on Hard, whoever knows the game, 60 runs each (±12): without any of it 75 of 100 won, with 50 patience in place of 60 still 67; the boss higher 67, whoever worked rests 65, both 63; the boss higher and one more
-   * of them 70, with rest 63; those two and weeks a seventh longer 50, and all four 45. A step more for everybody is no such thing: a boss who has others work makes several of each, and the first evening of The Help Line took
+   * of them 70, with rest 63; those two and weeks of 1.26 and 1.44 times the table 50, and all four 45. A step more for everybody is no such thing: a boss who has others work makes several of each, and the first evening of The Help Line took
    * 241 from somebody with 60 patience (30 December 2026).
    */
-  hard: { boss: [0, 0, 1, 1], first: [0, 0, 1, 1], size: [1, 1, 1.15, 1.2], rest: [0, 0, 1, 1] } as Readonly<Record<"boss" | "first" | "size" | "rest", readonly number[]>>,
+  hard: { boss: [0, 0, 1, 1], first: [0, 0, 1, 1], size: [1, 1, 1.2, 1.3], rest: [0, 0, 1, 1] } as Readonly<Record<"boss" | "first" | "size" | "rest", readonly number[]>>,
   /**
    * How many come up every morning after that, besides the cards of the day; 0: they lie among his cards and are drawn like them. So it was until 30 December 2026, and then
    * no other card was worth taking, for each kept his people in the pile: with good cards he won 80 of 100, with none 70, and now 62 and 27.

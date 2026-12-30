@@ -45,7 +45,7 @@ const refuses = (h: Hands, n: number): void => void (first(h) && h.make("shrug",
  * on the third it never came, for whoever knows the game was through with him by then. The mail is not on the first: with the Lawyer there it cost 30 before anybody could do anything about it.
  * `hard`: the same on Hard. */
 export const THINGS = [
-  { word: "NO", sign: "step", n: 0, hard: 0 }, { word: "YOU", sign: "health", n: 400, hard: 160 }, { word: "MAIL", sign: "email", n: 90, hard: 90 }, { word: "AGAIN", sign: "work-again", n: 3, hard: 3 },
+  { word: "NO", sign: "step", n: 0, hard: 0 }, { word: "YOU", sign: "health", n: 400, hard: 170 }, { word: "MAIL", sign: "email", n: 90, hard: 90 }, { word: "AGAIN", sign: "work-again", n: 3, hard: 3 },
 ] as const;
 type Thing = { readonly word: (typeof THINGS)[number]["word"]; readonly sign: (typeof THINGS)[number]["sign"]; readonly n: number };
 /** So many hours are free again in the week of The Man Who Came Back for each name. His first week is short: with 6,500 hours in it he was let go only when nobody was left to sign, and came back in none of 24 fights (30 December 2026). */

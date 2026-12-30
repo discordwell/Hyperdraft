@@ -264,7 +264,7 @@ test("whatever is played: what the page says before a press is what happens, no 
           const said = act.kind === "end" ? seen.end : seen.night;
           expect([said.end.patience, said.end.over, said.end.room.map((m) => [m.who, m.free])], says).toEqual([state.patience, state.over, state.room.map((m) => [m.who, m.free])]);
           // What the button leaves of the boss's week is what he says himself (a player at a desk, 2026-12-30).
-          if (said.end.over === null && said.fails.size === 0) expect(said.top, says).toBe([...f.room, ...f.lift].reduce((k, m) => k + (m.top !== true ? 0 : (said.signs.has(m.id) ? 0 : (said.free.get(m.id) ?? m.free)) + m.more * m.week), 0));
+          if (said.end.over === null && said.fails.size === 0) expect(said.top, says).toBe([...f.room, ...f.lift].reduce((k, m) => k + (m.top !== true ? 0 : (said.signs.has(m.id) ? (said.letter.get(m.id)?.free ?? 0) : (said.free.get(m.id) ?? m.free)) + m.more * m.week), 0));
         }
         expect(freeSeats(state) >= 0 && state.crew.filter((m) => PEOPLE[m.who]!.seats !== 0).length <= DESKS + (state.stands.chairs ?? 0) && state.room.length <= PLACES && state.energy >= 0, says).toBe(true);
         keys.push(act.key);
