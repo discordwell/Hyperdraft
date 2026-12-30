@@ -962,7 +962,7 @@ export function stoodOver(f: Fight, times = f.stands.micro ?? 0, ev: Log = null)
   if (m !== null) for (let i = 0; i < times; i++) work(f, 0, m, ev, ALONE, f.crew.find((q) => q.who === ME)!.id);
 }
 function play(f: Fight, uid: string, a: number | null, b: number | null, ev: Log): void {
-  const { id, level } = cardOf(f, uid), { does } = words.face(id, level), cost = costOf(f, uid)!, micro = f.stands.micro ?? 0;
+  const { id, level } = cardOf(f, uid), { does } = words.face(id, level), cost = costOf(f, uid)!;
   f.energy -= cost;
   f.hand.splice(f.hand.indexOf(uid), 1);
   ev?.push({ t: "card", uid, a });
@@ -974,7 +974,8 @@ function play(f: Fight, uid: string, a: number | null, b: number | null, ev: Log
     f.used.push(uid);
     if ((f.stands.tomorrow ?? 0) > 0) f.last = [...(f.last ?? []).filter((x) => x !== uid), uid].slice(-f.stands.tomorrow!);
   }
-  if (cost > 0) stoodOver(f, micro, ev);
+  // Micromanager itself was paid for too.
+  if (cost > 0) stoodOver(f, f.stands.micro ?? 0, ev);
   if (f.hand.length === 0 && f.over === null) deal(f, f.rules["empty"] ?? 0, ev);
 }
 
