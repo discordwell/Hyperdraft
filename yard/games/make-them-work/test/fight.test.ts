@@ -90,7 +90,7 @@ test("whatever is played: what the page says before a press is what happens, no 
           const said = act.kind === "end" ? seen.end : seen.night;
           expect([said.end.patience, said.end.over, said.end.room.map((m) => [m.who, m.free])], says).toEqual([state.patience, state.over, state.room.map((m) => [m.who, m.free])]);
         }
-        expect(freeSeats(state) >= 0 && state.crew.length <= DESKS + (state.stands.chairs ?? 0) && state.room.length <= PLACES && state.energy >= 0, says).toBe(true);
+        expect(freeSeats(state) >= 0 && state.crew.filter((m) => PEOPLE[m.who]!.seats !== 0).length <= DESKS + (state.stands.chairs ?? 0) && state.room.length <= PLACES && state.energy >= 0, says).toBe(true);
         keys.push(act.key);
         f = JSON.parse(JSON.stringify(state)) as Fight;
         expect(keys.length, says).toBeLessThan(900);

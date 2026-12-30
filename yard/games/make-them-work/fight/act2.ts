@@ -105,7 +105,7 @@ export const ACT2_PEOPLE: Readonly<Record<string, Person>> = {
   earlybird: { name: "Early Bird", rung: "white", at: "Back from the mountain, in ski boots. It is six.", job: "Has mowed before you ask", week: 18, does: "early", n: 2 },
   review: { name: "Peer Reviewer", rung: "white", at: "Reading while she walks, with a red pen behind each ear.", job: "Sends the lawn back with comments", week: 20, does: "sends", n: 2 },
   dean: { name: "Dean", rung: "executive", at: "Holding an empty chair for somebody who hasn't said yes.", job: "Forms a committee about the hedge", week: 44, does: "cover", n: 4 },
-  retired: { name: "Retired at Forty", rung: "owner", at: "Following his retirement schedule. It starts at 4:30.", job: "Waters whatever somebody else forgot", week: 1, does: "stepsin", n: 4 },
+  retired: { name: "Retired at Forty", rung: "owner", at: "Following his retirement schedule. It starts at 4:30.", job: "Waters whatever somebody else forgot", week: 1, does: "stepsin", n: 4, hired: true },
 };
 
 type Lay = Pick<Building, "who" | "top"> & Partial<Omit<Building, "act" | "rank" | "who" | "top">>;

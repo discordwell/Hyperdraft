@@ -6,7 +6,7 @@ import { ALL, G } from "./cities.ts";
 import type { Picture } from "./drawn/index.js";
 import { person } from "./drawn/index.js";
 import { type Pen, lot, sheet } from "./pen.ts";
-import { BESIDE, HE_THERE, PLACES_OF } from "./local.ts";
+import { BESIDE, BY_LOT, HE_THERE, PLACES_OF, SEAT_THERE } from "./local.ts";
 import type { Today } from "./places.ts";
 import { repainted } from "./tone.ts";
 import { PLACE } from "./places.ts";
@@ -93,9 +93,9 @@ function beside(p: Pen, t: number, aboard: Aboard, painted: boolean): void {
   }
 }
 /** Lying down he is longer than he is wide standing: so far to the right that his head is in the picture. Whoever sleeps on his shoulder sits, and so does he. */
-function he(p: Pen, t: number, him: Today, { holds, chosen }: Aboard): void {
+function he(p: Pen, t: number, him: Today, { holds, chosen }: Aboard, painted: boolean): void {
   const [pose, at, x, y] = chosen === "sleep" || chosen === "back" ? (["lie", 1.4, 164, FOOT + 8] as const) : holds === "shoulder" ? (["sit", 1.6, 146, FOOT] as const) : ((own) => own !== undefined && own !== "stand")(HE_THERE[`${holds} ${chosen}`] ?? HE_THERE[holds]) ? ((lies) => [lies ? "lie" : "sit", lies ? 1.4 : 1.6, lies ? 164 : 142, FOOT + (lies ? 2 : -4)] as const)((HE_THERE[`${holds} ${chosen}`] ?? HE_THERE[holds]) === "lie") : (["stand", 1 + (t % 6), 138, FOOT] as const);
-  p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose, t: at, sign: false, zoom: TALL }), x, y);
+  p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose, t: at, sign: false, zoom: TALL, ...(painted && SEAT_THERE.has(holds) ? { chair: false } : {}) }), x, y);
 }
 
 const last = new WeakMap<HTMLCanvasElement, string>();
@@ -109,6 +109,6 @@ export function paintRide(canvas: HTMLCanvasElement, t: number, w: number, h: nu
   p.to.clearRect(0, 0, w, h);
   if (!painted) PLACES_OF[aboard.holds] === undefined ? bus(p, slow, aboard) : PLACES_OF[aboard.holds]!(p, slow, aboard);
   beside(p, slow, aboard, painted);
-  BESIDE[aboard.holds]?.(p, slow, aboard);
-  he(p, slow, him, aboard);
+  (painted ? BY_LOT : BESIDE)[aboard.holds]?.(p, slow, aboard);
+  he(p, slow, him, aboard, painted);
 }

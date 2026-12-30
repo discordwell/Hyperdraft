@@ -122,6 +122,11 @@ export function Mower({ id, h, paces, seed, still, broom = false, children }: { 
     </div>
   );
 }
+/** Surveygirl's garden gnome, with a clipboard of his own. Nobody ever says why. */
+export function Gnome({ h }: { readonly h: number }) {
+  const dot = dotOf(useSharp(), useForm() === "phone" ? 1 : 2), zoom = h / (54 * dot), size = (n: number): number => Math.round(n * zoom) * dot;
+  return <span role="img" aria-label="A garden gnome" style={{ position: "relative", display: "block", width: size(40), height: h }}><Painted style={{ position: "absolute", left: 0, bottom: 0, width: size(40), height: size(60) }} paint={(canvas, t) => paint(canvas, thing("gnome", { zoom, t }))} /></span>;
+}
 /** A board of the town's with a word on it, `w` wide and `h` high, and what stands under the word. On two posts, or on two strings from above, `over` points of them. */
 export function Board({ words, w, h, posts, over, children }: { readonly words: string; readonly w: number; readonly h: number; readonly posts: boolean; readonly over: number; readonly children?: ReactNode }) {
   const phone = useForm() === "phone", dot = dotOf(useSharp(), phone ? 2 : 3), n = (x: number): number => Math.round(x / dot), k = 2;
@@ -297,7 +302,7 @@ export const Shift = ({ him, hour, ...box }: { readonly w: number; readonly h: n
 const WALL_CLOCK = { x: 262, y: 40, face: "#efe8d8", ink: "#2f1f22" } as const;
 /** The elevator between two floors, he at the left in it and beside him whoever is there already. `holds`: the event, by its name; `chosen`: what he has just chosen in it. */
 export const Elevator = ({ holds, chosen, him, who, ...box }: { readonly holds: string; readonly chosen: string | null; readonly city?: string; /** Whoever is drawn by lot. */ readonly who?: string | undefined; readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => (
-  <Frame {...box} name="elevator" size={PLACE} painted={PAINTED[`elevator/${holds}-${chosen ?? ""}`] ?? PAINTED[`elevator/${holds}`]} says={`${NAME} stands in the elevator, which has stopped between two floors`} paint={(canvas, t, wide, high) => paintElevator(canvas, t, wide, high, holds, chosen, today(him), who)} people={(canvas, t, wide, high) => paintInElevator(canvas, t, wide, high, holds, chosen, today(him))} />
+  <Frame {...box} name="elevator" size={PLACE} painted={PAINTED[`elevator/${holds}-${chosen ?? ""}`] ?? PAINTED[`elevator/${holds}`]} says={`${NAME} stands in the elevator, which has stopped between two floors`} paint={(canvas, t, wide, high) => paintElevator(canvas, t, wide, high, holds, chosen, today(him), who)} people={(canvas, t, wide, high) => paintInElevator(canvas, t, wide, high, holds, chosen, today(him), who)} />
 );
 /** A bus by day, he in it and whoever this encounter is about. */
 export const Ride = ({ aboard, him, ...box }: { readonly aboard: Aboard; readonly city?: string; readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => (

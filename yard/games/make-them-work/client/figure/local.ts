@@ -11,7 +11,7 @@ type Draws = (p: Pen, t: number, of: Of) => void;
 
 const W = ALL.x1 - ALL.x0, FOOT = 197, /** So far into sitting down somebody sits, and does not sleep yet. */ SITS = 1.6, /** Beside a bus everybody is drawn so much larger than in an elevator. */ NEAR = 1.5;
 /** Somebody grey, turned to him. */
-const put = (p: Pen, who: string, t: number, x: number, { pose = "stand", zoom = 1, yaw = -60, y = FOOT, grey = 1, nod = 0 } = {}): void => p.put(person(who, { grey, pose, t: pose === "stand" ? 1 + ((t + x) % 6) : pose === "sit" ? SITS : t + x, yaw, zoom, nod }), x, y);
+const put = (p: Pen, who: string, t: number, x: number, { pose = "stand", zoom = 1, yaw = -60, y = FOOT, grey = 1, nod = 0, chair = true } = {}): void => p.put(person(who, { ...(chair ? {} : { chair: false }), grey, pose, t: pose === "stand" ? 1 + ((t + x) % 6) : pose === "sit" ? SITS : t + x, yaw, zoom, nod }), x, y);
 
 /** A street by day: houses, the walk they stand on, and in front of it the road. */
 function street(p: Pen, seed: number, houses: string = G.wall, windows = true): void {
@@ -142,5 +142,16 @@ export const BESIDE: Readonly<Record<string, Draws>> = {
   strangers: (p, t, { chosen, with: who = "hand" }) => (put(p, "stand-2", t, 262, { pose: "sit", zoom: NEAR, yaw: 0 }), put(p, who, t, 208, { pose: "sit", zoom: NEAR, yaw: chosen === "talk" ? -50 : 0, grey: chosen === "talk" ? 0 : 1 })),
   pedals: (p, t) => (["triathlon", "recovery"].forEach((who, i) => put(p, who, t, 204 + i * 46, { pose: "sit", zoom: 1.35, nod: 22 })), p.box(ALL.x0, 146, W, 6, G.wood, G.line), [160, 196, 240].forEach((x) => p.box(x, 134, 7, 11, G.snow, G.line))),
 };
+/** Over a painting, as large as he is in it: whoever is drawn by lot. All the others are painted. */
+export const BY_LOT: Readonly<Record<string, Draws>> = {
+  microphones: (p, t, { with: who = "poster", chosen }) => put(p, who, t, 226, { zoom: 1.6, pose: chosen === "guest" ? "signed" : "stand", grey: chosen === "guest" ? 0 : 1 }),
+  nearhere: (p, t, { with: who = "consultant" }) => put(p, who, t, 224, { zoom: 1.6 }),
+  // The line is painted; whoever he has sided with is there alone.
+  barbecue: (p, t, { chosen, with: who = "lawyer", then = "morning" }) => ([[who, "vinegar", 198], [then, "tomato", 234]] as const).forEach(([id, side, x]) => (chosen === "vinegar" || chosen === "tomato") && chosen !== side ? undefined : put(p, id, t, chosen === side ? 206 : x, { zoom: NEAR, pose: chosen === side ? "signed" : "stand", grey: chosen === side ? 0 : 1 })),
+  rowers: (p, t, { chosen, with: who = "runclub" }) => put(p, who, t, 222, { zoom: 1.35, y: 186, pose: chosen === "shout" ? "signed" : "stand", grey: chosen === "shout" ? 0 : 1 }),
+  strangers: (p, t, { chosen, with: who = "hand" }) => put(p, who, t, 208, { pose: "sit", chair: false, zoom: NEAR, yaw: chosen === "talk" ? -50 : 0, grey: chosen === "talk" ? 0 : 1 }),
+};
+/** Where the painting has something for him to sit on. */
+export const SEAT_THERE: ReadonlySet<string> = new Set(["chairlift", "rowers", "strangers", "pedals"]);
 /** How he is there, where he does not stand: he sits, or he lies. */
 export const HE_THERE: Readonly<Record<string, "sit" | "lie" | "stand">> = { chairlift: "sit", "chairlift jump": "lie", rowers: "sit", "rowers lie": "lie", strangers: "sit", pedals: "sit", "pedals steer": "stand", "chair sit": "sit" };

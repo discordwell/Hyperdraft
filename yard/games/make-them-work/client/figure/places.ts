@@ -4,7 +4,7 @@
 // (index.tsx `PAINTED`).
 
 import { ALL, FAR, G, MOWN, THING } from "./cities.ts";
-import { BESIDE, HE_THERE, PLACES_OF } from "./local.ts";
+import { BESIDE, BY_LOT, HE_THERE, PLACES_OF, SEAT_THERE } from "./local.ts";
 import { ROOM } from "./rooms.ts";
 import { person } from "./drawn/index.js";
 import { type Pen, lot, sheet, wide } from "./pen.ts";
@@ -362,7 +362,7 @@ function inMirrors(p: Pen, t: number, him: Today): void {
 /** `large`: how much larger he is than in the drawing: a painted elevator is narrow, and whoever is in it fills it. */
 function inElevator(p: Pen, t: number, holds: string, chosen: string | null, him: Today, large = 1): void {
   const he = HE_THEN[`${holds} ${chosen}`], sits = HE_THERE[`${holds} ${chosen}`] ?? HE_THERE[holds];
-  if (sits !== undefined) return p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose: sits, t: sits === "lie" ? 1.4 : 1 + (t % 6), sign: false, zoom: large }), 142, sits === "lie" ? 206 : 194);
+  if (sits !== undefined) return p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose: sits, t: sits === "lie" ? 1.4 : 1 + (t % 6), sign: false, zoom: large, ...(large > 1 && SEAT_THERE.has(holds) ? { chair: false } : {}) }), sits === "lie" && large > 1 ? 170 : 142, sits === "lie" ? 206 : 194);
   p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose: he === "lies" ? "lie" : he === "carries" ? "give" : "stand", t: he === "lies" ? 1.4 : he === "carries" ? 2 : 1 + (t % 6), sign: false, zoom: large }), he === "climbs" ? (large > 1 ? 125 : 224) : he === "lies" ? (large > 1 ? 154 : 146) : large > 1 ? (holds === "pitch" ? 112 : 126) : holds === "pitch" ? 122 : 138, he === "climbs" ? (large > 1 ? 58 : 34) + (Math.floor(t * 2) % 2) : he === "lies" ? 206 : 197);
   // Some of the forty stand by the door now, and he has one of them in his arms.
   if (he === "carries" && large > 1) (p.box(148, 78, 46, 37, "#8c8e80", G.line), p.rect(167, 79, 8, 9, "#b0b1a2"), p.box(72, 168, 42, 36, "#7b7d72", G.line), p.rect(89, 169, 8, 9, "#a3a496"));
@@ -590,12 +590,13 @@ export function paintInBed(canvas: HTMLCanvasElement, t: number, w: number, h: n
   p.to.clearRect(0, 0, w, h);
   inBed(p, at, t, him, lies, true);
 }
-export function paintInElevator(canvas: HTMLCanvasElement, t: number, w: number, h: number, holds: string, chosen: string | null, him: Today): void {
-  if (!stale(canvas, w, h, holds, chosen, him, Math.floor(t * 4))) return;
+export function paintInElevator(canvas: HTMLCanvasElement, t: number, w: number, h: number, holds: string, chosen: string | null, him: Today, who?: string): void {
+  if (!stale(canvas, w, h, holds, chosen, him, who, Math.floor(t * 4))) return;
   const p = sheet(canvas, w, h, PLACE), climbs = HE_THEN[`${holds} ${chosen}`] === "climbs";
   p.to.clearRect(0, 0, w, h);
   if (holds === "mirror") inDepth(p, t, him, chosen);
-  between(p, him);
+  if (PLACES_OF[holds] === undefined) between(p, him);
+  BY_LOT[holds]?.(p, t, { chosen, with: who });
   inElevator(p, t, holds, chosen, him, 1.6);
   // He has climbed out through the painted hatch: whatever of him is above its frame is not seen.
   if (climbs) p.to.clearRect(0, 0, 153 + p.x, p.y + 14);

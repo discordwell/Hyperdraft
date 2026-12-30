@@ -125,7 +125,7 @@ const EVERYWHERE: Readonly<Record<string, Story>> = {
   },
   seat: {
     kind: "ride",
-    draws: (s, d) => ({ who: pick(d, others(s, "white", cityOf(s.chart))) }),
+    draws: (s, d) => ({ who: pick(d, others(s, "white")) }),
     tells: ({ who = "", full }) => ({
       says: `${inSentence(who)} gives you a seat, and then asks what else there is to do.`,
       options: [
@@ -137,7 +137,7 @@ const EVERYWHERE: Readonly<Record<string, Story>> = {
   better: {
     kind: "ride",
     when: (s) => hisPeople(s).some((who) => PEOPLE[who]!.rung !== "owner"),
-    draws: (s, d) => ({ who: pick(d, hisPeople(s).filter((x) => PEOPLE[x]!.rung !== "owner")), other: pick(d, others(s, "executive", cityOf(s.chart))) }),
+    draws: (s, d) => ({ who: pick(d, hisPeople(s).filter((x) => PEOPLE[x]!.rung !== "owner")), other: pick(d, others(s, "executive")) }),
     tells: ({ who = "", other = "" }) => ({
       says: `${inSentence(who)} is on the phone. Somebody has made a better offer.`,
       options: [
