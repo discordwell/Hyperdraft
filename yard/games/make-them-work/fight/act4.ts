@@ -26,6 +26,8 @@ const FROM = 3;
 const besideSame = (row: readonly Man[], m: Man): boolean => [row[row.indexOf(m) - 1], row[row.indexOf(m) + 1]].some((q) => q !== undefined && q.who !== m.who && SAME.has(q.who));
 const SAME: ReadonlySet<string> = new Set(["department", "otherdept"]);
 const rowOf = (f: Fight, side: 0 | 1): readonly Man[] => (side === 0 ? f.crew : f.room);
+/** Who comes in together, in this order: the two Departments with everybody else between them, or they would meet at the door. */
+export const atTheEnds = (group: string[]): string[] => ((two) => (two.length < 2 ? group : [two[0]!, ...group.filter((x) => !two.includes(x)), two[1]!]))(group.filter((x) => SAME.has(x)));
 /** Whoever says no does it in the morning, or as they are set down: it holds on the day it is said. */
 const refuses = (h: Hands, n: number): void => void (first(h) && h.make("shrug", n));
 /** What The One-Thing Man does, one thing a day and then from the first again, in a word, a sign and its number. The enormous hit is on the fourth, when one has seen it for three days, and it is as large as what is
@@ -33,6 +35,8 @@ const refuses = (h: Hands, n: number): void => void (first(h) && h.make("shrug",
 export const THINGS = [
   { word: "MAIL", sign: "email", n: 90 }, { word: "NO", sign: "shrug", n: 1000 }, { word: "AGAIN", sign: "work-again", n: 3 }, { word: "YOU", sign: "health", n: 150 },
 ] as const;
+/** What he says no to as his second week begins, whatever day it is. */
+const ANEW = 1000;
 /** What one of his things comes to, as he is now: of the last one, an hour for every so many that are free in all of his weeks. */
 export const sizeOf = (x: (typeof THINGS)[number], m: Pick<Man, "free" | "more" | "week">): number => (x.word === "YOU" ? Math.ceil((m.free + m.more * m.week) / x.n) : x.n);
 export const thingOn = (day: number): (typeof THINGS)[number] => THINGS[(day - 1) % THINGS.length]!;
@@ -43,9 +47,11 @@ const numberFor = (m: Man, side: 0 | 1): number => ((x) => (side === 0 ? (x.your
 export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
   assists: {
     hands: true, run: (h) => h.handEach(h.n * h.k),
-    morning: (h) => h.gains(h.m, h.row.filter((q) => q !== h.m && !q.full).length),
-    says: ({ n, hand, side }) => `Each of them ${hand.toLowerCase()} ${hours(n)}. Every morning everybody ${side === 1 ? "up there" : "in your row"} gets one more of them.`,
-    brief: ({ n }) => `${hours(n)} each. Every morning everybody in your row gets one more of them.`,
+    // They double. While everybody up there got one more of them they were "a nuisance, never frightening": twelve of them, 24 patience, the worst of a whole act (a player at a desk, 2026-12-30).
+    morning: (h) => h.gains(h.m, h.many),
+    says: ({ n, hand }) => `Each of them ${hand.toLowerCase()} ${hours(n)}. Every morning each of them has a new Assistant.`,
+    brief: ({ n }) => `${hours(n)} each. Every morning each of them has a new Assistant.`,
+    notes: (_f, m) => [`Tomorrow there are ${2 * (m.many ?? 1)} of them.`],
     signs: ({ n }) => [g("hours"), t(n), o("each")],
   },
   replies: {
@@ -118,6 +124,8 @@ export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
   onething: {
     hands: true, clock: true, first: true,
     dawn: (h) => ((x) => void (x.sign === "shrug" && refuses(h, x.n)))(thingOn(h.f.day)),
+    // One great evening filled both of his weeks, and nobody ever saw what the second was (a player at a desk, 2026-12-30: 11,879 hours, day 3).
+    renews: (h) => h.make("shrug", ANEW),
     run(h) {
       if (!first(h)) return;
       const x = thingOn(h.f.day), { sign } = x, n = sizeOf(x, h.m);
@@ -125,7 +133,7 @@ export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
       else if (sign === "work-again") h.everyone(n - 1);
       else if (sign === "health") h.hand(n);
     },
-    says: () => "Goes first. Does one thing a day, and nothing else that day. You see today's, tomorrow's and the one after that.",
+    says: () => `Goes first. Does one thing a day, and nothing else that day. You see today's, tomorrow's and the one after that. Begins a new week with a no: to the first ${ANEW.toLocaleString("en-US")} hours of it.`,
     brief: () => "Does one thing a day.",
     signs: () => [o("one thing a day")],
     now: (f, m) => ((x) => [g(x.sign), t(x.sign === "health" ? `−${sizeOf(x, m)}` : x.sign === "work-again" ? `×${x.n}` : `+${x.n.toLocaleString("en-US")}`)])(thingOn(f.day)),
@@ -140,7 +148,7 @@ export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
 };
 
 export const ACT4_PEOPLE: Readonly<Record<string, Person>> = {
-  assistant: { name: "Assistant", rung: "white", at: "Holding the door for another assistant.", job: "Holds the rake for whoever is raking", week: 3, does: "assists", n: 1, several: 3 },
+  assistant: { name: "Assistant", rung: "white", at: "Holding the door for another assistant.", job: "Holds the rake for whoever is raking", week: 2, does: "assists", n: 1, several: 3 },
   working: { name: "Working Group", rung: "white", at: "Writing down who is in the working group.", job: "Meets about the hedge", week: 6, does: "replies", n: 1, several: 3 },
   recruiter: { name: "Recruiter", rung: "executive", at: "Hiring whoever comes out of the elevator.", job: "Has found somebody for the other half of the lawn", week: 44, does: "recruits", n: 4 },
   copyowner: { name: "Copy Shop Owner", rung: "executive", at: "Making one more, to be safe.", job: "Mows it twice", week: 44, does: "copies", n: 4 },
@@ -159,24 +167,24 @@ const office = of("fight", [3.9, 7.2]), flat = of("hard", [4.4, 7.5]), last = of
 
 // Nobody meets the same boss twice on one way (`met` in content/cities.ts), so a room whose boss another room of its place has too is drawn for only one of them: each has its own here.
 export const ACT4_BUILDINGS: Readonly<Record<string, Building>> = {
-  openhouse: office({ city: "openrange", soft: true, who: [["assistant x3", "banker*2", "lawyer*2"], ["working x4", "morning*2"]], top: ["night", 2, 2000] }),
+  openhouse: office({ city: "openrange", soft: true, who: [["assistant x6", "banker*2", "lawyer*2"], ["working x4", "morning*2"]], top: ["night", 2, 2000] }),
   theletter: office({ city: "openrange", soft: true, who: [["working x5", "lawyer*2", "intern*2"], ["assistant x4", "hand*2"]], top: ["recruiter", 2, 1800] }),
-  copyshop: office({ city: "openrange", who: [["assistant x3", "consultant", "intern*2"], ["hustles", "partner"]], top: ["copyowner", 2, 2400] }),
-  twelvedays: office({ city: "openrange", who: [["runclub*2", "assistant x3", "growth"], ["poster", "intern*2"]], top: ["brand", 2, 2400] }),
+  copyshop: office({ city: "openrange", who: [["assistant x4", "consultant", "intern*2"], ["hustles", "partner"]], top: ["copyowner", 2, 2400] }),
+  twelvedays: office({ city: "openrange", who: [["runclub*2", "assistant x5", "growth"], ["poster", "intern*2"]], top: ["brand", 2, 2400] }),
   // Whoever is called works: the Networkers call, and the Chief of Staff has somebody work for each call.
-  rollcall: office({ city: "openrange", who: [["consultant", "assistant x4", "intern*2"], ["working x3", "consultant*2"]], top: ["chief", 2, 2300] }),
-  everyroom: flat({ city: "openrange", who: [["assistant x5", "recovery*2", "morning*2"], ["working x6", "lawyer*2", "poster*2"]], top: ["vest", 2, 3400] }),
+  rollcall: office({ city: "openrange", who: [["consultant", "assistant x6", "intern*2"], ["working x3", "consultant*2"]], top: ["chief", 2, 2300] }),
+  everyroom: flat({ city: "openrange", who: [["assistant x8", "recovery*2", "morning*2"], ["working x6", "lawyer*2", "poster*2"]], top: ["vest", 2, 3400] }),
   // The house of before, with its twelve founders, in this city and as an apartment.
-  nightlight: flat({ city: "openrange", who: [["assistant x3", "consultant", "intern*2"], ["growth", "hustles"]], top: ["twelve", 1, 1000], first: 2 }),
-  lobby: last({ city: "openrange", who: [["assistant x3", "banker*2", "intern*2"], ["working x5", "lawyer*2", "poster"], ["recruiter", "copyowner"]], top: ["cameback", 2, 6500] }),
-  // Grand Total. The two Departments come in at the two ends.
+  nightlight: flat({ city: "openrange", who: [["assistant x5", "consultant", "intern*2"], ["growth", "hustles"]], top: ["twelve", 1, 1000], first: 2 }),
+  lobby: last({ city: "openrange", who: [["assistant x6", "banker*2", "intern*2"], ["working x5", "lawyer*2", "poster"], ["recruiter", "copyowner"]], top: ["cameback", 2, 6500] }),
+  // Grand Total. The two Departments stand at the two ends from the first morning, with one person between them: when the second came a day later, the first had signed, and in 4 of 5 fights nobody had anything to bring together (30 December 2026).
   launchpad: office({ city: "grandtotal", soft: true, who: [["rocket", "intern*2", "banker*2"], ["morning*2", "lawyer*2"]], top: ["night", 2, 2100] }),
   weatherroom: office({ city: "grandtotal", soft: true, who: [["newsletter", "morning*2", "intern*2"], ["lawyer*2", "hand*2"]], top: ["efficiency", 2, 2200] }),
   graveyard: office({ city: "grandtotal", who: [["lawyer*2", "newsletter", "partner"], ["rocket", "poster"]], top: ["headofno", 2, 1800] }),
-  twodoors: office({ city: "grandtotal", who: [["department", "recovery*2", "intern*2"], ["banker*2", "otherdept"]], top: ["vest", 2, 2200] }),
+  twodoors: office({ city: "grandtotal", who: [["department", "recovery*2", "otherdept"], ["banker*2", "intern*2"]], top: ["vest", 2, 2200] }),
   // And here each call has somebody count down once more.
   powerplant: office({ city: "grandtotal", who: [["rocket", "intern*2", "morning*2"], ["consultant", "newsletter"]], top: ["chief", 2, 2200] }),
-  finishedgame: flat({ city: "grandtotal", who: [["department", "lawyer*2", "morning*2"], ["newsletter", "hand*2", "otherdept"]], top: ["headofno", 2, 2300] }),
+  finishedgame: flat({ city: "grandtotal", who: [["department", "lawyer*2", "otherdept"], ["newsletter", "hand*2", "morning*2"]], top: ["headofno", 2, 2300] }),
   keepposted: flat({ city: "grandtotal", who: [["banker*2", "morning*2", "lawyer*2"], ["newsletter", "recovery*2"]], top: ["investor", 1, 5500] }),
-  hundredzeros: last({ city: "grandtotal", who: [["newsletter", "morning*2", "intern*2"], ["lawyer", "department", "banker*2"], ["rocket", "otherdept", "headofno"]], top: ["onething", 2, 5800], again: 1 }),
+  hundredzeros: last({ city: "grandtotal", who: [["department", "lawyer", "otherdept"], ["headofno", "newsletter", "morning*2"], ["rocket", "banker*2", "intern*2"]], top: ["onething", 2, 5800], again: 1 }),
 };

@@ -196,13 +196,13 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   lunch: last1({ who: [["intern", "banker", "intern"], ["lawyer", "banker*2", "partner", "intern*2"], ["vest"]], top: ["rival", 1, 1050] }),
   // Act 4, New York or San Francisco.
   // These five stand all over The Frontier, and there the many and the one enormous thing are in one room; half the act was old offices without one of its people (a player at a desk, 2026-12-30).
-  quiet: office4({ soft: true, who: [["assistant x3", "working x3", "banker*2"], ["lawyer*2", "hand*2"]], top: ["night", 2, 1800] }),
+  quiet: office4({ soft: true, who: [["assistant x5", "working x3", "banker*2"], ["lawyer*2", "hand*2"]], top: ["night", 2, 1800] }),
   tower: office4({ past: true, soft: true, who: [["consultant", "intern*2", "intern*2"], ["hustles", "consultant*2", "growth*2"]], top: ["chief", 2, 1800] }),
   gala: office4({ past: true, soft: true, who: [["runclub*2", "poster", "growth"], ["poster*2", "intern*3", "partner"]], top: ["philanthropist", 3, 1440] }),
-  summit: office4({ who: [["growth", "assistant x3", "morning*2"], ["poster", "working x3"]], top: ["vest", 2, 2150] }),
+  summit: office4({ who: [["growth", "assistant x5", "morning*2"], ["poster", "working x3"]], top: ["vest", 2, 2150] }),
   waiting: office4({ past: true, who: [["morning*2", "recovery*2", "hand*2"], ["triathlon*2", "morning*2", "intern*3"]], top: ["efficiency", 2, 2300] }),
-  helpline: office4({ who: [["consultant", "assistant x3", "intern*2"], ["hustles", "covers*2", "rocket"]], top: ["chief", 2, 2300] }),
-  plunge: office4({ who: [["assistant x4", "recovery*2", "morning*2"], ["growth", "lawyer*2"]], top: ["brand", 2, 2100] }),
+  helpline: office4({ who: [["consultant", "assistant x5", "intern*2"], ["hustles", "covers*2", "rocket"]], top: ["chief", 2, 2300] }),
+  plunge: office4({ who: [["assistant x5", "recovery*2", "morning*2"], ["growth", "lawyer*2"]], top: ["brand", 2, 2100] }),
   winewall: flat4({ past: true, who: [["lawyer*2", "hand*2", "banker*2"], ["partner", "lawyer*2", "intern*3"]], top: ["night", 2, 2400] }),
   pool: flat4({ who: [["newsletter", "lawyer*2", "consultant"], ["working x4", "hand*2", "rocket"]], top: ["passive", 1, 2400], first: 3 }),
   garden: flat4({ past: true, who: [["poster", "growth", "runclub*2"], ["vest", "intern*3", "partner"]], top: ["philanthropist", 3, 2200] }),

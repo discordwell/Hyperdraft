@@ -60,8 +60,9 @@ export class Flying {
   }
 
   /** One loud word, for a moment. */
-  word(says: string, [x, y]: At, size: number, ms = 1300): void {
-    const el = document.createElement("b"), way = (by: number, lean: number): string => `translate(${x}px,${y}px) translate(0,-50%) rotate(${lean}deg) scale(${by})`;
+  word(says: string, [from, y]: At, size: number, ms = 1300): void {
+    // Over the last seat of a row "GOES HOME" ran out of the page (a player at a desk, 2026-12-30).
+    const x = Math.max(4, Math.min(from, this.layer.clientWidth - says.length * size * 0.66 - 8)), el = document.createElement("b"), way = (by: number, lean: number): string => `translate(${x}px,${y}px) translate(0,-50%) rotate(${lean}deg) scale(${by})`;
     el.className = "display";
     el.textContent = says;
     el.style.cssText = `position:absolute;left:0;top:0;color:var(--focus);font-size:${size}px;font-style:italic;line-height:1;-webkit-text-stroke:${size / 7}px var(--ink);paint-order:stroke fill;transform-origin:0 50%`;

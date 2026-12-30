@@ -7,7 +7,7 @@ import { whoOf } from "./joins.ts";
 import { msOf } from "./pace.ts";
 import { askedNow } from "./survey.ts";
 import { ME, PEOPLE, amid, isOwner, readWho } from "./people.ts";
-import { HOME, type Do, type Ev, type Fight, apply, buildingOf, cardOf, clone, freeOf, legal, manyOf, start, step } from "./rules.ts";
+import { HOME, type Do, type Ev, type Fight, apply, buildingOf, cardOf, clone, freeOf, legal, manyOf, start, step, theLast } from "./rules.ts";
 
 export type { Fight } from "./rules.ts";
 export { cardOf } from "./rules.ts";
@@ -56,7 +56,7 @@ export const door: FightDoor<Fight> = {
   read: (f, key) => acts(f).find((a) => a.key === key) ?? null,
   step(was, act) {
     const { state, events } = step(was, act.key);
-    const shown: Shown = { was: see(was), ev: events, fight: see(state), ms: msOf(events, state.over) };
+    const shown: Shown = { was: see(was), ev: events, fight: see(state), ms: msOf(events, state.over, theLast(state)) };
     return { state, events: [shown], reveals: act.kind === "end" || act.kind === "overtime" || events.some((e) => e.t === "draw") };
   },
   forecast: (f) => apply(clone(f), "end"),
