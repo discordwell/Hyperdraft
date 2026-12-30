@@ -1335,6 +1335,8 @@ function finish(f: Fight, late: boolean, ev: Log): void {
     if (f.over !== null || m.asleep || m.full) return;
     if (sends < 1 || m.top === true) return work(f, 1, m, ev);
     sends--;
+    // And a Yes-Man has nothing of it to agree with: he had handed over again what the one who was sent back did the day before (a player on Hard, 30 December 2026).
+    if (m.gave !== undefined) m.gave = 0;
     ev?.push({ t: "returned", id: m.id });
   };
   if (f.horn?.now !== true) {

@@ -74,7 +74,8 @@ export function tipOf(s: Told, m: Man, side: Side | "up"): Note {
     const twins = new Map<number, number>([...works].map(([id, n]) => [id, n])), first_ = new Map<string, number>();
     for (const [id, n] of works) if (id > 0 && id !== m.id) ((had) => (had === undefined ? first_.set(name(id), id) : (twins.set(had, twins.get(had)! + n), twins.delete(id))))(first_.get(name(id)));
     const all = [...twins].flatMap(([id, n]) => (id === 0 ? [opens ? "twice as the first today" : "once by themselves", ...(cards > 0 ? [`${times(cards)} because of what you have out`] : [])] : [`${times(n)} ${id === m.id ? "more in the corner office" : `because of ${name(id)}`}`]));
-    lines.push(`Works ${[...works.values()].reduce((n, k) => n + k, 0)} times: ${all.join(", ")}.`);
+    const sum = [...works.values()].reduce((n, k) => n + k, 0);
+    lines.push(sum === 1 ? `Works ${all.join(", ")}.` : `Works ${sum} times: ${all.join(", ")}.`);
   }
   if (side === 1 && m.top !== true && !m.full && m.met !== true && turn !== null) lines.push(inYourRow(f, m));
   if (side === 1 && turn?.signs.has(m.id) === true && turn.goes.has(m.id)) lines.push(inTrial(f) ? "Signs this turn, but no seat is free: works once for you and goes home. Send one of yours home first, and this one stays." : `Signs this turn, but all ${DESKS} desks in your row are taken and no Intern is left to give one up: goes home.`);

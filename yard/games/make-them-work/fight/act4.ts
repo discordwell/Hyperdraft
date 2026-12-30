@@ -144,14 +144,14 @@ export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
     hands: true, clock: true, first: true,
     dawn: ({ f }) => void (thingOn(f).word === "NO" && (f.no = f.day)),
     // One great evening filled both of his weeks, and nobody ever saw what the second was (a player at a desk, 2026-12-30: 11,879 hours, day 3).
-    renews: ({ f }) => void (f.no = f.day),
+    renews: ({ f }) => void ((f.no = f.day), (f.heaps = {})),
     run(h) {
       if (!first(h)) return;
       const x = thingOn(h.f), { sign } = x, n = sizeOf(x, h.m);
       if (sign === "email") h.make("emails", n);
       else if (sign === "health") h.hurts(n);
     },
-    says: () => `Goes first. Does one thing a day, and nothing else that day. You see today's, tomorrow's and the one after that. When his first week is full the second begins the same moment, and he begins from the front: with a NO to whatever is handed over from then on, and all of the next day.`,
+    says: () => `Goes first. Does one thing a day, and nothing else that day. You see today's, tomorrow's and the one after that. When his first week is full the second begins the same moment, and he begins from the front: with a NO to whatever is handed over from then on, and all of the next day. What he had for today still comes.`,
     brief: () => "Does one thing a day.",
     signs: () => [o("one thing a day")],
     now: (f, m, side) => ((x) => (side === 0 ? [] : x.word === "NO" ? [o("NO")] : [g(x.sign), t(x.sign === "health" ? `−${sizeOf(x, m)}` : `+${x.n.toLocaleString("en-US")}`)]))(thingOn(f)),
