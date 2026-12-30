@@ -149,6 +149,21 @@ After act 1 hardly anybody new came: the same fifteen people filled all four act
 - **What makes a room of act 2 hard is its first two days, and not the boss's week:** a fifth less for the boss changed nothing. Two who hit in several strokes (the Doctor), somebody who has others work again
   at the top (Team Lead, Chief of Staff) and the Middleman do not go together.
 
+## Act 4 is The Frontier (since 30 December 2026)
+
+The owner, that day: "I want you to add a full, proper Act 4", "it will be called The Frontier". One of three places is drawn, each with a question, a boss and people of its own. Two stand in `fight/act4.ts`; until the third is there New York and San Francisco are drawn too, with the rooms of before (`past` in `fight/people.ts`).
+
+- **Open Range: can he get rid of them faster than they come?** Several stand on one place with one number (`many` on somebody, `several` on a person), for a phone cannot show more than six places that can be read. Each has a very short week,
+  and what is too much for one goes on to the next. In his row they share one seat, however many they are: the first way round what one is short of in acts 2 and 3.
+- What several hand over goes through `strike` once, as what one of them hands over (with what lies on the table) times how many they are. Eighty of them in twelve rounds would be a thousand moments to play.
+- **The Man Who Came Back** is let go when his week is full, and back in the morning with 150 hours for each who is still up there (`LETTER`, `names`). If nobody is, he is beaten.
+  Who signs is counted before the morning: the Assistants who are new that day had signed too, and the page had promised fewer.
+- **Grand Total: what does this one do too much of, and what is there against that?** Everybody does one thing once a day, however often they work, or a night would make twelve times as much of it (`first`).
+- **The One-Thing Man** has a board with three days on him. He goes first in the evening, wherever he stands (`first` in `fight/jobs.ts`), or his emails would come when everybody has counted them; what he says no to holds on the day it is said.
+- **A wall that grows every morning is no fight.** The Head of No went up a step a day like every boss, and stood ahead of the row for four days: whoever knows the game lost 31 of 38. As high every day it is a whole day of his row on
+  day 1, a third on day 2 and nothing at night. The test player saw no use in setting anybody down behind a wall and sat there for eleven days; `overTheWall` in `players/think.ts` looks over it.
+- Rooms were set level with those of before on 43 fights of 24 runs, each fight in every room of its kind: a first look, ±5 to 10 for an office and ±10 to 20 for a boss.
+
 ## Relocating (since 29 December)
 
 The owner asked for it. Anybody goes to any place in their own row for 1 energy, in his row and in the room, but for whoever sits at the top. `seat` in
