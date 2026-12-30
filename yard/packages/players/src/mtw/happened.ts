@@ -17,7 +17,7 @@ const MADE = { emails: "emails", calls: "calls", push: "more hours each for whoe
 /** Whoever is in it at any moment, by their id: some come and go within one evening. */
 function whoIn(g: Mtw, was: Fight, ev: readonly Ev[], fight: Fight): (id: number) => string {
   const all = new Map<number, Pick<Man, "id" | "who">>([...everybody(fight), ...everybody(was)].map((m) => [m.id, m]));
-  for (const e of ev) for (const m of e.t === "arrive" && e.man !== undefined ? [e.man] : e.t === "join" || e.t === "poach" ? [e.man] : e.t === "letter" ? (e.with ?? []) : []) if (!all.has(m.id)) all.set(m.id, m);
+  for (const e of ev) for (const m of e.t === "arrive" || e.t === "join" || e.t === "poach" ? [e.man] : e.t === "letter" ? (e.with ?? []) : []) if (!all.has(m.id)) all.set(m.id, m);
   const many = new Map<string, number>();
   for (const m of all.values()) many.set(m.who, (many.get(m.who) ?? 0) + 1);
   return (id) => ((m) => (m === undefined ? "somebody" : many.get(m.who)! > 1 ? `${g.people.PEOPLE[m.who]!.name} ${letterOf(id)}` : g.people.amid(m.who)))(all.get(id));

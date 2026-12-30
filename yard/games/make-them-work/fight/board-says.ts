@@ -54,11 +54,15 @@ export function tipOf(s: Told, m: Man, side: Side | "up"): Note {
   // Somebody on step 5 stood in the room and nothing had said so (a player by hand, 2026-12-30).
   if (m.top === true && m.more > 0 && who.odd !== "fails") lines.push(JOBS[who.does]?.daily === true ? "Two new people come in with each new week, if there is room." : "With each new week he goes up a step, and two new people come in with him, on his step, if there is room.");
   if (side === 1 && m.money !== undefined) lines.push(m.money > 1 ? `He has money for ${m.money} days, today counted.` : "This is the last day of his money: he closes tonight.");
-  const opens = side === 0 && !s.late && (works?.get(0) ?? 0) > 1;
-  if (opens && works?.size === 1) lines.push("The first to work today, and so twice.");
-  else if (works !== undefined && [...works.keys()].some((id) => id > 0)) {
+  // Who begins is known by the rule and not by the count: with Block Party out Bryce worked sixteen times, because others signed, and his note said "the first to work today, and so twice" (a player on Hard, 2026-12-30).
+  const opens = side === 0 && !s.late && (f.rules["opens"] ?? 0) > 0 && f.works === 0 && turn?.works.keys().next().value === m.id;
+  // Of a day's end: whatever is more than their own turn comes of what lies out. How much of a night does nobody can tell from the count.
+  const cards = side === 0 && !s.late ? Math.max(0, (works?.get(0) ?? 0) - 1 - (opens ? f.rules["opens"]! : 0)) : 0, times = (n: number): string => (n === 1 ? "once" : `${n} times`);
+  if (opens && works?.size === 1 && cards === 0) lines.push("The first to work today, and so twice.");
+  else if (works !== undefined && (cards > 0 || [...works.keys()].some((id) => id > 0))) {
     const name = (id: number): string => ((q) => amid(q?.who ?? "intern"))([...f.crew, ...f.room, ...f.lift].find((x) => x.id === id));
-    lines.push(`Works ${[...works.values()].reduce((a, b) => a + b, 0)} times: ${[...works].map(([id, n]) => (id === 0 ? (opens ? "twice as the first today" : "once by themselves") : `${n === 1 ? "once" : `${n} times`} ${id === m.id ? "more in the corner office" : `because of ${name(id)}`}`)).join(", ")}.`);
+    const all = [...works].flatMap(([id, n]) => (id === 0 ? [opens ? "twice as the first today" : "once by themselves", ...(cards > 0 ? [`${times(cards)} because of what you have out`] : [])] : [`${times(n)} ${id === m.id ? "more in the corner office" : `because of ${name(id)}`}`]));
+    lines.push(`Works ${[...works.values()].reduce((n, k) => n + k, 0)} times: ${all.join(", ")}.`);
   }
   if (side === 1 && m.top !== true && !m.full && m.met !== true && turn !== null) lines.push(inYourRow(f, m));
   if (side === 1 && turn?.signs.has(m.id) === true && turn.goes.has(m.id)) lines.push(inTrial(f) ? "Signs this turn, but no seat is free: works once for you and goes home. Send one of yours home first, and this one stays." : `Signs this turn, but all ${DESKS} desks in your row are taken and no Intern is left to give one up: goes home.`);

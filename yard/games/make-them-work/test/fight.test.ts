@@ -383,3 +383,34 @@ test("the hours on the button are those that are counted afterwards, whatever th
   }
   expect(won).toBeGreaterThan(3);
 });
+
+/** 2026-12-30, a player on Hard with Block Party out: Bryce worked sixteen times, because others signed, and his note said "The first to work today, and so twice", with no Flat Cap anywhere. */
+test("the note of one of his says how often they work and whose doing it is, and calls nobody the first today whom nothing makes work twice for it", () => {
+  const note = (opens: number, party: number): string => {
+    const f = start({ seed: 1, group: "study", deck: [], rules: { ...RULES, opens }, patience: 400, most: 400, along: ["partner", "intern"] });
+    f.stands = { ...f.stands, party };
+    f.room = f.room.slice(0, 2).map((m, i) => ({ ...m, id: 70 + i, who: "banker", free: i === 0 ? 1 : 900, week: 900 }));
+    f.aim = [70, 71];
+    // Doug sits, so that whoever sits after him begins; whoever is highest works for Block Party.
+    f.sits = true;
+    const his = f.crew.find((m) => m.who === "partner")!;
+    his.step = 3;
+    return tipOf({ f, turn: ahead(f)!.end, late: false }, his, 0).line;
+  };
+  expect(note(0, 0)).not.toMatch(/first|Works \d/);
+  expect(note(1, 0)).toContain("The first to work today, and so twice.");
+  expect(note(0, 3)).toContain("Works 4 times: once by themselves, 3 times because of what you have out.");
+  expect(note(0, 3)).not.toContain("first");
+  expect(note(1, 3)).toContain("Works 5 times: twice as the first today, 3 times because of what you have out.");
+});
+
+/** 2026-12-30, a player on Hard: a Recruiter found Assistants for a full room, they came down and signed in the same night, and the page and the interface could not say who that had been ("somebody ×14"). */
+test("whoever comes and signs within one evening is told of by who they are", () => {
+  const f = start({ seed: 1, group: "theletter", deck: [], rules: RULES, patience: 400, most: 400, along: Array(7).fill("partner") });
+  // The room is full, so the Assistants wait upstairs until everybody in it has signed.
+  f.room = ["banker", "lawyer", "banker", "lawyer", "banker", "recruiter"].map((who, i) => ({ ...f.crew[0]!, id: 70 + i, who, step: 1, free: 1, week: 900, rivals: [] }));
+  f.lift = f.lift.filter((m) => m.top === true);
+  f.aim = f.room.map((m) => m.id);
+  const { events } = step(f, "end"), came = events.filter((e) => e.t === "arrive");
+  expect(came.map((e) => [e.man.id === e.id, e.man.who])).toContainEqual([true, "assistant"]);
+});

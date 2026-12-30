@@ -1,0 +1,197 @@
+1 Look in the mirror
+2 Put on: Deep Pockets
+3 Go on
+4 Go to 1c, The Quiet Floor
+5 Bring a Friend+
+6 So What+
+7 So What+
+8 Doug sits down
+9 Set down Morning Person behind Doug
+10 Nepotism
+11 Set down Team Lead behind the Morning Person
+12 A Day Off+ on the Team Lead
+13 End turn
+14 Reply All+
+15 Set down Chief Efficiency Officer at the front
+16 Alarm, 4:55+
+17 Doug gets up
+18 Press the Working Group
+19 Press the Assistant
+20 Overtime
+21 Bring a Friend+
+22 Doug sits down
+23 Set down Accountability Partner behind the Chief Efficiency Officer
+24 Move Assistant K behind the Morning Person
+25 The Bookcase+ on Assistant B
+26 End turn
+27 Press the Note Taker
+28 Overtime
+29 None of them
+30 Assistant goes on your list
+31 Put on: Laced Boots
+32 Put on: Dish Gloves
+33 Put on: Green Coat
+34 Go on
+35 Go to 2c, Ride the Bus
+36 Ask what is wrong with the first door
+37 Go on
+38 Go to 3c, The Copy Shop
+39 Doug sits down
+40 Set down Assistant at the front
+41 Set down Brand Coach behind Assistant H
+42 Set down Bryce+ behind the Brand Coach
+43 Undo
+44 Undo
+45 Undo
+46 Set down Bryce+ at the front
+47 Set down Assistant behind Bryce
+48 Undo
+49 Undo
+50 Undo
+51 Set down Assistant at the front
+52 Set down Bryce+ behind Assistant H
+53 Set down Brand Coach behind Bryce
+54 Undo
+55 Undo
+56 Undo
+57 Set down Assistant at the front
+58 Set down Bryce+ at the front
+59 Set down Brand Coach at the front
+60 Undo
+61 Undo
+62 Undo
+63 Set down Assistant at the front
+64 Set down Bryce+ at the front
+65 Set down Brand Coach behind Doug
+66 Undo
+67 Undo
+68 Undo
+69 Set down Assistant at the front
+70 Set down Bryce+ at the front
+71 Set down Brand Coach behind Assistant H
+72 Undo
+73 Undo
+74 Undo
+75 Doug sits down
+76 Set down Assistant at the front
+77 Set down Bryce+ at the front
+78 Set down Brand Coach at the front
+79 So What+
+80 Folding Chairs
+81 Set down Team Lead behind Assistant H
+82 End turn
+83 Press the Side Hustler
+84 Shrug
+85 Promotion on the Team Lead
+86 End turn
+87 Overtime
+88 Take Crate of Cans+
+89 Copy Shop Owner goes on your list
+90 Go to 4d, Ride the Bus
+91 Let them do something for you
+92 Cross off The Garage+
+93 Go on
+94 Go to 5c, The House Where the Light Is Always On
+95 Doug sits down
+96 Press the Assistant
+97 Set down Senior Partner behind Doug
+98 Nepotism
+99 The Bookcase+ on the Assistant
+100 Set down Accountability Partner behind the Senior Partner
+101 Mine Too+ on Assistant J
+102 Set down Chief Efficiency Officer behind Doug
+103 Undo
+104 Undo
+105 Undo
+106 Set down Accountability Partner behind the Senior Partner
+107 Mine Too+ on the Senior Partner
+108 Set down Copy Shop Owner behind Assistant J
+109 Undo
+110 Undo
+111 Undo
+112 Mine Too+ on the Senior Partner
+113 Set down Accountability Partner behind Assistant J
+114 Set down Chief Efficiency Officer behind Doug
+115 Undo
+116 Undo
+117 Undo
+118 Mine Too+ on the Senior Partner
+119 Set down Accountability Partner behind the Senior Partner
+120 Set down Chief Efficiency Officer behind Doug
+121 Undo
+122 Undo
+123 Undo
+124 Set down Accountability Partner behind the Senior Partner
+125 Mine Too+ on the Senior Partner
+126 Set down Chief Efficiency Officer behind Doug
+127 Undo
+128 Undo
+129 Undo
+130 Mine Too+ on the Senior Partner
+131 Set down Accountability Partner behind Assistant J
+132 Set down Chief Efficiency Officer behind Doug
+133 End turn
+134 Promotion on Assistant J
+135 Mine Too+ on Assistant J
+136 A Day Off+ on the Senior Partner
+137 So What+
+138 End turn
+139 Open Bar
+140 Press the Motivational Speaker
+141 Press the Side Hustler
+142 Undo
+143 Overtime
+144 Take Quick Call
+145 Assistant goes on your list
+146 Go on
+147 Go to 6c, Ride the Bus
+148 Tell her what you are up to
+149 Go on
+150 Go to 7c, Closing-down sale
+151 Buy One More Thing+
+152 Buy FOMO+
+153 Cross a line off your list
+154 Cross off Open Bar
+155 Go on
+156 Go to 8d, A bed
+157 Go over your list
+158 Underline Team Lead
+159 Go to 9a, The Lobby on a Friday
+160 Doug sits down
+161 Press the Assistant
+162 Set down Assistant at the front
+163 Set down Assistant at the front
+164 Set down Team Lead+ behind Assistant K
+165 Undo
+166 Set down Bryce+ at the front
+167 Undo
+168 Undo
+169 Set down Bryce+ at the front
+170 Set down Team Lead+ behind Assistant K
+171 Undo
+172 Undo
+173 Set down Assistant at the front
+174 Set down Team Lead+ behind Assistant K
+175 Mine Too+ on the Team Lead
+176 Undo
+177 Undo
+178 Undo
+179 Bring a Friend+
+180 Folding Chairs
+181 Set down Bryce+ at the front
+182 Set down Brand Coach at the front
+183 Set down Team Lead+ behind Assistant K
+184 Crate of Cans+
+185 Alarm, 4:55+
+186 Undo
+187 Undo
+188 Mine Too+ on the Team Lead
+189 End turn
+190 Press the Man Who Came Back
+191 FOMO+
+192 Mine Too+ on the Team Lead
+193 The Bookcase+ on the Man Who Came Back
+194 Lean on the horn
+195 End turn
+196 Crate of Cans+
+197 Overtime

@@ -4,6 +4,7 @@ import { only, some } from "../../../protocol/src/only.ts";
 import { fightOf } from "./game.ts";
 import type { Fight, Mtw } from "./game.ts";
 import { cardName } from "./names.ts";
+import { isRule } from "./wiki.ts";
 import { betweenOf, calendarOf, laterOf, listOf, thingOf } from "./page-between.ts";
 import { fightPart, rowsOf, triedOf } from "./page-fight.ts";
 import type { Act, FightPage, MtwPage, Thing, Tried } from "./page.ts";
@@ -18,7 +19,7 @@ export type PageOptions = {
   /** What each way to relocate somebody would do, too, and each pair for a card that takes two of a long row: there are up to a hundred of them. */ readonly moves?: boolean;
 };
 /** How it goes, and what the game's own words mean: the page says the second wherever one points at such a word. */
-const saysAll = (g: Mtw, kind: "rule" | "term"): readonly Thing[] => g.ask.pages.filter((p) => p.kind === kind).map((p) => ({ name: p.title, says: p.text }));
+const saysAll = (g: Mtw, kind: "rule" | "term"): readonly Thing[] => g.ask.pages.filter((p) => p.kind === kind && (kind === "term" || isRule(p))).map((p) => ({ name: p.title, says: p.text }));
 
 function actsOf(g: Mtw, way: Way, f: Fight | null, offers: readonly Offer[], moves: boolean): readonly Act[] {
   const back = undoOn(g, way);

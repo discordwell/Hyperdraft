@@ -122,8 +122,7 @@ function cmdTry(a: Args, g: Mtw): void {
   out(a.flags.has("--json") ? laidOut(page) : tellTried(page));
 }
 function cmdWiki(a: Args, g: Mtw): void {
-  load(g, a.dir);
-  const answer = wikiOf(g, a.rest.join(" ").trim());
+  const { way } = load(g, a.dir), answer = wikiOf(g, a.rest.join(" ").trim(), g.engine.observe(stateOf(way)).act);
   out(a.flags.has("--json") ? laidOut(answer) : tellWiki(answer));
 }
 function cmdSummary(a: Args, g: Mtw): void {

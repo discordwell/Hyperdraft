@@ -1,26 +1,48 @@
-// The wiki as one plain page beside the game: `node games/<id>/wiki/build.ts --out DIR` writes DIR/index.html. The
-// game's build runs it.
+// The wiki beside the game: `node games/make-them-work/wiki/build.ts --out DIR` writes DIR/entries.json (book.ts), which the wiki in the game
+// is drawn from too, its pictures as DIR/pics/*.png (stills.ts), and DIR/index.html, the wiki on a page of its own
+// (client/wiki-page.tsx). The game's build runs it with its own wiki/ (packages/shell/bin/build.ts `buildOwnWiki`).
 
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import type { AskKind } from "../../../packages/wiki/src/registry.ts";
-import { ask } from "./pages.ts";
+import { createRequire } from "node:module";
+import { dirname, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { entries } from "./book.ts";
+import { stills } from "./stills.ts";
+import { TITLE } from "./terms.ts";
 
-const SHELVES: readonly (readonly [AskKind, string])[] = [["rule", "How it goes"], ["term", "Words"], ["card", "Cards"], ["trophy", "Things to wear"], ["foe", "People"]];
-const safe = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-const name = (id: string): string => ask.pages.find((p) => p.id === id)?.title ?? id;
-const link = (id: string): string => `<a href="#${id}">${safe(name(id))}</a>`;
+const asked = process.argv.indexOf("--out"), out = asked < 0 ? undefined : process.argv[asked + 1];
+if (out === undefined) throw new Error("say where: --out DIR");
+const dir = resolve(out), put = (name: string, what: string | Uint8Array): void => (mkdirSync(dirname(join(dir, name)), { recursive: true }), writeFileSync(join(dir, name), what));
 
-const html = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${safe(ask.title)}: the wiki</title><link rel="icon" href="data:,">
-<style>body{font:17px/1.5 Georgia,serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#221d18;background:#f3ecdd}h1,h2,h3{font-family:sans-serif;line-height:1.2}h3{margin:1.4rem 0 .2rem}p{margin:.2rem 0}nav a{margin-right:.8rem}.watch{display:inline-block;margin:.6rem 0;padding:.6rem 1.2rem;background:#3f3a63;color:#fff;font:700 1.1rem sans-serif;text-decoration:none}</style></head>
-<body><h1>${safe(ask.title)}</h1>
-<p><a class="watch" href="../?start=great">WATCH A GREAT TURN</a></p>
-<nav>${SHELVES.map(([kind, word]) => `<a href="#${kind}">${word}</a>`).join("")}</nav>
-${SHELVES.map(([kind, word]) => `<h2 id="${kind}">${word}</h2>\n${ask.pages.filter((p) => p.kind === kind).map((p) => `<section id="${p.id}"><h3>${safe(p.title)}</h3>${p.text.split("\n").map((l) => `<p>${safe(l)}</p>`).join("")}${p.links.length === 0 ? "" : `<p>See ${p.links.map(link).join(", ")}</p>`}</section>`).join("\n")}`).join("\n")}
-</body></html>
-`;
-const out = process.argv[process.argv.indexOf("--out") + 1];
-if (out === undefined || !process.argv.includes("--out")) throw new Error("say where: --out DIR");
-mkdirSync(out, { recursive: true });
-writeFileSync(join(out, "index.html"), html);
+const pictures = stills();
+put("entries.json", `${JSON.stringify(entries(new Set(pictures.keys())))}\n`);
+for (const [name, make] of pictures) put(`pics/${name}.png`, make());
+
+/** The part of Vite's build that is used here. The bundler and React are the shell's. */
+type Vite = { build(of: object): Promise<{ readonly output: readonly { readonly type: "chunk" | "asset"; readonly fileName: string; readonly isEntry?: boolean; readonly code?: string; readonly source?: string | Uint8Array }[] }> };
+const shell = createRequire(join(import.meta.dirname, "../../../packages/shell/package.json")), from = async <T>(name: string): Promise<T> => (await import(pathToFileURL(shell.resolve(name)).href)) as T;
+const [{ build }, { default: react }] = await Promise.all([from<Vite>("vite"), from<{ readonly default: () => object }>("@vitejs/plugin-react")]);
+const { output } = await build({
+  configFile: false, root: join(import.meta.dirname, "../../../packages/shell"), base: "./", logLevel: "error", plugins: [react()], define: { "process.env.NODE_ENV": '"production"' }, resolve: { dedupe: ["react", "react-dom"] },
+  build: { write: false, target: "es2022", assetsInlineLimit: 0, rollupOptions: { input: join(import.meta.dirname, "../client/wiki-page.tsx") } },
+});
+for (const f of output) put(f.fileName, f.code ?? f.source!);
+const script = output.find((f) => f.isEntry === true)!.fileName;
+put("index.html", `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${TITLE} The wiki</title>
+<base href="../">
+<link rel="icon" href="icon-32.png">
+<link rel="preload" href="wiki/entries.json" as="fetch" crossorigin>
+<style>html, body { margin: 0; height: 100%; overflow: hidden; background: #2c2f35; color: #f2f2f2; font: 18px/1.4 "Helvetica Neue", Arial, sans-serif; } *, *::before, *::after { box-sizing: border-box; } #root { position: fixed; inset: 0; } #root > p { padding: 24px; }</style>
+</head>
+<body>
+<div id="root"><p>Opening the wiki</p></div>
+<noscript><p>The wiki needs a script to be read. The game does too.</p></noscript>
+<script type="module" src="wiki/${script}"></script>
+</body>
+</html>
+`);

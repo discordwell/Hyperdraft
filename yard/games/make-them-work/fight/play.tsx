@@ -56,7 +56,7 @@ export function tell(v: Fight, e: Ev, end: Fight): void {
     case "home": gone(v, e.id); break;
     case "arrive": {
       const i = v.lift.findIndex((m) => m.id === e.id), m = i >= 0 ? v.lift.splice(i, 1)[0]! : e.man;
-      if (m !== undefined && !v.room.some((x) => x.id === m.id)) ((v.room = [...v.room, { ...m }]), (v.aim = [...v.aim, m.id]));
+      if (!v.room.some((x) => x.id === m.id)) ((v.room = [...v.room, { ...m }]), (v.aim = [...v.aim, m.id]));
       break;
     }
     case "full": {
