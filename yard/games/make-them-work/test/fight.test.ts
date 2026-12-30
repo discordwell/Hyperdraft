@@ -435,6 +435,8 @@ test("the phones on the floor are the calls there are, whoever is said to pick t
     if (k % 4 !== 0) expect([k, sum(lies.rings[0])]).toEqual([k, made]);
     picked += sum(lies.rings[0].filter((x) => x.to !== null));
     left += sum(lies.rings[0].filter((x) => x.to === null));
+    // One number for each call, also where the hours of one went on to the next of theirs.
+    for (const [id, all] of lies.jobs) expect([k, id, all.filter((x) => x.on === "call").length]).toEqual([k, id, day.filter((e) => e.t === "picks" && e.by === id).length]);
     for (const [id, all] of lies.jobs) if (f.crew.some((m) => m.id === id)) ((hours) => (split++, hours > 0 && expect([k, id, hours]).toEqual([k, id, by.get(id) ?? 0])))(sum(all.filter((x) => x.sign === "hours")));
   }
   expect([picked > 50, left > 10, split > 30]).toEqual([true, true, true]);
