@@ -7,7 +7,7 @@
 import type { CardInDeck, Rules } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
 import type { FightVerb, Stands, Work } from "./cards.ts";
-import { CARDS, LATE_NIGHT, NOTHING, READS, dropOn, stays } from "./cards.ts";
+import { CARDS, LATE_NIGHT, NOTHING, dropOn, stays } from "./cards.ts";
 import { LETTER, MANY, atTheEnds, introduces, sitsApart } from "./act4.ts";
 import { type Hands, JOBS } from "./jobs.ts";
 import { bridged, larger } from "./act4b.ts";
@@ -128,6 +128,8 @@ export type Fight = {
   stays: string[]; stands: Stands;
   /** So many emails for each hour that is shrugged off until the evening is over; how often his row works tomorrow before he is up; how many have signed since the morning; and by how much the long thread of the run has grown in this fight. Each absent until there is one. */
   answers?: number; beeps?: number; signed?: number; thread?: number;
+  /** While an URGENT is played: whose it is, and how many hours he has handed over by it. */
+  urgent?: { by: number; hours: number };
   /** Nobody sleeps tomorrow. */
   alarm: boolean;
   /** Cards fewer tomorrow morning. */
@@ -597,6 +599,7 @@ function strike(f: Fight, side: Side, n: number, by: number, ev: Log, at: Man | 
   }
   const m = gateOf(f) ?? (at !== null && f.room.includes(at) ? at : f.room.find((p) => p.id === f.aim[0]));
   if (m === undefined) return;
+  if (f.urgent !== undefined && f.urgent.by === by) f.urgent.hours += hit;
   from.shrug -= held;
   lands(f, m, hit, n, held, by, ev);
 }
@@ -697,9 +700,11 @@ function chains(f: Pick<Fight, "crew">): readonly (readonly [Man, number])[] {
   const some = rivals(f), before = (m: Man, seen: readonly Man[]): number => ((a) => (a === undefined || seen.includes(a) ? 0 : 1 + before(a, [...seen, a])))(outdone(f, m));
   return f.crew.filter((m) => some.has(m.id)).map((m) => [m, before(m, [m])] as const).sort((a, b) => a[1] - b[1]);
 }
-/** Everybody in the room reads what he has written, each for themselves; where nobody gets past somebody only that one does. */
-function reads(f: Fight, n: number, ev: Log): void {
-  const each = n * Math.floor(f.desk[0].emails / READS) * larger(f), gate = gateOf(f);
+/** The hours it takes each of them this evening to read what he has written, with Read Receipts out. */
+export const toRead = (f: Pick<Fight, "stands" | "desk" | "grew">): number => f.stands.receipts * f.desk[0].emails * larger(f);
+/** Everybody in the room reads it, each for themselves; where nobody gets past somebody only that one does. */
+function reads(f: Fight, ev: Log): void {
+  const each = toRead(f), gate = gateOf(f);
   for (const m of gate === null ? f.room.slice() : [gate]) if (each > 0 && f.room.includes(m) && !m.full) strike(f, 0, each, 0, ev, m, false, manyOf(m), true);
 }
 /** What is wanted back at the end of the day `on` days from now. */
@@ -1115,7 +1120,7 @@ function daily(f: Fight, what: keyof Stands, n: number, ev: Log): void {
 
 function morning(f: Fight, ev: Log): void {
   f.day++;
-  f.energy = f.rules["energy"]! + (f.rules["keeps-energy"] === undefined ? 0 : f.energy) + f.stands.referral * (f.signed ?? 0);
+  f.energy = f.rules["energy"]! + (f.rules["keeps-energy"] === undefined ? 0 : f.energy) + (f.stands.referral ?? 0) * (f.signed ?? 0);
   delete f.signed;
   f.works = f.handed = 0;
   if (f.moved !== undefined) f.moved = 0;
@@ -1264,7 +1269,7 @@ function finish(f: Fight, late: boolean, ev: Log): void {
   const long = bites(f) ? roundsOf(f) : NIGHT;
   arrives(f, 0, ev);
   gnomes(f, ev);
-  reads(f, f.stands.receipts, ev);
+  reads(f, ev);
   for (let i = f.tonight ?? 1; i > 0 && f.over === null; i--) (round(f, ev, false), gnomes(f, ev));
   if (night && f.over === null) {
     ev?.push({ t: "night" });
@@ -1340,28 +1345,6 @@ function settles(f: Fight, m: Man, ev: Log): void {
   for (let i = f.stands.moves!; i > 0; i--) work(f, 0, m, ev);
   if (f.crew.includes(m)) pair(f, before(f, m), m, ev);
 }
-/** One of theirs goes home and has signed nothing: of several on a place one. */
-function quits(f: Fight, m: Man, ev: Log): void {
-  const at = f.room.indexOf(m), one = manyOf(m) > 1 ? { ...man(f, m.who, m.step, 1), week: m.week } : m;
-  if (one !== m) {
-    if (manyOf(m) > 2) m.many = manyOf(m) - 1;
-    else delete m.many;
-    m.free = m.week;
-    ev?.push({ t: "many", side: 1, id: m.id, many: manyOf(m) });
-  } else {
-    f.room.splice(at, 1);
-    introduces(f.room);
-    f.aim.splice(f.aim.indexOf(m.id), 1);
-    ev?.push({ t: "home", id: m.id });
-  }
-  comesBack(f, 1, one);
-  bars(f, ev);
-  hasLeft(f, 1, one, at, ev);
-  if (nobodyTakes(f)) arrive(f, ev);
-  if (f.over === null && !holdsOut(f)) f.over = "won";
-}
-/** Whoever of theirs would go home first: whoever goes first, but no boss. */
-const firstToGo = (f: Pick<Fight, "aim" | "room">): Man | undefined => f.aim.map((id) => f.room.find((m) => m.id === id)).find((m) => m !== undefined && m.top !== true);
 /** After whoever goes first it is from left to right. */
 const inOrder = (f: Pick<Fight, "aim" | "room">, first: number | undefined): number[] => [...(first === undefined ? [] : [first]), ...f.room.toSorted((a, b) => Number(waitsLast(a)) - Number(waitsLast(b))).map((m) => m.id).filter((n) => n !== first && f.aim.includes(n))];
 /**
@@ -1392,6 +1375,11 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
   const again = (m: Man, times: number): void => {
     for (let i = 0; i < times && f.crew.includes(m); i++) work(f, 0, m, ev);
   };
+  const brings = (n: number): void => {
+    const had = f.hand.length;
+    comes(f, n, ev);
+    if (f.hand.length > had) f.free = [...(f.free ?? []), ...f.hand.slice(had)];
+  };
   return {
     hand: (n) => strike(f, 0, n + louder, 0, ev, foe),
     handEmails: (n, each) => strike(f, 0, n + louder + each * f.desk[0].emails, 0, ev, foe),
@@ -1400,13 +1388,15 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
     },
     shrug, answers: (each) => void (f.answers = (f.answers ?? 0) + each),
     draw: (n) => deal(f, n, ev),
-    brings(n) {
-      const had = f.hand.length;
-      comes(f, n, ev);
-      if (f.hand.length > had) f.free = [...(f.free ?? []), ...f.hand.slice(had)];
-    },
+    brings,
     energy: (n) => void (f.energy += n),
     works: (times) => again(mine(a), times),
+    urgent(times) {
+      f.urgent = { by: a!, hours: 0 };
+      again(mine(a), times);
+      make(f, a!, "emails", f.urgent.hours, ev);
+      delete f.urgent;
+    },
     step: (n) => up(f, mine(a), n, ev),
     same: () => ((m) => up(f, m, Math.max(...f.crew.map((p) => p.step)) - m.step, ev))(mine(a)),
     intern(n) {
@@ -1460,6 +1450,12 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       for (const m of f.crew.slice()) if (m.step === 1) up(f, m, 1, ev);
     },
     rival: () => pair(f, mine(b), mine(a), ev),
+    mutual(works) {
+      const two = [mine(a), mine(b)] as const;
+      pair(f, two[1], two[0], ev);
+      pair(f, two[0], two[1], ev);
+      for (const m of two) again(m, works);
+    },
     standup(more) {
       for (const [m, before] of chains(f)) for (let i = 1 + more * before; i > 0 && f.crew.includes(m) && f.over === null; i--) work(f, 0, m, ev, { ...ALONE, rival: true });
     },
@@ -1507,7 +1503,6 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
     stand(what, n) {
       f.stands[what] = (f.stands[what] ?? 0) + n;
       if (DAILY.has(what)) daily(f, what, n, ev);
-      if (what === "receipts") reads(f, n, ev);
     },
     perPeople(what, every) {
       const n = Math.floor(f.crew.length / every);
@@ -1520,7 +1515,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
     },
     letGo(n) {
       goesHome(f, mine(a), ev);
-      for (let i = 0, m = firstToGo(f); i < n && m !== undefined && f.over === null; i++, m = firstToGo(f)) quits(f, m, ev);
+      brings(n);
     },
     handBy: (what, each) => strike(f, 0, louder + each * (what === "cans" ? f.crew.reduce((n, m) => n + m.cans, 0) : highestStep(f)), 0, ev, foe),
     shrugBy: (what, each, least) => shrug(Math.max(least, each * (what === "highest" ? highestStep(f) : f.crew.filter((m) => m.asleep).length))),
@@ -1538,7 +1533,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       m.asleep = true;
       ev?.push({ t: "sleep", id: m.id });
     },
-    emails: (n, by) => make(f, 0, "emails", n * (by === "steps" ? f.crew.reduce((k, m) => k + m.step, 0) : by === "rivals" ? outdoing(f).length * (f.crew.length - 1) : 1), ev),
+    emails: (n, by) => make(f, 0, "emails", n * (by === "steps" ? f.crew.reduce((k, m) => k + m.step, 0) : 1), ev),
     worksBySteps: () => ((m) => again(m, m.step))(mine(a)),
     cake(every) {
       const m = f.crew.reduce((x, y) => (y.cans > x.cans ? y : x)), n = Math.floor(m.cans / every);
@@ -1681,9 +1676,9 @@ export const forNothing = (f: Fight, uid: string): boolean => f.free?.includes(u
 /** Whether a card can be let go on this one of his. */
 export function fits(f: Fight, uid: string, m: Man): boolean {
   const { v, n } = useOf(f, uid) as { readonly v: string; readonly n?: number };
-  if (v === "letGo") return m.who !== ME && firstToGo(f) !== undefined;
+  if (v === "letGo") return m.who !== ME;
   if (v === "dayOff" || v === "last") return m.who !== ME && !m.asleep;
-  if ((v === "works" || v === "call" || v === "sip" || v === "bySteps") && (m.asleep || (m.who === ME && f.sits))) return false;
+  if ((v === "works" || v === "urgent" || v === "call" || v === "sip" || v === "bySteps") && (m.asleep || (m.who === ME && f.sits))) return false;
   if (v === "sip") return m.cans > 0;
   if (v === "step") return n! > 0 ? m.step < TOP : m.step > 1;
   if (v === "same") return m.step < Math.max(...f.crew.map((q) => q.step));
@@ -1700,7 +1695,7 @@ export function takes(f: Fight, uid: string, m: Man): boolean {
 /** Whether `a` can be made to outdo `b`. */
 const outdoes = (a: Man, b: Man): boolean => a.who !== b.who && !b.rivals.includes(a.id);
 /** Whether a card for two of his can be let go on `a` and then on `b`. */
-const pairs = (f: Fight, uid: string, a: Man, b: Man): boolean => (useOf(f, uid).v === "swap" ? a !== b && [a, b].some((m) => !m.asleep && !(m.who === ME && f.sits)) : outdoes(a, b));
+const pairs = (f: Fight, uid: string, a: Man, b: Man): boolean => (useOf(f, uid).v === "mutual" ? a !== b && a.who !== b.who && (outdoes(a, b) || outdoes(b, a)) : useOf(f, uid).v === "swap" ? a !== b && [a, b].some((m) => !m.asleep && !(m.who === ME && f.sits)) : outdoes(a, b));
 
 export type Do =
   | { readonly key: string; readonly kind: "end" | "overtime" | "sit" | "horn" }
@@ -1718,7 +1713,7 @@ const NEEDS: Readonly<Partial<Record<FightVerb, (f: Fight, p: Asks) => Missing |
   intern: (f) => (hasSeat(f, "intern") ? null : "desks"),
   friends: (f) => (f.today.length === 0 ? "signed" : hasSeat(f, "intern") ? null : "desks"),
   newcans: (f) => (f.today.length === 0 ? "signed" : null),
-  ...(Object.fromEntries((["standup", "rivalcans", "emailRivals", "parking", "olympics"] as const).map((v) => [v, (f: Fight) => (rivals(f).size === 0 ? "rivals" : null)])) as object),
+  ...(Object.fromEntries((["standup", "rivalcans", "parking", "olympics"] as const).map((v) => [v, (f: Fight) => (rivals(f).size === 0 ? "rivals" : null)])) as object),
   ...(Object.fromEntries((["everybody", "cans"] as const).map((v) => [v, (f: Fight) => (f.crew.some((m) => !m.asleep && !(m.who === ME && f.sits)) ? null : "awake")])) as object),
   sleepwalk: (f) => (f.crew.some((m) => m.asleep) ? null : "sleepers"),
   titles: (f) => (f.crew.some((m) => m.step === 1) ? null : "steps"),

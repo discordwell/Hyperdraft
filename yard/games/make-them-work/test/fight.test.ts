@@ -9,6 +9,7 @@ import { CARDS } from "../fight/cards.ts";
 import { tipOf } from "../fight/board-says.ts";
 import { door } from "../fight/door.ts";
 import { comesTo } from "../fight/ends.ts";
+import { textNow } from "../fight/held.ts";
 import { BUILDINGS, PEOPLE, canCome, isOwner } from "../fight/people.ts";
 import { ahead, tomorrow, type Turn, withIt, withPerson } from "../fight/read.ts";
 import { cardOfWho } from "../fight/joins.ts";
@@ -413,4 +414,35 @@ test("whoever comes and signs within one evening is told of by who they are", ()
   f.aim = f.room.map((m) => m.id);
   const { events } = step(f, "end"), came = events.filter((e) => e.t === "arrive");
   expect(came.map((e) => [e.man.id === e.id, e.man.who])).toContainEqual([true, "assistant"]);
+});
+
+/** The only card whose number lasts from one fight to the next (30 December 2026): it has to come out of a fight and go into the next one, stand on the card, and be missing in no run that was saved without it. */
+test("The Long Thread gets longer with each time it is played, for the rest of the run, and says how long it is", () => {
+  const begin = (own: object, deck = [{ uid: "c1", id: "thread", level: 0 }]): Fight => door.start({ seed: 3, group: "lawn", deck, health: 100, healthMax: 100, rules: RULES, own: { people: "cards", ...own } } as unknown as Parameters<typeof door.start>[0]);
+  const wrote = (f: Fight): readonly [says: number, wrote: number, after: Fight] => {
+    const { state } = step({ ...f, hand: ["c1"], draw: [], energy: 3 }, "play:c1");
+    return [Number(/\d+/.exec(textNow(f, "c1", faceOf("thread", 0, 0, f.rules).text, false))![0]), state.desk[0].emails - f.desk[0].emails, state];
+  };
+  const [says, first, once] = wrote(begin({})), [saysMore, second, twice] = wrote(once), { thread } = door.result(twice).own as { thread: number }, [saysNext, next] = wrote(begin({ thread }));
+  expect([says, saysMore, saysNext]).toEqual([first, second, next]);
+  expect([second - first, next - second]).toEqual([2, 2]);
+  expect(begin({}).rules["thread"]).toBeUndefined();
+});
+
+/** 30 December 2026: with everybody in a chain and two in it who have others work, a rule that goes on from one to the next could go round for ever. */
+test("with Trophy Shelf out a chain of people who outdo each other goes to its end once, and a circle too", () => {
+  const jobs = (trophy: number, pairs: readonly (readonly [number, number])[]): readonly number[] => {
+    const f = start({ seed: 1, group: "gym", deck: [], rules: RULES, patience: 4000, most: 4000, people: true });
+    f.crew = ["intern", "banker", "lawyer", "poster"].map((who, i) => ({ ...f.crew[0]!, id: 80 + i, who, step: 1, cans: 0, asleep: i > 0, rivals: pairs.filter(([a]) => a === i).map(([, b]) => 80 + b) }));
+    f.lift = [];
+    f.room = f.room.slice(0, 1).map((m) => ({ ...m, free: 90000, week: 90000 }));
+    f.aim = f.room.map((m) => m.id);
+    f.stands.trophy = trophy;
+    f.crew = f.crew.map((m) => ({ ...m, asleep: false }));
+    const { events } = step(f, "end");
+    return [80, 81, 82, 83].map((id) => events.filter((e) => e.t === "work" && e.id === id).length);
+  };
+  const chain = [[0, 1], [1, 2], [2, 3]] as const;
+  expect([jobs(0, chain), jobs(1, chain)]).toEqual([[1, 2, 2, 2], [1, 2, 3, 4]]);
+  expect(jobs(1, [...chain, [3, 0]])).toEqual([4, 4, 4, 4]);
 });

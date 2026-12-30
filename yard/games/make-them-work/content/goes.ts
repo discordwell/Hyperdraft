@@ -31,7 +31,7 @@ const told = (kinds: readonly string[], of: "makes" | "reads", text: string): Wh
 
 /** What stands in the sentences besides, and the verbs do not say. */
 const MAKES: Readonly<Record<string, readonly What[]>> = {
-  works: ["work"], last: ["work", "moves"], swap: ["work", "moves"], package: ["work"], carries: ["moves"], letGo: ["leaves"], exit: ["work", "leaves"], parachute: ["leaves"], micro: ["work", "again"], fomo: ["work"], rival: ["again"], openplan: ["again"], seating: ["again"], sip: ["work", "drinks"], cake: ["drinks"], highest: ["work"], everybody: ["work"], standup: ["work"], voicemail: ["work"], sleepwalk: ["work"], intern: ["work"], options: ["work"], party: ["work"], bySteps: ["work"],
+  works: ["work"], urgent: ["work"], last: ["work", "moves"], swap: ["work", "moves"], package: ["work"], carries: ["moves"], letGo: ["leaves"], exit: ["work", "leaves"], parachute: ["leaves"], micro: ["work", "again"], fomo: ["work"], rival: ["again"], mutual: ["again"], openplan: ["again"], seating: ["again"], sip: ["work", "drinks"], cake: ["drinks"], highest: ["work"], everybody: ["work"], standup: ["work"], voicemail: ["work"], sleepwalk: ["work"], intern: ["work"], options: ["work"], party: ["work"], bySteps: ["work"],
   call: ["work", "calls"], same: ["ups"], titles: ["doug"], dayOff: ["sleeps"], cooler: ["cans"], welcome: ["cans"], ready: ["shrugs"], tees: ["again"],
   hand: ["hours"], hands: ["hours"], perEmail: ["hours"], handCans: ["hours"], handSteps: ["hours"], allhands: ["hours"], receipts: ["hours"], shrug: ["shrugs"], outOfOffice: ["shrugs"], shrugSteps: ["shrugs"], shrugSleep: ["shrugs"],
 };

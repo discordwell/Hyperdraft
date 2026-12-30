@@ -2,12 +2,12 @@
 
 import { tooDear } from "../../../packages/shell/src/ui/hand/words.ts";
 import { words } from "../content/words.ts";
-import { dropOn } from "./cards.ts";
+import { dropOn, inAnyOrder } from "./cards.ts";
 import { ALL as CARDS, alsoSays, higherIn, seatsOf, whoOf } from "./joins.ts";
 import { amid, inSentence } from "./people.ts";
 import { SHOWS, noteOf } from "./notes.ts";
 import { showsNew } from "./read.ts";
-import { type Fight, type Man, type Missing, allRest, cardOf, costOf as costNow, foremost, forNothing, freeSeats, highest, hasSeat, idle, offerNow, reviewerOf } from "./rules.ts";
+import { type Fight, type Man, type Missing, allRest, cardOf, costOf as costNow, foremost, forNothing, freeSeats, highest, hasSeat, idle, offerNow, reviewerOf, toRead } from "./rules.ts";
 import { jobOf } from "./says.ts";
 
 /** Of whom a card speaks that says "the highest": of several who are level it is one, and he is shown (two players by hand, 2026-12-29). */
@@ -23,8 +23,11 @@ const noSeat = (f: Fight, who: string): string => ((n, free) => (free === 0 ? "E
 /** Where a card for somebody goes that is let go on nobody: to the only one there is, or to whoever goes first. `plays`: the ways to play it. */
 export const aimsAt = (f: Fight, uid: string, plays: readonly string[]): string | undefined =>
   whoOf(cardOf(f, uid).id) !== null || dropOn(cardOf(f, uid).id) === "two" || plays.length === 0 || plays.some((k) => k.split(":").length === 2) ? undefined : plays.length === 1 ? plays[0] : plays.find((k) => f.room.some((m) => m.id === f.aim[0]) && Number(k.split(":").at(-1)) === f.aim[0]);
-/** Whether a card has two of his trade places, and not one outdo the other. */
-export const swaps = (f: Fight, uid: string | undefined): boolean => uid !== undefined && CARDS[cardOf(f, uid).id]!.does[0]!.v === "swap";
+/** What is asked over the first of two, by what the card does with them. */
+const SECOND: Readonly<Record<string, string>> = { swap: "trades places with?", mutual: "and who else?" };
+const doing = (f: Fight, uid: string | undefined): string => (uid === undefined ? "" : CARDS[cardOf(f, uid).id]!.does[0]!.v);
+export const second = (f: Fight, uid: string | undefined): string => SECOND[doing(f, uid)] ?? "outdoes whom?";
+export const swaps = (f: Fight, uid: string | undefined): boolean => uid !== undefined && inAnyOrder(cardOf(f, uid).id);
 /** What is said besides of a card, where it is somebody: that no seat is free for them. */
 export const noSeatFor = (f: Fight, uid: string): string | null => ((who) => (who === null || hasSeat(f, who) ? null : noSeat(f, who)))(whoOf(cardOf(f, uid).id));
 export const dayOffSays = (f: Fight): string => `${allRest(f) ? "Worked in" : "Started"} the last fight, and has the day off. Comes up another morning.`;
@@ -50,7 +53,7 @@ export function ruleNow(f: Fight, uid: string, text: string, play: string | unde
 /** What is said besides of a card that lies on the table. */
 export function stayNote(f: Fight, uid: string): readonly string[] {
   const { id } = cardOf(f, uid), him = highestFor(f, id);
-  return [...(him === null ? [] : [`The highest is ${amid(him.who)} now.`]), ...(id === "tomorrow" && (f.last ?? []).length > 0 ? [`Back tomorrow: ${f.last!.map((x) => words.name(cardOf(f, x).id)).join(" and ")}.`] : [])];
+  return [...(him === null ? [] : [`The highest is ${amid(him.who)} now.`]), ...(id === "receipts" && f.desk[0].emails > 0 ? [`This evening that is ${toRead(f).toLocaleString("en-US")} hours for each of them.`] : []), ...(id === "tomorrow" && (f.last ?? []).length > 0 ? [`Back tomorrow: ${f.last!.map((x) => words.name(cardOf(f, x).id)).join(" and ")}.`] : [])];
 }
 /** What a Peer Reviewer does to the card he plays next: of `uid`, the one he holds, and else of whichever it is; null where nobody does. */
 export function reviewSays(f: Fight, uid: string | undefined): string | null {
