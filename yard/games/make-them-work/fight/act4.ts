@@ -28,10 +28,13 @@ const SAME: ReadonlySet<string> = new Set(["department", "otherdept"]);
 const rowOf = (f: Fight, side: 0 | 1): readonly Man[] => (side === 0 ? f.crew : f.room);
 /** Whoever says no does it in the morning, or as they are set down: it holds on the day it is said. */
 const refuses = (h: Hands, n: number): void => void (first(h) && h.make("shrug", n));
-/** What The One-Thing Man does, one thing a day and then from the first again, in a word, a sign and its number. The enormous hit is on the fourth, when one has seen it for three days. */
+/** What The One-Thing Man does, one thing a day and then from the first again, in a word, a sign and its number. The enormous hit is on the fourth, when one has seen it for three days, and it is as large as what is
+ * left of his weeks: a hundred that stood there for three days could not be worked on, for nobody keeps a card until then (played by hand, 30 December 2026). */
 export const THINGS = [
-  { word: "MAIL", sign: "email", n: 90 }, { word: "NO", sign: "shrug", n: 1000 }, { word: "AGAIN", sign: "work-again", n: 3 }, { word: "YOU", sign: "health", n: 100 },
+  { word: "MAIL", sign: "email", n: 90 }, { word: "NO", sign: "shrug", n: 1000 }, { word: "AGAIN", sign: "work-again", n: 3 }, { word: "YOU", sign: "health", n: 150 },
 ] as const;
+/** What one of his things comes to, as he is now: of the last one, an hour for every so many that are free in all of his weeks. */
+export const sizeOf = (x: (typeof THINGS)[number], m: Pick<Man, "free" | "more" | "week">): number => (x.word === "YOU" ? Math.ceil((m.free + m.more * m.week) / x.n) : x.n);
 export const thingOn = (day: number): (typeof THINGS)[number] => THINGS[(day - 1) % THINGS.length]!;
 
 /** Somebody's number for one step, as people.ts `numberOf` has it. */
@@ -117,7 +120,7 @@ export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
     dawn: (h) => ((x) => void (x.sign === "shrug" && refuses(h, x.n)))(thingOn(h.f.day)),
     run(h) {
       if (!first(h)) return;
-      const { sign, n } = thingOn(h.f.day);
+      const x = thingOn(h.f.day), { sign } = x, n = sizeOf(x, h.m);
       if (sign === "email") h.make("emails", n);
       else if (sign === "work-again") h.everyone(n - 1);
       else if (sign === "health") h.hand(n);
@@ -125,12 +128,12 @@ export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
     says: () => "Goes first. Does one thing a day, and nothing else that day. You see today's, tomorrow's and the one after that.",
     brief: () => "Does one thing a day.",
     signs: () => [o("one thing a day")],
-    now: (f) => ((x) => [g(x.sign), t(x.sign === "health" ? `−${x.n}` : x.sign === "work-again" ? `×${x.n}` : `+${x.n.toLocaleString("en-US")}`)])(thingOn(f.day)),
-    notes: (f) => ["Today", "Tomorrow", "In two days"].map((when, i) => `${when}: ${((x) => ({ NO: `no to the first ${x.n.toLocaleString("en-US")} hours you hand over that day`, MAIL: `${x.n} emails`, AGAIN: "everybody up there works three times", YOU: `${hours(x.n)} for you` })[x.word])(thingOn(f.day + i))}.`),
+    now: (f, m) => ((x) => [g(x.sign), t(x.sign === "health" ? `−${sizeOf(x, m)}` : x.sign === "work-again" ? `×${x.n}` : `+${x.n.toLocaleString("en-US")}`)])(thingOn(f.day)),
+    notes: (f, m) => ["Today", "Tomorrow", "In two days"].map((when, i) => `${when}: ${((x) => ({ NO: `no to the first ${x.n.toLocaleString("en-US")} hours you hand over that day`, MAIL: `${x.n} emails`, AGAIN: "everybody up there works three times", YOU: `${hours(sizeOf(x, m))} for you, one for every ${x.n} that are free in his weeks` })[x.word])(thingOn(f.day + i))}.`),
   },
   returns: {
     hands: true, run: (h) => h.hand(h.n * h.k),
-    says: ({ n, hand }) => `${hand} ${hours(n)}. When his week is full he is let go, and everybody who is still up there signs a letter: then he is back in the morning.`,
+    says: ({ n, hand }) => `${hand} ${hours(n)}. When his week is full he is let go, and everybody who is still up there signs a letter: then he is back in the morning. He is the last in line, if you do not press him.`,
     brief: ({ n }) => `${hours(n)}.`,
     signs: ({ n }) => [g("hours"), t(n)],
   },

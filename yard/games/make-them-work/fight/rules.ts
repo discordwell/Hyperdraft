@@ -247,6 +247,7 @@ const enter = (f: Fight, m: Man, ev: Log): void => {
   f.room.push(m);
   f.aim.push(m.id);
   ev?.push({ t: "arrive", id: m.id, man: { ...m } });
+  lineUp(f);
   bars(f, ev);
 };
 /** So many more on somebody's place. */
@@ -286,6 +287,7 @@ function arrive(f: Fight, ev: Log, top = false): void {
   f.room.push(m);
   f.aim.push(m.id);
   ev?.push({ t: "arrive", id: m.id, ...(m.top === true ? { top: true } : {}) });
+  lineUp(f);
   bars(f, ev);
   if (m.top !== true || f.came > 0) return;
   f.came = f.day;
@@ -1165,7 +1167,17 @@ function settles(f: Fight, m: Man, ev: Log): void {
   for (let i = f.stands.moves ?? 0; i > 0; i--) work(f, 0, m, ev);
 }
 /** After whoever goes first it is from left to right. */
-const inOrder = (f: Pick<Fight, "aim" | "room">, first: number | undefined): number[] => [...(first === undefined ? [] : [first]), ...f.room.map((m) => m.id).filter((n) => n !== first && f.aim.includes(n))];
+const inOrder = (f: Pick<Fight, "aim" | "room">, first: number | undefined): number[] => [...(first === undefined ? [] : [first]), ...f.room.toSorted((a, b) => Number(waitsLast(a)) - Number(waitsLast(b))).map((m) => m.id).filter((n) => n !== first && f.aim.includes(n))];
+/**
+ * The Man Who Came Back is the last in line wherever he stands, if he is not pressed: a great night empties the room first, and what is left over is his. While it went from left to right all of it was his as soon
+ * as the first one had signed, and nobody could clear the names (played by hand, 30 December 2026).
+ */
+const waitsLast = (m: Man): boolean => m.top === true && oddOf(m) === "returns";
+/** Somebody has come into the room: they stand in line before him. */
+function lineUp(f: Fight): void {
+  const he = f.room.find((m) => waitsLast(m) && f.aim.includes(m.id));
+  if (he !== undefined) f.aim = [...f.aim.filter((id) => id !== he.id), he.id];
+}
 
 /** The hours a Job Offer takes somebody with: so many for each in his row. */
 export const offerLimit = (f: Pick<Fight, "crew">, each: number): number => each * f.crew.length;
