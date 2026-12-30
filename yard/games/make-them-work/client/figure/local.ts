@@ -199,6 +199,6 @@ export const BY_LOT: Readonly<Record<string, Draws>> = {
   strangers: (p, t, { chosen, with: who = "hand" }) => put(p, who, t, 208, { pose: "sit", chair: false, zoom: NEAR, yaw: chosen === "talk" ? -50 : 0, grey: chosen === "talk" ? 0 : 1 }),
 };
 /** Where the painting has something for him to sit on. */
-export const SEAT_THERE: ReadonlySet<string> = new Set(["chairlift", "rowers", "strangers", "pedals"]);
+export const SEAT_THERE: ReadonlySet<string> = new Set(["chairlift", "rowers", "strangers", "pedals", "parkedcar"]);
 /** How he is there, where he does not stand: he sits, or he lies. */
 export const HE_THERE: Readonly<Record<string, "sit" | "lie" | "stand">> = { "studio lie": "lie", "parkedcar sit": "sit", "right lie": "lie", chairlift: "sit", "chairlift jump": "lie", rowers: "sit", "rowers lie": "lie", strangers: "sit", pedals: "sit", "pedals steer": "stand", "chair sit": "sit" };
