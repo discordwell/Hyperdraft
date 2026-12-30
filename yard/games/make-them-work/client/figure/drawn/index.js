@@ -36,7 +36,7 @@ function channels(who, o) {
   else if (!him && pose === 'signed') (one?.signed ?? cheers)(c, t)
   else { stand(c, t + 20, style, seed * 1.37)
     if (act) act.run(c, Math.min(t, act.T - 0.01), act.T, day)
-    else if (!him && pose === 'work' && one?.doing) { c.hipX = 0; one.doing(c, t, seed) }
+    else if (!him && pose === 'work' && one?.doing) { c.hipX = 0; one.doing(c, t, seed, o) }
     else if (him && pose === 'idle') { const n = Math.floor(t / STRETCH), p = lot(seed, n, day, lot(seed, n - 1, day)), at = t - n * STRETCH - 1.1 - hash(seed, n * 3) * 0.9; if (at > 0 && at < POSES[p].T) POSES[p].run(c, at, POSES[p].T, day) } }
   c.yaw += yaw; c.headPitch += o.nod ?? 0; if (o.sign === false) c.noSign = true; return c
 }
@@ -85,7 +85,7 @@ export function paint(canvas, pic, k) { if (canvas.width !== pic.w) canvas.width
 const faceOf = (e, N) => [Math.round(clamp(e.lid * N.lid, 0, 1.3) * 4), e.gx, Math.round(e.brow * 3), Math.round(e.browA * 3), JSON.stringify(e.mouth)].join()
 /** Draws somebody if a new drawing is due (something went by most of a pixel, or the face changed); says whether it did. */
 export function drawPerson(canvas, who, o = {}) {
-  const c = channels(who, { ...o, t: Math.floor((o.t ?? 0) * 12) / 12 }), p = made(who, o), k = pen(o.zoom ?? 1, sheetOf(o)), key = JSON.stringify([who, o.day, o.gear, o.pose, o.grey, o.zoom, o.k, o.yaw, o.sign, o.tag, o.ribbons, o.slippers, o.lanyards, mows(o) ? o.seed : 0]), was = last.get(canvas), pts = k.f.plan(p, c), look = faceOf(c.face, p.N) + !!c.hold + Math.round(c.lie) + (c.coin ? c.coin.y : '')
+  const c = channels(who, { ...o, t: Math.floor((o.t ?? 0) * 12) / 12 }), p = made(who, o), k = pen(o.zoom ?? 1, sheetOf(o)), key = JSON.stringify([who, o.day, o.gear, o.pose, o.grey, o.zoom, o.k, o.yaw, o.sign, o.tag, o.ribbons, o.slippers, o.lanyards, o.long, mows(o) ? o.seed : 0]), was = last.get(canvas), pts = k.f.plan(p, c), look = faceOf(c.face, p.N) + !!c.hold + Math.round(c.lie) + (c.coin ? c.coin.y : '')
   const far = !was || was.key !== key || was.pts.some((q, i) => len(sub(q, pts[i])) * k.r.zoom > 0.8); if (!far && was.look === look) return false
   const held = far ? c : { ...was.c, face: c.face, hold: c.hold }; last.set(canvas, { key, pts: far ? pts : was.pts, look, c: held }); paint(canvas, shot(p, held, k), o.k); return true
 }
