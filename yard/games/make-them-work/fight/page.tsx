@@ -46,7 +46,7 @@ import { find, usePlay } from "./play.tsx";
 import { CLOCK_STANDS } from "./pace.ts";
 import { type Ahead, type Turn, ahead, now as hoursNow, moved, tried } from "./read.ts";
 import { WayHome, affords, goes, there, useLifted } from "./seat.tsx";
-import { DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, bites, buildingOf, cardOf, costOf as costNow, foremost, freeSeats, highest, hasSeat, idle, isAtIt, isLate, laidFor, offerNow, seatKey } from "./rules.ts";
+import { DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, bites, buildingOf, cardOf, costOf as costNow, foremost, freeSeats, highest, hasSeat, idle, isAtIt, isLate, laidFor, offerNow, reviewerOf, seatKey } from "./rules.ts";
 import { stoppedOf } from "./noise.ts";
 import { type Sign, jobOf } from "./says.ts";
 
@@ -154,6 +154,12 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       fly.move(e.id, "fails");
       call(PEOPLE[find(v, e.id)?.who ?? ME]!.odd === "fails" ? "FAILED. AGAIN!" : find(v, e.id)?.who === "retired" ? "OUT OF RETIREMENT!" : "NEXT WEEK", 1900);
     }
+    else if (e.t === "closes") {
+      fly.move(e.id, "fails");
+      call("OUT OF MONEY!", 1900);
+    }
+    else if (e.t === "back") call("MAJOR REVISIONS", 1300);
+    else if (e.t === "returned") ((p) => p !== null && fly.word("SENT BACK", [p[0], p[1] + l.number * 1.1], phone ? 15 : 30, 750))(fly.placed(e.id));
     else if (e.t === "tired") fly.count(0, -e.n, spot(0), "var(--game-red)");
   };
   const [horn, setHorn] = useState(0), worker = useRef<number | null>(null);
@@ -216,6 +222,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       {f.rules["people"] !== undefined && f.over === null && <SeatsLeft l={l} f={with_ ?? f} />}
       <Side l={l} f={f} then={with_} turn={over !== null ? turn : plain} send={send} />
       <Stays l={l} f={f} />
+      {!now.playing && f.over === null && <Revisions l={l} f={f} />}
       {f.day < DUE && !night && (opened || !opening) && <Gift l={l} f={f} late={f.day === 1 && m.obs !== null && m.shell.coached === null} />}
       {opening && <Opens l={l} w={w} f={f} last={m.obs?.act === DEPTHS.length} gone={opened} />}
       {(opened || !opening) && <BossSays l={l} f={f} signed={m.obs?.own.signed ?? []} won={seated} hidden={night || hands} asks={m.obs !== null && m.shell.coached === null && f.day === 1 ? saidAt(beginsWith(nth(m.obs), m.obs.act, opening), 0).asks : null} />}
@@ -336,6 +343,18 @@ function Side({ l, f, then, turn, send }: { readonly l: Lay; readonly f: Fight; 
 function PileButton(props: { readonly glyph: string; readonly n: number; readonly says: string; readonly small: boolean; readonly open: () => void; readonly control: string }) {
   const title = props.glyph === "draw" ? "Draw pile" : "Discard pile";
   return <button type="button" {...useTip({ title: `${title}: ${props.n}`, line: props.says })} data-control={props.control} aria-label={`${title}: ${props.n}`} className="display" onClick={props.open} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: props.small ? "0 5px" : "0 9px", minWidth: 0, minHeight: props.small ? 26 : 36, fontSize: props.small ? 13 : 19 }}><Glyph name={props.glyph} size={props.small ? 14 : 20} />{props.n}</button>;
+}
+
+/** What a Peer Reviewer does to the card he plays next, over the hand and before he plays it: with one in his fingers it is said of that one (the coordinator, 2026-12-30). */
+function Revisions({ l, f }: { readonly l: Lay; readonly f: Fight }) {
+  const uid = useHandNow((n) => (n === null || n.by === "read" ? null : n.uid)), card = uid === null ? undefined : f.cards.find((c) => uidOf(c.uid) === uid), cost = card === undefined ? 0 : (costNow(f, card.uid) ?? 0);
+  if (reviewerOf(f) === null || f.hand.length === 0) return null;
+  const says = card === undefined ? "comes back to your hand, and does nothing" : `comes back, and does nothing${cost > 0 ? `, for ${cost} energy` : ""}`;
+  return (
+    <div data-region="revisions" style={{ position: "absolute", left: l.hand.x, width: l.hand.w, top: l.hand.y - (l.phone ? 12 : 31), display: "grid", placeItems: "center", zIndex: 8, pointerEvents: "none" }}>
+      <span style={{ background: "var(--game-red)", color: "var(--paper)", fontWeight: 700, fontSize: l.phone ? 10.5 : 15, lineHeight: 1.2, borderRadius: 4, padding: l.phone ? "0 6px" : "3px 10px", whiteSpace: "nowrap" }}>{card === undefined ? "Peer review: today's first card" : words.name(card.id)} {says}</span>
+    </div>
+  );
 }
 
 /** What somebody has lent him this morning, in their own words, until it is wanted back. */

@@ -15,7 +15,7 @@ export type Does =
   | "again" | "again2" | "callsToWork" | "interns" | "cans" | "lift" | "rent" | "debt" | "poach" | "crunch" | "next" | DoesInAct2 | DoesInAct3;
 /**
  * What is odd about an owner. `rises`: a step up every morning. `opens`: there are two of him, and more every third day, and all have to
- * be full on the same day. `fails`: he starts again with his next week, a step higher and with two new people. `lends`: a gift on the first day, and he wants it back.
+ * be full on the same day. `fails`: he starts again with his next week, a step higher and with two new people, and does the same when his money is gone. `lends`: a gift on the first day, and he wants it back.
  */
 export type Odd = "rises" | "opens" | "fails" | "lends";
 export type Person = {
@@ -28,8 +28,11 @@ export type Person = {
   /** An owner who can be hired, as Bryce can, for three seats (the owner, 2026-12-30: "the ability to hire bosses"). */
   readonly hired?: true;
 };
-/** The day a gift is wanted back; every so many days another one opens; and what a boss who hands over nothing by himself hands over for each step when he is alone. */
-export const DUE = 2, OPENS = 3, ALONE_HANDS = 5;
+/**
+ * For how many days the Serial Founder has money (`MONEY_LASTS`): then he closes though his week is not full, half of it is free again and he starts something new. Until 30 December
+ * 2026 his week got longer every morning instead, and nobody saw a reason for it.
+ * The day a gift is wanted back; every so many days another one opens; and what a boss who hands over nothing by himself hands over for each step when he is alone. */
+export const DUE = 2, OPENS = 3, ALONE_HANDS = 5, MONEY_LASTS = 3;
 /**
  * How much of their one job those higher up do. `before`, `again`: how many before him a Team Lead makes work again, and how often. `calls`: how often a Chief of
  * Staff has somebody work without any call, or everybody else once and one more for each call. `raises`, `works`: how many a Brand Coach raises, and whether

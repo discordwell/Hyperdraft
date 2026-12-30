@@ -64,7 +64,8 @@ export function tell(v: Fight, e: Ev, end: Fight): void {
       break;
     }
     case "anew": ((m) => m !== undefined && Object.assign(m, { more: e.more, step: e.step, free: e.free }))(find(v, e.id)); break;
-    case "grow": ((m) => m !== undefined && Object.assign(m, { free: e.free, week: e.week }))(find(v, e.id)); break;
+    case "closes": ((m) => m !== undefined && Object.assign(m, { free: e.free, step: e.step, money: end.room.find((x) => x.id === e.id)?.money ?? m.money }))(find(v, e.id)); break;
+    case "back": v.sent = true; break;
     case "reopen": {
       const m = find(v, e.id);
       if (m !== undefined) Object.assign(m, { full: false, free: e.free, week: e.week });
