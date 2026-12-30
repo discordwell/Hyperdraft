@@ -36,7 +36,7 @@ export const THINGS = [
   { word: "MAIL", sign: "email", n: 90 }, { word: "NO", sign: "shrug", n: 1000 }, { word: "AGAIN", sign: "work-again", n: 3 }, { word: "YOU", sign: "health", n: 150 },
 ] as const;
 /** So many hours are free again in the week of The Man Who Came Back for each name. His first week is short: with 6,500 hours in it he was let go only when nobody was left to sign, and came back in none of 24 fights (30 December 2026). */
-export const LETTER = 300;
+export const LETTER = 150;
 /** What he says no to as his second week begins, whatever day it is. */
 const ANEW = 1000;
 /** What one of his things comes to, as he is now: of the last one, an hour for every so many that are free in all of his weeks. */
@@ -143,7 +143,7 @@ export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
   },
   returns: {
     hands: true, run: (h) => h.hand(h.n * h.k),
-    says: ({ n, hand }) => `${hand} ${hours(n)}. When his week is full he is let go, and everybody who is left, upstairs too, signs a letter: then he is back in the morning, with ${LETTER} free hours for each name. He is the last in line, if you do not press him.`,
+    says: ({ n, hand }) => `${hand} ${hours(n)}. When his week is full he is let go, and everybody who is left up there signs a letter, the first time yours too: then he is back in the morning, with ${LETTER} free hours for each name. He is the last in line, if you do not press him.`,
     brief: ({ n }) => `${hours(n)}.`,
     signs: ({ n }) => [g("hours"), t(n)],
   },

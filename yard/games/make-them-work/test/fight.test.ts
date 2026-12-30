@@ -127,6 +127,9 @@ test("The Man Who Came Back is back in the morning as long as somebody is there 
   const back = step(alone([{ ...group!, who: "assistant", many: 4, week: 900, free: 900 }]), "end").state, he = back.room.find((m) => m.top === true)!;
   expect([back.over, he.full, he.free, he.returned]).toEqual([null, false, 4 * LETTER, 1]);
   expect(step(alone([]), "end").state.over).toBe("won");
+  // The first time his own people sign too, and never again.
+  const yours = { ...group!, id: 95, who: "lawyer", many: 1 }, fired = (returned?: number): Fight => ({ ...alone([]), crew: [...f.crew, yours], room: [{ ...boss, free: 1, ...(returned === undefined ? {} : { returned }) }], aim: [boss.id] });
+  expect([step(fired(), "end").state.room[0]!.free, step(fired(1), "end").state.over]).toEqual([LETTER, "won"]);
   // Played by hand, 2026-12-30: a great night goes to everybody else first, wherever he stands, or nobody could clear the names.
   const two = alone([{ ...group!, id: 91 }, { ...group!, id: 92 }]);
   expect(step(two, "aim:92").state.aim).toEqual([92, 91, boss.id]);
