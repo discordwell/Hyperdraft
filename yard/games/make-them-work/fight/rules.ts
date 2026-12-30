@@ -152,7 +152,7 @@ export type Ev =
   /** Somebody works; `why`: who set them off, 0 where nobody did. */
   | { readonly t: "work"; readonly side: Side; readonly id: number; readonly why: number }
   /** `by` 0: a card. `at` 0: Doug's patience. `held`: what a shrug took. */
-  | { readonly t: "strike"; readonly side: Side; readonly by: number; readonly at: number; readonly n: number; readonly held: number; readonly left: number }
+  | { readonly t: "strike"; readonly side: Side; readonly by: number; readonly at: number; readonly n: number; readonly held: number; readonly left: number; /** By the answer the gnome has given. */ readonly gnome?: true }
   | { readonly t: "make"; readonly side: Side; readonly by: number; readonly what: keyof Table; readonly n: number }
   | { readonly t: "tired"; readonly n: number; readonly left: number }
   | { readonly t: "cans"; readonly side: Side; readonly by: number; readonly n: number }
@@ -386,6 +386,14 @@ function sit(f: Fight, m: Man, ev: Log, from: "room" | "street"): boolean {
   if (from === "room") for (let i = 0; i < f.stands.party && f.over === null; i++) work(f, 0, foremost(f), ev);
   return true;
 }
+/** Whoever sits at the top has a full week, and something is still to come before that counts (Surveygirl's last questions). */
+const holdsBack = (f: Fight, m: Man): boolean => m.top === true && JOBS[PEOPLE[m.who]!.does]?.holds?.(f, m) === true;
+/** Something has come over them, or been answered; and whoever only waited for that is full now. */
+function landed(f: Fight, m: Man, ev: Log): void {
+  if (f.over !== null || !f.room.includes(m)) return;
+  JOBS[PEOPLE[m.who]!.does]?.landed?.(handsFor(f, 1, m, ev));
+  if (m.top === true && m.free <= 0 && !m.full && !holdsBack(f, m)) filled(f, m, ev);
+}
 /** Somebody has no free hour left. */
 function filled(f: Fight, m: Man, ev: Log): void {
   if (m.top === true) {
@@ -400,6 +408,7 @@ function filled(f: Fight, m: Man, ev: Log): void {
     }
     if (m.free > 0) return;
     m.free = 0;
+    if (holdsBack(f, m)) return;
     m.full = true;
     f.aim.splice(f.aim.indexOf(m.id), 1);
     ev?.push({ t: "full", id: m.id });
@@ -486,16 +495,20 @@ function returns(f: Fight, n: number, ev: Log): void {
 }
 /** So many hours come to somebody. What is too much for their week goes on to the next in the room (main, 2026-12-27: "work always finds somebody"). */
 function lands(f: Fight, m: Man, hit: number, n: number, held: number, by: number, ev: Log): void {
+  // Whoever has a full week and only waits for something takes nothing more: it goes on past them.
+  const past = (): Man | undefined => f.aim.map((id) => f.room.find((p) => p.id === id)).find((p) => p !== undefined && p.free > 0);
+  if (m.free <= 0 && holdsBack(f, m)) return ((q) => q !== undefined && lands(f, q, hit, n, held, by, ev))(past()) as void;
   m.free -= hit;
   const over = m.more > 0 ? 0 : Math.max(0, -m.free);
   // What finds nobody any more was no work: counted all the same, a won turn had two sums on the page (two players by hand, 2026-12-29).
   f.handed = (f.handed ?? 0) + (f.rules["on"] === undefined ? hit : hit - over);
   f.biggest = Math.max(f.biggest ?? 0, f.handed);
   ev?.push({ t: "strike", side: 0, by, at: m.id, n: f.rules["on"] === undefined ? n : n - over, held, left: Math.max(0, m.free) });
-  if (m.free > 0) return;
+  if (m.free > 0) return landed(f, m, ev);
   filled(f, m, ev);
+  landed(f, m, ev);
   if (over === 0 || f.over !== null || f.rules["on"] === undefined) return;
-  const next = f.room.find((p) => p.id === f.aim[0]);
+  const next = past();
   if (next !== undefined) lands(f, next, over, over, 0, by, ev);
 }
 // Every way has its ceiling: ten desks, twelve rounds, five steps, one rival each. So one way alone stops growing, and two or three go on.
@@ -644,7 +657,11 @@ function answers(f: Fight, asked: Asked, a: 0 | 1, ev: Log, gnome = false): void
   f.asks = (f.asks ?? []).filter((x) => x !== asked);
   if (m === undefined) return;
   ev?.push({ t: "answer", id: m.id, q: asked.q, a, ...(gnome ? { gnome: true as const } : {}) });
+  const from = ev?.length ?? 0;
   questionOf(asked.q).answers[a].does(handsFor(f, f.crew.includes(m) ? 0 : 1, m, ev), asked.k);
+  // What he pays for the gnome's answer is told apart from what whoever asked does to him.
+  if (gnome && ev !== null) ev.forEach((e, i) => i >= from && e.t === "strike" && e.side === 1 && e.by === m.id && (ev[i] = { ...e, gnome: true }));
+  if (f.room.includes(m)) landed(f, m, ev);
 }
 
 /** What set somebody off: a rival, who sets off nobody else, or a Chief of Staff, whom no other one sets off, or whoever makes a whole room work again, which happens once. */
@@ -1007,22 +1024,29 @@ export const besides = (f: Pick<Fight, "group" | "rules" | "left">, m: Man): num
 const doesAsBoss = (f: Pick<Fight, "left">, m: Man): Does => PEOPLE[jobIn([m], m, lastOut(f, 1)) ?? m.who]!.does;
 /** From up there he counts as the last in the room, and as the first where what he does is for whoever comes after him. */
 export const worksFirst = (f: Pick<Fight, "left">, m: Man): boolean => doesAsBoss(f, m) === "push";
+/** Whatever stands open while a turn ends the gnome answers, one after the other, until nothing is asked any more. */
+function gnomes(f: Fight, ev: Log): void {
+  for (let x = f.asks?.find((q) => q.gnome !== undefined); x !== undefined && f.over === null; x = f.asks?.find((q) => q.gnome !== undefined)) answers(f, x, x.gnome!, ev, true);
+}
 function finish(f: Fight, late: boolean, ev: Log): void {
   // What he was asked and has not answered, the gnome does; what was only offered is gone.
-  for (const x of f.asks ?? []) if (x.gnome !== undefined && f.over === null) answers(f, x, x.gnome, ev, true);
+  gnomes(f, ev);
   if (f.asks !== undefined) f.asks = [];
   if (f.over !== null) return;
   const night = late && f.tonight !== 0;
   // A night is as long as the most cans on one desk when it begins: what is handed out in it is for the next one. Before that a Chief Efficiency Officer made twelve rounds of the first day.
   const long = bites(f) ? Math.min(NIGHT, Math.max(...f.crew.map((m) => m.cans))) : NIGHT;
   arrives(f, 0, ev);
-  for (let i = f.tonight ?? 1; i > 0 && f.over === null; i--) round(f, ev, false);
+  gnomes(f, ev);
+  for (let i = f.tonight ?? 1; i > 0 && f.over === null; i--) (round(f, ev, false), gnomes(f, ev));
   if (night && f.over === null) {
     ev?.push({ t: "night" });
     for (let r = 1; r <= long && f.over === null; r++) {
       ev?.push({ t: "round", r });
       if ((f.stands.redeye ?? 0) > 0) f.round = r;
-      if (!round(f, ev, true)) break;
+      const goes = round(f, ev, true);
+      gnomes(f, ev);
+      if (!goes) break;
     }
     delete f.round;
   }

@@ -27,7 +27,7 @@ const highest = (of: readonly Man[]): Man | null => of.reduce<Man | null>((a, b)
 /** The highest of his row but for Doug, who has the first id, and the highest of hers but for herself. */
 const best = (f: Fight): Man | null => highest(f.crew.filter((m) => m.id !== 1)), others = (f: Fight): readonly Man[] => f.room.filter((m) => m.top !== true), hers = (f: Fight): Man | null => highest(others(f));
 /** What it costs now, and what a little every evening. */
-const NOW = (k: number): number => 9 + 3 * k, LITTLE = (k: number): number => 2 + k, WORK = (k: number): number => 8 + 4 * k;
+const NOW = (k: number): number => 8 + 2 * k, LITTLE = (k: number): number => 2 + k, WORK = (k: number): number => 8 + 3 * k;
 
 export const QUESTIONS: Readonly<Record<string, Question>> = {
   interns: {

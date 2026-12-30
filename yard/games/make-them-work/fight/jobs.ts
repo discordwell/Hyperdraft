@@ -81,6 +81,10 @@ export type Job = {
   readonly takes?: (m: Man) => number;
   /** Whoever leaves is there again the next morning: in the room another one like them, in his row they themselves, if there is a seat. */
   readonly back?: true;
+  /** Hours have come over them, or he has answered what they asked: whether more follows from it. */
+  readonly landed?: (h: Hands) => void;
+  /** At the top, with a full week: whether something is still to come before they sign. */
+  readonly holds?: (f: Fight, m: Man) => boolean;
   /** Somebody else in their row has just done their job once. */
   readonly worked?: (h: Hands, who: Man) => void;
   /** What they do, as a sentence; in as few words as say it, for the card they are in his hand; and in signs. */

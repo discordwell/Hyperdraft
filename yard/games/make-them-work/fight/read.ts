@@ -28,6 +28,8 @@ export type Turn = {
   readonly top: number;
 };
 
+/** Under whose id stands what he pays for the gnome's answers (survey.ts). */
+export const GNOME = -1;
 const add = (m: Map<number, number>, k: number, n: number): void => void m.set(k, (m.get(k) ?? 0) + n);
 const topOf = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + (m.top === true ? m.free + m.more * m.week : 0), 0);
 
@@ -41,8 +43,8 @@ function turn(f: Fight, key: string): Turn {
   let night = false;
   for (const e of events as readonly Ev[]) {
     if (e.t === "strike") {
-      add(by, e.by, e.n);
-      if (e.side === 1) ((theirs += e.n), (held += e.held), add(costs, e.by, e.n));
+      add(by, e.gnome ? GNOME : e.by, e.n);
+      if (e.side === 1) ((theirs += e.n), (held += e.held), add(costs, e.gnome ? GNOME : e.by, e.n));
       else ((hours += e.n - e.held), free.set(e.at, night ? Math.max(0, (free.get(e.at) ?? f.room.find((m) => m.id === e.at)?.free ?? e.left + e.n - e.held) - (e.n - e.held)) : e.left));
     } else if (e.t === "work") {
       const of = works.get(e.id) ?? new Map<number, number>();
