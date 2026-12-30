@@ -1,6 +1,6 @@
 // Where a fight hurts and who does the work: whole runs of whoever knows the game, a line of JSON for each, read by bites.ts.
 //   node games/make-them-work/players/bite.ts --seed 1 --runs 2 [--mode chairs|people] [--who knows|looks] [--difficulty hard|regular]
-//       [--row power|shrugs|heads|emails|calls|steps|taste|any]   whom he takes along: whoever the counts say is worth most, or whoever goes with one way of winning
+//       [--row power|shrugs|heads|emails|calls|days|taste|any]   whom he takes along: whoever the counts say is worth most, or whoever goes with one way of winning
 //       [--cards good|any|none|bare]   how he takes cards: `none` passes every reward and still buys, `bare` does neither
 //       [--most 5]                    where his people are cards: how many of them at the most
 //       [--patience 105] [--rule late=10,mends=4] [--tune '{"certain":3}']     other numbers, for this count only
@@ -11,20 +11,21 @@ import { game, withPeople } from "../content/index.ts";
 import type { Shown } from "../fight/door.ts";
 import { CARDS } from "../fight/cards.ts";
 import { TUNE, whoOf } from "../fight/joins.ts";
-import { BUILDINGS, HIGHER_THERE, HIGHER_TODAY, type Higher, PEOPLE, readWho } from "../fight/people.ts";
+import { BUILDINGS, HIGHER_THERE, HIGHER_TODAY, type Higher, PEOPLE, SHRUGS, readWho } from "../fight/people.ts";
 import { type Fight, apply, clone } from "../fight/rules.ts";
 import { POWER } from "./people.ts";
 import { lot } from "./power.ts";
 import { type How, kit, whole } from "./run.ts";
 import { EXPERT, NEWCOMER } from "./think.ts";
 
-/** Whom somebody takes who goes for one way of winning: the first of these are what it is built on. Anybody else counts a tenth of what they are worth. */
+/** Whoever is good beside anybody, and whom somebody takes who goes for one way of winning: the first of each is who hands the hours over. Anybody else counts a tenth of what they are worth. */
+const BESIDE = { morning: 8, vest: 7.5, partner: 7, brand: 6, efficiency: 5 };
 export const ROWS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
-  shrugs: { recovery: 9, morning: 8, vest: 7, partner: 6.5, brand: 4, efficiency: 4 },
-  heads: { poster: 9, partner: 7, vest: 7, runclub: 6, efficiency: 5, intern: 3 },
-  emails: { night: 9, lawyer: 8, banker: 7, hand: 5, consultant: 4 },
-  calls: { chief: 9, hustles: 8, consultant: 8, night: 6 },
-  steps: { brand: 9, triathlon: 7, poster: 6, vest: 6, growth: 5 },
+  shrugs: { ...BESIDE, recovery: 10 },
+  heads: { ...BESIDE, poster: 10, runclub: 5.5 },
+  emails: { ...BESIDE, night: 10, lawyer: 9, banker: 6.5 },
+  calls: { ...BESIDE, hustles: 10, chief: 8.5, consultant: 7.6 },
+  days: { ...BESIDE, triathlon: 10 },
 };
 const likesOf = (row: string, seed: number): How["likes"] => {
   if (row === "taste") return undefined;
@@ -94,7 +95,8 @@ export function bite(seed: number, mode: string, who: "knows" | "looks", difficu
 export function turned(rule: string): void {
   for (const [name, x] of rule.split(",").filter(Boolean).map((x) => x.split("=") as [string, string])) {
     const [who, what] = name.split("."), n = Number(x);
-    if (what === undefined) (game.content.numbers.rules as Record<string, number>)[name] = n;
+    if (name === "shrugs") SHRUGS.every = n;
+    else if (what === undefined) (game.content.numbers.rules as Record<string, number>)[name] = n;
     else if (!who!.startsWith("act")) (PEOPLE[who!] as unknown as Record<string, number>)[what] = n;
     else for (const b of Object.values(BUILDINGS)) {
       if (!who!.slice(3).includes(String(b.act))) continue;
