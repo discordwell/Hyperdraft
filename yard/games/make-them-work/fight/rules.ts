@@ -582,6 +582,8 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
       hand(n * k);
       if (!by.crunch) for (const q of row.slice()) if (q !== m && f.over === null) work(f, side, q, ev, { ...by, crunch: true }, m.id);
       break;
+    // A Temp with nobody after him has nothing to do.
+    case "next": break;
     default: JOBS[does]!.run(handsFor(f, side, m, ev, by, n));
   }
   for (const q of row) if (q !== m && HEARS.has(q.who) && f.over === null) JOBS[PEOPLE[q.who]!.does]!.worked!(handsFor(f, side, q, ev), m);
