@@ -28,7 +28,8 @@ import { PEOPLE } from "../fight/people.ts";
 import { terms } from "../wiki/terms.ts";
 import type { Model, Shape } from "./engine.ts";
 import type { Looks, PlaceName } from "./figure/index.tsx";
-import { Board, Place } from "./figure/index.tsx";
+import { cityOf } from "../content/cities.ts";
+import { Board, Place, groundOf } from "./figure/index.tsx";
 import { townOf } from "./town.ts";
 
 export type Props = ViewProps<Shape>;
@@ -98,7 +99,11 @@ export function Bar(props: Props) {
   // A fight shows its own, and so does the board after it; a run that has just begun has nothing behind it.
   const changed = useChanged(v === null ? null : { health: v.health, gold: Number(v.gold) }, o !== null && o.page !== undefined && !("at" in o.page && o.page.at === "fight") && !("ask" in o.page && o.page.ask === "offer" && o.page.gold + o.page.mended > 0) && !(o.act === 1 && o.chart.at === null));
   if (o === null || v === null) return null;
+  const ground = groundOf(cityOf(o.chart));
   return (
+    <>
+    {/* Every page of a run has this bar, so the ground of them all is set here. */}
+    {ground !== undefined && <style>{`:root { --ground: ${ground}; }`}</style>}
     <RunBar
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: barOf(phone) }}
       // The lesson's sentence takes a phone's whole bar, and it lay on these. His patience stands beside his cards too.
@@ -114,6 +119,7 @@ export function Bar(props: Props) {
         </>
       }
     />
+    </>
   );
 }
 

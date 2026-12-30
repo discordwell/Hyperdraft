@@ -50,12 +50,13 @@ const Listed = ({ by, h, twice }: { readonly by: Deed; readonly h: number; reado
 function Who({ id, small, goes, comes }: { readonly id: string; readonly small: boolean; /** They go home. */ readonly goes: boolean; readonly comes: string | null }) {
   const cards = (useSnap().shown as Model["obs"])?.own.people === "cards", h = small ? 62 : 128, job = jobOf(id, 1, 0, 0, cards ? HIGHER_THERE : HIGHER_TODAY), tip = useTip({ title: PEOPLE[id]!.name, line: cards ? job : `${job} Costs you ${bearing(id)} patience a fight.` });
   const price = !cards && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: small ? 12 : 16, whiteSpace: "nowrap", color: "var(--focus)" }}><Glyph name="health" size={small ? 11 : 15} />−{bearing(id)} a fight</span>;
-  // A phone has no room for it under them: what they do stands beside them.
+  // On a phone what they do stands beside them, and under them where the choice is a narrow one.
   if (small && !goes)
     return (
-      <span {...tip} className="row" style={{ flex: "1 1 100%", alignItems: "center", gap: 6, flexWrap: "nowrap", textAlign: "left" }}>
-        <span style={{ flex: "none" }}><Striver id={id} free={0} seed={id.length} w={52} h={h} /></span>
-        <span className="col" style={{ minWidth: 0, gap: 1, alignItems: "flex-start", fontSize: 12.5, lineHeight: 1.15 }}><span className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "baseline" }}><b style={{ fontSize: 14 }}>{PEOPLE[id]!.name}</b>{price}</span><span data-words="rules">{job}</span>{comes !== null && <span>{comes}</span>}</span>
+      <span {...tip} className="row" style={{ flex: "1 1 100%", alignSelf: "stretch", alignItems: "center", gap: "2px 6px", flexWrap: "wrap", textAlign: "left" }}>
+        <span style={{ flex: "none" }}><Striver id={id} free={0} seed={id.length} w={40} h={h} /></span>
+        <span className="col" style={{ flex: "1 1 64px", minWidth: 0, gap: 1, alignItems: "flex-start", lineHeight: 1.15 }}><b style={{ fontSize: 14 }}>{PEOPLE[id]!.name}</b>{price}</span>
+        <span className="col" style={{ flex: "1 1 110px", minWidth: 0, gap: 1, alignItems: "flex-start", fontSize: 12.5, lineHeight: 1.15 }}><span data-words="rules">{job}</span>{comes !== null && <span>{comes}</span>}</span>
       </span>
     );
   return (
@@ -156,9 +157,9 @@ function Chance({ u, small, model }: Shown & { readonly u: Use }) {
 function Choice({ o, ...shown }: Shown & { readonly o: EncounterSeen["options"][number] }) {
   const { small } = shown, uses = [...o.pays, ...o.gives];
   return (
-    <ActionButton actionKey={key(`choose:${o.id}`)} {...(o.shut === null ? { tip: null } : { reason: SHUT[o.shut] ?? "You can't do it now." })} style={{ flex: "1 1 0", maxWidth: 400, minWidth: 0, minHeight: small ? 110 : 150, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", gap: small ? 5 : 14, padding: small ? 8 : 18, textTransform: "none", whiteSpace: "normal" }}>
+    <ActionButton actionKey={key(`choose:${o.id}`)} {...(o.shut === null ? { tip: null } : { reason: SHUT[o.shut] ?? "You can't do it now." })} style={{ flex: `${small && uses.some((u) => u.v === "chance") ? 1.7 : 1} 1 0`, maxWidth: 400, minWidth: 0, minHeight: small ? 110 : 150, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", gap: small ? 5 : 14, padding: small ? 8 : 18, textTransform: "none", whiteSpace: "normal" }}>
       <span className="display" style={{ fontSize: small ? 16 : "var(--fs-xl)", lineHeight: 1.1, textWrap: "balance" }}>{o.word}</span>
-      <span className={small && uses.length > 1 ? "row" : "col"} style={{ alignSelf: "stretch", alignItems: "center", justifyContent: "center", gap: small ? "4px 10px" : 12, flexWrap: small ? "wrap" : "nowrap" }}>{uses.map((u, i) => <One key={i} u={u} nth={i} {...shown} quits={uses.some((x) => x.v === "quits")} />)}</span>
+      <span className={small && uses.length > 1 ? "row" : "col"} style={{ alignSelf: "stretch", alignItems: "center", justifyContent: "center", gap: small ? "4px 10px" : 12, flexWrap: small && uses.length > 1 ? "wrap" : "nowrap" }}>{uses.map((u, i) => <One key={i} u={u} nth={i} {...shown} quits={uses.some((x) => x.v === "quits")} />)}</span>
     </ActionButton>
   );
 }
