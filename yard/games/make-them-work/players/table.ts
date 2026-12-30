@@ -5,11 +5,11 @@
  * from before whoever has others work passed over whoever else does, he took the Senior Partner and the Thought Leader first.
  */
 export const POWER: Readonly<Record<string, number>> = {
-  headofno: 8, brand: 8.2, chief: 7.4, vest: 6.5, rocket: 6, fund: 7.7, rival: 7.6, efficiency: 5.8, reception: 6.6, otherdept: 5.8, coach: 5.7, department: 5.7, copyowner: 5.5,
+  headofno: 8, brand: 8.2, chief: 7.4, vest: 6.5, rocket: 6, fund: 7.7, rival: 7.6, efficiency: 3.6, reception: 6.6, otherdept: 5.8, coach: 5.7, department: 5.7, copyowner: 5.5,
   review: 5.4, morning: 5.4, night: 5.1, podcast: 5.1, lobbyist: 4.9, newsletter: 4.9, growth: 4.8, founder: 4.7, angel: 4.5, assistant: 3.9, press: 3.8, carwash: 3.7, survey: 3.7,
   partner: 3.7, passive: 3.4, philanthropist: 3.3, triathlon: 3.1, middleman: 3, poster: 2.8, recruiter: 2.8, club: 2.7, lawyer: 2.7, valedictorian: 2.7, doctor: 2.2, recovery: 2.2, dean: 2,
-  kinder: 1.7, covers: 1.7, remote: 1.5, consultant: 1.5, runclub: 1.4, hustles: 1.4, intern: 1.3, banker: 1.2, door: 1, earlybird: 0.9, hand: 0.7, interim: 0.5, retired: 0.2, working: 0,
-  // Counted anew the same day, when each step of an executive added one: those of the third place of The Frontier, and the first in the list above. The Head of No is a guess: he saved 26 with 25 a day.
+  kinder: 1.7, covers: 1.7, remote: 1.5, consultant: 1.5, runclub: 1.4, hustles: 1.4, intern: 1.3, banker: 1.2, door: 1, earlybird: 0.9, hand: 0.7, interim: 0.5, retired: 0.2, working: 3.9,
+  // Counted anew the same day, when each step of an executive added one: those of the third place of The Frontier, and the first in the list above. The Head of No is a guess: he saved 26 with 25 a day and 30 with 15, for a room takes some 9 a day, and says no to 8 since.
   rulekeeper: 8.8, yesman: 4, gardener: 2.9, bridge: 0.3,
 };
 
