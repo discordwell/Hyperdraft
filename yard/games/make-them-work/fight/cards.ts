@@ -37,7 +37,7 @@ export type Stands = {
   referral: number;
   /** Seats more in his row. */
   chairs?: number;
-  /** Jobs for whoever of his is relocated, there and then, and they outdo whoever sits before them. Not in a fight that has no such card out: one saved before there was any goes on (test/fight.test.ts). */
+  /** Relocating costs nothing, and whoever of his is relocated outdoes whoever sits before them. Not in a fight that has no such card out: one saved before there was any goes on (test/fight.test.ts). */
   moves?: number;
   // The ten of 30 December 2026, each absent as `moves` is until its card is out.
   /** How often more whoever sits last does all they do. */
@@ -170,7 +170,7 @@ export const FIGHT_VERBS = {
   last: verb<{ readonly times: number }, Work>({ ...on("mine"), run: (c, p) => c.last(p.times), words: (p) => `Relocate one of yours to the end of your row. He works${times(p.times)}`, worth: (p) => 8 * p.times }),
   swap: verb<{ readonly times: number }, Work>({ ...on("mine"), run: (c, p) => c.swap(p.times), words: (p) => `Two in your row relocate to each other's places and work${times(p.times)} now`, worth: (p) => 13 * p.times, reads: ["people"] }),
   joins: verb<{ readonly who: string; readonly step: number }, Work>({ ...on("mine"), run: (c, p) => c.joins(p.who, p.step), words: (p) => briefly(p.who, p.step, HIGHER_THERE).replace(/\.$/, ""), worth: (p) => 26 + 6 * p.step, makes: ["people"] }),
-  package: verb<N, Work>({ run: (c, p) => c.stand("moves", p.n), words: (p) => `Whoever you relocate works${times(p.n)}, and outdoes whoever sits before them`, worth: (p) => 17 * p.n, reads: ["people"], makes: ["rivals"] }),
+  package: verb<{}, Work>({ run: (c) => c.stand("moves", 1), words: () => "Relocating costs nothing. Whoever you relocate outdoes whoever sits before them", worth: () => 24, reads: ["people"], makes: ["rivals"] }),
   sip: verb<{ readonly times: number }, Work>({ ...on("mine"), run: (c, p) => c.sip(p.times), words: (p) => `${HERO} or one of yours drinks a can and works${times(p.times)} now`, worth: (p) => p.times * 6, reads: ["cans"] }),
   wake: verb<{}, Work>({ run: (c) => c.wake(), words: () => "Sleepers wake up. Nobody sleeps tomorrow", worth: () => 8, reads: ["cans"] }),
   everybody: verb<{}, Work>({ run: (c) => c.everybody(), words: () => "Everybody works now", worth: () => 16, reads: ["people", "steps"] }),
@@ -253,7 +253,7 @@ export const CARDS: Readonly<Record<string, Card>> = {
   // The owner, 2026-12-29: "I'd like the option to spend energy to relocate people." These three make something of it.
   hotdesk: card("common", "people", 1, [{ v: "last", times: 2 }], { does: [{ v: "last", times: 3 }] }),
   swap: card("uncommon", "people", 1, [{ v: "swap", times: 1 }], { does: [{ v: "swap", times: 2 }] }),
-  package: card("rare", "people", 1, [{ v: "package", n: 1 }], { does: [{ v: "package", n: 2 }] }),
+  package: card("rare", "people", 1, [{ v: "package" }], { cost: 0 }),
   offer: card("uncommon", "people", 1, [{ v: "offer", each: 6 }], { does: [{ v: "offer", each: 10 }] }),
   firstday: card("rare", "people", 1, [{ v: "firstday", n: 3 }], { does: [{ v: "firstday", n: 5 }] }),
 
@@ -314,7 +314,7 @@ export const CARDS: Readonly<Record<string, Card>> = {
   options: card("rare", "steps", 1, [{ v: "options", n: 1 }], { does: [{ v: "options", n: 2 }] }),
 
   groupchat: card("uncommon", "rivals", 1, [{ v: "mutual", works: 0 }], { does: [{ v: "mutual", works: 1 }] }),
-  parking: card("common", "rivals", 1, [{ v: "shrugRivals", n: 6, each: 6 }], { does: [{ v: "shrugRivals", n: 6, each: 12 }] }),
+  parking: card("common", "rivals", 1, [{ v: "shrugRivals", n: 7, each: 7 }], { does: [{ v: "shrugRivals", n: 7, each: 14 }] }),
   olympics: card("uncommon", "rivals", 1, [{ v: "olympics", above: 1 }], { does: [{ v: "olympics", above: 2 }] }),
   seating: card("uncommon", "rivals", 1, [{ v: "seating" }], { cost: 0 }),
   trophy: card("rare", "rivals", 1, [{ v: "trophy", n: 1 }], { does: [{ v: "trophy", n: 2 }] }),

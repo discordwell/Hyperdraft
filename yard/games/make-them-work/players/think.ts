@@ -3,7 +3,7 @@
 
 import { whoOf } from "../fight/joins.ts";
 import { words } from "../content/words.ts";
-import { FIGHT_VERBS } from "../fight/cards.ts";
+import { FIGHT_VERBS, inAnyOrder } from "../fight/cards.ts";
 import { type Does, ME, PEOPLE } from "../fight/people.ts";
 import { type Do, type Fight, HOME, apply, cardOf, clone, freeSeats, legal, manyOf, stoodOver } from "../fight/rules.ts";
 
@@ -60,7 +60,7 @@ function seats(f: Fight, a: Extract<Do, { kind: "seat" }>): boolean {
   const row = f.crew.some((m) => m.id === a.at) ? f.crew : f.room, i = row.findIndex((m) => m.id === a.at);
   if (a.to === i - 1 && row[a.to]!.top !== true && !((f.stands.moves ?? 0) > 0)) return false;
   if (BESIDE.has(PEOPLE[row[i]!.who]!.does)) return true;
-  // With Relocation Package out it is for the work, and the next place does.
+  // With Relocation Package out it is for whom they outdo there, and the next place does.
   if (row === f.crew && (f.stands.moves ?? 0) > 0 && a.to === (i === row.length - 1 ? i - 1 : i + 1)) return true;
   const rest = row.toSpliced(i, 1);
   if (row === f.crew && (a.to === 0 || a.to === row.length - 1)) return true;
@@ -93,6 +93,8 @@ export function think(was: Fight, { beam, deep, long = 8, still = false }: Sight
         if (a.kind === "play") {
           const c = cardOf(p.f, a.uid), who = whoOf(c.id);
           if (who !== null && (a.b === null ? !places(p.f, who, a.a!) : !lowest(p.f, a.b))) continue;
+          // Two in either order are one play.
+          if (who === null && a.b !== null && inAnyOrder(c.id) && a.a! > a.b) continue;
           const same = `${c.id}+${c.level}:${a.a}:${a.b}`;
           if (seen.has(same)) continue;
           seen.add(same);

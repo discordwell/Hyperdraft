@@ -1319,15 +1319,11 @@ export function seat(f: Pick<Fight, "crew" | "room">, id: number, to: number): v
   if (i >= 0) row.splice(to, 0, ...row.splice(i, 1));
 }
 /** What it costs to have somebody go there: home for nothing. */
-export const feeTo = (f: Pick<Fight, "moved" | "rules">, to: number | typeof HOME | null): number => (to === HOME ? 0 : fee(f));
-/** What it costs him now: with the Work Gloves on the first one of a day is for nothing. */
-export const fee = (f: Pick<Fight, "moved" | "rules">): number => ((f.moved ?? 0) < (f.rules["carries"] ?? 0) ? 0 : (f.rules["moving"] ?? MOVING));
-/** One of his has been relocated: with Relocation Package out they work there at once, and outdo whoever sits before them. */
-function settles(f: Fight, m: Man, ev: Log): void {
-  if ((f.stands.moves ?? 0) < 1) return;
-  for (let i = f.stands.moves!; i > 0; i--) work(f, 0, m, ev);
-  if (f.crew.includes(m)) pair(f, before(f, m), m, ev);
-}
+export const feeTo = (f: Pick<Fight, "moved" | "rules" | "stands">, to: number | typeof HOME | null): number => (to === HOME ? 0 : fee(f));
+/** What it costs him now: with the Work Gloves on the first one of a day is for nothing, and with Relocation Package out all of them. */
+export const fee = (f: Pick<Fight, "moved" | "rules" | "stands">): number => ((f.moved ?? 0) < (f.rules["carries"] ?? 0) || (f.stands.moves ?? 0) > 0 ? 0 : (f.rules["moving"] ?? MOVING));
+/** One of his has been relocated: with Relocation Package out they outdo whoever sits before them there. Nobody works for it: what costs nothing would go round for ever. */
+const settles = (f: Fight, m: Man, ev: Log): void => void ((f.stands.moves ?? 0) > 0 && pair(f, before(f, m), m, ev));
 /** After whoever goes first it is from left to right. */
 const inOrder = (f: Pick<Fight, "aim" | "room">, first: number | undefined): number[] => [...(first === undefined ? [] : [first]), ...f.room.toSorted((a, b) => Number(waitsLast(a)) - Number(waitsLast(b))).map((m) => m.id).filter((n) => n !== first && f.aim.includes(n))];
 /**
