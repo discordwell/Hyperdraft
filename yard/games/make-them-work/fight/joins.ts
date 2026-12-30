@@ -63,10 +63,10 @@ type Ruled = { readonly rules: Rules };
 /** What whoever is higher up does in this fight, on either side of it. */
 export const higherIn = (f: Ruled): Higher => (f.rules["people"] === undefined ? HIGHER_TODAY : HIGHER_THERE);
 /** How many seats somebody takes; in a run without people as cards everybody one. */
-export const seatsOf = (f: Ruled, who: string): number => (f.rules["people"] === undefined ? 1 : TUNE.takes[PEOPLE[who]!.rung]);
+export const seatsOf = (f: Ruled, who: string): number => (f.rules["people"] === undefined ? 1 : seatsTaken(who));
 
 /** How many seats somebody takes where his people are cards. */
-export const seatsTaken = (who: string): number => TUNE.takes[PEOPLE[who]!.rung];
+export const seatsTaken = (who: string): number => PEOPLE[who]!.seats ?? TUNE.takes[PEOPLE[who]!.rung];
 /** What is to say of them beside their job. `now`: they are one of those who came up as the fight began. */
 export const alsoSays = (who: string, now = false): string => ((n) => `${n > 1 ? ` Takes ${n} seats.` : ""}${TUNE.works > 0 && (!now || TUNE.atOnce) ? " Works as you set them down." : ""}${now ? " Costs nothing today." : TUNE.draws === 0 ? "" : TUNE.draws === 1 ? " Draw a card." : ` Draw ${TUNE.draws} cards.`}`)(seatsTaken(who));
 

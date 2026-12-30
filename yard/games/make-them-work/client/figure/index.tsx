@@ -26,7 +26,7 @@ import { INK } from "../skin.tsx";
 import { CARD, lowest, onCard } from "./cards.ts";
 import { gloves, wornOn } from "./worn.js";
 import { OPENS_SIZE, paintOpens } from "./opens.ts";
-import { HERO, MOW_PACE, MOW_SHEET, POSES_DRAWN, SCENE_SIZE, TESS_POSES, drawPerson, drawScene, paint, person, piece, portrait } from "./drawn/index.js";
+import { HERO, MOW_PACE, MOW_SHEET, POSES_DRAWN, SCENE_SIZE, TESS_POSES, drawPerson, drawScene, paint, person, piece, portrait, thing } from "./drawn/index.js";
 
 export type Looks = {
   /** From 0 to 1, with all its decimals. */
@@ -121,6 +121,11 @@ export function Mower({ id, h, paces, seed, still, broom = false, children }: { 
       {children}
     </div>
   );
+}
+/** Surveygirl's garden gnome, with a clipboard of his own. Nobody ever says why. */
+export function Gnome({ h }: { readonly h: number }) {
+  const dot = dotOf(useSharp(), useForm() === "phone" ? 1 : 2), zoom = h / (54 * dot), size = (n: number): number => Math.round(n * zoom) * dot;
+  return <span role="img" aria-label="A garden gnome" style={{ position: "relative", display: "block", width: size(40), height: h }}><Painted style={{ position: "absolute", left: 0, bottom: 0, width: size(40), height: size(60) }} paint={(canvas, t) => paint(canvas, thing("gnome", { zoom, t }))} /></span>;
 }
 /** A board of the town's with a word on it, `w` wide and `h` high, and what stands under the word. On two posts, or on two strings from above, `over` points of them. */
 export function Board({ words, w, h, posts, over, children }: { readonly words: string; readonly w: number; readonly h: number; readonly posts: boolean; readonly over: number; readonly children?: ReactNode }) {

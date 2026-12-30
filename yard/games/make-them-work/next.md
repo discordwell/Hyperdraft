@@ -138,6 +138,24 @@ with them (`own.people`, `onChairs` in `client/engine.ts`; `withChairs` for a co
   13, Thought Leader 11, Biohacker 9, Temp and Lawyer 8, Speaker 7, the others 5 to 7, the Run Club Captain nothing: his Interns take the seats.
 - Counted with `players/bite.ts` (`--row`, `--cards`, `--tune`), `players/people.ts` (whole runs), `players/power.ts` (one fight with and without somebody), `players/worth.ts` (the hours of a row).
 
+## Act 3 is a place of its own (since 30 December)
+
+The owner: "I think we should start building out Acts 2 & 3." What act 3 asks: now, or more tomorrow? Its people and buildings stand in `fight/act3.ts`, what is asked of him in
+`fight/survey.ts`, the shape of a new job in `fight/jobs.ts` (one entry: its rule, its words, its signs). A building with a `city` stands only there, and `LAST` in `content/cities.ts` says
+who is at the end of which city.
+
+- **Austin:** Surveygirl (the owner's word) asks a question every morning, and what he answers happens. The ten questions and their words are the stories'. If he gives no answer her
+  garden gnome does; he stands beside his answer from the morning on, and it is the one that hurts more (`gnome`). Podcast Host, Remote Worker (needs no seat; at it from upstairs).
+- **Boston:** the Fund Manager doubles every morning and begins again on a day on which one of the seven days of his week gets full; the next one has a red edge. Kindergarten Strategist
+  (hours for each of the next three evenings, off if she signs), Rowing Coach (when the boat is full), Valedictorian (on the step of the highest), Owner of the Members' Club (introduces two: outdoing, in the room too).
+- **Washington:** the Angel Investor's loan may be refused every morning. Press Secretary (puts hours off until tomorrow), Lobbyist (may she take your highest out to lunch).
+- **What is due later** is `f.later`: a day, a side, by whom, how many hours. It stands on whoever it comes from (`Later` in `fight/board.tsx`), lands as the evening of that day begins, and is off
+  once they leave. So END TURN shows it on the day it falls due, for the turn is played ahead.
+- **What somebody asks** is `f.asks`, answered by `answer:ID:0` or `:1`; the form lies where the windows upstairs are (`fight/asked.tsx`) and covers nobody. With the pointer on an answer the whole board shows it.
+- Owners who are `hired: true` can come along: Fund Manager, Owner of the Members' Club, Surveygirl, Angel Investor. Two seats, as whoever is higher up.
+- `act3.ts`, `act2.ts` and `survey.ts` import types only: people.ts takes them in while it loads itself.
+- Lines marked `[words]` are ours until the stories have better ones. Until a room is painted the drawn office stands there: `questions`, `market`, `embassy`, `coworking`, `briefing`.
+
 ## What is open, in this order
 
 1. Acts 2 and 3 are being built out, with people, bosses and rooms of their own for each city (30 December). What they ask has to stand level with what is there: `players/bites.ts` says what each act takes.
