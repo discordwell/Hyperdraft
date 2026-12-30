@@ -504,6 +504,8 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
       why: none ? (tooDear(face.cost ?? 0, f.energy) ?? (who !== null ? noSeat(f, who) : most === null ? IDLE[idle(f, uid) ?? "nobody"] : `Today somebody with at most ${most} free hours signs, ${f.room.some((x) => !x.full && x.free <= most) ? "but no boss does" : "and nobody up there has so few"}.`)) : undefined,
       // What is the same for all of his people stands in the note, and the seats they take in the picture: with it a phone's card lost its last line.
       ...(who === null ? {} : { rule: `${jobOf(who, level + 1, 0, 0, higherIn(f))}${alsoSays(who, f.free?.includes(uid))}${hasSeat(f, who) || none ? "" : " No seat is free: let go on somebody, and that one goes home."}` }),
+      // "It did not say in words that I must send somebody home" (a player on a phone, 2026-12-30).
+      ...(who === null || none || hasSeat(f, who) ? {} : { next: `${noSeat(f, who)} ${l.phone ? "Tap" : "Click"} whoever goes home for them.` }),
       // On a phone the card itself is held up beside its note, which need not say the same again.
       ...(l.phone && !two && !none ? { tip: { title: face.title, line: who === null ? (/(\d+) free hours for each.*$/.exec(most === null ? "" : as.text)?.[0] ?? "") : alsoSays(who, f.free?.includes(uid)).trim() } } : {}),
       ...(two && !none ? { tip: { title: face.title, line: begun ? id === "swap" ? `Now on whoever ${amid(f.crew.find((x) => x.id === first)!.who)} trades places with.` : `Now on whoever ${amid(f.crew.find((x) => x.id === first)!.who)} is to outdo.${((had) => (had === undefined ? "" : ` Until now that is ${amid(had.who)}, and one can only outdo one.`))(f.crew.find((x) => x.rivals.includes(first!)))}` : face.text } } : {}),
