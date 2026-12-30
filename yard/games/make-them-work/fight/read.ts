@@ -83,7 +83,8 @@ function turn(f: Fight, key: string): Turn {
   // What it costs him is told to the end also where he gives in before: it went no further than whoever finished him, and that looked like less than the day before.
   for (const e of all)
     if (e.t === "strike" && e.side === 1) ((held += e.held), add(costs, e.gnome ? GNOME : e.by, e.n), add(by, e.gnome ? GNOME : e.by, e.n));
-    else if (e.t === "tired") tired += e.n;
+    // Played to the end that evening is won, and gives him back what his own work took; where he gives in before, it does not: the button had said "you give in, −0" (a player on Hard, 30 December 2026).
+    else if (e.t === "tired" && (e.n > 0 || end.over !== "lost")) tired += e.n;
   for (const [id, x] of letter) letter.set(id, { ...x, costs: with_.get(id)!.reduce((n, q) => n + (costs.get(q) ?? 0), 0) });
   if (end.over === "won") top = 0;
   else if (!night) top = topOf(end);
