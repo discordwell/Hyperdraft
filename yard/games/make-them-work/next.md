@@ -48,7 +48,7 @@ Counted after, his people as cards, 100 runs each (±8 to 10; before the rooms w
 | | Before | After |
 |---|---|---|
 | Whoever knows it wins on Regular | 91 | 81 (as it is) |
-| On Hard | 48 | 56 with 75 patience, 27 with 55 |
+| On Hard | 48 | 54 (as it is), 27 with 55 patience |
 | The same with a bare list, no card taken | 43 on Hard | 17 with 75 patience |
 | A first-time player on Regular | 37 (chairs) | 33 (as it is) |
 | What a fight costs, on Regular | 8 to 20 of 145 | 22 of 150; Bryce 33, the last boss 33 |
