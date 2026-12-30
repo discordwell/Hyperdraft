@@ -151,6 +151,7 @@ map such a stop says its name and that it is one, and nothing else. Two kinds, e
 - **Every city of acts 2 and 3 has three of its own** (30 December 2026, `content/local.ts`): what is true of the city, and something only that story does. The first of a kind in a city is one
   of them, unless it is The Wrong Bus. New in them: the next fight begins differently (`own.soon`, bent in `content/index.ts` for that one fight), somebody is away for two fights and comes back better
   (`own.away`), an office on the way stays shut and is a bed, a share one can stay in or get out with. Whoever lives in one city only (`city` of the buildings) is met by chance only there.
+- In the last act a story stays away that could no longer pay what it promises: too few fights left for what comes after them, or no sale left for money (`lasts` in `content/events.ts`).
 - None comes twice in a run, and what no run has met yet comes first: the shell keeps `met` in the profile, and the run has it in `own.met`.
 - Money agreed on for later (`own.later`) stands in the bar over every page, and the page after a fight says what of it came or went.
 
