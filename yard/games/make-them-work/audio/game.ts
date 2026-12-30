@@ -13,8 +13,12 @@ import { SOUNDS, type Sound } from "./sounds.ts";
 export type Scene = "wakes" | "bus" | "won" | "lost";
 export type Standing = Partial<Now> & { readonly act?: number | null; readonly boss?: boolean; readonly scene?: Scene | null; /** On the map: the noises of the fights he can go to from here, drawn before he goes. */ readonly next?: readonly NoiseName[] };
 
-/** The noise stands under everything and a blow well over it, as in every game of the yard: a fight is heard at some -24 LUFS, its worst moments at -20. */
-export const MIX = { gain: { master: 4, music: -3, effects: 0, ui: -4 }, crossfadeMs: 900, riseMs: 350, giveWay: 4 } as const;
+/**
+ * The noise stands under everything and a blow well over it, as in every game of the yard: a fight is heard at some -22 LUFS, its nights and its worst noises at
+ * -16 to -19, and a first evening from the title on at -19 to -20.5 (BAR.md asks -20 to -16). Until 2026-12-30 it was 10 dB softer. The horn and the greatest
+ * nights reach the shell's limiter, and nothing clips. Measured by `pnpm yard film check`, some runs of it, for each plays otherwise.
+ */
+export const MIX = { gain: { master: 14, music: 0, effects: 0, ui: -4 }, crossfadeMs: 900, riseMs: 350, giveWay: 4 } as const;
 
 export function gameAudio<G extends GameShape>(o: { read(obs: ObsOf<G>, model?: ModelOf<G>): Standing; event?(e: EventOf<G>): Sound | null }): GameAudio<G> {
   const knees = new Knees(say);
