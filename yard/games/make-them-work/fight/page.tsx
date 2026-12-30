@@ -163,7 +163,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   const holds = useHandNow((n) => (n === null || n.by === "read" ? null : (n.key as string | null))), up = useHandNow((n) => n !== null && n.by !== "read");
   const [pointed, point] = useState<number | null>(null), [late, setLate] = useState(false);
   // Or with one of his picked up and held over another place in the row.
-  const { held: lifted, takes } = useLifted({ f, l, can: can && !up, give: (k) => send({ kind: "act", key: key(`${FIGHT}${k}`) }) }), seats = lifted !== null && goes(f, lifted) && affords(f) ? tried(f, seatKey(lifted.id, lifted.to!)) : null, hands = up || lifted !== null;
+  const { held: lifted, takes } = useLifted({ f, l, can: can && !up, give: (k) => send({ kind: "act", key: key(`${FIGHT}${k}`) }) }), seats = lifted !== null && goes(f, lifted) && affords(f, lifted.to) ? tried(f, seatKey(lifted.id, lifted.to!)) : null, hands = up || lifted !== null;
   const sums: Ahead | null = can ? ahead(f) : null, with_ = seats ?? (can && holds !== null ? tried(f, holds.slice(FIGHT.length)) : null);
   // Somebody of his who is a card (joins.ts) is held: there is a place more in the row, and over one of them they sit there already.
   const joins = useHandNow((n) => n !== null && n.by !== "read" && n.uid !== null && f.cards.some((c) => uidOf(c.uid) === n.uid && whoOf(c.id) !== null));

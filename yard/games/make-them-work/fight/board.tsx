@@ -21,7 +21,7 @@ import { higherIn, seatsOf } from "./joins.ts";
 import { BOSS_SAYS, type Does, ME, PEOPLE, type Rung, amid, inSentence } from "./people.ts";
 import { BOSS_STAYS, Fee, LIFTS, type Lifted, Seats, type Takes, affords, canSeat, pullsAt } from "./seat.tsx";
 import { type Turn, gain, moved, power, withThem } from "./read.ts";
-import { DESKS, DUE, GROWS, OPENS, TOP, type Fight, type Man, type Side, afterDoug, besides, bites, buildingOf, climbs, fee, freeSeats, hasSeat, isAtIt, isLate, jobIn, worksFirst } from "./rules.ts";
+import { DESKS, DUE, GROWS, OPENS, TOP, type Fight, type Man, type Side, afterDoug, besides, bites, buildingOf, canGoHome, climbs, fee, feeTo, freeSeats, hasSeat, isAtIt, isLate, jobIn, worksFirst } from "./rules.ts";
 import { type Bit, aloneOf, hours as hoursOf, jobOf, signsOf } from "./says.ts";
 
 const RUNGS: Readonly<Record<Rung, string>> = { white: RARITIES["common"]!, executive: RARITIES["uncommon"]!, owner: RARITIES["rare"]! };
@@ -131,7 +131,7 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
   }
   if (side === 0) {
     const over = f.crew.filter((q) => q.rivals.includes(m.id)).map((q) => amid(q.who)), by = m.rivals.map((id) => amid(f.crew.find((q) => q.id === id)?.who ?? ME));
-    if (over.length > 0) lines.push(`Outdoes ${over.join(" and ")}: works each time they do.${(f.stands.fomo ?? 0) > 0 ? "" : " Whoever is pulled along pulls nobody else along."}`);
+    if (over.length > 0) lines.push(`Outdoes ${over.join(" and ")}: works each time they do. Whoever is pulled along pulls nobody else along.`);
     if (by.length > 0) lines.push(`Is outdone by ${by.join(" and ")}.`);
     const takes = turn?.poached.has(m.id) === true ? [...f.room, ...f.lift].find((q) => PEOPLE[q.who]!.does === "poach") : undefined;
     if (takes !== undefined) lines.push(`${inSentence(takes.who)} takes this one back today: whoever is on the highest step in your row, and of those the last.`);
@@ -145,6 +145,7 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
   }
   if (side !== "up" && canSeat(f, side, m)) lines.push(m.who === ME ? `Drag him, and he works from another place in the row: ${fee(f)} energy.` : `Open to relocation: drag them to another place in ${side === 0 ? "your row" : "the room"}, ${fee(f)} energy.`);
   else if (side === 1 && m.top === true && pullsAt(f, 1)) lines.push(BOSS_STAYS);
+  if (side === 0 && canGoHome(f, m)) lines.push(`Drag them onto your cards, and they work ${f.stands.exit} times and go home.`);
   return { title: m.who === ME || m.step === 1 ? who.name : `${who.name}, step ${m.step}`, line: lines.join("\n") };
 }
 
@@ -250,7 +251,7 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, takes, ghost = f
       {side === 0 && s.highest === m.id && <span data-region="highest" style={{ ...tag(l, "var(--focus)", "var(--ink)"), position: "absolute", left: "50%", top: l.number, transform: "translateX(-50%)", zIndex: 3, pointerEvents: "none" }}>{l.phone ? "highest" : "the highest"}</span>}
       {side === 0 && s.out?.id === m.id && <span data-out="" style={{ ...tag(l, "var(--game-kerb)"), position: "absolute", left: "50%", top: l.number + l.figure - 1, transform: "translateX(-50%)", zIndex: 8, pointerEvents: "none" }}>{s.out.says}</span>}
       {side === 0 && !ghost && !s.playing && standsFor(f, m).map((says, i) => <span key={says} style={{ ...tag(l, "var(--game-plum)"), position: "absolute", left: "50%", top: l.number + l.figure - (l.phone ? 13 : 24) * (i + 1), transform: "translateX(-50%)", zIndex: 1, pointerEvents: "none" }}>{says}</span>)}
-      {held !== null && <Fee l={l} n={fee(f)} pays={affords(f)} />}
+      {held !== null && <Fee l={l} n={feeTo(f, held.to)} pays={affords(f, held.to)} />}
       {side === 0 && (turn?.poached.has(m.id) === true || turn?.goes.has(m.id) === true) && <span style={{ ...tag(l, turn.poached.has(m.id) ? THEIRS : "var(--game-kerb)"), position: "absolute", left: "50%", top: l.number, transform: "translateX(-50%)", zIndex: 2, pointerEvents: "none" }}>{turn.poached.has(m.id) ? "taken back" : "goes home"}</span>}
     </div>
   );

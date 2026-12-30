@@ -65,7 +65,8 @@ const places = (f: Fight, who: string, to: number): boolean => BESIDE.has(PEOPLE
 const lowest = (f: Fight, id: number): boolean => f.crew.filter((m) => m.who !== ME).sort((a, b) => a.step - b.step).slice(0, 4).some((m) => m.id === id);
 /** What there is of tomorrow that the row alone does not tell: with Same Time Tomorrow out the last cards of today are there again, for nothing. */
 const kept = (f: Fight): number => (f.last ?? []).reduce((n, uid) => n + ((c) => words.face(c.id, c.level).does.reduce((k, u) => k + Math.max(0, (FIGHT_VERBS as unknown as Readonly<Record<string, { worth(p: unknown): number }>>)[u.v]?.worth(u) ?? 0), 0))(cardOf(f, uid)) * 0.4, 0);
-
+/** Whoever is sent home is missed for longer than three days tell, but where the fight is won by it. */
+const MISSED = 10, WINS = 900;
 /** The keys of the best turn it finds, its end the last of them. */
 export function think(was: Fight, { beam, deep, long = 8, still = false }: Sight): readonly string[] {
   const judge = (x: Fight): readonly [number, string] => ["end", "ot"].map((k) => [worth(apply(clone(x), k), deep), k] as const).reduce((a, b) => (b[0] > a[0] ? b : a));
@@ -93,7 +94,7 @@ export function think(was: Fight, { beam, deep, long = 8, still = false }: Sight
           if (v > best.v) best = { v, keys };
           continue;
         }
-        const [plain, k] = judge(f), v = plain + kept(f);
+        const [plain, k] = judge(f), home = keys.filter((x) => x.endsWith(`:${HOME}`)).length, v = plain + kept(f) - (plain > WINS ? 0 : MISSED * home);
         if (v > best.v) best = { v, keys: [...keys, k] };
         next.push({ f, keys, v });
       }
