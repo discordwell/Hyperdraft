@@ -315,6 +315,20 @@ test("a fight that the build of 28 December saved goes on where it was", () => {
   expect(((engine.migrateSave!(saved, "", "") as typeof s).place as { fight: Fight }).fight).toEqual(saved.place.fight);
 });
 
+/**
+ * 2026-12-30: two fights of the last act that the site had saved on Hard began again, day 7 as day 1. The One-Thing Man says no from the first day on, and the saved fight knew nothing of it; and with The Man Who Came Back
+ * there is nobody upstairs at first but the boss and several on one place, so that whoever stood there alone was like none of them.
+ */
+test("a fight of the last act that the site saved on Hard goes on where it was", () => {
+  const run = game.rules;
+  for (const [group, seed] of [["hundredzeros", 3], ["theletter", 7]] as const) {
+    const at = run.newRun({ seed, difficulty: "hard" }), f = step(step(start({ seed, group, deck: at.deck, rules: RULES, patience: 500, most: 500, people: true }), "end").state, "end").state;
+    const { no: _, ...rest } = f, { top: __, many: ___, ...alone } = f.room[0]!, saved = { ...at, act: 4, asks: [], place: { at: "fight", rank: "boss", group, then: [], fight: { ...rest, lift: [alone] } } };
+    const on = (engine.migrateSave!(JSON.parse(JSON.stringify(saved)), "", "") as typeof at).place as { fight: Fight };
+    expect([group, on.fight.day, on.fight.patience, on.fight.hand]).toEqual([group, 3, f.patience, f.hand]);
+  }
+});
+
 /** main, 2026-12-27: "whoever signs comes along"; and an owner beside Bryce has a building of his own. */
 test("whoever signed in a won fight may take a chair, in the order he gives them, and sits in his row from the next first day", () => {
   const run = game.rules;
