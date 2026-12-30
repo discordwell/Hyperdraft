@@ -59,7 +59,8 @@ function turn(f: Fight, key: string): Turn {
     if (e.t === "strike") {
       add(by, e.gnome ? GNOME : e.by, e.n);
       if (e.side === 1) ((theirs += e.n), (held += e.held), add(costs, e.gnome ? GNOME : e.by, e.n));
-      else ((hours += e.n - e.held), free.set(e.at, night ? Math.max(0, (free.get(e.at) ?? f.room.find((m) => m.id === e.at)?.free ?? e.left + e.n - e.held) - (e.n - e.held)) : e.left));
+      // What comes in the morning belongs to the next day.
+      else ((hours += night ? 0 : e.n - e.held), free.set(e.at, night ? Math.max(0, (free.get(e.at) ?? f.room.find((m) => m.id === e.at)?.free ?? e.left + e.n - e.held) - (e.n - e.held)) : e.left));
     } else if (e.t === "work") {
       const of = works.get(e.id) ?? new Map<number, number>();
       add(of, e.why, 1);

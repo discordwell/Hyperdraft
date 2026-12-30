@@ -8,7 +8,7 @@ import { lay } from "./pace.ts";
 import type { Ev, Fight, Man } from "./rules.ts";
 import { clone, seat } from "./rules.ts";
 
-/** What the page shows at a moment. `night`: the round it is in, or null by day. `total`: the hours handed over in this turn so far, by the cards before it too, as the page a fight ends on counts them. */
+/** What the page shows at a moment. `night`: the round it is in, or null by day. `total`: the hours handed over since the morning, or since he ended the turn, as the button says and the page a fight ends on counts them. */
 export type Now = { readonly fight: Fight; readonly playing: boolean; readonly night: number | null; readonly total: number; /** And by each of his, who has handed over anything. */ readonly by: ReadonlyMap<number, number> };
 
 /** Somebody of the fight, wherever they are in it. */
@@ -130,7 +130,8 @@ export function usePlay(shown: Shown, each: (e: Ev, v: Fight, late: boolean) => 
       while (r.i < ev.length && r.at[r.i]! <= t) {
         const e = ev[r.i++]!;
         tell(r.v, e, fight);
-        if (e.t === "night") r.night = 0;
+        if (e.t === "evening") r.total = 0;
+        else if (e.t === "night") r.night = 0;
         else if (e.t === "round") r.night = e.r;
         else if (e.t === "theirs") r.night = null;
         else if (e.t === "strike" && e.side === 0) ((r.total += e.n - e.held), r.by.set(e.by, (r.by.get(e.by) ?? 0) + e.n));

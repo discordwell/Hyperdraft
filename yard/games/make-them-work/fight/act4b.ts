@@ -35,7 +35,7 @@ export const ACT4B_JOBS: Readonly<Record<DoesInAct4B, Job>> = {
   agrees: {
     hands: true,
     run: ({ m, k, row, same }) => same(k * row.slice(0, row.indexOf(m)).filter((q) => q.who !== m.who).slice(-2).reduce((n, q) => n + (q.gave ?? 0), 0)),
-    says: ({ hand, k }) => `"You're absolutely right." ${hand} as much as the two before this one together have just handed over${k > 1 ? `, ${k} times` : ""}. Passes over any other Yes-Man.`,
+    says: ({ hand, k }) => `"You're absolutely right." ${hand} as much as the two before this one together have just handed over${k > 1 ? `, ${k} times` : ""}. Never agrees with another Yes-Man.`,
     brief: ({ k }) => `As much as the two before together${k > 1 ? `, ${k} times` : ""}.`,
     signs: ({ k }) => [g("hours"), o("= the 2 before"), ...(k > 1 ? [o(`×${k}`)] : [])],
   },
@@ -82,10 +82,10 @@ export const ACT4B_JOBS: Readonly<Record<DoesInAct4B, Job>> = {
     dawn({ f, side, m, k, ask }) {
       if (side === 1 && f.day > 1) ask({ by: m.id, q: "stop", k, silent: 1 });
     },
-    says: ({ n, hand }) => `${hand} ${hours(n)}. What he builds makes everything larger every morning, on both sides: ${GROWS.slice(0, 5).map(factor).join(", ")}. Every morning he asks you whether to stop for a day. He builds a week a day: when it is full he goes home, and the next one begins in the morning.`,
+    says: ({ n, hand }) => `${hand} ${hours(n)}. What he builds makes everything larger every morning, on both sides, if you don't stop him for a day: ${GROWS.slice(0, 5).map(factor).join(", ")}. When a week of his is full he goes home until the morning.`,
     brief: ({ n }) => `${hours(n)}. Everything is larger every morning, on both sides.`,
     signs: ({ n }) => [g("hours"), t(n), o("+"), o("everything ×")],
-    notes: (f, _m, side) => (side === 0 ? [] : [`Everything is ${factor(larger(f))} now, theirs and yours. The next time it grows it is ${factor(larger({ grew: (f.grew ?? 0) + 1 }))}.`]),
+    notes: (f, _m, side) => (side === 0 ? [] : [`Now everything is ${factor(larger(f))}, then ${factor(larger({ grew: (f.grew ?? 0) + 1 }))}.`]),
   },
 };
 

@@ -113,7 +113,7 @@ export type Fight = {
   last?: readonly string[];
   /** How often he has relocated somebody by hand today; absent until he does. */
   moved?: number;
-  /** Hours his side has handed over this turn, and the most there were in one: for the page a run ends on. */
+  /** Hours his side has handed over since the morning, or since he ended the turn, and the most there were in one go: what the button says, what a night counts, and what the last page tells. */
   handed?: number; biggest?: number;
   crew: Man[]; room: Man[];
   /** Upstairs, in the order they come down. */
@@ -166,6 +166,8 @@ export type Fight = {
 
 export type Ev =
   | { readonly t: "morning"; readonly day: number }
+  /** He has pressed one of the two buttons: his row is about to work. */
+  | { readonly t: "evening" }
   | { readonly t: "draw"; readonly uid: string }
   | { readonly t: "card"; readonly uid: string; readonly a: number | null }
   | { readonly t: "stays"; readonly uid: string }
@@ -1187,6 +1189,9 @@ function gnomes(f: Fight, ev: Log): void {
   for (let x = open(); x !== undefined && f.over === null; x = open()) answers(f, x, (x.gnome ?? x.silent)!, ev, x.gnome !== undefined);
 }
 function finish(f: Fight, late: boolean, ev: Log): void {
+  // From here on the hours of the evening are counted, and those the cards handed over before are not among them: the button had said 376 and the night counted to 392 (a player by hand, 2026-12-30).
+  f.handed = 0;
+  ev?.push({ t: "evening" });
   // What he was asked and has not answered, the gnome does; what was only offered is gone.
   gnomes(f, ev);
   if (f.asks !== undefined) f.asks = [];
