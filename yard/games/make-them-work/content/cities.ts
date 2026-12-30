@@ -10,7 +10,7 @@ import type { Mine } from "./index.ts";
 import { RIVAL } from "./who.ts";
 
 /** `sight`: what is going on there as he gets up, where it is funny. */
-export type City = { readonly act: number; readonly name: string; readonly sight?: string; /** What the whole act is called, where it is not only a city, what is said of it as it begins, and of every bed there but the last. */ readonly land?: { readonly name: string; readonly says: string; readonly bed: string } };
+export type City = { readonly act: number; readonly past?: true; readonly name: string; readonly sight?: string; /** What the whole act is called, where it is not only a city, what is said of it as it begins, and of every bed there but the last. */ readonly land?: { readonly name: string; readonly says: string; readonly bed: string } };
 /** Act 4 has a name of its own (the owner, 2026-12-30: "it will be called The Frontier"), and one of its places is drawn. */
 const FRONTIER = { name: "The Frontier", says: "The road ends here. They have started without it.", bed: "The hotel isn't finished. Your room has three walls and a very good view." } as const;
 
@@ -33,10 +33,12 @@ export const CITIES: Readonly<Record<string, City>> = {
   austin: { act: 3, name: "Austin", sight: "A man screams in an ice bath. Then he does it again for the camera." },
   boston: { act: 3, name: "Boston", sight: "On the river, somebody small is shouting at eight people in a boat." },
   washington: { act: 3, name: "Washington", sight: "Through the wall: \"Let's circle back.\"" },
-  newyork: { act: 4, name: "New York" },
-  sanfrancisco: { act: 4, name: "San Francisco" },
+  newyork: { act: 3, name: "New York", sight: "Far above you somebody is mowing a roof. It is half past four." },
+  // Until The Frontier came: no new run is sent there, and one that stands in it goes on.
+  sanfrancisco: { act: 4, name: "San Francisco", past: true },
   grandtotal: { act: 4, land: FRONTIER, name: "Grand Total", sight: "The sign at the edge of town says how many people live here. It is a very long sign." },
   openrange: { act: 4, land: FRONTIER, name: "Open Range", sight: "Last night there were four of them outside. This morning there are sixty." },
+  careful: { act: 4, land: FRONTIER, name: "Careful", sight: "There is a very small tree in a pot outside your door. The label says: Careful." },
 };
 
 const promised = (fights: readonly [number, number], met: number) => [{ kinds: ["fight", "hard"] as const, least: fights[0], most: fights[1] }, { kinds: ["unknown", "ride"] as const, least: met, most: 3 }];
@@ -104,7 +106,7 @@ function met(d: Die, act: number, city: string, stops: readonly Laid[]): { reado
 }
 
 /** Who is at the end of an act is a matter of which city it is (the owner, 2026-12-27: "eventually ending in either New York or San Francisco"); a city that is not here has any boss of its act. */
-const LAST: Readonly<Record<string, readonly string[]>> = { saltlake: ["retreat"], raleigh: ["cartbarn"], pittsburgh: ["thirteenth"], newyork: ["rooflawn", "plsfix", "smalltable"], sanfrancisco: ["posted", "lighthouse"], openrange: ["lobby"], grandtotal: ["hundredzeros"], austin: ["questions"], boston: ["market"], washington: ["breakfast"] };
+const LAST: Readonly<Record<string, readonly string[]>> = { saltlake: ["retreat"], raleigh: ["cartbarn"], pittsburgh: ["thirteenth"], newyork: ["fatherslawn"], careful: ["bigtree"], sanfrancisco: ["posted", "lighthouse"], openrange: ["lobby"], grandtotal: ["hundredzeros"], austin: ["questions"], boston: ["market"], washington: ["breakfast"] };
 
 /** The stops at the next hour on the other streets: where a bus can let him off if he stays on it. None where nothing but a bed would come after them: another street has to have more on it than one stop. */
 export function elsewhere({ chart: { stops }, path }: Pick<RunState<Mine>, "chart" | "path">): readonly Laid[] {
@@ -133,7 +135,7 @@ export const map: MapOf<Mine> = {
   kinds: ACTS[0]!.map.kinds,
   ahead: (s) => [...ahead(s.chart, s.path), ...(s.own.roams === true ? elsewhere(s) : [])].sort((a, b) => a.col - b.col),
   draw(d, n) {
-    const city = pick(d, Object.keys(CITIES).filter((id) => CITIES[id]!.act === n));
+    const city = pick(d, Object.keys(CITIES).filter((id) => CITIES[id]!.act === n && CITIES[id]!.past !== true));
     let { stops } = ACTS[n - 1]!.map.draw(d, n);
     // Whoever finds somebody higher up in the first act may build the whole run on them, and an apartment is where they are at home (main, 2026-12-28).
     const fits = (s: typeof stops): number => forced(s) + (n === 1 && !apart(s) ? 100 : 0);

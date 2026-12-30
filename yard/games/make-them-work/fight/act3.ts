@@ -1,4 +1,4 @@
-// Act 3: Austin, Boston and Washington, who lives there, what they do and where they are. people.ts and jobs.ts take it in. What it asks: now, or more tomorrow?
+// Act 3: Austin, Boston, Washington and New York, who lives there, what they do and where they are. people.ts and jobs.ts take it in. What it asks: now, or more tomorrow?
 // Whatever is due later stands on whoever it comes from, with its day and its number (rules.ts `later`), and is in what END TURN shows for that day.
 // Only types are imported from the other files of the fight: people.ts takes this one in while it loads itself.
 
@@ -31,6 +31,26 @@ function twoOf({ row, m }: Pick<Hands, "row" | "m">): readonly [Man, Man] | null
     if (a !== undefined) return [a, b];
   }
   return null;
+}
+
+/** So many questions Surveygirl has, and has to have answered: they are the fight (a player by hand, 30 December 2026: "She asked only two of nine hundred questions"). */
+const ALL = 5;
+const askedOf = (f: Pick<Fight, "asked">): number => (f.asked ?? []).filter((q) => QUESTIONS[q] !== undefined).length;
+const waits = (f: Pick<Fight, "asks">, m: Pick<Man, "id">): boolean => (f.asks ?? []).some((x) => x.by === m.id);
+/** How many fifths of her week are full, and how many hours are missing until the next one is. */
+const fifth = (m: Pick<Man, "week" | "free">): { readonly full: number; readonly lacks: number } => ((n) => ({ full: n, lacks: Math.ceil(((n + 1) * m.week) / ALL - (m.week - m.free) - 1e-9) }))(Math.floor((ALL * (m.week - m.free)) / Math.max(1, m.week) + 1e-9));
+/** She asks one of these, one he has not had before others. */
+function asksOne({ f, side, m, ask, chance, full }: Hands, all: typeof QUESTIONS, k: number): void {
+  const had = f.asked ?? [], can = Object.keys(all).filter((q) => all[q]!.can?.(f, full()) !== false), fresh = can.filter((q) => !had.includes(q));
+  const first = f.day === 1 && side === 1 ? fresh.filter((q) => all[q]!.first === true) : [], from = first.length > 0 ? first : fresh.length > 0 ? fresh : can;
+  if (from.length === 0) return;
+  const q = from[chance(from.length)]!, { gnome } = all[q]!;
+  ask({ by: m.id, q, k, ...(gnome === undefined ? {} : { gnome: typeof gnome === "function" ? gnome(f) : gnome }) });
+}
+/** The next of the five, if it is time for it: one for each morning and one for each fifth of her week that is full, one after the other. */
+function asksOn(h: Hands): void {
+  const n = askedOf(h.f);
+  if (!waits(h.f, h.m) && n < Math.min(ALL, h.f.day + fifth(h.m).full)) asksOne(h, QUESTIONS, n + 1);
 }
 
 export const ACT3_JOBS: Readonly<Record<DoesInAct3, Job>> = {
@@ -140,17 +160,14 @@ export const ACT3_JOBS: Readonly<Record<DoesInAct3, Job>> = {
   },
   survey: {
     run() {},
-    dawn({ f, side, m, k, ask, chance, full }) {
-      const all = side === 1 ? QUESTIONS : GOOD, had = f.asked ?? [], can = Object.keys(all).filter((q) => all[q]!.can?.(f, full()) !== false), fresh = can.filter((q) => !had.includes(q));
-      const first = f.day === 1 && side === 1 ? fresh.filter((q) => all[q]!.first === true) : [], from = first.length > 0 ? first : fresh.length > 0 ? fresh : can;
-      if (from.length === 0) return;
-      const q = from[chance(from.length)]!, { gnome } = all[q]!;
-      ask({ by: m.id, q, k, ...(gnome === undefined ? {} : { gnome: typeof gnome === "function" ? gnome(f) : gnome }) });
-    },
-    says: ({ side }) => (side === 1 ? "Every morning she asks you a question. What you answer happens." : "Every morning she asks a question with two good answers, and you choose."),
+    dawn: (h) => (h.side === 1 ? asksOn(h) : asksOne(h, GOOD, h.k)),
+    landed: (h) => void (h.side === 1 && asksOn(h)),
+    holds: (f, m) => askedOf(f) < ALL || waits(f, m),
+    says: ({ side }) => (side === 1 ? `Has ${ALL} questions, each worse than the one before. Asks one every morning, and one more whenever a fifth of her week gets full. She signs when you have answered them all.` : "Every morning she asks a question with two good answers, and you choose."),
     brief: () => "Every morning a question with two good answers. You choose.",
     signs: () => [o("?")],
     now: () => [o("?")],
+    notes: (f, m, side) => (side === 0 ? [] : ((n) => (n >= ALL ? (waits(f, m) ? ["That is her last question."] : ["All her questions are answered."]) : [`${n} of ${ALL} asked. The next one comes in the morning, or with ${hours(fifth(m).lacks)} more.`]))(askedOf(f))),
   },
 };
 
@@ -176,23 +193,38 @@ const flat = (lay: Lay): Building => ({ act: 3, rank: "hard", weeks: [3.8, 6.6],
 const last = (lay: Lay): Building => ({ act: 3, rank: "boss", weeks: [3.4, 6.1, 11], first: 3, least: 5, ...lay });
 export const ACT3_BUILDINGS: Readonly<Record<string, Building>> = {
   // Austin: they ask, they record, they work from home.
-  studio: office({ city: "austin", soft: true, who: [["podcast", "morning", "growth"], ["intern*2", "podcast", "poster"]], top: ["brand", 2, 1450] }),
-  sleeplab: office({ city: "austin", who: [["recovery", "triathlon", "morning"], ["recovery*2", "morning*2", "remote"]], top: ["efficiency", 2, 1800] }),
-  coworking: office({ city: "austin", who: [["hustles", "banker", "intern*2"], ["remote", "remote", "podcast*2"]], top: ["chief", 2, 1600] }),
+  studio: office({ city: "austin", soft: true, who: [["podcast", "reception", "intern"], ["intern*2", "podcast", "banker"]], top: ["brand", 2, 1200] }),
+  sleeplab: office({ city: "austin", who: [["doctor", "recovery", "morning"], ["doctor", "recovery*2", "remote"]], top: ["efficiency", 2, 1700] }),
+  coworking: office({ city: "austin", who: [["middleman", "hustles", "intern"], ["remote", "podcast", "intern*2"]], top: ["chief", 2, 1400] }),
+  // Nine people and no food: it is full before one has looked round, and then the coach shouts.
+  foodtruck: office({ city: "austin", who: [["coach", "runclub", "intern*2"], ["poster", "banker*2", "intern*2"]], top: ["night", 2, 1700] }),
   heights: flat({ city: "austin", who: [["banker*2", "consultant", "remote*2"], ["hand*2", "morning*2", "lawyer*2", "hustles"]], top: ["passive", 1, 1920] }),
   questions: last({ city: "austin", who: [["podcast", "consultant", "intern*2"], ["recovery*2", "growth", "hand*2", "remote"], ["brand", "chief"]], top: ["survey", 2, 4200] }),
   // Boston: everything is planned, and the boat is full.
   boathouse: office({ city: "boston", soft: true, who: [["coach", "runclub", "intern*2"], ["intern", "morning", "intern*2"]], top: ["vest", 2, 1540], first: 3, least: 6 }),
   places: office({ city: "boston", who: [["morning*2", "recovery", "hand"], ["valedictorian", "intern*2", "partner"]], top: ["kinder", 2, 1900] }),
   screens: office({ city: "boston", who: [["banker*2", "lawyer", "intern"], ["banker*2", "kinder", "valedictorian"]], top: ["night", 2, 2200] }),
+  lecture: office({ city: "boston", who: [["hand", "consultant", "intern"], ["review", "valedictorian", "hand"]], top: ["dean", 2, 1300] }),
   members: flat({ city: "boston", who: [["poster", "growth", "banker*2"], ["lawyer", "valedictorian", "intern*3"]], top: ["club", 2, 1900] }),
   market: last({ city: "boston", who: [["banker*2", "lawyer", "intern*2"], ["valedictorian", "lawyer*2", "coach", "hand*2"], ["kinder", "night"]], top: ["fund", 1, 4400] }),
   // Washington: everything is a favor, and everything takes until tomorrow.
   corridor: office({ city: "washington", who: [["consultant", "press", "partner"], ["hustles", "hand", "lobbyist"]], top: ["chief", 2, 2300] }),
   glassfloor: office({ city: "washington", soft: true, who: [["banker", "lawyer", "press"], ["hand*2", "lawyer*2", "banker*2"]], top: ["night", 2, 1750] }),
   briefing: office({ city: "washington", who: [["press", "poster", "intern*2"], ["press*2", "consultant", "hustles", "intern*3"]], top: ["lobbyist", 2, 1750] }),
+  // One of them has the telephone, and everybody else lives on it.
+  redphone: office({ city: "washington", who: [["consultant", "hustles", "hustles"], ["press", "partner", "hustles*2"]], top: ["efficiency", 2, 1900] }),
   embassy: flat({ city: "washington", who: [["poster", "growth", "banker*2"], ["lobbyist", "partner", "press*2"]], top: ["philanthropist", 3, 1320] }),
   breakfast: last({ city: "washington", who: [["banker*2", "morning", "lawyer*2"], ["press*2", "lawyer*2", "recovery*2", "hand*2"], ["lobbyist", "night"]], top: ["angel", 1, 7000] }),
-  // Any of the three.
+  // New York, until 30 December 2026 one of the two cities of act 4. Its rooms there keep their names for the runs that stand in them; `like`: whose painting this is.
+  scaffold: office({ like: "tower", city: "newyork", soft: true, who: [["consultant", "intern*2", "intern"], ["hustles", "consultant*2", "growth"]], top: ["chief", 2, 1700] }),
+  waitinglist: office({ like: "waiting", city: "newyork", who: [["morning", "recovery", "hand"], ["triathlon", "morning*2", "intern*3"]], top: ["efficiency", 2, 2000] }),
+  overnight: office({ like: "plsfix", city: "newyork", who: [["banker", "hand", "consultant"], ["lawyer", "banker*2", "intern*2"]], top: ["mail", 2, 1700] }),
+  interview: office({ like: "smalltable", city: "newyork", who: [["morning", "poster", "intern"], ["recovery", "morning*2", "intern*2"]], top: ["admissions", 2, 1100] }),
+  roofgarden: flat({ like: "garden", city: "newyork", who: [["poster", "growth", "runclub"], ["vest", "intern*2", "partner"]], top: ["philanthropist", 3, 1250] }),
+  fatherslawn: last({ like: "rooflawn", city: "newyork", who: [["banker*2", "lawyer", "intern*2"], ["lawyer*2", "banker*2", "partner", "poster"], ["vest", "night"]], top: ["father", 2, 3400], again: 1 }),
+  // Any of the four: with four of each city's own, these are as many as it takes that hardly one way in a thousand passes one building twice.
+  finishline: office({ like: "gala", who: [["runclub*2", "poster", "growth"], ["poster", "intern*3", "partner"]], top: ["philanthropist", 3, 1300] }),
+  stairs: office({ who: [["growth", "morning", "intern*2"], ["growth", "triathlon", "intern*3"]], top: ["brand", 2, 1700] }),
+  wineladder: flat({ like: "winewall", who: [["lawyer", "hand*2", "banker*2"], ["partner", "lawyer*2", "intern*3"]], top: ["night", 2, 1900] }),
   gym: flat({ who: [["runclub*2", "growth", "intern*2"], ["partner", "morning*2", "intern*3"]], top: ["vest", 2, 2110] }),
 };

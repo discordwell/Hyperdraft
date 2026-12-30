@@ -46,7 +46,7 @@ import { type Lay, cellOf, heart, layOf } from "./lay.ts";
 import { BOSS_SAYS, ME, PEOPLE, amid, inSentence, readWho, worksOf } from "./people.ts";
 import { find, usePlay } from "./play.tsx";
 import { CLOCK_STANDS } from "./pace.ts";
-import { type Ahead, type Turn, ahead, now as hoursNow, moved, tomorrow, tried, withIt, withPerson } from "./read.ts";
+import { type Ahead, GNOME, type Turn, ahead, now as hoursNow, moved, tomorrow, tried, withIt, withPerson } from "./read.ts";
 import { WayHome, affords, goes, there, useLifted } from "./seat.tsx";
 import { DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, bites, buildingOf, cardOf, costOf as costNow, foremost, forNothing, freeSeats, highest, hasSeat, idle, isAtIt, isLate, laidFor, mostCans, offerNow, roundsOf, seatKey, reviewerOf, names, theLast } from "./rules.ts";
 import { stoppedOf } from "./noise.ts";
@@ -240,7 +240,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       {m.obs !== null && m.shell.coached === null && f.over === null && (opened || !opening) && <Says l={l} w={w} model={m} f={f} far={props.looks.far} hidden={night || hands} />}
       {horn > 0 && <Honks key={horn} l={l} />}
       {night && <Night l={l} r={now.night!} total={now.total} times={now.night! >= LATE_NIGHT ? 1 + (f.stands.redeye ?? 0) : 1} />}
-      {!hands && !night && (opened || !opening) && f.over === null && <AskedSheet f={f} l={l} can={can} told={told} weigh={weigh} />}
+      {(opened || !opening) && f.over === null && <AskedSheet f={f} l={l} can={can} told={told} weigh={weigh} hidden={hands || night} spot={(id) => spotOf(f, l, id)} />}
       <Ends l={l} f={f} sums={sums} over={over} onLate={setLate} night={night} />
       {/* Whatever flies lies over the board and under the hand. */}
       <div ref={layer} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 8 }} />
@@ -471,7 +471,7 @@ const leadsTo = (t: Turn | undefined, f: Fight): string => (t?.end.over !== "won
 function costOf(t: Turn | undefined, f: Fight): string {
   if (t === undefined || (t.end.over !== "lost" && t.end.patience >= f.patience)) return "";
   const all = [...f.room, ...f.lift, ...t.end.room, ...t.end.lift];
-  const by = [...t.costs].flatMap(([id, n]) => ((m) => (m === undefined || n === 0 ? [] : [{ n, says: `${amid(m.who)} ${count(n)}${f.room.includes(m) ? "" : t.end.lift.some((x) => x.id === id) || isAtIt(f, m) ? ", from upstairs" : ", who comes down in the night"}` }]))(all.find((x) => x.id === id))).sort((a, b) => b.n - a.n);
+  const by = [...t.costs].flatMap(([id, n]) => (id === GNOME ? [{ n, says: `the gnome ${count(n)}, for he answers if you don't` }] : ((m) => (m === undefined || n === 0 ? [] : [{ n, says: `${amid(m.who)} ${count(n)}${f.room.includes(m) ? "" : t.end.lift.some((x) => x.id === id) || isAtIt(f, m) ? ", from upstairs" : ", who comes down in the night"}` }]))(all.find((x) => x.id === id)))).sort((a, b) => b.n - a.n);
   return `${by.length === 0 ? "" : `\nWhat they do to you: ${by.slice(0, 4).map((x) => x.says).join("; ")}${by.length > 4 ? `; the others ${count(by.slice(4).reduce((n, x) => n + x.n, 0))}` : ""}.${t.held > 0 ? ` You shrug off ${count(t.held)} of it.` : ""}`}${t.tired > 0 ? `\nDoug's own work: ${t.tired}, and no shrug helps.${f.sits ? "" : " Press him and he sits, and it costs nothing."}` : ""}`;
 }
 
