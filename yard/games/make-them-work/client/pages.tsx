@@ -33,6 +33,7 @@ import { TUNE, hisPeople } from "../fight/joins.ts";
 import { CARDS } from "../fight/cards.ts";
 import { BUILDINGS, GROUPS, PEOPLE, inSentence, readWho, worksOf } from "../fight/people.ts";
 import type { Fight } from "../fight/door.ts";
+import { jobOf } from "../fight/says.ts";
 import { useCarry } from "./carry.ts";
 import { CityPlan } from "./city.tsx";
 import { wareUid } from "./cues.ts";
@@ -174,7 +175,7 @@ export function MapPage(props: Props) {
           <div data-words="story" style={{ fontSize: 16, lineHeight: 1.25, textWrap: "pretty" }}>
             {/* What is going on in the city is said once, as he gets up there. */}
             {m.obs.own.roams ? <b>{ROAMS}</b> : map.at === null ? CITIES[city]?.sight : null}
-            <span style={{ display: "grid", placeItems: "center", margin: "12px 0 4px" }}><Striver id={owns} free={1} seed={1} w={side - 24} h={BESIDE.boss} /></span>
+            <LastBoss who={owns} w={side - 24} />
             {DAYS[m.obs.act - 1]}. Last appointment: {PEOPLE[owns]!.name}.
           </div>
         )}
@@ -205,6 +206,11 @@ const ON_LAWN = { most: 5, high: 330, cards: 548, foot: 30, apart: 0.62, paces: 
 /** Everybody who signed in the fight that is just won, whoever sat at the top first. */
 const cameHome = (o: NonNullable<Model["obs"]>): readonly string[] => ((s) => o.own.signed.slice(-Math.min(ON_LAWN.most, Math.max(1, s === undefined ? 1 : metAt(o, s).length))).reverse())(o.chart.stops.find((s) => s.id === o.chart.at));
 
+/** Whoever is at the end of this act, on the calendar: also what he does, for he had a name and a picture from the first day and said nothing (a player on Hard, 2026-12-30). */
+function LastBoss({ who, w }: { readonly who: string; readonly w: number }) {
+  const tip = useTip({ title: PEOPLE[who]!.name, line: jobOf(who, 1, 1) }, { page: `e:${who}` });
+  return <span {...tip} data-region="last-boss" style={{ display: "grid", placeItems: "center", margin: "12px 0 4px" }}><Striver id={who} free={1} seed={1} w={w} h={BESIDE.boss} /></span>;
+}
 /** Whoever has the whole act was in the building he is at. */
 const atTop = (o: NonNullable<Model["obs"]>): boolean => o.chart.stops.find((s) => s.id === o.chart.at)?.kind === "boss";
 /** The room is left as it was won, and the same people come along with mowers, in the light of the evening. The first of them has something to say about it, and stops where that hides nobody who stands in the street. */

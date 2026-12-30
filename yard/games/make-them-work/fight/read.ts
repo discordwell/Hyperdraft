@@ -2,7 +2,7 @@
 // play it. Nothing here is reckoned a second time.
 
 import type { Ev, Fight, Man } from "./rules.ts";
-import { PLACES, clone, hasSeat, step } from "./rules.ts";
+import { PLACES, clone, hasSeat, manyOf, step } from "./rules.ts";
 
 export type Turn = {
   readonly end: Fight;
@@ -23,7 +23,7 @@ export type Turn = {
   /** Where several stand on one place: how many of them sign. */
   readonly some: ReadonlyMap<number, number>;
   /** Whoever is let go and back in the morning: how many sign for him, and how many hours are free in his week then. */
-  readonly letter: ReadonlyMap<number, { readonly names: number; readonly free: number }>;
+  readonly letter: ReadonlyMap<number, { readonly names: number; readonly free: number; /** Who had gone home and comes back with him. */ readonly others: number }>;
   /** Whose money is gone in the morning, and how many hours are free in his week then. */
   readonly closes: ReadonlyMap<number, number>;
   /** How often each works, and set off by whom. */
@@ -37,33 +37,38 @@ export const GNOME = -1;
 const add = (m: Map<number, number>, k: number, n: number): void => void m.set(k, (m.get(k) ?? 0) + n);
 const topOf = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + (m.top === true ? m.free + m.more * m.week : 0), 0);
 
+/** As much patience as nobody can take: to see all that they would do to him. */
+const ENDLESS = 1e9;
 function turn(f: Fight, key: string): Turn {
-  const { state: end, events } = step(f, key), by = new Map<number, number>(), free = new Map<number, number>(), works = new Map<number, Map<number, number>>();
+  const { state: end, events } = step(f, key), all = end.over === "lost" ? step({ ...f, patience: ENDLESS }, key).events : events, by = new Map<number, number>(), free = new Map<number, number>(), works = new Map<number, Map<number, number>>();
   const signs = new Set<number>(), fails = new Set<number>(), goes = new Set<number>(), poached = new Set<number>();
-  const costs = new Map<number, number>(), closes = new Map<number, number>(), some = new Map<number, number>(), letter = new Map<number, { readonly names: number; readonly free: number }>();
+  const costs = new Map<number, number>(), closes = new Map<number, number>(), some = new Map<number, number>(), letter = new Map<number, { readonly names: number; readonly free: number; readonly others: number }>();
   let hours = 0, theirs = 0, tired = 0, held = 0, top = topOf(f);
   // What the next morning does to a week (longer, half free again) is not yet said at the end of this one; what his row hands over in it is, and the button and the boss say the same:
   // "END TURN says 392, the boss himself says 132. Two numbers for the same thing" (Stock Options, a player at a desk, 2026-12-30).
   let night = false;
   for (const e of events as readonly Ev[]) {
     if (e.t === "strike") {
-      add(by, e.gnome ? GNOME : e.by, e.n);
-      if (e.side === 1) ((theirs += e.n), (held += e.held), add(costs, e.gnome ? GNOME : e.by, e.n));
+      if (e.side === 0) add(by, e.by, e.n);
+      if (e.side === 1) theirs += e.n;
       else ((hours += e.n - e.held), free.set(e.at, night ? Math.max(0, (free.get(e.at) ?? f.room.find((m) => m.id === e.at)?.free ?? e.left + e.n - e.held) - (e.n - e.held)) : e.left));
     } else if (e.t === "work") {
       const of = works.get(e.id) ?? new Map<number, number>();
       add(of, e.why, 1);
       works.set(e.id, of);
-    } else if (e.t === "tired") tired += e.n;
-    else if (e.t === "signs" || e.t === "full") signs.add(e.id);
+    } else if (e.t === "signs" || e.t === "full") signs.add(e.id);
     else if (e.t === "anew") fails.add(e.id);
     else if (e.t === "closes") closes.set(e.id, e.free);
-    else if (e.t === "letter") letter.set(e.id, { names: e.names, free: e.free });
+    else if (e.t === "letter") letter.set(e.id, { names: e.names, free: e.free, others: (e.with ?? []).reduce((n, m) => n + manyOf(m), 0) });
     else if (e.t === "many" && e.signs === true) (add(some, e.id, 1), free.set(e.id, e.free!));
     else if (e.t === "home") goes.add(e.id);
     else if (e.t === "poach") poached.add(e.man.id);
     else if (e.t === "morning") night = true;
   }
+  // What it costs him is told to the end also where he gives in before: it went no further than whoever finished him, and that looked like less than the day before.
+  for (const e of all)
+    if (e.t === "strike" && e.side === 1) ((held += e.held), add(costs, e.gnome ? GNOME : e.by, e.n), add(by, e.gnome ? GNOME : e.by, e.n));
+    else if (e.t === "tired") tired += e.n;
   if (end.over === "won") top = 0;
   else if (!night) top = topOf(end);
   else top = topAfter(f, events);
@@ -97,11 +102,12 @@ export function ahead(f: Fight): Ahead | null {
 const next = new WeakMap<Fight, number>();
 /**
  * What the evening after this turn costs him if he plays nothing until then, whoever comes down in between among them; 0 once the fight is over. It is seen a day before,
- * for a room can take three times as much tomorrow as today (main, 30 December 2026: "the number has to be seen a day before and there has to be an answer").
+ * for a room can take three times as much tomorrow as today (main, 30 December 2026: "the number has to be seen a day before and there has to be an answer"). With as much patience as he has it went on only
+ * until he gave in, and TOMORROW fell from 34 to 18 on the day before the end: "I took it for good news" (a player on Hard, the same day).
  */
 export function tomorrow({ end }: Turn): number {
   if (end.over !== null) return 0;
-  const had = next.get(end) ?? step(end, "end").events.reduce((n, e) => n + (e.t === "strike" && e.side === 1 ? e.n - e.held : e.t === "tired" ? e.n : 0), 0);
+  const had = next.get(end) ?? step({ ...end, patience: ENDLESS }, "end").events.reduce((n, e) => n + (e.t === "strike" && e.side === 1 ? e.n - e.held : e.t === "tired" ? e.n : 0), 0);
   next.set(end, had);
   return had;
 }
@@ -120,6 +126,14 @@ const after = new WeakMap<Fight, Map<string, Fight>>();
 export function tried(f: Fight, key: string): Fight {
   const of = after.get(f) ?? new Map<string, Fight>(), had = of.get(key) ?? step(f, key).state;
   after.set(f, of.set(key, had));
+  return had;
+}
+
+const news = new WeakMap<Fight, Map<string, boolean>>();
+/** Whether something he has not seen yet comes of it at once, as a card he draws: then it can't be taken back (door.ts `reveals`). */
+export function showsNew(f: Fight, key: string): boolean {
+  const of = news.get(f) ?? new Map<string, boolean>(), had = of.get(key) ?? step(f, key).events.some((e) => e.t === "draw");
+  news.set(f, of.set(key, had));
   return had;
 }
 

@@ -156,6 +156,8 @@ export type Fight = {
   tonight?: 0 | 2;
   /** Who signed and found no seat, or was sent home: they may go onto his list all the same. */
   noDesk: string[];
+  /** Who has gone home since the fight began, as long as The Man Who Came Back may still bring them back with him (`remembers`). Absent until somebody has. */
+  gone?: readonly { readonly who: string; readonly step: number; readonly week: number; readonly many: number }[];
   /** The night bus is outside: whether she can still lean on the horn, and whether she did today. Null where she is not here. */
   horn: { left: boolean; now: boolean } | null;
 };
@@ -196,7 +198,7 @@ export type Ev =
   /** So many are on that place now. `signs`: one of them has signed, and the next has so many free hours. */
   | { readonly t: "many"; readonly side: Side; readonly id: number; readonly many: number; readonly signs?: true; readonly free?: number; /** Who came down from upstairs to stand with them. */ readonly from?: number }
   /** Whoever was let go is back: so many have signed for him. */
-  | { readonly t: "letter"; readonly id: number; readonly names: number; readonly free: number; readonly step: number; readonly nth: number }
+  | { readonly t: "letter"; readonly id: number; readonly names: number; readonly free: number; readonly step: number; readonly nth: number; /** Who has come back with him. */ readonly with?: readonly Man[] }
   /** His money is gone: he closes, and starts something new. */
   | { readonly t: "closes"; readonly id: number; readonly free: number; readonly step: number }
   /** A card comes back to his hand, or somebody's work to them, and has done nothing. */
@@ -382,8 +384,18 @@ type Row = Pick<Fight, "crew" | "rules" | "stands">;
 export const laidFor = (f: Row & Pick<Fight, "room">, side: Side): number => (side === 1 ? f.room.length : ((crew) => crew.length + (inTrial(f) ? Math.max(0, freeSeats({ ...f, crew })) : 0))(f.crew.filter((m) => m.going !== true)));
 /** Whether his people are cards of his list, and the row has the seats of joins.ts. */
 export const inTrial = (f: Pick<Fight, "rules">): boolean => f.rules["people"] !== undefined;
+/**
+ * Whoever signed in this fight and goes home, by themselves or sent by him, comes back with The Man Who Came Back the first time. He had come back alone, to a row that had just emptied the room, and the fight was won before
+ * a card was played: "it ended just as the trick got interesting" (a player on Hard, 2026-12-30). Whoever came by a card of his goes back to his list.
+ */
+function remembers(f: Fight, m: Man): void {
+  const many = manyOf(m) - (m.card === undefined ? 0 : (PEOPLE[m.who]!.several ?? 1)), of = f.gone ?? [], same = isSeveral(m.who) ? of.find((q) => q.who === m.who) : undefined;
+  if (!yoursSign(f) || many < 1) return;
+  f.gone = same === undefined ? [...of, { who: m.who, step: m.step, week: m.week, many }] : of.map((q) => (q === same ? { ...q, many: q.many + many } : q));
+}
 /** One of his goes home; whoever came by a card may come again by it. */
 function goesHome(f: Fight, m: Man, ev: Log): void {
+  remembers(f, m);
   m.going = true;
   // Exit Interview: before they go, also whoever was asleep.
   if ((f.stands.exit ?? 0) > 0) m.asleep = false;
@@ -428,7 +440,7 @@ function sit(f: Fight, m: Man, ev: Log, from: "room" | "street"): boolean {
       if ((f.stands.exit ?? 0) === 0) work(f, 0, m, ev);
       if (f.crew.includes(m)) goesHome(f, m, ev);
     } else {
-      if (from === "room") f.noDesk.push(m.who);
+      if (from === "room") (f.noDesk.push(m.who), remembers(f, m));
       ev?.push({ t: "home", id: m.id });
       hasLeft(f, 0, m, f.crew.length, ev);
     }
@@ -1090,7 +1102,11 @@ function morning(f: Fight, ev: Log): void {
       m.free = m.week = LETTER * some;
       m.returned = (m.returned ?? 0) + 1;
       f.aim.push(m.id);
-      ev?.push({ t: "letter", id: m.id, names: some, free: m.free, step: m.step, nth: m.returned });
+      const back = (f.gone ?? []).map((q) => ({ ...man(f, q.who, q.step, 1), free: q.week, week: q.week, ...(q.many > 1 ? { many: q.many } : {}) }));
+      delete f.gone;
+      f.lift.unshift(...back);
+      ev?.push({ t: "letter", id: m.id, names: some, free: m.free, step: m.step, nth: m.returned, ...(back.length > 0 ? { with: back.map(copy) } : {}) });
+      for (const _ of back) if (f.room.length < places(f)) arrive(f, ev);
       bars(f, ev);
     } else if (m.full) {
       m.full = false;

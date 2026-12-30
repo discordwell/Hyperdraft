@@ -81,7 +81,8 @@ export function briefly(who: string, k: number, higher: Higher): string {
     case "callsToWork": return higher.calls === "all" ? `Everybody else works again${times(k)}. Takes calls: for each, ${k > 1 ? `${k} of them work` : "one of them works"} once more.` : whole();
     case "next": return k > 1 ? `Does what whoever sits after this one does, on step ${k}.` : whole();
     case "interns": return `${k > 1 ? `${k} Interns come` : "An Intern comes"} along each time this one works.`;
-    default: return JOBS[does]?.brief({ k, n, one, side: 0, row: "your row", hand: "Hands over" }) ?? whole();
+    // "The card does not say that it is three of them" (a player on Hard, 2026-12-30).
+    default: return ((says) => (says === undefined ? whole() : PEOPLE[who]!.several === undefined ? says : `${PEOPLE[who]!.several} of them. ${says}`))(JOBS[does]?.brief({ k, n, one, side: 0, row: "your row", hand: "Hands over" }));
   }
 }
 

@@ -82,6 +82,12 @@ export const seatsTaken = (who: string): number => PEOPLE[who]!.seats ?? TUNE.ta
 export const inWords = (n: number): string => ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][n] ?? String(n);
 /** How many of so many people start a fight, for nothing. */
 export const starters = (n: number): number => Math.min(n, Math.max(TUNE.certain, TUNE.oneOf === 0 ? 0 : Math.ceil(n / TUNE.oneOf)));
+/** The same over his list, and from how many on it is one more: only the pick that got one there had said so (a player on Hard, 2026-12-30). */
+export function startsOf(n: number): string {
+  const k = starters(n), up = Array.from({ length: 60 }, (_, i) => n + 1 + i).find((x) => starters(x) > k);
+  const who = n === 1 ? "the one person you have starts" : k === n ? `${n === 2 ? "both" : `all ${inWords(n)}`} of your people start` : `${inWords(k)} of your ${inWords(n)} people ${k === 1 ? "starts" : "start"}`;
+  return `In each fight ${who}.${up === undefined ? "" : ` From ${inWords(up)} on it is ${inWords(starters(up))}.`}`;
+}
 /** What becomes of the others once so many have sat down. */
 export const CHOICE = (k: number): string => `${k === 1 ? "Set down whoever starts today, for nothing." : `Set down ${k} who start today, for nothing.`} The others go back then, and may come another morning.`;
 /** What is to say of them beside their job. `now`: they are one of those who came up as the fight began. */

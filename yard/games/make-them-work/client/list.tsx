@@ -22,6 +22,7 @@ import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import type { CardInDeck } from "../../../packages/run/src/index.ts";
 import { STARTER } from "../content/index.ts";
 import { LIST } from "../content/words.ts";
+import { startsOf, whoOf } from "../fight/joins.ts";
 import { faceOf, uidOf, useAdds } from "./parts.tsx";
 import { HAND, INK } from "./skin.tsx";
 
@@ -110,6 +111,7 @@ export function TheList(props: { readonly deck: readonly CardInDeck[]; readonly 
     draw(true);
     setTimeout(() => void ((sent.current = true), button.click()), STAYS);
   };
+  const his = lines.reduce((n, l) => n + (l.crossed || whoOf(l.id) === null ? 0 : l.n), 0);
   const first = useTip({ title: deed?.words.take ?? "", line: "Pick a line first." });
   const once = (e: MouseEvent) => void (e.detail !== 0 && swallowAgain({ x: e.clientX, y: e.clientY, at: e.timeStamp }));
   const now = large === null ? null : faceOf(large.id, large.level, uidOf(large.uid), adds), next = now === null || large === null || !two || keyed(large) === null ? null : against(now, [deed!.becomes!(large)])[0]!;
@@ -124,6 +126,7 @@ export function TheList(props: { readonly deck: readonly CardInDeck[]; readonly 
           </div>
           <ScrollMore list={scroll} name={`${zone}-list`} bare pieces="[data-list-card], [data-crossed]" />
         </div>
+        {deed === undefined && his > 0 && <p data-words="rules" style={{ margin: 0, fontSize: phone ? 12 : 16, lineHeight: 1.2, textWrap: "balance" }}>{startsOf(his)}</p>}
       </div>
       <div className="col" data-beside-side="" data-take-out-side="" style={{ flex: "none", width: side, minHeight: 0, alignItems: "center", justifyContent: "center", gap: phone ? 6 : 14, ...(phone && two ? { paddingBottom: 50 } : {}) }}>
         {deed !== undefined && <h2 className="display" data-take-out-ask="" style={{ margin: 0, fontSize: phone ? 16 : "var(--fs-xl)", lineHeight: 1.1, textAlign: "center", textWrap: "balance" }}>{deed.words.ask}</h2>}

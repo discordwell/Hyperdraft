@@ -213,8 +213,8 @@ export const ENDINGS = {
 } as const;
 /** Under the last picture, which is the first one again: on that morning it was Bryce, and his own lawn (the owner, 2026-12-29). */
 export const mowsNow = (boss: string, many: boolean): string => `${boss} ${many ? "are" : "is"} mowing your lawn.`;
-/** What a won run came to: how many signed, and its biggest evening. The days of the fights stay in the fights, for the story takes one week. */
-export const wonBy = (signed: number, hard: boolean, biggest: number): string => `You have won${hard ? " on Hard" : ""}. ${signed} of them signed.${biggest > 0 ? ` In one evening they did ${biggest.toLocaleString("en-US")} hours of your work.` : ""}`;
+/** What a won run came to: how many signed, and its biggest day, with what the cards had them do before the evening: no button had ever said 7,093 (a player on Hard, 2026-12-30). The days of the fights stay in the fights, for the story takes one week. */
+export const wonBy = (signed: number, hard: boolean, biggest: number): string => `You have won${hard ? " on Hard" : ""}. ${signed} of them signed.${biggest > 0 ? ` In one day they did ${biggest.toLocaleString("en-US")} hours of your work.` : ""}`;
 /** How far a lost run came: which city, and how many had signed. */
 export const farOf = (act: number, city: string, signed: number): string => `${HERO} ${act === 1 ? `never got out of ${city}` : `got as far as ${city}`}${signed === 0 ? "." : `, and ${signed === 1 ? "one of them" : `${signed} of them`} signed.`}`;
 /** What stands over his list, on the paper itself: the owner's story, 2026-12-27 (letter 699). */

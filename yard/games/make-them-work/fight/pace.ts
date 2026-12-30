@@ -62,7 +62,8 @@ export function lay(ev: readonly Ev[], over: "won" | "lost" | null): Laid {
       case "sleep": t += 60; break;
       case "night": night = true; t += 420; break;
       case "round": i = Math.floor(i * BREATH); t += Math.max(60, 200 - 14 * e.r); break;
-      case "theirs": t += 380; night = false; i = Math.min(i, 3); break;
+      // Who signs a letter for whoever was let go is seen to do it.
+      case "theirs": hold += ev.some((x) => x.t === "letter") ? SEEN : 0; t += 380; night = false; i = Math.min(i, 3); break;
       case "morning": hold += hits > 0 ? 350 : 0; t += 120; break;
     }
   }
