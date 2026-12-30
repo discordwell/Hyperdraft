@@ -91,7 +91,7 @@ export const ACT4B_JOBS: Readonly<Record<DoesInAct4B, Job>> = {
     dawn({ f, side, m, k, ask }) {
       if (side === 1) ask({ by: m.id, q: "stop", k, silent: f.day > 1 ? 1 : 0 });
     },
-    says: ({ n, side, hand }) => `${side === 0 ? `${hand} ${hours(n)}.` : `He worries, and it is catching: ${n} patience every evening while everything is at ×1, and no shrug helps.`} Everything on both sides is larger every morning, if you don't stop him for a day: ${GROWS.slice(0, 5).map(factor).join(", ")}. He takes a week a day, and works all the same when it is full. Each new week is twice the last one: twice the hours, twice the worry and twice the people. They come the evening before and start at once, and everything begins at ×1 again.`,
+    says: ({ n, side, hand }) => `${side === 0 ? `${hand} ${hours(n)}.` : `He worries, and it is catching: ${n} patience every evening while everything is at ×1, and no shrug helps.`} Everything on both sides is larger every morning, if you don't stop him for a day: ${GROWS.slice(0, 5).map(factor).join(", ")}. He takes a week a day, and works all the same when it is full. Each new week is twice the last one: twice the hours, twice the worry and twice the people. They come the evening before and start at once, and the next morning everything begins at ×1 again.`,
     brief: ({ n }) => `${hours(n)}. Everything is larger every morning, on both sides.`,
     signs: ({ n, side }) => [g(side === 0 ? "hours" : "health"), t(side === 0 ? n : `−${n}`), o("+"), o("everything ×")],
     // While he asks, the row counts as if he had been told No already, and the note was a day behind it (a player on Hard, 2026-12-30).

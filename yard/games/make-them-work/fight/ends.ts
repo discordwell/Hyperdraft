@@ -27,7 +27,7 @@ export function leadsTo(t: Turn | undefined, f: Fight): string {
   if (t?.end.over !== "won") return "";
   const [boss] = readWho(buildingOf(f).top[0]);
   // The day after the great turn was played for nothing in 11 of 13 fights (three players on Hard, 2026-12-30).
-  const wins = t.early ? `It wins. Tomorrow evening would do it without another card, so ${amid(boss)} ${worksOf(boss) === "work" ? "sign" : "signs"} tonight, after theirs have worked.` : "It wins.", n = theLast(f) ? 0 : mayCome(signedOf(t.end)).length;
+  const wins = t.early ? `It wins. Tomorrow evening your row would win without another card, so ${amid(boss)} ${worksOf(boss) === "work" ? "sign" : "signs"} tonight already, after theirs have worked.` : "It wins.", n = theLast(f) ? 0 : mayCome(signedOf(t.end)).length;
   return theLast(f) && !t.early ? "" : `\n${wins}${n === 0 ? "" : ` Then one of the ${n} people who could join you goes on your list, or nobody.`}`;
 }
 
