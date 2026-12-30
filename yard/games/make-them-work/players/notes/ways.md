@@ -81,3 +81,20 @@ Counted again after that (82 fights of outdoing runs each): Stand-Up 1.6 and 2.8
 | outdoing, new cards, a player who takes them for what they were | 33 |
 | outdoing, with Stand-Up, Trophy Shelf and Relocation Package as they are now, and a player who knows them | 47 |
 | a mixed list on the same seeds, before | 43 |
+
+## The two players, and what they broke
+
+One played acts 3 and 4 on Hard with a list round emails (`ways-emails-hard.md`), the other with one round outdoing (`ways-outdoing-hard.md`). Both won, with 60 of 60 and 54 of 66 patience, and both said on their own what their list was about. "Seating Plan+ took END TURN from 219 to 831 hours"; with Relocation
+Package "the moves are free and each one makes a link, which was the most fun puzzle". But "1,012 emails, 253 energy": URGENT wrote an email for every hour that anybody had him do while it was played, and Inbox Zero drew a card for each energy, so the whole list came round again and again, and five fights
+of act 4 were over on the first day.
+- URGENT counts the job it asks for, and Inbox Zero gives as much energy as there is, and one card: what one holds is the limit.
+- Of 100 won fights of act 4 the program wins 40 on day 2 in an email run, and won 20 so with the mixed list before. 7 on day 1, and 5 before.
+
+Then the mixed table was counted anew for the 24 changed cards (82 fights, `SAVES`). In a mixed list they are worth something too: Read Receipts 5.9 and 8.7, Team Olympics 5.5, Out of Office 3.9 and 4.5, The Group Chat 3.7, Relocation Package 3.6 and 4.5, Cc Everybody 3.5 and 5.5, 4,000 Unread 3.2 and 5.6.
+
+| Hard, seeds 1 to 60 | before | then |
+|---|---|---|
+| mixed | 43 | 42 |
+| emails | 10 | 57 |
+
+Too much. In the won email runs stood The Long Thread, Read Receipts and Out of Office, and with Team Olympics 72 of 100 were won, without it 47. So: Read Receipts an hour an email and not two, The Long Thread longer by 2 and not 3, Out of Office 6 and not 7, Team Olympics costs 2, and 1 underlined.

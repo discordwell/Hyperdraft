@@ -315,14 +315,14 @@ export const CARDS: Readonly<Record<string, Card>> = {
 
   groupchat: card("uncommon", "rivals", 1, [{ v: "mutual", works: 0 }], { does: [{ v: "mutual", works: 1 }] }),
   parking: card("common", "rivals", 1, [{ v: "shrugRivals", n: 7, each: 7 }], { does: [{ v: "shrugRivals", n: 7, each: 14 }] }),
-  olympics: card("uncommon", "rivals", 1, [{ v: "olympics", above: 1 }], { does: [{ v: "olympics", above: 2 }] }),
+  olympics: card("uncommon", "rivals", 2, [{ v: "olympics", above: 1 }], { cost: 1 }),
   seating: card("uncommon", "rivals", 1, [{ v: "seating" }], { cost: 0 }),
   trophy: card("rare", "rivals", 1, [{ v: "trophy", n: 1 }], { does: [{ v: "trophy", n: 2 }] }),
 
   urgent: card("common", "emails", 1, [{ v: "urgent", times: 1 }], { does: [{ v: "urgent", times: 2 }] }),
   voicemail: card("common", "emails", 1, [{ v: "shrug", n: 5 }, { v: "voicemail", hours: 1 }], { does: [{ v: "shrug", n: 5 }, { v: "voicemail", hours: 2 }] }),
   unsubscribe: card("common", "emails", 0, [{ v: "unsubscribe", more: 0 }], { does: [{ v: "unsubscribe", more: 1 }] }),
-  thread: card("uncommon", "emails", 1, [{ v: "thread", n: 6, more: 3 }], { does: [{ v: "thread", n: 6, more: 6 }] }),
+  thread: card("uncommon", "emails", 1, [{ v: "thread", n: 6, more: 2 }], { does: [{ v: "thread", n: 6, more: 4 }] }),
   inboxzero: card("uncommon", "emails", 0, [{ v: "inboxZero", every: 4 }], { does: [{ v: "inboxZero", every: 2 }] }),
   // Ten more of what stays (30 December 2026): a given rare came in seven of ten runs, and people won where cards did not. Each does what no other card
   // does, and each may be the card a run is built on. Five of them ask who sits where, who goes home, or what a night is for.
@@ -338,7 +338,7 @@ export const CARDS: Readonly<Record<string, Card>> = {
   returns: card("rare", "chores", 0, [{ v: "returns", n: 2 }], { does: [{ v: "returns", n: 3 }] }),
   micro: card("rare", "chores", 1, [{ v: "micro", n: 1 }], { does: [{ v: "micro", n: 2 }] }),
   tomorrow: card("rare", "chores", 0, [{ v: "tomorrow", n: 1 }], { does: [{ v: "tomorrow", n: 2 }] }),
-  receipts: card("rare", "emails", 1, [{ v: "write", n: 4 }, { v: "receipts", n: 2 }], { does: [{ v: "write", n: 4 }, { v: "receipts", n: 4 }] }),
+  receipts: card("rare", "emails", 1, [{ v: "write", n: 6 }, { v: "receipts", n: 1 }], { does: [{ v: "write", n: 6 }, { v: "receipts", n: 2 }] }),
 };
 
 /** What he has on the first morning: main, 2026-12-27, four lines from the list on his fridge, THIS WEEKEND. */
