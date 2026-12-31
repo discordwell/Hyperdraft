@@ -444,7 +444,8 @@
      "second": "it turns with one arm out like a gate, forearm level.",
      "hit": "it is hit: it does not bend; it is tipped back on its heels in one piece.",
      "lies": "it lies on its back as straight as it stood, the hammer on its chest like a knight on a tomb."
-    }
+    },
+    "size": 0.94
    }
   ],
   "called": "giant knights?|statues of knights|knights? in black plate|closed black helm",
@@ -804,7 +805,7 @@
    },
    {
     "poses": {
-     "second": "the skin of its side has split, and a small pale head looks out.",
+     "second": "the skin of its side has split a little, and out of the split come the first two pale shell rings of one small young one of its own kind, a worm with a small round toothed mouth; there is nothing human in there, no head and no skull.",
      "hit": "it is hit: a wave goes through the belly, stones pressing out.",
      "lies": "sunk down flat, skin in folds, rubble round it."
     }
