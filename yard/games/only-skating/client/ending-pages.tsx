@@ -39,6 +39,12 @@ const handKey = (picture: string, which: "open" | "again"): string => `wiggle/${
 
 /** Whether this picture is the page of four panels, whose words are in them: no slip says them a second time. */
 export const isStrip = (picture: string | null): boolean => picture === STRIP;
+/** What tells of these two lies from their upper edge to their foot (his face, the board she rides): they stand whole on the page, so wide for their height; the four panels fill a phone's as far as they can. */
+const WHOLE: Readonly<Record<string, number>> = { [scenePictureKey("a4-free", 6)]: 1.7, [scenePictureKey("a4-free", 7)]: 1.6 };
+export const shapeOf = (picture: string | null, phone: boolean): { readonly wide?: number } => {
+  const wide = isStrip(picture) ? (phone ? 2.05 : undefined) : WHOLE[picture ?? ""];
+  return wide === undefined ? {} : { wide };
+};
 
 /** Every file those pages lay over their pictures, asked for as the ending opens: a panel that comes empty is no joke. */
 export const AHEAD: readonly string[] = [...NEVER.map((_, i) => `strip/never-${i + 1}`), ...Object.keys(HANDS).flatMap((p) => [handKey(p, "open"), handKey(p, "again")])];
