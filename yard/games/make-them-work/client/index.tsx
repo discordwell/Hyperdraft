@@ -15,6 +15,7 @@ import { ALL, whoOf } from "../fight/joins.ts";
 import type { Fight } from "../fight/rules.ts";
 import { terms } from "../wiki/terms.ts";
 import { art, stage } from "./art.tsx";
+import { CREDITS } from "./credits.ts";
 import { cues } from "./cues.ts";
 import type { Model, Shape } from "./engine.ts";
 import { FIGHT, engine } from "./engine.ts";
@@ -82,6 +83,7 @@ export default defineGame<Shape>({
     over: { won: null, lost: null },
     turn: "day",
     upgraded: "underlined",
+    credits: CREDITS,
   },
   engine,
   fillsWindow: true,
