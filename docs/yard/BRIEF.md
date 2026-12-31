@@ -7100,3 +7100,12 @@ About 16:47 UTC, of the word that was scrawled over each gift of the dark gods w
 > Okay I don't think that saying "don't" on the gifts of the dark gods is necessary. Just when you hover over them having the little spikes pop up is a fair warning
 
 The word is gone from the gifts. What a gift will cost shows itself when it is pointed at, as before. On the map in the opening, where Wheels warns of Velvet, it stays: that is the story.
+
+### 5.265 What stands on The Wall (Only Skating, 2026-12-31)
+
+About 16:50 UTC, of the page on which Wheels finds her name again:
+
+> at The Wall, I like the idea of a big spraypaint of "wheels was here" with kind of a kilroy skater picture
+> then underneath, faded, but barely legible, is "Velvet"
+
+The eight small signs that say how Velvet can be freed stand beside her faded name, as faded as it.
