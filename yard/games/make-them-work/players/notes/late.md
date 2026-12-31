@@ -71,3 +71,11 @@ Rooms over before any evening in act 4 (18 rooms; with a plain line in its place
 5. At the interface an answer to Surveygirl is told with the number of her question, and not of her step ("6 patience" was "4" a line later, B).
 
 All 640 states inside a fight of the three live runs were opened by the new build: every one goes on where it was.
+
+## The card that did the same: Quick Call (found in round 2, mended after it)
+
+Not a rare one. "Make 2 calls. One of yours works now, and for each call", and nothing had stopped it from being let go on somebody who makes calls. C of round 2 played it on a Networker three times in act 2: 22 calls, then 90, then 102 new ones by one card, and three of four rooms were over on the first day. On Doug, whom the Networker
+outdoes, 28 calls became 174, and The Launch Pad fell by day. B of round 1 had done it with a Team Lead behind a Networker (23 plays): 123 calls and 41 episodes for one energy.
+- That calls send nobody to work who makes them was a rule since the evening before, for a Chief of Staff alone. It is one for all now, and at its root: **nobody makes new calls because of a call**, by whatever way (`called` in `fight/rules.ts`).
+- With C's list 2 of 5 rooms of act 3 had ended before an evening. With the rule none did, as with a plain line in the card's place. For everybody else the card is what it was: it has whoever is good work once for each call that rings.
+- **Round 2 was played without this,** and no player has met it.
