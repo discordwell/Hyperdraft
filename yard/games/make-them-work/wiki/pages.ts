@@ -11,7 +11,7 @@ import { LETTER, THINGS, thingOn } from "../fight/act4.ts";
 import { BUILDS } from "../fight/act4b.ts";
 import { CHAIRS } from "../fight/along.ts";
 import { JOBS } from "../fight/jobs.ts";
-import { ON_CHAIRS, PERSONS, TUNE, cardOfWho, inWords, seatsTaken, starters } from "../fight/joins.ts";
+import { ON_CHAIRS, PERSONS, TUNE, cardOfWho, inWords, longAs, seatsTaken, starters } from "../fight/joins.ts";
 import { BOSS_HANDS, BUILDINGS, ME, PEOPLE, amid, bearing, bossWeek, isOwner, readWho, worksOf } from "../fight/people.ts";
 import type { Fight, Man } from "../fight/rules.ts";
 import { DESKS, LATE, MOVING, NIGHT, TOP } from "../fight/rules.ts";
@@ -79,7 +79,7 @@ export function rulePages(): readonly RulePage[] {
       "What you are only offered is off if you say nothing."] },
     { id: "late", name: "If it takes long", pic: "glyph:step", asks: ["too long", "slow", "day 10"], lines: [`From day ${LATE} on everybody in the room goes up a step every morning, past step ${TOP} too, and whoever only helped the others until then hands you an hour for each step as well.`] },
     { id: "hard", name: "What Hard adds", pic: "glyph:boss", asks: ["difficulty", "hard mode", "regular"], lines: [
-      `You have ${PATIENCE.hard} patience, and ${PATIENCE.regular} on Regular. UNDO goes less far back. In the first two acts nothing else is different.`,
+      `You have ${PATIENCE.hard} patience, and ${PATIENCE.regular} on Regular. UNDO goes less far back. In the first act everybody up there has a shorter week, by ${-longer(1)}%, and in the second nothing else is different.`,
       `From the third act on everybody up there has a longer week: ${longer(3)}% more hours in that act, and ${longer(4)}% in the last.`,
       "Most bosses begin a step higher from then on, or hand you more hours besides, and in most rooms one more of their people is there on the first morning, but not in the first room of the last act nor in the last one.",
       "Everybody of yours who sat down in a fight has the day off in the next one, and not only those who started it."] },
@@ -126,9 +126,9 @@ export function having(who: string): string {
 
 /** What The One-Thing Man does on each of his days, as his own note says it, with nothing handed to him yet; `hits`: more than 1 is Hard (content/index.ts). */
 function hisDays(): readonly string[] {
-  const b = BUILDINGS["hundredzeros"]!, { again = 0, act } = b;
+  const b = BUILDINGS["hundredzeros"]!, { again = 0 } = b;
   const on = (day: number, hits: number): readonly [string, string] => {
-    const week = Math.round(bossWeek(b, hits > 1) * TUNE.size[act - 1]! * (hits > 1 ? TUNE.hard.size[act - 1]! : 1)), f = { day, rules: { foeHits: hits } } as unknown as Fight;
+    const week = Math.round(bossWeek(b, hits > 1) * longAs(b, hits > 1)), f = { day, rules: { foeHits: hits } } as unknown as Fight;
     return [thingOn(f).word, JOBS["onething"]!.notes!(f, { free: week, more: again, week } as Man, 1)[0]!.replace(/^Today: /, "")];
   };
   return [...THINGS.map((_, i) => (([word, regular], [, hard]) => `Day ${i + 1}, ${word}: ${regular}${hard === regular ? "" : ` On Hard, ${hard}`}`)(on(i + 1, 1), on(i + 1, 2))), `On day ${THINGS.length + 1} he begins with the first again.`];

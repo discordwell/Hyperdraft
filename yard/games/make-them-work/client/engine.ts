@@ -154,6 +154,8 @@ function asHard(saved: unknown): unknown {
 }
 /** Until 30 December 2026 three of his people sat on chairs, and nothing in a run said so. */
 const onChairs = (saved: unknown): unknown => ((s) => (s.own === undefined || s.own.people !== undefined ? s : { ...s, own: { ...s.own, people: "chairs" } }))(saved as Saved);
+/** What is only offered: since 31 December 2026 the question itself says that no answer is a no. */
+const OFFERED: ReadonlySet<string> = new Set(["loan", "lunch"]);
 /**
  * What a fight with his people as cards says from its first day on and did not say when it was saved, or it would begin again. Before he chose who starts he has nobody more to set down for nothing than those whose cards say so;
  * The One-Thing Man has said no on no day yet; nobody has asked him anything on the first morning, as the Worried Builder does now; and whoever stands up there without a number is one (all 30 December 2026).
@@ -161,7 +163,7 @@ const onChairs = (saved: unknown): unknown => ((s) => (s.own === undefined || s.
 function chosen(saved: unknown): unknown {
   const s = saved as Saved, { place } = s, f = place?.fight, one = (row: Fight["room"] = []): Fight["room"] => row.map((m) => ({ many: 1, ...m }));
   if (place?.at !== "fight" || f == null || f.rules?.["people"] === undefined) return saved;
-  return { ...s, place: { ...place, fight: { gratis: 0, no: 0, asks: [], asked: [], ...f, room: one(f.room), lift: one(f.lift) } } };
+  return { ...s, place: { ...place, fight: { gratis: 0, no: 0, asked: [], ...f, asks: (f.asks ?? []).map((x) => (OFFERED.has(x.q) ? { silent: 1 as const, ...x } : x)), room: one(f.room), lift: one(f.lift) } } };
 }
 /** The Boat Shoes and the One Golf Glove bend a number since the evening of 30 December 2026 that no fight before it had: in one that was saved with them on it is 0, or it would begin again. */
 const BENDS: Readonly<Record<string, string>> = { boat: "mail", golf: "tees" };

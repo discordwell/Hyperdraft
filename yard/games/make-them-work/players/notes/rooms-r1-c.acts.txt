@@ -1,0 +1,239 @@
+1 Go to 1c, The Lecture Hall
+2 Set down Morning Person+ behind Doug
+3 Set down Bryce+ behind Doug
+4 Folding Chairs+
+5 Press the Rowing Coach
+6 Employee of the Month
+7 Set down Team Lead+ behind Bryce
+8 Set down Chief of Staff behind the Team Lead
+9 Set down Chief Efficiency Officer at the front
+10 All Hands+
+11 Press the Intern
+12 End turn
+13 Press the Dean
+14 Move Bryce to the front
+15 Everybody, Now
+16 Everybody, Now
+17 Overtime
+18 Take Demotion
+19 Nobody
+20 Go to 2b, Elevator Pitch
+21 Ask
+22 Go on
+23 Go to 3b, Ride the Bus
+24 Listen to all eleven
+25 Go on
+26 Go to 4b, The Members' Club
+27 Set down Morning Person+ at the front
+28 Set down Peer Reviewer behind Doug
+29 Overqualified+ on the Morning Person
+30 Mine Too on the Morning Person
+31 Shrug+
+32 Shrug
+33 End turn
+34 Press the Rowing Coach
+35 Set down Accountability Partner behind the Morning Person
+36 Unpaid Internship
+37 All Hands+
+38 End turn
+39 Folding Chairs+
+40 Set down Team Lead+ behind the Accountability Partner
+41 Set down Bryce+ behind Intern L
+42 Press the Valedictorian
+43 Promotion+ on Bryce
+44 Employee of the Month
+45 End turn
+46 Press the Owner of the Members' Club
+47 Folding Chairs+
+48 Set down Chief Efficiency Officer behind the Valedictorian
+49 Send the Morning Person home
+50 Send the Peer Reviewer home
+51 Set down Chief of Staff+ behind the Team Lead
+52 Overqualified+ on the Team Lead
+53 Lean on the horn
+54 End turn
+55 Overtime
+56 Take The Red-Eye
+57 Valedictorian goes on your list
+58 Go on
+59 Go to 5c, Closing-down sale
+60 Buy Forty Voicemails+
+61 Cross a line off your list
+62 Cross off The Garage
+63 Go on
+64 Go to 6c, The House with the Gym
+65 Folding Chairs+
+66 Set down Bryce+ at the front
+67 Set down Valedictorian behind Bryce
+68 Set down Team Lead+ behind the Valedictorian
+69 Set down Peer Reviewer behind Team Lead K
+70 Demotion on the Valedictorian
+71 Everybody, Now
+72 Move the Motivational Speaker to the front
+73 Mine Too on Team Lead K
+74 Shrug
+75 End turn
+76 Folding Chairs+
+77 Set down Accountability Partner behind the Motivational Speaker
+78 Fast Track
+79 Send the Run Club Captain home
+80 Set down Chief of Staff+ behind Accountability Partner N
+81 Overqualified+ on Team Lead K
+82 All Hands+
+83 Undo
+84 Set down Morning Person+ in place of the Morning Person
+85 End turn
+86 None of them
+87 Motivational Speaker goes on your list
+88 Go on
+89 Go to 7c, The Charity Run
+90 Set down Motivational Speaker at the front
+91 Set down Valedictorian behind Motivational Speaker I
+92 Forty Voicemails+
+93 Set down Chief of Staff+ behind Motivational Speaker I
+94 Overqualified+ on the Chief of Staff
+95 The Drawer Nobody Opens+ on Thought Leader E
+96 Move Motivational Speaker C to the front
+97 End turn
+98 Demotion on the Valedictorian
+99 Promotion+ on the Chief of Staff
+100 Fast Track
+101 Mine Too on the Chief of Staff
+102 Everybody, Now
+103 Take Crate of Cans
+104 Thought Leader goes on your list
+105 Go to 8c, A bed
+106 Go over your list
+107 Underline Thought Leader
+108 Go to 9a, The Trading Floor
+109 Folding Chairs+
+110 Set down Bryce+ at the front
+111 Set down Thought Leader+ behind Bryce
+112 Undo
+113 Undo
+114 Set down Thought Leader+ at the front
+115 Set down Bryce+ behind the Thought Leader
+116 Set down Peer Reviewer behind Doug
+117 Set down Motivational Speaker at the front
+118 Employee of the Month
+119 Set down Team Lead+ behind Bryce
+120 The Red-Eye
+121 Send First-Year Lawyer B home
+122 End turn
+123 Folding Chairs+
+124 Set down Chief Efficiency Officer at the front
+125 Set down Accountability Partner in place of the Junior Banker
+126 Mine Too+ on the Motivational Speaker
+127 Overqualified+ on the Team Lead
+128 Set down Morning Person+ in place of the Chief Efficiency Officer
+129 Overtime
+130 Take Stock Options+
+131 Nobody
+132 Go on
+133 Go to 1b, The Letter
+134 Folding Chairs+
+135 Set down Thought Leader+ at the front
+136 Set down Valedictorian behind the Thought Leader
+137 Set down Bryce+ behind the Valedictorian
+138 Set down Peer Reviewer behind Doug
+139 Set down Team Lead+ at the front
+140 Promotion+ on the Team Lead
+141 Press the First-Year Lawyer
+142 End turn
+143 Press the Recruiter
+144 Move the Team Lead behind the Valedictorian
+145 Crate of Cans
+146 Set down Motivational Speaker at the front
+147 End turn
+148 Overqualified+ on the Team Lead
+149 Set down Accountability Partner behind Bryce
+150 Folding Chairs+
+151 Set down Morning Person+ behind the Peer Reviewer
+152 Set down Chief of Staff+ behind the Peer Reviewer
+153 Overtime
+154 Take The Attic
+155 Nobody
+156 Look in the mirror
+157 Go on
+158 Go to 2c, Ride the Bus
+159 Ask what is wrong with the first door
+160 Go on
+161 Look in the mirror
+162 Put on: Bathrobe
+163 Go on
+164 Go to 3c, The Apartment With Somebody in Every Room
+165 Folding Chairs+
+166 Press the Biohacker
+167 Set down Bryce+ at the front
+168 Set down Morning Person+ behind Doug
+169 Set down Thought Leader+ behind Bryce
+170 Set down Chief of Staff+ behind Morning Person J
+171 Set down Chief Efficiency Officer behind the Chief of Staff
+172 Mine Too+ on the Chief of Staff
+173 Shrug
+174 End turn
+175 Overqualified+ on the Chief of Staff
+176 Promotion+ on the Chief of Staff
+177 Overtime
+178 Take Folding Chairs+
+179 Biohacker goes on your list
+180 Put on: Work Gloves
+181 Put on: Work Jacket
+182 Go on
+183 Go to 4c, The Copy Shop
+184 Folding Chairs+
+185 Press the Assistant
+186 Set down Motivational Speaker at the front
+187 Set down Bryce+ behind the Motivational Speaker
+188 Set down Valedictorian behind the Motivational Speaker
+189 Set down Team Lead+ behind Bryce
+190 Promotion+ on the Team Lead
+191 Set down Chief Efficiency Officer behind Doug
+192 Everybody, Now
+193 End turn
+194 Overqualified+ on the Team Lead
+195 Overtime
+196 Take The Attic+
+197 Nobody
+198 Go to 5b, Elevator Pitch
+199 Press it
+200 Wait it out
+201 Go to 6c, Ride the Bus
+202 Lie down in the back row
+203 Go on
+204 Go to 7c, Closing-down sale
+205 Buy Headcount
+206 Buy Everybody, Now
+207 Cross a line off your list
+208 Cross off Unpaid Internship
+209 Go on
+210 Go to 8c, A bed
+211 Go over your list
+212 Underline Biohacker
+213 Go to 9a, The Lobby on a Friday
+214 Folding Chairs+
+215 Press the Assistant
+216 Set down Valedictorian at the front
+217 Set down Morning Person+ behind Doug
+218 Shrug+
+219 Set down Biohacker+ behind the Morning Person
+220 Forty Voicemails+
+221 Set down Chief of Staff+ behind the Biohacker
+222 Set down Chief Efficiency Officer behind the Chief of Staff
+223 Headcount
+224 Crate of Cans
+225 Send the Assistant home
+226 End turn
+227 Shrug
+228 The Red-Eye
+229 Overqualified+ on the Chief of Staff
+230 Press the Man Who Came Back
+231 Folding Chairs+
+232 Set down Team Lead+ behind the Working Group
+233 Send the Chief Efficiency Officer home
+234 Set down Bryce+ behind the Thought Leader
+235 End turn
+236 Stock Options+
+237 The Attic+
+238 The Attic
+239 End turn

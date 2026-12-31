@@ -123,8 +123,9 @@ describe("what is written by hand is as the rules have it", () => {
     expect(text("v:saltlake")).toContain("three days, and then half of his week");
     expect(text("v:austin")).toContain("five questions");
     expect(jobOf("survey", 1, 1)).toContain("Has 5 questions");
-    const { word } = OFFERS["loan"]!.answers[0];
-    expect((word as (x: unknown) => string)({ k: 1 })).toMatch(/^Sure: 3 energy and 2 cards now, .* back every evening from tomorrow on$/);
+    // What his line says of the loan is what it does: energy and cards today, and hours on every evening from the next one on.
+    const f = start({ seed: 3, group: "breakfast", deck: Array.from({ length: 12 }, (_, i) => ({ uid: `c${i}`, id: "lawn", level: 0 })), rules: PLAIN_RULES, patience: 1e4, most: 1e4, people: true }), { by } = f.asks!.find((x) => x.q === "loan")!, took = step(f, `answer:${by}:0`).state;
+    expect([took.energy - f.energy, took.hand.length - f.hand.length, took.later!.filter((d) => d.by === by && d.side === 1).map((d) => [d.day, d.on])]).toEqual([3, 2, [[f.day + 1, true]]]);
   });
 
   /** The first room of the game, with nothing in the hand but what is given. */
@@ -165,18 +166,18 @@ describe("what is written by hand is as the rules have it", () => {
         if (it.act === act && m.top !== true && (m.week < least! || m.week > most!)) wrong.push(`${on} ${id} ${m.who}: ${m.week}, and it says ${it.health[on]}`);
       }
       const said = bare(e.events.filter((v) => v.kind === "city").flatMap((v) => v.ways ?? []).find((w) => w.name === GROUP_NAMES[id])!.gives);
-      if (!said.includes(`${top(f).week.toLocaleString("en-US")}${on === "hard" && act > 2 ? " on Hard" : " hours in"}`)) wrong.push(`${on} ${id}, its boss: ${top(f).week}, and it says "${said}"`);
+      if (!said.includes(`${top(f).week.toLocaleString("en-US")}${on === "hard" && top(f).week !== top(enters(id, REGULAR)).week ? " on Hard" : " hours in"}`)) wrong.push(`${on} ${id}, its boss: ${top(f).week}, and it says "${said}"`);
     }
     expect(wrong).toEqual([]);
   });
 
-  test("Hard adds what its page says, and nothing in the first two acts", () => {
+  test("Hard adds what its page says, takes from the weeks of the first act what it says, and leaves the second as it is", () => {
     const more = rooms.map(([id, b]) => ((r, h) => ({ id, act: b.act, last: b.act === 4 && b.rank === "boss", boss: top(h).step > top(r).step || besides(h, top(h)) > besides(r, top(r)), room: h.room.length - r.room.length, week: Math.round(100 * (top(h).week / top(r).week - 1)) }))(enters(id, REGULAR), enters(id, HARD)));
     const first = more.filter((x) => x.act === 4 && BUILDINGS[x.id]!.soft === true), [early, late, last] = [more.filter((x) => x.act < 3), more.filter((x) => x.act > 2 && !x.last && !first.includes(x)), more.filter((x) => x.last)];
-    expect(early.filter((x) => x.boss || x.room !== 0 || x.week !== 0)).toEqual([]);
+    expect(early.filter((x) => x.boss || x.room !== 0 || (x.act === 1 ? x.week >= 0 : x.week !== 0))).toEqual([]);
     expect([...last.filter((x) => x.room !== 0), ...first.filter((x) => x.room !== 0)]).toEqual([]);
     expect([late.filter((x) => x.boss).length > late.length / 2, late.filter((x) => x.room === 1).length > late.length / 2]).toEqual([true, true]);
-    for (const act of [3, 4]) expect(page("hard")).toContain(`${more.find((x) => x.act === act)!.week}%`);
+    for (const act of [1, 3, 4]) expect(page("hard")).toContain(`${Math.abs(more.find((x) => x.act === act)!.week)}%`);
   });
 
   /** A row of Doug and somebody with cans, and a boss who is never full. */
@@ -238,8 +239,11 @@ describe("what is written by hand is as the rules have it", () => {
     expect([f.grew ?? 0, next.grew ?? 0, third.grew ?? 0]).toEqual([0, 0, 1]);
   });
   test("no rule of the Rule Keeper counts while he sleeps", () => {
-    const f = enters("longlist", REGULAR), boss = { ...top(f), top: true as const }, on = (asleep: boolean): number => step({ ...f, lift: [], room: [{ ...boss, asleep, free: 1e6, week: 1e6 }], aim: [boss.id] }, "end").events.reduce((n, x) => n + (x.t === "strike" && x.side === 0 ? x.n : 0), 0);
-    expect(on(true)).toBeGreaterThan(on(false));
+    const f = enters("longlist", REGULAR), boss = { ...top(f), top: true as const }, busy = { ...f.crew[0]!, id: 900, who: "intern" };
+    // Somebody who has worked a hundred times today already, and does so once more in the evening.
+    const on = (asleep: boolean): number => ((ev) => ev.slice(0, ev.findIndex((x) => x.t === "theirs")).reduce((n, x) => n + (x.t === "strike" && x.side === 1 ? x.n : 0), 0))(step({ ...f, lift: [], crew: [...f.crew, busy], tally: { [busy.id]: [0, 100] }, room: [{ ...boss, asleep, free: 1e6, week: 1e6 }], aim: [boss.id] }, "end").events);
+    expect(on(true)).toBe(0);
+    expect(on(false)).toBeGreaterThan(0);
   });
 });
 

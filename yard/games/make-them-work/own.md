@@ -51,7 +51,7 @@ week is full sits down in his row and does for him, at once, what they did to hi
 - **Whoever is highest is one person,** for every card (`foremost`): the first from the left, Doug only when nobody else is there. Where that one goes up a step and is on step 5 already, the next one does, and the card's note names both (`highestSays` in `fight/held.ts`).
 - **The boss is met, and not only filled** (30 December 2026). Whoever sits at the top does his job from upstairs, from the first day on, as the last in the room, and what it
   comes to stands on his door (`isAtIt`). From act 2 on he begins on step 1 and goes up one every morning, as Bryce has always done (`climbs`), but for those who have a clock of
-  their own: a loan, a second week, another shift, whoever takes from the row. One whose job only helps the others hands him 2, 3, 4 or 5 hours a step besides, by act (`besides`).
+  their own: a loan, a second week, another shift, whoever takes from the row. One whose job only helps the others hands him 2, 3 or 4 hours a step besides, by act (`besides`).
 - **A night is as long as the most cans of anybody who works in it, when it begins.** What is handed out in it is for the next one. Before that a Chief Efficiency Officer and one card, or none,
   made twelve rounds of the first day, and a quarter of the fights of acts 3 and 4 were won on it.
 - From act 2 on three are in the room on the first morning and more come each day, so that what it asks grows with the days and does not fall on the first.
@@ -76,12 +76,16 @@ week is full sits down in his row and does for him, at once, what they did to hi
 - One word for one thing: somebody **makes** calls, they **ring**, somebody **picks up**; somebody **writes** emails, they **lie there**, somebody **reads** them.
 - Whoever upstairs is pressed goes first, and after them the others from left to right. No press before that counts.
 - The night is the game's great moment and is played so that each round can be followed: each begins slower than the last one ended (`fight/pace.ts`).
-- Regular and Hard differ in his patience, 130 and 60, and from the third act on in what `TUNE.hard` (`fight/joins.ts`) adds on Hard: one more of them on the first morning, longer weeks, a boss a step higher, and the day off for whoever worked in the last fight. A Hard run begun with 45 gets the 15 more (`asHard` in `client/engine.ts`), and a fight begun by the rules
+- Regular and Hard differ in his patience, 130 and 60, in the weeks of the first act, which are three tenths shorter on Hard, and from the third act on in what `TUNE.hard` (`fight/joins.ts`) adds on Hard: one more of them on the first morning, longer weeks, a boss a step higher, and the day off for whoever worked in the last fight. A Hard run begun with 45 gets the 15 more (`asHard` in `client/engine.ts`), and a fight begun by the rules
   of before is fought to its end by them (`bites`: `on` in its rules is 1, and 2 in a new one).
 - A run begun before 30 December goes on with three chairs: whoever sits on one costs him patience once as each fight begins, 2, and 4 for whoever is higher up, and a chair may stay empty.
 - Whoever sits at the top of an office comes down by day 2 in acts 3 and 4.
 - The Biohacker counts every second shrug (`SHRUGS`), for the same shrugs keep him from being hit: before, he alone did two thirds of all the hours of a run built on him.
 - What a card on the table does every morning it does at once too, as it is played (`DAILY` in `fight/rules.ts`): in a fight of four days the first morning is late.
+- **From act 3 on the room does something to the row, and not only to him** (31 December 2026, `players/notes/rooms.md`). Whoever read what an evening would do lost most in act 1 and next to nothing after it: a room handed hours over, and a strong row shrugged them off. Now the people of each place
+  take somebody away for a day, turn the row round, copy the best one, or cost him by how he plays: overwork is fined, work that was refused comes back. Three things hold for all of it: it is seen before and has an answer; it takes nobody for good; and it asks more of a row that one person carries
+  than of a weak one. In his own row the same people do what they always did. A larger hit is no such thing: it only finishes whoever is weak already.
+- **The buttons say nothing of tomorrow until those who start have sat down** (`opening` in `fight/ends.ts`): "tomorrow: you give in" stood on every first morning, and by the second fight nobody believed the number any more.
 - Nothing waits for a later act: every rare, a card with its plus, all five executives and every piece of clothing can be met in the first. What a strong
   find costs is how rare it is, that there is one of it, and what it asks (a place in the row, a chair of three, energy, patience, a deck round it).
 - Some pieces are simply good for anybody and change what a row wants, and their one sentence names no kind: that they work together is found out and not

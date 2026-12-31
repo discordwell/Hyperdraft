@@ -82,7 +82,7 @@ What was changed, each counted alone first:
 - **From the third act on Hard has a little more of everything** (`TUNE.hard`, `hardBy` in `fight/joins.ts`, and what each alone comes to beside it): whoever sits at the top is a step higher from the first day on, one more of them is
   down on the first morning, their weeks are a quarter to two fifths longer, and whoever was set down in a fight at all has the day off in the next one. Less patience did next to nothing. "The best pressure in the act", three of three players on
   Hard said of the day off, for it is what made them win in another way. With whoever makes the whole room more there is nobody more on the first morning, nor in the room the last act begins with (its first evening took 62 of 60 at the worst, and takes 40 now), nor with the last boss of a run.
-- **A room of act 3 has weeks a twentieth longer than its table says, one of act 4 a tenth** (`TUNE.size`; on Hard three tenths and a half). Whoever knows the game was through with the last act's offices in two to three days, for 3 to 5 patience each,
+- **A room of act 3 has weeks a twentieth longer than its table says, one of act 4 a tenth** (`TUNE.size`; on Hard a fifth and two fifths). Whoever knows the game was through with the last act's offices in two to three days, for 3 to 5 patience each,
   while act 1 took four to five: what somebody up there does from the third day on nobody ever saw. What a night does against a week, counted on Regular over 60 runs (the middle one, hours): in act 4 it would do 84 on the
   first day, 680 on the second, 2,180 on the third, 2,500 on the fourth. The usual night has three rounds; twelve come in 5 to 9 of 100 evenings. Of the third day's there would be left, with one can each 40 of 100,
   without those who have others work 34, with everybody on step 1 26. 98 of 100 fights end with a night, which does 4 times the work of the day before in act 1 and 18 times in act 4: nobody wins by days.
@@ -134,6 +134,18 @@ weeks or less patience only take the first-time player down (the diary has the c
 - **Whoever reads what each act would do stands well above him.** Three of three such players won the last act on Hard with 57 to 60 patience left, where he had 20 to 43 on the same three runs (`players/notes/act4-hard.md`, before Hard had numbers of
   its own and before the last bosses did what they are about on the first evening). So 41 is his number and not a person's.
 - Three who had never seen it played it by hand on 30 December: not afraid in act 1, afraid on some days from act 2 on, and one card or one relocation turned those days. What they stumbled over is mended.
+
+## The rooms of acts 3 and 4 against somebody who reads (31 December 2026)
+
+The whole of it, with the tables: `players/notes/rooms.md`. For whoever goes on:
+- **Two players count, and they feel different things.** The program is hurt by hits and wins or loses by them. Whoever reads shrugs hits off and pays only what follows from how he plays. So what is to be harder for the one is done by deeds, and what is to be easier for the other by smaller hits: the two can be turned
+  against each other without the game as a whole getting harder.
+- **A deed belongs to one place** (`fight/act3.ts`, `act4.ts`, `act4b.ts`) and stands in the first group of most of its rooms: a room lasts two or three days, and who comes on the third has nobody left to do it to.
+- What a deed needs of the rules is there: `tally` (what each of his has handed over today, and how often each has worked; kept only while somebody up there `counts`), `kept` and `guest` (who does nothing this evening, and who sleeps tomorrow, with a tag and a line by `keptBy`), `fines`, `turns`, `comes` with `copied`.
+- **Look at the first evening of a room after every change of who stands in it.** A Newsletter Editor beside a Senior Partner, who lives on emails, made it 135. No test shows that.
+- Counted at the end, the same 105 seeds on Hard: 31 of 100 won (36 before), and 19, 41, 59 and 71 patience lost act by act (33, 44, 60 and 69). On Regular a first-time player 34, whoever knows it 92. Nearly all that is missing on Hard is lost to The One-Thing Man, who is as he was: whoever comes to him with 54
+  patience and not 60 loses a third of the time, for his second day takes 51.
+- `players/rooms.ts play` with lists real players brought to a door says in a minute what a change does; the simulated reader pays about three times what a real one pays, so it only says more or less.
 
 ## Whoever comes along costs patience (since 28 December)
 
@@ -231,7 +243,7 @@ By the numbers of `players/notes/act4-hard.md`, `act4-hard-2.md` and `bosses.md`
 
 - **The Worried Builder is the softest of the last three once a row stands.** His last evening needed no card in any of three fights: the row that has come so far does 5,000 to 10,000 hours by END TURN, at ×1.5 more. Longer weeks do not mend it. What was not tried: two weeks and not three, the second one four times the first, so that no day lies between.
 - **An evening OVERTIME wins without a card** still ends five of fifteen fights, and players call it bored: "it was decided the day before, and I only pressed the button". To end those early too would take the great night away (`own.md`).
-- **For whoever reads, the rooms before the last one are easy on Hard:** 0 to 13 patience in most of them. Head of No is waited out: "I only pressed END TURN until it was enough".
+- **Exit Interview with a Chief of Staff wins fights by day, before anybody up there has done anything:** sent home, he has the whole row work five or eight times, 3,463 hours in one room and 6,202 of an act 3 boss (`players/notes/rooms-whole-a.md`, `rooms-r1-a.md`). A Team Lead, or a Networker and a Side Hustler with Please Hold, do the same (`rooms-r3-a.md`, `rooms-r3-c.md`): three of six whole runs on Hard. Whoever has it early pays next to nothing in any room. It is the card, and no room mends it.
 - It is still won in much the same way: one person who hands over a lot, and somebody who has them work again. The day off, The One-Thing Man and The Man Who Came Back are what makes players do otherwise.
 - Relocating is used now: 21 times in 1,235 acts of nine players, in the room (the two Departments, whom a Copy Shop Owner copies) and in one's own row. It had been once in 312 acts and three times in 422.
 - Healthy Competition, Job Swap and the places of a card in a full row are thirty lines to compare at the interface.
@@ -303,7 +315,7 @@ who is at the end of which city.
   (hours for each of the next three evenings, off if she signs), Rowing Coach (when the boat is full), Valedictorian (on the step of the highest), Owner of the Members' Club (introduces two: outdoing, in the room too).
 - **New York** left act 4 on 30 December: Bryce's Father, Vivian, the Admissions Lady. Its rooms have names of their own there and `like` says whose painting each shows, so that a run that stood in act 4 before
   goes on in the old ones.
-- **Washington:** the Angel Investor's loan may be refused every morning. Press Secretary (puts hours off until tomorrow), Lobbyist (may she take your highest out to lunch).
+- **Washington:** the Angel Investor's loan may be refused every morning, and then he lends it to the others up there, who go up a step. Press Secretary (puts hours off until tomorrow), Lobbyist (may she take your highest out to lunch).
 - **What is due later** is `f.later`: a day, a side, by whom, how many hours. It stands on whoever it comes from (`Later` in `fight/board.tsx`), lands as the evening of that day begins, and is off
   once they leave. So END TURN shows it on the day it falls due, for the turn is played ahead.
 - **What somebody asks** is `f.asks`, answered by `answer:ID:0` or `:1`; the form lies where the windows upstairs are (`fight/asked.tsx`) and covers nobody. With the pointer on an answer the whole board shows it.

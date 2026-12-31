@@ -23,7 +23,7 @@ import { higherIn, seatsOf } from "./joins.ts";
 import { ME, PEOPLE, amid, inSentence } from "./people.ts";
 import { affords, canSeat, pullsAt } from "./moving.ts";
 import { highestTag } from "./held.ts";
-import { comesDown, count, doesNow, doorSays, fornobody, laterOf, letterSays, moneySays, muchDue, nextOne, nthOf, oftenOf, refusedNow, sets, signsAs, standsFor, standsIn, tableOf, thingsOf, timesOf, tipOf, upstairsSays, whenDue, writes } from "./board-says.ts";
+import { comesDown, count, doesNow, doorSays, fornobody, keptBy, laterOf, limitSays, letterSays, moneySays, muchDue, nextOne, nthOf, oftenOf, refusedNow, sets, signsAs, standsFor, standsIn, tableOf, thingsOf, timesOf, tipOf, upstairsSays, whenDue, writes } from "./board-says.ts";
 import { BODY, Floor, type Plays, worthSays } from "./floor.tsx";
 import type { Calls } from "./lying.ts";
 import { Fee, LIFTS, type Lifted, Seats, type Takes } from "./seat.tsx";
@@ -227,6 +227,7 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, takes, ghost = f
       {/* Every number is that of the turn with them here, and nothing had said so (a player at a desk, 2026-12-30). */}
       {ghost && <span style={{ ...tag(l, "var(--paper)", "var(--ink)"), position: "absolute", left: "50%", top: l.number, transform: "translateX(-50%)", zIndex: 2, pointerEvents: "none" }}>if they sat here</span>}
       {side === 0 && !ghost && !s.playing && standsFor(f, m).map((says, i) => <span key={says} style={{ ...tag(l, "var(--game-plum)"), position: "absolute", left: "50%", top: l.number + l.figure - (l.phone ? 13 : 24) * (i + 1), transform: "translateX(-50%)", zIndex: 1, pointerEvents: "none" }}>{says}</span>)}
+      {side === 0 && !ghost && !s.playing && ((k) => k !== null && <span data-region="kept" style={{ ...tag(l, THEIRS), position: "absolute", left: "50%", top: l.number + l.figure * 0.56, transform: "translateX(-50%)", zIndex: 5, pointerEvents: "none", whiteSpace: "nowrap" }}>{k.tag}</span>)(keptBy(f, turn, m))}
       {!s.playing && !ghost && <Later f={s.then ?? f} m={m} side={side} l={l} />}
       {held !== null && <Fee l={l} n={feeTo(f, held.to)} pays={affords(f, held.to)} />}
       {side === 0 && (turn?.poached.has(m.id) === true || turn?.goes.has(m.id) === true) && <span style={{ ...tag(l, turn.poached.has(m.id) ? THEIRS : "var(--game-kerb)"), position: "absolute", left: "50%", top: l.number, transform: "translateX(-50%)", zIndex: 2, pointerEvents: "none" }}>{turn.poached.has(m.id) ? "taken back" : "goes home"}</span>}
@@ -387,14 +388,15 @@ function EmptySeat({ l, r, night }: { readonly l: Lay; readonly r: Rect; readonl
 
 /** What somebody has for him or for them on a later day: the day and the number, on whoever it comes from (main, 2026-12-30: "no clock whose end one learns only when it has run out"). */
 function Later({ f, m, side, l, right = false }: { readonly f: Fight; readonly m: Man; readonly side: Side; readonly l: Lay; readonly right?: boolean }) {
-  const { due: all, times, whole, off } = laterOf(f, m, side);
-  if (all.length === 0 && times === 1 && whole === 1 && m.talks === undefined && off === 0) return null;
+  const { due: all, times, whole, off, limit } = laterOf(f, m, side);
+  if (all.length === 0 && times === 1 && whole === 1 && m.talks === undefined && off === 0 && limit === null) return null;
   const grown = (x: number, says: string) => <span style={{ ...tag(l, "var(--game-week)", "var(--ink)"), padding: l.phone ? "0 3px" : "2px 6px", fontWeight: 700 }}>{factor(x)}{says}</span>;
   return (
     <span data-region="later" style={{ position: "absolute", /* The boss is loud to his right, and lay over what stood on the left of whoever stands there (a player by hand, 2026-12-30). */ [right || (side === 1 && m.top !== true) ? "right" : "left"]: l.phone ? 0 : 4, ...(right ? { bottom: 0 } : { top: l.number + l.figure * (/* Under what stands on him there: on a phone it lay on his weeks. */ l.phone && side === 1 && m.top === true ? 0.58 : 0.36) }), zIndex: 3, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: l.phone ? 1 : 3, pointerEvents: "none" }}>
       {whole > 1 && grown(whole, " all")}
       {times > 1 && grown(times, timesOf(m))}
       {off > 0 && <span style={{ ...tag(l, "var(--paper)", "var(--ink)"), border: "1px solid var(--ink)", padding: l.phone ? "0 3px" : "2px 6px", fontWeight: 700 }}>{(m.grown ?? 0) > 0 && <s style={{ fontWeight: 400, opacity: 0.7, marginRight: 4 }}>{off / 2}</s>}−{off} each</span>}
+      {limit !== null && <span data-region="limit" style={{ ...tag(l, "var(--paper)", "var(--ink)"), border: "1px solid var(--ink)", padding: l.phone ? "0 3px" : "2px 6px", fontWeight: 700 }}>{limitSays(limit)}</span>}
       {m.talks !== undefined && <span style={{ ...tag(l, "var(--game-week)", "var(--ink)"), padding: l.phone ? "0 3px" : "2px 6px" }}>bridge</span>}
       {all.map((d) => <span key={`${d.day} ${d.on} ${d.side}`} style={{ ...tag(l, "var(--paper)", "var(--ink)"), border: "1px solid var(--ink)", padding: l.phone ? "0 3px" : "2px 6px" }}>{whenDue(f, d, l.phone)}<b style={{ color: d.side === 1 ? THEIRS : "var(--game-moss)", marginLeft: 3 }}>{muchDue(d, side)}</b></span>)}
     </span>

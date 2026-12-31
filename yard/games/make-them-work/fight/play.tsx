@@ -49,6 +49,8 @@ export function tell(v: Fight, e: Ev, end: Fight): void {
     case "horn": v.horn = { left: false, now: true }; break;
     case "aim": v.aim = [e.id, ...v.aim.filter((id) => id !== e.id)]; break;
     case "seat": seat(v, e.id, e.to); break;
+    case "turned": v.crew.sort((a, b) => e.row.indexOf(a.id) - e.row.indexOf(b.id)); break;
+    case "guest": ((m) => m !== undefined && (m.asleep = true))(find(v, e.id)); break;
     case "signs": ((m) => m !== undefined && (m.free = 0))(find(v, e.id)); break;
     case "join":
       gone(v, e.man.id);

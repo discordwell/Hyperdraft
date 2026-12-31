@@ -1,0 +1,94 @@
+1 Go to 1a, Open House
+2 Folding Chairs+
+3 Press the Assistant
+4 Stock Options+
+5 Set down Peer Reviewer behind Doug
+6 Set down Valedictorian behind the Peer Reviewer
+7 Set down Thought Leader+ behind the Peer Reviewer
+8 Promotion+ on the Thought Leader
+9 Set down Team Lead+ behind the Valedictorian
+10 Set down Chief Efficiency Officer behind the Junior Banker
+11 End turn
+12 Shrug+
+13 Set down Bryce+ in place of the Chief Efficiency Officer
+14 Press the Senior Partner
+15 End turn
+16 Press the Working Group
+17 Overtime
+18 Take The Attic
+19 Senior Partner goes on your list
+20 Go to 2b, Roll Call
+21 Folding Chairs+
+22 Press the Assistant
+23 Set down Motivational Speaker at the front
+24 Set down Senior Partner behind the Motivational Speaker
+25 Set down Team Lead+ behind the Senior Partner
+26 Set down Chief of Staff+ behind Doug
+27 Mine Too+ on the Team Lead
+28 Shrug
+29 End turn
+30 Take Folding Chairs+
+31 Assistant goes on your list
+32 Go to 3b, Elevator Pitch
+33 Run the place until he is upstairs
+34 Go on
+35 Go to 4b, Elevator Pitch
+36 Ask him what it does
+37 Cross off The Drawer Nobody Opens+
+38 Go on
+39 Go to 5a, The Cold Plunge
+40 Press the Assistant
+41 Set down Assistant behind Doug
+42 Set down Valedictorian behind Assistant H
+43 Unpaid Internship
+44 Set down Thought Leader+ behind the Valedictorian
+45 All Hands+
+46 Shrug
+47 End turn
+48 Folding Chairs+
+49 Set down Bryce+ behind Intern B
+50 Set down Accountability Partner behind Thought Leader M
+51 Stock Options+
+52 End turn
+53 Overqualified+ on the Morning Person
+54 Promotion+ on the Accountability Partner
+55 Press Thought Leader F
+56 End turn
+57 Take The Attic+
+58 Thought Leader goes on your list
+59 Look in the mirror
+60 Go on
+61 Go to 6a, Closing-down sale
+62 Buy Headcount
+63 Buy Micromanager
+64 Buy Everybody, Now
+65 Cross a line off your list
+66 Cross off Shrug
+67 Go on
+68 Go to 7b, Ride the Bus
+69 Tell her what you are up to
+70 Go on
+71 Go to 8b, A bed
+72 Say good night
+73 Go to 9a, The Lobby on a Friday
+74 Folding Chairs+
+75 Press the Assistant
+76 Micromanager
+77 Set down Morning Person+ behind Doug
+78 Set down Thought Leader behind the Morning Person
+79 Set down Thought Leader+ behind Thought Leader L
+80 Set down Team Lead+ behind Thought Leader M
+81 Set down Chief of Staff+ behind Doug
+82 Promotion+ on the Chief of Staff
+83 End turn
+84 Overqualified+ on the Chief of Staff
+85 Mine Too on the Chief of Staff
+86 Folding Chairs+
+87 Folding Chairs+
+88 Set down Senior Partner behind Thought Leader M
+89 Set down Bryce+ behind the Working Group
+90 Send the Assistant home
+91 Send Thought Leader L home
+92 Send the Working Group home
+93 End turn
+94 End turn

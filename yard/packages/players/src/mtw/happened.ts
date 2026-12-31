@@ -56,8 +56,12 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
     return `${x.id === 0 ? "" : `${name(x.id)}${x.times > 1 ? ` works ${count(x.times)} times` : ""}: `}${did.length > 0 ? did.join(", ") : x.sets ? "work again" : "nothing comes of it"}`;
   };
   const denied = (): void => { for (const [id, n] of no) what(`NO to ${name(id)}, who handed over the most: ${count(n)} hours don't count`); no.clear(); };
+  /** What a Rule Keeper takes for how often somebody has worked: told once, for each of them. */
+  const fines = new Map<number, number>();
+  let judge = 0, fine = false;
+  const fined = (): void => { if (fines.size > 0) what(`${big(name(judge))}'s rule: −${count([...fines.values()].reduce((n, k) => n + k, 0))} patience, for working too often: ${list([...fines].map(([id, n]) => `${name(id)}${n > 1 ? ` ${count(n)} times` : ""}`))}`); fines.clear(); };
   for (const e of ev) {
-    if (e.t === "theirs" || e.t === "morning") denied();
+    if (e.t === "theirs" || e.t === "morning") (denied(), fined());
     // Of a night it is told round by round what it came to, and who signed in it: twelve rounds of nine people would be a page.
     const late = round > 0;
     switch (e.t) {
@@ -73,6 +77,7 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
         break;
       case "strike":
         if (e.side === 0) { add(by, e.by, e.n - e.held); hours += e.n - e.held; back += e.held; if (late) night += e.n - e.held; else add(at(e.by).hours, e.at, e.n - e.held); }
+        else if (fine) fine = false;
         else { at(e.by).cost += e.n; held += e.held; }
         break;
       case "make": if (!late && e.n !== 0) add(doing !== null && (doing as Doing).id !== e.by ? (aside.get(e.by) ?? aside.set(e.by, new Map()).get(e.by)!) : at(e.by).made, e.what, e.n); break;
@@ -108,6 +113,11 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
       case "horn": what("HOOOONK"); break;
       case "draw": what(`you draw ${card(e.uid)}`); break;
       case "stays": what(`${card(e.uid)} stays`); break;
+      case "turned": what(`your row turns round: ${list(e.row.map(name))}`); break;
+      case "kept": what(`${name(e.id)} is kept busy by ${name(e.by)}, and does nothing this evening`); break;
+      case "guest": what(`${name(e.id)} is ${name(e.by)}'s guest all night, and sleeps tomorrow`); break;
+      case "fine": (judge = e.by), (fine = true), fines.set(e.id, (fines.get(e.id) ?? 0) + 1); break;
+      case "copied": ((q) => what(`${name(e.by)} makes a copy of your highest: ${name(e.id)}${(q?.step ?? 1) > 1 ? `, step ${q!.step}` : ""}${fight.lift.some((m) => m.id === e.id) ? ", who waits upstairs" : ""}`))(everybody(fight).find((m) => m.id === e.id)); break;
       case "seat": case "aim": case "sits": case "card": case "gift": case "pay": break;
     }
   }
@@ -115,6 +125,7 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
   closes();
   beside();
   denied();
+  fined();
   const out = all.filter((x) => x.parts.length > 0).map(({ head: h, parts }) => `${h === "" ? "" : `${h}: `}${big(together((parts.length > FEW ? inAll(parts) : parts).map(says)))}.`);
   if (!ended) return out;
   const cost = was.patience - fight.patience;

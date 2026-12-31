@@ -2,8 +2,8 @@
 // command line reads it (packages/players/src/work), so that both are told the same.
 
 import { RARITIES } from "../content/words.ts";
-import { sizeOf, thingOn } from "./act4.ts";
-import { bridged, larger } from "./act4b.ts";
+import { FOLLOW, sizeOf, thingOn } from "./act4.ts";
+import { allowed, bridged, larger } from "./act4b.ts";
 import { JOBS } from "./jobs.ts";
 import { higherIn, inWords } from "./joins.ts";
 import { TAKERS, picksUp } from "./lying.ts";
@@ -97,6 +97,7 @@ export function tipOf(s: Told, m: Man, side: Side | "up"): Note {
     const takes = turn?.poached.has(m.id) === true ? [...f.room, ...f.lift].find((q) => PEOPLE[q.who]!.does === "poach") : undefined;
     if (takes !== undefined) lines.push(`${inSentence(takes.who)} takes this one back today: whoever is on the highest step in your row, and of those the last.`);
     if (turn?.goes.has(m.id) === true) lines.push("Goes home this turn: every seat is taken, and somebody who signs needs this one.");
+    ((k) => k !== null && lines.push(k.line))(keptBy(f, turn, m));
     if (hours > 0 && COUNTS.has(who.does)) lines.push("The number is for this one's turn: it counts what the others do before.");
     if (wentHome(m)) lines.push("Has done enough for today, and takes nothing more. The next week begins in the morning.");
     else if (m.asleep && who.does !== "double") lines.push(m.cans > 0 ? "Sleeps today." : "Sleeps today: no can was left after the night.");
@@ -140,6 +141,12 @@ export function byHand(f: Fight, m: Man, side: Side | "up"): readonly string[] {
   else if (side === 1 && m.top === true && pullsAt(f, 1)) lines.push(BOSS_STAYS);
   if (side === 0 && canGoHome(f, m)) lines.push((f.stands.exit ?? 0) > 0 ? `Drag them onto your cards, and they work ${f.stands.exit} times and go home.` : "Drag them onto your cards, and they go home. It costs nothing, and a seat is free.");
   return lines;
+}
+/** What is done to somebody of his by whoever is up there, this evening or all night: on a tag, and as their note says it. Null where nobody does anything. */
+export function keptBy(f: Fight, turn: Turn | null, m: Man): { readonly tag: string; readonly line: string } | null {
+  const who = (id: number | undefined): Man | undefined => (id === undefined ? undefined : f.room.find((q) => q.id === id)), by = who(turn?.kept.get(m.id)), host = who(turn?.guest.get(m.id));
+  if (by !== undefined) return PEOPLE[by.who]!.does === "assists" ? { tag: "followed around", line: `The ${manyOf(by)} Assistants follow this one around, and nothing gets done this evening. With fewer than ${FOLLOW} of them up there, or with somebody else highest in your row, this one works.` } : { tag: "hears about the bridge", line: "Has to hear all about the bridge this evening, and does nothing else. Only once: tomorrow it is somebody else, if he is still up there." };
+  return host === undefined ? null : { tag: "guest tonight", line: `Hands over the most today, and is ${amid(host.who).replace(/^the /, "the ")}'s guest until morning: sleeps tomorrow.` };
 }
 /** Whom The One-Thing Man says no to: whom the turn as it stands would make it, and without one whoever it is so far. */
 export const refusedNow = (f: Fight, turn: Turn | null): Turn["no"] => (turn !== null ? turn.no : ((id) => (id === null ? null : { id, n: f.heaps![id]! }))(refused(f)));
@@ -202,12 +209,15 @@ export const doorSays = (f: Fight, tomorrow: boolean): string => ((day) => (tomo
 export const upstairsSays = (tomorrow: number): string => `${tomorrow > 0 ? "" : "STILL "}UPSTAIRS${tomorrow > 0 ? `, ${tomorrow} TOMORROW` : ""}`;
 
 /** What stands on somebody of another day, or of what has grown: what is due and when, how many times as much they hand over, what everything is worth here by whoever builds, and what comes off each thing handed to their side. */
-export function laterOf(f: Fight, m: Man, side: Side): { readonly due: readonly Due[]; readonly times: number; readonly whole: number; readonly off: number } {
+export function laterOf(f: Fight, m: Man, side: Side): { readonly due: readonly Due[]; readonly times: number; readonly whole: number; readonly off: number; /** By a Rule Keeper up there: how often each of his may work today for nothing. */ readonly limit: number | null } {
   return {
     due: (f.later ?? []).filter((d) => d.by === m.id && (d.on === true || d.day > f.day)).sort((a, b) => Number(a.on ?? false) - Number(b.on ?? false) || a.day - b.day),
-    times: m.times ?? 1, whole: PEOPLE[m.who]!.does === "builds" ? larger(f) : 1, off: !m.asleep ? (JOBS[PEOPLE[m.who]!.does]?.less?.(m, numberOf(m.who, side)) ?? 0) : 0,
+    times: m.times ?? 1, whole: PEOPLE[m.who]!.does === "builds" ? larger(f) : 1, off: !m.asleep ? (JOBS[PEOPLE[m.who]!.does]?.less?.(m, numberOf(m.who, side), side) ?? 0) : 0,
+    limit: side === 1 && !m.asleep && !m.full && PEOPLE[m.who]!.does === "rulesheet" ? allowed(m) : null,
   };
 }
+/** On a Rule Keeper: what each of his may do today for nothing. */
+export const limitSays = (n: number): string => (n === 1 ? "yours: once a day" : `yours: ${n} times a day`);
 /** Of what somebody hands over so many times as much: of the Worried Builder it is his worry, for beside "everything is ×1" his ×2 was taken for the size of his week (a player on Hard, 2026-12-30). */
 export const timesOf = (m: Man): string => (m.top === true && PEOPLE[m.who]!.does === "builds" ? " worry" : "");
 export const whenDue = (f: Fight, d: Due, phone: boolean): string => (d.on === true ? (phone ? "daily" : "every day") : d.day === f.day + 1 ? (phone ? "tmrw" : "tomorrow") : `day ${d.day}`);

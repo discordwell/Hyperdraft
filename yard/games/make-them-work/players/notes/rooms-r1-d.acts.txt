@@ -1,0 +1,117 @@
+1 Look in the mirror
+2 Put on: Laced Boots
+3 Go on
+4 Go to 1a, The Launch Pad
+5 Set down Triathlete+ behind Doug
+6 Set down Chief of Staff+ behind Doug
+7 Micromanager
+8 Please Hold+
+9 Quick Call on the Chief of Staff
+10 End turn
+11 Set down Accountability Partner+ in place of the Intern
+12 End turn
+13 None of them
+14 Rocket Scientist goes on your list
+15 Undo
+16 Undo
+17 None of them
+18 Nobody
+19 Put on: Overalls
+20 Go on
+21 Go to 2b, Elevator Pitch
+22 Introduce them
+23 Cross off The Gutters
+24 Underline Quick Call
+25 Go on
+26 Go to 3c, The Power Station
+27 Doug sits down
+28 Set down Chief of Staff+ at the front
+29 Set down Triathlete+ behind Chief of Staff H
+30 Press the Intern
+31 Fast Track
+32 Promotion on Chief of Staff H
+33 Overqualified on Chief of Staff H
+34 Undo
+35 Undo
+36 Undo
+37 Undo
+38 Undo
+39 Undo
+40 Undo
+41 Doug sits down
+42 Press the Intern
+43 Set down Triathlete+ at the front
+44 Set down Chief of Staff+ at the front
+45 Fast Track
+46 Promotion on Chief of Staff I
+47 Overqualified on Chief of Staff I
+48 End turn
+49 Press the Networker
+50 Mine Too+ on Chief of Staff I
+51 Press the Rocket Scientist
+52 Set down Accountability Partner+ behind the Networker
+53 Everybody, Now
+54 Overtime
+55 Send the Newsletter Editor home
+56 Send the Morning Person home
+57 Set down Bryce at the front
+58 End turn
+59 Take Crate of Cans
+60 Networker goes on your list
+61 Look in the mirror
+62 Put on: Track Pants
+63 Go on
+64 Go to 4c, The Graveyard of Good Ideas
+65 Press the Rocket Scientist
+66 Set down Networker at the front
+67 Set down Chief of Staff+ behind Doug
+68 Relocation Package
+69 Job Swap: the Networker and the Chief of Staff
+70 Send the Networker home
+71 Shrug
+72 End turn
+73 Set down Accountability Partner+ behind the Rocket Scientist
+74 End turn
+75 Send the Newsletter Editor home
+76 Send the Intern home
+77 Set down Bryce behind the Thought Leader
+78 Crate of Cans
+79 End turn
+80 Set down Triathlete+ in place of the Thought Leader
+81 Quick Call+ on the Chief of Staff
+82 None of them
+83 Rocket Scientist goes on your list
+84 Go to 5b, Ride the Bus
+85 Look under the seats
+86 Go on
+87 Look in the mirror
+88 Put on: Golf Visor
+89 Go on
+90 Go to 6c, Closing-down sale
+91 Buy Corner Office+
+92 Buy Let Him Go
+93 Buy Everybody, Now
+94 Cross a line off your list
+95 Cross off The Seating Plan
+96 Go on
+97 Look in the mirror
+98 Put on: Flat Cap
+99 Go on
+100 Go to 7c, Elevator Pitch
+101 Stretch with him
+102 Go on
+103 Go to 8d, A bed
+104 Go over your list
+105 Underline Networker
+106 Go to 9a, Hundred Zeros
+107 Set down Networker+ at the front
+108 Set down Chief of Staff+ behind Doug
+109 Move the Other Department behind the Department
+110 Relocation Package+
+111 Move the Chief of Staff to the front
+112 Same Title+ on Doug
+113 End turn
+114 Press the One-Thing Man
+115 Set down Rocket Scientist behind Doug
+116 Send the Networker home
+117 End turn

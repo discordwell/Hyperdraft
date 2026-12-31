@@ -1,0 +1,370 @@
+1 Take the Track Pants
+2 Go to 1a, Two Lawns
+3 The Gutters on Intern B
+4 Mine Too on Doug
+5 Shrug
+6 Overtime
+7 Promotion on Doug
+8 The Drawer Nobody Opens on Intern C
+9 The Lawn on Intern C
+10 Press Intern C
+11 End turn
+12 Promotion on Doug
+13 The Drawer Nobody Opens on the Accountability Partner
+14 The Gutters on the Accountability Partner
+15 End turn
+16 Overtime
+17 Take Job Swap
+18 Accountability Partner goes on your list
+19 Go to 2a, Elevator Pitch
+20 Let him invest $25
+21 Go on
+22 Go to 3b, The House with the Sauna
+23 Promotion on Doug
+24 Set down Accountability Partner behind Doug
+25 The Drawer Nobody Opens on Intern B
+26 Mine Too on Doug
+27 Press the Triathlete
+28 End turn
+29 The Gutters on Intern E
+30 The Lawn on Intern E
+31 Press Intern E
+32 Job Swap: Doug and Intern B
+33 End turn
+34 Press the Triathlete
+35 Job Swap: Intern B and Intern E
+36 Mine Too on Intern E
+37 Shrug
+38 End turn
+39 Promotion on the Triathlete
+40 Move the Accountability Partner behind the Triathlete
+41 Move the Biohacker behind the Chief Efficiency Officer
+42 End turn
+43 Overtime
+44 Take So What+
+45 Triathlete goes on your list
+46 Put on: Boat Shoes
+47 Go on
+48 Go to 4b, Elevator Pitch
+49 Say that you know everybody
+50 Go on
+51 Go to 5b, The House with the Three Phones
+52 Set down Triathlete behind Doug
+53 Promotion on the Triathlete
+54 Set down Accountability Partner behind the Triathlete
+55 The Garage on Intern B
+56 So What+
+57 End turn
+58 The Seating Plan
+59 Mine Too on the Triathlete
+60 End turn
+61 Overtime
+62 Take Relocation Package
+63 Chief of Staff goes on your list
+64 Go on
+65 Go to 6c, Closing-down sale
+66 Buy The Treadmill
+67 Buy So What
+68 Cross a line off your list
+69 Cross off The Lawn
+70 Go on
+71 Go to 7b, A bed
+72 Go over your list
+73 Underline Triathlete
+74 Go to 8a, Lunch with Dad
+75 Press Intern E
+76 Set down Triathlete+ behind Doug
+77 Set down Chief of Staff behind the Triathlete
+78 Mine Too on the Triathlete
+79 The Drawer Nobody Opens on Intern E
+80 Press Intern C
+81 Relocation Package
+82 End turn
+83 The Seating Plan
+84 Press Junior Banker F
+85 Move the Chief of Staff behind Doug
+86 Send Junior Banker F home
+87 Press the Accountability Partner
+88 End turn
+89 Set down Accountability Partner in place of the Junior Banker
+90 Move the Team Lead to the front
+91 Job Swap: the Chief of Staff and the Triathlete
+92 End turn
+93 Overtime
+94 Take Micromanager
+95 Bryce goes on your list
+96 Go on
+97 Go to 1b, The Law Office
+98 Press the Junior Banker
+99 Set down Bryce behind Doug
+100 Promotion on Bryce
+101 Set down Accountability Partner behind Bryce
+102 Shrug
+103 Shrug
+104 End turn
+105 Set down Triathlete+ behind Bryce
+106 Relocation Package
+107 So What+
+108 End turn
+109 The Seating Plan
+110 Press the Senior Partner
+111 Mine Too on the Triathlete
+112 Overtime
+113 Take Fast Track
+114 Nobody
+115 Put on: Flat Cap
+116 Go on
+117 Go to 2b, Elevator Pitch
+118 Send in the Chief of Staff
+119 Go on
+120 Go to 3b, The Triplex
+121 Press the Intern
+122 Set down Triathlete+ behind Doug
+123 Set down Bryce behind Doug
+124 The Seating Plan
+125 So What+
+126 End turn
+127 Press the Dean
+128 Promotion on the Triathlete
+129 Set down Accountability Partner behind the Triathlete
+130 Shrug
+131 End turn
+132 Mine Too on the Accountability Partner
+133 Overtime
+134 Take Everybody, Now
+135 Nobody
+136 Put on: Golf Visor
+137 Go on
+138 Go to 4b, Closing-down sale
+139 Buy Same Title
+140 Buy So What
+141 Cross a line off your list
+142 Cross off The Garage
+143 Go on
+144 Look in the mirror
+145 Put on: Flat Cap
+146 Go on
+147 Go to 5b, The Penthouse
+148 Press the Intern
+149 Set down Triathlete+ behind Doug
+150 Set down Bryce behind the Triathlete
+151 Micromanager
+152 Relocation Package
+153 Press the Networker
+154 Shrug
+155 End turn
+156 Promotion on the Triathlete
+157 Press the Thought Leader
+158 Set down Accountability Partner behind the Triathlete
+159 Mine Too on the Accountability Partner
+160 Send the Networker home
+161 End turn
+162 The Treadmill on the Chief of Staff
+163 So What+
+164 Job Swap: Bryce and the Thought Leader
+165 End turn
+166 Overtime
+167 Take Overqualified
+168 Nobody
+169 Go on
+170 Go to 6c, Elevator Pitch
+171 Say that it is you
+172 Go on
+173 Go to 7b, A bed
+174 Go over your list
+175 Underline Accountability Partner
+176 Go to 8a, The Golf Cart Garage
+177 Set down Accountability Partner+ behind Doug
+178 Set down Chief of Staff+ behind Accountability Partner M
+179 The Drawer Nobody Opens on the Junior Banker
+180 The Gutters on the Junior Banker
+181 So What+
+182 End turn
+183 Press the First-Year Lawyer
+184 Set down Bryce behind Doug
+185 Relocation Package+
+186 End turn
+187 Send the Junior Banker home
+188 Shrug
+189 Set down Triathlete+ behind Bryce
+190 Press the Peer Reviewer
+191 Overqualified on the Chief of Staff
+192 Press the First-Year Lawyer
+193 End turn
+194 Move the Chief of Staff behind Doug
+195 Move the Chief of Staff behind Accountability Partner M
+196 Move the Chief of Staff behind Doug
+197 End turn
+198 Take Relocation Package
+199 Nobody
+200 Go on
+201 Go to 1c, The Waiting List
+202 Press Morning Person C
+203 Set down Triathlete+ behind Doug
+204 Set down Bryce behind Doug
+205 The Seating Plan
+206 Relocation Package
+207 End turn
+208 Set down Chief of Staff+ at the front
+209 Micromanager
+210 End turn
+211 End turn
+212 Take Quick Call
+213 Nobody
+214 Go to 2a, Elevator Pitch
+215 Lie down in it
+216 Go on
+217 Go to 3c, The House with the Gym
+218 Press the Run Club Captain
+219 Set down Triathlete+ behind Doug
+220 Set down Chief of Staff+ at the front
+221 Everybody, Now
+222 Mine Too on the Chief of Staff
+223 The Drawer Nobody Opens on the Run Club Captain
+224 Undo
+225 Move Intern C to the front
+226 End turn
+227 Fast Track
+228 Send the Run Club Captain home
+229 Set down Bryce in place of Intern L
+230 End turn
+231 Overtime
+232 Take Job Swap
+233 Nobody
+234 Put on: Fleece Vest
+235 Put on: Golf Visor
+236 Go on
+237 Go to 4c, Closing-down sale
+238 Buy Fast Track
+239 Cross a line off your list
+240 Cross off The Drawer Nobody Opens
+241 Go on
+242 Look in the mirror
+243 Put on: Flat Cap
+244 Go on
+245 Go to 5c, The Charity Run
+246 Press the Run Club Captain
+247 Set down Triathlete+ behind Doug
+248 Set down Chief of Staff+ at the front
+249 Micromanager
+250 Everybody, Now
+251 Shrug
+252 End turn
+253 Overqualified on the Chief of Staff
+254 Job Swap: the Chief of Staff and Doug
+255 Set down Accountability Partner+ in place of Intern L
+256 End turn
+257 Fast Track
+258 Overtime
+259 Take Stock Options+
+260 Nobody
+261 Go on
+262 Go to 6b, Elevator Pitch
+263 Turn them all off
+264 Go on
+265 Go to 7c, Ride the Bus
+266 Sit down beside him
+267 Go on
+268 Go to 8c, A bed
+269 Lie down
+270 Go to 9a, The Lawn on the Roof
+271 Press Junior Banker C
+272 Set down Bryce behind Doug
+273 Set down Chief of Staff+ behind Doug
+274 Fast Track
+275 Same Title on Bryce
+276 So What
+277 Press the Intern
+278 End turn
+279 Quick Call on the Chief of Staff
+280 The Seating Plan
+281 End turn
+282 Set down Accountability Partner+ in place of First-Year Lawyer B
+283 Overtime
+284 Take Please Hold+
+285 Nobody
+286 Go on
+287 Go to 1a, The Launch Pad
+288 Press the Junior Banker
+289 Set down Bryce behind Doug
+290 Set down Chief of Staff+ behind Doug
+291 Please Hold+
+292 Quick Call on the Chief of Staff
+293 Everybody, Now
+294 End turn
+295 None of them
+296 Nobody
+297 Go on
+298 Go to 2b, Elevator Pitch
+299 Introduce them
+300 Cross off Accountability Partner+
+301 Underline Micromanager
+302 Go on
+303 Go to 3d, The Cold Plunge
+304 Set down Bryce behind Doug
+305 Set down Chief of Staff+ behind Doug
+306 Fast Track
+307 Press the Assistant
+308 Overqualified on the Chief of Staff
+309 Mine Too+ on the Chief of Staff
+310 End turn
+311 Job Swap: the Chief of Staff and Doug
+312 Stock Options+
+313 Same Title on the Assistant
+314 End turn
+315 Overtime
+316 Take Crate of Cans
+317 Nobody
+318 Go to 4d, A bed
+319 Go over your list
+320 Underline Bryce
+321 Go to 5c, Keep Me Posted
+322 Set down Bryce+ behind Doug
+323 Set down Chief of Staff+ behind Doug
+324 Quick Call on the Chief of Staff
+325 Press the First-Year Lawyer
+326 Same Title on Doug
+327 The Seating Plan
+328 Overqualified on the Chief of Staff
+329 Job Swap: Doug and the Chief of Staff
+330 End turn
+331 End turn
+332 None of them
+333 Nobody
+334 Put on: Golf Visor
+335 Go on
+336 Go to 6c, Closing-down sale
+337 Buy Corner Office+
+338 Buy Let Him Go
+339 Buy Everybody, Now
+340 Cross a line off your list
+341 Cross off The Gutters
+342 Go on
+343 Look in the mirror
+344 Put on: Flat Cap
+345 Go on
+346 Go to 7c, Elevator Pitch
+347 Put something of yours in a box
+348 Cross off The Treadmill
+349 Cross off Shrug
+350 Go on
+351 Go to 8d, A bed
+352 Go over your list
+353 Underline Quick Call
+354 Go to 9a, Hundred Zeros
+355 Move the Morning Person behind the Other Department
+356 Set down Bryce+ behind Doug
+357 Set down Chief of Staff+ behind Doug
+358 Micromanager+
+359 Relocation Package+
+360 End turn
+361 Press the One-Thing Man
+362 Set down Triathlete+ behind Bryce
+363 The Seating Plan
+364 End turn
+365 Quick Call+ on the Chief of Staff
+366 Everybody, Now
+367 Crate of Cans
+368 End turn
+369 Please Hold+
+370 Overqualified on the Chief of Staff

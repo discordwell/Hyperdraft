@@ -1,0 +1,133 @@
+1 Look in the mirror
+2 Put on: One Golf Glove
+3 Go on
+4 Go to 1a, The Podcast Studio
+5 Doug sits down
+6 Set down Thought Leader behind Doug
+7 Set down Brand Coach+ at the front
+8 The Recycling on the Receptionist
+9 Mine Too on the Thought Leader
+10 Promotion on Brand Coach J
+11 End turn
+12 Same Time Tomorrow
+13 Press Podcast Host E
+14 Everybody, Now
+15 Press Intern F
+16 Undo
+17 Undo
+18 Exit Interview
+19 The Drawer Nobody Opens on Brand Coach H
+20 Everybody, Now
+21 Press Intern F
+22 End turn
+23 Everybody, Now c13
+24 Quick Call+ on Podcast Host B
+25 End turn
+26 None of them
+27 Nobody
+28 Put on: Boat Shoes
+29 Go on
+30 Go to 2a, Elevator Pitch
+31 Press STOP
+32 Go on
+33 Go to 3a, The Coworking Space
+34 Doug sits down
+35 Press the Podcast Host
+36 Set down Thought Leader behind Doug
+37 Set down Brand Coach+ at the front
+38 Promotion on the Brand Coach
+39 Everybody, Now
+40 Mine Too on the Brand Coach
+41 End turn
+42 Same Time Tomorrow
+43 So What+
+44 Set down Networker in place of the Middleman
+45 Everybody, Now
+46 End turn
+47 Everybody, Now c13
+48 End turn
+49 Take Micromanager
+50 Side Hustler goes on your list
+51 Go on
+52 Go to 4c, Closing-down sale
+53 Buy Let Him Go
+54 Buy Everybody, Now
+55 Cross a line off your list
+56 Cross off The Gutters
+57 Go on
+58 Go to 5c, The Food Truck
+59 Doug sits down
+60 Press Intern D
+61 Set down Thought Leader behind Doug
+62 Set down Brand Coach+ at the front
+63 Quick Call+ on the Brand Coach
+64 Mine Too on the Rowing Coach
+65 Exit Interview
+66 Undo
+67 Shrug
+68 End turn
+69 Everybody, Now
+70 Everybody, Now
+71 Shrug
+72 End turn
+73 Micromanager
+74 Promotion on the Rowing Coach
+75 Mine Too on the Rowing Coach
+76 Overtime
+77 Take Demotion
+78 Rowing Coach goes on your list
+79 Go to 6c, Elevator Pitch
+80 Take one along
+81 Go on
+82 Go to 7c, Marina Heights
+83 Doug sits down
+84 Set down Networker at the front
+85 Set down Side Hustler behind Doug
+86 Promotion on Side Hustler K
+87 The Bookcase on the Podcast Host
+88 The Garage on the Podcast Host
+89 End turn
+90 The Recycling on the Podcast Host
+91 Press the Remote Worker
+92 Set down Brand Coach+ at the front
+93 Undo
+94 Undo
+95 Undo
+96 Set down Brand Coach+ at the front
+97 Quick Call+ on the Networker
+98 End turn
+99 Take Sleep In
+100 Nobody
+101 Put on: Driving Gloves
+102 Go on
+103 Go to 8c, A bed
+104 Lie down
+105 Look in the mirror
+106 Put on: One Golf Glove
+107 Put on: Laced Boots
+108 Go on
+109 Go to 9a, Nine Hundred Questions
+110 Answer: Tomorrow: 4
+111 Doug sits down
+112 Set down Rowing Coach at the front
+113 Set down Thought Leader behind Doug
+114 Promotion on the Thought Leader
+115 Quick Call+ on the Thought Leader
+116 Everybody, Now
+117 End turn
+118 Answer: No
+119 Alarm, 4:55+
+120 Same Time Tomorrow
+121 So What+
+122 So What
+123 Sleep In on the Surveygirl
+124 End turn
+125 Press the Remote Worker
+126 Let Him Go+ on the Rowing Coach
+127 Everybody, Now
+128 Mine Too on the Thought Leader
+129 The Recycling on the Remote Worker
+130 Shrug
+131 Sleep In on the Surveygirl
+132 End turn
+133 End turn

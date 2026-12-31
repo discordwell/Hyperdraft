@@ -1,0 +1,384 @@
+1 Take the Rubber Boots
+2 Go to 1b, The Recovery Room
+3 The Garage on Intern B
+4 The Gutters on Intern B
+5 Mine Too on Intern B
+6 End turn
+7 Promotion on Intern B
+8 The Lawn on Intern C
+9 The Drawer Nobody Opens on Intern C
+10 Press Intern C
+11 End turn
+12 The Garage on the Biohacker
+13 Mine Too on Intern B
+14 Mine Too on Intern B
+15 End turn
+16 Overtime
+17 Take Welcome Pack
+18 Biohacker goes on your list
+19 Go to 2a, Elevator Pitch
+20 Pull the plug
+21 Go on
+22 Go to 3b, Ride the Bus
+23 Don't move
+24 Go on
+25 Go to 4a, The House with the Three Phones
+26 Shrug
+27 Set down Senior Partner behind Doug
+28 Set down Biohacker behind the Senior Partner
+29 The Garage on Intern B
+30 Promotion on the Senior Partner
+31 End turn
+32 The Treadmill+ on the Side Hustler
+33 Welcome Pack
+34 Mine Too on the Networker
+35 Send the Biohacker home
+36 The Gutters on the Note Taker
+37 End turn
+38 The Treadmill+ on the Chief of Staff
+39 Overtime
+40 Take Corner Office
+41 Chief of Staff goes on your list
+42 Put on: Old Bike Helmet
+43 Go on
+44 Go to 5b, Closing-down sale
+45 Cross a line off your list
+46 Cross off The Lawn
+47 Go on
+48 Go to 6c, The House on the Golf Course
+49 Shrug
+50 Press Intern D
+51 Set down Senior Partner behind Doug
+52 Set down Biohacker behind Senior Partner H
+53 The Drawer Nobody Opens on Intern D
+54 Press the Junior Banker
+55 Promotion on Senior Partner H
+56 End turn
+57 The Treadmill+ on Intern E
+58 Set down Chief of Staff in place of the Biohacker
+59 End turn
+60 Overtime
+61 Take Reply All
+62 Senior Partner goes on your list
+63 Put on: Overalls
+64 Go on
+65 Go to 7c, A bed
+66 Go over your list
+67 Underline Chief of Staff
+68 Go to 8a, Lunch with Dad
+69 Press Junior Banker E
+70 Set down Senior Partner behind Doug
+71 Set down Chief of Staff+ behind the Senior Partner
+72 Corner Office
+73 Mine Too on the Chief of Staff
+74 Move Junior Banker E to the front
+75 Doug sits down
+76 End turn
+77 Reply All
+78 Press the Team Lead
+79 Mine Too+ on the Chief of Staff
+80 End turn
+81 Take Exit Interview
+82 Team Lead goes on your list
+83 Go on
+84 Go to 1b, The Law Office
+85 Press the Junior Banker
+86 Shrug
+87 Shrug
+88 Set down Biohacker behind Doug
+89 Set down Team Lead behind the Biohacker
+90 Welcome Pack
+91 Promotion+ on the Biohacker
+92 End turn
+93 Exit Interview
+94 Shrug
+95 Doug sits down
+96 Move the Interim Manager behind the Biohacker
+97 Send the Junior Banker home
+98 Send First-Year Lawyer B home
+99 Send the Team Lead home
+100 Send the Biohacker home
+101 Send the First-Year Lawyer home
+102 Send the Interim Manager home
+103 Send the Middleman home
+104 Take So What+
+105 Junior Banker goes on your list
+106 Go to 2b, Ride the Bus
+107 Look under the seats
+108 Go on
+109 Go to 3b, The Triplex
+110 Press the Intern
+111 Set down Junior Banker behind Doug
+112 Set down Chief of Staff+ behind the Junior Banker
+113 Welcome Pack
+114 Corner Office
+115 Exit Interview
+116 The Gutters on the Intern
+117 Doug sits down
+118 End turn
+119 So What+
+120 Shrug
+121 Press the Biohacker
+122 Set down Biohacker behind the Junior Banker
+123 End turn
+124 Press the Dean
+125 Shrug
+126 Shrug
+127 Promotion+ on Biohacker B
+128 Send the Chief of Staff home
+129 Send Biohacker B home
+130 Take The Long Thread
+131 Biohacker goes on your list
+132 Put on: Fingerless Gloves
+133 Go on
+134 Go to 4b, Ride the Bus
+135 The one with tomato in it
+136 Go on
+137 Go to 5c, The Penthouse
+138 Doug sits down
+139 Reply All
+140 Set down Rocket Scientist behind Doug
+141 Promotion+ on the Rocket Scientist
+142 Set down Team Lead behind the Rocket Scientist
+143 The Garage on the Thought Leader
+144 End turn
+145 Mine Too+ on the Team Lead
+146 The Long Thread
+147 Exit Interview
+148 Send the Team Lead home
+149 Take Per My Last Email
+150 Chief of Staff goes on your list
+151 Go on
+152 Go to 6c, Closing-down sale
+153 Buy One More Thing
+154 Cross a line off your list
+155 Cross off The Gutters
+156 Go on
+157 Go to 7c, A bed
+158 Go over your list
+159 Underline Rocket Scientist
+160 Go to 8a, The Golf Cart Garage
+161 Reply All
+162 One More Thing on Doug
+163 Welcome Pack
+164 Doug sits down
+165 Set down Junior Banker behind Doug
+166 Set down Senior Partner behind Junior Banker M
+167 Promotion+ on the Senior Partner
+168 Set down Chief of Staff+ behind the Senior Partner
+169 Mine Too on the Chief of Staff
+170 Undo
+171 Undo
+172 Mine Too on the Senior Partner
+173 Set down Chief of Staff+ behind the Senior Partner
+174 End turn
+175 The Long Thread
+176 End turn
+177 Take Cc Everybody
+178 Junior Banker goes on your list
+179 Go on
+180 Go to 1b, The Briefing Room
+181 Doug sits down
+182 Shrug
+183 Reply All
+184 Cc Everybody
+185 Set down Rocket Scientist+ behind Doug
+186 Set down Biohacker behind Doug
+187 Set down Team Lead behind the Rocket Scientist
+188 End turn
+189 Answer: No, thanks
+190 Exit Interview
+191 Corner Office
+192 Promotion+ on the Rocket Scientist
+193 Send the Side Hustler home
+194 Send Press Secretary D home
+195 Send the Thought Leader home
+196 Send the Team Lead home
+197 Take Out of Office+
+198 Networker goes on your list
+199 Go to 2b, Ride the Bus
+200 Get in
+201 Underline Exit Interview
+202 Go on
+203 Go to 3c, The Embassy
+204 Doug sits down
+205 Set down Junior Banker behind Doug
+206 Set down Senior Partner behind Junior Banker I
+207 Set down Networker behind Junior Banker I
+208 Promotion+ on the Senior Partner
+209 Mine Too+ on the Networker
+210 Undo
+211 Undo
+212 Promotion+ on the Networker
+213 Mine Too+ on the Networker
+214 Corner Office
+215 Press Junior Banker D
+216 End turn
+217 Answer: Sure: 2 energy, and the Junior Banker does nothing today
+218 One More Thing on Junior Banker I
+219 So What+
+220 Exit Interview+
+221 Per My Last Email on the Networker
+222 Reply All
+223 Send the Networker home
+224 Send the Senior Partner home
+225 None of them
+226 Accountability Partner goes on your list
+227 Put on: Green Coat
+228 Go on
+229 Go to 4c, Ride the Bus
+230 Ask for lunch
+231 Go on
+232 Go to 5b, The House with the Gym
+233 One More Thing on Doug
+234 So What+
+235 Doug sits down
+236 Set down Rocket Scientist+ behind Doug
+237 Set down Accountability Partner behind the Rocket Scientist
+238 Set down Chief of Staff behind Accountability Partner J
+239 Reply All
+240 End turn
+241 Cc Everybody
+242 Press Intern G
+243 The Garage on Intern G
+244 Shrug
+245 End turn
+246 Welcome Pack
+247 The Long Thread
+248 The Treadmill+ on the Team Lead
+249 Per My Last Email on the Team Lead
+250 End turn
+251 Promotion+ on Accountability Partner J
+252 Overtime
+253 Take Sleep In+
+254 Team Lead goes on your list
+255 Go on
+256 Go to 6c, Closing-down sale
+257 Buy One More Thing
+258 Buy Reply All
+259 Cross a line off your list
+260 Cross off The Garage
+261 Buy The Long Thread+
+262 Go on
+263 Go to 7c, The Apartment with the Wine
+264 Doug sits down
+265 Exit Interview+
+266 Set down Junior Banker behind Doug
+267 Set down Networker behind Doug
+268 Mine Too+ on the Networker
+269 Send Junior Banker I home
+270 Send the Networker home
+271 Set down Senior Partner behind Doug
+272 Send the Junior Banker home
+273 Send the Note Taker home
+274 Per My Last Email on Senior Partner H
+275 Send Senior Partner K home
+276 Send First-Year Lawyer G home
+277 Take Let Him Go+
+278 Junior Banker goes on your list
+279 Go on
+280 Go to 8b, A bed
+281 Go over your list
+282 Underline Senior Partner c14
+283 Go to 9a, Second Breakfast
+284 Answer: No, thanks
+285 Doug sits down
+286 Exit Interview+
+287 Set down Rocket Scientist+ behind Doug
+288 Set down Team Lead behind the Rocket Scientist
+289 Press the Angel Investor
+290 Set down Team Lead behind the Junior Banker
+291 Send the Junior Banker home
+292 Send First-Year Lawyer C home
+293 The Long Thread+
+294 Set down Biohacker behind Doug
+295 Send Team Lead M home
+296 Send the Team Lead home
+297 Take Exit Interview
+298 Junior Banker goes on your list
+299 Go on
+300 Go to 1a, Off the Chart
+301 Reply All
+302 One More Thing+ on Doug
+303 So What+
+304 Doug sits down
+305 Set down Biohacker behind Doug
+306 Set down Accountability Partner behind the Biohacker
+307 Set down Junior Banker+ behind Doug
+308 Set down Networker behind Doug
+309 Mine Too on Networker L
+310 End turn
+311 Exit Interview+
+312 Send Junior Banker K home
+313 Send Networker L home
+314 Set down Senior Partner behind Doug
+315 Take Overqualified+
+316 Yes-Man goes on your list
+317 Go to 2a, Ride the Bus
+318 Say that something on your list is done
+319 Cross off The Drawer Nobody Opens
+320 Go on
+321 Go to 3a, The Bridge
+322 Reply All
+323 One More Thing on Doug
+324 Doug sits down
+325 Press the Networker
+326 Exit Interview
+327 Set down Junior Banker behind Doug
+328 Set down Junior Banker behind Doug
+329 Set down Senior Partner+ behind Doug
+330 Set down Chief of Staff+ behind Junior Banker J
+331 Send Chief of Staff M home
+332 None of them
+333 Networker goes on your list
+334 Go to 4a, Closing-down sale
+335 Cross a line off your list
+336 Cross off The Treadmill+
+337 Go on
+338 Go to 5a, A bed
+339 Go over your list
+340 Underline Networker
+341 Go to 6a, The Greenhouse
+342 Welcome Pack
+343 Doug sits down
+344 Reply All
+345 Set down Junior Banker+ behind Doug
+346 Set down Networker+ behind the Junior Banker
+347 Set down Accountability Partner behind the Networker
+348 Set down Team Lead behind the Networker
+349 Overqualified+ on the Networker
+350 Set down Senior Partner behind the Accountability Partner
+351 End turn
+352 Take Somebody's Wedding+
+353 Senior Partner goes on your list
+354 Go on
+355 Go to 7a, Elevator Pitch
+356 Wait it out
+357 Go to 8a, A bed
+358 Go over your list
+359 Underline Senior Partner c47
+360 Look in the mirror
+361 Put on: Running Shoes
+362 Go on
+363 Go to 9a, The Tree
+364 One More Thing+ on Doug
+365 Doug sits down
+366 Set down Junior Banker behind Doug
+367 Set down Senior Partner+ behind Junior Banker L
+368 Set down Senior Partner+ behind Junior Banker L
+369 Set down Rocket Scientist+ behind Junior Banker L
+370 Set down Chief of Staff+ behind Senior Partner M
+371 Somebody's Wedding+
+372 Welcome Pack
+373 Reply All+
+374 Mine Too+ on Chief of Staff P
+375 The Long Thread
+376 End turn
+377 Answer: Yes: nothing grows today
+378 One More Thing+ on the Chief of Staff
+379 Reply All
+380 Cc Everybody
+381 Out of Office+
+382 End turn
+383 Answer: No: everything is larger today, yours too
+384 End turn

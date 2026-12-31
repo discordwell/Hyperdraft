@@ -58,6 +58,7 @@ export function lay(ev: readonly Ev[], over: "won" | "lost" | null): Laid {
       case "seat": t += i === 0 && at.length === 1 ? 0 : 260; break;
       case "full": if (e.early === true) hold += SEEN * 1.6; t += night ? 260 : 420; break;
       case "done": hold += SEEN; break;
+      case "kept": case "guest": case "turned": case "copied": hold += SEEN; break;
       case "anew": hold += SEEN * 1.6; break;
       case "closes": case "letter": hold += SEEN * 1.6; break;
       case "many": t += b * (e.signs === true ? 0.25 : 0.6); break;
