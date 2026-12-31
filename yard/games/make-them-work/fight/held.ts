@@ -37,7 +37,7 @@ export const restsNext = (f: Fight): string => (allRest(f) ? " Has the day off i
 /** What of a card's words is another number in this very fight: "I have to count heads and multiply every time" (a player by hand, 2026-12-28). A phone has no room for how it comes about. */
 const NOW: Readonly<Record<string, (f: Fight, uid: string, text: string, phone: boolean) => string>> = {
   offer: (f, uid, text, phone) => ((most) => (phone ? text.replace(/at most (\d+) (.*?) for each.*$/, `at most ${most} $2.`) : text.replace(/at most (\d+) (.*?) for each/, `at most ${most} $2, $1 for each`)))(offerNow(f, uid)),
-  thread: (f, _uid, text) => text.replace(/\d+/, (n) => String(Number(n) + (f.thread ?? 0))),
+  thread: (f, _uid, text) => text.replace(/\d+(?= hours| emails)/g, (n) => String(Number(n) + (f.thread ?? 0))),
 };
 export const textNow = (f: Fight, uid: string, text: string, phone: boolean): string => ((c) => (whoOf(c.id) !== null ? text : (NOW[CARDS[c.id]!.does[0]!.v]?.(f, uid, text, phone) ?? text)))(cardOf(f, uid));
 /** Why a card that nothing can be done with now can't be played. */
