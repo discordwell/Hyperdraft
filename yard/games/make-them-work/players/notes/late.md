@@ -49,17 +49,17 @@ Rooms over before any evening in act 4 (18 rooms; with a plain line in its place
 
 **Two of three walked through act 3 without it**, so why, by the same table:
 - **It is won by one person in one day or one night.** A strong row empties the first group on day 1, before anybody in it has done what they do, and fills the boss in the night of day 2. So a deed that waits for the evening, or stands in the first group, meets weaker lists alone.
-- **Four of four who had walked through it before had been in Washington** (A of the first look, A and B of round 3, C here), and its boss cost nothing six times of six. Austin, Boston and New York cost 106, 59 and 70 in the same rounds, and 62 and 8 here.
-- **One person of his own, taken out of the list, was the difference, and not a card.** With B's list seven of nine rooms of act 3 ended before an evening. With the Chief of Staff's place given to a Lawyer none did, and a room cost 14 and not 1.8. In A's of the first look, before act 4, two of six and none. No card did that: 4 to 8 of nine whichever was left out.
+- **Four of the five who walked through it were in Washington** (A of the first look, A and B of round 3, C here; B here was in Austin), and its boss cost nothing six times of six. Austin, Boston and New York cost 106, 59 and 70 in the same rounds, and 62 and 8 here.
+- **One person of his own, taken out of the list, was the difference, and not a card.** With B's list seven of nine rooms of act 3 ended before an evening. With the Chief of Staff's place given to a Lawyer none did, and a room cost 14 and not 1.8. In A's of the first look, before act 4, two of six and none, though a room there cost no more for it. No card did that: 5 to 7 of nine whichever was left out.
   Each card that puts him to work has the whole row work: Hot Desk on him was 54 jobs for one energy.
 
 **What did not work**
 - *Deeds from upstairs for everybody who has one* (Podcast Host, Rowing Coach, Lobbyist, moved out of the first group into the last): a room cost what it did, 10.0 and 11.2 (40 rooms each). Whoever reads gives the lunch to somebody who does nothing and seats the row the wrong way round tonight.
 - *What a Press Secretary did before,* 60 hours a day put off: nothing against 2,300 from one person.
-- *A mark of 1,000 hours for every room:* too much for a boss with 5,000. It is half of the boss's week, so nobody fills him alone in one day, and a list that needs three days hardly meets it.
+- *A mark of 1,000 hours for every room:* it asks far more against a boss with 5,000 than against one with 1,500. It is half of the boss's week, so nobody fills him alone in one day, and a list that needs three days hardly meets it.
 - *Off as soon as she signs:* in a great night she was the first to sign. It holds for the day it began on.
 - *Beside every boss of act 3:* A, who had paid 16 to Surveygirl, came out of the same turns with 4 patience of 70 and not with 54. So only the Angel Investor has her.
-- *Each step of a Chief of Staff one job more and not the whole row once more:* it takes the great night down and left the day as it was.
+- *Each step of a Chief of Staff one job more and not the whole row once more:* five of nine rooms still ended before an evening with B's list, and it takes the great night down.
 
 ## What was changed
 
