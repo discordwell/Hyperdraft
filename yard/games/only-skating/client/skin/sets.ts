@@ -8,21 +8,25 @@ import type { Paints, SpotSet } from './spot.ts';
 const FILES = import.meta.glob<{ readonly default: SpotSet }>('./spots/*.ts');
 const here = new Map<SpotId, SpotSet>(), painted = new Map<SpotId, Paints>();
 
-const fileOf = (id: SpotId) => FILES[`./spots/${spotOf(id).set ?? id}.ts`];
+/**
+ * Places that show what the cast has taken out, a theatre, masked guests at a table, a machine for numbers: until each is painted (cutouts/places.ts)
+ * its fight stands in the dome as it is, with nothing of it (docs/yard/only-skating/cast.md, "Things in the rooms that go").
+ */
+const EMPTIED: ReadonlySet<SpotId> = new Set(['cart', 'cart-again', 'stalls', 'queue', 'buffet', 'frame', 'frame-sold']);
+const fileOf = (id: SpotId) => EMPTIED.has(id) ? undefined : FILES[`./spots/${spotOf(id).set ?? id}.ts`];
 /** Whether a spot's set is drawn at all: a fight in one that is not waits for nothing. */
-export const drawn = (id: SpotId): boolean => fileOf(id) !== undefined;
+export const drawn = (id: SpotId): boolean => EMPTIED.has(id) || fileOf(id) !== undefined;
 
 /** Fetches a spot's set. A spot whose file is not written yet has none, and stands in its country's. */
 export async function fetchSet(id: SpotId | null): Promise<{ readonly set: SpotSet | null }> {
   // The Last Park is no spot: only its people have pictures to come.
   if (id === null) return (await (await import('./cutouts/fight.ts')).paintsOf(null).fetch(), { set: null });
-  const file = fileOf(id);
-  if (file !== undefined && !here.has(id)) {
-    const [{ default: set }, { paintsOf }] = await Promise.all([file(), import('./cutouts/fight.ts')]), paints = paintsOf(id);
+  if (!painted.has(id)) {
+    const [set, { paintsOf }] = await Promise.all([fileOf(id)?.().then((m) => m.default) ?? null, import('./cutouts/fight.ts')]), paints = paintsOf(id);
     // A place that is painted needs nothing of what is built there.
-    await Promise.all([paints.fetch(), paints.world === null ? set.fetch?.(id) : undefined]);
+    await Promise.all([paints.fetch(), paints.world === null ? set?.fetch?.(id) : undefined]);
     painted.set(id, paints);
-    here.set(id, set);
+    if (set !== null) here.set(id, set);
   }
   return { set: here.get(id) ?? null };
 }
