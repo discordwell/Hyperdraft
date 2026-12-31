@@ -9,7 +9,7 @@ import { CARDS } from "../fight/cards.ts";
 import { tipOf } from "../fight/board-says.ts";
 import { door } from "../fight/door.ts";
 import { comesTo } from "../fight/ends.ts";
-import { highestSays, textNow } from "../fight/held.ts";
+import { highestSays, ruleNow, textNow } from "../fight/held.ts";
 import { BUILDINGS, PEOPLE, canCome, isOwner } from "../fight/people.ts";
 import { ahead, tomorrow, type Turn, withIt, withPerson } from "../fight/read.ts";
 import { cardOfWho } from "../fight/joins.ts";
@@ -542,4 +542,20 @@ test("what a Press Secretary puts off is there tomorrow evening, all of it", () 
   const came = (x: Fight): number => [...x.room, ...x.lift].reduce((n, m) => n + m.week - m.free, 0), first = step(f, "end").state, due = (first.later ?? []).reduce((n, d) => n + d.n, 0);
   expect([came(first) <= half, due > half]).toEqual([true, true]);
   expect(came(step(apply(clone(first), "seat:80:home"), "end").state)).toBe(came(first) + due);
+});
+
+/** 31 December 2026, two players on Hard: with three people "Has the day off in the next fight" stood on every one of them all run long, and nobody ever had it. */
+test("whoever is said to have the day off in the next fight has it, and nobody else", () => {
+  for (const n of [3, 5]) {
+    const deck = Array.from({ length: n }, (_, i) => ({ uid: `p${i}`, id: cardOfWho("intern"), level: 0 })), at = { seed: 4, group: "corridor", deck, rules: { ...RULES, foeHits: 2 }, patience: 900, most: 900, people: true };
+    let f = start(at);
+    const said = new Set<string>();
+    while ((f.gratis ?? 0) > 0) {
+      const a = legal(f).find((x) => x.kind === "play")! as { readonly key: string; readonly uid: string };
+      if (ruleNow(f, a.uid, "", a.key)!.includes("day off in the next fight")) said.add(a.uid);
+      f = apply(clone(f), a.key);
+    }
+    expect([...said].sort()).toEqual([...(start({ ...at, started: f.started ?? [] }).resting ?? [])].sort());
+    expect(said.size > 0).toBe(n > 3);
+  }
 });
