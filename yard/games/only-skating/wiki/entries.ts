@@ -363,7 +363,8 @@ const WORD_SIGNS: OwnEntries["wordSigns"] = { bar: "times", block: "guard", coin
 export const entries: OwnEntries = {
   say: {
     relic: ["board part", "board parts"], upgraded: "Fixed", money: "coin",
-    acts: content.acts.map((a, i) => ({ name: a.name, ground: ["bg/city/stair", "bg/front/trench", "bg/dome/pool", "bg/park/last"][i]! })),
+    // The pool at noon is too light for white words: the third stands in the Collector's hall.
+    acts: content.acts.map((a, i) => ({ name: a.name, ground: ["bg/city/stair", "bg/front/trench", "bg/dome/hall", "bg/park/last"][i]! })),
     rarities: { fence: "shop" },
     relicHow: { common: "After your first fight, after a hard fight, and in shops.", uncommon: "The same places, a little less often.", rare: "The same places, seldom.", fence: "Only in shops.", boss: "A boss leaves them. Most take something, too. Now and then a hard fight has one." },
     helper: { name: "Wheels", pic: "person/mentor" },
