@@ -79,7 +79,8 @@ export function hints(): OurHints {
       // players/notes/careful-hard.md, and next.md: he works also on a day on which his week is full.
       worried: "Everything gets larger on your side too, so say no when it wins you a day, and yes when it only makes his worry larger. Before you fill a week of his look at what END TURN says: the people for the next one come that same evening. Keep your shrugs for it, or leave the week open for a day.",
       // players/notes/careful-hard.md: the one fight in which somebody was afraid.
-      rulekeeper: "Each rule takes something off everything you hand over, every single time. One who hands over a lot at once loses little by it, and many who hand over a little lose nearly all. Put him to sleep, and none of his rules counts that day.",
+      // Players of 31 December 2026 (players/notes/rooms.md): the one room that cost every one of four lists something.
+      rulekeeper: "He counts how often each of yours works, and nobody else is as dear as one whom others have work again and again. Let two or three do it in place of one, or fill his week before your great turn: then nobody counts.",
       // next.md: they double every morning.
       assistant: "Every one that is left has another one in the morning. Fill more than half of them today, and there are fewer tomorrow than there were.",
       passive: `He hands you ${n("passive")} hours for everybody in your row, and ${HERO} counts. Whoever does nothing for you today can be sent home before you end the turn.`,

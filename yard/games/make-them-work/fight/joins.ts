@@ -10,7 +10,7 @@ import type { Card, Rules } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import type { PageRules } from "../../../packages/run/src/index.ts";
 import { CARDS } from "./cards.ts";
-import { HIGHER_THERE, HIGHER_TODAY, type Higher, PEOPLE, isSeveral, type Rung, canCome } from "./people.ts";
+import { type Building, HIGHER_THERE, HIGHER_TODAY, type Higher, PEOPLE, isSeveral, type Rung, canCome } from "./people.ts";
 
 /** The name by which the shell keeps such runs. It is the game itself since 30 December 2026 (main, on the owner's "I think one in a bigger crew would actually be nice"), and the three chairs (along.ts) are only for a run that was begun with them. */
 export const VARIANT = "people";
@@ -85,7 +85,9 @@ export const ALL: Readonly<Record<string, Card>> = { ...CARDS, ...PERSONS };
 export const hisPeople = (s: { readonly deck: readonly { readonly id: string }[]; readonly own?: unknown }): readonly string[] => ((own) => (own?.people === "cards" ? s.deck.flatMap((c) => whoOf(c.id) ?? []) : (own?.along ?? [])))(s.own as Partial<Mine["own"]> | undefined);
 
 /** What Hard adds in this act (content/index.ts `foeHits` says which strength it is); a run on three chairs goes on without. */
-export const hardBy = (rules: Rules, act: number): { /** So many steps higher whoever sits at the top is, from the first day on. */ readonly boss: number; /** So many more of them are down on the first morning. */ readonly first: number; /** How many times as long their weeks are. */ readonly size: number; /** Whoever was set down in a fight at all has the day off in the next, and not only those who started it. */ readonly rest: boolean } => ((on) => ({ boss: on * TUNE.hard.boss[act - 1]!, first: on * TUNE.hard.first[act - 1]!, size: on > 0 ? TUNE.hard.size[act - 1]! : 1, rest: on * TUNE.hard.rest[act - 1]! > 0 }))((rules["foeHits"] ?? 1) > 1 && rules["people"] !== undefined ? 1 : 0);
+export const hardBy = (rules: Rules, act: number): { /** So many steps higher whoever sits at the top is, from the first day on. */ readonly boss: number; /** So many more of them are down on the first morning. */ readonly first: number; /** Whoever was set down in a fight at all has the day off in the next, and not only those who started it. */ readonly rest: boolean } => ((on) => ({ boss: on * TUNE.hard.boss[act - 1]!, first: on * TUNE.hard.first[act - 1]!, rest: on * TUNE.hard.rest[act - 1]! > 0 }))((rules["foeHits"] ?? 1) > 1 && rules["people"] !== undefined ? 1 : 0);
+/** How many times as long the weeks of a building are as its table says. */
+export const longAs = (b: Pick<Building, "act" | "rank">, hard: boolean): number => TUNE.size[b.act - 1]! * (!hard ? 1 : b.act === TUNE.size.length && b.rank === "boss" ? TUNE.hardLast : TUNE.hard.size[b.act - 1]!);
 /** What the fight's rules hold more in such a run. */
 export const joinRules = (rules: Rules, act: number): Rules => ({ ...rules, people: 1, seats: TUNE.seats[act - 1]!, certain: TUNE.certain });
 type Ruled = { readonly rules: Rules };

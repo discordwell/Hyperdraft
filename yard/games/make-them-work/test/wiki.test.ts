@@ -238,8 +238,11 @@ describe("what is written by hand is as the rules have it", () => {
     expect([f.grew ?? 0, next.grew ?? 0, third.grew ?? 0]).toEqual([0, 0, 1]);
   });
   test("no rule of the Rule Keeper counts while he sleeps", () => {
-    const f = enters("longlist", REGULAR), boss = { ...top(f), top: true as const }, on = (asleep: boolean): number => step({ ...f, lift: [], room: [{ ...boss, asleep, free: 1e6, week: 1e6 }], aim: [boss.id] }, "end").events.reduce((n, x) => n + (x.t === "strike" && x.side === 0 ? x.n : 0), 0);
-    expect(on(true)).toBeGreaterThan(on(false));
+    const f = enters("longlist", REGULAR), boss = { ...top(f), top: true as const }, busy = { ...f.crew[0]!, id: 900, who: "intern" };
+    // Somebody who has worked a hundred times today already, and does so once more in the evening.
+    const on = (asleep: boolean): number => ((ev) => ev.slice(0, ev.findIndex((x) => x.t === "theirs")).reduce((n, x) => n + (x.t === "strike" && x.side === 1 ? x.n : 0), 0))(step({ ...f, lift: [], crew: [...f.crew, busy], tally: { [busy.id]: [0, 100] }, room: [{ ...boss, asleep, free: 1e6, week: 1e6 }], aim: [boss.id] }, "end").events);
+    expect(on(true)).toBe(0);
+    expect(on(false)).toBeGreaterThan(0);
   });
 });
 
