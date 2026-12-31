@@ -7017,3 +7017,28 @@ About 03:20 UTC:
 > okay I'd like to make it a little bit more obvious which frontier lab each biome is referencing. Add a few [A], [B], or [C] logos in the backgrounds, biome appropriate
 
 This takes back a line of ours, not of theirs: 5.254 says "never explicitly stated", and out of it we had made that no logo may be seen.
+
+### 5.260 Only Skating: the pictures, the bedtime theme, The Great No, the last fight (2026-12-31)
+
+About 05:35 UTC, after playing it to the end:
+
+> okay good. some thoughts on Only Skating:
+>
+> a lot of the graphics are just kind of shit. They're the generated pictures. There are random Imperial Guardsmen. When you get to the skate pool, Lord Alabaster looks nothing like a Necron.
+>
+> There's a weird clown theme going on with the Act 3 enemies. There's a bedtime theme going on, which has no business in what's basically a Warhammer fan game. The orc looks like fucking Shrek.
+>
+> The Great No is just a very confusing enemy. If he were just, like, us one of the time eating aliens, and his whole thing was just putting up no-no skating signs, that'd be fine. He just kind of doesn't make sense. I don't know, the whole bedtime theme needs to go.
+>
+> The final fight that isn't the secret ending has way too many phases and it's just, not going to say "good you are," but it is genuinely just kind of a slog. [...]
+
+What was found under it, all of it ours:
+
+- **The lord and his people:** the story has said since 13 December that they are "tall skeletons of dark, ancient metal". The figures repainted on 23 December made a white dandy of him and bald men with brooms of them, and nobody held them against that line.
+- **The last fight:** 5.59 asks for Velvet in a turn and then "a normal boss fight". Out of "something that looks more like a real challenge" (5.116) we had made a Receiver that stands up four times.
+- **The Great No** is Old No (`old_no`). A clock in a nightcap, a librarian and a trunk of lost things stood beside him, though they had asked for "the most gnarly cosmic horror shit from the 80s" there (5.99).
+- **Three hands in one game:** figures and places drawn by code, stories and cards painted in two other manners. One hand is picked now, and all of it is made again in that one.
+
+"Time eating aliens" was dictated. It is read as the devouring swarm of such worlds, whose name sounds like it when said fast; the game has its own since the first day, the Teeming.
+
+The limit of 5.39 stands: every figure is known at a glance as its kind and is the game's own design.

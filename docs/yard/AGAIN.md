@@ -18,7 +18,7 @@ A card, a sign, a rule, a person, a sentence squeezed until it only sounds. **Sa
 
 ## 2. Not the world he named, but what comes to mind first; or the same everywhere
 Household and Victorian things in space, light out of a parcel, the generic monster, one bust sixteen times. **30 times, 21 after the rule of the 22nd,** mostly when it was painted.
-- **Met in:** Harrow 3, 7, 12; Delve! 10, 19; Only Skating 19, 23; the Beast 21, 24; HOLD FAST 22, 23, 26, 27; Moult 23; the monster game 24; Santa Claude 25; every game's pictures 22, 24; the Beast's rooms of act 3 28, and by our own look the same day the sixty-three of its acts 1 and 2.
+- **Met in:** Harrow 3, 7, 12; Delve! 10, 19; Only Skating 19, 23, 31; the Beast 21, 24; HOLD FAST 22, 23, 26, 27; Moult 23; the monster game 24; Santa Claude 25; every game's pictures 22, 24; the Beast's rooms of act 3 28, and by our own look the same day the sixty-three of its acts 1 and 2.
 - **Made by:** our own orders: all eight for Santa Claude's hero let light come out of the parcel, and the table for a set of pictures wanted another light in every row. And a correction
   reached the thing he pointed at and no other: "Everything Victorian goes" stood in the order with nobody's name beside it, and HOLD FAST's Burning Glass came back as City Mirror. On the 28th, sixteen rooms of the Beast, and
   the same day rooms of Make Them Work!, found by its own painter: every order of the set held the same camera, the same one picture to go by and the same shabby house, with
@@ -31,6 +31,10 @@ Household and Victorian things in space, light out of a parcel, the generic mons
 - **Met again on the 30th:** all rooms and streets of Make Them Work!, each of them another place, and each the same picture: a wall with one thing repeated from edge to edge, the odd one two thirds
   to the right ("It's just golf carts over and over, buildings over and over"). The plans had been compared by what stood in them and not by their shape, and our own lines asked for it ("forty
   identical experiments, one of them lunch"). **Changed the same day:** the tool refuses a set that asks for rows of equal things, and plans are compared small and squinting: could two be mistaken for each other?
+- **Met again on the 31st:** Only Skating, for the third time, and the first remark on it after nineteen days of work on its looks: "Lord Alabaster looks nothing like a Necron", "the orc looks like fucking Shrek", a clock in a nightcap in a
+  grim war. The story has the right word for each since the 13th (`parties`, its `trope`: "the skeletal metal undead"); the figures were painted anew on the 23rd by whoever had the look in hand, and nobody laid them beside that
+  word. **Changed the same day:** a figure is shown by itself and without a name to `cold.py --order who.txt` ("What is it? In what world? What would it do to you? Which game do you take it for?") and the answer is laid beside its trope before it
+  goes into the game. Tried at once on our own first new try: the old lord was "a servant, chalk white", the new one "undead, not a machine", so it went back before he had to say it.
 
 ## 3. One remark becomes a law, or a detailed order of his is carried out in parts
 **26 times, 21 after the first rule against it.**

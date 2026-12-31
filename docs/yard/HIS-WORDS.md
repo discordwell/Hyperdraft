@@ -71,6 +71,8 @@ The page is public, as `BRIEF.md` is, where every line stands with its context. 
   "are often just kinda there": an act gets several, "to give players some variety". (12-23)
 - A last boss that takes his cards is "the right kind of frustrating"; one that is a "huge sack of HP" is not. (12-25)
 - "If [the last boss] is tough then we need more damage scaling options!" (12-25)
+- Of a last boss that stood up four times: "way too many phases [...] genuinely just kind of a slog". (12-31, Only Skating) What had been asked for was one fight to reveal him and then "a normal boss fight".
+- Of an enemy with several rules: "a very confusing enemy". One thought is enough: "his whole thing was just putting up no-no skating signs, that'd be fine." (12-31, Only Skating)
 - Of a last battle that was "a slog": two ways to win move one bar, what hits a boss's parts hits the boss, and a great turn may do all it can. (12-27, BRIEF 5.220)
 - "Ordinary hallway fights should cost health and often can cost a lot of health." (12-04)
 - A deck that plays fifteen cards a turn needs a foe that minds: "some sort of a time eater". (12-12, to Codex)
@@ -145,6 +147,8 @@ The page is public, as `BRIEF.md` is, where every line stands with its context. 
 - The world's one idea is how its main thing is drawn: "really just think bioengineering that is how you draw the main ship". (12-23) "Half
   the art looked like ships, like sailing ships, it just didn't fit my sci-fi bioengineering concept."
 - Of an office built out of office supplies, for a game about an office: "that's like a little bit recursive?" (12-29) A look that repeats the subject says it twice.
+- A thing that is meant to be known at a glance has to be known at a glance: "Lord Alabaster looks nothing like a Necron", "the orc looks like fucking Shrek". (12-31, Only Skating) No second theme beside the game's own: a bedtime theme and
+  a clown theme have "no business in what's basically a Warhammer fan game". Nobody stands in a picture for no reason: "There are random Imperial Guardsmen."
 
 **The story**
 - A run's own record as "a way to make a dynamically generated story": pages "from component pieces--e.g. which boss you fought, how well you're doing, how long you're taking, story events encountered / choices made." (12-26)

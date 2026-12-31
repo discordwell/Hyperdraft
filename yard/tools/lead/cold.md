@@ -7,6 +7,9 @@ it takes longer, it is said beside the link.
 
     python3 yard/tools/lead/cold.py title.png opening-1.png opening-2.png      (from the repository's root; the report goes to stdout; a text goes in as .txt)
 
+Figures are shown one by one, cut out and without a name, with `--order yard/tools/lead/who.txt`; what the reader takes each for is laid beside the word the story has for it. (The owner, 31 December, of a dead king of metal who had become
+a white dandy: he "looks nothing like" what he is.)
+
 For a game that can be played, `pnpm yard film seams X` takes the pictures itself: both sides of every break of a run, a fight's end and the page after it. Its reader
 gets the third question alone. Each side looks right by itself; what is missing or contradicts shows only where both are seen.
 
