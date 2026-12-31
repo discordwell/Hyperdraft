@@ -24,12 +24,12 @@ export const onPlay = (f: () => void): (() => void) => (hear.add(f), () => void 
 export const farOf = (name: string): number | null => ((x) => (x !== undefined && "at" in x ? x.at : null))(now.get(name));
 
 /**
- * Plays the thing's move by the stage's clock till it is `to` of the way through: from its beginning, or down from where it stands past that. A stage that stands still (motion off) shows it there.
+ * Plays the thing's move by the stage's clock till it is `to` of the way through: on from where it stands, or down where it stands past that; what has gone all the way begins again. A stage that stands still (motion off) shows it there.
  * `since`: how long ago it was due. Regression (filmed, 2026-12-25): it began when the page had been written, and what fell on her was still over her head as she was hit by it.
  */
 export function run(name: string, seconds: number, where?: Where, to = 1, since?: () => number): void {
   const last = now.get(name), stood = last === undefined ? 0 : "at" in last ? last.at : last.to;
-  const way = { seconds, from: stood > to ? stood : 0, to, ...(since === undefined ? {} : { since }) };
+  const way = { seconds, from: stood === to ? 0 : stood, to, ...(since === undefined ? {} : { since }) };
   now.set(name, where === undefined ? way : { ...way, where });
 }
 

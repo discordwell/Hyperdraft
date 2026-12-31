@@ -458,6 +458,8 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
       if (now.on.length === SHELVES.length) now.state = "done";
     },
     at: ({ now }) => now.on.length / SHELVES.length,
+    // One comes down, and the others stay up: as it is told, this one is not counted yet (seen on film, 2026-12-31: all four fell, and three were back).
+    rests: ({ now }) => (now.on.length + 1) / SHELVES.length,
   },
   "a2-rubble": {
     says: "Each Crawler you leave up eats a step and doesn't bite. Six eaten: you win.",
