@@ -1,14 +1,14 @@
 {
- "commit": "8f39c61d5d6d8d45ee109b8e0beeea849bd6874a",
+ "commit": "eec694ef0268029dc8773294948dba25b2d5d7ba",
  "art": "art-runs/yard-only-skating/final/vigil",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I still want to play it. I want to play the latest builds of all of the games.",
   "at": "2026-12-20T00:00:00Z"
  },
- "moved": "2026-12-29T06:03:53Z",
+ "moved": "2026-12-31T10:36:31Z",
  "news": {
-  "said": "The Pay Wagon now shoots at the line you ride on with, 2 for each trick in it, and what LAND, RIDE ON and your cards foretell is right in several places where it was wrong.",
-  "at": "2026-12-29T06:03:53Z"
+  "said": "The last fight is one boss with one health bar now. When it is empty, you've won.",
+  "at": "2026-12-31T10:36:31Z"
  }
 }
