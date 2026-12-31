@@ -116,6 +116,8 @@ export type Fight = {
   round?: number;
   /** While a night lasts: who has paid for this round with a can. */
   paid?: number[];
+  /** Somebody is at work because of a call, and whatever comes of it makes no new ones (`called`). */
+  called?: true;
   /** The turn is ending: his row is at it, or theirs. */
   evening?: true;
   /** Who has joined in this round, or since the last thing he did, with FOMO out. */
@@ -1014,6 +1016,16 @@ function take(f: Fight, side: Side): number {
 }
 /** They pick up one of those they took (`take`), or so many. */
 const picks = (f: Fight, side: Side, by: Man, ev: Log, n = 1): void => void (n > 0 && ev?.push({ t: "picks", side, by: by.id, n, ...(holds(f, side) ? { stays: true as const } : {}) }));
+/**
+ * What somebody does because of a call, and all that comes of it, rings no new phones. A Chief of Staff had had a Networker feed himself, a Quick Call did it with one, and then with whoever a Networker outdoes, or with a Team Lead behind him: one card
+ * made 28 calls into 174, and a room of act 4 was over by day (two players on Hard, 31 December 2026).
+ */
+function called(f: Fight, job: () => void): void {
+  const had = f.called;
+  f.called = true;
+  job();
+  if (had !== true) delete f.called;
+}
 /** Their job once by itself, and once more for each call they took. */
 function each(f: Fight, side: Side, m: Man, ev: Log, job: () => void): void {
   const taken = take(f, side);
@@ -1095,7 +1107,7 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
   switch (does) {
     case "strike": hand((side === 0 && oddOf(m) === "rises" && higherIn(f).row > 0 ? higherIn(f).row : n) * k); break;
     case "emails": make("emails", n * k); break;
-    case "calls": make("calls", n * k); break;
+    case "calls": if (f.called !== true) make("calls", n * k); break;
     case "shrug": make("shrug", n * k); break;
     case "push": make("push", n * k); break;
     case "perEmail": {
@@ -1146,7 +1158,7 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
       for (let i = 0; rest.length > 0 && i < uncalled && f.over === null; i++) work(f, side, rest[i % rest.length]!, ev, { ...by, chief: true }, m.id);
       for (let i = 0; sent.length > 0 && i < taken * k && f.over === null; i++) {
         if (i % k === 0) picks(f, side, m, ev);
-        work(f, side, sent[i % sent.length]!, ev, { ...by, chief: true }, m.id);
+        called(f, () => work(f, side, sent[i % sent.length]!, ev, { ...by, chief: true }, m.id));
       }
       break;
     }
@@ -1699,7 +1711,11 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       ev?.push({ t: "make", side: 0, by: 0, what: "calls", n });
       // As with a Chief of Staff: calls send nobody to work who makes them, and go on ringing for whoever comes after. On a Networker one such card rang 90 phones and the next 102, and three of four rooms of act 2 were over on their first day (a player on Hard, 31 December 2026).
       if (PEOPLE[jobIn(f.crew, m, lastOut(f, 0)) ?? m.who]!.does === "calls") return work(f, 0, m, ev);
-      each(f, 0, m, ev, () => work(f, 0, m, ev));
+      let first = true;
+      each(f, 0, m, ev, () => {
+        if (first) work(f, 0, m, ev); else called(f, () => work(f, 0, m, ev));
+        first = false;
+      });
     },
     joins(who, step) {
       const m: Man = { ...man(f, who, step, 1), cans: TUNE.cans === "days" ? f.day : TUNE.cans, card: uid, since: f.day, ...((PEOPLE[who]!.several ?? 1) > 1 ? { many: PEOPLE[who]!.several! } : {}) }, drawn = f.free?.includes(uid) !== true, starts = drawn && (f.gratis ?? 0) > 0;

@@ -511,6 +511,9 @@ test("calls send nobody to work who makes them, so a night is so many days and d
   at.desk[0].calls = 9;
   const often = (id: number): number => step(at, `play:c1:${id}`).events.filter((e) => e.t === "work" && e.id === id).length;
   expect([often(80), often(81) > 9]).toEqual([1, true]);
+  // Nor by a longer way: with somebody whom the Networker outdoes one card had made 174 calls of 28, and with a Team Lead behind him as many again. So it makes as many whether nine phones ring or none.
+  const rings = (row: Fight["crew"], calls: number): number => step({ ...at, crew: row, desk: [{ ...at.desk[0], calls }, at.desk[1]] }, "play:c1:81").events.reduce((n, e) => n + (e.t === "make" && e.what === "calls" ? e.n : 0), 0), [doug, caller, other] = at.crew as [Man, Man, Man];
+  for (const row of [[doug, { ...caller }, { ...other, rivals: [80] }], [doug, caller, { ...other, who: "vest" }]]) expect(rings(row, 9)).toBe(rings(row, 0));
 });
 
 /** 31 December 2026: three of six players sent their whole row home by day, before anybody up there had done anything. Whoever goes has had to stay for it since, and a fight that was saved with the card out goes on as it was. */
