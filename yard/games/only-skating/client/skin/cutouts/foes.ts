@@ -6,8 +6,8 @@ import { DRAWN_SHARE, FEET_DROP } from '../../shape.tsx';
 import { blowAt, goes, wayOf } from '../goes.ts';
 import { OVER_HIM, cracks } from './cracks.ts';
 import { BOSS_GOES } from '../plays.ts';
-import { DIE, RISE, STRIKES, STRIKES_AT, isBelow } from '../below/names.ts';
-import { SPOTS } from '../../spots.ts';
+import { BOOT, DIE, RISE, STRIKES, STRIKES_AT, isBelow } from '../below/names.ts';
+import { moveMood } from '../../blows.ts';
 import { pane, type Held, type Pane } from './pane.ts';
 import type { Cut, Sheet } from './sheets.ts';
 
@@ -23,13 +23,15 @@ export type Acts = {
   readonly idles?: { readonly pose: string; readonly every: number; readonly for: number };
   /** How he stands while he shows a blow, by what it is done with (../../blows.ts `withOf`): one that is told by nothing is not here. */
   readonly shows: Readonly<Record<string, string>>;
+  /** The same, and how it lands, by the name of the move (docs/yard/only-skating/cast.md says how each looks): it goes before the word it is done with, which two moves of one man may share. */
+  readonly moves: Readonly<Record<string, Blow>>;
   readonly walks: readonly [string, string];
   readonly blows: Readonly<Record<string, Blow>> & { readonly any: Blow };
   readonly hit: string; readonly kneels: string; readonly lies: string;
   /** Half of what he stands on, in his heights: as it is painted, where nothing is said. */
   readonly wide?: number;
-  /** He never leaves his place. `long`: the arm he strikes with is as long as it has to be to reach her, drawn out between two lines, in his heights to the left of his foot, and no higher up than `under`. */
-  readonly rooted?: true; readonly long?: readonly [from: number, to: number, under: number];
+  /** He never leaves his place. */
+  readonly rooted?: true;
   /** How he looks as he strikes with nobody before him: a sign that whips down, a hammer on his own floor. */
   readonly strikes?: string;
   readonly tone?: readonly [number, number, number];
@@ -54,8 +56,6 @@ const FALLS = { knees: 110, lies: GOES_DOWN.fall } as const;
 /** One who gets up again from there: until when he lies, and when he is all the way up, in shares of it. */
 const RISES = { lies: .4, up: .62 } as const;
 const ENDS = { of: 1000, knees: 200, lies: 500 } as const;
-/** How far before her middle what reaches for her ends, in heights of the stage, and where she stands on it. */
-const AT_HER = { x: SPOTS.pool.hero.x, short: .1, up: .3 } as const;
 
 /** `rank`: how many like him stand there already. Each has his own time, and is not quite as high as the one before him. */
 export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, rank = 0): Cast {
@@ -70,15 +70,9 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
   const boss = acts.boss === true, blowOf = (using: string | undefined): Blow => (using === undefined ? undefined : acts.blows[using]) ?? acts.blows.any;
   const split = acts.cracks === undefined ? null : cracks();
   if (split !== null) { him.uniforms.cracks.value = split.texture; him.uniforms.cracked.value = 1; }
-  let put = '', since = -9, over = false, had = 0, jolted = -9, stage = 0, rose = { at: Number.NaN, lay: false };
-  him.mesh.onBeforeRender = ((was) => (r: T.WebGLRenderer, s: T.Scene, camera: T.Camera, g: T.BufferGeometry, m: T.Material, o: T.Group) => { if (camera instanceof T.OrthographicCamera) stage = (camera.right-camera.left)/camera.zoom; was.call(him.mesh, r, s, camera, g, m, o); })(him.mesh.onBeforeRender);
-  /** How much further than it is painted the end of his arm has to go to be on her, right and up, in his heights. */
-  function reaching([x, y]: readonly [number, number], { rises = 0, tall: hers = .5 }: NonNullable<Told['swing']>): readonly [number, number] | null {
-    if (acts.long === undefined || stage === 0) return null;
-    him.mesh.updateWorldMatrix(true, false);
-    const e = him.mesh.matrixWorld.elements, size = Math.hypot(e[0]!, e[1]!), far = (e[12]!-(AT_HER.x-.5)*stage)/size-AT_HER.short, up = (rises+hers*AT_HER.up)*DRAWN_SHARE;
-    return far <= -x ? null : [-far-x, up-y];
-  }
+  const moves = Object.entries(acts.moves).map(([name, blow]) => [moveMood(name), blow] as const);
+  let move: Blow | undefined;
+  let put = '', since = -9, over = false, had = 0, jolted = -9, rose = { at: Number.NaN, lay: false };
   /** Each new one goes through him with a jolt. */
   function feels(time: number): number {
     if (split === null) return 0;
@@ -107,6 +101,8 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
   }
   const inner: Cast['animate'] = (time, attack, hit, act, told) => {
     const swing = told?.swing, steps = told?.steps, felled = told?.felled ?? null;
+    // The move he showed last is the one he makes: as he sets out for it nothing is shown any more.
+    move = moves.find(([key]) => told?.mood?.[key] === 1)?.[1] ?? move;
     if (act?.name === DIE) { over = true; down(act.at*ENDS.of, ENDS.knees, ENDS.lies, time); return; }
     if (act?.name === RISE) {
       // Up out of what lies there; or, where nothing did, out of the ground, and a little over.
@@ -127,7 +123,7 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
     if (felled) { const up = felled.up ?? 0; down(up > 0 ? FALLS.lies*(1-up) : felled.ms, FALLS.knees, FALLS.lies, time); return; }
     him.uniforms.grounded.value = 1;
     if (swing) {
-      const blow = blowOf(swing.with), { drawn, lands, after } = blow, a = blowAt(swing), far = swing.at >= .8 || (swing.at > .5 && swing.held !== undefined);
+      const blow = swing.with === BOOT ? acts.blows.any : move ?? blowOf(swing.with), { drawn, lands, after } = blow, a = blowAt(swing), far = swing.at >= .8 || (swing.at > .5 && swing.held !== undefined);
       if (swing.at <= .5) show(-a > .12 ? drawn : resting(told), time, { over: .05*soft(swing.at*2), gives: .02*soft(swing.at*2) });
       else if (!far) show(drawn, time, { over: -.16*((swing.at-.5)/.3) });
       else {
@@ -135,9 +131,8 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
         const on = Math.min(1, (swing.at-.8)/.2), k = swing.left < .35 ? 0 : 1;
         show(k ? (after !== undefined && swing.left < .8 ? after : lands) : resting(told), time, k ? { over: -.05*Math.sin(on*Math.PI), wide: 1+.04*Math.sin(on*Math.PI) } : {});
         if (him.pose === lands) {
-          const [x, y] = him.point(tipOf(blow)), more = reaching([x, y], swing);
-          if (more !== null) him.stretch(acts.long!, more);
-          weapon.position.set(x+(more?.[0] ?? 0), y+(more?.[1] ?? 0), 0);
+          const [x, y] = him.point(tipOf(blow));
+          weapon.position.set(x, y, 0);
         }
       }
       return;
@@ -150,7 +145,11 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
     show(idle ?? resting(told), time, { over: .008*creaks, gives: .004*creaks });
   };
   const filled = (told: Told | null | undefined): string => { const f = acts.fills; return f === undefined ? acts.stands : f.poses.findLast(([from]) => (told?.mood?.[f.by] ?? 0) >= from)?.[1] ?? acts.stands; };
-  const resting = (told: Told | null | undefined): string => (told?.ready === undefined || acts.fills !== undefined ? undefined : acts.shows[told.ready]) ?? filled(told);
+  const resting = (told: Told | null | undefined): string => {
+    if (acts.fills !== undefined) return filled(told);
+    const shown = moves.find(([key]) => told?.mood?.[key] === 1)?.[1].drawn;
+    return shown ?? (told?.ready === undefined ? undefined : acts.shows[told.ready]) ?? acts.stands;
+  };
   const way = acts.rooted ? null : wayOf(key);
   inner(0, 0, 0, null, null);
   const walking = way ? goes(way, key, root, inner) : { animate: inner };
@@ -158,8 +157,7 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
   /** How far before his middle a blow of his ends, as it is painted, and a little into whom it strikes. */
   const reaches = new Map<string, number>();
   const reach = (using: string | null): number => {
-    if (acts.long !== undefined) return 9;
-    const blow = blowOf(using ?? undefined), { lands } = blow, known = reaches.get(lands), [, , w, , fx] = cuts[him.has(lands) ? lands : acts.stands]!;
+    const blow = using === BOOT ? acts.blows.any : move ?? blowOf(using ?? undefined), { lands } = blow, known = reaches.get(lands), [, , w, , fx] = cuts[him.has(lands) ? lands : acts.stands]!;
     const far = known ?? Math.max(.4, (fx-tipOf(blow)[0]*w)/sheet.unit*tall/DRAWN_SHARE-.05);
     reaches.set(lands, far);
     return far;

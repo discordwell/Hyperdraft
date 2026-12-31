@@ -60,7 +60,7 @@ import type { End, Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName
 import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
 import { LIFTS, art, look } from "./art.tsx";
 import { type SmallCard, faceTitle, smallCard } from "./card-plus.tsx";
-import { HELD, withOf } from "./blows.ts";
+import { HELD, withOf, moveMood } from "./blows.ts";
 import { DARK, litBy } from "./boss-comes.ts";
 import { aboardOf, hangsInAir, topOf, whoseBody } from "./bodies.ts";
 import { HITS, MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
@@ -254,8 +254,8 @@ const WIDEST: Reach = { left: 0.5, right: 0.5 };
  */
 const SOLDIER: Reach = { left: 0.543, right: 0.3 };
 const KEEPS: Readonly<Record<string, Reach>> = { brute: { left: 0.834, right: 0.563 }, trooper: SOLDIER, unpaid: SOLDIER, front_trooper: SOLDIER, sergeant: { left: 0.415, right: 0.304 },
-  // As he and his signs are painted (skin/cutouts): with four of them up the last stood behind his own hands.
-  old_no: { left: 0.56, right: 0.32 }, ...Object.fromEntries(["no_spin", "no_grind", "no_hands", "no_flip"].map((k) => [k, { left: 0.17, right: 0.17 }])),
+  // As he and his signs are painted (skin/cutouts): with three of them up the last stood behind his own hands.
+  old_no: { left: 0.74, right: 0.35 }, ...Object.fromEntries(["no_spin", "no_grind", "no_hands", "no_flip"].map((k) => [k, { left: 0.2, right: 0.2 }])),
   // By its own height: its picture has him on it as well (`drawnOver`).
   pay_wagon: { left: 0.734, right: 0.546 } };
 export function spanOf(art: string): Reach {
@@ -915,7 +915,7 @@ export const sceneOf: SceneOf = (m, box) => {
         const f = placeOf(there, e.uid as number);
         const figure = look.figureArt(drawnAs(e)), coming = onHisWay(e, m);
         const held = heldNow(e, m.view), ready = held ? HELD : (m.view?.encounter?.turn ?? 0) > enc.turn ? undefined : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
-        const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(e.enemy === "bedtime" ? { late: turnsWaited(now?.statuses ?? e.statuses) } : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
+        const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(!held && (m.view?.encounter?.turn ?? 0) <= enc.turn && showsMove(e, enc) ? { [moveMood(e.intent!.name)]: 1 } : {}), ...(e.enemy === "bedtime" ? { late: turnsWaited(now?.statuses ?? e.statuses) } : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
         return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(held ? { staysReady: true as const } : {}), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...(waits.includes(e) ? { value: litBy(e.enemy as string)!.dark } : coming ? { value: ON_HIS_WAY.value } : {}), ...lifts(figure), ...drawn(figure) };
       }),
       ...freed(m, enc, there, local),
@@ -1565,11 +1565,13 @@ export const writes = (enc: EncounterView, m: Pick<Parameters<SceneOf>[0], "land
   if (trick.state === "open") return stars > 0 ? { weighs: 1 } : {};
   return stars >= 1 ? { praises: 1 } : stars === 0 ? { enough: 1 } : {};
 };
+/** Whether he stands there for all to see that he is about to make the move he shows. */
+const showsMove = (e: EnemyView, enc: Pick<EncounterView, "intentsHidden" | "mech">): boolean =>
+  e.intent !== null && !e.intent.hesitate && !e.justIn && banOf(e, enc) === undefined && intentOf(e, enc)?.unread !== true && !e.intent.parts.some((p) => p.part === "hit" && p.hits === 0);
 /** What he will make his next move with (blows.ts `withOf`), as far as the badge over him shows that move for their next turn: he stands ready for it. One whose hit is held back this turn stands as ever, and gets ready as soon as something she does brings it on. */
 function readyWith(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" | "mech">): string | undefined {
-  if (e.intent === null || e.intent.hesitate || e.justIn || banOf(e, enc) !== undefined || intentOf(e, enc)?.unread === true) return undefined;
-  if (e.intent.parts.some((p) => p.part === "hit" && p.hits === 0)) return undefined;
-  const { action } = e.intent, act = game.content.enemies[e.enemy as keyof typeof game.content.enemies]?.pattern.actions.find((a) => a.id === action);
+  if (!showsMove(e, enc)) return undefined;
+  const { action } = e.intent!, act = game.content.enemies[e.enemy as keyof typeof game.content.enemies]?.pattern.actions.find((a) => a.id === action);
   return act && withOf(act);
 }
 

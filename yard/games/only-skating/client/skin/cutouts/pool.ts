@@ -30,8 +30,9 @@ const LAYERS: readonly Layer[] = [
 /** The place the fight stands in now. */
 let standing: ReturnType<typeof paintedPlace> | null = null;
 const LORD: Acts = {
-  stands: 'stands', shows: { reach: 'draws' }, walks: ['stands', 'stands'], idles: { pose: 'reads', every: 13, for: 3.2 },
-  blows: { any: { drawn: 'draws', lands: 'shoves', tip: [.01, .36] }, order: { drawn: 'calls', lands: 'calls', tip: [.02, .3] } },
+  stands: 'stands', shows: {}, walks: ['stands', 'stands'], idles: { pose: 'reads', every: 13, for: 3.2 },
+  blows: { any: { drawn: 'draws', lands: 'shoves', tip: [.01, .36] } },
+  moves: { 'Off the Floor, Please': { drawn: 'draws', lands: 'shoves', tip: [.01, .36] }, 'Call an Attendant': { drawn: 'calls', lands: 'calls', tip: [.02, .3] } },
   hit: 'hit', kneels: 'kneels', lies: 'lies', wide: .3, boss: true, tone: STEEL,
   cracks: { count: () => (standing?.done('marks') ?? 0)*STROKES.length, off: { draws: [-.1, -.26], shoves: [-.06, -.12], calls: [0, .02], reads: [.04, -.02], hit: [.02, -.03], kneels: [.06, -.36], lies: [.1, -.55] } },
 };
