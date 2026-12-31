@@ -3,7 +3,7 @@
 import { tooDear } from "../../../packages/shell/src/ui/hand/words.ts";
 import { words } from "../content/words.ts";
 import { dropOn, inAnyOrder } from "./cards.ts";
-import { ALL as CARDS, alsoSays, higherIn, seatsOf, starters, whoOf } from "./joins.ts";
+import { ALL as CARDS, alsoSays, higherIn, inWords, seatsOf, spared, whoOf } from "./joins.ts";
 import { amid, inSentence } from "./people.ts";
 import { SHOWS, noteOf } from "./notes.ts";
 import { showsNew } from "./read.ts";
@@ -43,10 +43,14 @@ export const swaps = (f: Fight, uid: string | undefined): boolean => uid !== und
 /** What is said besides of a card, where it is somebody: that no seat is free for them. */
 export const noSeatFor = (f: Fight, uid: string): string | null => ((who) => (who === null || hasSeat(f, who) ? null : noSeat(f, who)))(whoOf(cardOf(f, uid).id));
 export const dayOffSays = (f: Fight): string => `${allRest(f) ? "Worked in" : "Started"} the last fight, and has the day off. Comes up another morning.`;
-/** What setting somebody down takes besides, on Hard: only where enough others would be left to start the next fight. With three people nobody ever rests, and it had stood on all three through whole runs (five players on Hard, 31 December 2026). */
+/**
+ * What setting somebody down takes besides: the next fight's day off, said of exactly those who will have it (five players on Hard had read it on all three of theirs through whole runs, and nobody ever had it, 31 December 2026).
+ * Where not all of them can be spared it says who will: whoever does the most hours.
+ */
 export function restsNext(f: Fight): string {
-  const n = f.cards.filter((c) => whoOf(c.id) !== null).length, start = starters(n);
-  return allRest(f) && n - Math.max(start, (f.started ?? []).length + 1) >= start ? " Has the day off in the next fight." : "";
+  const all = allRest(f), n = f.cards.filter((c) => whoOf(c.id) !== null).length, k = spared(n), left = f.gratis ?? 0;
+  if (k === 0 || (!all && left === 0)) return "";
+  return (f.started ?? []).length + Math.max(1, left) <= k ? " Has the day off in the next fight." : ` Of those who ${all ? "work in this fight" : "start"}, ${k === 1 ? "whoever does the most hours has" : `the ${inWords(k)} who do the most hours have`} the day off in the next.`;
 }
 
 /** What of a card's words is another number in this very fight: "I have to count heads and multiply every time" (a player by hand, 2026-12-28). A phone has no room for how it comes about. */

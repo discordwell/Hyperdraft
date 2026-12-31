@@ -37,7 +37,7 @@ export function mtwPage(g: Mtw, way: Way, { line, all = false, moves = false }: 
     run: only<MtwPage["run"]>({
       act: o.act, acts: o.acts, difficulty: o.difficulty, patience: { now: f?.patience ?? o.health, most: o.healthMax }, money: Number(o.gold), wears: o.artifacts.map((a) => thingOf(g, a.id)), bag: some(o.own.bag.map((id) => thingOf(g, id))), later: some(laterOf(g, o)),
       deck: o.deck.length, list: all ? listOf(g, o) : undefined, crossed: all ? some(o.own.crossed.map((c) => cardName(g, c))) : undefined,
-      starts: ((n) => (o.own.people === "cards" && n > 0 ? g.joins.startsOf(n) : undefined))(o.deck.filter((c) => g.joins.whoOf(c.id) !== null).length),
+      starts: ((n) => (o.own.people === "cards" && n > 0 ? g.joins.startsOf(n, o) : undefined))(o.deck.filter((c) => g.joins.whoOf(c.id) !== null).length),
     }),
     at: f !== null ? fightPart(g, f, "at" in page && page.at === "fight" ? page.rank : "") : betweenOf(g, s, o),
     acts: actsOf(g, way, f, offersOn(g, way, o), moves), map: at === "chart" || (all && at !== "end") ? calendarOf(g, s, o) : undefined, rules: all ? saysAll(g, "rule") : undefined, words: all ? saysAll(g, "term") : undefined,

@@ -21,7 +21,7 @@ import { TAP_WHOLE, against, useTip } from "../../../packages/shell/src/ui/Tip.t
 import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import type { CardInDeck } from "../../../packages/run/src/index.ts";
 import { LIST } from "../content/words.ts";
-import { startsOf, whoOf } from "../fight/joins.ts";
+import { type Now, startsOf, whoOf } from "../fight/joins.ts";
 import { type Line, linesOf } from "./says.ts";
 import { faceOf, uidOf, useAdds } from "./parts.tsx";
 import { HAND, INK } from "./skin.tsx";
@@ -70,7 +70,7 @@ const Large = (props: { readonly face: CardFace | null; readonly w: number; read
 /** How far a list was scrolled when it went: whoever has one line more to pick finds the next one where he was (a player by hand, 2026-12-30). */
 const WAS = new Map<string, { readonly top: number; readonly at: number }>();
 /** The whole list, in all the room it is given. */
-export function TheList(props: { readonly deck: readonly CardInDeck[]; readonly crossed: readonly CardInDeck[]; /** The cards of those who started the last fight. */ readonly started?: readonly string[] | undefined; readonly zone: string; readonly deed?: Deed; readonly back?: ReactNode; readonly style?: CSSProperties }) {
+export function TheList(props: { readonly deck: readonly CardInDeck[]; readonly crossed: readonly CardInDeck[]; /** The cards of those who started the last fight. */ readonly started?: readonly string[] | undefined; /** Where in the run he is: who has the day off is said over the list. */ readonly now?: Now; readonly zone: string; readonly deed?: Deed; readonly back?: ReactNode; readonly style?: CSSProperties }) {
   const { deed, zone } = props, adds = useAdds(), phone = useForm() === "phone", z = SIZES[phone ? "phone" : "desk"], px = useTextPx();
   // A phone's drawer has no room for two columns of words: what a card does stands under its name.
   const narrow = phone && deed === undefined;
@@ -115,7 +115,7 @@ export function TheList(props: { readonly deck: readonly CardInDeck[]; readonly 
           </div>
           <ScrollMore list={scroll} name={`${zone}-list`} bare pieces="[data-list-card], [data-crossed]" />
         </div>
-        {deed === undefined && his > 0 && <p data-words="rules" style={{ margin: 0, fontSize: phone ? 12 : 16, lineHeight: 1.2, textWrap: "balance" }}>{startsOf(his)}</p>}
+        {deed === undefined && his > 0 && props.now !== undefined && <p data-words="rules" style={{ margin: 0, fontSize: phone ? 12 : 16, lineHeight: 1.2, textWrap: "balance" }}>{startsOf(his, props.now)}</p>}
       </div>
       <div className="col" data-beside-side="" data-take-out-side="" style={{ flex: "none", width: side, minHeight: 0, alignItems: "center", justifyContent: "center", gap: phone ? 6 : 14, ...(phone && two ? { paddingBottom: 50 } : {}) }}>
         {deed !== undefined && <h2 className="display" data-take-out-ask="" style={{ margin: 0, fontSize: phone ? 16 : "var(--fs-xl)", lineHeight: 1.1, textAlign: "center", textWrap: "balance" }}>{deed.words.ask}</h2>}

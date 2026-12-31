@@ -151,6 +151,8 @@ export type Fight = {
   gratis?: number;
   /** Whom he has set down so: they do not start the next fight (joins.ts `most`). And who started the last one. */
   started?: readonly string[]; resting?: readonly string[];
+  /** The hours each of his people has handed over in this fight, by their card: whoever did the most is the first to have the day off after it (joins.ts `dayOff`). Absent until somebody has. */
+  did?: Readonly<Record<string, number>>;
   /** Doug sits, and does not work. */
   sits: boolean;
   /** The day whoever sits at the top came down; 0, still upstairs. */
@@ -345,6 +347,8 @@ const theirKind = (f: Pick<Fight, "crew">, who: string): Man | undefined => (isS
 export const allRest = (f: Pick<Fight, "rules" | "group">): boolean => hardBy(f.rules, buildingOf(f).act).rest;
 /** Who has the day off and lies grey among those he chooses from: as long as they are in the pile. Folding Chairs had drawn two of them, and each lay in the hand twice (a run on the page, 2026-12-30). */
 export const offToday = (f: Pick<Fight, "gratis" | "resting" | "draw">): readonly string[] => ((f.gratis ?? 0) > 0 ? (f.resting ?? []).filter((uid) => f.draw.includes(uid)) : []);
+/** Who started this fight, or on Hard from the third act on who has worked in it: whoever has done the most hours so far first, for they are the first to have the day off (joins.ts `dayOff`). */
+export const mostFirst = (f: Pick<Fight, "started" | "did">): readonly string[] => [...(f.started ?? [])].sort((a, b) => (f.did?.[b] ?? 0) - (f.did?.[a] ?? 0));
 /** The last building of all: nobody comes along any more after it. */
 export const theLast = (f: Pick<Fight, "group">): boolean => ((b) => b.act === ACTS && b.rank === "boss")(BUILDINGS[f.group]!);
 const ACTS = Math.max(...Object.values(BUILDINGS).map((b) => b.act));
@@ -658,6 +662,7 @@ function strike(f: Fight, side: Side, n: number, by: number, ev: Log, at: Man | 
   // What one of them hands over stands above, and is multiplied only then.
   n *= heads;
   if (side === 0 && doer !== undefined && !due && n > 0) tallies(f, by, n, 0);
+  if (side === 0 && doer?.card !== undefined && !due && n > 0) f.did = { ...f.did, [doer.card]: (f.did?.[doer.card] ?? 0) + n };
   if (doer !== undefined && !due && agreed(f)) doer.gave = (doer.gave ?? 0) + Math.max(0, n);
   if (side === 1) n -= takenBy(f, n, ev);
   if (n <= 0) return;
@@ -1910,7 +1915,7 @@ export function start({ seed, group, deck, patience, most, along = [], bears = f
   if (people) {
     const his = f.draw.filter((uid) => whoOf(cardOf(f, uid).id) !== null), resting = dayOff(his, started), n = starters(his.length), some = his.filter((uid) => !resting.includes(uid));
     const up = some.slice(0, Math.max(n, TUNE.most));
-    if (resting.length > 0) f.resting = resting;
+    f.resting = resting;
     f.gratis = Math.min(n, up.length);
     f.draw = f.draw.filter((uid) => !up.includes(uid));
     f.hand = [...up];

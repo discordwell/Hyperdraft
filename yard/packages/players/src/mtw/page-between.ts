@@ -74,7 +74,7 @@ export function betweenOf(g: Mtw, s: RunState, o: Seen): Between {
       }
       case "joins": {
         const has = o.deck.flatMap((c) => j.whoOf(c.id) ?? []);
-        return { place: "joins", title: "One of them goes on your list.", says: [g.seats.withOneMore(has.length + 1, o)], offers: [
+        return { place: "joins", title: "One of them goes on your list.", says: [g.seats.withOneMore(has.length + 1, o), g.seats.offNext(o)].filter((x) => x !== ""), offers: [
           ...page.from.map((who) => ((also) => only<Offer>({ act: act((a) => a.do === "join" && a.who === who), name: PEOPLE[who]!.name, card: { ...cardOn(g, o, { id: j.cardOfWho(who), level: 0 }, { offered: true }), says: `${g.fightSays.jobOf(who, 1, 0, 0)}${j.alsoSays(who)}` }, says: also === "" ? undefined : [stop(big(also))] }))(g.seats.alsoHas(who, has.filter((x) => x === who).length))), leave("Nobody", (a) => a.do === "done")] };
       }
       case "gear": {

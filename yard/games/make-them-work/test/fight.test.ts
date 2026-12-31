@@ -338,7 +338,7 @@ test("a fight of the last act that the site saved on Hard goes on where it was",
   const run = game.rules;
   for (const [group, seed, evenings] of [["hundredzeros", 3, 2], ["theletter", 7, 2], ["bigtree", 3, 0]] as const) {
     const at = run.newRun({ seed, difficulty: "hard" }), f = Array.from({ length: evenings }).reduce<Fight>((x) => step(x, "end").state, start({ seed, group, deck: at.deck, rules: RULES, patience: 500, most: 500, people: true }));
-    const { no: _, asks: _a, asked: _b, ...rest } = f, { top: __, many: ___, ...alone } = f.room[0]!, saved = { ...at, act: 4, asks: [], /* What they do had no number in a fight before that evening. */ artifacts: ["boat", "golf"].map((id) => ({ id, counts: {} })), place: { at: "fight", rank: "boss", group, then: [], fight: { ...rest, energy: 1, lift: [alone] } } };
+    const { no: _, asks: _a, asked: _b, resting: _c, ...rest } = f, { top: __, many: ___, ...alone } = f.room[0]!, saved = { ...at, act: 4, asks: [], /* What they do had no number in a fight before that evening. */ artifacts: ["boat", "golf"].map((id) => ({ id, counts: {} })), place: { at: "fight", rank: "boss", group, then: [], fight: { ...rest, energy: 1, lift: [alone] } } };
     const on = (engine.migrateSave!(JSON.parse(JSON.stringify(saved)), "", "") as typeof at).place as { fight: Fight };
     expect([group, on.fight.day, on.fight.energy, on.fight.patience, on.fight.hand]).toEqual([group, evenings + 1, 1, f.patience, f.hand]);
   }
@@ -555,7 +555,24 @@ test("whoever is said to have the day off in the next fight has it, and nobody e
       if (ruleNow(f, a.uid, "", a.key)!.includes("day off in the next fight")) said.add(a.uid);
       f = apply(clone(f), a.key);
     }
-    expect([...said].sort()).toEqual([...(start({ ...at, started: f.started ?? [] }).resting ?? [])].sort());
+    // Of three only whoever will have done the most rests, and nobody knows yet who that is.
+    expect([...said].sort()).toEqual(n === 3 ? [] : [...(start({ ...at, started: f.started ?? [] }).resting ?? [])].sort());
     expect(said.size > 0).toBe(n > 3);
+  }
+});
+
+/** 31 December 2026: six of twelve players on Hard turned down everybody they were offered, for with exactly three people nobody ever had the day off, and the same one did 80 to 99 of 100 hours in every fight. */
+test("of three people whoever did the most hours in the last fight can't start the next one, and the other two do", () => {
+  for (const group of ["corridor", "openhouse"]) {
+    const deck = ["lawyer", "poster", "night"].map((who, i) => ({ uid: `c${i + 1}`, id: cardOfWho(who), level: 0 })), at = { seed: 4, group, deck, rules: { ...RULES, foeHits: 2 }, patience: 900, most: 900, people: true };
+    let f = start(at);
+    const did = new Map<string, number>();
+    while (f.over === null) {
+      const { state, events } = step(f, (legal(f).find((a) => a.kind === "play") ?? { key: "end" }).key), whose = new Map([...f.crew, ...state.crew].flatMap((m) => (m.card === undefined ? [] : [[m.id, m.card]])));
+      for (const e of events) if (e.t === "strike" && e.side === 0 && whose.has(e.by)) did.set(whose.get(e.by)!, (did.get(whose.get(e.by)!) ?? 0) + e.n);
+      f = state;
+    }
+    const best = [...did].reduce((a, b) => (b[1] > a[1] ? b : a))[0], { started } = door.result(f).own as { readonly started: readonly string[] }, next = start({ ...at, started }), starts = new Set(legal(next).flatMap((a) => (a.kind === "play" ? [a.uid] : [])));
+    expect([did.size > 1, [...starts].sort(), next.gratis], group).toEqual([true, deck.map((c) => c.uid).filter((uid) => uid !== best), 2]);
   }
 });

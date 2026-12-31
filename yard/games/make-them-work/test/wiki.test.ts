@@ -142,11 +142,11 @@ describe("what is written by hand is as the rules have it", () => {
     expect([next.desk[0].emails, next.desk[1].emails]).toEqual([7, 0]);
     expect(answer("emails-stay")).toMatch(/^Yours do/);
   });
-  test("whoever started the last fight has the day off once one has four people, and not before; and nobody has where too few are left to start", () => {
-    expect(dayOff(["a", "b", "c"], ["a", "b"])).toEqual([]);
-    expect(dayOff(["a", "b", "c", "d"], ["a", "b"])).toEqual(["a", "b"]);
-    expect(dayOff(["a", "b", "c", "d"], ["a", "b", "c"])).toEqual([]);
-    expect(answer("day-off")).toContain("once you have four people");
+  // The first of those who started is whoever did the most (fight/door.ts `result`).
+  test("whoever started the last fight has the day off, and where too few would be left only whoever did the most", () => {
+    expect([["a"], ["a", "b"], ["a", "b", "c"], ["a", "b", "c", "d"]].map((his) => dayOff(his, ["b", "a"]))).toEqual([[], ["b"], ["b"], ["b", "a"]]);
+    expect(dayOff(["a", "b", "c", "d"], ["c", "a", "b"])).toEqual(["c", "a"]);
+    expect(page("chairs")).toContain("of three people the best one rests and the two others start");
   });
   test("nine people start with three, and every four more with one more", () => {
     expect([2, 8, 9, 12, 13, 17].map(starters)).toEqual([2, 2, 3, 3, 4, 5]);
