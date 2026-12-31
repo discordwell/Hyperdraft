@@ -202,13 +202,13 @@ const office = of("fight", [3.9, 7.2]), flat = of("hard", [4.4, 7.5]), last = of
 
 // Nobody meets the same boss twice on one way (`met` in content/cities.ts), so a room whose boss another room of its place has too is drawn for only one of them: each has its own here.
 export const ACT4_BUILDINGS: Readonly<Record<string, Building>> = {
-  openhouse: office({ city: "openrange", soft: true, who: [["assistant x6", "banker*2", "lawyer"], ["working x4", "morning*2"]], top: ["night", 2, 2000] }),
+  openhouse: office({ city: "openrange", soft: true, who: [["assistant x6", "recruiter", "banker"], ["working x4", "morning*2"]], top: ["night", 2, 2000] }),
   theletter: office({ city: "openrange", soft: true, who: [["working x5", "lawyer", "intern*2"], ["assistant x3", "hand*2"]], top: ["recruiter", 2, 1800] }),
   copyshop: office({ city: "openrange", who: [["assistant x6", "consultant", "intern*2"], ["hustles", "partner"]], top: ["copyowner", 2, 2400] }),
-  twelvedays: office({ city: "openrange", who: [["runclub*2", "assistant x4", "poster"], ["growth", "intern*2"]], top: ["brand", 2, 2400] }),
+  twelvedays: office({ city: "openrange", who: [["runclub*2", "assistant x4", "poster"], ["recruiter", "growth"]], top: ["brand", 2, 2400] }),
   // Whoever is called works: the Networkers call, and the Chief of Staff has somebody work for each call.
   rollcall: office({ city: "openrange", who: [["consultant", "assistant x5", "intern*2"], ["working x3", "consultant*2"]], top: ["chief", 2, 2300] }),
-  everyroom: flat({ city: "openrange", who: [["assistant x7", "recovery", "morning*2"], ["working x6", "lawyer*2", "poster*2"]], top: ["vest", 2, 3400] }),
+  everyroom: flat({ city: "openrange", who: [["assistant x7", "recovery", "morning*2"], ["working x6", "recruiter", "poster*2"]], top: ["vest", 2, 3000] }),
   // The house of before, with its twelve founders, in this city and as an apartment.
   nightlight: flat({ city: "openrange", who: [["assistant x6", "consultant", "intern*2"], ["growth", "hustles"]], top: ["twelve", 1, 1000], first: 2 }),
   lobby: last({ city: "openrange", who: [["assistant x7", "lawyer", "intern*2"], ["working x4", "banker*2", "poster"], ["recruiter", "copyowner"]], top: ["cameback", 2, 1500] }),

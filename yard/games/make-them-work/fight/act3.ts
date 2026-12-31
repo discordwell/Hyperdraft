@@ -120,11 +120,13 @@ export const ACT3_JOBS: Readonly<Record<DoesInAct3, Job>> = {
   },
   episodes: {
     hands: true, counts: true,
-    run({ m, n, k, hand }) {
+    run({ f, m, n, k, hand }) {
       m.grown = (m.grown ?? 0) + 1;
+      m.did = f.day;
       hand(n * k * m.grown);
     },
-    evening: ({ side, guest }) => void (side === 1 && guest()),
+    // Only where he has been on the air himself: put to sleep, or sent back, he has nobody on (a player on Hard, 31 December 2026).
+    evening: ({ f, m, side, guest }) => void (side === 1 && m.did === f.day && guest()),
     says: ({ n, hand, side }) => `Every episode is longer than the last: ${hand.toLowerCase()} ${hours(n)}, then ${2 * n}, then ${3 * n}, and so on, each time he works.${side === 1 ? " Every night he has a guest: whoever in your row handed over the most that day talks until morning, and sleeps the next day." : ""}`,
     brief: ({ n }) => `Every episode is longer: ${hours(n)}, then ${2 * n}, then ${3 * n}, each time he works.`,
     signs: ({ n }) => [g("hours"), t(n), o("+"), t(n), o("+ …")],

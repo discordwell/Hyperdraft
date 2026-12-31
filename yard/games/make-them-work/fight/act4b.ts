@@ -70,7 +70,7 @@ export const ACT4B_JOBS: Readonly<Record<DoesInAct4B, Job>> = {
     // Up there his rules are for whoever is made to work again and again, and there is one less they may every morning. An hour off each thing was a wall for whoever hands over little at a time, and nothing to the one person who hands over
     // everything (fifteen players on Hard, 30 December 2026: the room cost none of them anything).
     less: (m, n, side) => (side === 1 ? 0 : rulesOf(m, n)),
-    fines: ({ f, m, hurts }, who) => void ((f.tally?.[who.id]?.[1] ?? 0) > allowed(m) && hurts(1)),
+    fines: ({ f, m, fine }, who) => void ((f.tally?.[who.id]?.[1] ?? 0) > allowed(m) && fine(who)),
     says: ({ n, one, side, hand }) => (side === 1 ? `${hand} ${hours(n)}. Has a rule: nobody in your row works more than ${ALLOWED} times a day, and one time less every morning. Each time more costs you a patience, and no shrug helps.` : `${hand} ${hours(n)}. Has a list of rules, and it is twice as long every morning: ${one}, ${2 * one}, ${4 * one}. Each rule takes an hour off everything they hand you, each time, but not while the Rule Keeper sleeps.`),
     brief: ({ n }) => `${hours(n)}. Takes ${n} off everything they hand you, each time, and twice as much every morning.`,
     signs: ({ n, side }) => (side === 1 ? [g("work-again"), o(`> ${ALLOWED}:`), g("health"), t("−1")] : [g("hours"), t(`−${n}`), o("each · ×2 a day")]),

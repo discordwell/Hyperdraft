@@ -52,6 +52,8 @@ export type Hands = {
   comes(who: string, step: number, /** It is a copy of one of his (act4.ts). */ copied?: boolean): void;
   /** So much patience is gone, which no shrug helps. */
   hurts(n: number): void;
+  /** A patience for how often this one of his has worked today. */
+  fine(who: Man): void;
   cards(n: number): void;
   energy(n: number): void;
   /** So many cans for everybody in his row who is awake, or none for anybody any more. */

@@ -217,6 +217,8 @@ export type Ev =
   | { readonly t: "turned"; readonly row: readonly number[] }
   /** Somebody of his does nothing this evening, because `by` keeps them: a crowd that follows them around, or whoever talks about a bridge. And whoever is up all night as a guest, and sleeps tomorrow. */
   | { readonly t: "kept" | "guest"; readonly id: number; readonly by: number }
+  /** Somebody of his has worked once more than whoever is up there allows, and what it costs comes right after this. */
+  | { readonly t: "fine"; readonly id: number; readonly by: number }
   /** A copy of whoever is highest in his row: the copy, and by whom. It stands in the room, or waits upstairs where there is no place. */
   | { readonly t: "copied"; readonly id: number; readonly by: number }
   | { readonly t: "horn" }
@@ -858,6 +860,10 @@ function handsFor(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, n = PEO
       else f.lift.unshift(q);
     },
     hurts: (less) => hurts(f, less, m.id, ev),
+    fine(who) {
+      ev?.push({ t: "fine", id: who.id, by: m.id });
+      hurts(f, 1, m.id, ev);
+    },
     cards: (more) => deal(f, more, ev),
     energy: (more) => void (f.energy += more),
     cans(more) {
@@ -1357,7 +1363,7 @@ const doesAsBoss = (f: Pick<Fight, "left">, m: Man): Does => PEOPLE[jobIn([m], m
 export const worksFirst = (f: Pick<Fight, "left">, m: Man): boolean => doesAsBoss(f, m) === "push" || JOBS[doesAsBoss(f, m)]?.first === true;
 const isWon = (f: Pick<Fight, "over">): boolean => f.over === "won";
 /** Whether a crowd up there follows somebody of his around, and whether somebody up there has to tell them about a bridge (act4b.ts). */
-const crowds = (f: Pick<Fight, "room">): boolean => f.room.some((m) => PEOPLE[m.who]!.does === "assists" && !m.full && manyOf(m) >= FOLLOW);
+const crowds = (f: Pick<Fight, "room">): boolean => f.room.some((m) => PEOPLE[m.who]!.does === "assists" && !m.full && !m.asleep && manyOf(m) >= FOLLOW);
 const listens = (f: Pick<Fight, "room">): boolean => !crowds(f) && f.room.some((m) => PEOPLE[m.who]!.does === "bridge" && !m.full && !m.asleep);
 /** Who of his does nothing this evening, as things are, because somebody up there keeps them: whoever is highest, and with the bridge whoever is highest of those who have not heard about it. Null where nobody does. */
 export const followed = (f: Pick<Fight, "crew" | "room">): Man | null => (crowds(f) || listens(f) ? highestOf({ crew: f.crew.filter((m) => m.who !== ME && !m.asleep && (crowds(f) || m.heard !== true)) }) : null);
