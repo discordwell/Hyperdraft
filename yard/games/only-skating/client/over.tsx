@@ -19,7 +19,7 @@ import { inWindow } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { art, SCENE_MIDDLE } from "./art.tsx";
-import { EndingMoves, isStrip, shapeOf } from "./ending-pages.tsx";
+import { EndingMoves, isStrip, movesOver, shapeOf } from "./ending-pages.tsx";
 import { drawnAs, fallPicture, whoFell } from "./fall.tsx";
 import { Given, givenOver } from "./given.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
@@ -75,11 +75,17 @@ export function overPictures(m: Told & Pick<Model, "ending">): readonly ScenePic
  * `GameClient.needs`, with what her gods have made of her in it (given.tsx): it is on the page before its words. It is the only picture there: who speaks is a name on a slip.
  */
 export function overNeeds(page: string, m: Parameters<typeof overPictures>[0]): readonly string[] {
-  const [, kind, n] = page.split(":"), key = kind === SCENE_OVER ? overPictures(m)[Number(n) - 1]?.picture : null;
-  if (key == null) return [];
+  const key = storyOn(m, page.slice(page.indexOf(":") + 1));
+  if (key === null) return [];
   const who = whoFell({ picture: key }), fell = who === null ? null : fallPicture(art, who);
   // One cut out lies on the ground of his place.
-  return [...(fell?.as === "cut" ? filesOf(art, plateNow(pageObs(m))) : []), ...[fell?.key ?? key, ...givenOver(fell?.key ?? key, godsOf(m))].flatMap((k) => filesOf(art, k))];
+  return [...(fell?.as === "cut" ? filesOf(art, plateNow(pageObs(m))) : []), ...[fell?.key ?? key, ...givenOver(fell?.key ?? key, godsOf(m)), ...movesOver(key)].flatMap((k) => filesOf(art, k))];
+}
+
+/** Which picture of the story lies over the page under this name ("scene:2"), by its art key; null where none does. */
+export function storyOn(m: Parameters<typeof overPictures>[0], over: string): string | null {
+  const [kind, n] = over.split(":");
+  return kind === SCENE_OVER ? (overPictures(m)[Number(n) - 1]?.picture ?? null) : null;
 }
 
 /** The gods whose blessings she holds as the page stands. */

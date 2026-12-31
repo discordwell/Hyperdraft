@@ -8,8 +8,7 @@
 // `/again`, clear but for the hands), and the second comes and goes over the first.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect } from "react";
-import type { MotionLevel } from "../../../packages/shell/src/game.ts";
+import type { MotionLevel, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { art, SCENE_MIDDLE } from "./art.tsx";
 import { CURVE } from "./pace.ts";
@@ -46,8 +45,15 @@ export const shapeOf = (picture: string | null, phone: boolean): { readonly wide
   return wide === undefined ? {} : { wide };
 };
 
-/** Every file those pages lay over their pictures, asked for as the ending opens: a panel that comes empty is no joke. */
-export const AHEAD: readonly string[] = [...NEVER.map((_, i) => `strip/never-${i + 1}`), ...Object.keys(HANDS).flatMap((p) => [handKey(p, "open"), handKey(p, "again")])];
+/** What those pages lay over their pictures, by art key: it is there before the page comes (over.tsx `overNeeds`), for a panel that comes empty is no joke. */
+export const movesOver = (picture: string): readonly string[] =>
+  (isStrip(picture) ? NEVER.map((_, i) => `strip/never-${i + 1}`) : HANDS[picture] === undefined ? [] : [handKey(picture, "open"), handKey(picture, "again")]).filter((key) => art.picture(key) !== null);
+
+/** What is heard as they move, beside the page's own turning: each panel comes down as a landing does, NEVER the hardest, over the guns; and two fists that meet knock. */
+export const endingSounds = (picture: string | null): readonly SoundAsk[] =>
+  isStrip(picture)
+    ? [{ sound: "foe.cannon", gain: -7, real: true }, ...NEVER.map((p, i): SoundAsk => ({ sound: `land.hit.${[1, 2, 4, 3][i]!}`, after: p.from, real: true, ...(i === 2 ? { dip: 8 } : {}) }))]
+    : picture === scenePictureKey("a4-free", 6) ? [{ sound: "her.block.1", after: 300, real: true }] : [];
 
 const pc = (share: number): string => `${(share * 100).toFixed(2)}%`;
 /** Where a panel stands on the finished page: the box round it, and its corners in shares of that box. */
@@ -102,9 +108,6 @@ function Hands(props: { readonly picture: string; readonly size: Size; readonly 
 /** What lies over the picture of the good ending that stands on the page now; nothing over any other. */
 export function EndingMoves(props: { readonly picture: string | null; readonly size: Size; readonly level: MotionLevel; readonly still: boolean }): ReactNode {
   const { picture, size } = props, moves = props.level !== "off" && !props.still;
-  useEffect(() => {
-    for (const key of AHEAD) { const url = art.picture(key); if (url !== null) new Image().src = url; }
-  }, []);
   if (isStrip(picture)) return <Strip size={size} moves={moves} />;
   return picture !== null && HANDS[picture] !== undefined ? <Hands picture={picture} size={size} moves={moves} /> : null;
 }
