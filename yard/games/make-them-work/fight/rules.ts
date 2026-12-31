@@ -116,6 +116,8 @@ export type Fight = {
   round?: number;
   /** While a night lasts: who has paid for this round with a can. */
   paid?: number[];
+  /** The turn is ending: his row is at it, or theirs. */
+  evening?: true;
   /** Who has joined in this round, or since the last thing he did, with FOMO out. */
   joined?: readonly number[];
   /** The last cards he has played today, while Same Time Tomorrow is out. */
@@ -1137,9 +1139,10 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
       const sent = higherIn(f).works ? rest.filter((q) => PEOPLE[jobIn(row, q, lastOut(f, side)) ?? q.who]!.does !== "calls") : rest;
       if (sent.length === 0) picks(f, side, m, ev, taken);
       // What they do without any call comes first.
-      // Each step of his is one of them once more, as each step of whoever else is higher up adds one (people.ts `grown`). While it was everybody once more, one on step 3 had the whole row work nine times for a single card, and with
-      // him a list won three of four rooms of act 3 before their first evening, and none with a Lawyer in his place (31 December 2026).
-      const uncalled = calls - taken + (higherIn(f).works ? k - 1 : (calls - taken) * (k - 1));
+      // By day only the first time, as with the cans of a Chief Efficiency Officer; in the evening, and in every round of a night, each time. While each card on him had the whole row work, Hot Desk alone was 54 jobs, and with him a list
+      // won three of four rooms of act 3 before their first evening, and none with a Lawyer in his place (31 December 2026).
+      const had = side === 0 && higherIn(f).works && f.evening !== true && m.did === f.day, uncalled = had ? 0 : (calls - taken) * k;
+      if (side === 0 && higherIn(f).works && f.evening !== true) m.did = f.day;
       for (let i = 0; rest.length > 0 && i < uncalled && f.over === null; i++) work(f, side, rest[i % rest.length]!, ev, { ...by, chief: true }, m.id);
       for (let i = 0; sent.length > 0 && i < taken * k && f.over === null; i++) {
         if (i % k === 0) picks(f, side, m, ev);
@@ -1306,6 +1309,7 @@ function daily(f: Fight, what: keyof Stands, n: number, ev: Log): void {
 
 function morning(f: Fight, ev: Log): void {
   f.day++;
+  delete f.evening;
   f.energy = f.rules["energy"]! + (f.rules["keeps-energy"] === undefined ? 0 : f.energy) + (f.stands.referral ?? 0) * (f.signed ?? 0);
   delete f.signed;
   f.works = f.handed = 0;
@@ -1455,6 +1459,7 @@ function gnomes(f: Fight, ev: Log): void {
 function finish(f: Fight, late: boolean, ev: Log): void {
   // From here on the hours of the evening are counted, and those the cards handed over before are not among them: the button had said 376 and the night counted to 392 (a player by hand, 2026-12-30).
   f.handed = 0;
+  f.evening = true;
   ev?.push({ t: "evening" });
   // What he was asked and has not answered, the gnome does; what was only offered is gone.
   gnomes(f, ev);
