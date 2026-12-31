@@ -115,3 +115,15 @@ Reports whole, `late-r2-a.md` (D), `-b.md` (E), `-c.md` (F), seeds 3105, 3107, 3
 - **Nobody has played Exit Interview as it is now.** It was on offer once in the three runs, to D after Bryce, who took The Red-Eye. That whoever has it is still glad of it is a count's word and no player's. (To let somebody meet it: the list of `rooms-r3-a.acts.txt` at the door of act 3, seed 911 on a0fb5d3c1e, with `rooms.ts door`.)
 
 Found on the way and mended: "Has the day off in the next fight" stood on people who never had it (five players since the 30th); half of the boss's week was said in round numbers (E).
+
+## Whole runs by the program
+
+On the same seeds from 2001 on, by `players/bite.ts`; the changed state as of 2b34cc5a48 (after it only sentences changed, and half of a week is no longer rounded down to fifty).
+
+| | Live state | Now |
+|---|---|---|
+| Hard, whoever knows the game | 30 of 70 (43 of 100) | 31 of the same 70; 40 of 100 in all |
+| Regular, a first-time player | 45 of 105 (43 of 100) | 46 of 105 (44) |
+| Hard, patience lost act by act, of those who came to it | 17, 40, 63, 88 | 16, 43, 71, 84 |
+
+So the program hardly feels any of it, as it should be: it wins with one night on the third day, and what was changed is what people find.
