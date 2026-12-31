@@ -46,7 +46,7 @@ const ROWS: Readonly<Partial<Record<SpotId, Row>>> = {
 };
 
 /** How large a far picture stands: its middle line, where the ledge in it was, lies on the floor's own. */
-const FAR = { wide: 1536, high: 1024, size: 2.72, covers: 1.1 } as const;
+const FAR = { wide: 1536, high: 1024, size: 2.5, covers: 1.1, fills: 1.02 } as const;
 const ENDS = .3;
 /** How wide the block under somebody who stands higher is, in heights of the stage. */
 const BLOCK = .36;

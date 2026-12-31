@@ -15,6 +15,8 @@ export type Layer = {
   readonly on: readonly [across: number, down: number]; readonly at: readonly [across: number, down: number];
   /** How wide the picture is on the stage, in heights of the stage; and how much of the stage's width there is something of it: a wider stage has its sides mirrored. */
   readonly size: number; readonly covers?: number;
+  /** It is drawn larger on a wide stage, so that it is at least so much of its width: nothing of it is seen twice. */
+  readonly fills?: number;
   /** Where in it something burns, in shares, and how large, in shares of its width: the light there is not still. */
   readonly fires?: readonly (readonly [x: number, y: number, r: number])[];
   /** Only what of it lies over this line is seen, or under it: a painting that is two panes. Points in shares, from left to right. */
@@ -71,7 +73,7 @@ export function paintedPlace(layers: readonly Layer[], more?: (root: T.Group) =>
   const own = more?.(root) ?? null;
   const fit = (a: number): void => {
     for (const { l, m } of panes) {
-      const near = 5-l.z, w = l.size*near, h = w*l.high/l.wide, spread = Math.max(1, (l.covers ?? 0)*a/l.size);
+      const size = Math.max(l.size, (l.fills ?? 0)*a), near = 5-l.z, w = size*near, h = w*l.high/l.wide, spread = Math.max(1, (l.covers ?? 0)*a/size);
       m.scale.set(w*spread, h, 1); m.material.uniforms['spread']!.value = spread;
       m.position.set((l.at[0]-.5)*a*near+(.5-l.on[0])*w, (.5-l.at[1])*near-(.5-l.on[1])*h, l.z);
     }

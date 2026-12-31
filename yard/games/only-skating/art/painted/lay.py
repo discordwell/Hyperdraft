@@ -78,6 +78,9 @@ def main():
         far, near = raw / f"{key}-far.png", raw / f"{key}-ground.png"
         if not (far.exists() and near.exists()): continue
         saved(Image.open(far).convert("RGB"), f"place.{key}-far", 84); grounds[key] = ground(near, key)
+    # Those of the plan as well, by whose names they go; one in another's clothes has that one's.
+    for key, name in plan["small"].items():
+        s = figures[name]["sheets"][0]; f = Path(s["file"]); small.append((key, people.get(name, {}), f, cuts(Image.open(f).convert("RGBA"), len(s["poses"]), s.get("rows", 1))[0]))
     # Whoever stands ready is on the map as he is painted, and his head on a sign.
     for key, p, f, (x0, y0, x1, y1, mask) in small:
         a = np.asarray(Image.open(f).convert("RGBA")).copy(); a[..., 3] = np.where(mask, a[..., 3], 0); one = Image.fromarray(bleed(a[y0:y1, x0:x1])); h = one.height

@@ -49,6 +49,8 @@ const SETTLES = { in: .16, over: .05 } as const;
 /** When of his fall he is on his knees and when he lies, ms from the end of the blow. */
 const FALLS = { knees: 110, lies: GOES_DOWN.fall } as const;
 /** The same of one of the undercity, who has an end of his own (../below/names.ts `DIE`), in thousandths of it. */
+/** One who gets up again from there: until when he lies, and when he is all the way up, in shares of it. */
+const RISES = { lies: .4, up: .62 } as const;
 const ENDS = { of: 1000, knees: 200, lies: 500 } as const;
 /** How far before her middle what reaches for her ends, in heights of the stage, and where she stands on it. */
 const AT_HER = { x: SPOTS.pool.hero.x, short: .1, up: .3 } as const;
@@ -66,7 +68,7 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
   const boss = acts.boss === true, blowOf = (using: string | undefined): Blow => (using === undefined ? undefined : acts.blows[using]) ?? acts.blows.any;
   const split = acts.cracks === undefined ? null : cracks();
   if (split !== null) { him.uniforms.cracks.value = split.texture; him.uniforms.cracked.value = 1; }
-  let put = '', since = -9, over = false, had = 0, jolted = -9, stage = 0;
+  let put = '', since = -9, over = false, had = 0, jolted = -9, stage = 0, rose = { at: Number.NaN, lay: false };
   him.mesh.onBeforeRender = ((was) => (r: T.WebGLRenderer, s: T.Scene, camera: T.Camera, g: T.BufferGeometry, m: T.Material, o: T.Group) => { if (camera instanceof T.OrthographicCamera) stage = (camera.right-camera.left)/camera.zoom; was.call(him.mesh, r, s, camera, g, m, o); })(him.mesh.onBeforeRender);
   /** How much further than it is painted the end of his arm has to go to be on her, right and up, in his heights. */
   function reaching([x, y]: readonly [number, number], { rises = 0, tall: hers = .5 }: NonNullable<Told['swing']>): readonly [number, number] | null {
@@ -105,9 +107,13 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
     const swing = told?.swing, steps = told?.steps, felled = told?.felled ?? null;
     if (act?.name === DIE) { over = true; down(act.at*ENDS.of, ENDS.knees, ENDS.lies, time); return; }
     if (act?.name === RISE) {
-      // Up out of what lies there, or where nothing did: out of the ground, and a little over.
-      over = false; const u = act.at, up = Math.min(1, u*1.7);
-      show(acts.stands, time, { high: Math.max(.04, soft(up)*(1+.12*Math.sin(Math.min(1, Math.max(0, (u-.5)*2))*Math.PI))), over: .08*Math.sin(u*14)*(1-u) }); return;
+      // Up out of what lies there; or, where nothing did, out of the ground, and a little over.
+      if (act.began !== rose.at) rose = { at: act.began, lay: over };
+      over = false; const u = act.at;
+      if (rose.lay && u < RISES.lies) show(acts.lies, time, { over: .03*Math.sin(u*60) });
+      else if (rose.lay) show(u < RISES.up ? acts.hit : acts.stands, time);
+      else show(acts.stands, time, { high: Math.max(.04, soft(u*1.7)*(1+.12*Math.sin(Math.min(1, Math.max(0, (u-.5)*2))*Math.PI))), over: .08*Math.sin(u*14)*(1-u) });
+      return;
     }
     if (act?.name === STRIKES && !over) {
       const u = act.at, drawn = u < STRIKES_AT-.1, k = Math.min(1, u/(STRIKES_AT-.1));

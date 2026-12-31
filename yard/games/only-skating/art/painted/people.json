@@ -1011,6 +1011,11 @@
      "lies": "he is a heap: a pile of loose steel bones on the base, the blank skull on top, the red rope over it, pole and blade fallen flat to the left."
     }
    }
+  ],
+  "head": [
+   0.05,
+   0.2,
+   0.26
   ]
  },
  "deep_attendant": {
@@ -1120,6 +1125,11 @@
      "bare": "beaten: every slab of the white stone is gone from him, bare dark steel, a head smaller, both arms hanging, the skull bent."
     }
    }
+  ],
+  "head": [
+   0.19,
+   0.06,
+   0.3
   ]
  },
  "seer": {

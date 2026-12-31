@@ -43,9 +43,12 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
 );
 
 /** Everybody cut out close and small, by name (`foe/trooper`, `person/mentor`; skin/render/wiki.ts): the map's, one who has no final among them; and each foe's head, for a sign (`sign/trooper`). */
-const CUT_OUT: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/wiki/{foe,person,sign}.*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, "").replace(".", "/"), url]),
-);
+const cutOuts = (files: Readonly<Record<string, string>>): Readonly<Record<string, string>> => Object.fromEntries(Object.entries(files).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, "").replace(".", "/"), url]));
+const CUT_OUT: Readonly<Record<string, string>> = {
+  ...cutOuts(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/wiki/{foe,person,sign}.*.webp", { eager: true, query: "?url", import: "default" })),
+  // Whoever stands in a painted fight is on the map and on a sign as he is painted there (art/painted/lay.py cuts both from how he stands).
+  ...cutOuts(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/cutouts/small/{foe,sign}.*.webp", { eager: true, query: "?url", import: "default" })),
+};
 export const CUT_OUTS: readonly string[] = Object.keys(CUT_OUT).sort();
 /** A foe cut out, by the figure he is. */
 export const cutOut = (foe: string): string => `foe/${finalIdOf(foe) ?? foe}`;

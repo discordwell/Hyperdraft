@@ -347,5 +347,11 @@
   "wheels",
   "nibs",
   "velvet"
- ]
+ ],
+ "small": {
+  "lord": "lord",
+  "attendant": "attendant",
+  "crater_attendant": "attendant",
+  "deep_attendant": "attendant"
+ }
 }
