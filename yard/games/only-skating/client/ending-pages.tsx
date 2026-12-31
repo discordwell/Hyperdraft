@@ -21,13 +21,13 @@ type Panel = { readonly word: string; readonly is: readonly [Corner, Corner, Cor
 
 /**
  * Each panel's corners on the finished page, in shares of it; how high its word is, how far from its left edge and its foot, in
- * shares of the panel; when it comes, in ms (NEVER stands longest); and which of its picture it shows where it cannot show all.
+ * shares of the panel; when it comes, in ms (NEVER stands longest); and which of its picture it shows where it cannot show all. No word lies on her face or on the men who duck.
  */
 const NEVER: readonly Panel[] = [
-  { word: "And", is: [[0, 0], [0.46, 0], [0.425, 0.455], [0, 0.49]], high: 0.3, left: 0.05, foot: 0.12, from: 150, at: "50% 40%" },
-  { word: "I", is: [[0.467, 0], [1, 0], [1, 0.41], [0.432, 0.4545]], high: 0.3, left: 0.09, foot: 0.13, from: 850, at: "50% 50%" },
-  { word: "NEVER", is: [[0, 0.505], [0.6, 0.458], [0.64, 1], [0, 1]], high: 0.42, left: 0.04, foot: 0.05, from: 1550, at: "50% 25%" },
-  { word: "fall.", is: [[0.607, 0.4575], [1, 0.4265], [1, 1], [0.647, 1]], high: 0.27, left: 0.14, foot: 0.08, from: 2950, at: "50% 20%" },
+  { word: "And", is: [[0, 0], [0.46, 0], [0.425, 0.455], [0, 0.49]], high: 0.24, left: 0.05, foot: 0.13, from: 150, at: "50% 40%" },
+  { word: "I", is: [[0.467, 0], [1, 0], [1, 0.41], [0.432, 0.4545]], high: 0.24, left: 0.035, foot: 0.08, from: 850, at: "50% 50%" },
+  { word: "NEVER", is: [[0, 0.505], [0.6, 0.458], [0.64, 1], [0, 1]], high: 0.33, left: 0.02, foot: 0.06, from: 1550, at: "50% 25%" },
+  { word: "fall.", is: [[0.607, 0.4575], [1, 0.4265], [1, 1], [0.647, 1]], high: 0.22, left: 0.63, foot: 0.67, from: 2950, at: "50% 20%" },
 ];
 /** How long the last has the whole page to itself, and how long it takes to draw back. */
 const ALONE = 1200, BACK = 380, DOWN = 150, WHOLE_PAGE = "polygon(0% 0%,100% 0%,100% 100%,0% 100%)";

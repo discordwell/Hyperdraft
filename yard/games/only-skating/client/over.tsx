@@ -76,7 +76,11 @@ export function overPictures(m: Told & Pick<Model, "ending">): readonly ScenePic
  */
 export function overNeeds(page: string, m: Parameters<typeof overPictures>[0]): readonly string[] {
   const key = storyOn(m, page.slice(page.indexOf(":") + 1));
-  if (key === null) return [];
+  return key === null ? [] : filesUnder(key, m);
+}
+
+/** The files of one picture of the story and of what lies over it. */
+function filesUnder(key: string, m: Told): readonly string[] {
   const who = whoFell({ picture: key }), fell = who === null ? null : fallPicture(art, who);
   // One cut out lies on the ground of his place.
   return [...(fell?.as === "cut" ? filesOf(art, plateNow(pageObs(m))) : []), ...[fell?.key ?? key, ...givenOver(fell?.key ?? key, godsOf(m)), ...movesOver(key)].flatMap((k) => filesOf(art, k))];
@@ -183,6 +187,10 @@ export function SceneOver(props: Props) {
   const go = useRef<HTMLButtonElement>(null);
   useEffect(() => go.current?.focus({ preventScroll: true }), [n]);
   usePageCame(n);
+  // An ending is gone through page by page: what its later pages show is fetched while the first are read.
+  useEffect(() => {
+    if (ending !== null) for (const p of pictures) if (p.picture !== null) for (const url of filesUnder(p.picture, m)) new Image().src = url;
+  }, [ending]);
   if (picture === undefined) return null;
   const { seam, scenes } = roadPictures(m), level = levelOf(m.shell.settings.motion);
   const drawn = drawnAs(picture, plateNow(pageObs(m)), art), size = props.box.size;
