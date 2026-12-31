@@ -14,13 +14,15 @@ plan.json has the few that were laid by hand, by the same rules as cut.py's plan
 Of a figure people.json may say: "self" how much of the height of its first pose is himself, where he holds something over
 his head; "head" [x, y, side] of the square his head is in, in shares of that pose's height from its upper left; and of a
 sheet "size", how much larger it is drawn than the first; "right" that his feet are so far from the right edge of every pose, in
-heights of the first: whatever he sits in stays where it is.
+heights of the first: whatever he sits in stays where it is. Of a place places.json may say "tone", how much of its light the far
+picture keeps, where whoever stands before it looks like what is painted there. Whether she is found before it is measured (lane.py).
 """
 import json, subprocess, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
 from cut import bleed, cuts
+import lane
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[4]
@@ -73,11 +75,14 @@ def main():
     for group, m in places["moves"].items():
         f = raw / f"moves-{group}.png"
         if "names" in m and f.exists(): figures[f"moves-{group}"] = {"unit": 1, "sheets": [{"file": str(f), "poses": m["names"], "rows": m.get("cut", 1), "foot": m.get("foot", {})}]}
-    grounds = {}
+    grounds = {}; finds = []; she = lane.her()
     for key in places["places"]:
         far, near = raw / f"{key}-far.png", raw / f"{key}-ground.png"
         if not (far.exists() and near.exists()): continue
-        saved(Image.open(far).convert("RGB"), f"place.{key}-far", 84); grounds[key] = ground(near, key)
+        im = Image.open(far).convert("RGB"); hero, floor = lane.levels(key); tone = places["places"][key].get("tone")
+        if tone: im = Image.fromarray((np.asarray(im) * np.array(tone)).astype("uint8"))
+        im = lane.calms(im, hero, floor, she); finds.append(lane.told(key, lane.seen(im, hero, floor, she))[1])
+        saved(im, f"place.{key}-far", 84); grounds[key] = ground(near, key)
     # Those of the plan as well, by whose names they go; one in another's clothes has that one's.
     for key, name in plan["small"].items():
         s = figures[name]["sheets"][0]; f = Path(s["file"]); small.append((key, people.get(name, {}), f, cuts(Image.open(f).convert("RGBA"), len(s["poses"]), s.get("rows", 1))[0]))
@@ -92,6 +97,7 @@ def main():
     rows = [f"  {json.dumps(k)}: {{ {', '.join(f'{n}: {v}' for n, v in g.items())} }}," for k, g in grounds.items()]
     with TS.open("a") as t:
         t.write("\n/** The painted places: how large each one's ground is, px, and where in it the ledge she rides and the floor before it lie, where the ledge ends and where the floor begins. */\nexport type Ground = { readonly wide: number; readonly high: number; readonly ledge: number; readonly floor: number; readonly ends: number; readonly toe: number };\nexport const GROUNDS: Readonly<Record<string, Ground>> = {\n" + "\n".join(rows) + "\n};\n")
+    print("\n".join(finds))
     print("places:", ", ".join(grounds) or "none", "| people:", ", ".join(k for k, *_ in small) or "none")
 
 

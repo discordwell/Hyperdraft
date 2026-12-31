@@ -260,7 +260,12 @@
    "below": "wet black brick",
    "near": "the lowest signs and the drain's mouth",
    "rides": "the rim of the oldest of the signs, a round one of grey stone as big as a room that has fallen flat, so that one sees its thick level edge from the side, a wheel worn into it",
-   "ends": "ends in a clean break"
+   "ends": "ends in a clean break",
+   "tone": [
+    0.52,
+    0.55,
+    0.62
+   ]
   },
   "lander": {
    "act": 2,

@@ -22,13 +22,11 @@ type Thing = {
   readonly cut: string; readonly at: readonly [across: number, down: number]; readonly size: number;
   readonly does: 'drops' | 'grows' | 'goes' | 'shows' | 'hides'; readonly to?: readonly [number, number];
   readonly part?: readonly [from: number, to: number]; readonly z?: number; readonly flip?: true;
-  /** It hangs behind her and is not to be as clear as she is: how much of the light it has. */
-  readonly dim?: number;
+  /** It hangs behind the lane she rides: in the shade and out of focus, until it moves. */
+  readonly back?: true;
 };
 type Row = {
   readonly fires?: Layer['fires'];
-  /** What lies far is quieter than it is painted, so that whoever stands before it is seen. */
-  readonly tone?: Layer['tone'];
   /** Only what lies under this line of the far picture is near: it moves before the rest as she rides. */
   readonly near?: NonNullable<Layer['under']>;
   /** How far across the stage what she rides ends. */
@@ -38,10 +36,9 @@ type Row = {
 };
 
 /** The larder's shelves over and under hers, from the top one down: each comes down on its own turn. */
-const SHELVES: readonly Thing[] = ([['jars', .115], ['boots', .245], ['cash', .355], ['hams', .455]] as const).map(([cut, down], i) => ({ cut, at: [.13, down], size: .00052, does: 'drops', part: [i/4, (i+1)/4], z: 1.8, dim: .5 }));
+const SHELVES: readonly Thing[] = ([['jars', .115], ['boots', .245], ['cash', .355], ['hams', .455]] as const).map(([cut, down], i) => ({ cut, at: [.13, down], size: .00052, does: 'drops', part: [i/4, (i+1)/4], z: 1.8, back: true }));
 const ROWS: Readonly<Partial<Record<SpotId, Row>>> = {
-  // The wall is what he has put up so far: the few that stand before it are to be told from it.
-  no: { ends: .36, tone: [.52, .55, .62], fires: [[.066, .345, .022]] },
+  no: { ends: .36, fires: [[.066, .345, .022]] },
   larder: { ends: .33, fires: [[.85, .275, .03]], sheet: 'larder', moves: { shelves: SHELVES } },
 };
 
@@ -65,7 +62,7 @@ export function picturesOf(id: SpotId): readonly string[] | null {
 
 export function placeOf(id: SpotId): ReturnType<typeof paintedPlace> {
   const key = setOf(id), row = ROWS[id] ?? {}, { hero, floor, perches } = spotOf(id), g = GROUNDS[key]!, url = file(`place.${key}-ground`), far = file(`place.${key}-far`);
-  const layer: Layer = { url: far, ...FAR, z: -2.4, on: [.5, .5], at: [.5, floor+.004], ...(row.fires ? { fires: row.fires } : {}), ...(row.tone ? { tone: row.tone } : {}) };
+  const layer: Layer = { url: far, ...FAR, z: -2.4, on: [.5, .5], at: [.5, floor+.004], ...(row.fires ? { fires: row.fires } : {}) };
   let place: ReturnType<typeof paintedPlace> | null = null;
   place = paintedPlace(row.near === undefined ? [layer] : [{ ...layer, z: -9 }, { ...layer, z: -1.4, under: row.near }], (root) => {
     // The chalk needs something to lie on: the wall that is painted there.
@@ -79,7 +76,7 @@ export function placeOf(id: SpotId): ReturnType<typeof paintedPlace> {
     for (const { m } of [own, left, right, ...blocks]) { m.position.z = 3.2; root.add(m); }
     const things = Object.entries(row.moves ?? {}).flatMap(([move, all]) => all.map((thing, i) => {
       const p = pane(file(`moves-${row.sheet}`), sheetOf(`moves-${row.sheet}`)!), at = new T.Group();
-      p.uniforms.grounded.value = 0; p.uniforms.light.value = thing.dim ?? 1; p.mesh.renderOrder = 9+i; at.position.z = thing.z ?? 2; at.add(p.mesh); root.add(at);
+      p.uniforms.grounded.value = 0; p.mesh.renderOrder = 9+i; at.position.z = thing.z ?? 2; at.add(p.mesh); root.add(at);
       return { move, thing, p, at, near: 5-(thing.z ?? 2) };
     }));
     let wide = 2.56;
@@ -96,12 +93,13 @@ export function placeOf(id: SpotId): ReturnType<typeof paintedPlace> {
       },
       animate(time) {
         mark?.animate(time);
-        for (const { move, thing: { cut, at: [u, v], to, size, does, part = [0, 1], flip }, p, at, near } of things) {
+        for (const { move, thing: { cut, at: [u, v], to, size, does, part = [0, 1], flip, back }, p, at, near } of things) {
           const t = Math.min(1, Math.max(0, (place!.done(move)-part[0])/(part[1]-part[0]))), k = does === 'goes' ? soft(t) : 0;
           const across = u+((to?.[0] ?? u)-u)*k, down = v+((to?.[1] ?? v)-v)*k, fall = does === 'drops' ? Math.max(0, (t-.24)/.76) : 0;
           at.position.x = (across-.5)*wide*near; at.position.y = (.5-down)*near-1.5*fall*fall*near; at.scale.setScalar(size*near);
           at.rotation.z = does === 'drops' ? -.34*Math.min(1, t*3)**2-.5*fall : 0;
           at.visible = does === 'drops' ? t < 1 : does === 'grows' || does === 'shows' ? t > .02 : does === 'hides' ? t < .98 : true;
+          if (back) { const clear = soft(t*6); p.uniforms.soft.value = 3.2*(1-clear); p.uniforms.tone.value.setScalar(.3+.7*clear); }
           p.show(cut, { ...(does === 'grows' ? { high: Math.max(.02, t), wide: Math.max(.3, t) } : {}), ...(flip ? { flip: true } : {}) });
         }
       },

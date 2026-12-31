@@ -25,10 +25,10 @@ const vertexShader = `
     gl_Position=projectionMatrix*modelViewMatrix*vec4(p,0.,1.);
   }`;
 const fragmentShader = `
-  uniform sampler2D map, cracks; uniform float light, seen, dark, grounded, cracked, flip, time; uniform vec3 tone; uniform vec2 px; uniform vec4 over;
+  uniform sampler2D map, cracks; uniform float light, seen, dark, grounded, cracked, flip, time, soft; uniform vec3 tone; uniform vec2 px; uniform vec4 over;
   varying vec2 st, q0; varying float high;
   void main(){
-    vec4 l=texture2D(map,st);
+    vec4 l=texture2D(map,st,soft);
     if(l.a<.01) discard;
     // What stands on the ground is darkest where it touches it.
     float foot=mix(1.,mix(.52,1.,smoothstep(-.01,.13,high)),grounded);
@@ -65,7 +65,7 @@ export function pane(url: string, sheet: Sheet, tone: readonly [number, number, 
   const u = {
     map: painted(url), box: { value: new T.Vector4(0, 0, 1, 1) }, uvs: { value: new T.Vector4(0, 0, 1, 1) }, lean: { value: new T.Vector2() }, zone: { value: new T.Vector3(-98, -99, 9) }, reach: { value: new T.Vector2() }, pivot: { value: new T.Vector2() },
     size: { value: new T.Vector2(1, 1) }, turn: { value: 0 }, flip: { value: 1 }, light: { value: 1 }, seen: { value: 1 }, dark: { value: 0 }, grounded: { value: 1 }, tone: { value: new T.Vector3(...tone) },
-    time: { value: 0 }, px: { value: new T.Vector2(3.2/sheet.wide, 3.2/sheet.high) }, cracks: { value: null as T.Texture | null }, cracked: { value: 0 }, over: { value: new T.Vector4(0, 0, 1, 1) },
+    time: { value: 0 }, /** How far out of focus it is, in halvings of its picture. */ soft: { value: 0 }, px: { value: new T.Vector2(3.2/sheet.wide, 3.2/sheet.high) }, cracks: { value: null as T.Texture | null }, cracked: { value: 0 }, over: { value: new T.Vector4(0, 0, 1, 1) },
   };
   const material = new T.ShaderMaterial({ uniforms: u, vertexShader, fragmentShader, transparent: true, depthWrite: false, side: T.DoubleSide });
   const mesh = new T.Mesh(geometry, material);
