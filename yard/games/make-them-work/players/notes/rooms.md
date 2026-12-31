@@ -99,3 +99,17 @@ What the players said that changed something:
 - **Three of six whole runs were carried by Exit Interview** (with a Chief of Staff, with a Team Lead, or with Please Hold, a Networker and a Side Hustler): the row is sent home by day, for 1,000 to 10,000 hours, and END TURN is never pressed. No room can do anything about it. It is the card.
 - Act by act on average, whole runs: 37, 20, 59 and 42 before, 52, 26, 28 and 45 in round 3. So acts 2 to 4 stand in the order that was asked for, and act 1 did not yet.
 - Act 1 was the hardest act for three of the six who were asked, act 3 for two, act 4 for one. What it is with its shorter weeks no player has tried; the simulated reader pays two thirds of what it did.
+
+## Whole runs by the program, before and after
+
+The same 105 seeds on Hard, on a608c1cdd8 and at the end. Patience lost in an act, of those who came to it:
+
+| | Act 1 | Act 2 | Act 3 | Act 4 | Won |
+|---|---|---|---|---|---|
+| Before | 33 | 44 | 60 | 69 | 38 of 105 |
+| After | 19 | 41 | 59 | 71 | 33 of 105 |
+| Came past it, before and after | 97, 103 | 93, 100 | 66, 67 | | |
+
+- The rooms of act 4 beat it in 8 of 235 fights (8 of 233 before), at 15.0 a fight (13.7). The Man Who Came Back beat it in 3 of 13 (5 of 15), the Worried Builder in 4 of 13 (6 of 15), The One-Thing Man in 19 of 33 (9 of 28).
+- **That last one is who comes, and not he.** The same 20 lists with 54 patience, two lucks each, lose to him 14 of 40 times on either build. More runs live to meet him now, the weaker ones among them, and his 51 on the second day is a cliff at just the patience they bring.
+- On Regular: a first-time player wins 34 of 100 (119 runs; 38 of 120 before), whoever knows the game 92 (63 runs; 53 of 60 before).

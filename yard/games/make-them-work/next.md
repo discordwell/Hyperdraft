@@ -123,6 +123,8 @@ The whole of it, with the tables: `players/notes/rooms.md`. For whoever goes on:
 - **A deed belongs to one place** (`fight/act3.ts`, `act4.ts`, `act4b.ts`) and stands in the first group of most of its rooms: a room lasts two or three days, and who comes on the third has nobody left to do it to.
 - What a deed needs of the rules is there: `tally` (what each of his has handed over today, and how often each has worked; kept only while somebody up there `counts`), `kept` and `guest` (who does nothing this evening, and who sleeps tomorrow, with a tag and a line by `keptBy`), `fines`, `turns`, `comes` with `copied`.
 - **Look at the first evening of a room after every change of who stands in it.** A Newsletter Editor beside a Senior Partner, who lives on emails, made it 135. No test shows that.
+- Counted at the end, the same 105 seeds on Hard: 31 of 100 won (36 before), and 19, 41, 59 and 71 patience lost act by act (33, 44, 60 and 69). On Regular a first-time player 34, whoever knows it 92. Nearly all that is missing on Hard is lost to The One-Thing Man, who is as he was: whoever comes to him with 54
+  patience and not 60 loses a third of the time, for his second day takes 51.
 - `players/rooms.ts play` with lists real players brought to a door says in a minute what a change does; the simulated reader pays about three times what a real one pays, so it only says more or less.
 
 ## Whoever comes along costs patience (since 28 December)
