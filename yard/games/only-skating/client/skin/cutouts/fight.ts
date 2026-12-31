@@ -6,6 +6,7 @@ import { KINDS, heroGodsOf, onGolden } from '../../shape.tsx';
 import { SPOTS, type SpotId } from '../../spots.ts';
 import { fetchPainted, fetchPrints, inPrint, printsReady } from '../painted.ts';
 import type { Paints } from '../spot.ts';
+import { deepPlace } from './deep.ts';
 import { file, inHand, printsOf } from './files.ts';
 import { hungPlace } from './hung.ts';
 import { paintedFoe } from './foes.ts';
@@ -36,7 +37,7 @@ export const fetchHer = async (golden: boolean): Promise<void> => void (await Pr
 
 /** How a spot's fight is painted, or the Last Park's; and where there is no fight (null: the title), how she is. */
 export function paintsOf(id: PlaceId | null): Paints {
-  const own: Own | null = id === 'pool' ? poolPlace : id === 'hung' ? hungPlace : null, pictures = own?.pictures ?? (id === null ? null : picturesOf(id));
+  const own: Own | null = id === 'pool' ? poolPlace : id === 'hung' ? hungPlace : id === 'deep' ? deepPlace : null, pictures = own?.pictures ?? (id === null ? null : picturesOf(id));
   const as = (foe: string): Person | null => own?.who?.[foe] ?? paintedAs(foe), people = id === null ? [] : id === 'last-park' ? ['velvet', 'receiver', 'rails_bailiff'] : [...peopleIn(id), ...(COMES_UP[id] ?? [])].filter((foe) => as(foe) !== null);
   /** How many of each stand there: no two of them move as one. */
   const second = new Map<string, number>();
@@ -58,6 +59,7 @@ export function paintsOf(id: PlaceId | null): Paints {
     ...(own?.cart ? { cart: own.cart } : {}),
     her: (key) => { const [body, board] = hers(onGolden(key)) as [string, string]; void fetchHer(onGolden(key)); const marks = (heroGodsOf(key) ?? []).flatMap((god) => (MARKS[god] === undefined ? [] : [{ god, url: file(`scuff-${god}`), sheet: MARKS[god] }]));
       for (const { url } of marks) void fetchPainted(url);
-      return paintedScuff(key, body, SHEETS.scuff, { url: board, sheet: SHEETS.board }, marks, onGolden(key)); },
+      if (onGolden(key)) void fetchPainted(file('golden'));
+      return paintedScuff(key, body, SHEETS.scuff, { url: board, sheet: SHEETS.board }, marks, onGolden(key) ? { url: file('golden'), sheet: SHEETS.golden } : null); },
   };
 }
