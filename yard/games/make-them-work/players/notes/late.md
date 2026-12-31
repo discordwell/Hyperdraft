@@ -95,3 +95,23 @@ outdoes, 28 calls became 174, and The Launch Pad fell by day. B of round 1 had d
 
 - It ends no room before its first evening any more, and from the second day on it is still what wins: 83 of 100 rooms of act 4 by day with it, 33 without. In lists that have it, it is still the reason to build.
 - **What a room costs did not go up by it** in this count: this player finds the win by day and is clumsy where it is not there. Only people say what it costs people.
+
+## Round 2: three more, whole runs on Hard, on 7e849f05b4 (changes 1 to 5, Quick Call as it was)
+
+Reports whole, `late-r2-a.md` (D), `-b.md` (E), `-c.md` (F), seeds 3105, 3107, 3116. All three won.
+
+| | D | E | F | on average | round 1 |
+|---|---|---|---|---|---|
+| Act 1 | 4, 6, 6, 6; 15 = 37 | 6, 15, 1; 5 = 27 | 2, 18, 7; 0 = 27 | 30 | 18 |
+| Act 2 | 7, 18, 5; 10 = 40 | 0, 0, 0, 3; 10 = 13 | 0, 0, 0; 0 = 0 | 18 | 26 |
+| Act 3 | 8, 6, 7, 1; 27 = 49 | 0, 11, 0; 8 = 19 | 0, 11, 0; 8 = 19 | 29 | 26 |
+| Act 4 | 11, 0, 16; 20 = 47 | 2, 3, 0; 6 = 11 | 0, 0, 0; 0 = 0 | 19 | 42 |
+
+**Act 3 is what was asked for, just about, and act 4 is not.** A third of what they have is 20: act 3 cost the cheapest of them 19 (7 and 8 before), act 4 one of the three 47 and the others 11 and nothing.
+- **Nobody won a room of act 3 by day before its first evening any more** (two of 13 in round 1), one of 12 in act 4, and that was Quick Call on Doug beside a Networker. It is closed since.
+- The Angel Investor, who had cost none of seven players anything, cost D 27 and F 8. "Against the Angel Investor she did cost me a day" (F); D had 21,504 hours put off there and was afraid of him.
+- **Who had two teams paid, and who stayed at three people did not.** D's best were off every second fight and "which team I used was mostly decided by who had the day off": 49 and 47. E and F kept exactly three people so that nobody ever rests, and their Senior Partner did 80 to 99 of 100 hours in nearly every fight. That is the first thing open in `next.md`.
+- **What does not work of the Press Secretary:** where the row has emptied the room by the evening the hours she puts off count for "a day early", and nobody is left who could do anything in the evening she has bought.
+- **Nobody has played Exit Interview as it is now.** It was on offer once in the three runs, to D after Bryce, who took The Red-Eye. That whoever has it is still glad of it is a count's word and no player's. (To let somebody meet it: the list of `rooms-r3-a.acts.txt` at the door of act 3, seed 911 on a0fb5d3c1e, with `rooms.ts door`.)
+
+Found on the way and mended: "Has the day off in the next fight" stood on people who never had it (five players since the 30th); half of the boss's week was said in round numbers (E).
