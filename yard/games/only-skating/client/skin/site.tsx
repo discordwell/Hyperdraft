@@ -115,8 +115,9 @@ const Here = laterTheatre(STAGE, (m) => m.Theatre);
 function Coming(props: StageProps) {
   return (
     <StageBox scene={props.scene} bleed={props.bleed}>
-      <div data-stage="coming" style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "var(--ground)", color: "var(--on-ground, var(--paper))" }}>
-        <Moving hot="var(--hot)" />
+      <div data-stage="coming" style={{ position: "absolute", inset: 0, background: "var(--ground)", color: "var(--on-ground, var(--paper))" }}>
+        {/* Where she will stand on a run's last page (stood.ts `STANDS`), clear of its words. */}
+        <span style={{ position: "absolute", left: "28%", top: "50%", translate: "-50%" }}><Moving hot="var(--hot)" /></span>
       </div>
     </StageBox>
   );

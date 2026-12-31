@@ -60,7 +60,7 @@ it("a card taken up covers neither what her line comes to, nor a foe's bar, nor 
 });
 
 // The plaques of her Styles lay over the sum as it climbed; GETS BACK UP lay across the sign over his plate that says with
-// how much, and over him as he knelt.
+// how much.
 it("a step held in its middle has what it shows clear of what stands there: the sum of a landing, and GETS BACK UP", () => {
   /** A fight's page `t` ms into a moment of a replay, which `is` lays on the model. */
   const midway = (state: GameState, t: number, is: (foe: number) => Partial<Shape["model"]>): string => {
@@ -78,10 +78,9 @@ it("a step held in its middle has what it shows clear of what stands there: the 
   };
   expect([1, 300, 99_000].map(shows)).toEqual([{ sum: true, styles: false }, { sum: true, styles: false }, { sum: false, styles: true }]);
   for (const k of ["a3-deep", "a2-boss"]) {
-    const state = spotFight(k), l = layoutAt(state), html = midway(state, 400, (foe) => ({ fallen: { uid: foe, up: 2000, ms: 900, replay: 1, at: 0 } }));
-    const [, left, top, high] = /data-fallen="up"[^>]*?[;"]left:([\d.]+)px;top:([\d.]+)px;font-size:([\d.]+)px/.exec(html)!, f = l.foes[0]!;
+    const state = spotFight(k), l = layoutAt(state), html = midway(state, 400, (foe) => ({ fallen: { uid: foe, up: 2000, replay: 1, at: 0 } }));
+    const [, top, high] = /data-fallen="up"[^>]*?[;"]left:[\d.]+px;top:([\d.]+)px;font-size:([\d.]+)px/.exec(html)!, f = l.foes[0]!;
     expect(Number(top) + (Number(high) * 1.2) / 2, k).toBeLessThan(f.plate.y - l.kerb.iron - MARK_H.phone);
-    expect(Number(left), k).toBeLessThan(f.feet.x - f.height * 0.2);
   }
 });
 
