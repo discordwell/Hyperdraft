@@ -211,7 +211,8 @@ export const ACT4_BUILDINGS: Readonly<Record<string, Building>> = {
   everyroom: flat({ city: "openrange", who: [["assistant x7", "recovery", "morning*2"], ["working x6", "recruiter", "poster*2"]], top: ["vest", 2, 3000] }),
   // The house of before, with its twelve founders, in this city and as an apartment.
   nightlight: flat({ city: "openrange", who: [["assistant x6", "consultant", "intern*2"], ["growth", "hustles"]], top: ["twelve", 1, 1000], first: 2 }),
-  lobby: last({ city: "openrange", who: [["assistant x7", "lawyer", "intern*2"], ["working x4", "banker*2", "poster"], ["recruiter", "copyowner"]], top: ["cameback", 2, 1500] }),
+  // No Copy Shop Owner here since he copies the best one of the other row (31 December 2026): beside The Man Who Came Back the copy of a Chief of Staff had him work four times, and he beat whoever knows the game in 7 of 13 runs.
+  lobby: last({ city: "openrange", who: [["assistant x6", "lawyer", "intern*2"], ["working x4", "banker*2", "poster"], ["recruiter", "efficiency"]], top: ["cameback", 2, 1500] }),
   // Grand Total. The two Departments stand at the two ends from the first morning, with one person between them: when the second came a day later, the first had signed, and in 4 of 5 fights nobody had anything to bring together (30 December 2026).
   launchpad: office({ city: "grandtotal", soft: true, who: [["rocket", "banker", "intern*2"], ["morning*2", "lawyer"]], top: ["night", 2, 2100] }),
   weatherroom: office({ city: "grandtotal", soft: true, who: [["newsletter", "morning*2", "intern*2"], ["lawyer", "hand*2"]], top: ["efficiency", 2, 2200] }),
