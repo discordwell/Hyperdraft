@@ -35,7 +35,7 @@ export const TUNE = {
    */
   size: [1, 1, 1.05, 1.1] as readonly number[],
   /**
-   * What Hard adds, act by act; Regular has nothing of it. In the first act it takes something away: with 60 patience and the first ten cards that act cost six players who read 32 to 63, more than any act after it but the third (31 December
+   * What Hard adds, act by act; Regular has nothing of it. In the first act it takes something away: with 60 patience and the first ten cards that act cost six players who read 32 to 63, as much as the dearest act after it (31 December
    * 2026), and nothing they had built was asked for in it. A little of everything, and nothing by patience: `boss`, so many steps higher whoever sits at the top is from the first day on (whoever makes the whole room more
    * hands over as much more himself); `first`, so many more of them are down on the first morning; `size`, how many times as long their weeks are; `rest`, whoever was set down in a fight at all has the day off in the next one,
    * and not only those who started it. The first two acts are easy for whoever knows them, and the danger is in the last two.

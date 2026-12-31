@@ -14,7 +14,7 @@ export const saysEnd = (which: Which, f: Fight): string => (which === "end" ? "E
 
 /**
  * Whether those who start for nothing have still to sit down. Until then the buttons say nothing of tomorrow: "tomorrow −43: you give in" stood on every first morning before anybody sat, was gone a moment later, and by the second fight nobody
- * believed the number any more, also where it was meant (seven of eight players on Hard, 31 December 2026).
+ * believed the number any more, also where it was meant (five of ten players on Hard, 31 December 2026).
  */
 const opening = (f: Fight): boolean => f.day === 1 && chooses(f) > 0;
 /** What a turn comes to, on its button: the hours it hands over and what is then left of the boss's week; and what it costs, his patience and who sleeps the day after, or what the day after costs. */

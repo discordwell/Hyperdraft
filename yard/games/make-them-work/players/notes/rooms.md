@@ -61,3 +61,40 @@ Nine earlier runs through act 4 read with `played`, 25 rooms:
 In his own row all of them do what they did. Each of them stands in the first group of the rooms of their place, for a room lasts two or three days.
 Act 1 gives back on Hard: weeks shorter by three tenths (`TUNE.hard.size`), an Intern less in four apartments, a Chief Efficiency Officer and not a Team Lead beside Bryce (he had him work three times: "tomorrow −44"), and in The Slides nobody who lives on the Networker's calls. A first try, bosses a
 seventh shorter, had done nothing: round 3 paid 63, 41 and 53 there, 37 of it in The Slides on the way to the first apartment. With the first list the simulated reader now pays 14.5 a room there and not 21.
+
+## The rounds
+
+Reports whole, with every act: `rooms-r1-*.md`, `rooms-r2-*.md`, `rooms-r3-*.md`. Patience lost, fight by fight, the boss of the act last. Each round was played on the build as it was then, and changes came after it.
+
+| | Act 3 | Act 4 |
+|---|---|---|
+| Round 1 (c9d27c9b29), A: the strongest list of the first look | 4, 0, 1, 1; 0 = 6 | 0, 0, 0; 33 = 33 |
+| B: its weakest | 0, 10, 8, 37; lost to Surveygirl by a mistyped answer | |
+| C: a list of the program's | 10, 0, 0, 7; 8 = 25 | 32, 0, 8; 0 = 40 |
+| D: C's of the first look, from act 4 on | | 0, 6, 9; 0 = 15 |
+| Round 2 (388546cb0e), A: a list of the program's | 0, 15, 6; 0 = 21 | 10, 21, 0; 8 = 39 |
+| B: the weakest of the first look, from act 4 on | | 16, 21, 27; 43 = 107 |
+| C: round 1's C, from act 4 on | | 2, 1, 35; 0 = 38 |
+
+Round 3, whole runs from the first morning (the build before act 1 got its shorter weeks):
+
+| | A | B | C |
+|---|---|---|---|
+| Act 1 | 6, 37, 6; 14 = 63 | 10, 9, 4; 18 = 41 | 6, 22, 10; 15 = 53 |
+| Act 2 | 7, 1, 7; 7 = 22 | 31, 0, 3; 5 = 39 | 0, 3, 0; 15 = 18 |
+| Act 3 | 12, 0, 4; 0 = 16 | 0, 10, 0, 0; 0 = 10 | 12, 8, 11; 28 = 59 |
+| Act 4 | 1, 6, 4; 15 = 26 | 4, 0, 0; 29 = 33 | ROUND3C |
+
+What the players said that changed something:
+- **"The Rule Keeper is poison for my way of playing, so I took the only street that kept him out of most rooms"**; "I avoided The Copy Shop, because a copy of my best person sounded worse than any other room"; "I avoided The Cold Plunge because five Assistants would have stopped my Chief". A deed makes the calendar a choice, before anybody goes in.
+- Both who went through The Letter name it when asked: "everybody who signs brings the Recruiter new Assistants, so I tried to sign nobody". So she stands in more rooms of Open Range.
+- A mistake of ours: the horn did not silence the Rule Keeper's fine (25 patience); a Podcast Host who was put to sleep still had his guest; the copy came without a word; a Newsletter Editor beside a Senior Partner made a first evening of 135.
+- "Tomorrow: you give in" on every first morning, before anybody sat: five of the ten players of the first look and of rounds 1 and 2 say they stopped believing the number. It is said once those who start have sat down.
+- **The Angel Investor cost nobody anything, five times of five:** a no was free. Now he lends it to the others up there. No player has met that yet, nor the three houses of every city of act 3 with a Rowing Coach, a Valedictorian and a Lobbyist in them.
+
+## What was reached, and what was not
+
+- The rooms of act 4 cost a player who reads 2.4 each before and 7 of 9 cost nothing (0 to 2); over the three rounds they cost 9.0, and in rounds 2 and 3 it was 6 of 18.
+- **A strong list still walks through act 3:** two of three in round 3 paid 16 and 10 for all of it, and called it the easiest act. A weaker one pays 59. What is asked there is asked in the evening, and they win by day.
+- **Two of six whole runs were won by Exit Interview** (with a Chief of Staff, or with Please Hold, a Networker and a Side Hustler): the row is sent home by day, for 1,000 to 10,000 hours, and END TURN is never pressed. No room can do anything about it. It is the card.
+- Act 1 was the hardest act for three of the five who were asked, and act 3 for the two others. What it is with its shorter weeks no player has tried; the simulated reader pays two thirds of what it did.
