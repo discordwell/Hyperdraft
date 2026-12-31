@@ -7,7 +7,7 @@
 
 import type { Kind } from "./shape.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { art, sceneMiddle } from "./art.tsx";
+import { art, SCENE_MIDDLE } from "./art.tsx";
 
 /** The pictures that lie over `picture`, by their art keys, for the gods she pays (table.tsx `godsHeld`). */
 export const givenOver = (picture: string | null, gods: readonly Kind[]): readonly string[] =>
@@ -17,7 +17,7 @@ export const givenOver = (picture: string | null, gods: readonly Kind[]): readon
 export function Given(props: { readonly picture: string | null; readonly gods: readonly Kind[]; readonly w: number; readonly h: number; readonly fit?: "cover" | "fill" }) {
   const { picture, w, h, fit = "cover" } = props;
   if (picture === null) return null;
-  const at = sceneMiddle(picture).map((share) => `${share * 100}%`).join(" ");
+  const at = SCENE_MIDDLE.map((share) => `${share * 100}%`).join(" ");
   return givenOver(picture, props.gods).map((key) => (
     <span key={key} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
       <Art artKey={key} w={w} h={h} fit={fit} style={{ objectPosition: at }} />

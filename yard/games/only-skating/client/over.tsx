@@ -18,7 +18,7 @@ import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { inWindow } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { art, sceneMiddle } from "./art.tsx";
+import { art, SCENE_MIDDLE } from "./art.tsx";
 import { drawnAs, fallPicture, whoFell } from "./fall.tsx";
 import { Given, givenOver } from "./given.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
@@ -148,9 +148,9 @@ function useSeenEndings(ending: EndingKey | null): readonly string[] {
 export const markBurns = (ending: EndingKey | null, seen: readonly string[]): boolean => ending === "a4-down" && !seen.includes(ENDING_ID["a4-free"]);
 
 /** The mark's middle and its width, in shares of that picture's width and height: the Hands on the concrete. */
-const BURNS = { x: 0.905, y: 0.507, wide: 0.24 } as const;
+const BURNS = { x: 0.905, y: 0.498, wide: 0.24 } as const;
 /** How wide the whole picture is in a window that cuts it (Art.tsx `cover`), and where its left and its top edge lie: the mark stays on its sign however much is cut. */
-const WHOLE = "max(100cqw, 100cqh * 16 / 9)", [ACROSS, DOWN] = sceneMiddle("scene/a4-down-2"), LEFT = `(100cqw - ${WHOLE}) * ${ACROSS}`, TOP = `(100cqh - ${WHOLE} * 9 / 16) * ${DOWN}`;
+const WHOLE = "max(100cqw, 100cqh * 16 / 9)", [ACROSS, DOWN] = SCENE_MIDDLE, LEFT = `(100cqw - ${WHOLE}) * ${ACROSS}`, TOP = `(100cqh - ${WHOLE} * 9 / 16) * ${DOWN}`;
 function Mark(props: { readonly moves: boolean }) {
   const { x, y, wide } = BURNS;
   return (
