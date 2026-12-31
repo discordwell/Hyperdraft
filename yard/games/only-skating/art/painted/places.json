@@ -67,12 +67,8 @@
   ],
   "3d": [
    "empty",
-   "old-stairs"
-  ],
-  "4a": [
-   "last-park",
-   "pump",
-   "home"
+   "old-stairs",
+   "last-park"
   ]
  },
  "places": {
@@ -735,50 +731,6 @@
   }
  },
  "moves": {
-  "act3-a": {
-   "at": [
-    "cart",
-    "stalls",
-    "buffet"
-   ],
-   "things": [
-    "a round steel lock as big as a cartwheel, its keyhole upright.",
-    "the same lock turned, its bolt drawn.",
-    "a thick steel plate standing upright, dented.",
-    "the same plate with a clean round hole through it, bent open.",
-    "a block of stone broken out of a ceiling.",
-    "an iron prop with a wooden wedge."
-   ]
-  },
-  "act3-b": {
-   "at": [
-    "frame",
-    "post",
-    "plinths"
-   ],
-   "things": [
-    "a skateboard seen from below, stuck flat by its trucks.",
-    "an army breastplate, dented.",
-    "a letter with a stamp, opened.",
-    "a small paper label on a wire.",
-    "a stone door, shut.",
-    "an empty niche, swept clean."
-   ]
-  },
-  "act3-c": {
-   "at": [
-    "hung",
-    "deep"
-   ],
-   "things": [
-    "a round concrete bowl like a slice of a skate park hanging on four chains.",
-    "an iron handrail on its slab hanging on two chains.",
-    "a set of six concrete steps hanging on four chains.",
-    "a small concrete halfpipe hanging on four chains.",
-    "a coil of loose chain.",
-    "a heap of broken concrete."
-   ]
-  },
   "larder": {
    "names": [
     "jars",
@@ -948,6 +900,53 @@
     "the same giant pot gone over to the right, lying on its rim, thick brown gravy running out of it.",
     "a gush of thick brown gravy coming down, splashing below.",
     "a long low furrow of torn-up wet clay, as when something heavy was dragged along the ground, three times as long as it is high."
+   ]
+  },
+  "act3-a": {
+   "names": [
+    "case",
+    "label",
+    "hole",
+    "rope",
+    "board",
+    "slab",
+    "fist",
+    "dust"
+   ],
+   "cut": 2,
+   "at": [
+    "plinths",
+    "stalls",
+    "sword"
+   ],
+   "things": [
+    "a tall empty case of dull green glass with brass edges and a brass foot, as in the museum.",
+    "a small blank brass label on a short brass stand.",
+    "a clean round hole torn through a thick steel plate, its edges bent open, black inside, only the hole and its torn rim.",
+    "a thick red rope hanging between two brass posts with round knobs.",
+    "a skateboard seen from below, its trucks and four wheels towards us, chipped red and white paint.",
+    "one great jagged slab of pale stone broken out of a ceiling.",
+    "a clenched stone fist as big as a bus, a crack through it, seen from the side.",
+    "a low wide cloud of pale stone dust."
+   ]
+  },
+  "act3-b": {
+   "names": [
+    "bowl",
+    "rail",
+    "steps",
+    "halfpipe"
+   ],
+   "cut": 2,
+   "at": [
+    "pool",
+    "plinths"
+   ],
+   "things": [
+    "a round concrete bowl like a slice of a skate park hanging on four taut chains.",
+    "an iron handrail on its long concrete slab hanging on two taut chains.",
+    "a set of six concrete steps hanging on four taut chains.",
+    "a small concrete halfpipe hanging on four taut chains."
    ]
   }
  }
