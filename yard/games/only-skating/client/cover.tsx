@@ -28,7 +28,7 @@ import { RODE_OUT } from "./turns.ts";
 /** Where she rides, by the page's form. */
 const RIDES = {
   desk: { x: 0.72, wheels: 0.87, tall: 0.46 },
-  phone: { x: 0.775, wheels: 0.92, tall: 0.53 },
+  phone: { x: 0.74, wheels: 0.92, tall: 0.53 },
 } as const;
 
 /** The words on a desk are laid out in the px of this page, and drawn as much smaller as his is. */
