@@ -757,7 +757,7 @@
   "man": true
  },
  "crawler": {
-  "who": "a pale loaf of dry shell rings as long as a cart, no eyes, all mouth in front with a man's worn teeth, half out of its own hole",
+  "who": "a living loaf of dry pale shell rings pushed into each other like a stack of old plates, as long as a cart and as thick as a barrel, grey as dust, no eyes, no neck, no legs and no feet at all: it slides on its belly like a woodlouse without legs; its whole front end is one round mouth in the last shell ring with a ring of a man's flat worn yellow teeth, no lips; it is half out of its own hole, and the hole is a ragged ring of broken paving stones that stand up round it",
   "sheets": [
    {
     "poses": {
@@ -777,7 +777,7 @@
   "stands": "It has no base"
  },
  "swarm_mother": {
-  "who": "the same pale loaf of dry shell rings, as high as a tram, the rings pushed apart, and through the stretched skin of its belly one sees layers of eaten street, kerbstones, a lamp post",
+  "who": "the same living loaf of dry pale shell rings, no eyes, no neck, no legs and no feet, but gorged, as high as a tram: the grey rings are pushed far apart like the hoops of a barrel that bursts, and between them the skin is stretched so thin and clear, like oiled paper, that one sees what it has eaten lying inside in layers: paving stones, kerbs, a bent lamp post with a dead lamp, tram rails; its whole front end is one round mouth in the last shell ring with a ring of a man's flat worn yellow teeth",
   "sheets": [
    {
     "poses": {
@@ -797,13 +797,13 @@
   "stands": "It has no base"
  },
  "bought": {
-  "who": "a slack-faced skater in rags hanging in the air a foot above his own old board, toes down, arms down to his knees, fingers a joint too long, eyes black all through, a sandbag roped to each ankle",
+  "who": "a grown man of thirty, a skater, who has got rid of his own weight and can't come down any more: he drifts in the air a foot above his old board like a balloon on a string, light as a feather, leaning far forward as one lies on water; his long hair, his sleeves, his coat tails and his loose shoelaces all float UPWARDS; a face that doesn't blink, eyes black all through, arms so long that they would reach his knees, with fingers a joint too long; and he has roped one patched sandbag to each of his ankles himself to keep him down, both ropes taut",
   "sheets": [
    {
     "poses": {
-     "stands": "he hangs still, head to one side.",
-     "draws": "one long arm drawn back behind him.",
-     "lands": "that arm lashed out to the left at full length."
+     "stands": "he drifts, head up and looking at us sideways, arms spread a little on the air, knees bent, coat tails floating up behind him.",
+     "draws": "one long arm drawn back behind him, all of him turned by it in the air.",
+     "lands": "that arm lashed out to the left at full length, the hair streaming behind."
     }
    },
    {
@@ -1109,7 +1109,7 @@
   ]
  },
  "seer": {
-  "who": "a proud living warrior of an old people from another star, no man and no dead thing: a head taller and far slimmer than any man, long limbs, graceful as a dancer, full and strong under smooth close plates of ash-blue lacquer that are whole, clean and finely edged in white, laced with white silk cord; a high closed helm of pale polished horn that runs back into one long point, quite blank in front, with no slit and no hole for eyes; a slim glaive with a clean leaf-shaped blade, half as long again as he is; and round his chest a clean white bandage, tied there before anybody has hit him; no rust, no rags, no rope",
+  "who": "a proud living warrior of an old people from another star, no man and no dead thing: a head taller and far slimmer than any man, long limbs, graceful as a dancer, full and strong under smooth close plates of ash-blue lacquer that are whole, clean and finely edged in white, laced with white silk cord; a high closed helm of pale polished horn that runs back into one long point, quite blank in front, with no slit and no hole for eyes; one thick long braid of pale living hair falls out from under the helm down to his hip, and his long hands are bare, smooth and alive; a slim glaive with a clean leaf-shaped blade, half as long again as he is; and round his chest a clean white bandage, tied there before anybody has hit him; no rust, no rags, no rope",
   "sheets": [
    {
     "poses": {
