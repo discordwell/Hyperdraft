@@ -87,7 +87,7 @@ const WHO: Readonly<Record<string, Person>> = {
   rails_bailiff: person('rails_bailiff', { Hook: ['stands', 'special'] }, { rooted: true }),
   velvet: person('velvet', { 'Make an Offer': 'stands', Shove: BLOW, 'Reach Out of Her': 'hangs' }, { boss: true }),
   // Every second turn its hook goes into her guard and tears it off her, and it shows that the turn before.
-  receiver: person('receiver', { Reach: 'second', Hooks: BLOW, 'Take It All': 'takes' }, { boss: true }),
+  receiver: person('receiver', { Reach: 'second', Hooks: BLOW, 'Take It All': 'takes' }, { boss: true, last: true }),
 };
 
 export const sheetOf = (name: string): Sheet | null => (SHEETS as Readonly<Record<string, Sheet>>)[name] ?? null;

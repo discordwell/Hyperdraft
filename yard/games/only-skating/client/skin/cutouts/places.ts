@@ -61,7 +61,8 @@ const ROWS: Readonly<Partial<Record<SpotId, Row>>> = {
     // Two hats go on down the steps without the men under them.
     helmets: [{ cut: 'helmet', at: [.52, .42], to: [.46, .735], size: .00034, does: 'goes', rolls: -2, late: true, z: 2.4 }, { cut: 'helmet', at: [.55, .38], to: [.6, .74], size: .00034, does: 'goes', rolls: 1.6, late: true, part: [.12, 1], z: 2.5 }],
     pram: [{ cut: 'barrow', at: [.5, .66], to: [.43, .735, 1.25], size: .00052, does: 'goes', z: 2 }] } },
-  'stair-dawn': { sign: [.425, .54, .42], sheet: 'act1-a', moves: { bell: [[.42, .6, .7], [.485, .48, .45], [.52, .39, .3]].map(([u, v, k]) => ({ cut: 'handbell', at: [u!, v!] as const, size: .0004*k!, does: 'stays' as const, rings: 'bell', z: 1.8 })) } },
+  // Bells stand down the middle of it, and all of them swing.
+  'stair-dawn': { sign: [.68, .62, .36], stirs: [.09, .2, .31, .42].map((v, i) => ({ move: 'bell', at: [.672, v] as const, r: [.022, .05] as const, about: [.672, v-.04] as const, sways: .3+.03*i })) },
   // It comes all the way down on its own.
   'stair-dusk': { sign: [.52, .34, .4], sheet: 'act1-a', moves: { pram: [{ cut: 'barrow', at: [.52, .36], to: [.47, .735, 3.4], size: .00018, does: 'goes', z: 2.2 }] } },
   foot: { sign: [.475, .72, .6], stirs: ([.42, .62, .82] as const).map((u, i) => ({ move: 'steps', at: [u, .42], r: [.16, .13], light: 1.75, part: [i/3, (i+1)/3] })) },
@@ -72,7 +73,8 @@ const ROWS: Readonly<Partial<Record<SpotId, Row>>> = {
   // Each of the three hangs over a man of its own, the smallest first.
   bells: { sign: [.475, .4, .7], sheet: 'act1-a', stirs: [{ move: 'great-bell', at: [.503, .235], r: [.1, .14], about: [.503, .1], sways: .2 }],
     moves: Object.fromEntries(([[.555, .8], [.743, 1], [.912, 1.2]] as const).map(([u, k], i) => [`fall-${i+1}`, [{ cut: 'bell', at: [u, -.02], size: .00062*k, does: 'falls', rings: `bell-${i+1}`, z: 2.3 }]])) },
-  'square-asleep': { stirs: [{ move: 'windows', at: [.8, .27], r: [.19, .06], box: true, lit: .3 }] },
+  // The cloth is torn off and there is a light in every window.
+  'square-asleep': { stirs: [[.768, .188], [.85, .182], [.94, .176]].map(([u, v]) => ({ move: 'windows', at: [u!, v!] as const, r: [.02, .046] as const, lit: .62 })) },
   scales: { sign: [.47, .42, .6], stirs: ([.477, .885] as const).map((u) => ({ move: 'scales', at: [u, .22], r: [.12, .24], about: [.683, .02], sways: .13 })) },
   tram: { stirs: [{ move: 'doors', at: [.7, .3], r: [.05, .035], box: true, lit: .6 }] },
   // Out of the dark, past the stop and through whoever stands on the line.
@@ -119,6 +121,22 @@ const ROWS: Readonly<Partial<Record<SpotId, Row>>> = {
   // What moves there is in the Brothers' own hands (pair.ts).
   'camp-plank': { moves: { plank: [], plank2: [] } },
   larder: { sign: [.336, .525, .9], ends: .33, fires: [[.85, .275, .03]], sheet: 'larder', moves: { shelves: SHELVES } },
+  // ---- the museum ----
+  plinths: { moves: { case: [], kept: [] } }, 'plinths-far': { moves: {} },
+  // Each lock turns as she has another kind of trick on her bar, and with three turned there is light in the gap of the door.
+  cart: { stirs: [...([[.583, .277], [.647, .062], [.767, .247]] as const).map(([u, v], i) => ({ move: `sun-${i+1}`, at: [u, v] as const, r: [.056, .085] as const, turns: 2.1 })), { move: 'sea', at: [.672, .25], r: [.013, .3], box: true, light: 3.4 }] },
+  'cart-again': { moves: { curtain: [] } },
+  stalls: { moves: { stars: [] } },
+  // One ledge after another is lit, a trick each.
+  plaza: { stirs: [.44, .53, .62, .71, .8, .9].map((u, i) => ({ move: 'ledges', at: [u, .445] as const, r: [.04, .05] as const, box: true as const, light: 1.28, part: [i/6, (i+1)/6] as const })) },
+  'plaza-roped': { moves: { rope: [], rope2: [] } },
+  // The third trick of a turn stands in his shadow.
+  dial: { stirs: [{ move: 'shadow', at: [.31, .446], r: [.24, .055], about: [.56, .42], turns: .05, light: .62 }] },
+  // Everything steel on the wall shakes as it lets go of her trick.
+  frame: { stirs: [{ move: 'frame', at: [.762, .313], r: [.06, .13], about: [.762, .19], sways: .3 }, { move: 'frame', at: [.905, .255], r: [.07, .14], about: [.905, .13], sways: .34 }, { move: 'frame', at: [.63, .19], r: [.05, .09], about: [.63, .11], sways: .26 }] },
+  'frame-sold': { moves: { paddle: [] } },
+  // The door at the end stands open a little further for each who has gone.
+  queue: { stirs: [[.5125, .007], [.505, .015], [.497, .023]].map(([u, r], i) => ({ move: 'number', at: [u!, .256] as const, r: [r!, .135] as const, box: true as const, lit: .75, part: [i/3, (i+1)/3] as const })) },
 };
 
 /** How large a far picture stands: its middle line, where the ledge in it was, lies on the floor's own. */

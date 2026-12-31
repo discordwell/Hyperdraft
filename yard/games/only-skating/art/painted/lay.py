@@ -22,7 +22,7 @@ picture keeps, where whoever stands before it looks like what is painted there. 
 import json, subprocess, sys
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 from cut import bleed, cuts
 import lane
 
@@ -146,8 +146,11 @@ def main():
         two = (Image.open(far), Image.open(near)) if far.exists() and near.exists() else together(raw, places, key)
         if two is None: continue
         if near.exists(): two = (two[0], Image.open(near))  # and where its lines lie is read off it
-        im = two[0].convert("RGB"); hero, floor = lane.levels(key); tone = places["places"][key].get("tone")
+        im = two[0].convert("RGB"); hero, floor = lane.levels(key); tone = places["places"][key].get("tone", places["places"].get(places["places"][key].get("of"), {}).get("tone"))
         if tone: im = Image.fromarray((np.asarray(im) * np.array(tone)).astype("uint8"))
+        # Where a wall is of the same iron as whoever stands before it, it lies further off.
+        soft = places["places"][key].get("soft", places["places"].get(places["places"][key].get("of"), {}).get("soft"))
+        if soft: im = im.filter(ImageFilter.GaussianBlur(soft))
         im = lane.calms(im, hero, floor, she); finds.append(lane.told(key, lane.seen(im, hero, floor, she))[1])
         saved(im, f"place.{key}-far", 84); grounds[key] = ground(two[1], key, *two[2:])
     # Those of the plan as well, by whose names they go; one in another's clothes has that one's.

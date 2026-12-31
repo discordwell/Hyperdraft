@@ -577,7 +577,13 @@
    "rides": "the door's own sill, which runs up like a ramp",
    "ends": "at a bolt hole",
    "room": true,
-   "peopled": true
+   "peopled": true,
+   "tone": [
+    0.62,
+    0.62,
+    0.6572
+   ],
+   "soft": 2.2
   },
   "cart-again": {
    "of": "cart",
@@ -595,7 +601,13 @@
    "rides": "the rail a big gun ran back on",
    "ends": "at a buffer block",
    "room": true,
-   "peopled": true
+   "peopled": true,
+   "tone": [
+    0.78,
+    0.78,
+    0.8268000000000001
+   ],
+   "soft": 1.2
   },
   "plaza": {
    "act": 3,
@@ -655,7 +667,13 @@
    "rides": "a tram rail the wall has torn up, standing out from it",
    "ends": "where it is twisted off",
    "room": true,
-   "peopled": true
+   "peopled": true,
+   "tone": [
+    0.56,
+    0.56,
+    0.5936000000000001
+   ],
+   "soft": 2.4
   },
   "frame-sold": {
    "of": "frame",
@@ -687,7 +705,13 @@
    "rides": "a brass handrail that curls into a bowl at its end",
    "ends": "in the bowl of its curl",
    "room": true,
-   "peopled": true
+   "peopled": true,
+   "tone": [
+    0.8,
+    0.8,
+    0.8480000000000001
+   ],
+   "soft": 1.0
   },
   "buffet": {
    "act": 3,
@@ -763,7 +787,8 @@
    "below": "white concrete in shadow",
    "near": "the nearest bowl",
    "rides": "a long low white ledge",
-   "ends": "in a smooth curve"
+   "ends": "in a smooth curve",
+   "plain": true
   },
   "pump": {
    "act": 4,

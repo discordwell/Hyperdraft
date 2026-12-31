@@ -2,11 +2,11 @@
 // pictures (places.ts); in one that has none yet they stand in the place as it was built before.
 
 import { game } from '../../../content/index.ts';
-import { heroGodsOf } from '../../shape.tsx';
+import { KINDS, heroGodsOf } from '../../shape.tsx';
 import { SPOTS, type SpotId } from '../../spots.ts';
-import { fetchPainted } from '../painted.ts';
+import { fetchPainted, fetchPrints, inPrint, printsReady } from '../painted.ts';
 import type { Paints } from '../spot.ts';
-import { file } from './files.ts';
+import { file, printsOf } from './files.ts';
 import { paintedFoe } from './foes.ts';
 import { pairOf } from './pair.ts';
 import { picturesOf, placeOf, type PlaceId } from './places.ts';
@@ -23,6 +23,9 @@ const peopleIn = (id: SpotId): readonly string[] => [...new Set(SPOTS[id].fights
 /** Who comes up in a place by its own rule, and stands in no list. */
 const COMES_UP: Readonly<Partial<Record<SpotId, readonly string[]>>> = { no: ['no_spin', 'no_grind', 'no_hands', 'no_flip'] };
 
+/** What is on the stage as the last enemy of the game falls. */
+const PRINTED = ['scuff', 'board', 'receiver', 'place.last-park-far', 'place.last-park-ground', ...KINDS.map((k) => `scuff-${k}`)];
+
 /** How a spot's fight is painted, or the Last Park's; and where there is no fight (null: the title), how she is. */
 export function paintsOf(id: PlaceId | null): Paints {
   const own = id === 'pool' ? poolPlace : null, pictures = own?.pictures ?? (id === null ? null : picturesOf(id));
@@ -31,9 +34,9 @@ export function paintsOf(id: PlaceId | null): Paints {
   const second = new Map<string, number>();
   let pair: ReturnType<typeof pairOf> | null = null;
   return {
-    fetch: async () => { await Promise.all([...new Set([...(pictures ?? []), ...people.map((foe) => file(as(foe)!.sheet)), file('scuff'), file('board')])].map(fetchPainted)); },
-    world: pictures === null || id === null ? null : () => (own?.world() ?? placeOf(id)),
-    begins() { second.clear(); pair = null; },
+    fetch: async () => { await Promise.all([...new Set([...(pictures ?? []), ...people.map((foe) => file(as(foe)!.sheet)), file('scuff'), file('board')])].map(fetchPainted)); if (id === 'last-park') await fetchPrints(printsOf(PRINTED)); },
+    world: pictures === null || id === null ? null : () => { const place = own?.world() ?? placeOf(id); if (id === 'last-park') place.root.add(printsReady()); return place; },
+    begins() { second.clear(); pair = null; inPrint(false); },
     cast(key) {
       const who = heroGodsOf(key) === null ? as(key.slice(key.lastIndexOf('/')+1).split('~')[0]!) : null;
       if (who === null) return null;
