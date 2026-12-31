@@ -10,6 +10,7 @@ import { KEY, storageKey } from "../../../../packages/shell/src/game.ts";
 import type { PastRun } from "../../../../packages/shell/src/session/past.ts";
 import { NO_PAST, withRun } from "../../../../packages/shell/src/session/past.ts";
 import { memoryStore, writePast } from "../../../../packages/shell/src/session/save.ts";
+import { ManualClock } from "../../../../packages/shell/src/stage/clock.ts";
 import { dealsLaid } from "../../../../packages/shell/src/ui/Deals.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
@@ -54,7 +55,8 @@ it("CONTINUE says where the saved run stands, and a save of another build that i
 
 // The owner, BRIEF 5.268: the words the game opens with, "only happens when you reload the game".
 it("the game opens on its first words once, and never again on the way back from a run", async () => {
-  const store = opens(), on = await live(store, "desk"), opening = (): boolean => on.of("div").some((e) => "data-opening" in e);
+  // A page whose clock is held, for a picture of it, opens on its title at once.
+  const store = storeAt(null, { storage: memoryStore(), clock: Object.assign(new ManualClock(), { frozen: () => false }) }), on = await live(store, "desk"), opening = (): boolean => on.of("div").some((e) => "data-opening" in e);
   expect(opening()).toBe(true);
   await on.after(() => store.newRun("regular", { seed: 3, intro: false }));
   await on.after(() => store.send({ kind: "title" }));
