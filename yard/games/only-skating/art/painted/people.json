@@ -445,7 +445,7 @@
      "hit": "it is hit: it does not bend; it is tipped back on its heels in one piece.",
      "lies": "it lies on its back as straight as it stood, the hammer on its chest like a knight on a tomb."
     },
-    "size": 1.0
+    "size": 0.942
    }
   ],
   "called": "giant knights?|statues of knights|knights? in black plate|closed black helm",
@@ -1180,7 +1180,7 @@
      "hit": "he is hit: a plate springs open at his chest.",
      "lies": "he sits on the ground against his own sword, helm in his lap, papers round him."
     },
-    "size": 1.0
+    "size": 1.182
    }
   ]
  },

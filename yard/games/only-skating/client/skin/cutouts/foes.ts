@@ -122,9 +122,9 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
   /** Her own outline as she is just now, black and out of focus. It is hung up as she first moves: the stage has measured her by then. */
   function shades([across, up, larger]: readonly [number, number, number]): T.Mesh {
     const own = him.mesh.material as T.ShaderMaterial, m = own.clone(), seen = { value: 0 };
-    Object.assign(m.uniforms, him.uniforms, { tone: { value: new T.Vector3(0, 0, 0) }, px: { value: new T.Vector2(0, 0) }, soft: { value: 3.4 }, grounded: { value: 0 }, seen });
-    const mesh = new T.Mesh(him.mesh.geometry, m); mesh.frustumCulled = false; mesh.renderOrder = -2; mesh.position.set(across, up, -.02); mesh.scale.setScalar(larger);
-    mesh.onBeforeRender = () => { seen.value = .5*own.opacity; };
+    Object.assign(m.uniforms, him.uniforms, { tone: { value: new T.Vector3(0, 0, 0) }, px: { value: new T.Vector2(0, 0) }, soft: { value: 2.1 }, grounded: { value: 0 }, seen });
+    const mesh = new T.Mesh(him.mesh.geometry, m); mesh.frustumCulled = false; mesh.renderOrder = -2; mesh.position.set(across, up, -.02); mesh.scale.set(larger, larger*1.05, 1);
+    mesh.onBeforeRender = () => { seen.value = .56*own.opacity; };
     him.mesh.add(mesh);
     return mesh;
   }
