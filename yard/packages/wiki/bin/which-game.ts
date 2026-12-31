@@ -110,7 +110,7 @@ async function cardDrawer(manifest: Manifest, module: string): Promise<{ readonl
   const { picturesCache } = await import("../../shell/node/pictures.ts");
   const { part: wiki, files } = await loadClientPart<NonNullable<DrawingClient["wiki"]>>(manifest, module);
   if (wiki.cardPicture === undefined) throw new ManifestError(`${manifest.id}'s wiki draws its cards with ${module}, which exports no \`cardPicture\` (packages/shell/src/game.ts WikiParts)`);
-  const keep = keptBy<Imaged>([...files, ...WRITTEN_WITH], join(picturesCache(join(YARD, "packages/shell")), `wiki-${manifest.id}`));
+  const keep = keptBy<Imaged>([...files, ...WRITTEN_WITH], join(picturesCache(), `wiki-${manifest.id}`));
   const drawn = (key: string, of: { readonly w: number; readonly h: number }, size: { readonly w: number; readonly h: number }): string | null => {
     const picture = keep(`${finalName(key)}.${of.w}x${of.h}`, () => {
       const cells = cellsOf({ wiki }, key, of);

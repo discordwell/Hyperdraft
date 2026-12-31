@@ -4,6 +4,7 @@
 
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Chance } from "./chance.ts";
@@ -12,10 +13,10 @@ import type { RunPlan } from "./plan.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
-/** Beside the other things a build keeps where the site's build names a place, else under this package. */
+/** Beside the other things a build keeps (packages/shell/node/pictures.ts `buildCache`). */
 function place(): string {
   const given = process.env["YARD_AUDIO_CACHE"];
-  return given !== undefined && given !== "" ? join(resolve(given), "odds") : join(HERE, "../../node_modules/.cache/yard-odds");
+  return join(given !== undefined && given !== "" ? resolve(given) : join(homedir(), ".cache/yard-build"), "odds");
 }
 
 let code: string | undefined;

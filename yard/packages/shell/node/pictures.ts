@@ -10,7 +10,7 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, statSync, writeFileSync } from "node:fs";
-import { availableParallelism } from "node:os";
+import { availableParallelism, homedir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import type { Plugin } from "vite";
 import type { Painted, SentTable } from "../src/art/sent.ts";
@@ -259,8 +259,13 @@ export function yardPictures(tableOf: () => Promise<SentTable>, cache: string, m
   };
 }
 
-/** Where the copies are kept: beside the music's cache where the site's build names one, else under the shell's packages. */
-export const picturesCache = (shell: string): string => {
+/**
+ * Where a build keeps what it made: the place the site's build names, else one for the whole machine. Under a checkout's own packages, as it was
+ * until 2026-12-31, a rented machine began anew with each job, and six minutes of every build were the same four hundred pictures.
+ */
+export const buildCache = (): string => {
   const given = process.env["YARD_AUDIO_CACHE"];
-  return given !== undefined && given !== "" ? join(resolve(given), "pictures") : join(shell, "node_modules/.cache/yard-pictures");
+  return given !== undefined && given !== "" ? resolve(given) : join(homedir(), ".cache/yard-build");
 };
+/** Where the copies are kept. */
+export const picturesCache = (): string => join(buildCache(), "pictures");

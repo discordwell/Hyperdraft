@@ -133,7 +133,7 @@ const ownFile = (file: string): false | undefined => (file.endsWith(".webp") ? f
 
 export default defineConfig({
   base: "./",
-  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardMade(game.module, runWith(game.module, manifest)), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), yardSmall(picturesCache(import.meta.dirname), () => runShows(manifest, copies)), yardFigures(join(picturesCache(import.meta.dirname), "figures")), react(), buildFile(COMMIT), homeScreen(manifest, () => iconInks(manifest), addressOf(game.id, process.env["VITE_YARD_HOME"])), titleFirst(manifest, copies, titleShows), weighsFirstPage(YARD, join(YARD, "games", game.id, "first-page.json"), titleShows)],
+  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardMade(game.module, runWith(game.module, manifest)), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(), copies), yardSmall(picturesCache(), () => runShows(manifest, copies)), yardFigures(join(picturesCache(), "figures")), react(), buildFile(COMMIT), homeScreen(manifest, () => iconInks(manifest), addressOf(game.id, process.env["VITE_YARD_HOME"])), titleFirst(manifest, copies, titleShows), weighsFirstPage(YARD, join(YARD, "games", game.id, "first-page.json"), titleShows)],
   define: {
     "import.meta.env.VITE_YARD_GAME": JSON.stringify(game.id),
     "import.meta.env.VITE_YARD_TITLE": JSON.stringify(manifest.title),
