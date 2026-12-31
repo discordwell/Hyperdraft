@@ -22,7 +22,7 @@ import { Keeps } from "../end.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { NextUp } from "../next-up.tsx";
-import { markBurns, overNeeds, overPictures, toldAs } from "../over.tsx";
+import { markBurns, overNeeds, overPictures, pictureStands, toldAs } from "../over.tsx";
 import { offerOf, readHub } from "../shape.tsx";
 import { seamFromContent } from "../slice.tsx";
 import { laidEnd, roomTo } from "../stood.ts";
@@ -101,6 +101,23 @@ it("a run won at the Last Park ends on the secret page where the line skated wit
   expect([pictures("scene-a1-home", told), pictures("ending-secret", told)]).toEqual([[], won]);
   // The gods' mark burns over the plain ending until this browser has seen the other.
   expect([markBurns("a4-down", ["hard", "down"]), markBurns("a4-down", ["hard", "free"]), markBurns("a4-free", [])]).toEqual([true, false, false]);
+});
+
+// Regression (a film of the last blow, 2026-12-31): the picture of a boss's end came down as she pressed, and he fell behind it.
+it("the picture of a boss's end waits until he is seen to have fallen", () => {
+  const s = structuredClone(fightOf(game, fight("a1-clock"), ["kickflip", "kickflip", "ollie", "ollie", "ollie"]));
+  if (s.screen.screen !== "encounter") throw new Error("no fight");
+  const [boss] = s.screen.enc.enemies;
+  boss!.hp = 1;
+  const page = storeAt(s), stands = (): boolean => pictureStands(page.getSnapshot().model);
+  page.press(page.getSnapshot().legal.find((l) => (l.key as string).startsWith("play:"))!.key as string);
+  page.settleNow();
+  page.setSettings({ speed: "normal" });
+  page.press(`endTurn:land:${boss!.uid}`);
+  expect(page.obs()!.screen.view).not.toBe("encounter");
+  expect(stands()).toBe(false);
+  page.settleNow();
+  expect(stands()).toBe(true);
 });
 
 // The owner, 2026-12-24: "we should store run histories locally but only on demand".

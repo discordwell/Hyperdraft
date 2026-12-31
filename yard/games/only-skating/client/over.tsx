@@ -83,8 +83,12 @@ export function overNeeds(page: string, m: Parameters<typeof overPictures>[0]): 
 /** The gods whose blessings she holds as the page stands. */
 const godsOf = (m: Told): ReturnType<typeof godsHeld> => { const o = pageObs(m); return o === null ? [] : godsHeld(o.gods); };
 
-/** Whether one of them lies over the page now: the page under it is out of reach. */
-export const pictureStands = (m: Parameters<typeof overPictures>[0] & Pick<Model, "scene">): boolean => m.scene < overPictures(m).length;
+/**
+ * Whether one of them lies over the page now: the page under it is out of reach. The step that wins a fight brings its
+ * picture with it, and that waits as long as the fight is still seen to end. Regression (a film, 2026-12-31): the picture of Lord
+ * Alabaster's end came down over him as she pressed, and he fell for good behind it.
+ */
+export const pictureStands = (m: Parameters<typeof overPictures>[0] & Pick<Model, "scene">): boolean => !(m.shown?.screen.view === "encounter" && m.obs?.screen.view !== "encounter") && m.scene < overPictures(m).length;
 
 type Told = Pick<Model, "obs" | "shown" | "seam"> & { readonly shell?: Pick<Model["shell"], "told"> };
 
