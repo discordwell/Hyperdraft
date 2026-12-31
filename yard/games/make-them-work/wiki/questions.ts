@@ -30,7 +30,7 @@ export function questions(): readonly Ask[] {
     // Patience.
     { id: "more-patience", on: "t:patience", q: "How do I get patience back?", a: `You get ${mends} back after every fight you win and ${lying}% in a bed. Between two acts ${PARTNER}'s bus gives you all of it.`, also: ["how do I heal", "how do I rest"] },
     { id: "hard-regular", on: "t:patience", q: "What is different on Hard?", a: `You have ${PATIENCE.hard} patience, and ${PATIENCE.regular} on Regular. From the third act on the people up there are harder to fill, and more of yours have the day off: [[u:hard|What Hard adds]].`, also: ["difference between regular and hard", "difficulty"] },
-    { id: "shrug-doug", on: "t:shrug", q: `Does a shrug help against what ${HERO}'s own work costs?`, a: `No. Press ${HERO} and he sits down: then he does nothing, and it costs nothing.`, also: ["why do I still lose patience", "I shrugged and still lost patience"] },
+    { id: "shrug-doug", on: "t:shrug", q: `Does a shrug help against what ${HERO}'s own work costs?`, a: `No. Press ${HERO} and he sits down: then he does nothing, and it costs nothing. With the last of his patience he does that by himself.`, also: ["why do I still lose patience", "I shrugged and still lost patience"] },
     { id: "shrug-stays", on: "t:shrug", q: "Can I keep a shrug for tomorrow?", a: "No. What is left of it is gone when your next turn begins.", also: ["does a shrug stay"] },
     { id: "energy-stays", on: "t:energy", q: "Can I keep energy or cards for tomorrow?", a: "No. What you don't use on a day is gone the next morning, energy and cards. There are things to wear that change this.", also: ["does energy carry over", "do cards stay in my hand"] },
     // The evening.
