@@ -243,6 +243,22 @@ Then, from `yard/packages/shell`, whether the title still waits for nothing of i
 
     ../../node_modules/.bin/vitest run --config vitest.config.ts test/first-script.test.ts
 
+## The wiki on a page of its own
+
+`wiki/` beside the game opens the same wiki without the game, with an address for every place, on a desk and on a phone either way up.
+The kit has the page (`packages/shell/src/wiki/own-page.tsx`, `openWiki`) and its build (`packages/shell/node/wiki-page.ts`, `wikiPage`).
+A game with a `wiki/build.ts` gives them three things. `games/put-it-down` and `games/make-them-work` do:
+
+| What | Where |
+| --- | --- |
+| A module that calls `openWiki` with the game's id, its skin, its dress, and what draws a card and a picture there | `client/wiki-page.tsx` |
+| Its pictures as small files, one for each the entries name | `wiki/stills.ts`: `sentCopy` (`packages/shell/node/pictures.ts`) makes a small copy of a painting |
+| The files written down: `entries.json`, `pics/`, and what `wikiPage` gives back | `wiki/build.ts` |
+
+What waits there opens by what this browser has kept of the game: the act that was reached, and who has stood in a fight. A game with rules
+of its own says both in `sort.observation`, `run.act` and `screen.enemies` (`games/put-it-down/client/kept.ts`). `run.difficulty` beside them
+has the wiki show Hard in a run on Hard.
+
 ## On a page of the game's own
 
 The rules stand in a panel at the right of a desk and over all of a phone. A game that wants them on a thing of its own gives
