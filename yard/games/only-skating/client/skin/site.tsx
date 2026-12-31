@@ -4,7 +4,7 @@
 // The pictures of a fight are a part behind it: its place with everybody who fights there. The page fetches those of the
 // first fights with the stage (first.ts) and of the fights the map offers (sets-ahead.ts), so they are here before the fight
 // is; where they are not (a run gone on with, a slow line), the page before stays, then the page says that the fight is on
-// its way, and no fight stands there without its place or with somebody missing (the owner's site, 31 December 2026).
+// its way, for `LONGEST` at the most: then it stands with whoever is here, and the others come up as their pictures do.
 
 import { useCallback, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { Later, Now } from "../../../../packages/shell/src/app/later.ts";
@@ -67,6 +67,20 @@ function lacks(id: SpotId | null, keys: readonly string[]): readonly Later<unkno
   return [setOf(id), ...(CITY.now().it?.peopleHere(keys) === true ? [] : [peopleOf(keys)])].filter((it) => !settled(it));
 }
 
+/** So long after the press a fight waits for its pictures, ms. Regression (130 KB a second, 2026-12-31): it waited for all of them, and nobody saw one within a minute. */
+const LONGEST = 6000;
+const WAITS = new Map<string, Later<unknown>>();
+/** That wait, once for a fight and whoever stands in it, from when it was asked for first; nothing where all is here. */
+function waitFor(id: SpotId | null, keys: readonly string[]): readonly Later<unknown>[] {
+  const waits = lacks(id, keys);
+  if (waits.length === 0) return [];
+  const name = `${id} ${[...new Set(keys)].sort().join(" ")}`;
+  // What will not come is known at once (`Standing`).
+  const it = WAITS.get(name) ?? later<unknown>(() => Promise.race([Promise.all(waits.map((w) => w.want())), new Promise((r) => setTimeout(r, LONGEST))]).then(() => true), []);
+  WAITS.set(name, it);
+  return settled(it) ? [] : [it];
+}
+
 /** What the fight she stands in still lacks, while one does. */
 let standing: readonly Later<unknown>[] = [];
 const told = new Set<() => void>();
@@ -105,7 +119,7 @@ export function fightNeeds(spot: SpotId | null, keys: readonly string[]): Promis
   // Who is in it is waited for behind the stage too: else what comes after them, her cards and the kerb, has the line before them.
   if (!settled(CITY)) return STAGE.want().then(() => fightNeeds(spot, keys));
   if (CITY.now().it === null) return null;
-  const waits = lacks(spot, keys);
+  const waits = waitFor(spot, keys);
   return waits.length === 0 ? null : Promise.all(waits.map((it) => it.want()));
 }
 
@@ -124,10 +138,10 @@ function Coming(props: StageProps) {
 }
 
 function Standing(props: StageProps) {
-  const { backdrop, figures } = props.scene, began = useRef<{ readonly at: string; readonly waits: readonly Later<unknown>[] } | null>(null);
+  const { backdrop, figures } = props.scene, began = useRef<{ readonly at: string; readonly waits: readonly Later<unknown>[]; readonly all: readonly Later<unknown>[] } | null>(null);
   // What is waited for is settled as a fight begins: whoever comes in later is seen once his picture is here (cutouts/fight.ts), and nobody goes while he comes.
-  if (began.current?.at !== backdrop) began.current = { at: backdrop, waits: lacks(spotOfPlate(backdrop), figures.map((f) => f.art)) };
-  const { waits } = began.current;
+  if (began.current?.at !== backdrop) began.current = { at: backdrop, ...((id, keys) => ({ waits: waitFor(id, keys), all: lacks(id, keys) }))(spotOfPlate(backdrop), figures.map((f) => f.art)) };
+  const { waits, all } = began.current;
   const subscribe = useCallback((t: () => void) => {
     const off = waits.map((it) => it.subscribe(t));
     return () => off.forEach((stop) => stop());
@@ -137,7 +151,7 @@ function Standing(props: StageProps) {
   useLayoutEffect(() => standIn(waits), [waits]);
   if (!here) return <Coming {...props} />;
   // What will not come is drawn by the page itself, everybody in his place as he is cut out for the map.
-  return waits.some((it) => it.now().lost) ? <StageInPage {...props} /> : <Here {...props} />;
+  return all.some((it) => it.now().lost) ? <StageInPage {...props} /> : <Here {...props} />;
 }
 
 export const Theatre = Object.assign(Standing, { part: STAGE, ahead: Here.ahead! });
