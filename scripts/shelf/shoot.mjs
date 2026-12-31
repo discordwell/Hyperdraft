@@ -152,11 +152,14 @@ async function pierced({ onWhite, png }) {
   }
 }
 
-/** A roguelike's page whose pictures are taken once two in a row are the same: the title may still be melting away over the
- * fight when the game calls itself settled. */
+/** A roguelike's page whose pictures are taken once all it asked for has come and two in a row are the same: the title may still
+ * be melting away over the fight when the game calls itself settled, and its people may still be on their way (a boss and his
+ * men were missing from their own fight, 2026-12-31). */
 function patient(page) {
   const take = page.screenshot.bind(page);
   page.screenshot = async (of) => {
+    await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {});
+    await new Promise((ok) => setTimeout(ok, 2500));
     let last = await take(of);
     for (let tries = 0; tries < 12; tries++) {
       await new Promise((ok) => setTimeout(ok, 1200));
