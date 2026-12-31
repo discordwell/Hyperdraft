@@ -507,3 +507,18 @@ test("calls send nobody to work who makes them, so a night is so many days and d
   };
   expect(jobs("ot")).toBe(3 * jobs("end"));
 });
+
+/** 31 December 2026: three of six players sent their whole row home by day, before anybody up there had done anything. Whoever goes has had to stay for it since, and a fight that was saved with the card out goes on as it was. */
+test("with Exit Interview out somebody works before they go as often as their note says: not on the day they came, more with each evening, and in a fight saved before as it was", () => {
+  const begun = start({ seed: 3, group: "gym", deck: [], rules: RULES, patience: 900, most: 900, people: true }), one: Fight["crew"][number] = { ...begun.crew[0]!, id: 80, who: "intern", since: 1 };
+  const often = (f: Fight): number => {
+    const { events } = step(f, legal(f).find((a) => a.kind === "seat" && a.at === 80 && a.to === "home")!.key), n = events.filter((e) => e.t === "work" && e.id === 80 && e.why === 0).length;
+    const says = tipOf({ f, turn: null, late: false }, f.crew.find((m) => m.id === 80)!, 0).line;
+    expect([n, says.includes(n === 0 ? "nothing first" : `work ${n} times and go home`)]).toEqual([n, true]);
+    return n;
+  };
+  const at = (day: number, stands: Partial<Fight["stands"]>, since = 1): Fight => ({ ...begun, day, stands: { ...begun.stands, ...stands }, crew: [begun.crew[0]!, { ...one, since }] });
+  const [came, second, third] = [1, 2, 3].map((day) => often(at(day, { farewell: 3 })));
+  expect([came, second! > 0, third! > second!, often(at(3, { farewell: 3 }, 3))]).toEqual([0, true, true, 0]);
+  expect(often(at(1, { exit: 5 }))).toBe(5);
+});

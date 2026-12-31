@@ -83,6 +83,11 @@ export type Job = {
   readonly clock?: true;
   /** They work from home: in the room's building from upstairs too, before anybody can hand them anything. */
   readonly home?: true;
+  /**
+   * Up there: of what one person of his row hands over in a day no more comes that day than half of the boss's week has, and the rest tomorrow evening (rules.ts `mark`). On Hard from upstairs too, and `afar` is what stands in their window for it.
+   * Nothing is lost by it, and a row of which several do the work is hardly held up. Two of three strong lists won act 3 in one great day after the other, by one person each, and no evening of a room ever came (31 December 2026).
+   */
+  readonly most?: true; readonly afar?: readonly Bit[];
   /** They are the first at it in the evening, wherever they stand. */
   readonly first?: true;
   /** It sets others off: where there is nobody to set off, its sign is pale. */

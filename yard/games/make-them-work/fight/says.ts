@@ -9,6 +9,8 @@ import { AGAIN, ALONE_HANDS, DUE, EMAILS, GIVES, HIGHER_THERE, type Higher, ME, 
 const many = (n: number, one: string): string => `${n} ${one}${n === 1 ? "" : "s"}`;
 export const hours = (n: number): string => many(n, "hour");
 const times = (k: number): string => (k > 1 ? `, ${k} times` : "");
+/** What each step of a Chief of Staff adds: one of the others once more. */
+const others = (k: number): string => (k > 1 ? `, and ${k === 2 ? "one" : k - 1} of them once more` : "");
 
 /** What the owners of before acts 2 and 3 do in his row, by what is odd about them or by their job, whole and in few words; act2.ts and act3.ts have those of the others. */
 const HIRED: Readonly<Record<string, (n: number, k: number) => readonly [says: string, brief: string]>> = {
@@ -38,7 +40,7 @@ export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Hig
       case "callsToEmails": return `Picks up every phone. Writes ${n} emails for each call, and ${n} when there is none.`;
       case "again": return `Whoever stands before this one works again${times(k)}.${PASSES}`;
       case "again2": return `The ${["", "one", "two", "three", "four"][higher.before]} before this one work again${times(grown(higher, "again", k))}.${PASSES}`;
-      case "callsToWork": if (higher.calls === "all") return `Everybody else in ${row} works again${times(k)}. Picks up every phone: for each call ${k > 1 ? `${k} of them work` : "one of them works"} once more, from left to right, but nobody who makes calls.${PASSES}`;
+      case "callsToWork": if (higher.calls === "all") return `Everybody else in ${row} works again${others(k)}. Picks up every phone: for each call ${k > 1 ? `${k} of them work` : "one of them works"} once more, from left to right, but nobody who makes calls.${PASSES}`;
         return `Picks up every phone. For each call, and at least ${["", "once", "twice", "three times", "four times"][higher.calls]}, somebody works again${times(k)}, from the first in ${row} on.`;
       // "Once, or every day?" (a player by hand, 2026-12-29).
       case "interns": return `Brings ${k > 1 ? `${k} Interns` : "an Intern"} along${side === 1 ? ", with a short week" : " each time this one works"}.`;
@@ -83,7 +85,7 @@ function shortly(who: string, k: number, higher: Higher): string {
     case "perDay": return `${hours(n)} for every day of this fight.`;
     case "emailsPerCall": return `${hours(n)}, ${k} more for each email, and all of it again for each call.`;
     case "callsToEmails": return `Picks up every phone. ${n} emails for each call, or ${n} for none.`;
-    case "callsToWork": return higher.calls === "all" ? `Everybody else works again${times(k)}. Picks up every phone: for each call ${k > 1 ? `${k} of them work` : "one of them works"} once more, but nobody who makes calls.` : whole();
+    case "callsToWork": return higher.calls === "all" ? `Everybody else works again${others(k)}. Picks up every phone: for each call ${k > 1 ? `${k} of them work` : "one of them works"} once more, but nobody who makes calls.` : whole();
     case "cans": return whole().replace(", however often this one works", "");
     case "next": return k > 1 ? `Does what whoever sits after this one does, on step ${k}.` : whole();
     case "interns": return `${k > 1 ? `${k} Interns come` : "An Intern comes"} along each time this one works.`;
@@ -120,7 +122,7 @@ export function signsOf(who: string, k: number, side: Side, eased = 0, higher: H
     case "callsToEmails": return [g("call"), o("›"), g("email"), t(n)];
     case "again": return [g("before"), g("work-again"), ...more];
     case "again2": return [g("before"), g("before"), g("work-again"), ...(grown(higher, "again", k) > 1 ? [t(grown(higher, "again", k))] : [])];
-    case "callsToWork": if (higher.calls === "all") return [g("work-again"), ...more, o("+"), g("call")];
+    case "callsToWork": if (higher.calls === "all") return [g("work-again"), ...(k > 1 ? [t(`+${k - 1}`)] : []), o("+"), g("call")];
       return [g("call"), o("›"), g("work-again"), ...more];
     case "interns": return [g("person"), t(`+${k}`)];
     case "cans": return side === 1 ? [g("draw"), t(`−${Math.min(2, k)}`)] : [g("can"), t(`+${grown(higher, "cans", k)}`)];

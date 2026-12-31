@@ -158,14 +158,14 @@ const onChairs = (saved: unknown): unknown => ((s) => (s.own === undefined || s.
 const OFFERED: ReadonlySet<string> = new Set(["loan", "lunch"]);
 /**
  * What a fight with his people as cards says from its first day on and did not say when it was saved, or it would begin again. Before he chose who starts he has nobody more to set down for nothing than those whose cards say so;
- * The One-Thing Man has said no on no day yet; nobody has asked him anything on the first morning, as the Worried Builder does now; and whoever stands up there without a number is one (all 30 December 2026).
+ * The One-Thing Man has said no on no day yet; nobody has asked him anything on the first morning, as the Worried Builder does now; whoever stands up there without a number is one (all 30 December 2026); and nobody has put anything off this morning (31 December 2026).
  */
 function chosen(saved: unknown): unknown {
   const s = saved as Saved, { place } = s, f = place?.fight, one = (row: Fight["room"] = []): Fight["room"] => row.map((m) => ({ many: 1, ...m }));
   if (place?.at !== "fight" || f == null) return saved;
   // Three of his people on chairs, a run from before 30 December 2026: from act 3 on somebody may ask on the first morning since the 31st (the Lobbyist in The Corridor), and such a fight there began again.
   if (f.rules?.["people"] === undefined) return (s.act ?? 1) < 3 ? saved : { ...s, place: { ...place, fight: { asks: [], asked: [], ...f } } };
-  return { ...s, place: { ...place, fight: { gratis: 0, no: 0, asked: [], ...f, asks: (f.asks ?? []).map((x) => (OFFERED.has(x.q) ? { silent: 1 as const, ...x } : x)), room: one(f.room), lift: one(f.lift) } } };
+  return { ...s, place: { ...place, fight: { gratis: 0, no: 0, mark: 0, asked: [], ...f, asks: (f.asks ?? []).map((x) => (OFFERED.has(x.q) ? { silent: 1 as const, ...x } : x)), room: one(f.room), lift: one(f.lift) } } };
 }
 /** The Boat Shoes and the One Golf Glove bend a number since the evening of 30 December 2026 that no fight before it had: in one that was saved with them on it is 0, or it would begin again. */
 const BENDS: Readonly<Record<string, string>> = { boat: "mail", golf: "tees" };
