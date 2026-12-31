@@ -7055,3 +7055,23 @@ About 15:50 UTC, after the pages with six hands and the new cast:
 This is the fourth time it is said. On 13 December, asked for the first time, it was "it's pretty obvious what a Necron looks like, okay?" and "You don't have to say, 'This is a copyrighted character'"; since then every version of him was made to look like less than that, out of a line of ours in 5.39. For him the line reads now: he is a clear reference, known at a glance, in a drawing and under a name of the game's own. What makes him one is what he does as much as how he looks: a skeleton king of metal who collects everything there is, battles too, stopped dead in glass cases; polite, vain, and with bodies of his own to spare.
 
 The pictures of the story are painted first, the fights after them, act by act.
+
+### 5.262 Nobody turns up in a later act only because he was in an earlier one (Only Skating, 2026-12-31)
+
+About 16:30 UTC, looking at the new pictures of the story as they came (the names on that page are the scenes'):
+
+> in The Deep End remember that Velvet can't touch the ground!
+>
+> One Session 1 the problem is that there are
+>
+> yes agreed on the museum!
+>
+> in One Session 2 I don't see the point in having the soldiers chase her bag. That was an Act 1 thing. No IG randos follow Scruff to the deep end. They end up just being references to characters who are kinda there.
+>
+> Trazyn doesn't collect his own bodies, but the reference is good
+
+The second line breaks off there. An hour before, version A of Lord Alabaster was picked out of three.
+
+- **Velvet** hangs clearly over the ground in every picture, as high as a stair step, with her shadow under her: it is what the last act rests on.
+- **The soldiers** want her bag in Act 1 and nowhere else. The sergeant's "lost booty" now ends that act, on the page after the Pay Wagon. Act 3 had three fights and a last picture with soldiers who had walked after her: nobody does any more. Whoever stands there guards the museum or is in it, and an exhibit that gets loose goes on with what it was stopped in.
+- **The lord** is never there himself: "That was a surrogate. I never come in person."
