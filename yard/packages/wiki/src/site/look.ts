@@ -60,6 +60,9 @@ const HEADS = [
   [13, ".rule-n, a.thumb, span.thumb, table.sortable th button, table.mini th"],
 ] as const;
 
+/** All that is written in the face of names. */
+export const HEADINGS = HEADS.map(([, of]) => of).join(", ");
+
 /** What the stylesheet fills with its dark slate and writes on in cream. */
 const BARS = ".masthead, .filters, .tile-enemy, .tile-case, .lead-tile, .rule-n, .diff-n, .sym, a.kw-symbol, .chip, table th, svg.gl-g, .tile-glyphs svg.g, .badge-order, .pic, .up-tab";
 /** What stands on the page as a box: it has the thin line and the round corner. */

@@ -74,6 +74,8 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   duet: { act: 2, rank: "hard", foes: ["widow", "aunt", "widow"] },
   corner: { act: 2, rank: "boss", foes: ["widow", "keeper", "sailor"] },
 };
+/** The last fight of an act, by its group, and what one stands before there besides its people. The wiki tells of each to whoever has stood there (../client/kept.ts). */
+export const LASTS: Readonly<Record<string, "lift" | "cage" | "corner">> = { lift: "lift", step: "cage", corner: "corner" };
 /** Who is met only where the stairs are wet, and who only below that (../content/index.ts). */
 export const WASHING: readonly string[] = ["washing", "deck", "scales", "hands", "duet"];
 

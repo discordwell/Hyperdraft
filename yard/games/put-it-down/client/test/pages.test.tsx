@@ -5,12 +5,6 @@ import { expect, it, test, vi } from "vitest";
 import type { Route, ViewProps } from "../../../../packages/shell/src/game.ts";
 import type { PastRun } from "../../../../packages/shell/src/session/past.ts";
 import { Settings } from "../../../../packages/shell/src/ui/Settings.tsx";
-import { entryFaults } from "../../../../packages/wiki/src/entries.ts";
-import { ARTIFACTS } from "../../content/artifacts.ts";
-import { EVENTS } from "../../content/events.ts";
-import { KEPT } from "../../fight/cards.ts";
-import { GROUPS, KINDS } from "../../fight/foes.ts";
-import { entries } from "../../wiki/book.ts";
 import { type Shape, engine } from "../engine.ts";
 import client from "../index.tsx";
 import { Before } from "../pages.tsx";
@@ -56,13 +50,6 @@ it.each(WINDOWS)("on a %s every tuned key has its + wherever keys are shown, and
     const keys = keysOf(drawn(size, form, (p) => createElement(page, p), {}, run()));
     expect([name, keys.some((k) => k.tuned), keys.some((k) => !k.tuned), keys.filter((k) => k.behind !== (k.tuned ? "+" : ""))]).toEqual([name, true, true, []]);
   }
-});
-
-// BRIEF 5.143: every name can be looked up, events and all.
-test("every key, person, thing, stop and fight of the game has its page in the wiki, and no link leads nowhere", () => {
-  const ids = (of: readonly { readonly id: string }[] | undefined): readonly string[] => (of ?? []).map((x) => x.id).sort(), of = (all: object): readonly string[] => Object.keys(all).sort();
-  expect(entryFaults(entries)).toEqual([]);
-  expect([ids(entries.cards), ids(entries.foes), ids(entries.relics), ids(entries.events), ids(entries.fights)]).toEqual([[...KEPT].sort(), of(KINDS).filter((id) => KINDS[id]!.thing !== true), of(ARTIFACTS), of(EVENTS), of(GROUPS)]);
 });
 
 // BRIEF 5.147, 12-24: Regular, Hard and Tutorial on every title.

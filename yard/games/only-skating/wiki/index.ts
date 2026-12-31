@@ -26,6 +26,7 @@ import { cardLineOf, caseLineOf } from "../mechanics/line/data.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
 import { CLOCK, HAMMERS } from "../mechanics/line/spots-bosses.ts";
 import { rowOf, spotSays, spotSign } from "../mechanics/line/spots.ts";
+import { letters } from "./letters.ts";
 import { IDS } from "./terms.ts";
 import { LOOK } from "./look.ts";
 import { bailiffByAct, bailiffHealth, paysSaid, runParts } from "./run.ts";
@@ -138,6 +139,7 @@ export const wikiData: PackWikiData = {
   files,
   drawn: "glyphs",
   look: LOOK,
+  letters,
   pictures: PICTURES,
   glyphs,
   partGlyphs,

@@ -35,6 +35,7 @@ import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { dareTuning } from "../mechanics/dare/tuning.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { exampleWords } from "./examples.ts";
+import { letters } from "./letters.ts";
 import { BASED_ON, LICENCE_LINE, NOTICE } from "./notice.ts";
 import { caseParts, enemyParts, letIn, mapStops, onPageAlone, oneHandPays, runParts } from "./parts.ts";
 import { READINGS, STRONG_DECK } from "./readings.ts";
@@ -144,6 +145,7 @@ const mechChips: MechChips = (op) => {
 
 /** The game's wiki data, built on its pack (packages/wiki/bin/which-game.ts). */
 export const wikiData: PackWikiData = {
+  letters,
   differ: {
     // W1 r1: the Site is the game's place, with its capital (looker-first-timer 9: "the site" read as this wiki), and the
     // lede is also the home page's tile, so it says nothing of "this page" (looker-first-timer 10).

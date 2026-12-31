@@ -231,7 +231,7 @@ export type Site = {
   readonly nav: readonly (readonly [string, string])[];
   /** The line at the foot of every page, with the page it links (the licence, and the credits that state it), or none. */
   readonly foot?: { readonly line: string; readonly to: string; readonly label: string };
-  /** True: the page is set in the game's own faces, which the device has (look.ts `WikiLook.faces`), and fetches none. */
+  /** True: the page is set in the game's own faces, which the device has (look.ts `WikiLook.faces`) or the site brings (letters.ts), and asks no other site for any. */
   readonly ownFaces?: boolean;
 };
 

@@ -22,8 +22,9 @@ export const MORNING = 60 * BOOK.hours;
 export const floorsUp = (s: { readonly act: number; readonly path: readonly string[] }): number => (s.act - 1) * (FLOORS + 1) + s.path.length;
 /** It was 5 while a floor took two turns; with four of them every third run was late, and lost at the lift for it. */
 export const TURN_MINUTES = BOOK.turn;
-/** The last floor on which the wedding comes down the stairs, and the one on which its cake is handed in. */
-const WEDDING = 7, TABLE = FLOORS;
+/** The last floor on which the wedding comes down the stairs; and the one on which its cake is handed in. */
+export const WEDDING = 7;
+const TABLE = FLOORS;
 /** The keys one would know this game by: whoever plays for the first time has them among the first three offered (asked for on 12-24). */
 export const MEETS = ["bestseat", "racket"];
 /** Who gives in to the first thing one tries: an act's first stop, and never a later one. */
@@ -125,5 +126,5 @@ export const book: Book<Mine> = {
 
 export const game = { content: book, rules: runOf(book) };
 
-/** What the rules' panel in the page and the wiki beside it say. */
-export { ask } from "../wiki/pages.ts";
+/** What the site answers questions from. The page of the game never reads it (../wiki/ask.ts). */
+export { ask } from "../wiki/ask.ts";

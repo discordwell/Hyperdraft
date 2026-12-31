@@ -18,7 +18,8 @@ import type { Mine } from "../content/index.ts";
 import { words } from "../content/words.ts";
 import { CARDS } from "../fight/cards.ts";
 import { type Now, comesTo } from "../fight/door.ts";
-import { HUE, INK } from "./skin.tsx";
+import { Black, Fork, RARE, asks } from "./key-parts.tsx";
+import { INK } from "./skin.tsx";
 
 /** The words of a key step down through these until they stand whole: how large, and what share of the key its picture keeps. */
 type Step = { readonly size: number; readonly back: number };
@@ -173,14 +174,6 @@ export function Key({ face: said0, w, h, zone, playable = true, selected = false
   );
 }
 
-/** How many black keys a card asks of the one at that end. Free: one flat key without a number says whose it is. */
-function asks(face: CardFace, e: 0 | 1): { readonly n: number; readonly flat: boolean } {
-  const by = CARDS[face.id ?? ""]?.by ?? "his", its = by === "both" || (by === "his") === (e === 0);
-  return { n: !its ? 0 : by === "both" ? face.cost! / 2 : face.cost!, flat: its && face.cost === 0 };
-}
-const Black = ({ e, w, h, flat, children }: { readonly e: 0 | 1; readonly w: number; readonly h: number; readonly flat: boolean; readonly children: ReactNode }) => (
-  <span className="display" style={{ width: w, height: flat ? Math.round(h * 0.74) : h, boxSizing: "border-box", borderRadius: "0 0 5px 5px", background: INK.lacquer, borderBottom: `${Math.round(h * (flat ? 0.2 : 0.3))}px solid ${HUE[e]}`, boxShadow: "2px 3px 5px rgb(0 0 0 / 0.5), inset 2px 0 0 #4a4852", display: "flex", alignItems: "flex-end", justifyContent: "center", paddingBottom: 3, color: INK.ivory, fontSize: Math.round(w * 0.8), lineHeight: 1 }}>{children}</span>
-);
 /** The same before a card's name in a phone's list, where the shell's own number did not say which of the two pays. */
 export const Costs = ({ face }: { readonly face: CardFace }) => (
   <span data-key-cost="" role="img" aria-label={([0, 1] as const).flatMap((e) => (asks(face, e).n > 0 || asks(face, e).flat ? [`costs ${e === 0 ? "him" : "her"} ${asks(face, e).n}`] : [])).join(", ")} style={{ display: "inline-flex", gap: 3 }}>
@@ -192,11 +185,3 @@ export const Costs = ({ face }: { readonly face: CardFace }) => (
 const Comes = ({ now, left, right, foot, low }: { readonly now: Now; readonly left: boolean; readonly right: number; readonly foot: number; readonly low: boolean }) => ((h) => (
   <span data-comes={now.n} role="img" aria-label={now.says} className="display" style={{ position: "absolute", ...(left ? { left: 0 } : { right }), top: foot - h, height: h, boxSizing: "border-box", padding: low ? "0 4px" : "0 7px", borderRadius: left ? "0 7px 0 0" : "7px 0 0 0", background: INK.ivory, color: INK.lacquer, opacity: now.n === 0 ? 0.6 : 1, display: "inline-flex", alignItems: "center", gap: low ? 2 : 4, fontSize: low ? 15 : 21, lineHeight: 1 }}><Glyph name={now.glyph} size={low ? 13 : 19} />{now.n}</span>
 ))(low ? 18 : 28);
-
-/** What says how rare a key is: the felt behind it. */
-const RARE: Readonly<Record<string, string>> = { common: INK.bone, starter: INK.bone, uncommon: INK.tile, rare: INK.rust, special: INK.plum };
-
-/** A key that has been tuned: the tuner's fork. */
-const Fork = () => (
-  <svg role="img" aria-label="tuned" viewBox="0 0 12 20" style={{ width: "0.6em", height: "1em", marginLeft: "0.25em", verticalAlign: "-2px" }}><path d="M2 1v8q0 3 4 3t4-3V1M6 12v7" fill="none" stroke={INK.rust} strokeWidth="2.4" strokeLinecap="round" /></svg>
-);

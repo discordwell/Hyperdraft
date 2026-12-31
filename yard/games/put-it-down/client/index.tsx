@@ -58,8 +58,8 @@ function gesture(at: string): Gesture {
   return { kind: "click", at: at === "back" ? `[data-control="${WAY_BACK}"]` : press };
 }
 
-/** Somebody by the name the shell's own pages ask for him: as he stands on the landing. The lift one meets at every stop is the open one. */
-const figure = (key: string): string | null => ((id) => (id === "cage" ? whole("lift.open") : (figureOf(id, "stands", "sits")?.url ?? whole(`foe.${id}`))))(key.replace(/^enemy\//, ""));
+/** Somebody by the name the shell's own pages ask for him: as he stands on the landing. The lift one meets at every stop is the open one, and the corner is as the map has it. */
+const figure = (key: string): string | null => ((id) => (id === "cage" ? whole("lift.open") : id === "corner" ? whole("map.corner") : (figureOf(id, "stands", "sits")?.url ?? whole(`foe.${id}`))))(key.replace(/^enemy\//, ""));
 
 const fightOf = (o: Shape["obs"] | null): Fight | null => (o !== null && "at" in o.page && o.page.at === "fight" ? (o.page.fight as Fight) : null);
 const urls = (of: readonly (string | null | undefined)[]): readonly string[] => of.filter((url) => url != null);

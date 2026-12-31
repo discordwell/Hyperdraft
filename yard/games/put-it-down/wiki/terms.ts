@@ -1,9 +1,12 @@
-// The words RULES lists, each marked wherever a card or a page says it.
+// The words of the game, each marked wherever a key or a page says it. What each means for a newcomer is plain.ts.
 
 import type { GameTerm, GameTerms } from "../../../packages/wiki/src/registry.ts";
 import { BOX, BUMP, OWN, START, TIRE } from "../fight/beam.ts";
 
 const word = (id: string, name: string, forms: readonly string[], short: string, ...page: readonly string[]): GameTerm => ({ id, name, kind: "keyword", forms, short, page: [short, ...page], rules: [], makes: [], reads: [] });
+
+/** The game by its name, which is not read as words of its own. */
+export const TITLE = "Put It Down";
 
 export const terms: GameTerms = {
   game: "put-it-down",
@@ -13,7 +16,7 @@ export const terms: GameTerms = {
     word("rung", "Rung", ["[Rr]ungs?"], "Your health. Each square of weight and each arrow without a dot breaks one when the turn ends.", "What one of them has no rung left for, the other pays. When none is left the piano is put down, and the run is lost.", "A broken rung stays broken until you rest where nobody is home, or eat something."),
     word("weight", "Weight", ["[Ww]eighs?", "[Cc]arr(?:y|ies)"], "When the turn ends, each weight on an end needs one strength there to carry it, and so does each rung it hangs low. One that nobody carries breaks a rung.", `The piano itself weighs ${OWN} on each end, and 1 more every ${TIRE} turns. Whoever has the middle seat weighs on neither end.`),
     word("middle", "The middle seat", ["[Mm]iddle seat"], "The fifth of the nine seats. Whoever has it weighs on neither end.", "Shove sends somebody 3 seats inwards: from where he sits as a fight begins that is the middle one. All nine are marked on the lid while you hold a key that moves somebody."),
-    word("slide", "Slide", ["[Ss]lides?"], "Whoever can't hold on at a slope slides to the low end, until somebody or nothing stops him.", "Each place he slides takes off as much as the piano slopes: 7 places at a slope of 4 take 28. If he runs into somebody, that one loses as much, and lets go.", "Off the end he falls on whoever stands nearest there, who loses as much too. When the turn ends he gets on again at that end."),
+    word("slide", "Slide", ["[Ss]lides?"], "Whoever can't hold on at a slope slides to the low end, until somebody stops him or he falls off it.", "Each place he slides takes off as much as the piano slopes: 7 places at a slope of 4 take 28. If he runs into somebody, that one loses as much, and lets go.", "Off the end he falls on whoever stands nearest there, who loses as much too. When the turn ends he gets on again at that end."),
     word("slope", "Slope", ["[Ss]lopes?"], "How many rungs one end hangs higher than the other.", "The dots beside the slope over each head say from which slope he slides: 1 for the boy, 2 for most, 3 for the widow, the caretaker and the sailor, 4 for the man off the night shift. They fill as the piano slopes, and while one is empty he holds on. The sailor holds on again above 4."),
     word("inwards", "Inwards", ["inwards"], "Away from the end he is nearer to. If somebody sits right before him, that one goes instead."),
     word("hit", "Hit", ["is hit", "a hit"], "Run into on the lid, or fallen on beside it. A crate hits whoever it rolls through, and whoever stands right beside it as it comes down."),
@@ -25,6 +28,4 @@ export const terms: GameTerms = {
     word("tune", "Tune", ["[Tt]uned?"], "Makes one key better, for the rest of the run. It has a + behind its name."),
     word("lid", "Thing on the lid", ["[Tt]hings? to take up", "[Tt]hings? on the lid"], "What people give you to take up stands in the middle of the lid until the run is over. It helps, and it weighs on neither end."),
   ],
-  // What a player may call them who comes from another game: the ask finds the page, and nothing here says the word.
-  asks: { "t:tune": ["upgrade", "upgraded", "improve"], "t:rung": ["health", "life", "hearts", "hp"], "t:lid": ["artifact", "relic"], "u:key": ["card", "cards", "cost"] },
 };

@@ -24,12 +24,13 @@ promise of the game, with the test that goes red when it is broken. A new test n
 | What | BRIEF | Test |
 |---|---|---|
 | The same four signs in the corner of every page of a run | 5.138 | `client/pages` |
-| A + behind the name of whatever is tuned, wherever it stands; everything can be looked up in the wiki | 5.143 | `client/pages` |
+| A + behind the name of whatever is tuned, wherever it stands; everything can be looked up in the wiki | 5.143 | `client/pages`, `client/wiki` |
 | UNDO held ends with the place they came to and its floor (how far UNDO goes is the shell's and packages/run's) | 5.145 | `client/whole-run` |
 | REGULAR, HARD and TUTORIAL on the title, the tutorial lit for who has never played; a run is kept when asked | 5.147 | `client/pages`, `client/whole-run` |
 | What is picked up shows every place that takes it | 5.148 | `client/board` |
 | How many of his keys an offer has to do with, every one it is paid for, and nothing of what no sentence says | 5.237 | `goes` |
-| The wiki says what the game does: names and numbers are read where the rules read them, and its answers that were once wrong are held by `piano` | 5.84 | `piano` |
+| The wiki says what the game does: names and numbers are read where the rules read them, and its answers that were once wrong are held | 5.84 | `piano`, `client/wiki` |
+| The wiki holds back what is still ahead: the two ways of the lift, the afternoon, the corner | | `client/wiki` |
 | Keys to know this game by among the first three offered in a first run (asked for on 12-24) | | `first-run` |
 
 ## Faults that were met, 23 to 25 December
@@ -62,4 +63,5 @@ promise of the game, with the test that goes red when it is broken. A new test n
 | The runs before said nothing, and people pressed the words | `client/pages` |
 | The two on the map were back on the floor they had come from; a kept run's page was empty; 4.75 s without music after a fight | `client/whole-run` |
 | Somebody sprang to another place or size, or stood still as he was hit; the knees of the two sprang straight, and under a piano that comes down still on the 25th | `client/meets` |
+| The wiki said that minutes left at the lift are gone, and they are kept (31 December) | `client/wiki` |
 | Three of the players by whom runs are counted played wrong, and every count was too low | `players` |

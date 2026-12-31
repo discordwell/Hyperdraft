@@ -36,6 +36,7 @@ import { numberWord } from "../mechanics/train/say.ts";
 import type { FoeData } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { exampleStyle, exampleWords } from "./examples.ts";
+import { letters } from "./letters.ts";
 import { STOPS, fightParts, foeParts, runParts } from "./parts.ts";
 import { BUCKS_TOO, OWN, STANDS } from "./road.ts";
 
@@ -103,6 +104,7 @@ const manual = (model: Model): Manual => {
 
 /** The game's wiki data, built on its pack (packages/wiki/bin/which-game.ts). */
 export const wikiData: PackWikiData = {
+  letters,
   comesBack: COMES_BACK,
   differ: {
     lede: "Last Train is a roguelike deckbuilder. You play Daisy, and you build a train out of your cards: a card you couple becomes a carriage, and it works for you every turn.",

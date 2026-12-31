@@ -243,6 +243,22 @@ Then, from `yard/packages/shell`, whether the title still waits for nothing of i
 
     ../../node_modules/.bin/vitest run --config vitest.config.ts test/first-script.test.ts
 
+## The wiki on a page of its own
+
+`wiki/` beside the game opens the same wiki without the game, with an address for every place, on a desk and on a phone either way up.
+The kit has the page (`packages/shell/src/wiki/own-page.tsx`, `openWiki`) and its build (`packages/shell/node/wiki-page.ts`, `wikiPage`).
+A game with a `wiki/build.ts` gives them three things. `games/put-it-down` and `games/make-them-work` do:
+
+| What | Where |
+| --- | --- |
+| A module that calls `openWiki` with the game's id, its skin, its dress, and what draws a card and a picture there | `client/wiki-page.tsx` |
+| Its pictures as small files, one for each the entries name | `wiki/stills.ts`: `sentCopy` (`packages/shell/node/pictures.ts`) makes a small copy of a painting |
+| The files written down: `entries.json`, `pics/`, and what `wikiPage` gives back | `wiki/build.ts` |
+
+What waits there opens by what this browser has kept of the game: the act that was reached, and who has stood in a fight. A game with rules
+of its own says both in `sort.observation`, `run.act` and `screen.enemies` (`games/put-it-down/client/kept.ts`). `run.difficulty` beside them
+has the wiki show Hard in a run on Hard.
+
 ## On a page of the game's own
 
 The rules stand in a panel at the right of a desk and over all of a phone. A game that wants them on a thing of its own gives
@@ -292,6 +308,7 @@ What a game adds, each only where its data cannot say it:
 | `plan.ts`, a fold's `who` | Those behind the press by id and chance: the page gives each once, with a way to its page |
 | `index.ts`, `flagActs` | The act of a flag that gives away somebody met later, where the flag's own words name nobody |
 | `index.ts`, `readings` | For each sentence that says when a foe's own rule puts a move in, whether it says that move comes now, read from its words alone: the check plays fights and holds the two against each other. `"made"` where the foe has made that move already in the player's own turn |
+| `index.ts`, `letters` | The game's own letter files with their licences, for its pages on the site: `{ from, files, licences, faces }` (`packages/wiki/src/site/letters.ts`; `games/delve/wiki/letters.ts`). With them, or with a `look`, no page asks another site for letters. Say `faces` where the game has no `look`, and a `size` for a face wider than League Gothic, which the site's headings were set for |
 | the game's look, `sheet` | Rules of the game's own at the very end of the built pages' stylesheet (`WikiLook`, `src/site/look.ts`): its faces, what its page is made of, a frame |
 | `index.ts`, `lines.called` | When a foe makes a move only the fight sets: "While the fall is empty: ". One text, or a function of the foe and its move |
 

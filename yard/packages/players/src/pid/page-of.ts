@@ -25,7 +25,7 @@ const ONE_MORE = "every fight that begins from then on has one more of them. One
 function rulesOf(p: Pid, all: boolean): readonly Word[] {
   const top = p.acts * p.says.TO_AN_ACT;
   const lines = [
-    `PUT IT DOWN. Two movers carry a piano up a house of 40 floors, by the stairs. ${p.says.HOUSE(0).line} This run is the first ${top} of them: the lift on floor ${p.says.floorOf(1, p.says.TO_AN_ACT - 1)} is halfway, and once the piano is round the corner on floor ${top} it is won.`, ...p.play,
+    `PUT IT DOWN. Two movers carry a piano up a house of 40 floors, by the stairs. ${p.says.HOUSE(0).line} This run is the first ${top} of them: the lift on floor ${p.says.floorOf(1, p.says.TO_AN_ACT - 1)} is halfway, and once the piano is round the corner on floor ${top} it is won.`, ...["u:win", "u:carry", "u:doors"].map((id) => bookPage(p, id, true).join(" ")),
     `Doors and rests take minutes, and so does every turn of a fight, ${p.turnMinutes} of them. Up to the lift there is time till ${p.says.hourOf(1)}, and after it till ${p.says.hourOf(2)}. At that hour people come home: ${ONE_MORE}`,
   ];
   return [
