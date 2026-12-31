@@ -82,7 +82,7 @@ function keyOf(id: string, { mark, words: used }: Marker, ways: OurHints["ways"]
   const starts = book.starter.filter((x) => x === id).length, goes = goesOf(id, ways), price = (book.shop?.price.card as Readonly<Record<string, number>> | undefined)?.[c.rarity];
   return {
     id, name: nameOf(id), kind: c.cost === null ? "" : PAYS[c.by], rarity: c.rarity, ...(c.build === "curse" ? {} : { group: c.build }), tiers: tiers as unknown as CardEntry["tiers"],
-    words: used(...tiers.map((t) => t.text[0].text)), ...(goes.length === 0 ? {} : { goes }), ...(starts === 0 ? {} : { starts }), ...(price === undefined ? {} : { price: `About ${price} minutes` }),
+    words: used(...tiers.map((t) => t.text[0].text)), ...(goes.length === 0 ? {} : { goes }), ...(starts === 0 ? {} : { starts }), ...(price === undefined ? {} : { price: `About ${price}` }),
   };
 }
 
@@ -138,7 +138,7 @@ const LOOKS_LIKE: Readonly<Record<string, readonly [looks: string, ...asks: stri
 };
 function personOf(id: string, { mark, words: used }: Marker, fights: readonly FightEntry[]): FoeEntry {
   const k = KINDS[id]!, self: Address = `e:${id}`, [looks, ...asks] = LOOKS_LIKE[id]!, in_ = fights.filter((f) => f.rows.some((x) => x.foe === id)).map((f) => f.id), told = (l: string): Marked => mark(l, self);
-  if (isLast(id)) return { id, name: k.name, act: 1, role: "boss", health: { regular: "" }, rule: LAST[id][0], hint: ASKS[id]!, looks, asks, waits: waits[id], exact: LAST[id].slice(1).map(told), fights: in_, words: used(...LAST[id]) };
+  if (isLast(id)) return { id, name: k.name, act: 1, role: "boss", health: { regular: "" }, rule: LAST[id][0], hint: ASKS[id]!, aims: [id], looks, asks, waits: waits[id], exact: LAST[id].slice(1).map(told), fights: in_, words: used(...LAST[id]) };
   // What is said large of somebody goes as far as what he does when the turn ends.
   const does = DOES[k.way as keyof typeof DOES], said = does.findIndex((l) => /turn ends/.test(l)) + 1 || 1, rule = does.slice(0, said).join(" "), [r, h] = [wantsIn(id, 1, "regular"), wantsIn(id, 1, "hard")];
   const exact = [`Weighs ${k.weight}. ${slidesOf(k)}`, ...does.slice(said), `Wants it ${r[0]} on the first floor and ${r[1]} on the eleventh, on Hard ${h[0]} and ${h[1]}.`];

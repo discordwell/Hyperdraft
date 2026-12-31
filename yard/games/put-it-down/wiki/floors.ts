@@ -14,16 +14,15 @@ const HOME = [8, 12] as const;
 const low = (s: string): string => `${s.charAt(0).toLowerCase()}${s.slice(1)}`;
 const listed = (xs: readonly string[]): string => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)!}`);
 const N = ["nobody", "one", "two", "three"] as const;
-/** Everybody once, "two boys" for two. */
-const people = (ids: readonly string[]): string => listed([...new Set(ids)].map((id) => ((n) => (n > 1 ? `${N[n]} times ${low(KINDS[id]!.name)}` : low(KINDS[id]!.name)))(ids.filter((x) => x === id).length)));
+const people = (ids: readonly string[]): string => listed(ids.map((id) => low(KINDS[id]!.name)));
 const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 
-/** One of the groups that can stand there: who is on the piano, who of them sleeps, and who comes after them. */
+/** One of the groups that can stand there. Who is on the piano is drawn under it (`leads`); said is who of them is there twice or asleep, and who comes after them. */
 const groupOf = (id: string): Way => {
-  const { rank, foes } = GROUPS[id]!, naps = (NAPS[id] ?? []).map((i) => foes[i]!), later = LATER[id] ?? [];
+  const { rank, foes } = GROUPS[id]!, twice = foes.filter((x, i) => foes.indexOf(x) < i), naps = [...new Set((NAPS[id] ?? []).map((i) => foes[i]!))];
   return {
-    name: GROUP_NAMES[id]!, asks: STOPS[rank === "hard" ? "hard" : "fight"].name,
-    gives: `${cap(people(foes))}.${naps.length === 0 ? "" : ` Asleep: ${people(naps)}.`}${later.length === 0 ? "" : ` Behind the doors: ${listed(later.map((x) => low(KINDS[x]!.name)))}.`}`,
+    name: GROUP_NAMES[id]!, ...(rank === "boss" ? {} : { asks: STOPS[rank].name }),
+    gives: [...twice.map((x) => `${KINDS[x]!.name} is there twice.`), ...(naps.length === 0 ? [] : [`Asleep: ${people(naps)}.`]), `Behind the doors: ${people(LATER[id]!)}.`].join(" "),
     leads: [...new Set(foes)].map((x): Address => `e:${x}`),
   };
 };
@@ -43,6 +42,6 @@ export function floors(): readonly EventEntry[] {
     { ...floor(TO_AN_ACT, TO_AN_ACT, "bg/fight/lift", "The lift works, and people come out of it. Sending them home does not win here. It can be met in two ways, and only when you stand there you see whether it is [[e:lift|the one]] or [[e:cage|the other]]."), name: `Floor ${TO_AN_ACT}: the lift` },
     floor(NOON + 1, WET, "bg/fight/siesta", `It is afternoon, and some of them lie asleep on the piano. On floor ${up(BOOK.door)} a door stands open. [[u:afternoon|What the afternoon changes]].`, groups((id) => act(id) === 2 && !WASHING.includes(id))),
     floor(WET + 1, 2 * TO_AN_ACT - 1, "bg/fight/wash", `The stairs have been washed, and everybody lets go one rung sooner. On floors ${up(HOME[0])} and ${up(HOME[1])} nobody is home.`, groups((id) => WASHING.includes(id))),
-    { id: "corner", name: `Floor ${2 * TO_AN_ACT}: the corner`, kind: "floor", act: 2, pic: "bg/fight/corner", text: LAST.corner[0], waits: waits.corner, asks: ["last boss", "second boss", "final fight"], ways: [groupOf("corner")] },
+    { id: "corner", name: `Floor ${2 * TO_AN_ACT}: the corner`, kind: "floor", act: 2, pic: "bg/fight/corner", text: LAST.corner[0], waits: waits.corner, note: LAST.corner.slice(1).join(" "), asks: ["last boss", "second boss", "final fight"], ways: [groupOf("corner")] },
   ];
 }

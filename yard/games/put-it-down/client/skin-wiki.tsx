@@ -48,10 +48,23 @@ const CSS = `
 .wk-root .wk-ph:not(.wk-ph-scene) { background: linear-gradient(${INK.wall} 0 30%, ${INK.linen} 30% 32%, ${INK.band} 32% 84%, ${INK.slab} 84%); }
 /* A name in a list of names is one, and never goes on in the next column. */
 .wk-root .wk-allw a { break-inside: avoid; }
+/* A rule's picture stands beside it and is not the page, and the landing of some floors stays in sight beside whoever is met there. */
+.wk-root .wk-pictured > .wk-pic { width: 300px !important; height: 190px !important; margin-top: 8px; }
+.wk-root .wk-pictured > .wk-glyph svg { width: 120px; height: 120px; color: ${INK.lamp}; }
+[data-form="phone"].wk-root .wk-pictured > .wk-pic { width: 190px !important; height: 120px !important; }
+[data-form="phone"].wk-root .wk-pictured > .wk-glyph svg { width: 80px; height: 80px; }
+.wk-root:not([data-form="tall"]) .wk-one-event > .wk-scenic { position: sticky; top: 0; }
+.wk-root .wk-way .wk-rl { margin-top: 8px; }
+/* Upright the keys of the shelf stand side by side, each as wide as its name. */
+[data-form="tall"].wk-root .wk-tab { flex: 1 0 auto; min-width: 60px; margin: 4px 1px 0; padding: 0 6px 5px; border-radius: 0 0 7px 7px; }
+[data-form="tall"].wk-root .wk-tab b { font-size: 12.5px; text-transform: none; }
+[data-form="tall"].wk-root .wk-tab::after { display: none; }
 .pid-slope { display: flex; align-items: center; gap: 18px; font-size: 19px; line-height: 1.3; }
 .pid-slope svg { flex: none; width: 300px; height: auto; }
 [data-form="phone"].wk-root .pid-slope { gap: 12px; font-size: 15px; }
 [data-form="phone"].wk-root .pid-slope svg { width: 170px; }
+[data-form="tall"].wk-root .pid-slope { gap: 12px; font-size: 16px; }
+[data-form="tall"].wk-root .pid-slope svg { width: 200px; }
 [data-form="phone"].wk-root .wk-left p > span:has(> .wk-hp)::before { font-size: 15px; }
 `;
 
