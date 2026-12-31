@@ -195,7 +195,7 @@ test("whoever hands over no hours themselves is told of by what they would do in
   const f = start({ seed: 1, group: "cartbarn", deck: [], rules: RULES, patience: 150, most: 150, along: ["night", "poster"] }), one = f.room[0]!;
   const note = (who: string, crew = f.crew): string => ((g) => tipOf({ f: g, turn: ahead(g)!.end, late: false }, g.room[0]!, 1).line.split("\n").find((x) => x.startsWith("In your row"))!)({ ...f, crew, room: [{ ...one, who }, ...f.room.slice(1)] });
   expect([note("consultant"), note("newsletter")].map((x) => [/\d+ (calls|emails), for the Senior Partner/.test(x)])).toEqual([[true], [true]]);
-  expect(note("consultant", f.crew.filter((m) => m.who !== "night"))).toContain("for whoever takes calls");
+  expect(note("consultant", f.crew.filter((m) => m.who !== "night"))).toContain("for whoever picks up");
   for (const who of ["headofno", "efficiency", "growth", "partner", "brand"]) expect(note(who)).not.toMatch(/^In your row: \d+ hours? more today\.$/);
 });
 
@@ -413,4 +413,31 @@ test("whoever comes and signs within one evening is told of by who they are", ()
   f.aim = f.room.map((m) => m.id);
   const { events } = step(f, "end"), came = events.filter((e) => e.t === "arrive");
   expect(came.map((e) => [e.man.id === e.id, e.man.who])).toContainEqual([true, "assistant"]);
+});
+
+/** 30 December 2026: phones and paper lie beside whoever uses them, with what each is worth, and beside a number stands what it is made of. All of it is read off the turn as it is played ahead. */
+test("the phones on the floor are the calls there are, whoever is said to pick them up does, and what a number is made of comes to that number", () => {
+  const who = ["consultant", "hustles", "hand", "chief", "night", "lawyer", "partner", "banker", "growth", "recovery", "morning", "intern"];
+  let picked = 0, left = 0, split = 0;
+  for (let k = 1; k <= 60; k++) {
+    const roll = dice(k), f = start({ seed: k, group: ["phones", "penthouse", "helpline"][k % 3]!, deck: [], rules: RULES, patience: 900, most: 900, people: true });
+    const man = (i: number): Fight["crew"][number] => ({ ...f.crew[0]!, id: 80 + i, who: who[roll(who.length)]!, step: 1 + roll(3), cans: 1, rivals: [] });
+    f.crew = [f.crew[0]!, ...Array.from({ length: 2 + roll(6) }, (_, i) => man(i))];
+    f.desk[0].calls = roll(9);
+    f.desk[0].emails = roll(14);
+    if (k % 4 === 0) f.stands.hold = 1;
+    const { state, events } = step(f, "end"), day = events.slice(0, events.findIndex((e) => e.t === "theirs"));
+    // Won in the middle of a call, the rest of them are not picked up any more.
+    if (state.over !== null) continue;
+    const { by, lies } = ahead(f)!.end, sum = (all: readonly { readonly n: number }[]): number => all.reduce((n, x) => n + x.n, 0);
+    const made = f.desk[0].calls + sum(day.flatMap((e) => (e.t === "make" && e.what === "calls" ? [e] : [])));
+    for (const id of new Set(day.flatMap((e) => (e.t === "picks" ? [e.by] : [])))) if (k % 4 !== 0) expect([k, id, sum(lies.rings[0].filter((x) => x.to === id))]).toEqual([k, id, sum(day.flatMap((e) => (e.t === "picks" && e.by === id ? [e] : [])))]);
+    if (k % 4 !== 0) expect([k, sum(lies.rings[0])]).toEqual([k, made]);
+    picked += sum(lies.rings[0].filter((x) => x.to !== null));
+    left += sum(lies.rings[0].filter((x) => x.to === null));
+    // One number for each call, also where the hours of one went on to the next of theirs.
+    for (const [id, all] of lies.jobs) expect([k, id, all.filter((x) => x.on === "call").length]).toEqual([k, id, day.filter((e) => e.t === "picks" && e.by === id).length]);
+    for (const [id, all] of lies.jobs) if (f.crew.some((m) => m.id === id)) ((hours) => (split++, hours > 0 && expect([k, id, hours]).toEqual([k, id, by.get(id) ?? 0])))(sum(all.filter((x) => x.sign === "hours")));
+  }
+  expect([picked > 50, left > 10, split > 30]).toEqual([true, true, true]);
 });

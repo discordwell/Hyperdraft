@@ -24,6 +24,7 @@ import { wornOf } from "../content/gear.ts";
 import { PARTNER } from "../content/who.ts";
 import type { Model } from "../client/engine.ts";
 import { FIGHT } from "../client/engine.ts";
+import { type Lies, onFloor } from "../client/figure/floor.ts";
 import { Face } from "../client/figure/index.tsx";
 import { glyphs } from "../client/glyphs.tsx";
 import type { Props } from "../client/parts.tsx";
@@ -38,6 +39,7 @@ import { ALL as CARDS, alsoSays, seatsOf, whoOf } from "./joins.ts";
 import { AskedSheet, type Told } from "./asked.tsx";
 import { SeatsLeft, useTold } from "./joins-page.tsx";
 import { type Shown, signedOf } from "./door.ts";
+import { type Plays, floorAt } from "./floor.tsx";
 import { Flying } from "./fx.ts";
 import { GREAT, GREAT_KEYS } from "./great.ts";
 import { type Lay, cellOf, heart, layOf } from "./lay.ts";
@@ -59,13 +61,21 @@ import { type Sign } from "./says.ts";
 /** What this page keeps of the hand: the card that is up, and for one that takes two of his, the first of them. */
 export type HandLocal = { readonly up: number | null; readonly first: number | null };
 
-const FLIES: Readonly<Record<string, Sign>> = { emails: "email", calls: "call", shrug: "shrug", push: "hours" };
-const svgOf = (name: string): string => `<svg viewBox="0 0 24 24" width="100%" height="100%">${glyphs[name]?.svg ?? ""}</svg>`;
+/** What comes of somebody's work: a sign that flies to where it is counted, or a thing that lands on the floor. */
+const FLIES = { shrug: "shrug", push: "hours" } as const, LANDS = { emails: "letters 1", calls: "phone" } as const;
+const isLying = (name: string): name is Lies => name === "phone" || name === "receiver" || name.startsWith("letters");
+const svgOf = (name: string): string => isLying(name) ? (({ w: a, h: b, svg }) => `<svg viewBox="0 0 ${a} ${b}" width="100%" height="100%" shape-rendering="crispEdges">${svg}</svg>`)(onFloor(name)) : `<svg viewBox="0 0 24 24" width="100%" height="100%">${glyphs[name]?.svg ?? ""}</svg>`;
 
 /** What a fight tells of itself, for him to speak in it (client/talk.tsx). */
 const heard = (f: Fight): Heard => ({ turn: f.day, patience: f.patience, most: f.most, handed: f.day === 1 && f.crew.length === f.along + 1 ? f.room.reduce((n, m) => n + m.week - m.free, 0) : 1, signed: f.crew.filter((m) => m.card === undefined).length - 1 - f.along });
 /** Which fight of his run it is, from 0, and wherever it began: he said the same twice, for one that began on a bus was not counted (two players by hand, 2026-12-29). */
 const nth = (o: NonNullable<Model["obs"]>): number => o.tally.won.fight + o.tally.won.hard;
+
+/** Where phones come to lie that are put down now, with whoever picks them up next, and where paper does, with those who read it: the middle of them, in the page's points. */
+function landsAt(v: Fight, l: Lay, side: 0 | 1, what: "calls" | "emails", { lies, next }: Plays): readonly (readonly [number, number])[] {
+  const row = side === 0 ? v.crew : v.room, of = side === 0 ? laidFor(v, 0) : row.length, seats = (what === "calls" ? [next[side]] : [...lies.reads.keys()]).map((id) => row.findIndex((m) => m.id === id)).filter((i) => i >= 0).slice(0, 3);
+  return (seats.length === 0 ? [null] : seats).map((i) => ((p) => [p.right - (l.phone ? 16 : 34), p.y - (l.phone ? 8 : 16)] as const)(floorAt(l, side, i, of)));
+}
 
 /** Where somebody is on the page now; his patience is at 0. */
 function spotOf(f: Fight, l: Lay, id: number): readonly [number, number] {
@@ -114,7 +124,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
     last.current = performance.now();
     setDoing((d) => ({ pose, act: d.act + 1 }));
   };
-  const each = (e: Ev, v: Fight, late: boolean): void => {
+  const each = (e: Ev, v: Fight, late: boolean, plays: Plays): void => {
     follows(e, v, shown);
     if (e.t === "answer") setTold((was) => ({ q: e.q, a: e.a, gnome: e.gnome === true, n: (was?.n ?? 0) + 1 }));
     if (e.t === "strike" && e.side === 1) does(e.n > e.held ? "fed" : "shrug");
@@ -144,7 +154,11 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       fly.move(e.man.id, "anew");
     } else if (e.t === "chute") call("GOLDEN PARACHUTE", 1500);
     else if (e.t === "home") ((p) => p !== null && fly.word("GOES HOME", [p[0], p[1] + l.number * 1.1], phone ? 15 : 30, 750))(fly.placed(e.id));
-    else if (e.t === "make" && e.n > 0) fly.fly(FLIES[e.what]!, e.by === 0 ? hand : spot(e.by), tray(e.side), ms);
+    else if (e.t === "make" && e.n > 0) {
+      const from = e.by === 0 ? hand : spot(e.by), { what } = e;
+      if (what === "push" || what === "shrug") fly.fly(FLIES[what], from, tray(e.side), ms);
+      else for (const to of landsAt(v, l, e.side, what, plays)) for (let i = 0; i < Math.min(e.n, night ? 1 : 4); i++) fly.fly(LANDS[what], from, to, ms * 1.3, i * 70);
+    }
     else if (e.t === "step") {
       const by = worker.current, lifts = by !== null && by !== e.id ? find(v, by) : undefined;
       if (lifts !== undefined && PEOPLE[lifts.who]!.does === "lift") fly.fly("step", spot(by!), spot(e.id), 380);
@@ -199,8 +213,6 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   // In a full row somebody goes home for whoever is held, and it is said who.
   const card = !joins ? undefined : f.cards.find((c) => uidOf(c.uid) === read), roomy = card === undefined || hasSeat(f, whoOf(card.id)!), went = !joins || with_ === null ? [] : f.crew.filter((m) => !with_.crew.some((x) => x.id === m.id));
   const out = went.length === 0 || at_held === null ? null : { id: at_held, says: `${went.map((m) => PEOPLE[m.who]!.name).join(", ")} ${went.length === 1 ? "goes" : "go"} home` };
-  const scene: Scene = { signing: now.evening, highest: named?.id ?? null, places: joins && board === null && roomy ? f.crew.length + 1 : null, out, f: board ?? f, turn, plain: turn === plain ? null : plain, then: board, held: lifted, ghost, night, playing: now.playing || !can, first: can && m.local.first !== null ? { id: m.local.first, asks: swaps(f, f.cards.find((c) => uidOf(c.uid) === m.local.up)?.uid) ? "trades places with?" : "outdoes whom?" } : null, goes: seated, by: now.playing || won ? now.by : null, late, now: with_ !== null && at_held !== null ? { id: at_held, n: hoursNow(f, did!) } : null, tires: with_ === null ? 0 : Math.max(0, f.patience - with_.patience) };
-
   // The last building of a city: first it says so, and only then does anybody speak.
   const opening = m.obs !== null && m.shell.coached === null && page !== undefined && "at" in page && page.at === "fight" && page.rank === "boss" && f.day === 1, [opened, open] = useState(false);
   useEffect(() => {
@@ -208,6 +220,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
     const wait = setTimeout(() => open(true), OPENS_MS);
     return () => clearTimeout(wait);
   }, [opening]);
+  const scene: Scene = { teaches: can && !hands && m.shell.coached === null && (opened || !opening), plays: now.playing ? now.lies : null, calls: now.calls, there: f.desk, signing: now.evening, highest: named?.id ?? null, places: joins && board === null && roomy ? f.crew.length + 1 : null, out, f: board ?? f, turn, plain: turn === plain ? null : plain, then: board, held: lifted, ghost, night, playing: now.playing || !can, first: can && m.local.first !== null ? { id: m.local.first, asks: swaps(f, f.cards.find((c) => uidOf(c.uid) === m.local.up)?.uid) ? "trades places with?" : "outdoes whom?" } : null, goes: seated, by: now.playing || won ? now.by : null, late, now: with_ !== null && at_held !== null ? { id: at_held, n: hoursNow(f, did!) } : null, tires: with_ === null ? 0 : Math.max(0, f.patience - with_.patience) };
 
   // What those who came along cost him, over each of them one after the other, before anything else happens.
   const pays = f.bore !== undefined && f.day === 1 && f.handed === 0 && !quiet && (opened || !opening);

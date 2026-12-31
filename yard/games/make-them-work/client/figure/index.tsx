@@ -25,6 +25,7 @@ import { repainted, tone, useTone } from "./tone.ts";
 export { groundOf } from "./tone.ts";
 import { INK } from "../skin.tsx";
 import { CARD, lowest, onCard } from "./cards.ts";
+import { type Lies, onFloor } from "./floor.ts";
 import { gloves, wornOn } from "./worn.js";
 import { OPENS_SIZE, paintOpens } from "./opens.ts";
 import { HERO, MOW_PACE, MOW_SHEET, POSES_DRAWN, SCENE_SIZE, TESS_POSES, drawPerson, drawScene, paint, person, piece, portrait, thing } from "./drawn/index.js";
@@ -122,6 +123,11 @@ export function Mower({ id, h, paces, seed, still, broom = false, children }: { 
       {children}
     </div>
   );
+}
+/** A phone, a receiver or some letters, a dot of them `dot` wide: their foot is the foot of the box. */
+export function OnFloor({ id, dot }: { readonly id: Lies; readonly dot: number }) {
+  const { w, h, svg } = onFloor(id);
+  return <svg viewBox={`0 0 ${w} ${h}`} width={w * dot} height={h * dot} shapeRendering="crispEdges" aria-hidden="true" style={{ display: "block", flex: "none" }} dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 /** Surveygirl's garden gnome, with a clipboard of his own. Nobody ever says why. */
 export function Gnome({ h }: { readonly h: number }) {

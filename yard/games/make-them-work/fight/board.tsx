@@ -12,7 +12,7 @@ import { type Place, TABLE } from "../../../packages/shell/src/ui/hand/plays.ts"
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { type TipWords, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Looks } from "../client/figure/index.tsx";
-import { Beside, Money, roomIsPainted } from "../client/figure/index.tsx";
+import { Beside, Money, OnFloor, roomIsPainted } from "../client/figure/index.tsx";
 import { Me, One, useDot } from "./crowd.tsx";
 import { type Lay, cellOf, isTight } from "./lay.ts";
 import { noiseOf, whatOf } from "./noise.ts";
@@ -22,7 +22,9 @@ import { factor } from "./act4b.ts";
 import { higherIn, seatsOf } from "./joins.ts";
 import { ME, PEOPLE, amid, inSentence } from "./people.ts";
 import { affords, canSeat, pullsAt } from "./moving.ts";
-import { comesDown, count, doesNow, doorSays, fornobody, laterOf, letterSays, moneySays, muchDue, nextOne, nthOf, oftenOf, sets, signsAs, standsFor, standsIn, tableOf, thingsOf, tipOf, upstairsSays, whenDue } from "./board-says.ts";
+import { comesDown, count, doesNow, doorSays, fornobody, laterOf, letterSays, moneySays, muchDue, nextOne, nthOf, oftenOf, sets, signsAs, standsFor, standsIn, tableOf, thingsOf, tipOf, upstairsSays, whenDue, writes } from "./board-says.ts";
+import { BODY, Floor, type Plays, worthSays } from "./floor.tsx";
+import type { Calls } from "./lying.ts";
 import { Fee, LIFTS, type Lifted, Seats, type Takes } from "./seat.tsx";
 import { type Turn, gain, yesterday } from "./read.ts";
 import { TOP, type Fight, type Man, type Side, bites, buildingOf, feeTo, gateOf, hasSeat, isAtIt, jobIn, laidFor, lastOut, manyOf, refused, yoursSign } from "./rules.ts";
@@ -101,6 +103,8 @@ export type Scene = {
   readonly tires: number;
   /** While a turn plays: what each of his has handed over in it so far. */
   readonly by: ReadonlyMap<number, number> | null;
+  /** The phones and the paper of a turn that plays, and what of both lies there now, whatever the card that is held would add. */
+  readonly teaches: boolean; readonly plays: Plays | null; readonly calls: Calls; readonly there: Fight["desk"];
   /** Somebody who is a card is held over somebody in a full row (joins.ts): who they are, and who goes home for them. */
   readonly out: { readonly id: number; readonly says: string } | null;
   /** It is won, and whoever has not signed goes home. */
@@ -154,7 +158,7 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, takes, ghost = f
     return () => clearTimeout(sits);
   }, [side]);
   // One number is never as wide as to touch the next one.
-  const old = yesterday(s.then ?? f, m, hours), now = side === 1 && f.horn?.now === true ? [{ mark: "huh?" }] : doesNow(f, m, side === 0 && s.by !== null ? (s.by.get(m.id) ?? 0) : hours, side, turn?.end ?? f);
+  const old = yesterday(s.then ?? f, m, hours), now = side === 1 && f.horn?.now === true ? [{ mark: "huh?" }] : doesNow(f, m, side === 0 && s.by !== null ? (s.by.get(m.id) ?? 0) : hours, side, turn?.end ?? f, writes(turn?.lies.jobs ?? (s.playing ? s.calls.jobs : undefined), m.id));
   // Beside yesterday's number today's stands without its "h", and both have to go over one person: in a full row they had run into the next one's.
   const says: readonly Bit[] = old === null ? now : now.map((b) => ("n" in b ? { n: b.n.replace(/ h$/, "") } : b)), large = Math.min(number, (r.w * 0.94) / (0.56 * Math.max(1, says.reduce((n, b) => n + ("sign" in b ? 2 : ("n" in b ? b.n : b.mark).length), old === null ? 0 : 0.5 + 0.68 * count(old).length))));
   // Whose job he will do this evening: also of somebody who signs only as the turn ends.
@@ -205,6 +209,7 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, takes, ghost = f
       {side === 1 && order === 0 && (s.then ?? f).desk[1].shrug > 0 && !m.full && <span style={{ ...tag(l, "var(--game-slate)"), position: "absolute", right: 3, top: l.number + l.figure - (l.phone ? 28 : 49), zIndex: 2, pointerEvents: "none" }}><Glyph name="shrug" size={t.tag} />{count((s.then ?? f).desk[1].shrug)}{l.phone ? "" : " shrugged off"}</span>}
       {/* On him, and not only beside the number of his patience: he set two people down, was 14 patience shorter and had not seen it coming (a player at a desk, 2026-12-30). */}
       {m.who === ME && side === 0 && s.tires > 0 && <span style={{ ...tag(l, "var(--game-red)"), position: "absolute", left: "50%", top: l.number + l.figure * 0.55, transform: "translateX(-50%)", zIndex: 8, pointerEvents: "none" }}>now <Glyph name="health" size={t.tag} />−{s.tires}</span>}
+      {!ghost && !(s.now?.id === m.id && s.now.n > 0) && s.first?.id !== m.id && (s.playing || (side === 0 && turn !== null && !walks)) && <Calling l={l} side={side} calls={s.playing ? s.calls : { ...s.calls, ear: null, jobs: turn!.lies.jobs }} id={m.id} w={r.w} dot={dot} />}
       {s.now?.id === m.id && s.now.n > 0 && <span style={{ ...tag(l, "var(--focus)", "var(--ink)"), position: "absolute", left: "50%", top: l.number, transform: "translateX(-50%)", zIndex: 8, pointerEvents: "none" }}>now +{count(s.now.n)} h</span>}
       {s.first?.id === m.id && <span className="display" style={{ ...tag(l, "var(--focus)", "var(--ink)"), position: "absolute", left: "50%", top: l.number * 0.12, transform: "translateX(-50%)", zIndex: 2, pointerEvents: "none" }}>{s.first.asks}</span>}
       {side === 1 && !signs && !s.late && hours > 0 && m.top !== true && (often > 1 || covers > 0) && JOBS[who.does]?.once !== true && <span style={{ ...tag(l, THEIRS), position: "absolute", ...(narrow ? { left: "50%", top: l.number, transform: "translateX(-50%)" } : { right: beside, top: l.number + l.figure * 0.12 }), zIndex: 2, pointerEvents: "none" }}>{covers > 0 ? (l.phone ? "covers" : `has to cover${covers > 1 ? `, ${covers} times` : ""}`) : <>{l.phone ? "" : "works "}{often} times</>}</span>}
@@ -260,10 +265,36 @@ function Cans({ n, size, count }: { readonly n: number; readonly size: number; r
 function Tray({ f, side, l }: { readonly f: Fight; readonly side: Side; readonly l: Lay }) {
   const all = tableOf(f, side);
   // What he shrugs off stands beside his patience (page.tsx `Side`).
-  return <div className="col" style={at(((r) => ({ x: l.phone ? 4 : 16, y: r.y, w: l.x0 + 20, h: r.h }))(side === 1 ? l.theirs : l.his), { justifyContent: "center", alignItems: "flex-start", gap: l.phone ? 1 : 5, zIndex: 2 })}>{all.filter((x) => !(side === 0 && x.k === "shrug")).map((x) => <Lies key={x.k} {...x} size={l.text.tray} />)}</div>;
+  return <div className="col" style={at(((r) => ({ x: l.phone ? 4 : 16, y: r.y, w: l.x0 + 20, h: r.h }))(side === 1 ? l.theirs : l.his), { justifyContent: "center", alignItems: "flex-start", gap: l.phone ? 1 : 5, zIndex: 2 })}>{all.filter((x) => x.k !== "email" && x.k !== "call" && !(side === 0 && x.k === "shrug")).map((x) => <Lies key={x.k} {...x} size={l.text.tray} />)}</div>;
 }
 function Lies(props: { readonly k: string; readonly n: number; readonly idle: boolean; readonly plus?: boolean; readonly tip: TipWords; readonly size: number }) {
   return <span {...useTip(props.tip)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: props.size, lineHeight: 1.1, color: "var(--paper)", opacity: props.idle ? 0.5 : 1 }}><Glyph name={props.k} size={props.size * 1.1} />{props.plus === true ? "+" : ""}{props.n}</span>;
+}
+
+/** Whoever is at the phones: the receiver at their ear, its cord down to the phone, and one number for each time they do their job, the one by itself first; so also what somebody does by themselves and what the paper adds. Of
+ *  too many that are all the same, how many. */
+function Calling({ l, side, calls: { ear, nth, jobs }, id, w, dot }: { readonly l: Lay; readonly side: Side; readonly calls: Calls; readonly id: number; readonly w: number; readonly dot: number }) {
+  const all = jobs.get(id) ?? [], size = l.text.tag * (l.phone ? 1 : 1.1), chip = tag(l, side === 0 ? "var(--game-week)" : THEIRS, side === 0 ? "var(--ink)" : "var(--paper)"), fits = Math.floor((w * 1.15) / (size * (l.phone ? 1.2 : 1.35) + size * 0.5 * Math.max(0, ...all.map((x) => count(x.n).length + (x.sign === "email" ? 3 : 0)))));
+  const one = (x: (typeof all)[number], k: string | number, more = "") => <span key={k} data-job="" style={{ ...chip, fontSize: size, padding: l.phone ? "0 2px" : "1px 4px", gap: 1 }}>{x.on !== null && <Glyph name={x.on} size={size * 0.8} />}{/* "3 ✉2" had been read as two letters. */ x.on !== null && x.on !== "call" ? worthSays(x, side, size, !l.phone && x.on === "email") : x.sign === "hours" ? count(x.n) : worthSays(x, side, size)}{more}</span>;
+  const said = all.length <= fits ? all.map((x, i) => one(x, i)) : all.every((x) => x.n === all[0]!.n && x.sign === all[0]!.sign) ? one({ ...all[0]!, on: null }, "all", ` ×${count(all.length)}`) : null;
+  return (
+    <>
+      {ear === id && <OnCall key={nth} l={l} side={side} dot={dot} />}
+      {all.some((x) => x.on !== null) && all.every((x) => x.n > 0) && said !== null && <span data-jobs={all.length} style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", top: l.number + (side === 0 ? (l.phone ? 2 : 6) : l.figure * 0.42), zIndex: 6, display: "flex", gap: 2, pointerEvents: "none" }}>{said}</span>}
+    </>
+  );
+}
+/** The receiver comes up from the phone that stands without it at their feet (floor.tsx), and hangs on its cord. */
+function OnCall({ l, side, dot }: { readonly l: Lay; readonly side: Side; readonly dot: number }) {
+  const ear = { x: -l.figure * (side === 0 ? 0.12 : 0.09), y: l.number + l.figure * (side === 0 ? 0.31 : 0.12) }, phone = { x: -l.figure * BODY[side] - dot * 9, y: l.number + l.figure - dot * 7 }, turns = 14;
+  const cord = Array.from({ length: turns + 1 }, (_, i) => ((t) => `${i === 0 ? "M" : "L"}${ear.x + (phone.x - ear.x) * t ** 1.6 + (i % 2 === 0 ? -1 : 1) * dot * (i === 0 || i === turns ? 0 : 1.2)} ${ear.y + dot * 6 + (phone.y - ear.y - dot * 6) * t}`)(i / turns)).join("");
+  return (
+    <span aria-hidden="true" style={{ position: "absolute", left: "50%", top: 0, zIndex: 5, pointerEvents: "none" }}>
+      <style>{"@keyframes picked { from { transform: translateY(55%) } }"}</style>
+      <svg shapeRendering="crispEdges" style={{ position: "absolute", left: 0, top: 0, width: 1, height: 1, overflow: "visible" }}><path d={cord} fill="none" stroke="var(--ink)" strokeWidth={dot * 2} /><path d={cord} fill="none" stroke="#8f2a22" strokeWidth={dot * 0.8} /></svg>
+      <span style={{ position: "absolute", left: ear.x - dot * 4.5, top: ear.y - dot * 7, height: l.figure * 0.6, animation: "picked .16s ease-out" }}><OnFloor id="receiver" dot={dot} /></span>
+    </span>
+  );
 }
 
 /** The three days on The One-Thing Man: what he does on each, as a sign, and how much of it. */
@@ -405,6 +436,7 @@ export function Board(props: { readonly s: Scene; readonly l: Lay; readonly wind
       {/* Once the Twelve Founders are won all twelve stand along the whole room, and there is no upstairs any more (a player on Hard, 2026-12-30). */}
       {f.lift.length > 0 && !(s.goes && f.crew.some((m) => m.who === "twelve")) && <Building s={s} l={l} windows={props.windows} />}
       <Noise s={s} l={l} />
+      {([0, 1] as const).map((side) => <Floor key={side} f={s.then ?? f} l={l} side={side} of={side === 0 ? desks : f.room.length} there={s.there[side]} turn={s.turn} plays={s.plays} teaches={side === 0 && s.teaches} ink={side === 0 ? HOURS : HURTS} edge={EDGE} />)}
       <Lines f={s.then ?? f} l={l} side={0} />
       <Lines f={s.then ?? f} l={l} side={1} />
       {((sit) => Array.from({ length: Math.max(0, desks - sit) }, (_, i) => <EmptySeat key={i} l={l} r={cellOf(l, 0, sit + i, desks)} night={s.night} />))(f.crew.filter((m) => m.going !== true).length)}

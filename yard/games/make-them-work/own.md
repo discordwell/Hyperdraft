@@ -61,6 +61,12 @@ week is full sits down in his row and does for him, at once, what they did to hi
 - Anybody can be relocated: picked up by hand and set down on another place in their own row, for 1 energy however far (`MOVING`, `seat`; `fight/seat.tsx`).
   It goes for his row, him included, and for the room, where only whoever sits at the top stays where he is. While somebody is held every number is that of
   the turn with them there. Relocation Package, Job Swap and the Work Gloves make something of it; Hot Desk relocates too.
+- **What lies on the table is seen, and not read** (30 December 2026, `fight/lying.ts`, `fight/floor.tsx`). A call is a phone on the floor, an email a letter, and they lie beside whoever will use them, each with what it is worth to
+  that one: whose they are is said by where they are. What comes only this turn is pale, and a line on the floor leads from whoever puts it down. Where nobody picks up a phone is grey and its plug is out; where whoever picks up has
+  worked by then it says "tomorrow". While a turn plays each phone is picked up by itself, and with each the number comes once more (`picks` and `plus` in the log of `rules.ts`, which change nothing). Under a number stands what it is
+  made of: what they do anyway, and what a phone, the paper, a shrug or a push adds. One line in a player's whole life says it in words (`client/taught.ts`). Seven readers who had never seen the game got five pictures and no
+  word: all seven said what the phones or the letters are for, who uses them, what becomes of it if those two change places, and the right number of hours for five calls and for fifteen letters.
+- One word for one thing: somebody **makes** calls, they **ring**, somebody **picks up**; somebody **writes** emails, they **lie there**, somebody **reads** them.
 - Whoever upstairs is pressed goes first, and after them the others from left to right. No press before that counts.
 - The night is the game's great moment and is played so that each round can be followed: each begins slower than the last one ended (`fight/pace.ts`).
 - Regular and Hard differ in his patience, 130 and 60, and from the third act on in what `TUNE.hard` (`fight/joins.ts`) adds on Hard: one more of them on the first morning, longer weeks, a boss a step higher, and the day off for whoever worked in the last fight. A Hard run begun with 45 gets the 15 more (`asHard` in `client/engine.ts`), and a fight begun by the rules

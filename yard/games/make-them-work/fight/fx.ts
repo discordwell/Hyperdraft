@@ -1,6 +1,7 @@
 // What flies over the board while a turn plays: a sign from whoever works to whom it reaches, a number that grows where hours land,
 // a hop of whoever works. All of it is laid on one element over the page and leaves nothing behind.
 
+import type { Lies } from "../client/figure/floor.ts";
 import type { Sign } from "./says.ts";
 
 type At = readonly [x: number, y: number];
@@ -8,15 +9,15 @@ export class Flying {
   private readonly sums = new Map<number, { n: number; at: number; readonly el: HTMLElement }>();
   private up = 0;
   private readonly layer: HTMLElement;
-  private readonly draws: (sign: Sign) => string;
+  private readonly draws: (sign: Sign | Lies) => string;
   private readonly size: number;
-  constructor(layer: HTMLElement, draws: (sign: Sign) => string, size: number) {
+  constructor(layer: HTMLElement, draws: (sign: Sign | Lies) => string, size: number) {
     this.layer = layer;
     this.draws = draws;
     this.size = size;
   }
 
-  fly(sign: Sign, from: At, to: At, ms: number): void {
+  fly(sign: Sign | Lies, from: At, to: At, ms: number, delay = 0): void {
     // More than this at once is only a cloud.
     if (this.up > 22) return;
     this.up++;
@@ -24,7 +25,7 @@ export class Flying {
     el.innerHTML = this.draws(sign);
     el.style.cssText = `position:absolute;left:0;top:0;width:${this.size}px;height:${this.size}px;color:var(--paper);filter:drop-shadow(0 0 2px var(--ink))`;
     this.layer.append(el);
-    el.animate([{ transform: way(from, 0.7) }, { transform: way([(from[0] + to[0]) / 2, (from[1] + to[1]) / 2 - lift * 0.5], 1.15) }, { transform: way(to, 1) }], { duration: Math.max(80, ms) }).onfinish = () => {
+    el.animate([{ transform: way(from, 0.7) }, { transform: way([(from[0] + to[0]) / 2, (from[1] + to[1]) / 2 - lift * 0.5], 1.15) }, { transform: way(to, 1) }], { duration: Math.max(80, ms), delay, fill: "backwards" }).onfinish = () => {
       this.up--;
       el.remove();
     };

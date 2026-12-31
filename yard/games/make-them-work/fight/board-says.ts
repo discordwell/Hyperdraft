@@ -6,12 +6,14 @@ import { sizeOf, thingOn } from "./act4.ts";
 import { bridged, larger } from "./act4b.ts";
 import { JOBS } from "./jobs.ts";
 import { higherIn } from "./joins.ts";
+import { TAKERS, picksUp } from "./lying.ts";
+export { writes } from "./lying.ts";
 import { BOSS_STAYS, canSeat, pullsAt } from "./moving.ts";
 import { BOSS_SAYS, type Does, ME, PEOPLE, type Rung, amid, grown, inSentence, numberOf } from "./people.ts";
 import { type Turn, withThem } from "./read.ts";
 import { DESKS, DUE, type Due, type Fight, LATE, type Man, OPENS, type Side, afterDoug, besides, bites, buildingOf, canGoHome, climbs, fee, freeSeats, inTrial, isAtIt, isLate, jobIn, lastOut, manyOf, names, refused, wentHome, worksFirst } from "./rules.ts";
 import { type Bit, aloneOf, hours as hoursOf, jobOf } from "./says.ts";
-import { TAKERS, inYourRow } from "./yours.ts";
+import { inYourRow } from "./yours.ts";
 
 const RUNGS: Readonly<Record<Rung, string>> = { white: RARITIES["common"]!, executive: RARITIES["uncommon"]!, owner: RARITIES["rare"]! };
 /** Numbers are written one way on this page: 1,437. */
@@ -20,7 +22,7 @@ export const count = (n: number): string => n.toLocaleString("en-US");
 export const nthOf = (f: Fight, m: Man): string | null => ((each) => (each === undefined || m.top !== true ? null : `${each} ${(m.who === "carwash" ? 13 : 1) + [...f.room].filter((x) => x.top === true).findIndex((x) => x.id === m.id)}`))(BOSS_SAYS[m.who]?.each);
 /** The jobs that are worth more by what lies on the table, or by who sits there. */
 const COUNTS: ReadonlySet<Does> = new Set<Does>(["perEmail", "perCall", "perShrug", "perHead", "emailsPerCall"]);
-/** What somebody up there makes, and nobody up there takes today: a Networker had made six calls a day, and a player never found out where they went (2026-12-30). His own lie there for his cards. */
+/** What somebody up there makes, and nobody up there uses today: a Networker had made six calls a day, and a player never found out where they went (2026-12-30). His own lie there for his cards. */
 export const fornobody = (f: Fight, side: Side, does: Does): boolean => side === 1 && (does === "calls" || does === "emails") && ![...f.room, ...f.lift.filter((q) => isAtIt(f, q))].some((q) => TAKERS[does].includes(PEOPLE[q.who]!.does));
 /** A note: its name and its lines, as the shell has them (ui/Tip.tsx `TipWords`). */
 export type Note = { readonly title: string; readonly line: string };
@@ -38,7 +40,7 @@ export function tipOf(s: Told, m: Man, side: Side | "up"): Note {
     lines.push(job === null ? "Nobody is there, so nothing comes of it." : `Now: ${jobOf(job, m.step, side, 1, higherIn(f))}`);
   } else if (who.does === "stepsin" && last !== null) lines.push(`This evening, for ${amid(last)}: ${jobOf(jobIn(side === 0 ? f.crew : [...f.room.filter((q) => q !== m), m], m, last) ?? m.who, m.step, side === 0 ? 0 : 1, 1, higherIn(f))}`);
   lines.push(...(JOBS[who.does]?.notes?.(f, m, side === 0 ? 0 : 1) ?? []));
-  if (side === 1 && fornobody(f, 1, who.does)) lines.push(`Nobody up there does anything with ${who.does === "calls" ? "calls" : "emails"} today, so nothing comes of them.`);
+  if (side === 1 && fornobody(f, 1, who.does)) lines.push(`Nobody up there ${who.does === "calls" ? "picks up" : "reads them"} today, so nothing comes of them.`);
   const own = side === 0 ? 0 : besides(f, m), alone = side !== 0 && m.top === true && !bites(f) ? aloneOf(m.who, m.step) : null;
   if (own > 0) lines.push(`Hands you ${hoursOf(own)} besides.`);
   if (alone !== null) lines.push(alone);
@@ -114,7 +116,8 @@ export function byHand(f: Fight, m: Man, side: Side | "up"): readonly string[] {
 /** What a card on the table makes of the place somebody sits on. */
 export const standsFor = (f: Fight, m: Man): readonly string[] => [...((f.stands.corner ?? 0) > 0 && f.crew.at(-1) === m ? ["corner office"] : []), ...((f.stands.micro ?? 0) > 0 && afterDoug(f) === m ? ["micromanaged"] : [])];
 /** What somebody will do as the turn ends, in one sign and one number: the patience they cost him, the hours his own hand over, or what else comes of them. */
-export function doesNow(f: Fight, m: Man, hours: number, side: Side, /** The fight as the turn leaves it. */ end: Fight = f): readonly Bit[] {
+export function doesNow(f: Fight, m: Man, hours: number, side: Side, /** The fight as the turn leaves it. */ end: Fight = f, /** What they write for all the phones they pick up (lying.ts `writes`). */ written = 0): readonly Bit[] {
+  if (written > 0) return [{ sign: "email" }, { n: `+${count(written)}` }];
   // A boss who helps the others is seen to do both.
   if (hours > 0) return side === 1 ? [...(besides(f, m) > 0 ? jobNow(f, m, side, end).slice(0, 1) : []), { sign: "health" }, { n: `−${hours}` }] : [{ n: `+${count(hours)} h` }];
   return jobNow(f, m, side, end);
@@ -181,10 +184,10 @@ export const muchDue = (d: Due, side: Side): string => `${d.side === 1 ? "−" :
 /** What lies on a side's table: what of it there is, whether nobody of his uses it, and what its note says. */
 export function tableOf(f: Fight, side: Side): readonly { readonly k: string; readonly n: number; readonly idle: boolean; readonly plus?: boolean; readonly tip: Note }[] {
   const T = f.desk[side], used = (k: "emails" | "calls"): boolean => side === 1 || f.crew.some((m) => TAKERS[k].includes(PEOPLE[m.who]!.does)) || (k === "emails" && f.stands.threes + f.stands.twos > 0);
-  const nobody = (k: "emails" | "calls"): string => (used(k) ? "" : "\nNobody in your row uses them.");
+  const next = side === 0 ? picksUp(f) : undefined, reads = f.crew.filter((m) => TAKERS.emails.includes(PEOPLE[m.who]!.does)).map((m) => amid(m.who));
   return [
-    { k: "email", n: T.emails, idle: !used("emails"), tip: { title: `Emails: ${T.emails}`, line: `${side === 0 ? "Yours pile up, because Doug never answers." : "Theirs are gone every evening."}${nobody("emails")}` } },
-    { k: "call", n: T.calls, idle: !used("calls"), tip: { title: `Calls: ${T.calls}`, line: `They wait for somebody who takes calls. The first one takes them all.${nobody("calls")}` } },
+    { k: "email", n: T.emails, idle: !used("emails"), tip: { title: `Emails: ${T.emails}`, line: side === 1 ? "Theirs are gone every evening." : `Yours pile up, because Doug never answers.${reads.length > 0 ? `\nRead by ${[...new Set(reads)].join(" and ")}.` : used("emails") ? "" : "\nNobody in your row reads them."}` } },
+    { k: "call", n: T.calls, idle: !used("calls"), tip: { title: `Calls: ${T.calls}`, line: side === 1 ? "The first one up there who picks up picks up every phone. In the evening they stop ringing." : `They ring until somebody picks up, overnight too. The first one in your row who does picks up every phone.\n${next === undefined ? "Nobody in your row picks up." : `Now that is ${amid(next.who)}.`}` } },
     { k: "hours", n: T.push, idle: false, plus: true, tip: { title: `${T.push} more`, line: "Whatever this side hands over is so much more, until morning." } },
     { k: "shrug", n: T.shrug, idle: false, tip: { title: `Shrug: ${T.shrug}`, line: `So many hours do not count, until ${side === 0 ? "your next morning" : "their next day"}.` } },
   ].filter((x) => x.n > 0);

@@ -2,6 +2,7 @@
 // play it. Nothing here is reckoned a second time.
 
 import { larger } from "./act4b.ts";
+import { type Lying, lying } from "./lying.ts";
 import type { Ev, Fight, Man } from "./rules.ts";
 import { PLACES, clone, hasSeat, manyOf, step } from "./rules.ts";
 
@@ -31,6 +32,8 @@ export type Turn = {
   readonly works: ReadonlyMap<number, ReadonlyMap<number, number>>;
   /** The hours still free in the week of whoever sits at the top, once the turn is over, all of his and all of his weeks. */
   readonly top: number;
+  /** Who picks up which phone, and what everybody has read by then. */
+  readonly lies: Lying;
 };
 
 /**
@@ -88,7 +91,7 @@ function turn(f: Fight, key: string): Turn {
   if (end.over === "won") top = 0;
   else if (!night) top = topOf(end);
   else top = topAfter(f, events);
-  return { end, hours, theirs, costs, held, rounds: events.filter((e) => e.t === "round").length, tired, by, free, signs, fails, goes, closes, some, letter, poached, sleeps: new Set(end.crew.filter((m) => m.asleep).map((m) => m.id)), works, top };
+  return { end, hours, theirs, costs, held, rounds: events.filter((e) => e.t === "round").length, tired, by, free, signs, fails, goes, closes, some, letter, poached, sleeps: new Set(end.crew.filter((m) => m.asleep).map((m) => m.id)), works, top, lies: lying(f, all, end.over !== null) };
 }
 /** The same sum as his row leaves it, before the morning. */
 function topAfter(f: Fight, events: readonly Ev[]): number {
