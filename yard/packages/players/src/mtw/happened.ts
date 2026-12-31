@@ -111,6 +111,7 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
       case "turned": what(`your row turns round: ${list(e.row.map(name))}`); break;
       case "kept": what(`${name(e.id)} is kept busy by ${name(e.by)}, and does nothing this evening`); break;
       case "guest": what(`${name(e.id)} is ${name(e.by)}'s guest all night, and sleeps tomorrow`); break;
+      case "copied": ((q) => what(`${name(e.by)} makes a copy of your highest: ${name(e.id)}${(q?.step ?? 1) > 1 ? `, step ${q!.step}` : ""}${fight.lift.some((m) => m.id === e.id) ? ", who waits upstairs" : ""}`))(everybody(fight).find((m) => m.id === e.id)); break;
       case "seat": case "aim": case "sits": case "card": case "gift": case "pay": break;
     }
   }

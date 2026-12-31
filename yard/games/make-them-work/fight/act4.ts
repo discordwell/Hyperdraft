@@ -99,7 +99,7 @@ export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
   copies: {
     hands: true, run: (h) => h.hand(h.n * h.k),
     morning(h) {
-      if (h.side === 1) return ((best) => best !== null && h.comes(best.who, Math.max(1, best.step - 1)))(h.highest(0));
+      if (h.side === 1) return ((best) => best !== null && h.comes(best.who, Math.max(1, best.step - 1), true))(h.highest(0));
       const q = h.row[h.row.indexOf(h.m) - 1];
       if (q !== undefined && q.top !== true && q.who !== "doug") h.gains(q, h.k);
     },

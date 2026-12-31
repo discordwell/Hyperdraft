@@ -217,6 +217,8 @@ export type Ev =
   | { readonly t: "turned"; readonly row: readonly number[] }
   /** Somebody of his does nothing this evening, because `by` keeps them: a crowd that follows them around, or whoever talks about a bridge. And whoever is up all night as a guest, and sleeps tomorrow. */
   | { readonly t: "kept" | "guest"; readonly id: number; readonly by: number }
+  /** A copy of whoever is highest in his row: the copy, and by whom. It stands in the room, or waits upstairs where there is no place. */
+  | { readonly t: "copied"; readonly id: number; readonly by: number }
   | { readonly t: "horn" }
   /** So many hours of somebody, or of a card (`by` 0), do not count before tomorrow. */
   | { readonly t: "off"; readonly side: Side; readonly by: number; readonly n: number }
@@ -848,8 +850,9 @@ function handsFor(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, n = PEO
       if (f.peeks !== undefined) f.peeks.lot = true;
       return Math.floor(rnd(f) * of);
     },
-    comes(who, step) {
+    comes(who, step, copied = false) {
       const q = man(f, who, step, buildingOf(f).weeks[1] ?? 1);
+      if (copied) ev?.push({ t: "copied", id: q.id, by: m.id });
       if (side === 0) return void sit(f, q, ev, "street");
       if (f.room.length < places(f)) enter(f, q, ev);
       else f.lift.unshift(q);

@@ -49,7 +49,7 @@ export type Hands = {
 
   // What an answer can come to.
   /** Somebody comes up to the others in the room, or waits upstairs if it is full; in his row they sit down. */
-  comes(who: string, step: number): void;
+  comes(who: string, step: number, /** It is a copy of one of his (act4.ts). */ copied?: boolean): void;
   /** So much patience is gone, which no shrug helps. */
   hurts(n: number): void;
   cards(n: number): void;
