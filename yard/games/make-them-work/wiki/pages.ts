@@ -56,8 +56,8 @@ export function rulePages(): readonly RulePage[] {
     { id: "chairs", name: "Your people are cards", pic: "how/full", asks: ["day off", "who starts", "who comes along", "start of a fight", "grey", "take somebody along"], lines: [
       "After a fight one of those who signed in it can go on your list.",
       `As a fight begins up to ${inWords(TUNE.most)} of your people come up, and you choose ${inWords(firstOf)} who start, for nothing. From ${inWords(more)} people on you choose ${inWords(starters(more))}, and one more for every ${inWords(TUNE.oneOf)} after that. The others go back, and may come another morning.`,
-      "Whoever started the last fight has the day off: they lie there grey and can't start this one. On Hard, from the third act on, so has everybody else of yours who sat down in it. Nobody has it twice in a row: whoever is off today and comes up on a later morning may start the next fight.",
-      `If that leaves too few to start, only those have it who did the most hours. So of three people the best one rests and the two others start, and of two one starts while the other rests. Whoever is alone starts every fight.`,
+      "Whoever started the last fight has the day off: they lie there grey and can't start this one. On Hard, from the third act on, so has everybody else of yours who sat down in it.",
+      `If that leaves too few to start, only those have it who did the most hours, and nobody twice in a row. So of three people the best one rests and the two others start, and of two one starts while the other rests. Whoever is alone starts every fight.`,
       "Every morning after that one more comes up, besides your five cards. They cost energy, and work as you set them down.",
       "Whoever sits down stays until the fight is over. Underlined, somebody begins on step 2.",
       "Most owners can go on your list too."] },
@@ -84,7 +84,7 @@ export function rulePages(): readonly RulePage[] {
       `From the third act on everybody up there has a longer week: ${longer(3)}% more hours in that act, and ${longer(4)}% in the last.`,
       "Most bosses begin a step higher from then on, or hand you more hours besides, and in most rooms one more of their people is there on the first morning, but not in the first room of the last act nor in the last one.",
       "Whoever up there puts off until tomorrow what you hand over does it from upstairs already, before they come down.",
-      `Everybody of yours who sat down in a fight has the day off in the next one, and not only those who started it. If fewer than ${inWords(firstOf)} would be left to start, only as many rest as can be spared, whoever did the most hours first. Nobody has it twice in a row.`] },
+      `Everybody of yours who sat down in a fight has the day off in the next one, and not only those who started it. If fewer than ${inWords(firstOf)} would be left to start, only as many rest as can be spared, whoever did the most hours first, and nobody twice in a row.`] },
     { id: "gear", name: "What you wear", pic: "r:robe", asks: ["clothes", "bag", "mirror", "equip"], lines: [
       `You can wear one thing in each of five places: ${Object.values(SLOT_NAMES).map((s) => s.toLowerCase()).join(", ").replace(/, ([^,]+)$/, " and $1")}. Each does one small thing while you wear it.`,
       "Drag it onto yourself to put it on. What you wore there goes into the bag.", "Press yourself on the map to change."] },

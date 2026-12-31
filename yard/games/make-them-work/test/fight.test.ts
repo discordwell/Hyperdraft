@@ -573,17 +573,23 @@ test("with the Dish Gloves on whoever sits down on the first day has a can more,
 });
 
 /** 31 December 2026: six of twelve players on Hard turned down everybody they were offered, for with exactly three people nobody ever had the day off, and the same one did 80 to 99 of 100 hours in every fight. */
-test("of three people whoever did the most hours in the last fight can't start the next one, and the other two do", () => {
+test("of three people whoever did the most hours in the last fight can't start the next one, and the other two do; and the one after that they can", () => {
   for (const group of ["corridor", "openhouse"]) {
     const deck = ["lawyer", "poster", "night"].map((who, i) => ({ uid: `c${i + 1}`, id: cardOfWho(who), level: 0 })), at = { seed: 4, group, deck, rules: { ...RULES, foeHits: 2 }, patience: 900, most: 900, people: true };
-    let f = start(at);
-    const did = new Map<string, number>();
-    while (f.over === null) {
-      const { state, events } = step(f, (legal(f).find((a) => a.kind === "play") ?? { key: "end" }).key), whose = new Map([...f.crew, ...state.crew].flatMap((m) => (m.card === undefined ? [] : [[m.id, m.card]])));
-      for (const e of events) if (e.t === "strike" && e.side === 0 && whose.has(e.by)) did.set(whose.get(e.by)!, (did.get(whose.get(e.by)!) ?? 0) + e.n);
-      f = state;
-    }
-    const best = [...did].reduce((a, b) => (b[1] > a[1] ? b : a))[0], { started } = door.result(f).own as { readonly started: readonly string[] }, next = start({ ...at, started }), starts = new Set(legal(next).flatMap((a) => (a.kind === "play" ? [a.uid] : [])));
-    expect([did.size > 1, [...starts].sort(), next.gratis], group).toEqual([true, deck.map((c) => c.uid).filter((uid) => uid !== best), 2]);
+    const starts = (f: Fight): readonly string[] => [...new Set(legal(f).flatMap((a) => (a.kind === "play" ? [a.uid] : [])))].sort();
+    /** A fight in which everybody sits down who can: who did the most hours in it, and what goes on into the next one. */
+    const fought = (started: readonly string[]): { readonly best: string; readonly started: readonly string[] } => {
+      const did = new Map<string, number>();
+      let f = start({ ...at, started });
+      while (f.over === null) {
+        const { state, events } = step(f, (legal(f).find((a) => a.kind === "play") ?? { key: "end" }).key), whose = new Map([...f.crew, ...state.crew].flatMap((m) => (m.card === undefined ? [] : [[m.id, m.card]])));
+        for (const e of events) if (e.t === "strike" && e.side === 0 && whose.has(e.by)) did.set(whose.get(e.by)!, (did.get(whose.get(e.by)!) ?? 0) + e.n);
+        f = state;
+      }
+      return { best: [...did].reduce((a, b) => (b[1] > a[1] ? b : a))[0], started: (door.result(f).own as { readonly started: readonly string[] }).started };
+    };
+    const one = fought([]), second = start({ ...at, started: one.started }), third = start({ ...at, started: fought(one.started).started });
+    expect([starts(second), second.gratis], group).toEqual([deck.map((c) => c.uid).filter((uid) => uid !== one.best), 2]);
+    expect(starts(third), group).toContain(one.best);
   }
 });

@@ -42,15 +42,17 @@ export const second = (f: Fight, uid: string | undefined): string => SECOND[doin
 export const swaps = (f: Fight, uid: string | undefined): boolean => uid !== undefined && inAnyOrder(cardOf(f, uid).id);
 /** What is said besides of a card, where it is somebody: that no seat is free for them. */
 export const noSeatFor = (f: Fight, uid: string): string | null => ((who) => (who === null || hasSeat(f, who) ? null : noSeat(f, who)))(whoOf(cardOf(f, uid).id));
-export const dayOffSays = (f: Fight): string => `${allRest(f) ? "Worked in" : "Started"} the last fight, and has the day off. Comes up another morning, and can start the next fight.`;
+export const dayOffSays = (f: Fight): string => `${allRest(f) ? "Worked in" : "Started"} the last fight, and has the day off. Comes up another morning.`;
 /**
  * What setting somebody down takes besides: the next fight's day off, said of exactly those who will have it (five players on Hard had read it on all three of theirs through whole runs, and nobody ever had it, 31 December 2026).
  * Where not all of them can be spared it says who will: whoever does the most hours.
  */
 export function restsNext(f: Fight, uid: string): string {
   const all = allRest(f), n = f.cards.filter((c) => whoOf(c.id) !== null).length, k = spared(n), left = f.gratis ?? 0;
-  if (k === 0 || (left === 0 && (!all || f.resting?.includes(uid) === true))) return "";
-  return (f.started ?? []).length + Math.max(1, left) <= k ? " Has the day off in the next fight." : ` Of those who ${all ? "work in this fight" : "start"}, ${k === 1 ? "whoever does the most hours has" : `the ${inWords(k)} who do the most hours have`} the day off in the next.`;
+  if (k === 0 || (!all && left === 0)) return "";
+  if ((f.started ?? []).length + Math.max(1, left) <= k) return " Has the day off in the next fight.";
+  // Whoever has it today comes after all others then.
+  return f.resting?.includes(uid) === true ? "" : ` Of those who ${all ? "work in this fight" : "start"}, ${k === 1 ? "whoever does the most hours has" : `the ${inWords(k)} who do the most hours have`} the day off in the next.`;
 }
 
 /** What of a card's words is another number in this very fight: "I have to count heads and multiply every time" (a player by hand, 2026-12-28). A phone has no room for how it comes about. */

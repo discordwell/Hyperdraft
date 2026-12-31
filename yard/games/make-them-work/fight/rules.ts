@@ -149,7 +149,7 @@ export type Fight = {
   free?: readonly string[];
   /** So many more of his people he may still set down for nothing today: those who start (joins.ts `starters`). */
   gratis?: number;
-  /** Who will have the day off after this fight, as far as they can be spared (joins.ts `dayOff`): whom he has set down so, and where whoever works rests (`allRest`) everybody he sets down who does not have it today. And who has it today. */
+  /** Who will have the day off after this fight, as far as they can be spared (joins.ts `dayOff`): whom he has set down so, and where whoever works rests (`allRest`) everybody he sets down. And who has it today. */
   started?: readonly string[]; resting?: readonly string[];
   /** The hours each of his people has handed over in this fight, by their card: whoever did the most is the first to have the day off after it (joins.ts `dayOff`). Absent until somebody has. */
   did?: Readonly<Record<string, number>>;
@@ -349,8 +349,12 @@ export const allRest = (f: Pick<Fight, "rules" | "group">): boolean => hardBy(f.
 export const firstCans = (f: Pick<Fight, "day" | "rules">): number => (f.day === 1 ? (f.rules["cans"] ?? 0) : 0);
 /** Who has the day off and lies grey among those he chooses from: as long as they are in the pile. Folding Chairs had drawn two of them, and each lay in the hand twice (a run on the page, 2026-12-30). */
 export const offToday = (f: Pick<Fight, "gratis" | "resting" | "draw">): readonly string[] => ((f.gratis ?? 0) > 0 ? (f.resting ?? []).filter((uid) => f.draw.includes(uid)) : []);
-/** Who started this fight, or on Hard from the third act on who has worked in it: whoever has done the most hours so far first, for they are the first to have the day off (joins.ts `dayOff`). */
-export const mostFirst = (f: Pick<Fight, "started" | "did">): readonly string[] => [...(f.started ?? [])].sort((a, b) => (f.did?.[b] ?? 0) - (f.did?.[a] ?? 0));
+/**
+ * Who started this fight, or on Hard from the third act on who has worked in it, in the order in which they have the day off where not all of them can be spared (joins.ts `dayOff`): whoever did the most hours first, and after all others those who
+ * have it today. Else the best of three people never started a fight again: a real list built on one of them, played on from act 3 and from act 4, lost six times of six. Where all can be spared it changes nothing: a rule that nobody has it
+ * twice in a row, for a crowd too, had whoever knows the game win 39 of 70 on Hard where it had been 31 (31 December 2026).
+ */
+export const mostFirst = (f: Pick<Fight, "started" | "did" | "resting">): readonly string[] => ((again, hours) => [...(f.started ?? [])].sort((a, b) => again(a) - again(b) || hours(b) - hours(a)))((uid: string) => Number(f.resting?.includes(uid) === true), (uid: string) => f.did?.[uid] ?? 0);
 /** The last building of all: nobody comes along any more after it. */
 export const theLast = (f: Pick<Fight, "group">): boolean => ((b) => b.act === ACTS && b.rank === "boss")(BUILDINGS[f.group]!);
 const ACTS = Math.max(...Object.values(BUILDINGS).map((b) => b.act));
@@ -1726,8 +1730,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
     },
     joins(who, step) {
       const m: Man = { ...man(f, who, step, 1), cans: (TUNE.cans === "days" ? f.day : TUNE.cans) + firstCans(f), card: uid, since: f.day, ...((PEOPLE[who]!.several ?? 1) > 1 ? { many: PEOPLE[who]!.several! } : {}) }, drawn = f.free?.includes(uid) !== true, starts = drawn && (f.gratis ?? 0) > 0;
-      // Nobody has the day off twice in a row: whoever has it today and comes up on a later morning may start the next fight. Else the best of three people never started a fight again: a real list built on one of them, played on from act 3 and from act 4, lost six times of six (31 December 2026).
-      if (allRest(f) && !starts && f.resting?.includes(uid) !== true) f.started = [...(f.started ?? []), uid];
+      if (allRest(f) && !starts) f.started = [...(f.started ?? []), uid];
       if (starts) {
         f.gratis!--;
         f.started = [...(f.started ?? []), uid];
