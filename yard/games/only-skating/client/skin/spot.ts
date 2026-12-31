@@ -16,7 +16,10 @@
 // thicker the deeper and the lower they stand.
 
 import * as T from 'three';
+import type { Cast } from '../../../../packages/shell/src/cinema/scene.tsx';
 import type { SetLevels, Share } from '../shape.tsx';
+import type { PaintedCart } from './crosses.ts';
+import type { PaintedScuff } from './cutouts/scuff.ts';
 import { asked, rest, type Where } from '../spot-play.ts';
 import { signOf, spotOf, type Country, type SpotId } from '../spots.ts';
 import { batches } from './batches.ts';
@@ -37,6 +40,20 @@ export type Made = {
   readonly idle?: (time: number) => void;
   /** Told how many times as wide as it is high the stage is, whenever that changes: 1.9 to 4, a phone held sideways over 3.4. */
   readonly fit?: (wide: number) => void;
+};
+
+/** A fight whose place is one painting in a few panes and whose people are painted poses (cutouts/): `cast` answers null for one who is not painted yet, and he stands there as he always did. */
+export type Paints = {
+  fetch(): Promise<void>;
+  /** The place as a painting, or null for one that is not painted yet: whoever is painted stands in it as it is built. */
+  readonly world: (() => { readonly root: T.Group; animate(time: number): void }) | null;
+  /** Another fight begins in it: whoever is cast is the first of his kind. */
+  begins(): void;
+  cast(key: string): Cast | null;
+  /** Her figure, to be posed by her tricks (theatre.tsx `skating`). */
+  her(key: string): PaintedScuff;
+  /** What he has over her (crosses.ts). */
+  cart?(): PaintedCart;
 };
 
 export type SpotSet = {

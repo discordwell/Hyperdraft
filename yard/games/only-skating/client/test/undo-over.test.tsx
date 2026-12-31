@@ -2,8 +2,8 @@
 // beside a thing or a card brought up large, and over the deck a card is taken out of. What was up when a choice was made
 // is not up again once it is taken back.
 // Regressions (2026-12-24): the page under a picture answers nothing, and UNDO on its kerb stood there and did nothing; on a
-// phone so it did under every card brought up at the cart and at the hammock. A card taken out at the Shop and taken back
-// stood the deck open over the cart again, and the first of two cards fixed, or a sleep, brought its close look back up.
+// phone so it did under every card brought up at the cart and at the Rest. A card taken out at the Shop and taken back
+// stood the deck open over the cart again, and the first of two cards fixed, or a rest, brought its close look back up.
 
 import { afterEach, expect, it, vi } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
@@ -135,7 +135,7 @@ const shop = atShop(), sleepy = until(1, (s) => keysOf(s).includes("offDuty:rest
 it.each([
   ["a card taken out at the cart", { ...shop, run: { ...shop.run, gold: 900 } }, "removeCard:", false],
   ["the first of two cards fixed", { ...shop, screen: { screen: "study", left: 2, paid: true, does: "upgrade" } } as never, "upgrade:", false],
-  ["a sleep she still sinks into", { ...sleepy, run: { ...sleepy.run, hp: sleepy.run.maxHp - 30 } }, "offDuty:rest", true],
+  ["a rest she is still taking", { ...sleepy, run: { ...sleepy.run, hp: sleepy.run.maxHp - 30 } }, "offDuty:rest", true],
 ] as const)("what was up when a choice was made is not up again once it is taken back: %s", async (_, state: GameState, act, plays) => {
   const store = storeAt(state);
   if (plays) store.setSettings({ speed: "normal" });

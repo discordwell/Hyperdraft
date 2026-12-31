@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Whoever stands on a page beside the fights, cut out of the painted sheets in the box the page has for him: python3 pages.py RAW
+
+Wheels at her cart (client/wheels-stands.tsx `CANVAS`: she looks to the left there, and is painted looking to the right), Velvet
+over the gifts (client/sellers.tsx: she can't touch the ground, so she hangs a stair step over her shadow), Scuff on the map and
+on the title. Each is written under the name its picture always had, into cutouts/small, and is taken before it (client/art.tsx).
+"""
+import sys
+from pathlib import Path
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
+from cut import bleed, cuts
+from lay import OUT
+
+
+def figures(raw, name, n):
+    im = Image.open(raw / f"{name}.png").convert("RGBA"); a = np.asarray(im)
+    for x0, y0, x1, y1, mask in cuts(im, n, 1):
+        part = a[y0:y1, x0:x1].copy(); part[..., 3] = np.where(mask[y0:y1, x0:x1], part[..., 3], 0); yield Image.fromarray(bleed(part))
+
+
+def under(page, x, y, wide, high, much=.5):
+    """The shadow somebody throws on the ground."""
+    s = Image.new("L", page.size); ImageDraw.Draw(s).ellipse((x - wide / 2, y - high / 2, x + wide / 2, y + high / 2), fill=round(255 * much)); page.paste(Image.new("RGBA", page.size, (8, 8, 12, 255)), mask=s.filter(ImageFilter.GaussianBlur(high * .3)))
+
+
+def saved(im, name): im.save(OUT / "small" / f"{name}.webp", quality=88, method=5, alpha_quality=95); print(name, im.size)
+
+
+def main():
+    raw = Path(sys.argv[1]).resolve()
+    # Wheels: 820 px high, her crown 1/2.2*1.8 of it, her soles .2/2.2 over its foot, she herself .88/2.6 from its left.
+    tall = 820 * 1.8 / 2.2; size = (969, 820)
+    three = [ImageOps.mirror(f) for f in figures(raw, "wheels-1", 3)]; k = tall / three[0].height
+    for mood, f in zip(("", "-glad", "-worried"), three):
+        f = f.resize((round(f.width * k), round(f.height * k)), Image.LANCZOS); page = Image.new("RGBA", size); foot = 820 * (1 - .2 / 2.2)
+        # Her wheels are what is lowest in the left half of it.
+        low = np.where((np.asarray(f)[-24:, : f.width * 6 // 10, 3] > 128).any(0))[0]; mid = (low.min() + low.max()) / 2; x = round(969 * .88 / 2.6 - mid)
+        under(page, x + f.width / 2, foot, f.width * .95, 46); page.alpha_composite(f, (max(0, x), round(foot - f.height)))
+        # She comes to the page of a won fight from the other side.
+        for at in ("shop", "home") if mood == "" else ("shop",): saved(page, f"person.wheels.{at}{mood}")
+        if mood != "-worried": saved(ImageOps.mirror(page), f"person.wheels.won{mood}")
+    velvet = next(figures(raw, "velvet-1", 2)); f = velvet.resize((round(velvet.width * 800 / velvet.height), 800), Image.LANCZOS); page = Image.new("RGBA", (1040, 1200)); air = 96
+    under(page, 520, 1200 - 22, f.width * .8, 34, .6); page.alpha_composite(f, (round(520 - f.width / 2), 1200 - 28 - air - f.height)); saved(page, "char.villain.sit")
+    im = Image.open(raw / "player-1.png").convert("RGBA"); a = np.asarray(im); x0, y0, x1, y1, mask = cuts(im, 4, 1)[0]; part = a[y0:y1, x0:x1].copy(); part[..., 3] = np.where(mask[y0:y1, x0:x1], part[..., 3], 0)
+    her = Image.fromarray(bleed(part)); her.thumbnail((480, 480), Image.LANCZOS); saved(her, "person.player")
+    big = raw / "title-scuff.png"
+    if big.exists():
+        f = next(figures(raw, "title-scuff", 1)); k = 716 / f.height; f = f.resize((round(f.width * k), 716), Image.LANCZOS); page = Image.new("RGBA", (max(1075, f.width + 20), 794)); under(page, page.width / 2, 760, f.width * .7, 34); page.alpha_composite(f, (round((page.width - f.width) / 2), 762 - 716)); saved(page, "char.player.title")
+
+
+if __name__ == "__main__": main()

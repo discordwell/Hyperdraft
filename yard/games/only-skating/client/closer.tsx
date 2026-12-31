@@ -1,5 +1,5 @@
 // A thing looked at closer before it is hers: a card or a part at the cart, a card about to be fixed, doubled or taken out,
-// what a Stash holds, a sleep, a gift of the dark gods. A press on it only brings it up large over its page, whole, with what
+// what a Stash holds, a rest, a gift of the dark gods. A press on it only brings it up large over its page, whole, with what
 // it takes, and there it lies under the pointer or the thumb that pressed it: a second press on it takes it, as the button
 // beside it does, and Back (Escape, or a press beside it) puts it down with nothing spent. So it is with what is lifted in
 // its own place (raise.tsx: a card or a part after a fight). One way for all of them, on the desk and the phone.
@@ -61,10 +61,10 @@ export type CloseUp = {
   readonly look?: CSSProperties;
   /** It stays up once taken, until the page turns (ways.ts keeps the page for as long as that is to be seen): `turns`, the card turns over into the better one. */
   readonly stays?: "turns" | "stands";
-  /** The hammock, which comes forward itself and has no box. */
+  /** The Rest's drum, which comes forward itself and has no box. */
   readonly rest?: RestUp;
 };
-/** The hammock as it hangs on its page, her health and what it becomes, and how long the page stands for it. */
+/** The drum as it hangs on its page, her health and what it becomes, and how long the page stands for it. */
 export type RestUp = { readonly art: string; readonly hang: { readonly x: number; readonly top: number; readonly px: number }; readonly hp: number; readonly to: number; readonly max: number; readonly stands: number; readonly attrs?: Readonly<Record<string, string>> };
 
 /** The letter of a card and a part on their page, where each stands in its own button: here they stand in none. */
@@ -293,25 +293,24 @@ function FixCards(props: { readonly cards: readonly CardFace[]; readonly room: {
   );
 }
 
-/** The share of its picture's height at which the hammock's rings are: what it hangs, grows and sags from. */
+/** The share of its picture's height at which its two chains go over the pipe: what the drum hangs, grows and sways from. */
 const RINGS = 0.065;
-/** How long the light goes down and her health fills, of the time the page stands (ways.ts, a heal at a Rest). */
+/** How long the fire flares up and her health fills, of the time the page stands (ways.ts, a heal at a Rest). */
 const FILLS = 500;
-/** The hammock comes forward on the pipe it hangs from; it takes her weight, gives once and sways out. */
+/** The drum with its fire comes forward on the pipe it hangs from; she sits down at it, and it sways once on its chains. */
 const REST_MOTION = `
 @keyframes closer-hangs { from { transform: none; } }
 @keyframes closer-comes { from { opacity: 0; } }
 @keyframes closer-beside { from { opacity: 0; transform: translateX(28px); } }
-@keyframes closer-sinks {
-  from { transform: none; animation-timing-function: var(--fall-ease); }
-  44% { transform: scale(.955, 1.065); animation-timing-function: ease-out; }
-  52% { transform: scale(.965, 1.052); animation-timing-function: ease-in-out; }
-  60% { transform: scale(.96, 1.06); animation-timing-function: ease-in-out; }
-  78% { transform: scale(.96, 1.06) rotate(1.2deg); animation-timing-function: ease-in-out; }
-  to { transform: scale(.96, 1.06) rotate(-.4deg); }
+@keyframes closer-sways {
+  from { transform: none; animation-timing-function: ease-in-out; }
+  22% { transform: rotate(1.6deg); animation-timing-function: ease-in-out; }
+  50% { transform: rotate(-1deg); animation-timing-function: ease-in-out; }
+  76% { transform: rotate(.5deg); animation-timing-function: ease-in-out; }
+  to { transform: none; }
 }`;
 
-/** The hammock itself, brought forward along its pipe with the lamp behind it, and beside it what it gives. Taken, it sinks under her, the light goes down and her health fills where the number stood. */
+/** The drum itself, brought forward along its pipe with its fire's light behind it, and beside it what it gives. Taken, it sways, the fire flares up and her health fills where the number stood. */
 function RestCloser(props: { readonly rest: RestUp; readonly box: { readonly current: HTMLElement | null }; readonly room: { readonly w: number; readonly h: number }; readonly phone: boolean; readonly taken: boolean; readonly leaving: boolean }) {
   const { rest, phone, taken, leaving, room } = props;
   const pace = paceOf(useSnap().shell.settings), hp = useFills(rest.hp, rest.to, taken, FILLS * pace);
@@ -323,12 +322,12 @@ function RestCloser(props: { readonly rest: RestUp; readonly box: { readonly cur
   return (
     <div data-region="closer-rest" data-taken={taken} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
       <style>{REST_MOTION}</style>
-      <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: taken ? 0.86 : phone ? 0.78 : 0.6, transition: `opacity ${FILLS * pace}ms ease-out`, animation: "closer-comes var(--way) linear", ...goes("var(--let-go)") }} />
+      <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: phone ? 0.78 : 0.6, animation: "closer-comes var(--way) linear", ...goes("var(--let-go)") }} />
       {/* What else is offered here goes back into the dark under it, and the number and the way back are read there. */}
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: `linear-gradient(${phone ? "90deg, transparent 54%, var(--back) 63%" : "transparent 58%, var(--back) 80%"})`, opacity: 0.9, animation: "closer-comes var(--way) linear", ...goes("var(--let-go)") }} />
-      <div aria-hidden="true" style={{ position: "absolute", left: middle - big * 0.85, top: line - big * 0.12, width: big * 1.7, height: big * 1.15, background: "radial-gradient(closest-side, color-mix(in srgb, var(--game-spin) 34%, transparent), transparent)", opacity: taken ? 0.5 : 1, transform: taken ? "scale(.6)" : "none", transition: `opacity ${FILLS * pace}ms ease-out, transform ${FILLS * pace}ms ease-out`, animation: "closer-comes var(--way) linear", ...goes("var(--let-go)") }} />
+      <div aria-hidden="true" style={{ position: "absolute", left: middle - big * 0.85, top: line - big * 0.12, width: big * 1.7, height: big * 1.15, background: "radial-gradient(closest-side, color-mix(in srgb, var(--game-spin) 34%, transparent), transparent)", opacity: taken ? 1 : 0.8, transform: taken ? "scale(1.16)" : "none", transition: `opacity ${FILLS * pace}ms ease-out, transform ${FILLS * pace}ms ease-out`, animation: "closer-comes var(--way) linear", ...goes("var(--let-go)") }} />
       <div aria-hidden="true" style={{ position: "absolute", left: hang.x - hang.px / 2, top: hang.top, width: hang.px, height: hang.px, transformOrigin: `50% ${100 * RINGS}%`, transform: leaving ? "none" : `translateX(${middle - hang.x}px) scale(${grow})`, transition: "transform var(--let-go) var(--ride-ease)", animation: "closer-hangs var(--way) var(--ride-ease)" }}>
-        <Again box={props.box} style={{ width: "100%", height: "100%", pointerEvents: taken || leaving ? "none" : "auto", transformOrigin: `50% ${100 * RINGS}%`, ...(taken && pace > 0 ? { animation: `closer-sinks ${rest.stands * pace}ms both` } : {}) }}>
+        <Again box={props.box} style={{ width: "100%", height: "100%", pointerEvents: taken || leaving ? "none" : "auto", transformOrigin: `50% ${100 * RINGS}%`, ...(taken && pace > 0 ? { animation: `closer-sways ${rest.stands * pace}ms both` } : {}) }}>
           <Art artKey={rest.art} w={hang.px} h={hang.px} fit="contain" style={{ objectPosition: "50% 0%" }} />
         </Again>
       </div>

@@ -1,0 +1,160 @@
+{
+ "lord-1": {
+  "stands": 240,
+  "shoves": 1002
+ },
+ "attendant-1": {
+  "stands": 204,
+  "threatens": 779,
+  "draws": 1242
+ },
+ "attendant-2": {
+  "thrusts": 492,
+  "ropes": 942,
+  "walks": 1346
+ },
+ "attendant-3": {
+  "hit": 213,
+  "kneels": 767,
+  "lies": 1359
+ },
+ "deep_attendant-1": {
+  "stands": 202,
+  "special": 761,
+  "lies": 1275
+ },
+ "crater_attendant-1": {
+  "stands": 193,
+  "special": 651,
+  "lies": 1221
+ },
+ "lord-2": {
+  "calls": 362,
+  "reads": 1053
+ },
+ "lord-3": {
+  "hit": 200,
+  "kneels": 952
+ },
+ "lord-4": {
+  "draws": 235,
+  "lies": 1182
+ },
+ "trooper-1": {
+  "stands": 232,
+  "draws": 642,
+  "lands": 1083
+ },
+ "unpaid-1": {
+  "stands": 248,
+  "special": 752,
+  "lies": 1241
+ },
+ "sergeant-1": {
+  "stands": 238,
+  "draws": 755,
+  "lands": 1299
+ },
+ "provost-1": {
+  "stands": 214,
+  "draws": 774,
+  "lands": 1310
+ },
+ "marshal-1": {
+  "stands": 320,
+  "special": 832,
+  "lies": 1286
+ },
+ "sister-1": {
+  "stands": 200,
+  "draws": 616,
+  "lands": 1265
+ },
+ "wright-1": {
+  "stands": 264,
+  "draws": 825,
+  "lands": 1362
+ },
+ "knight-1": {
+  "stands": 232,
+  "draws": 663,
+  "lands": 1083
+ },
+ "knight_captain-1": {
+  "stands": 251,
+  "special": 742,
+  "lies": 1280
+ },
+ "brute-1": {
+  "stands": 199,
+  "draws": 643,
+  "lands": 1276
+ },
+ "brute-2": {
+  "second": 233,
+  "hit": 699,
+  "lies": 1241
+ },
+ "brute-3": {
+  "walks": 244,
+  "bites": 778,
+  "kneels": 1297
+ },
+ "nibs-1": {
+  "stands": 384,
+  "holds": 1096
+ },
+ "cook-1": {
+  "stands": 359,
+  "draws": 1121
+ },
+ "bailiff-1": {
+  "stands": 247,
+  "draws": 684,
+  "lands": 1241
+ },
+ "many-1": {
+  "stands": 225,
+  "draws": 696,
+  "lands": 1302
+ },
+ "prizefighter-1": {
+  "stands": 437,
+  "draws": 1175
+ },
+ "front_trooper-1": {
+  "stands": 203,
+  "special": 671,
+  "lies": 1256
+ },
+ "privateer-1": {
+  "stands": 271,
+  "draws": 758,
+  "lands": 1274
+ },
+ "huntsman-1": {
+  "stands": 192,
+  "draws": 616,
+  "lands": 1250
+ },
+ "mummer-1": {
+  "stands": 322,
+  "draws": 923,
+  "lands": 1348
+ },
+ "critic-1": {
+  "stands": 317,
+  "draws": 821,
+  "lands": 1296
+ },
+ "framer-1": {
+  "stands": 256,
+  "draws": 776,
+  "lands": 1248
+ },
+ "seer-1": {
+  "stands": 169,
+  "draws": 585,
+  "lands": 1234
+ }
+}

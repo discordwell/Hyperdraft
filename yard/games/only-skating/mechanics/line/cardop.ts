@@ -162,7 +162,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, x: Share, now =
   if (share > 0) gotBetter(es, s, uid);
   emitMech(es, LINE, LINE_EV.trick, points + read, undefined, { card: uid });
   if (ofTheCall(s, s.cards.at(-1)!)) emitMech(es, LINE, LINE_EV.cheered, crowdCount(s));
-  if (trick) trickAgainst(es, kind);
+  if (trick) trickAgainst(es, add);
   if (trick) trickTooMany(es, s);
   if (trick) spotJoined(es, s, now);
   if (es.enc.outcome !== null) return;

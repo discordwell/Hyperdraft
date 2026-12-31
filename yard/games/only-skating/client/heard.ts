@@ -70,6 +70,13 @@ function wheelAsks(at: At): readonly Ask[] {
   return [{ sound: "wheel.on", after: FLIGHT, rate: Math.min(1.9, 0.86 + 0.09 * (now.next - 2)) }];
 }
 
+/** Each trick she does while a Gunner stands drops a shell into the next of his gun's six slots; with them full he fires, and that is his shot. */
+function shellAsks(at: At): readonly Ask[] {
+  const now = mechOf(at.obs ?? null)?.line, had = mechOf(at.before ?? null)?.line;
+  if (now?.management.long == null || had?.management.long == null || now.tricksThisTurn <= had.tricksThisTurn) return [];
+  return [had.management.long.left > 0 ? { sound: "foe.shell", after: FLIGHT + 60, rate: 1.24 - 0.04 * had.management.long.left } : { sound: "foe.shot", after: FLIGHT, dip: 5 }];
+}
+
 // ---- a trick --------------------------------------------------------------------------------------------------------------
 
 /** The kinds a trick is heard as, the one it is most first. */
@@ -222,13 +229,13 @@ function shotAsks(b: BeatOf<"attack">, at: At): readonly Ask[] {
 const swingAsk = (size: 1 | 2 | 3 | 4): Ask => ({ sound: `foe.swing.${size}`, lands: SWINGS[size] });
 
 /**
- * The Mummer's boards meeting on her: the tail of a board struck on stone, as hers is, and flatter, for it is wood on wood.
- * On a line that rides, the two are twice as big, and heard once more off the walls.
+ * The Crusher's two steel plates meeting on her. On a line that rides both of them close, twice as big, and are heard once
+ * more off the walls.
  */
 const CLAPS: Readonly<Record<string, readonly Ask[]>> = {
-  club: [{ sound: "board.pop", rate: 0.9, gain: 3 }],
-  cue: [{ sound: "board.pop", rate: 0.7, gain: 5 }],
-  cueRiding: [{ sound: "board.pop", rate: 0.55, gain: 9 }, { sound: "board.pop", rate: 0.7, gain: 5, after: 24 }, { sound: "board.pop", rate: 0.62, gain: -6, after: 190 }],
+  club: [{ sound: "foe.press", gain: -2 }],
+  cue: [{ sound: "foe.press", rate: 0.9 }],
+  cueRiding: [{ sound: "foe.press", rate: 0.74, gain: 3 }, { sound: "foe.press", rate: 0.92, after: 24 }, { sound: "foe.press", rate: 0.8, gain: -11, after: 190 }],
 };
 
 /** One comes for her: his boots, and what he swings, at its loudest as it lands; or he shoots, and it is heard as it leaves. */
@@ -240,9 +247,10 @@ function comesAsks(b: BeatOf<"attack">, cue: Cue<GameEvent>, at: At): readonly A
   // His boots as he sets out, and none where he stands beside her since the blow before, or never leaves his place for it, nor
   // where he goes on legs of his own: then he is heard at each foot he sets down, by the picture (skin/figures.ts).
   const walks = b.there === true || (b.with === BOOT && b.swing === "sweep") || (at.level !== "off" && hasLegs(foeAt(at, b.who) ?? ""));
+  const who = foeAt(at, b.who), own: readonly Ask[] = who === "framer" ? [{ sound: "foe.scrap", gain: -2 }] : who === "bedtime" ? [{ sound: "foe.creaks" }] : [];
   // Who blows at her is heard, two reeds that do not agree, as low as he is wide.
   if (b.sends === "blare" && at.level !== "off") return [{ sound: "mark.whistled", rate: 0.42, gain: 5, after: 170 }];
-  return [...(walks ? [] : [{ sound: `foe.comes.${size}`, ...((b.raises ?? 0) > 0 ? { after: b.raises! } : {}) } satisfies Ask]), ...(at.level === "off" ? [] : [swingAsk(size)])];
+  return [...(walks ? [] : [{ sound: `foe.comes.${size}`, ...((b.raises ?? 0) > 0 ? { after: b.raises! } : {}) } satisfies Ask]), ...(at.level === "off" ? [] : [...own, swingAsk(size)])];
 }
 
 type EventCue = Extract<Cue<GameEvent>, { readonly t: "event" }>;
@@ -324,8 +332,8 @@ function liesAlready(base: CueTable<Shape>, cue: EventCue, who: string, at: At):
 
 /** When in each fall his body meets them (audio/patches.ts); and what he wears shuts so much later. */
 const BODY = { falls: 245, last: 310, worn: 190 } as const;
-/** How far into the sound of what is heard last of a boss that is: his lid goes over on the stones, his rod breaks; his quill comes down across him 260 after he has, and a hammer out of an open hand 250. */
-const LAST_OF: Readonly<Record<NonNullable<ReturnType<typeof wornBy>["lies"]>, number>> = { "foe.door": BODY.worn, "foe.wreck": BODY.worn, "foe.lid": 380, "foe.rod": 10, "foe.quill": BODY.worn, "foe.hammer": BODY.worn };
+/** How far into the sound of what is heard last of a boss that is: his lid goes over on the stones, his rod breaks; the gun comes down across him 260 after he has, and a hammer out of an open hand 250. */
+const LAST_OF: Readonly<Record<NonNullable<ReturnType<typeof wornBy>["lies"]>, number>> = { "foe.door": BODY.worn, "foe.heap": BODY.worn, "foe.lid": 380, "foe.rod": 10, "foe.gun": BODY.worn, "foe.hammer": BODY.worn };
 
 function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats: readonly Beat[]): readonly Ask[] {
   // Her own is heard with the blow that ends her (`hitAsks`).
@@ -572,7 +580,7 @@ export function asksOf(base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats
           const line = lineAt(at.obs), had = lineAt(at.before);
           const now = line !== null && line.tricks > 0 ? line : { tricks: (had?.tricks ?? 0) + 1, times: had?.times ?? 1 };
           out.push(...noteOf(now.tricks, now.times, FLIGHT));
-          out.push(...wheelAsks(at));
+          out.push(...wheelAsks(at), ...shellAsks(at));
         }
         break;
       default:

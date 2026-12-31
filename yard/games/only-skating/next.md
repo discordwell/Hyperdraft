@@ -3,12 +3,21 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/only-skating/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 31 December 2026.
+Last changed: 31 December 2026, 17:20 UTC.
 
 ## Where it stands
 
 - **The trunk is `yard-trunk`;** `skate/main` is kept equal to it. Every batch that plays through goes onto it the same hour and is what one can play.
-- **Nothing is in work.** In the round of 27 and 28 December three people who had never seen the game played it by hand for hours (a desk on Regular, a phone held sideways on Regular, somebody with the wiki beside them on Hard), and most of
+- **The new cast is in, but for its pictures** (31 December, [cast.md](../../../docs/yard/only-skating/cast.md); the owner's words are BRIEF 5.260). The undercity is the Teeming grown old, Act 3's clowns and critics
+  are Lord Alabaster's own steel dead, and nothing sleeps any more: names, moves, rooms' words, signs, sounds, hints and wiki. Keys stay as they were (`bedtime` is the Hungry Tick, `critic` the Gunner). Three rules are
+  new. The Great No nails up a sign a turn against what she did most, five at the most, never hits her himself and never gets up; the Gunner no longer minds two tricks alike; a Forewarned Spear makes her first
+  trick of each turn score nothing, and nobody hides his move. What a sign hits for (`content/act1.ts` `sign`, 8 on Hard and 4 on Regular) is the number to turn: his health hardly matters. From 48 doors of the
+  careful player on Hard he costs 13.7 health in 2.9 turns, where he cost 16.1 in 3.2. Still open: the fresh sign beside the drain of the Deep End, for whoever has beaten him, waits for the pool's new picture, and so
+  do the figures' heights (`client/table.tsx`); the 3D stage behind the pictures still builds the old walls of signs, the bed and the guests (`client/skin/undercity.ts`, `skin/spots/safety.ts`, `skin/museum.ts`).
+- **Nobody follows her into the dome** since 31 December ([cast.md](../../../docs/yard/only-skating/cast.md), 3, *What gets loose*). The Levy want her bag in Act 1 and nowhere else; at the front they take a toll from whoever comes along their
+  trench. In Act 3 the Ditch, Bad News and Still Charging (A Long Way for a Bag until then) have exhibits that got loose, or Lord Alabaster's own. New is the people `preserved`, and in it the foe `deep_brute`, who stands in the Greedygut's pictures
+  (`looks`, `content/keys.ts`) until he has his own. Not repainted yet: the Preserved Trooper still holds his sack, the Greedygut a hook and no axe, and the last plinth of Still Charging is empty where its picture had the bag.
+- In the round of 27 and 28 December three people who had never seen the game played it by hand for hours (a desk on Regular, a phone held sideways on Regular, somebody with the wiki beside them on Hard), and most of
   what they wrote down was mended while they played ([hands.md](hands.md)). The next round begins with new players, for these have seen the game: two rounds in which somebody new finds nothing wrong and nothing they cannot tell, and
   this part is done.
 - **The last fight is one boss with one bar** since 31 December (the owner: "way too many phases"). The parts, the cards it kept and the prices are gone, and the Bailiffs of her own debts go as it comes out. What it does
@@ -24,7 +33,7 @@ Last changed: 31 December 2026.
    words, what was counted and each picture of its show stand in [round.md](../../../docs/yard/only-skating/round.md). All of the show is built but the last step, the rising edge of the place; nobody has looked at it in a flat place yet. It is the only thing with which a line goes round for good, and only in a deck of eight to eleven cards
    with two or three free tricks of one kind that draw; 70,000 small decks without it were tried and none goes round.
    **How often it comes together,** counted on 29 December (`players/brakes.ts`): of 1,200 roads by somebody who goes for it from the start none has it going by the end of Act 1 (meant: at most one in ten), 5 of 100 by the end of Act 2 and 32 before the
-   Last Park (meant: a third to a half). With its one place in Act 2 it was 18, because the part was seldom met and not because the deck was not there; so it lies at the Private View in Act 3 too. Nothing about its strength was touched. Next, somebody
+   Last Park (meant: a third to a half). With its one place in Act 2 it was 18, because the part was seldom met and not because the deck was not there; so it lies at Load-Bearing (the Private View then) in Act 3 too. Nothing about its strength was touched. Next, somebody
    new plays with it by hand; whole runs with somebody who goes for it are not counted.
    A first look on 28 December, the strongest player, forty runs on Hard (3b0e78bed5): 10 runs held it and 4 of those won, 5 of the 30 without it. That is more, and with so few runs it can still be luck (about one time in seven).
    No turn failed to end, and the longest fight with it took 14 turns.
@@ -46,7 +55,7 @@ Last changed: 31 December 2026.
    Act 2 (17 before), 13 in Act 3 (11), 10 in the Last Park (6). Of fifteen who came to the Last Park ten lost there; they came with 51 health on average and it takes 42. Four took a boss's part on the road and none of the four won, so
    early luck is no free win. The dearest fights after it: Gravy (36 health) and Suet the Cook (30).
    The strongest on Hard, counted on 28 December (3b0e78bed5, forty runs): 9 won, 20 to 30 of 100 are meant, so nothing is turned. 4 end in Act 1, 5 in Act 2, 12 in Act 3, 10 in the Last Park, which ends 10 of the 19 who come to
-   it (they come with 46 health and lose 32). Lord Alabaster ends 8 of 27 (they come with 33 and lose 15), Old No 3, each time walked into with 26 to 35 of 70 health. This player chose its own road; the 8 of 25 December was made to
+   it (they come with 46 health and lose 32). Lord Alabaster ends 8 of 27 (they come with 33 and lose 15), Old No (The Great No since 31 December, with another fight) 3, each time walked into with 26 to 35 of 70 health. This player chose its own road; the 8 of 25 December was made to
    take the bolder one, so the two are not to be compared. Tow Rope and Magazine Shin Guards came later and are in no count.
 6. Chicken+ pays for itself every ride, and the Provost's Whistle blows at every line's second ride: "anything that skips enemy turns is really good by default". Once a fight would do for both.
 7. The painting of Hung Up, the last of the cards without one. The dust sheet at the end of Act 3's map is cut out of a story picture and wants a painting of its own, and Nibs could wait at the dome's door in the opening of Act 3.
@@ -92,7 +101,7 @@ On a machine without a graphics card add `?sharp=0.4` to the page's address: the
 - **Two more came to the last act on their first run.** The one on Hard with the wiki beside them won all fifteen fights they fought, both bosses among them, and stopped in Act 3 with 56 of 70 health; their greatest landing was 3,834. The one
   on a phone, on Regular, won all nineteen up to and with Lord Alabaster and stopped before the Last Park with 68 health; every boss fell to one large landing after a ride or two, and Full Send alone won fights in Act 1.
 - **By the tenth run nearly everything has been seen** (111 runs in six series, each dealt by the profile the last one left): of about 15 fights one or two are new, of some 55 cards on offer two or three; bosses, blessings,
-  foes and parts are as good as all met after nine runs. No stop is an event with a story and a choice. In more than half of all runs one meets Brother Many, the Huntsman, Old No. That is where the next large thing lies.
+  foes and parts are as good as all met after nine runs. No stop is an event with a story and a choice. In more than half of all runs one meets Brother Many, the Huntsman, The Great No. That is where the next large thing lies.
 - **A lost run tells late:** on Regular 22 of 34 lost runs came to their last fight with half their health or more.
 - **A big number ends a fight before its rule is asked.** Strong decks clear a room a turn. What helped was a price before the landing (a kind of trick, a place in the room), seen on the map, and not a rule that waits for turn 3.
 - **One good landing decides more than ten good picks:** cards chosen well earned the test players little over cards at random until the first offer showed what a deck can be about.
@@ -103,5 +112,6 @@ On a machine without a graphics card add `?sharp=0.4` to the page's address: the
 - **What the page leaves out is nearly always what one thing sets off in another.** 3,000 dealt fights on 28 and 29 December, with every number and sentence of theirs held against what came: a landing kept the next one out, so whoever stood in front counted as the last one, and it hit nobody
   where LAND said that it fells three and ends the fight; Dominoes felled the last of them after the landing, and who stepped in hit her unsaid; Bail Money paid all her coin for a card that said 3 health; a Style was the eighth card at the pot. Each is
   mended where it began, all seven stand in one test, and LAND now says whom a card of hers fells after it ("Then Front Trooper falls too."). One is left, met once: with
-  Take the Hit first in the line and the Jammed Scoreboard in her bag, a card that makes her wipe out says 12 points and brings 15, for the first card has just got more.
+  Take the Hit first in the line and the Jammed Scoreboard in her bag, a card that makes her wipe out says 12 points and brings 15, for the first card has just got more. And one of 31 December, met once in some 800 fights at Act 3's changed places and there before them: with
+  the Style Hangtime, late enough that they close in anyway, LAND says what that hit puts on her line ("that's 10 points on your line"), and the next turn's line has 0.
 - A sum on the page is true only when it comes from the card played on a copy of the fight. Every sum typed beside its rule was found wrong sooner or later.

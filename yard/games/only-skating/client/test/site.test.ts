@@ -7,6 +7,8 @@ import { mounted } from "../../../../packages/shell/test/mounted.ts";
 
 /** How the line is, whose bodies are asked for, what brings each, what has its file come over the line before that, who is here, and with whom a stage was built, each time one was. */
 const line = { slow: false }, asked: string[] = [], come = new Map<string, () => void>(), over = new Map<string, () => void>(), here = new Set<string>(), built: string[] = [];
+// What is held here is for whoever is not painted yet: nobody is.
+vi.mock("../painted-spans.ts", () => ({ PAINTED: {} }));
 vi.mock("../../../../packages/shell/src/cinema/available.ts", async (real) => ({ ...(await real<object>()), ownStage: () => true, unavailable: () => false }));
 vi.mock("../../../../packages/shell/src/art/line.ts", () => ({ slowLine: () => line.slow }));
 // The page's own drawing of a stage that is on its way.
@@ -139,4 +141,15 @@ it("leaves the fight's stage standing as a body comes later, under the introduct
   await comes("trooper");
   expect([...here]).toEqual(["scuff", "trooper"]);
   expect(built).toEqual([""]);
+});
+
+it("waits for the painted people of a fight that is in no spot", async () => {
+  // Regression (2026-12-31): the Last Park is no spot, so nobody had asked for its people's pictures, and it stood there empty until they came.
+  const { fightNeeds, Theatre } = await import("../skin/site.tsx");
+  await Theatre.part.want();
+  const waits = fightNeeds(null, []);
+  expect(waits).not.toBeNull();
+  for (const id of ["scuff"]) await vi.waitFor(() => come.get(id)?.());
+  await waits;
+  expect(fightNeeds(null, [])).toBeNull();
 });

@@ -5,7 +5,7 @@
 // - `glyphs`, `partGlyphs`, `mechChips`, `hitGlyph`: a foe's move as the fight draws it, and what each sign means (./signs.ts).
 // - `look`: the game's own colours and letters (./look.ts).
 // - `own.cardType`: what kind of card one is, as its face says it.
-// - `own.caseParts`: what a fight's spot has of its own (mechanics/line/spots.ts), its sign and the words said beside it, the size of a Bailiff who belongs to its room, and the signs Old No puts up in his.
+// - `own.caseParts`: what a fight's spot has of its own (mechanics/line/spots.ts), its sign and the words said beside it, the size of a Bailiff who belongs to its room, and the signs The Great No puts up in his.
 // - `own.health`, `own.enemyParts`: a Bailiff's size, which the debt sets by the act and a fight's room by itself.
 // - `differ`: the quick start (./start.ts). `own.runParts`: the page of debts, spots and boards (./run.ts).
 // - `own.held`: what gives the end of the game away.
@@ -57,7 +57,7 @@ function signOf(key: string): readonly OwnSign[] {
   ];
 }
 
-/** Old No's fight, and the signs he puts up in it: his place brings them (mechanics/line/spots-hard.ts), so no list of who is in the fight has them. */
+/** The Great No's fight, and the signs he puts up in it: his place brings them (mechanics/line/spots-hard.ts), so no list of who is in the fight has them. */
 const HIS = fight("a1-under-last");
 const signs = Object.values(SIGNS).map((k) => foeId(k));
 function itsSigns(caseId: string, game: Game): readonly OwnPart[] {
@@ -88,8 +88,8 @@ const PAINTED: Readonly<Record<string, readonly OwnPart[]>> = {
   town_clock: [{ title: "Who strikes it, and the way out", lines: [], painted: [{ art: "painted/town_clock/man", says: "The iron man under the face" }, { art: "felled/town_clock", says: "The face, once it is down" }] }],
 };
 
-/** What a foe does by the place it stands in and not by a move: the Gatehouse Clock's hour, the Giant's two hammers, the Pay Wagon's gun for each trick of her line. */
-const BY_ITS_PLACE: Readonly<Record<string, string>> = { town_clock: "a1-clock", giant: "a1-giant", pay_wagon: "a1-boss" };
+/** What a foe does by the place it stands in and not by a move: the Gatehouse Clock's hour, the Giant's two hammers, the Pay Wagon's gun for each trick of her line, the signs The Great No nails up. */
+const BY_ITS_PLACE: Readonly<Record<string, string>> = { town_clock: "a1-clock", giant: "a1-giant", pay_wagon: "a1-boss", old_no: "a1-under-last" };
 /** The Block the Pay Wagon's doors put up as they shut, on Regular and on Hard. */
 const DOORS = ((a) => [a.effect, a.hardEffect ?? a.effect].map((ops) => ops.flatMap((o) => (o.op === "gainBlock" ? [o.amount] : []))[0]))(game.content.enemies[foeId("pay_wagon")]!.pattern.actions[0]);
 /** And when it does it, where its place's rule goes on for long. */

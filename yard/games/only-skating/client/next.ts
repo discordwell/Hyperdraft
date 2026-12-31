@@ -121,7 +121,7 @@ const here = (list: readonly Picture[]): readonly string[] => [...new Set(list)]
 /** Who and what stands at the stops of the map she comes to; what else may stand on it one day is only fetched ahead (`mapOf`). */
 const standingOn = (o: SkateObs): readonly Picture[] => [
   HER,
-  ...(o.run.map?.stops ?? []).map((s) => (s.been === "taken" ? "thing/hang_roped" : s.kind === LAST_STOP ? null : standsAt(s, s.kind in STOP_PAGES ? s.kind : "fight")?.art ?? null)),
+  ...(o.run.map?.stops ?? []).map((s) => (s.been === "taken" ? "thing/hang_roped" : s.kind === LAST_STOP ? null : standsAt(s, s.kind in STOP_PAGES ? s.kind : "fight", o.run.act)?.art ?? null)),
   ...[dealtAt(o, o.run.act)].map((kase) => (kase === undefined ? null : bossFoe(kase))).map((who) => (who === null ? null : cutOut(who))),
 ].map((key) => (key === null ? null : art.picture(key)));
 /**

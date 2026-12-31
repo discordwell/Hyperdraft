@@ -39,7 +39,7 @@ it("No.: each trick counts double, and the kind she did most in the last fight c
   expect([points(g, refused), lineIn(g, refused).bar.grind, lineIn(g, plays(g, refused, "kickflip")).bar.flip]).toEqual([[0, 0], 0, 1]);
 });
 
-it("Encore: everybody gets up once, and each landing is double the one before", () => {
+it("Back for More: everybody gets up once, and each landing is double the one before", () => {
   const g = under("encore"), s = plays(g, dealt(g, ["kickflip"]), "kickflip"), up = lands(g, weak(g, s)), again = plays(g, plantHand(g, up, ["kickflip"]), "kickflip");
   expect([foe(g, up).uid === foe(g, s).uid, foe(g, up).hp]).toEqual([true, Math.ceil(foe(g, s).maxHp * ENCORE.up.first)]);
   expect(viewOf(again, g).lands[0]!.landing.deals).toBe(viewOf(s, g).lands[0]!.landing.deals * ENCORE.times);

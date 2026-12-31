@@ -51,6 +51,7 @@ share a worker (`client/vitest.config.ts`): a test leaves nothing behind it, and
 
 The words are in docs/yard/BRIEF.md under the number, unless they stand here.
 
+- 31 December: the soldiers chasing her bag "was an Act 1 thing": nobody of the Levy stands in the dome: `story`
 - 5.99 "sometimes I will click on a card and I don't actually want to play it": `c/second-tap`, `c/shop`
 - 5.4 every control has its words under the pointer: `c/tips`
 - 5.14 "instead of going from a force battle to a force battle" (written so): she goes into every fight from the map, by a press: `map`

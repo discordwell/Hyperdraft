@@ -159,7 +159,7 @@ export function spotArrivals(es: EncSim, s: LineState): void {
 }
 /**
  * She lands in the middle of her turn, and it goes on: the coin they want as they step in is taken there and then, for they
- * may fall before anybody else moves. Regression (played by hand, 2026-12-28): Cannonball cleared a room of the Private View,
+ * may fall before anybody else moves. Regression (played by hand, 2026-12-28): Cannonball cleared a room of Load-Bearing,
  * LAND the next one, and nobody ever took the coin the first had cost her.
  */
 export function spotTakesCoin(es: EncSim, s: LineState): void {

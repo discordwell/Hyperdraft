@@ -109,7 +109,7 @@ describe("a card's numbers before it is played", () => {
   });
 });
 
-/** Two up, a line of two tricks and Grip in her hands (The Play, Again: a landing then costs her health), these gifts held, Blood Tape on her board, and this card alone in her hand. */
+/** Two up, a line of two tricks and Grip in her hands (Play Dead: a landing then costs her health), these gifts held, Blood Tape on her board, and this card alone in her hand. */
 function holding(card: string, gifts: readonly BlessingId[]): GameState {
   const s = fightOf(game, fight("a3-rewrite"), [card, "ollie", "five_o", "nose_grab", "ollie_flip", "ollie"], { difficulty: "hard", act: 3, hp: 60, parts: ["blood_tape"], debt: (r) => ({ ...r, blessings: gifts.map((id, i) => ({ id, god: blessingDef(id).god, act: 1, debt: i + 1 })) }) });
   return edit(game, tricksFor(s, [[9, "grind"], [9, "spin"]]), (es) => {

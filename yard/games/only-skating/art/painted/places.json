@@ -1,0 +1,962 @@
+{
+ "rides": {
+  "1a": [
+   "stair",
+   "foot",
+   "shrine"
+  ],
+  "1b": [
+   "wanted",
+   "bells",
+   "square"
+  ],
+  "1c": [
+   "scales",
+   "tram",
+   "nave"
+  ],
+  "1d": [
+   "statue",
+   "bridge",
+   "organ"
+  ],
+  "1e": [
+   "parade",
+   "gate",
+   "gate-clock"
+  ],
+  "1f": [
+   "drain",
+   "safety",
+   "reading"
+  ],
+  "2a": [
+   "lander",
+   "bitten",
+   "trench"
+  ],
+  "2b": [
+   "toll",
+   "crater",
+   "gun"
+  ],
+  "2c": [
+   "engine",
+   "pots",
+   "flyover"
+  ],
+  "2d": [
+   "girder",
+   "wood",
+   "camp",
+   "camp-plank"
+  ],
+  "3a": [
+   "plinths",
+   "cart",
+   "stalls"
+  ],
+  "3b": [
+   "plaza",
+   "dial",
+   "frame"
+  ],
+  "3c": [
+   "queue",
+   "buffet",
+   "sword"
+  ],
+  "3d": [
+   "empty",
+   "old-stairs",
+   "last-park"
+  ]
+ },
+ "places": {
+  "stair": {
+   "act": 1,
+   "is": "the foot of the longest stair of a cathedral city, a thousand steps straight up, worn hollow in the middle; statues of saints without faces on both sides, the lowest steps empty; on a wall, where no ladder reaches, a crooked round NO SKATING sign.",
+   "eye": "low, at the foot of the first step, so that the stair goes up out of the picture.",
+   "shape": "one steep dark triangle of steps.",
+   "light": "cold rain before daybreak, blue-green, two far lanterns.",
+   "ledge": "a kerb of black wet paving stones",
+   "below": "dark foundation stone with one iron pipe in it",
+   "near": "the lowest steps",
+   "rides": "two planks laid up the first steps for the wheels of barrows",
+   "ends": "where they break off over the kerb"
+  },
+  "stair-dawn": {
+   "of": "stair",
+   "now": "first daylight, thin and pink from the left, the rain is over, puddles; a handbell stands on every tenth step."
+  },
+  "stair-dusk": {
+   "of": "stair",
+   "now": "late dusk, a red strip of sky at the top of the stair; a long row of cart wheels leans against the side wall."
+  },
+  "foot": {
+   "act": 1,
+   "is": "half way up the holy stair: one bronze foot of a saint as large as a tram, broken off above the ankle, its great toe kissed bright, wax and a thousand small candles all round it, crutches hung on the wall behind.",
+   "eye": "at the height of the toe, straight on.",
+   "shape": "one huge rounded foot, lying.",
+   "light": "candlelight from below, brown smoke, night above.",
+   "ledge": "a step of worn marble with wax run over it",
+   "below": "dark foundation stone with one iron pipe in it",
+   "near": "the bronze foot and the candles",
+   "rides": "a brass handrail on stone posts, polished by hands",
+   "ends": "where its last post leans"
+  },
+  "foot-night": {
+   "of": "foot",
+   "now": "deep night: only the candles are left as light, half of them burnt down, everything above the foot is black."
+  },
+  "shrine": {
+   "act": 1,
+   "is": "a workshop chapel of the priests of the turning wheel: one spoked iron wheel as high as the hall hangs in the middle, thirty small ones hang round it on chains like lamps, tools on every wall, black oil on the floor.",
+   "eye": "from the floor, looking up a little.",
+   "shape": "one great circle with spokes.",
+   "light": "oil lamps, yellow, and dusk through a round window behind the wheel.",
+   "ledge": "a sill of black oiled stone",
+   "below": "dark foundation stone with one iron pipe in it",
+   "near": "the great wheel and its chains",
+   "rides": "an altar rail of brass and oak",
+   "ends": "in a carved end post"
+  },
+  "shrine-late": {
+   "of": "shrine",
+   "now": "the great wheel is down and lies tilted on a work table, half its spokes out; the lamps are turned low."
+  },
+  "wanted": {
+   "act": 1,
+   "is": "a narrow street under a wall of a house without windows, and on the wall, four floors high, a torn poster of a young woman's face with goggles on her forehead, made of paper sheets that peel; below it a hundred older posters in rags, no word can be read.",
+   "eye": "from the other side of the street, straight on.",
+   "shape": "one giant face on a flat wall.",
+   "light": "one sulphur street lamp in the drizzle.",
+   "ledge": "a kerb of wet cobbles with rotten paper on it",
+   "below": "dark foundation stone with one iron pipe in it",
+   "near": "the wall with the poster",
+   "rides": "the thick curl of old posters that has slid down at the wall's foot, hard as wood",
+   "ends": "where the paper is torn"
+  },
+  "bells": {
+   "act": 1,
+   "is": "the open top of a bell tower high over the city: a great cracked bell on its beam, three smaller ones behind, stone arches without glass, crows' nests, and far down roofs and chimneys to the horizon.",
+   "eye": "from the platform, the horizon low, so that much sky stands behind the arches.",
+   "shape": "three round arches with bells in them.",
+   "light": "windy dusk, a violet sky, one red strip at the bottom.",
+   "ledge": "a parapet of pale worn stone",
+   "below": "dark foundation stone with one iron pipe in it",
+   "near": "the arches and the bells",
+   "rides": "a ramp of old bells laid side by side, mouths down",
+   "ends": "at the last, smallest bell"
+  },
+  "square": {
+   "act": 1,
+   "is": "the military police's square: a long wall full of bullet holes at the height of wheels, before it a post, and tied to the post with a blindfold on, a skateboard that was shot at dawn; a row of stocks, empty, grey barracks behind.",
+   "eye": "wide and flat, from across the square.",
+   "shape": "one long level wall with a single post before it.",
+   "light": "a flat grey noon without shadows.",
+   "ledge": "a kerb of swept grey flagstones",
+   "below": "dark foundation stone with one iron pipe in it",
+   "near": "the wall and the post with the board",
+   "rides": "the top beam of a row of wooden stocks, worn bright",
+   "ends": "at a hinge that has broken"
+  },
+  "square-asleep": {
+   "of": "square",
+   "now": "night and blackout: a tin hood over the street lamp, black cloth nailed over every window of the barracks, two thin searchlights far behind the roofs."
+  },
+  "scales": {
+   "act": 1,
+   "is": "a corn market under iron arches: a pair of grain scales as high as a house, one pan heaped with soldiers' boots, the other with three small loaves; chaff in the air, empty sacks everywhere.",
+   "eye": "from below the beam, looking up at it.",
+   "shape": "a great cross-beam with two hanging pans.",
+   "light": "dusty late sun from the right through high windows.",
+   "ledge": "a stone loading edge powdered with flour",
+   "below": "dark foundation stone with one iron pipe in it",
+   "near": "the scales and the heap of boots",
+   "rides": "a wooden sack chute down from the loft",
+   "ends": "in a tin lip"
+  },
+  "tram": {
+   "act": 1,
+   "is": "a tram stop in a night street: an army tram with iron shutters over its windows and a cow catcher, wires, a shelter with a broken bench, a gully in the kerb.",
+   "eye": "from the platform, the tram three quarters towards us.",
+   "shape": "one long box on rails.",
+   "light": "wet evening, the tram's one yellow head lamp on the cobbles.",
+   "ledge": "the granite edge of the tram stop, tram rails before it",
+   "below": "dark foundation stone with one iron pipe in it",
+   "near": "the tram and its shelter",
+   "rides": "a granite ramp for loading carts",
+   "ends": "in a worn round corner"
+  },
+  "tram-night": {
+   "of": "tram",
+   "now": "the last hour of the night: the tram is far down the street and only its lamp is to be seen, the stop is dark, rain."
+  },
+  "nave": {
+   "act": 1,
+   "is": "the nave of a cathedral: pillars like a forest, and between them on one chain a censer as large as a boat, black iron, swinging slightly; knights of black marble lie on their tombs in a row.",
+   "eye": "from the middle of the floor, the pillars going up out of the picture.",
+   "shape": "one great hanging bowl between tall uprights.",
+   "light": "coloured daylight from one high window at the right, dim red and blue on the stone.",
+   "ledge": "a step of black polished marble",
+   "below": "dark foundation stone with one iron pipe in it",
+   "near": "the censer and the nearest pillars",
+   "rides": "the lid of a knight's marble tomb",
+   "ends": "at the carved feet"
+  },
+  "nave-labelled": {
+   "of": "nave",
+   "now": "evening: the window has gone dark red; the tombs are roped off with thick red museum rope on brass posts, and a small blank paper label hangs on everything."
+  },
+  "statue": {
+   "act": 1,
+   "is": "a dry fountain in an empty square: a bronze rider without a head on a rearing horse, green with age, and his head lies in the basin with a bird's nest in it.",
+   "eye": "low, from the basin's rim.",
+   "shape": "a rearing horse, one diagonal.",
+   "light": "a hard white moon, blue shadows.",
+   "ledge": "the kerb of a square of pale paving",
+   "below": "dark foundation stone with one iron pipe in it",
+   "near": "the fountain with the rider",
+   "rides": "the wide lip of the fountain's basin",
+   "ends": "where a piece of the rim is broken out"
+  },
+  "bridge": {
+   "act": 1,
+   "is": "a drawbridge stuck half open over a canal full of fog: two black towers, chains taut, the bridge's planks standing up against the sky.",
+   "eye": "from the quay, straight at the gap.",
+   "shape": "a slanting slab between two towers.",
+   "light": "fog, and one red lamp in it.",
+   "ledge": "a quay edge of wet black stone",
+   "below": "dark foundation stone with one iron pipe in it",
+   "near": "the raised bridge and its towers",
+   "rides": "the broken end of the bridge's stone parapet",
+   "ends": "in a jagged break"
+  },
+  "organ": {
+   "act": 1,
+   "is": "a yard behind a cathedral full of organ pipes: hundreds, standing, leaning, lying, the tallest go up out of the picture like factory chimneys, two bent like horns.",
+   "eye": "from the ground, straight up along them.",
+   "shape": "a crowd of tall pipes.",
+   "light": "thunder light, green-grey, before rain.",
+   "ledge": "a gutter stone with lead run over it",
+   "below": "dark foundation stone with one iron pipe in it",
+   "near": "the nearest standing pipes",
+   "rides": "the longest pipes, laid flat and bent up at one end like a ramp",
+   "ends": "at an open mouth of a pipe"
+  },
+  "parade": {
+   "act": 1,
+   "is": "a parade ground in frost: twelve huge black statues of closed knights in a row, each on a plinth, wax run down their shoulders, and one plinth at the left is empty; flagpoles without flags.",
+   "eye": "from the side of the row, so that they go away from us.",
+   "shape": "a row of equal uprights with a gap.",
+   "light": "a stiff clear winter morning, low white sun, long blue shadows.",
+   "ledge": "a kerb of frosted granite",
+   "below": "dark foundation stone with one iron pipe in it",
+   "near": "the nearest statues",
+   "rides": "the empty plinth, broad and low",
+   "ends": "at its corner, where the frost has split it"
+  },
+  "gate": {
+   "act": 1,
+   "is": "the inside of the only gate out of the city: a portcullis half way down, iron spikes, walls ten metres thick, torches; beyond it a dark plain with small fires.",
+   "eye": "straight at the gate, a little from below.",
+   "shape": "one round arch full of iron bars.",
+   "light": "torches left and right, orange; night beyond.",
+   "ledge": "a sill of rutted stone",
+   "below": "dark foundation stone with one iron pipe in it",
+   "near": "the portcullis and the arch",
+   "rides": "the gate's old oak bar, as thick as a tree, taken down",
+   "ends": "at its iron-shod end"
+  },
+  "gate-clock": {
+   "act": 1,
+   "is": "the square before the same gate at dusk: high black walls with buttresses close in on it, in the middle a wide gap where something tall is to stand, the gate behind that, small and light.",
+   "eye": "from the far side of the square, the walls like the wings of a stage.",
+   "shape": "two dark walls and a narrow light between them.",
+   "light": "clock dusk: a lamp-yellow sky in the gap, the rest nearly black.",
+   "ledge": "the kerb of the square, big worn stones",
+   "below": "dark foundation stone with one iron pipe in it",
+   "near": "the buttressed walls",
+   "rides": "the beam that barred the gate",
+   "ends": "at a broken bracket"
+  },
+  "gate-giant": {
+   "of": "gate-clock",
+   "now": "an hour later: the sky in the gap is dark orange, torches burn on the walls, stone dust lies on the square, and the gateway is wide open and empty."
+  },
+  "drain": {
+   "act": 1,
+   "is": "the mouth of a drain as high as a house, choked with everything the city ever washed down, all of it dry as dust: bones, cart wheels, helmets, a barrow without wheels; at the side a dead sentry sits upright in quite new boots, a long white beard down to his belt, a man of dust.",
+   "eye": "from inside the channel, straight at the plug.",
+   "shape": "one round mouth full of rubbish.",
+   "light": "grey daylight in slanting bars through a street grating.",
+   "ledge": "a ledge of dry pale brick",
+   "below": "wet black brick",
+   "near": "the plug of rubbish in the mouth of the drain",
+   "rides": "a fat rusted pipe",
+   "ends": "where the pipe is eaten through like lace",
+   "peopled": true
+  },
+  "safety": {
+   "act": 1,
+   "is": "a tiled waiting hall under the city: benches in rows and every seat taken by people who are only dust in good coats, hats on their knees; on the end wall a clock as wide as a cartwheel without hands.",
+   "eye": "from the side aisle along the rows.",
+   "shape": "long level rows of backs.",
+   "light": "dim daylight through a skylight of thick glass, dust in it.",
+   "ledge": "a step of cracked white tiles",
+   "below": "wet black brick",
+   "near": "the first row of benches",
+   "rides": "the front bench, tipped over, its long seat a ramp",
+   "ends": "at a snapped iron leg",
+   "peopled": true
+  },
+  "reading": {
+   "act": 1,
+   "is": "a dry brick cistern as big as a church: pillars stand in rows, two and a gap, two and a gap, as far as one can see, and over the gaps the vault hangs on nothing.",
+   "eye": "from between two pillars, looking down the rows.",
+   "shape": "a rhythm of pillars with gaps.",
+   "light": "daylight from one shaft far back, the rest brown dark.",
+   "ledge": "a brick kerb, rounded with age",
+   "below": "wet black brick",
+   "near": "the two nearest pillars",
+   "rides": "a low wall between two pillars",
+   "ends": "where its bricks have turned to dust"
+  },
+  "no": {
+   "act": 1,
+   "is": "the end of the drain under a city: the inside of a round shaft as high as a church tower, and its whole wall is round NO SKATING signs, hundreds of them, each a red ring with a red bar across a small black skateboard, nailed over each other crooked like the scales of a fish: at the bottom scratched into grey stone, above them green bronze, then painted wood, then chipped enamel, up to an iron grating far above; at the right, standing on the floor, the black round mouth of the drain itself, twice as high as a man, ringed with old stone, and nothing but darkness in it",
+   "eye": "from the floor of the shaft, up along the wall.",
+   "shape": "a round tower of scales with one black hole.",
+   "light": "daylight falls in from the grating far above, dull and grey, and one small oil lamp stands on a ledge at the left; the drain's mouth is black.",
+   "ledge": "the edge of a wet stone floor",
+   "below": "wet black brick",
+   "near": "the lowest signs and the drain's mouth",
+   "rides": "the rim of the oldest of the signs, a round one of grey stone as big as a room that has fallen flat, so that one sees its thick level edge from the side, a wheel worn into it",
+   "ends": "ends in a clean break",
+   "tone": [
+    0.52,
+    0.55,
+    0.62
+   ]
+  },
+  "lander": {
+   "act": 2,
+   "is": "a landing ship, riveted, as large as a church, nose down in the mud at the end of a long furrow; its engine bells in the air, crows on them.",
+   "eye": "from the furrow, the ship slanting up to the right.",
+   "shape": "one huge slanting hull.",
+   "light": "first light in the rain, grey-green.",
+   "ledge": "a lip of trodden clay with duckboards",
+   "below": "packed clay with old bones, a boot and a road's broken tar in it",
+   "near": "the hull and the edge of the furrow",
+   "rides": "its dropped steel ramp",
+   "ends": "at a torn hinge"
+  },
+  "bitten": {
+   "act": 2,
+   "is": "a concrete stair that once led to a flyover and now to nothing, with a bite as large as a cart out of its middle, tooth marks in the concrete, steel rods hanging; round holes in the ground all about.",
+   "eye": "from the side, the stair against the sky.",
+   "shape": "a stair with a round bite out of it.",
+   "light": "a sick yellow dusk.",
+   "ledge": "broken concrete slabs",
+   "below": "packed clay with old bones, a boot and a road's broken tar in it",
+   "near": "the bitten stair",
+   "rides": "what is left of its landing",
+   "ends": "at the marks of teeth"
+  },
+  "bitten-more": {
+   "of": "bitten",
+   "now": "later: the last of the stair is gone, a thick red museum rope on brass posts runs round the empty place, a blank paper label hangs on it; the dusk is nearly night."
+  },
+  "trench": {
+   "act": 2,
+   "is": "a trench running away to a point, walls of sandbags and doors and tram seats, crooked signposts for streets it has not got, washing on barbed wire, one tin stove.",
+   "eye": "from the bottom of the trench along it.",
+   "shape": "two walls running to one point.",
+   "light": "hanging white flares, hard moving shadows, a black sky.",
+   "ledge": "a lip of wet sandbags",
+   "below": "packed clay with old bones, a boot and a road's broken tar in it",
+   "near": "the nearest sandbag walls",
+   "rides": "the sandbag lip, packed hard as stone",
+   "ends": "where bags have burst"
+  },
+  "trench-tolls": {
+   "of": "trench",
+   "now": "the flares have gone out, grey early light; a toll booth of ammunition boxes stands on each side."
+  },
+  "toll": {
+   "act": 2,
+   "is": "a licence office in the open field: a counter of riveted iron, towers of paper bundles behind it as high as houses, and over them the jib of a tall crane with an empty hook.",
+   "eye": "from before the counter, up at the crane.",
+   "shape": "the long arm of a crane over towers of paper.",
+   "light": "a sunless noon, all shadows gone.",
+   "ledge": "a kerb of paper bundles, stone hard",
+   "below": "packed clay with old bones, a boot and a road's broken tar in it",
+   "near": "the counter and the paper towers",
+   "rides": "the licence office's counter, iron, worn bright",
+   "ends": "at its raised flap"
+  },
+  "toll-more": {
+   "of": "toll",
+   "now": "evening: a second storey of paper bundles stands on the first, and a deep square dent is in the field before them."
+  },
+  "crater": {
+   "act": 2,
+   "is": "a whole crater, a bowl of earth and concrete as wide as a square, lifted out of the ground and hanging on four chains that go up out of the picture; roots and pipes hang from its under side, in the field under it a hole of the same shape.",
+   "eye": "from the hole, up at the under side.",
+   "shape": "a great hanging bowl.",
+   "light": "one searchlight on the ground lights it from below, night.",
+   "ledge": "the raw edge of the hole, clay and tar",
+   "below": "packed clay with old bones, a boot and a road's broken tar in it",
+   "near": "the hanging bowl and its chains",
+   "rides": "the bowl's own concrete rim, a piece of it left lying",
+   "ends": "at the cut, straight as by a knife"
+  },
+  "crater-ring": {
+   "of": "crater",
+   "now": "the crater has been let down and lies in the background; before it a boxing ring of chains on four iron posts on trodden sand, one lamp with a tin shade over it; empty ammunition boxes all round as seats."
+  },
+  "gun": {
+   "act": 2,
+   "is": "a tank gun as long as a street pointing straight up out of its broken tank, a rope tied to its muzzle that goes up into the sky; craters full of still water.",
+   "eye": "from the ground beside the tank, the gun out of the picture.",
+   "shape": "one single upright.",
+   "light": "very early, still, clear dark blue, stars in the water.",
+   "ledge": "a bank of clay with tank tracks in it",
+   "below": "packed clay with old bones, a boot and a road's broken tar in it",
+   "near": "the tank and its gun",
+   "rides": "a second barrel, fallen flat",
+   "ends": "at its split muzzle"
+  },
+  "gun-embers": {
+   "of": "gun",
+   "now": "the tank has burnt: embers in its hull, black smoke, the rope hangs down burnt off, a red glow of the fire on the clay."
+  },
+  "engine": {
+   "act": 2,
+   "is": "the end of a railway: a black field kitchen engine with an open cauldron for a boiler, no lid on it, six wagons of bones, buffers, coal.",
+   "eye": "from the end of the rail, the engine nearly from the front.",
+   "shape": "one round boiler front.",
+   "light": "railhead at night: furnace light from the engine's open door.",
+   "ledge": "a bank of ballast and sleepers",
+   "below": "packed clay with old bones, a boot and a road's broken tar in it",
+   "near": "the engine and the first wagon",
+   "rides": "the last rail of its line, on sleepers",
+   "ends": "where the rail curls up like a tongue"
+  },
+  "larder": {
+   "act": 2,
+   "is": "a cold store in a bunker, a long way back: a tiled wall with ice on its pipes, rows of iron racks one behind the other that run off into the dark, on them tins without labels and soldiers' boots tied in pairs by their laces, big hams on hooks from the ceiling, one bare bulb in a wire guard far behind at the right; at the right edge an iron door as thick as a wall with a wheel to shut it",
+   "eye": "from the floor, the shelves going up.",
+   "shape": "long level racks that run off to one point.",
+   "light": "cold blue-white light of the one bulb far behind, and a small paraffin stove burning orange on the floor at the left.",
+   "ledge": "a kerb of iced concrete",
+   "below": "packed clay with old bones, a boot and a road's broken tar in it",
+   "near": "the stove and the nearest hams",
+   "rides": "one long shelf of thick floorboards on iron brackets, its front edge worn bright",
+   "ends": "ends at a bent bracket and steps down over two crates"
+  },
+  "pots": {
+   "act": 2,
+   "is": "an army's washing-up: a stone sink as large as a room, grey suds, ladles as long as oars, wet racks, and behind them a black heap of sooty iron.",
+   "eye": "from the sink's edge, up at the racks.",
+   "shape": "the long level rim of one huge sink.",
+   "light": "steam lamps, yellow in white steam.",
+   "ledge": "the wet edge of a stone sink",
+   "below": "packed clay with old bones, a boot and a road's broken tar in it",
+   "near": "the stack of pots",
+   "rides": "the rim of the sink, stone, smooth",
+   "ends": "at a chipped corner over the drain"
+  },
+  "flyover": {
+   "act": 2,
+   "is": "a motorway on tall concrete legs that ends in the air, bent steel rods stand out of the broken edge; far below burning fields; across the gap the other half of the road.",
+   "eye": "from the road itself, the horizon low, a gap in the middle.",
+   "shape": "a level line broken in the middle.",
+   "light": "before dawn in high wind, fire light from far below.",
+   "ledge": "the edge of the roadway, broken concrete and rods",
+   "below": "packed clay with old bones, a boot and a road's broken tar in it",
+   "near": "the far half of the road",
+   "rides": "a crash barrier, dented steel",
+   "ends": "where it is torn and bent down"
+  },
+  "girder": {
+   "act": 2,
+   "is": "one steel girder across a pit as wide as a town square; the floor of the pit is pale, ringed and moving: many shell backs in the dark, no eyes; cranes stand at its edge.",
+   "eye": "from the edge, down into the pit.",
+   "shape": "one straight line over a great dark round.",
+   "light": "a black night, two weak lamps on the cranes.",
+   "ledge": "the edge of the pit, clay with bite marks",
+   "below": "packed clay with old bones, a boot and a road's broken tar in it",
+   "near": "the nearest crane and the pit's rim",
+   "rides": "the girder's own end, riveted, rusty",
+   "ends": "in a flange that is bitten through"
+  },
+  "wood": {
+   "act": 2,
+   "is": "a dead tree as thick as a house, black, without leaves, and forty skateboards nailed to it, all with tooth marks or cuts; ash falls like snow, more stumps behind.",
+   "eye": "from the roots, up along the trunk.",
+   "shape": "one black tree, all arms.",
+   "light": "daylight grey with falling ash.",
+   "ledge": "a bank of ash and roots",
+   "below": "packed clay with old bones, a boot and a road's broken tar in it",
+   "near": "the tree with its boards",
+   "rides": "a felled trunk without bark",
+   "ends": "at the axe cut"
+  },
+  "camp": {
+   "act": 2,
+   "is": "the brutes' camp on an old eight-lane highway: in the middle, over four lanes, a bed of embers as wide as a square, on which a giant pot has its place; signs of petrol stations as roofs, forty fires to the horizon.",
+   "eye": "from the middle rail, straight at the embers.",
+   "shape": "one broad low bed of embers with roofs behind.",
+   "light": "cook fires, orange from below, a brown sky.",
+   "ledge": "the edge of the roadway, tar and soot",
+   "below": "packed clay with old bones, a boot and a road's broken tar in it",
+   "near": "the great pot and its ladder",
+   "rides": "the highway's middle rail, concrete",
+   "ends": "at a missing piece"
+  },
+  "camp-plank": {
+   "act": 2,
+   "is": "an old eight-lane highway in no man's land, the morning after a feast: the brutes' camp far behind with signs of petrol stations as roofs, its fires out, cold black embers; the road before us is swept bare and scarred as if something heavy had been dragged to and fro on it; at the right, far off, the stump of a broken bridge with a gap where one girder was torn out.",
+   "eye": "from the middle rail, low, along the road.",
+   "shape": "one wide empty road under a low sky, a broken bridge at its end.",
+   "light": "another day, dull grey daylight, a little smoke.",
+   "ledge": "the edge of the roadway, broken tar and concrete",
+   "below": "packed clay with old bones, a boot and a road's broken tar in it",
+   "near": "the scarred road",
+   "rides": "the highway's middle rail, concrete",
+   "ends": "at a missing piece"
+  },
+  "plinths": {
+   "act": 3,
+   "is": "the great avenue of a museum: along it skate spots cut out of the world whole and set on white plinths, a set of steps, a kerb with its street lamp, a round bench, each with a thick red rope on brass posts and a blank brass label; one low plinth, as long as a skateboard, has a rope round nothing; far back tall dull green glass cases, and three storeys of niches in the wall.",
+   "eye": "at the height of the plinths, down a long aisle.",
+   "shape": "a row of low white blocks.",
+   "light": "flat white noon from a sky that is painted on the inside of a glass dome.",
+   "ledge": "a step of white polished stone",
+   "below": "dark stone vaults and a rusted girder",
+   "near": "the nearest two plinths",
+   "rides": "the tops of three plinths pushed together",
+   "ends": "at a corner with a brass plate",
+   "room": true,
+   "peopled": true
+  },
+  "cart": {
+   "act": 3,
+   "is": "the inner door of a museum: round, of steel, as high as a house, open by a hand's width, and on it three locks as big as cartwheels, bolts as thick as trees; niches with steel guards on both sides of it.",
+   "eye": "straight at the door, from below.",
+   "shape": "one great steel disc with three smaller ones on it.",
+   "light": "lamps in iron shades left and right, warm on cold steel.",
+   "ledge": "a sill of grooved steel",
+   "below": "dark stone vaults and a rusted girder",
+   "near": "the frame of the door",
+   "rides": "the door's own sill, which runs up like a ramp",
+   "ends": "at a bolt hole",
+   "room": true,
+   "peopled": true
+  },
+  "cart-again": {
+   "of": "cart",
+   "now": "the same door from inside, shut; beside it the row of niches goes on, and one of them is new: swept, empty, the size of a small woman, with a blank label; the lamps are turned down."
+  },
+  "stalls": {
+   "act": 3,
+   "is": "the museum's hall of guns, where he tries them out: down a long hall steel plates stand one behind the other, each twice as thick as the one before, all full of old dents and holes; along the wall on plinths a row of famous old cannons, each with its rope and its blank brass label.",
+   "eye": "from the firing end, along the plates.",
+   "shape": "upright slabs one behind the other, growing thicker.",
+   "light": "one row of dusty skylights at the right.",
+   "ledge": "a concrete edge blackened by powder",
+   "below": "dark stone vaults and a rusted girder",
+   "near": "the first two plates",
+   "rides": "the rail a big gun ran back on",
+   "ends": "at a buffer block",
+   "room": true,
+   "peopled": true
+  },
+  "plaza": {
+   "act": 3,
+   "is": "a white court of the museum: a hundred stone ledges in rows, all of different heights, and not a scratch on them, roped off; far off the ribs of the glass dome and the storeys of niches.",
+   "eye": "from a little above the ledges.",
+   "shape": "many level white bars.",
+   "light": "hard noon straight down, short black shadows.",
+   "ledge": "a white kerb, sharp-edged",
+   "below": "dark stone vaults and a rusted girder",
+   "near": "the nearest rows of ledges",
+   "rides": "the nearest ledge, white stone",
+   "ends": "at a mitred corner",
+   "room": true,
+   "peopled": true
+  },
+  "plaza-roped": {
+   "of": "plaza",
+   "now": "closing time: long evening light from the left; one ledge has a black scratch on it, and round that a thick red rope on brass posts with a blank paper label."
+  },
+  "dial": {
+   "act": 3,
+   "is": "a round court of the museum: a sundial as large as a square laid flat and tipped up a little, its bronze blade as high as a house, and on it the long shadow of a tall thin man with a high helm who is not there; a red rope runs round it.",
+   "eye": "from the edge of the disc, across it.",
+   "shape": "one slanting blade over a circle.",
+   "light": "the last sun, deep orange along the ground.",
+   "ledge": "the rim of the dial, bronze with cut marks",
+   "below": "dark stone vaults and a rusted girder",
+   "near": "the blade of the dial",
+   "rides": "the foot of the bronze blade",
+   "ends": "at its point",
+   "room": true,
+   "peopled": true
+  },
+  "frame": {
+   "act": 3,
+   "is": "the museum's store of iron: a wall of black iron four storeys high that pulls, everything steel that ever came near it hangs flat against it, helmets, breastplates, half a tram, skateboards by their trucks, a bell; before it a red rope on brass posts.",
+   "eye": "from the floor, up along the wall.",
+   "shape": "one black cliff covered with things.",
+   "light": "three brass lamps low down, dark above.",
+   "ledge": "a kerb of iron plates",
+   "below": "dark stone vaults and a rusted girder",
+   "near": "the lowest row of things on the wall",
+   "rides": "a tram rail the wall has torn up, standing out from it",
+   "ends": "where it is twisted off",
+   "room": true,
+   "peopled": true
+  },
+  "frame-sold": {
+   "of": "frame",
+   "now": "the same wall stripped: what hung on it lies in two high heaps left and right, between them the floor is bare; only pale outlines of the things are left on the iron."
+  },
+  "queue": {
+   "act": 3,
+   "is": "a passage behind the museum's halls between two walls of black polished stone, so narrow that one man fills it, and at the far end a stone door open by a hand's width with light behind it.",
+   "eye": "from the mouth of the passage, straight in.",
+   "shape": "two dark walls with one bright slit.",
+   "light": "the light comes only from the slit at the far end.",
+   "ledge": "a step of black stone, hollowed",
+   "below": "dark stone vaults and a rusted girder",
+   "near": "the mouth of the passage",
+   "rides": "a brass handrail that curls into a bowl at its end",
+   "ends": "in the bowl of its curl",
+   "room": true,
+   "peopled": true
+  },
+  "buffet": {
+   "act": 3,
+   "is": "the museum's lowest cellar: the whole building rests on one slab of stone that hangs low over the room from edge to edge, cracks in it, dust running out; stumps of older props, and crates of every size that were never unpacked, a stone foot sticking out of one, a wheel out of another.",
+   "eye": "low, the slab pressing down from above.",
+   "shape": "one enormous level slab overhead.",
+   "light": "a row of storm lanterns on the floor.",
+   "ledge": "a step of rough bedrock",
+   "below": "dark stone vaults and a rusted girder",
+   "near": "the nearest props and crates",
+   "rides": "a piece of the slab that has come down and leans like a ramp",
+   "ends": "at its broken edge",
+   "room": true,
+   "peopled": true
+  },
+  "sword": {
+   "act": 3,
+   "is": "a round hall of the museum with columns: a stone hand as big as a bus, open, that has let go of a stone sword as long as a street; one crack runs through the palm; red ropes round it.",
+   "eye": "from the sword's point along the blade to the hand.",
+   "shape": "one open hand, fingers up.",
+   "light": "a cold lamp behind the hand, its edge light, its palm dark.",
+   "ledge": "a step of grey stone",
+   "below": "dark stone vaults and a rusted girder",
+   "near": "the hand",
+   "rides": "the sword, lying flat, its fuller worn",
+   "ends": "at the point",
+   "room": true,
+   "peopled": true
+  },
+  "empty": {
+   "act": 3,
+   "is": "a room of the museum from which everything has been taken: pale shapes on the walls where things hung, nails, empty brass label holders, one bare radiator under a tall window with a board over it.",
+   "eye": "straight on, from the middle of the room.",
+   "shape": "an empty wall with pale rectangles.",
+   "light": "one bare bulb on a wire.",
+   "ledge": "a skirting of worn parquet",
+   "below": "dark stone vaults and a rusted girder",
+   "near": "the wall with the pale shapes",
+   "rides": "the last radiator, iron, long and low",
+   "ends": "at its valve",
+   "room": true,
+   "peopled": true
+  },
+  "old-stairs": {
+   "act": 3,
+   "is": "the most famous thing in the museum: twelve old concrete steps under a dull green glass case as large as a house, a worn handrail down the middle, chips and black marks on every edge; a red rope round it, and benches to sit and look at it.",
+   "eye": "from below, straight up the steps.",
+   "shape": "twelve level lines under a glass box.",
+   "light": "dark hall, the case lit from inside by its own lamps.",
+   "ledge": "a step of dark carpeted stone",
+   "below": "dark stone vaults and a rusted girder",
+   "near": "the glass case",
+   "rides": "the low wall down the side of the steps",
+   "ends": "at its foot, rounded by wheels",
+   "room": true,
+   "peopled": true
+  },
+  "hung": {
+   "of": "pool",
+   "now": "four pieces of a skate park hang on chains from the ribs of the dome over the middle of the pool: a concrete bowl, a rail on its posts, a set of steps, a halfpipe; no sand carts."
+  },
+  "deep": {
+   "of": "pool",
+   "now": "the pool goes down before us in three great steps, each as deep as a man is high, older and darker tiles the lower; one empty sand cart hangs at the right."
+  },
+  "last-park": {
+   "act": 4,
+   "is": "the last skate park there is: white concrete nobody has touched, bowls, a stair, ramps, all in one piece; a dust sheet lies behind it in a heap as high as a hill; four plain signs as deep as an arm are cut into the concrete and are black.",
+   "eye": "from the lip of the first bowl, the whole park before us.",
+   "shape": "white waves, one behind the other.",
+   "light": "an even pale light from above without a source to be seen, black all round.",
+   "ledge": "a lip of white smooth concrete",
+   "below": "white concrete in shadow",
+   "near": "the nearest bowl",
+   "rides": "a long low white ledge",
+   "ends": "in a smooth curve"
+  },
+  "pump": {
+   "act": 4,
+   "is": "a pump room under a drained pool: iron pipes as thick as men, a stove with an open door, a coil of hose on a hook, an old board on the wall with its tail worn through, tiles.",
+   "eye": "from the door, across the room.",
+   "shape": "a tangle of thick pipes round one stove.",
+   "light": "the fire in the stove, the only light.",
+   "ledge": "a step of iron grating",
+   "below": "dark stone vaults and a rusted girder",
+   "near": "the pipes and the stove",
+   "rides": "a low brick wall by the stove",
+   "ends": "at a missing brick"
+  },
+  "home": {
+   "act": 1,
+   "is": "under the oldest iron rail of the cathedral city: the rail on its posts high over a small yard, below it a stash of boards, tins and blankets behind a loose sheet of iron; roofs and spires behind.",
+   "eye": "from the yard, up at the rail against the sky.",
+   "shape": "one long black rail on posts.",
+   "light": "dusk, dusty rose, one candle.",
+   "ledge": "a kerb of old flagstones",
+   "below": "dark foundation stone with one iron pipe in it",
+   "near": "the rail's posts and the loose sheet of iron",
+   "rides": "a piece of low wall",
+   "ends": "in a heap of bricks"
+  }
+ },
+ "moves": {
+  "larder": {
+   "names": [
+    "jars",
+    "hams",
+    "cash",
+    "boots"
+   ],
+   "cut": 4,
+   "foot": {
+    "jars": [
+     0.5,
+     0.59
+    ],
+    "hams": [
+     0.5,
+     0.27
+    ],
+    "cash": [
+     0.5,
+     0.56
+    ],
+    "boots": [
+     0.5,
+     0.74
+    ]
+   },
+   "at": [
+    "larder"
+   ],
+   "rows": "four rows, one under the other, each as wide as the picture",
+   "things": [
+    "one long shelf of thick old floorboards on two iron brackets, seen exactly from the side, five times as wide as it is high; on it a row of big glass jars with pale roots in them and three tins.",
+    "a second such shelf, the same length; under its edge hang four hams on hooks, on it six dented tins without labels.",
+    "a third such shelf, the same length; on it a green iron cash box with a padlock, a heap of coins beside it, and three tins.",
+    "a fourth such shelf, the same length; on it five pairs of soldiers' boots tied by their laces."
+   ]
+  },
+  "act1-a": {
+   "names": [
+    "barrow",
+    "helmet",
+    "handbell",
+    "bell",
+    "statue",
+    "poster",
+    "stopper",
+    "wheel"
+   ],
+   "cut": 2,
+   "at": [
+    "stair",
+    "bells",
+    "statue"
+   ],
+   "things": [
+    "a priest's two-wheeled wooden barrow heaped with old iron-bound cart wheels, seen from the side.",
+    "one dented steel soldier's helmet lying on its side.",
+    "a brass handbell with a wooden handle, hanging from an iron crook.",
+    "a bronze bell as high as a man, hanging from the frayed end of a rope as long as itself.",
+    "a bronze statue of a bearded man in a long robe with one hand raised, green with age, on a low square stone plinth.",
+    "one large torn sheet of an old poster, stiff with paste and rain, curling over at the top, faded print on it that can't be made out.",
+    "a thick brass stopper as large as a fist, a screw thread at its lower end.",
+    "an iron-bound wooden cart wheel with ten spokes, seen exactly from in front, so that it is a perfect circle."
+   ]
+  },
+  "act1-b": {
+   "names": [
+    "tram",
+    "stones"
+   ],
+   "cut": 2,
+   "at": [
+    "tram",
+    "bridge"
+   ],
+   "rows": "two rows, one under the other, each as wide as the picture",
+   "things": [
+    "an army tram, exactly from the side, its front at the right with one round yellow lamp and a cow catcher, iron shutters over all its windows, riveted, dark red gone brown; it fills the row from edge to edge.",
+    "five loose blocks of a broken stone parapet, flying apart, dust between them."
+   ]
+  },
+  "under": {
+   "names": [
+    "guests",
+    "dust",
+    "pillar",
+    "cloud",
+    "plug"
+   ],
+   "cut": 2,
+   "at": [
+    "safety",
+    "reading",
+    "drain"
+   ],
+   "rows": "two rows, three in the upper one and two in the lower one",
+   "things": [
+    "a wooden bench with three people of grey dust in good old coats sitting upright on it side by side, seen from the side in front.",
+    "the same bench, the three have fallen in on themselves: empty coats on the seat, three heaps of dust.",
+    "one square brick pillar, whole, twice as high as a man.",
+    "that pillar as it falls: a column of tumbling bricks and red dust.",
+    "a great tangle of dry rubbish that was stuck together in a pipe: cart wheels, helmets, long bones, sticks, a boot, as wide as it is high."
+   ]
+  },
+  "act2-a": {
+   "names": [
+    "hole",
+    "fallen",
+    "step",
+    "pole",
+    "stamp",
+    "bundle"
+   ],
+   "cut": 2,
+   "at": [
+    "bitten",
+    "trench",
+    "toll"
+   ],
+   "things": [
+    "the mouth of a burrow seen exactly from the side at the height of the ground: a low ring of thrown-up clay and broken road, black inside.",
+    "the same burrow fallen in: a low heap of clay and slabs, no hole any more.",
+    "one long worn concrete step, a low level block with a bitten edge.",
+    "a barrier pole, striped red and white, exactly level, an iron weight at its right end.",
+    "a wooden rubber stamp as large as a tower, a turned knob on top, its under side black and wet with ink.",
+    "a bale of yellowed paper forms tied with string, as large as a cart."
+   ]
+  },
+  "act2-b": {
+   "names": [
+    "lid",
+    "steam",
+    "pots",
+    "lorry",
+    "chain",
+    "lamp"
+   ],
+   "cut": 2,
+   "at": [
+    "engine",
+    "pots",
+    "flyover"
+   ],
+   "things": [
+    "the round iron lid of a cauldron, a thick handle on top, seen exactly from the side.",
+    "a thick cloud of white steam, modelled as cotton wool.",
+    "a tall leaning stack of black iron pots, pans and cauldrons, one in the other.",
+    "an old military lorry with its canvas torn, seen exactly from the side, its front to the left.",
+    "one long straight taut iron chain, hanging, as high as the picture's row.",
+    "an iron lamp with a tin shade on a short bracket, its bulb lit."
+   ]
+  },
+  "act2-c": {
+   "names": [
+    "pot",
+    "tipped",
+    "gush",
+    "furrow"
+   ],
+   "cut": 2,
+   "at": [
+    "camp",
+    "lander"
+   ],
+   "things": [
+    "a giant black iron cooking pot on three short feet, as high as a house, a ladder leaning on it, steam over its rim.",
+    "the same giant pot gone over to the right, lying on its rim, thick brown gravy running out of it.",
+    "a gush of thick brown gravy coming down, splashing below.",
+    "a long low furrow of torn-up wet clay, as when something heavy was dragged along the ground, three times as long as it is high."
+   ]
+  },
+  "act3-a": {
+   "names": [
+    "case",
+    "label",
+    "hole",
+    "rope",
+    "board",
+    "slab",
+    "fist",
+    "dust"
+   ],
+   "cut": 2,
+   "at": [
+    "plinths",
+    "stalls",
+    "sword"
+   ],
+   "things": [
+    "a tall empty case of dull green glass with brass edges and a brass foot, as in the museum.",
+    "a small blank brass label on a short brass stand.",
+    "a clean round hole torn through a thick steel plate, its edges bent open, black inside, only the hole and its torn rim.",
+    "a thick red rope hanging between two brass posts with round knobs.",
+    "a skateboard seen from below, its trucks and four wheels towards us, chipped red and white paint.",
+    "one great jagged slab of pale stone broken out of a ceiling.",
+    "a clenched stone fist as big as a bus, a crack through it, seen from the side.",
+    "a low wide cloud of pale stone dust."
+   ]
+  },
+  "act3-b": {
+   "names": [
+    "bowl",
+    "rail",
+    "steps",
+    "halfpipe"
+   ],
+   "cut": 2,
+   "at": [
+    "pool",
+    "plinths"
+   ],
+   "things": [
+    "a round concrete bowl like a slice of a skate park hanging on four taut chains.",
+    "an iron handrail on its long concrete slab hanging on two taut chains.",
+    "a set of six concrete steps hanging on four taut chains.",
+    "a small concrete halfpipe hanging on four taut chains."
+   ]
+  }
+ }
+}

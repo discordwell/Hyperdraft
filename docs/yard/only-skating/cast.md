@@ -4,8 +4,8 @@ What the game is built and painted from. Names in `code` are the keys in the che
 
 ## For every picture
 
-- **Light** is the day, a lamp or a fire that stands in the picture. Nothing glows: no eye, no blade, no sign, no crack. What is the dark gods' is **black**, blacker than the dark round it, like a hole in the picture.
-- **Everybody is grown up.** Scuff is the smallest in every picture and the only one having fun. Nobody else sees what is funny.
+- **Light** is the day, a lamp or a fire that stands in the picture. Nothing glows: no eye, no blade, no sign, no crack. The one exception is Lord Alabaster's green (his eyes, his stone, his glass cases, and the eyes of his dead): painted enamel, no beam and no haze. What is the dark gods' is **black**, blacker than the dark round it, like a hole in the picture.
+- **Everybody is grown up.** Scuff is the smallest in every picture and the only one having fun: she grins on every trick, unless it is one about hurting herself. Nobody else sees what is funny.
 - **Nobody carries a thing he doesn't use.**
 - **In a fight everybody is seen from the side, facing her.** Whoever has the thing that matters on his front stands turned half towards us, as the Lapse, the Great No, the Privateer and the Receiver do.
 - **A foe has one picture for each of his moves,** as he stands before he makes it, beside the blow, being hit and being down.
@@ -14,11 +14,12 @@ What the game is built and painted from. Names in `code` are the keys in the che
 
 | People | By what |
 |---|---|
-| The Levy (soldiers) | The empty sack, held open, and their boots: new in Act 1, tied up with string in Act 2, hung round the neck in Act 3 |
+| The Levy (soldiers) | In Act 1 the empty sack, held open, and new boots. In Act 2 clay up to the chest and boots tied up with string, and no sack: they are the men of that front, and nobody has followed her |
 | The Unbending (armoured knights) | Candle wax down their shoulders. They stand so still that people pray to them |
-| The Greedyguts (brutes) | Iron jaws, no two alike. Their own teeth are long gone |
+| The Greedyguts (brutes) | Iron jaws, no two alike, each as wide as the chest under it, and more iron on them than skin. Their own teeth are long gone |
 | The Teeming (the swarm) | Pale ringed shell, no eyes, and dust: whatever they have been at is old |
-| Lord Alabaster and his dead | Dark steel, built like machines. Only he has white stone on him |
+| Lord Alabaster and his dead | Dark steel, built like machines, two small green lamps for eyes. Only he has gold, white stone and a cloak |
+| The Preserved (out of a glass case) | A brass museum label on the chest, dust all over, splinters of glass on head and shoulders |
 | The Forewarned (star people) | A clean bandage, already tied where she is going to hit them |
 | Whoever deals with the gods | That black |
 | Velvet | She is clean. Nobody else in the war is |
@@ -133,34 +134,34 @@ One of them a run, as now (`client/trace.tsx`):
 
 ### Lord Alabaster (`lord`, `lord_collection`, `lord_deep`; 2.2)
 
-He is painted already (the first pictures of the new hand, 31 December). That is him.
+The owner, 31 December 2026: "make Alabaster the clear Trazyn reference he is!" So he is one, and his picture is `lord-a` (first model for each of his sheets, `art/painted/people.json`). No name, badge or slogan out of anybody's catalogue.
 
-**At one look:** an ancient machine in the shape of a skeleton, more than twice her height, dark steel, with broken slabs of white stone clamped on it.
+**At one look:** a skeleton king of dark steel and gold, more than twice her height, a white hood round his skull like a cobra's, a cloak of brass scales, green lamps for eyes, and in his hand a staff with a green glass ball.
 
-- **Steel:** a smooth narrow skull with a grille of upright slots where a mouth would be and two black lenses set deep. A neck of cables, a spine of turned discs as thick as a man, flat ribs with nothing behind them, piston rods along the arms and shins, fingers jointed like cranes, three-toed claws.
-- **White stone:** two great slabs as shoulders, one standing up as a collar behind the head, one on the back of each hand, all held on by iron brackets. That white on the dark is what one knows him by.
-- **Old:** no two of his bolts are alike. He has been mending himself for all that time, and the steel of his fingers is worn thin where they hold the staff.
-- **At his ribs** a few dozen small paper labels on wires, one for each place he has taken.
-- **In one hand** a steel staff taller than he is, with a long, straight, heavy blade. He cuts places out of the ground with it, and it is what he hits her with.
-- **The other hand** is held out to her, flat: please don't.
-- His voice comes out of the grille. He is perfectly polite, and every line he says stays.
-- Never: cloth, a cloak, a crown, a jewel, anything the colour of bone, a light in the skull.
+- **Steel and gold:** bones of dark silver steel inlaid with old gold, a narrow polished skull with a small fixed smile of steel teeth, two green lamps deep in it, fingers much too long. Between his bare ribs it is green too.
+- **The hood** is white alabaster, carved in ribs and edged with gold, as wide as his shoulders. That white is what one knows him by, and it is what cracks and comes off him.
+- **On his chest** a broad collar of gold and blue enamel. From his shoulders a long heavy cloak of small brass plates, like the scales of a fish, each engraved like the label of a thing in a museum. It trails on the ground.
+- **In one hand** a black staff taller than he is, two gold horns at its top and a ball of green glass between them. It is what he hits her with.
+- **On the other** lies a small dark cube with green lines. What he takes goes into it: a stair, a street, a battle.
+- He is courteous, vain and amused. He bends down to her with his head on one side, like a collector who has just seen a thing that he must have.
 
-**He and his floor are one stone.** The slabs on him are sawn off the edge of the Deep End. A scratch in his floor is a crack in him: the same line, at the same moment, with a bang. That is why he can't bear a mark, and how one sees what to do to him.
+**He collects everything,** and battles too: they stand in tall green glass cases, stopped dead in the middle, with every soldier in them. **He never comes in person.** What she fights is a surrogate, a body he sends and looks out of. When one of them is beaten he leaves it lying and comes back in the next: "That was a surrogate. I never come in person."
+
+**He and his floor are one stone.** The hood on him is cut out of the edge of the Deep End. A scratch in his floor is a crack in him: the same line, at the same moment, with a bang. That is why he can't bear a mark, and how one sees what to do to him.
 
 | His way | What one sees |
 |---|---|
-| **The Clean Floor** `a3-boss` | Her very first trick draws a black line over the white floor, and the same line cracks through his shoulder. As her turn ends every crack costs him a piece of stone, and her a little. Each mark an Attendant scrapes out closes one. He won't set a claw on a clean floor, so he waits at its edge until there are marks enough. When he falls the sand goes over the floor and he gets up beside a clean one, each time with less white on him. |
-| **The Collection** `a3-collection` | Four chains run from the fingers of his free hand up over the ribs of the dome, and on them hang the bowl, the rail, the stairs and the halfpipe, over her head. Her first trick of a kind, and that finger opens: as the turn ends the piece comes down on her. From then on it stands in the pool, she can skate it, and that kind counts double. When he falls he gets up once and hauls them back up. |
+| **The Clean Floor** `a3-boss` | Her very first trick draws a black line over the white floor, and the same line cracks through his hood. As her turn ends every crack costs him a piece of stone, and her a little. Each mark an Attendant scrapes out closes one. He won't set a claw on a clean floor, so he waits at its edge until there are marks enough. When he falls the sand goes over the floor, that body stays lying in it, and he comes back in the next one, whole, beside a clean floor. |
+| **The Collection** `a3-collection` | The bowl, the rail, the stairs and the halfpipe hang on chains from the ribs of the dome, over her head, and he holds his cube up under them. Her first trick of a kind, and he lets that one go: as the turn ends the piece comes down on her. From then on it stands in the pool, she can skate it, and that kind counts double. When he falls he gets up once and hauls them back up. |
 | **The Deep End** `a3-deep` | The pool goes down in steps. Each ride takes her one further down, and he follows along the edge above her with the sand cart. The deeper she is, the more her landing counts and the further the cart falls. He stays down only if she fells him from the third step or deeper. |
 
-His moves: *Call an Attendant:* one finger goes up, and somebody steps out of the wall. *Off the Floor, Please:* he comes down onto the floor himself, the blade level. *Please Don't Touch:* the flat of the blade shoves her off. *Tip a Cart In:* the blade is hooked under the cart.
+His moves: *Call an Attendant:* one finger goes up, and somebody steps out of the wall. *Off the Floor, Please:* he comes down onto the floor himself, the staff level, its gold horns first. *Please Don't Touch:* he holds the cube up and looks up at what hangs there. *Tip a Cart In:* the foot of the staff is under the cart.
 
-**Beaten,** the last of the white has come off him, and he stands in the pool as bare dark steel, a head smaller.
+**Beaten,** the body sits in the pool like a puppet that somebody dropped, its lamps out, the hood in pieces round it. He looks down at it from the rim, out of the next one.
 
 ### His dead
 
-All of them are machines like him, smaller and plainer: dark steel, bolts at every joint, cables for a neck, one dark slit in a blank steel skull. No cloth, no white stone. Each was built for one job, and one sees the job first.
+All of them are machines like him, smaller and plainer: dark steel, bolts at every joint, cables for a neck, one dark slit in a blank steel skull and in it two small green lamps, which go out when he falls. No cloth, no white stone, no gold. Each was built for one job, and one sees the job first.
 
 | Key | Name | Body | What he does | His moves, and how each looks |
 |---|---|---|---|---|
@@ -200,6 +201,30 @@ What stands over them as they open. Three Locks, Play Dead, The Proving Ground, 
 - One for the Wall: "Ride on while both stand: he pulls off your best trick. On him it doubles."
 - Poles Apart: "Your first landing: the one you don't land on drops his load and leaves."
 
+### What gets loose
+
+The owner, 31 December 2026: "I don't see the point in having the soldiers chase her bag. That was an Act 1 thing." And of the hall with the battles in glass cases: "yes agreed on the museum!" So whoever turns up in the dome guards the museum or is in it.
+
+**The Preserved.** Lord Alabaster has stopped whole battles dead and put them behind green glass with everybody who was in them. She breaks the glass, and they go on with exactly what they were stopped in. None of them wants anything of hers: she is what stands before them now.
+
+| Key | Name | Body | What he does | His moves, and how each looks |
+|---|---|---|---|---|
+| `deep_trooper` | **Preserved Trooper** (1.0; was Footsore Trooper) | A thin man of an army nobody remembers, grey with dust from helmet to boot, stopped in the middle of a bayonet charge. A brass museum label as big as a hand is screwed to his chest, splinters of green glass lie on his helmet and his shoulders, and his boots are another war's: laced to the knee, with iron toecaps. A rifle as long as he is, with a cable, and a bayonet as long as his arm. No sack. | He charges on. Each one still beside him makes his hits 1 harder. | *Charge:* he is running, one foot off the ground, the bayonet level at his hip, his mouth open. *Bayonet:* the rifle is drawn back to his shoulder; as it lands both arms are straight and all his weight is behind it. *Hit:* the dust flies off him in one cloud. *Down:* he sits on the floor, his helmet in his lap, and reads the label on his chest. *The last one left:* he stands still, the butt of the rifle on the ground, and looks round over his shoulder. |
+| `deep_brute` | **Preserved Greedygut** (1.65) | One of the Greedyguts, under the same dust: a ploughshare for a jaw, a brass label riveted to his breastplate, glass on his shoulders, the dry clay of the ditch up to his knees, and a cobweb from his ear to his axe. The axe is the hatch of a tank, ground to an edge, on a length of rail. No hook and no manhole cover. | He was stopped with the axe over his head, and he finishes that swing first. Then it is stuck, and he needs a turn to pull it out. | *Finish the Swing:* up on his toes, the axe straight over his head in both hands; as it lands it is in the concrete up to the shaft. *Pull It Out:* one boot against the lip of the ditch, both hands on the shaft, leaning back with all his weight: the stuck axe stands between him and her. *Axe:* it is swung out sideways at the height of his hip. *Hit:* the dust flies off him. *Down:* he sits in the ditch, the axe across his knees. |
+
+| Fight, set | Title | Who | The room | She rides | What moves, and when |
+|---|---|---|---|---|---|
+| `a3-lost`, `plinths-far` | **Still Charging** (was A Long Way for a Bag) | three Preserved Troopers, then two more, twice | The hall of the glass cases, with the lights off and one lamp left on. The case in front is as long as a street, and its glass has a hole in it as big as she is. Behind it stand two more ranks, each behind glass of its own. The bag is gone from the last plinth, and nothing stands on it. | the tops of three plinths | With one of the first three left she rides on: he lowers his rifle and looks round, and they all walk out through the hole. |
+| `a3-ditch`, `ditch` | **The Ditch** (stays) | a Gallery Attendant and a Preserved Greedygut, then one more Greedygut | The ditch he was taken with: a storm drain cut out of the front whole, on a plinth, broken glass along its lip. The Attendant was minding it. | its concrete lip | The water in it stands as high as the number. When it is full it takes whoever stands there. |
+| `a3-blind`, `post` | **Bad News** (stays) | two Crushers and a Forewarned Spear, then one more Crusher | His stamp collection: a wall of letters ten metres high. He has never opened one, for it is the stamps he wants. The two Crushers are the door before it, and the Spear stands behind them and holds a clean bandage out to her: he says she'll get hurt. | the sorting bench | One letter comes out of the wall and down into his hand. |
+
+**Why each rule is so**
+- *Still Charging:* a man charges for as long as somebody runs beside him. Alone he looks round, and sees that the war he was charging in is long over. Whoever comes after them comes through more glass, and it is the glass that costs her the health.
+- *The Ditch:* it is a drain, and what she lands runs off into it. One sees his swing coming from the moment the glass goes, and the flood can take him before it does.
+- *Bad News:* two Crushers side by side are a door, and nobody gets at the one behind a door. When both are shut nobody hits her but him, and that is the turn to ride on and prove him wrong.
+
+What stands over them as they open: Still Charging: "Ride on with one of the first three left: he calls off the charge. You win." The other two keep their sentences.
+
 ### The rooms that stay
 
 | Title | What changes |
@@ -208,8 +233,6 @@ What stands over them as they open. Three Locks, Play Dead, The Proving Ground, 
 | The Plaza (`a3-ledges`) | A Crusher stands where the Mummer stood |
 | More Attendants (`a3-seen`) | Her scratch has a rope round it and a paper label. The gold frame goes |
 | The Forewarned (`a3-masks`) | The dial with the shadow of somebody who is not there stays. Whoever steps in does nothing extra any more: what he did is every Spear's own rule now (section 4) |
-| Bad News (`a3-blind`) | The wall of letters is the Levy's own post; the lord bought it for the stamps, and the two soldiers are looking for theirs. The Spear holds a clean bandage out to her: he says she'll get hurt |
-| The Ditch, A Long Way for a Bag | The soldiers are the Sergeant's, who have followed her bag on foot from the gate: barefoot, boots round the neck, sack open |
 | The pool, all three ways | He and his Attendants as above, niches in the wall, nobody on the edge |
 
 ---
@@ -224,7 +247,7 @@ What stands over them as they open. Three Locks, Play Dead, The Proving Ground, 
 |---|---|---|---|
 | **Scuff** | works, but looks sixteen | The smallest thing in the picture and the only one having fun: a wiry woman in her middle twenties, low on her board, in a dark teal parka far too big for her. A nose that was broken once, lines at the eyes, bandaged hands, goggles pushed up, a dented helmet strapped to her bag. The parka was a dead man's: one hole in the front and one in the back, both darned. | |
 | **Wheels** | works | An old woman in a mustard shawl on two iron pipes, with a pair of skate wheels under each, so that she never quite stands still. One hand is on her cart, a gunner's ammunition cart full of decks. The shawl is a plague flag, and that is why nobody robs her. | |
-| **Velvet** (1.15) | half a toy: purple, horns on the collar | A tall woman in a long black velvet coat with a plum lining, perfectly clean, with a finger's width of nothing under her wheels. One hand held out, palm up, the gods' four signs burnt black into it. Horns on her shadow and nowhere else. | *Make an Offer:* the hand is out. *Shove:* both hands are flat. At 1 health she hangs by the collar, head down, and something holds the collar. |
+| **Velvet** (1.15) | half a toy: purple, horns on the collar | A tall woman in a long black velvet coat with a plum lining, perfectly clean, who can't touch the ground: her wheels hang as high as a stair step over whatever is under them, clear air between, her shadow on the ground. One hand held out, palm up, the gods' four signs burnt black into it. Horns on her shadow and nowhere else. | *Make an Offer:* the hand is out. *Shove:* both hands are flat. At 1 health she hangs by the collar, head down, and something holds the collar. |
 | **The dark gods** | work | Four shapes in a dark doorway: one all edges, one a heavy crust, one all open eyes, one all hands. They never come nearer. | What they do to Scuff is black as well: cracks up one arm, a crust over elbow and knee, eyes with no white left, fingers a joint too long. |
 | **The golden hand** | works | A statue's hand out of the clouds, as big as a house, the gold leaf half worn off the iron. It is dented, because it has done this before. | It gives her a high five. |
 | **The Bailiffs** (1.45) | toy: a friendly faun with a beard | Ram's horns grown round until they point back at his own face, a hairless grey goat's head, and where the mouth should be a slot with a worn brass edge, like a collecting box. A long coat, hooves, a hooked pole with his god's sign cut through the blade. The Carver's man has his coat in ribbons, the Scab's is crusted stiff, the Catch's has four sleeves with a hand in each, the Kick's never has both hooves on the ground. | The pole is in lengths. For each turn he stands there he screws on another, and his hit doubles. The two on the rails sit, with one length across their knees. |
@@ -233,17 +256,17 @@ What stands over them as they open. Three Locks, Play Dead, The Proving Ground, 
 
 | Who | Today | First sight, what they hold, what is only here | How one sees what they do |
 |---|---|---|---|
-| **Trooper** (1.0) | the right man, out of any war film | An empty sack held wide open, and behind it a thin man in a coat that drags on the ground, with a rifle longer than he is. Helmet, coat and rifle are out of three different wars. His boots are new and hurt. | *Bayonet:* the point is at her bag and the sack is open under it, so it is coin he is after. *Rifle Butt:* the rifle is turned round. They stand shoulder to shoulder, and each one standing makes the others hit harder. |
+| **Trooper** (1.0) | the right man, out of any war film | An empty sack held wide open, and behind it a thin man in a coat that drags on the ground. **It is ten thousand years into a war of the far future, and one sees it:** a helmet like half a broken egg, of grey ceramic, that no army on earth ever wore; a breathing mask hanging on its hose; a battery at his belt with a cable into a rifle longer than he is; over the coat one plate of armour with a long number burnt into it. His boots are new and hurt. | *Bayonet:* the point is at her bag and the sack is open under it, so it is coin he is after. *Rifle Butt:* the rifle is turned round. They stand shoulder to shoulder, and each one standing makes the others hit harder. |
 | **Unpaid Trooper** (1.0) | works | The same man with a crowbar. He looks at the Wagon and not at her. | He hits her once, for his money. If her Block stops all of it he turns round and takes a plate off the Wagon. |
-| **Sergeant** (1.0) | has no head of his own | Bareheaded and sixty, grey stubble, one ear gone, three stripes, leaning on his rifle, and over his shoulder the empty sacks of all his men. The same man in all three acts. | *Shakedown:* an open hand. *Fall In:* he has pulled a man in front of him. *Rifle Butt:* as his men. |
-| **Provost's Man** (1.1) | works | A peaked cap over black leather down to the ground, his back to the war and his face to his own side. A brass whistle in his teeth, which never comes out, and a heavy pistol. | *Whistle:* his cheeks are full and one hand is up, stop: she can't ride on next turn. *Pistol:* the arm is straight out, and that is the turn it fires. |
+| **Sergeant** (1.0) | has no head of his own | Bareheaded and sixty, grey stubble, a cable socket where one ear was, three bars burnt into his shoulder plate, mask, battery and cable as his men have them, leaning on his rifle, and over his shoulder the empty sacks of all his men. He is in Act 1 and in no other: he gives her bag up at the gate. | *Shakedown:* an open hand. *Fall In:* he has pulled a man in front of him. *Rifle Butt:* as his men. |
+| **Provost's Man** (1.1) | works | A coat of black rubber down to the ground, a smooth steel helmet, flat on top like an upturned bucket, whose front down to the nose is one pane of smoked glass, a breathing tank on his back; his back is to the war and his face to his own side. A brass whistle in his teeth, which never comes out, and a heavy pistol on a cable. No peaked cap: that is another war's. | *Whistle:* his cheeks are full and one hand is up, stop: she can't ride on next turn. *Pistol:* the arm is straight out, and that is the turn it fires. |
 | **The Provost** (1.2) | works | The same, a head taller, with her sentence in his other hand. It is signed already, and only the name is open. | The pistol comes up higher each time he fires it. *Call the Watch:* the paper is held up, and a Trooper comes. |
 | **Sister of the Stair** (1.05) | toy: a pointed white hood | A starched white headdress as wide as her shoulders over black plate, and under it the lined face of a woman of fifty. A real church door on her arm, hinges and all, a long sword, a string of beads, a hand bell. Her knee plates are worn through by the stair. | *Penance:* the sword is up, and for each trick she does a bead slides along the string: one harder for each. *Door Shields:* the door is set down before her. *Hand Bell:* it swings low. |
 | **Wright** (1.05) | toy: a robot, and his eye glows | A soot-black hood with two round glass lenses, bent under a spoked wheel strapped to his back. Cutters as long as a man, a smoking censer on a chain. An iron body under the robe, and one finger worn off each hand from keeping wheels turning. | *Seize:* the cutters are open towards her; afterwards they are shut on the trick he took, and she sees which. *Bless the Wheels:* both hands are on the wheel, and all of them mend. *Censer:* it swings. |
 | **The Walking Cathedral** (2.1) | toy: a cuckoo clock | A black stone chapel with a steep roof, coming down the street on thirty bare human legs. The organ pipes in its front are gun barrels. Its door is bricked up, and somebody inside is knocking. | *Organ Blast:* one more pipe is open each time it plays. *Stained Glass:* iron shutters are down over the window. *Seize:* an iron arm with cutters comes out of the belfry. |
 | **Unbending Sentry** (1.75) | toy: a green tin man | One takes him for a statue, as broad as a church door, until he turns round. Black plate, a smooth closed helm, candle wax down both shoulders from people who prayed to him. A hammer as long as a man with a solid square head. The street has grown over his feet. No bell and no door on him. | *Plate Wall:* the hammer is planted and the shoulder is turned to her. *Hammer:* it is over his head. *Turning Round:* she sees his back. |
 | **Unbending Captain** (1.9) | toy | The same, a head taller, one arm riveted back on, the stone plinth still on his feet. | The hammer goes higher each time he swings it. |
-| **The Pay Wagon** and **Colonel Grimshaw** (1.25, and he on top) | the Wagon works, the Colonel is a ringmaster | An iron strongbox as big as a house on tank tracks, a big gun on top, shut with forty padlocks and full of dents from his own men's boots. On the roof a gaunt old officer, bareheaded, one sleeve pinned up, with an iron speaking trumpet. The Carver's sign is burnt black into the big gun. | Down its side runs a row of gun ports. Each trick in her line opens one, and a barrel comes out. Land, and they drop shut. Ride on, and they all fire. *Shut the Doors:* iron shutters all round. |
+| **The Pay Wagon** and **Colonel Grimshaw** (1.25, and he on top) | the Wagon works, the Colonel is a ringmaster | An iron strongbox as big as a house on tank tracks, a big gun on top, shut with forty padlocks and full of dents from his own men's boots. On the roof a gaunt old officer, bareheaded, one sleeve pinned up, plate and breathing mask as his men have them, with an iron speaking trumpet. The Carver's sign is burnt black into the big gun. | Down its side runs a row of gun ports. Each trick in her line opens one, and a barrel comes out. Land, and they drop shut. Ride on, and they all fire. *Shut the Doors:* iron shutters all round. |
 | **The Gatehouse Clock** (2.1) | works | A black tower standing in the only way out, with a dial as wide as she is tall and a shell hole in it at five. Under the dial an iron man as big as a real one, with a sledgehammer, and he is looking at her. | The hand jumps on by an hour with each trick she does. The hour is what her landing gains and what he strikes her for. |
 | **The Giant at the Gate** (2.2, sitting) | toy: building bricks with orange eyes | A stone soldier ten metres high who sits in the gateway, so that the road leads out between his feet. His face is worn smooth. He doesn't get up for her. Two siege hammers. | One hammer waits in front of his feet, for whoever comes at him: it falls if she lands. The other hangs over the road out: it falls if she rides on. The one that has hit her he holds higher from then on, the other lower. |
 
@@ -253,15 +276,15 @@ The Giant's sentence says it by where they are: "Land: the near hammer. Ride: th
 
 | Who | Today | First sight, what they hold, what is only here | How one sees what they do |
 |---|---|---|---|
-| **Greedygut** (1.65) | toy: a pot on his head, a crate in his arms | An iron jaw coming at her, and behind it a brute as heavy as a small truck (section 5). A meat hook on a chain, and round his neck, on another, the manhole cover he eats off. | *Grab:* the hook is out on its chain. While it is in her jacket she can land on nobody else, and to ride on she has to tear loose. *Plate Up* (was Bib Up): he holds the iron plate before him. *Take a Bite:* the jaw is open, and what he bites off mends him. |
+| **Greedygut** (1.65) | toy: a pot on his head, a crate in his arms | The bucket of a digger coming at her, teeth first: it is his lower jaw, and behind it stands an orc as heavy as a small truck, plated with road signs and boiler doors (section 5). A meat hook that he forged himself, on a chain, and at his belt the manhole cover he eats off. | *Grab:* the hook is out on its chain. While it is in her jacket she can land on nobody else, and to ride on she has to tear loose. *Plate Up* (was Bib Up): he holds the iron plate before him. *Take a Bite:* the jaw is open, and what he bites off mends him. |
 | **Crawler** (0.5) | works, the best alien there is | A pale loaf of shell rings, half out of its own hole, all mouth in front, with a man's worn teeth. Behind it lies a track of dust where there was a street. | *Chew:* the mouth is down. *More Come:* the hole beside it is open, and the next one's head is in it. |
 | **Gorged Crawler** (1.1) | works | The same, as high as a tram. Through the stretched skin of its belly one sees the layers of street it has eaten, and something moves among them. | *Gnaw:* the mouth opens wider each time. *Brood:* the skin splits, and a Crawler looks out. |
-| **Bought Skater** (1.0, hanging) | toy: a blue cartoon | Somebody hanging in the air a foot above his own board, toes down, with a sandbag roped to each ankle so that he doesn't drift off. Arms down to the knees, fingers a joint too long, eyes with no white, a face that doesn't blink. What he owes is written on the sandbags. | *Pass It On:* he ropes one of the bags to her, and her next landing is a fifth smaller. *Lash Out:* the long arm is drawn back. |
+| **Bought Skater** (1.0, hanging) | toy: a blue cartoon | Somebody who weighs nothing any more and drifts in the air a foot above his own board like a balloon, hair and straps floating upwards, with a sandbag roped to each ankle so that he doesn't get away. A long bald man in what is left of a red racing suit: a stranger who once skated as well, and nothing on him is hers. Arms down to the knees, fingers a joint too long, eyes with no white, a face that doesn't blink. What he owes is written on the sandbags. | *Pass It On:* he ropes one of the bags to her, and her next landing is a fifth smaller. *Lash Out:* the long arm is drawn back. |
 | **Licensed Privateer** (1.05) | toy: a carnival pirate | A man wearing a document: his licence, a sheet of parchment from chin to knee over his armour, with a seal as big as a plate, and not a hole in it. A boarding pistol with an axe blade under the barrel. | *Impound:* the pistol points at her hand, and one of her next cards is gone. *Collect the Fee:* his palm is out, and riding on costs coin. |
-| **Front Trooper** (1.0) | works | The trooper again, brown to the chest, his boots tied up with string. | As the Trooper. |
+| **Front Trooper** (1.0) | works | A trooper of the Levy as those in the city are, but one who has been here for years and has never heard of her: brown with clay to the chest, his boots tied up with string. No sack. It is his trench, and whoever comes along it pays. | *Trench Toll:* the rifle is held across her way like the bar of a gate, and his helmet is held out to her upside down, for the coin. *Bayonet:* he comes up from below with it. |
 | **The Huntsman** (1.2) | half a toy: Robin Hood | A tall bareheaded man in a coat of mail, and the mail is skate wheels, thousands of them: one hears him before one sees him. A net over one arm, a long knife. No gun, no hood. There is one gap in the coat, over the heart, a wheel wide. | *Cast the Net:* the net has a sign at each corner, one for each kind, and the corner he holds up is the kind it falls on. *Trophy Knife:* it is out, and higher each time. |
 | **The Prizefighter** (1.3 bent, 2.1 upright) | works | A huge bent back, and two pale bandaged fists that hang to the ground. Very old, both ears gone, torn army trousers, a champion's plate welded out of name tags. | He straightens up: a little with each trick she has waiting, and for everything she has landed on him. The straighter he stands, the harder he hits. |
-| **The Two Brothers** (1.6) | toy: striped bathing suits on a plank | Two huge Greedyguts pulling at the two ends of one bridge girder. Each wants it for himself, like two dogs with one bone. Each wears one half of the same mantrap for a jaw. | Whoever has more health left has the girder over his head and hits her with it. The other hangs on to its end and does nothing. The closer they are, the more they hold each other back. When they are level the left one has it. |
+| **The Two Brothers** (1.6) | toy: striped bathing suits on a plank | Two huge Greedyguts pulling at the two ends of one bridge girder. Each wants it for himself, like two dogs with one bone. Each wears one half of the same mantrap for a jaw; the left one is plated with road signs, the right one with boiler doors. | Whoever has more health left has the girder over his head and hits her with it. The other hangs on to its end and does nothing. The closer they are, the more they hold each other back. When they are level the left one has it. |
 
 Suet the Cook and Nibs are in section 5, the Crater Attendant in section 3.
 
@@ -271,9 +294,9 @@ Suet the Cook and Nibs are in section 5, the Crater Attendant in section 3.
 |---|---|---|---|
 | **Forewarned Spear** (1.5; was Long Mask) | the mask belongs in a theatre | Very tall and very narrow, ash-blue plates tied with cord, under a high closed helm of grey horn. It has no eyeholes: he has seen this already. A thin glaive half as long again as he is. A clean bandage is tied round him where she is going to hit him. | **New rule:** her first trick each turn scores nothing, though its symbols count. As her turn starts the point of his glaive already lies where that trick will go; after it he can only watch. His next move is never hidden any more. (In the code it is the Lapse's habit with a 1 for the 3.) *Foreseen:* the glaive is level. *Turn Back:* it is held across her way. |
 | **Oathless Knight** (1.75) | toy: a man in a cupboard | One of the Unbending gone bad: the same giant, his plate split down the front and riveted back crooked, the wax on his shoulders burnt black, a grey face in the split of the helm. A sword gone black along the edge. | The sword has gone through a stack of papers, like the spike on a shop counter. Each debt she owes is one more sheet on it, and he hits 3 harder for each. *Offer the Pen:* a pen and a fresh sheet. |
-| **Footsore Trooper** (1.0) | works | The trooper again, grey with dust, barefoot, his boots round his neck, the sack still open. He has walked the whole way for one bag. | As the Trooper. |
+| **Preserved Trooper, Preserved Greedygut** | | Out of Lord Alabaster's glass cases: section 3, *What gets loose*. | |
 | **The Receiver** (2.2) | toy: a cut-out devil | Twice Velvet's height, horned, hide like wet slate, a hooked blade. In its chest is a hollow in the exact shape of a woman with her arms up, and it holds the hollow open towards Scuff. Velvet hung there. Over the hide it wears guards, plates and pads that were other people's. | After each of its hits the Block she had left is one more plate on it. The blade is higher each turn. |
-| **The crowd at the Last Park** | nobody one could name | Everybody who chased her, along the rim, each with what he chased her with: a sack, an iron jaw, a door, a steel skull, a sheet of parchment. Nobody shoots. | |
+| **The crowd at the Last Park** | nobody one could name | Everybody who chased her here, along the rim, each with what he chased her with: an iron jaw, a door, a steel skull, a sheet of parchment. Nobody of the Levy: they gave up at the gate. Nobody shoots. | |
 
 ### Things in the rooms that go
 
@@ -294,7 +317,7 @@ Suet the Cook and Nibs are in section 5, the Crater Attendant in section 3.
 | Picture | What changes |
 |---|---|
 | `intro_city` | The Levy marches over the bridge, as now. The Unbending on the wall have wax on their shoulders |
-| `intro_lift` | Lord Alabaster of steel, twice her size and more, one flat hand towards her, in the other the blade he has just cut the square of street out with. An Attendant kneels at the hole |
+| `intro_lift` | Lord Alabaster, twice her size and more, bent down to her, a small blank label between two long fingers. An Attendant kneels at the hole |
 | `a1-home`, `a2-mid` | No light in Velvet's hand. In the second she gives the Cook the cleaver, handle first |
 | `a1-late` | The new Colonel, and every trooper with his sack open |
 | `a1-close` | The new Colonel sits on the Wagon, which lies on its side |
@@ -314,25 +337,25 @@ Suet the Cook and Nibs are in section 5, the Crater Attendant in section 3.
 
 ## 5. Nibs and the Cook
 
-**What a Greedygut is.** As heavy as a small truck and black-green like an old boot, with scars and no stitches. The head hangs in front of the shoulders and lower than they are, like a bull's, and there is no neck. Black bristles down the back, ragged ears flat to the skull, a torn nose, small dark eyes so far under one ridge of bone that one hardly finds them. They have eaten whatever there was until their teeth were gone, so every grown one has an iron lower jaw, beaten out of whatever he won it with: a mantrap, a ploughshare, a drain grating, a saw. No two are alike, and none of them can smile. Never a round bald head, ears that stand out, light green, a belly in a vest.
+**What a Greedygut is.** An orc, and no troll: a troll is naked and somebody's beast, and an orc has gone to war of his own free will and likes it. So there is more iron on him than skin: plates he has beaten himself out of road signs, tank hatches and boiler doors, their old paint still on them, bolted together over shoulders, chest, forearms and shins; heavy iron-shod boots; a belt full of tools and trophies, a door handle, a bolt, a boot, and never a part of anybody; and one cleaver or hook that he made. As heavy as a small truck, with a skin as thick as an old boot and green like moss on an old wall, two steps lighter than his iron, so that he stands out against a dark place; hardly a scar and no stitches. The head hangs in front of the shoulders and lower than they are, like a bull's, and there is no neck. Black bristles down the back, ragged ears flat to the skull, a torn nose, small dark eyes so far under one ridge of bone that one hardly finds them. They have eaten whatever there was until their teeth were gone, so every grown one has an iron lower jaw, made of whatever he won it with: the bucket of a digger, a mantrap, a ploughshare, a stove door. It is as wide as his chest and the first thing one sees of him. No two are alike, and none of them can smile. Never a round bald head, ears that stand out, light green, a belly in a vest; never rags, a hide skirt, a chain or a collar round the neck, a harness.
 
-**Nibs** (`tagalong`, 1.9). The youngest of his camp, a grown one all the same, and twice as high as she is. He hasn't won an iron jaw yet. He still has all his own teeth, two broken yellow tusks among them, and **he has strapped them shut with a belt round his jaws, so that nobody needs to be afraid.** "I'm not going to eat you." comes out through it.
+**Nibs** (`tagalong`, 1.9). The youngest of his camp, a grown one all the same, and twice as high as she is. He hasn't won an iron jaw yet. He still has all his own teeth, two broken yellow tusks among them, and **he has tied his mouth shut with an old trouser belt, so that nobody needs to be afraid:** under the chin and over the head, buckled on the crown, as one ties up a sore tooth. "I'm not going to eat you." comes out through it.
 
-- He wears the harness of a gun team, with a road sign beaten to fit bolted on as a shoulder plate.
+- He has less iron on him than the others, and all of it is his own first work: a road sign beaten to fit and bolted onto one shoulder of a leather driver's jacket, one plate on a shin, a belt with two spanners, heavy boots. No harness, ever: nobody owns him.
 - He has the front door of his dugout, bullet holes and all. It is what Lord Alabaster left of it when he lifted the crater. By the end of Act 2 there are four truck wheels under it.
 - He frightens people and goes on doing so. One likes him for three things he does. The others look at her throat, and he looks at her board. He keeps three steps behind her and sits down when she stops, and is still taller than she is. And he is the only one who says no to the Cook.
 - He never smiles, and he has no big eyes. When she lands something good he stops chewing.
 
 **The belt tells his story, and nobody says a word about it:**
-1. `a2-open`: buckled tight, as he climbs out of the trench.
-2. `a2-home`: hanging loose, because he is eating half a skateboard and looking at Wheels's legs.
+1. `a2-open`: buckled tight on top of his head, as he climbs out of the trench.
+2. `a2-home`: off his head and loose over one shoulder, because he is eating half a skateboard and looking at Wheels's legs.
 3. `a2-late`: the Cook has him by the arm and has torn it off. All his teeth show for the first time, and he turns them on the Cook. "No."
 4. From `a2-close` on he wears it round his waist.
 5. `a4-rest`: awake, sitting against the door to keep it shut. `a4-page`: one finger as thick as her arm points at the drawing and doesn't touch the paper.
 
 **Suet the Cook** (`cook`, 2.1). What one sees first is **the cleaver**, over his head: an aircraft's propeller blade ground to an edge, longer than she is tall, the only clean thing in the camp. The Kick's sign is cut right through it, so that one sees his own fire behind.
 
-- He is the biggest of them, and he is starving. Everything he cooks goes to the camp, and the skin hangs on him in folds. His arms are burnt black to the elbow. His iron jaw is a stove door.
+- He is the biggest of them, and he is starving. Everything he cooks goes to the camp, the skin hangs on him in folds, and his plates hang loose with their straps pulled to the last hole. His arms are burnt black to the elbow. His iron jaw is a stove door.
 - The apron is leather, black, as stiff as a door, and hot fat runs down it and drips off the hem. Whoever lands on him gets some of it back (*Hot Fat*).
 - In the other hand he has the lid of the pot, a manhole cover. The pot hangs between him and her, so she can't land on him before it is tipped.
 - *Cleaver:* it is higher each time. *Grab for the Pot:* the lid is up and the hand is open.
@@ -426,7 +449,7 @@ Nightmare Flip is a trick's own name and stays, and so do Night Wheels and Long 
 | party `knights`, `brutes`, `debtors`, `privateers`, `hunter` | "bell-headed war hammers"; "bibs"; "eyes that catch the dark light"; "a cutlass"; "in a hood, with a long gun" | as sections 4 and 5 have them |
 | what the gods do to her (`gods`) | "with dark light in them"; "her eyes catch the dark light" | black cracks; no white left in her eyes |
 
-**Search words** (`LOOKS`): Tangle "wheel full of worms"; Hungry Tick "tick bug flat round legs"; Limpet "big shell fingers"; the Lapse "tall thin mouth fingers"; Picker "long arms ribs bags cards"; the Great No "big mouth nails hammers signs"; Attendants "steel skeleton long blade red rope"; Crusher "steel skeleton two plates press door"; Gunner "steel skeleton kneeling long gun"; Magnet "steel skeleton magnet crane junk"; Lord Alabaster "steel skeleton white stone labels blade"; Forewarned Spear "tall thin blue closed helmet spear bandage"; Bailiffs "goat head horns slot hook coat"; Privateer "paper seal pistol"; Huntsman "coat of wheels net knife"; Bought Skater "floating skater sandbags".
+**Search words** (`LOOKS`): Tangle "wheel full of worms"; Hungry Tick "tick bug flat round legs"; Limpet "big shell fingers"; the Lapse "tall thin mouth fingers"; Picker "long arms ribs bags cards"; the Great No "big mouth nails hammers signs"; Attendants "steel skeleton long blade red rope"; Crusher "steel skeleton two plates press door"; Gunner "steel skeleton kneeling long gun"; Magnet "steel skeleton magnet crane junk"; Lord Alabaster "skeleton king steel gold green eyes white hood cloak staff cube museum"; Forewarned Spear "tall thin blue closed helmet spear bandage"; Bailiffs "goat head horns slot hook coat"; Privateer "paper seal pistol"; Huntsman "coat of wheels net knife"; Bought Skater "floating skater sandbags".
 
 **Hints that change:** the Tick: "Don't ride here, and land on the Tick before the Limpet." The Great No: "Do another kind of trick each turn, because the next sign is against what you did most. Land on the sign furthest left, so the hit goes through all of them and then him." The Crusher: "Land on the turn he stands open. When he is shut he doesn't hit, and that is the turn to ride." The Spear: "Start each turn with your poorest trick. Its symbols still go on the bar." The Gunner: "Play your best six and stop. Cards with no symbol don't load him." The Magnet: "He takes the Block you have left after Strip the Armour, so don't play more than you need. If your best trick sticks to him, land on him."
 
@@ -453,15 +476,14 @@ The reasons of the changed rooms are in section 3, *Why each rule is so*. What i
 
 ## 7. Soldiers
 
-**The rule:** a soldier is in a picture only when he wants her bag in it, and one sees his empty sack. **No card shows a soldier,** nor does the cover, nor the map outside their own fights.
+**The rule:** the Levy want her bag in Act 1 and nowhere else, and there one sees the empty sack. At the front they are the men of that front. In the dome there is one soldier, out of a glass case, in one fight. **No card shows a soldier,** nor does the cover, nor the map outside their own fights.
 
 **They belong in**
 - *Act 1:* New Boots, Boots on the Stair, Pressed Men, Pressed Men Again, The Bell Tower, Wanted, Fair Shares, The Provost (he calls them), The Pay Wagon. It is their city, and her bag is their pay.
-- *Act 2:* The Long Trench, The Licensed, More Licences, Two Licences, The Flyover, and as the crowd round the Prizefighter's ring.
-- *Act 3:* The Ditch, Bad News, A Long Way for a Bag. They are the same few men, and their boots say how far they have come.
-- *Story pictures:* `intro_city`, `a1-late`, and `a3-close` with the Sergeant alone. "She can keep her rucksack, lads. Put it down as lost booty." stays word for word.
+- *Act 2:* The Long Trench, The Licensed, More Licences, Two Licences, The Flyover, and as the crowd round the Prizefighter's ring. It is their front, and they stop whoever comes along it.
+- *Act 3:* Still Charging, and no other: the Preserved, who are none of the Levy.
+- *Story pictures:* `intro_city`, `a1-late`, and the end of Act 1, where the Sergeant gives her bag up. "She can keep her rucksack, lads. Put it down as lost booty." stays word for word.
 - *The drain:* the sentry who has died of old age.
-- *The Last Park:* one in the crowd, with his sack.
 
 **What the cards show instead**
 
@@ -504,10 +526,10 @@ Crash Test, Take the Hit and Curl Up show Scuff's own dented helmet, with the de
 | Key | Name | Height | For the painter, in one line | Rule |
 |---|---|---|---|---|
 | **Act 1** | | | | |
-| `trooper` | Trooper | 1.0 | An open empty sack, and behind it a thin man in helmet, coat and rifle out of three different wars; his boots are new and hurt (4) | stays |
+| `trooper` | Trooper | 1.0 | An open empty sack, and behind it a thin man ten thousand years into a war: ceramic helmet, breathing mask on its hose, battery and cable to the rifle, a numbered plate over the coat; his boots are new and hurt (4) | stays |
 | `unpaid` | Unpaid Trooper | 1.0 | The same man with a crowbar, looking at the Wagon and not at her (4) | stays |
-| `sergeant` | Sergeant | 1.0 | Bareheaded, sixty, one ear, three stripes, all his men's empty sacks over his shoulder (4) | stays |
-| `provost` | Provost's Man | 1.1 | A peaked cap over black leather to the ground, a whistle in the teeth, a pistol; his back to the war (4) | stays |
+| `sergeant` | Sergeant | 1.0 | Bareheaded, sixty, one ear, three bars burnt into his shoulder plate, mask, battery and cable, all his men's empty sacks over his shoulder (4) | stays |
+| `provost` | Provost's Man | 1.1 | Black rubber to the ground, a steel helmet like an upturned bucket with smoked glass over the eyes, a whistle in the teeth, a pistol on a cable; his back to the war (4) | stays |
 | `marshal` | The Provost | 1.2 | The same, a head taller, holding her sentence, signed, with only the name open (4) | stays |
 | `sister` | Sister of the Stair | 1.05 | A white headdress as wide as her shoulders over black plate; a real church door, a sword, a string of beads (4) | stays |
 | `wright` | Wright | 1.05 | A sooty hood with two round lenses, bent under a spoked wheel, cutters as long as a man (4) | stays |
@@ -528,26 +550,27 @@ Crash Test, Take the Hit and Curl Up show Scuff's own dented helmet, with the de
 | `old_no` | The Great No | 2.1 | A blind pale mouth as wide as a tram, its teeth are nails, six arms with hammers and signs, and he never looks at her (2) | **new:** each turn he nails up one more sign against the kind of trick she did most; each sign hits her whenever she does that kind; he has no hit of his own, and when he falls it is over |
 | `no_spin`, `no_grind`, `no_hands`, `no_flip` | No Spins, No Grinds, No Hand Tricks, No Flips | 1.2 | A bent enamel sign on a post, red ring and bar over the mark of the kind, one of his hands on the post (2) | stays; two against the same kind can stand at once |
 | **Act 2** | | | | |
-| `brute` | Greedygut | 1.65 | An iron jaw coming at her out of a black-green brute with no neck, a meat hook, a manhole cover he eats off (4, 5) | stays |
+| `brute` | Greedygut | 1.65 | A digger's bucket for a lower jaw, coming at her out of an orc with more iron on him than skin; a meat hook he forged himself, at his belt a manhole cover he eats off (4, 5) | stays |
 | `crawler` | Crawler | 0.5 | A pale ringed loaf half out of its hole, all mouth, a man's worn teeth, a track of dust behind it (4) | stays |
 | `swarm_mother` | Gorged Crawler | 1.1 | The same as high as a tram, layers of eaten street showing through its belly (4) | stays |
 | `bought` | Bought Skater | 1.0 | A slack-faced skater hanging a foot over his own board, a sandbag roped to each ankle (4) | stays |
 | `privateer` | Licensed Privateer | 1.05 | A man wearing his licence, parchment from chin to knee, a seal like a plate, a pistol with an axe blade (4) | stays |
-| `front_trooper` | Front Trooper | 1.0 | The trooper brown to the chest, boots tied up with string, sack open (4) | stays |
+| `front_trooper` | Front Trooper | 1.0 | A trooper brown with clay to the chest, boots tied up with string, no sack; the rifle across her way like the bar of a gate and his helmet held out for the coin (4) | stays |
 | `crater_attendant` | Crater Attendant | 1.5 | The Attendant, clay to the hips (3) | stays |
 | `huntsman` | The Huntsman | 1.2 | A tall bareheaded man in a coat of mail made of skate wheels, a net with a sign at each corner, a long knife (4) | stays |
-| `cook` | Suet the Cook | 2.1 | A propeller blade for a cleaver, over the head of a starving giant in a leather apron that drips hot fat (5) | stays |
+| `cook` | Suet the Cook | 2.1 | A propeller blade for a cleaver, over the head of a starving giant of an orc with a stove door for a jaw and a leather apron that drips hot fat (5) | stays |
 | `prizefighter` | The Prizefighter | 1.3 to 2.1 | A huge bent old back and two bandaged fists that hang to the ground; he straightens up for what is coming (4) | stays |
-| `brother` | The Left Brother, The Right Brother | 1.6 | Two brutes tearing at the two ends of one bridge girder, each with half of the same mantrap for a jaw (4) | stays |
+| `brother` | The Left Brother, The Right Brother | 1.6 | Two orcs tearing at the two ends of one bridge girder, each with half of the same mantrap for a jaw, one in road signs and one in boiler plate (4) | stays |
 | **Act 3** | | | | |
 | `deep_attendant` | Gallery Attendant | 1.5 | The Attendant, freshly oiled (3) | stays |
 | `mummer` | Crusher | 1.5 | A squat steel skeleton whose arms are the two plates of a press, each as big as a door (3) | stays |
 | `critic` | Gunner | 1.2 | A steel skeleton on one knee behind a gun longer than he is, six empty slots in a row along its back (3) | **changes a little:** he no longer makes the second of two like tricks score nothing; six tricks a turn are free, each one more costs 3, as now |
 | `framer` | Magnet | 1.6 | A steel skeleton under a coat of other people's iron, a round lifting magnet on a crane's arm (3) | stays |
 | `seer` | Forewarned Spear | 1.5 | Tall and narrow in ash-blue plates, a high horn helm with no eyeholes, a long thin glaive, a clean bandage where she'll hit him (4) | **new:** her first trick each turn scores nothing, though its symbols count; his next move is never hidden any more |
-| `deep_trooper` | Footsore Trooper | 1.0 | The trooper grey with dust, barefoot, boots round his neck, sack open (4) | stays |
+| `deep_trooper` | Preserved Trooper | 1.0 | A man of a forgotten army stopped in a bayonet charge, grey with dust, a brass museum label on his chest, splinters of glass on helmet and shoulders, laced boots of another war, the bayonet still level (3) | takes health and no coin |
+| `deep_brute` | Preserved Greedygut | 1.65 | An orc stopped with his axe over his head, dusty, a brass label on his breastplate, glass on his shoulders, a ploughshare for a jaw, clay to the knees (3) | **new:** he finishes the swing he was stopped in, then needs a turn to pull the axe out |
 | `oathless` | Oathless Knight | 1.75 | An Unbending split open and riveted back crooked, wax burnt black, his sword run through a stack of her unpaid papers (4) | stays |
-| `lord`, `lord_collection`, `lord_deep` | Lord Alabaster | 2.2 | An ancient steel machine in the shape of a skeleton, slabs of broken white stone for shoulders and collar, paper labels at the ribs, a staff with a long straight blade, one hand held out: please don't (3) | stays |
+| `lord`, `lord_collection`, `lord_deep` | Lord Alabaster | 2.2 | A skeleton king of dark steel and gold, green lamps for eyes, a white alabaster hood like a cobra's, a trailing cloak of brass scales, a black staff with a green glass ball, a small dark cube on his palm (3) | stays |
 | **Whoever is owed** | | | | |
 | `bailiff_spin`, `bailiff_grind`, `bailiff_hands`, `bailiff_flip` | The Carver's, the Scab's, the Catch's, the Kick's Bailiff | 1.45 | A grey goat's head with horns grown round and a collecting slot for a mouth, a long coat, a hooked pole that is longer each turn (4) | stays |
 | `rails_bailiff` | Bailiff on the Rails | 1.45 | The same, sitting, one length of pole across his knees (4) | stays |
@@ -557,7 +580,31 @@ Crash Test, Take the Hit and Curl Up show Scuff's own dented helmet, with the de
 | **Who doesn't fight her** | | | | |
 | `player` | Scuff | 1.0 | A wiry woman of twenty-five in a dead man's teal parka, low on her board, the smallest in every picture and the only one having fun (4) | |
 | `mentor` | Wheels | 0.95 | An old woman in a yellow plague flag on two iron pipes with wheels, one hand on her cart of decks (4) | |
-| `tagalong` | Nibs | 1.9 | A black-green brute with his own jaws strapped shut by a belt, a road sign on his shoulder, a door on four wheels (5) | |
-| `boss-1` | Colonel Grimshaw | 1.0 | A gaunt old officer on the Wagon's roof, bareheaded, one sleeve pinned up, an iron speaking trumpet (4) | |
+| `tagalong` | Nibs | 1.9 | The youngest of the orcs, the only one with his own teeth, his mouth tied shut by himself with a belt over his head, a road sign on his shoulder, a door on four wheels (5) | |
+| `boss-1` | Colonel Grimshaw | 1.0 | A gaunt old officer on the Wagon's roof, bareheaded, one sleeve pinned up, a numbered plate and a breathing mask, an iron speaking trumpet (4) | |
 | `sellers` | The dark gods | | Four black shapes in a dark doorway: edges, crust, eyes, hands (4) | |
 | `skin/golden.ts` | The golden hand | | A statue's hand out of the clouds, as big as a house, dented, the gold half worn off (4) | |
+
+---
+
+## As built (31 December)
+
+Where the game says otherwise than the pages above, the game is right:
+
+- **What a sign hits for** is 8 on Hard and 4 on Regular. With 2 and 4 The Great No cost the careful player on Hard 5 health; with 8 it is 14.4 in 2.9 turns, and with 7 it is 12.4. More health on him changes little, so he kept the 137.
+- **What a sign takes for its kind** is every trick with a symbol of it. Until 31 December it went by the one kind a card is filed under, so a fixed Boneless was no hand trick to it and Body Armour only a grind, though both cards say otherwise.
+- **LAND's words for cards lost** are "takes two cards out of your next hand" and not "shoots", because Load-Bearing uses the sentence too and nobody shoots there.
+- **Poles Apart:** the button says "The other one goes, and you get 35 coin." Every sum of coin in this game says who gets it. The sentence over the fight has him drop his load, as above.
+- **The strength of a filling Tick** is told as "counting 3 more for Filling Up by then".
+- **The map** says who stands there by their names where they are neither a whole party nor Attendants: "Two Magnets, at a gap."
+- **The Gunner's two hits are shots,** so they are heard as shots; each trick before the seventh is heard as a shell going in.
+- **The wiki's question** about the signs has the key `trick-against-a-sign`; its old one said that he gets up.
+- **There was no ticking, gasp or applause in the game** to take out, but for the crowd of the Last Park, which stays.
+- **Not built:** the fresh sign beside the drain of the Deep End. The pool's picture has no drain yet; when it has, the sign belongs in `client/trace.tsx`.
+- **What gets loose, in numbers** (Hard; Regular in brackets where it differs). Preserved Greedygut: 217 health (141), *Finish the Swing* 30, *Pull It Out* 12 Block, *Axe* 30. In the Ditch the Attendant looks at the
+  broken glass for the first turn, so the swing comes down alone; the flood costs 14 (8). In Bad News the Spear holds out his bandage for the first turn: the two Crushers hit together on turn 1, and on turn 2 both are shut and he strikes
+  alone. In Still Charging each who steps in costs her 1 health, where he took 10 coin (6). A room's first turn takes less than half of her health (`test/bailiff.test.ts`), which is why the other two wait.
+- **What they cost** the careful player on Hard, before and after, from the same 48 doors (`players/spots.ts`): Still Charging 11.9 and 12.3, the Ditch 12.3 and 13.3, Bad News 2.2 and 2.7, each give or take 1. With a
+  person's habits, from 36: 11.2 and 11.4, 11.9 and 12.6, 0.8 and 0.8.
+- **Until he has pictures of his own** the Preserved Greedygut stands in the Greedygut's (`looks`, `content/keys.ts`), and the Preserved Trooper in the Footsore Trooper's. The orders for the two and for the three rooms
+  (`art/painted/people.json`, `places.json`) are the old ones still.

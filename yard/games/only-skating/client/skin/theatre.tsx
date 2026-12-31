@@ -19,7 +19,7 @@ import { heardNow } from '../touches.ts';
 import { makeWorld } from './world.ts';
 import { P, step, type Step } from './palette.ts';
 import { DECK } from './spot.ts';
-import { readies } from './crosses.ts';
+import { cartIs, readies } from './crosses.ts';
 import { makeShots } from './shots.ts';
 import { given } from './given.ts';
 import { buildAt, paintedFor } from './materials.ts';
@@ -28,14 +28,22 @@ import { bodied, comes, manned } from './figures.ts';
 import { outlineOf } from './outline.ts';
 import { DARK } from '../boss-comes.ts';
 import { dustUnder, type Shaken } from './dust.ts';
+import { paintsHere } from './sets.ts';
+import { paintsOf } from './cutouts/fight.ts';
+import { spotOfPlate } from '../spots.ts';
+import type { Paints } from './spot.ts';
+import { grain } from './cutouts/place.ts';
+import type { PaintedScuff } from './cutouts/scuff.ts';
 
 export { step, type Step };
 
+/** A fight in no spot of its own: its people alone are painted. */
+const NOWHERE = paintsOf(null);
 /** Where her board is as she holds it up against a blow (tricks.ts `guards`), before her middle and up from it, in her heights. */
 const HER_BOARD = [.3, -.02] as const;
 
-function fightCast(key: string, mode: Step, rank: number) {
-  const rig = makeCast(key, rank, mode);
+function fightCast(key: string, mode: Step, rank: number, painted?: PaintedScuff) {
+  const rig = painted === undefined ? makeCast(key, rank, mode) : (painted as unknown as ReturnType<typeof makeCast>);
   // The rig starts in its resting pose. Measure the actual vertices once,
   // including the weapon, so a trick or a recoil keeps its full travel.
   const idle = 'rest' in rig ? rig.rest : new Box3().setFromObject(rig.root, true);
@@ -226,6 +234,8 @@ function cinema(mode: Step): Cinema & { step: Step } {
   const ranks = new Map<string, number>();
   // The title keeps the light of the still that stands before it.
   let light: 'picture' | 'lamp' = 'lamp';
+  // Whoever fights is painted, and so is the place, where it has its pictures.
+  let paints: Paints = NOWHERE;
   return {
     step: mode,
     makeCast(key) {
@@ -234,6 +244,9 @@ function cinema(mode: Step): Cinema & { step: Step } {
         if (isParty(key.split('/').pop()!)) ranks.set(key, rank + 1);
         return fightCast(key, mode, rank);
       });
+      const painting = paints.cast(key);
+      if (painting !== null) { if (paints.cart && key.split('/').pop()!.startsWith('lord')) readies('load'); return painting; }
+      if (heroGodsOf(key) !== null) return fightCast(key, mode, 0, paints.her(key));
       if (key.split('/').pop()!.startsWith('lord')) readies(key.endsWith('deep') ? 'spill' : 'load');
       const waits = comes(key);
       if (waits !== null) return outlineOf(key, waits, heroGodsOf(key) ? drawn() : null);
@@ -245,16 +258,22 @@ function cinema(mode: Step): Cinema & { step: Step } {
     makeWorld(name, title) {
       ranks.clear();
       light = title ? 'picture' : 'lamp';
+      const spot = title ? null : spotOfPlate(name);
+      paints = (spot === null ? null : paintsHere(spot)) ?? NOWHERE;
+      paints.begins(); cartIs(paints.cart ?? null);
       return paintedFor(light, () => {
-        const world = makeWorld(name, title, mode);
+        const world = paints.world?.() ?? makeWorld(name, title, mode);
         return title ? world : withStreet(withMachine(world, name, mode));
       });
     },
     lit: lampAt,
+    // In a painting nobody has a light of his own behind him.
+    plain: true as const, shines: .32,
     // The shell also adds the lamp colour to every mote. Keep that rose
     // down in the ash, leaving the brighter edge to the rim alone.
     rim: P.vigil, key: P.fill, accent: 0x261e21,
-    makeShots, clears: true, ground: DECK.z,
+    // One grain lies over a painted fight, people and place alike.
+    makeShots: () => { const shots = makeShots(); shots.root.add(grain()); return shots; }, clears: true, ground: DECK.z,
     float: 0, turn: -.23, titleX: .42, titleHeight: 2.59, titleY: -.21
   };
 }

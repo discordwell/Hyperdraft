@@ -309,7 +309,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   const read = readStep(done.events, (by) => asker(g, state, by));
   // Their turn as core's own plan of this end has it: who strikes, for how much, and whose move is hidden.
   const plan = read.theirs ? endTurnPlan(g, state, l.action.payload) : null, hidden = planHides(plan);
-  // Regression (2026-12-24): Kick Out lands the line on whoever hits her, and RIDE ON said "Long Mask takes 80" of one whose move was hidden, so
+  // Regression (2026-12-24): Kick Out lands the line on whoever hits her, and RIDE ON said "Long Mask takes 80" of one whose move was hidden then, so
   // she knew that he would. With a move hidden an end does to them what it had done before they moved.
   const r = hidden && read.before !== null ? { ...read, ...read.before, won: false } : read;
   // Whoever the place takes away is out of it with a health nothing touched, and so is one who goes by what their turn did to her.
@@ -476,7 +476,7 @@ export function seizedOf(state: GameState, obs: Observation): readonly Seized[] 
 }
 
 /**
- * Her deck as every page that shows it says it: a card the Inspector has turned into a free copy costs nothing and says
+ * Her deck as every page that shows it says it: a card the Limpet has turned into a free copy costs nothing and says
  * so, as its stamp does in her hand. Not on the page that doubles one, for the double costs what the card prints.
  */
 export function freeInDeck(state: GameState, obs: Observation): Observation {

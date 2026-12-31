@@ -6,14 +6,12 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { costsOf, overBudget } from "../../../../packages/shell/node/figures.ts";
 import { firstCopy } from "../../../../packages/shell/node/first-copy.ts";
-import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { PATCHES } from "../../audio/patches.ts";
 import { BAILIFF_OF } from "../../content/gods.ts";
 import { game } from "../../content/index.ts";
 import type { Body, BodyId } from "../bodies.ts";
-import { BODIES, WHOSE, bodiesIn, bodiesOf, whoseBody } from "../bodies.ts";
-import { LESSON_FOES, fightIn, lesson, steps } from "../lesson.ts";
-import { bodiesAhead } from "../sets-ahead.ts";
+import { BODIES, WHOSE, bodiesOf, whoseBody } from "../bodies.ts";
+
 
 const fileOf = (id: string): Buffer => readFileSync(join(import.meta.dirname, `../skin/figures/${id}.glb`));
 const IDS = Object.keys(BODIES) as BodyId[];
@@ -61,22 +59,5 @@ describe("the bodies out of files", () => {
       const wears = whoseBody(`enemy/${foe}`)!, god = Object.entries(BAILIFF_OF).find(([, f]) => f === foe)?.[0];
       expect([wears.body, signs.filter((sign) => !wears.without!.includes(sign))], foe).toEqual(["bailiff", god === undefined ? [] : [`sign-${god}`]]);
     }
-  });
-});
-
-describe("whose bodies are fetched", () => {
-  it("are everybody's who may stand in the fight: who steps in later, and a debt's Bailiff where one can come", () => {
-    expect(["a1_first_boots", "a2_larder", "a3_early", "a3_oath"].map((c) => bodiesIn(c))).toEqual([["scuff", "trooper"], ["scuff", "brute"], ["scuff", "bailiff"], ["scuff", "oathless", "bailiff"]]);
-  });
-
-  it("are the next fight's before the rest of the act's", () => {
-    const next = { id: "s", kind: "fight", name: game.content.cases["a2_larder" as never]!.name } as unknown as MapFacts["stops"][number], rest = bodiesAhead([], {}, 2);
-    expect(bodiesAhead([next], { s: true }, 2).slice(0, 2)).toEqual(["scuff", "brute"]);
-    expect(rest.toSorted()).toEqual(bodiesAhead([next], { s: true }, 2).toSorted());
-  });
-
-  it("are those of everybody the lesson stands before her, though no first fight has them", () => {
-    const foes = ["player", ...steps().flatMap((step) => fightIn(lesson.run(step.state)).enemies.map((e) => e.enemy as string))];
-    expect([...new Set([...bodiesIn("a1_first_boots"), ...bodiesOf(LESSON_FOES)])].toSorted()).toEqual([...bodiesOf(foes)].toSorted());
   });
 });

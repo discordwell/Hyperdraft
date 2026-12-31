@@ -48,7 +48,7 @@ function stones(): Look {
  */
 const CART = { right: 1.02, over: 1.34, most: 1.5, size: .0054, tips: 1.12 } as const;
 /** Its lip once it has gone over, from its hinge, in its own measure. */
-const LIP = [-108, -44] as const;
+const LIP = [-108, -44] as const, PAINTED_LIP = [-98, -92] as const;
 /** The lumps in a load: how many, how long after the first the last of them is on her, ms, and how fast they are thrown aside off her. */
 const LUMPS = { of: 54, last: 150, aside: 210 } as const;
 
@@ -60,7 +60,9 @@ const LUMPS = { of: 54, last: 150, aside: 210 } as const;
 function load(hung = false): Look {
   const root = new T.Group(), rig = new T.Group(), body = new T.Group(), r = random(31), clock = { value: 0 };
   let heap: T.Object3D | null = null;
-  if (!hung) { rig.add(body); buildAt('stage', () => paintedFor('lamp', () => { hanging(rig, body); heap = heaped(body); })); root.add(rig); }
+  const flat = hung ? null : (paintedCart?.() ?? null);
+  if (flat !== null) { rig.add(flat.root); root.add(rig); }
+  else if (!hung) { rig.add(body); buildAt('stage', () => paintedFor('lamp', () => { hanging(rig, body); heap = heaped(body); })); root.add(rig); }
   const pour = falling(1, 1, clock, .62); pour.renderOrder = 6; pour.frustumCulled = false; root.add(pour);
   const dyes = [SAND, 0xa98b52, 0xd8c08a, 0xa39d8d, 0x857f72].map((c) => new T.Color(c));
   const stone = new T.MeshStandardMaterial({ roughness: .95, flatShading: true }), lumps = new T.InstancedMesh(new T.DodecahedronGeometry(1, 0), stone, LUMPS.of), put = new T.Object3D();
@@ -83,14 +85,14 @@ void main(){
   gl_FragColor=vec4(dye*(.62+.5*n),a);
 }`)); dust.renderOrder = 7; root.add(dust);
   return { root, show({ after, left, comes, falls, to, ground, tall }) {
-    const size = CART.size*tall, x = to[0]+CART.right*tall, y = Math.min(CART.most, to[1]+CART.over*tall), lip: Pt2 = [x+LIP[0]*size, y+LIP[1]*size];
+    const size = CART.size*tall, x = to[0]+CART.right*tall, y = Math.min(CART.most, to[1]+CART.over*tall), at = flat === null ? LIP : PAINTED_LIP, lip: Pt2 = [x+at[0]*size, y+at[1]*size];
     clock.value = -left*.001;
     // Down as far as it hangs while the rod is up, with a jerk on its chains; over with the stroke; and up out of the picture when it has done.
     const there = clamp((comes-left)/Math.max(1, (comes-falls)*.82)), over = soft(clamp((falls+70-left)/(falls*.62)));
     rig.position.set(x, y+(1-there)**2*1.9*tall+(there<1 ? 0 : .02*tall*Math.sin((comes-left)*.03)*over)+soft(clamp((after-.45)/.55))*2.2*tall, 0);
     rig.scale.setScalar(size);
     rig.rotation.z = .05*(1-there)*Math.sin(left*.02);
-    body.rotation.z = CART.tips*over;
+    body.rotation.z = CART.tips*over; flat?.tips(over);
     if (heap !== null) { heap.visible = over<.7; heap.scale.y = 1-over*.75; }
     // The sand between the lumps: a stream from the lip to her.
     const head = (falls-left)/falls, end = (-left)/LUMPS.last, foot = ground[1], high = lip[1]-foot;
@@ -255,6 +257,10 @@ const BEFORE = 3.2;
 /** What whoever stands on the stage will send is made as he comes on it, and so drawn once before it is seen (the shell's cinema/rehearsal.ts). */
 let making: ((what: Sent) => void) | null = null;
 export const readies = (what: Sent): void => making?.(what);
+/** His cart as a painting, where the fight stands in one (cutouts/): `tips` has it gone over so far, 0 to 1, in the cart's own measure. */
+export type PaintedCart = { readonly root: T.Object3D; tips(over: number): void };
+let paintedCart: (() => PaintedCart) | null = null;
+export const cartIs = (painted: (() => PaintedCart) | null): void => { paintedCart = painted; };
 
 export function makeCrosses(): { readonly root: T.Object3D; draw(shots: readonly Shot[]): void } {
   const root = new T.Group(), made = new Map<string, Look>();

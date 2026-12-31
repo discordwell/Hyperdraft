@@ -1,6 +1,6 @@
-// The Two Brothers' plank as the page has it (the rule: mechanics/line/spots-bosses.ts `PLANK`): how it lies between them,
-// and how high each stands on his end of it. The place (skin/spots/camp.ts) draws the plank by it, their bodies
-// (skin/brothers.ts) go up and down with their ends, and what stands over their heads stays there.
+// The Two Brothers' girder as the page has it (the rule: mechanics/line/spots-bosses.ts `PLANK`): whoever has more health left
+// has it over his head, and what stands over his own stands over that. Both are drawn with it as one picture
+// (skin/cutouts/pair.ts). What is said here of a plank they stood on is how they were built before (skin/brothers.ts).
 
 import { tilts } from "../mechanics/line/spots-bosses.ts";
 import type { EnemyView } from "../../../packages/core/src/index.ts";
@@ -14,11 +14,13 @@ export const LOW = 0.1;
 export const upOn = (lies: number, right: boolean): number => (lies <= 0 || lies >= 1 ? 0 : right ? 1 - lies : lies);
 
 type Man = Pick<EnemyView, "uid" | "enemy" | "hp" | "maxHp">;
-/** How far up one of a fight's foes is on the plank, or null for anybody else. */
+/** Whether one of a fight's foes has the girder over his head, 1 or 0, or null for anybody else. */
 export function upOf(e: Man, foes: readonly Man[]): number | null {
   if (String(e.enemy) !== "brother") return null;
   const [left, right] = foes.filter((x) => String(x.enemy) === "brother");
-  return left === undefined || right === undefined ? 0 : upOn(tilts(left.hp, right.hp, left.maxHp), e.uid === right.uid);
+  if (left === undefined || right === undefined) return 0;
+  const lies = tilts(left.hp, right.hp, left.maxHp), his = e.uid === right.uid ? lies : 1 - lies;
+  return his > 0.52 ? 1 : 0;
 }
 /** How the plank lies while a turn is shown: by the health the page has for each of the two, left and right (`ends`), as it stands at that moment. */
 export function liesNow(ends: readonly number[], foes: readonly Pick<Man, "uid" | "maxHp">[], shown: readonly Pick<Man, "uid" | "hp">[]): number {
@@ -26,9 +28,9 @@ export function liesNow(ends: readonly number[], foes: readonly Pick<Man, "uid" 
   return tilts(left ?? 0, right ?? 0, foes.find((e) => ends.includes(e.uid as number))?.maxHp ?? 1);
 }
 
-/** How high his head is with his end all the way up, in his own heights; and how high it is now, as a share of that. */
-export const HIGHEST = 1 + LOW + RISE;
-export const headOn = (up: number): number => (1 + LOW + RISE * up) / HIGHEST;
+/** How high he stands with the girder over his head, in the heights a figure is built in; and how high now, as a share of that. */
+export const HIGHEST = 1.53;
+export const headOn = (up: number): number => (up > 0 ? 1 : 1.12 / HIGHEST);
 
 /** How far the plank goes on past his middle, in his own heights: past both his feet. */
 export const PAST = 0.33;

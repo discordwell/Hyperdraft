@@ -28,7 +28,7 @@ it("whoever stands in a room as its fight opens is told with the health he has",
     const state = structuredClone(fightOf(game, fight(key), STARTER, { difficulty: "hard", act: FIGHTS[key]!.act })), log = createLog(true);
     startEncounter({ game, state, log }, { caseId: fight(key) as never, soured: false, street: null });
     const told = flat(log.take() as unknown as LogEntry[]).flatMap((e) => (e.e === "arrived" ? [[e.enemy as number, e.hp]] : []));
-    // Told as they come, which is not always how they stand: Old No is there first, and his sign comes up in front of him.
+    // Told as they come, which is not always how they stand: The Great No is there first, and his sign comes up in front of him.
     expect(told, key).toEqual(standing(state).map((e) => [e.uid, e.hp]).sort(([a], [b]) => a! - b!));
   }
 });

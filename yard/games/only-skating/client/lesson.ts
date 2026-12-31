@@ -138,7 +138,7 @@ const by = game.words?.hero ?? "Scuff";
  */
 const FIRST: Position = { foes: [{ foe: "trooper", shows: 0, all: 10 }, { foe: "trooper", shows: 0, all: 10 }], line: [], hand: ["ollie_flip"], energy: 1 };
 /**
- * Two attendants with their brooms up, a flip on the line, and one energy for another or a spin. A flip and a spin take the
+ * Two Attendants with their blades drawn back, a flip on the line, and one energy for another or a spin. A flip and a spin take the
  * health of one to the last of it. Regression (2026-12-24): 1 of the 20 ran on to the next, two steps before that is told.
  */
 const TWO: Position = { foes: [{ foe: "attendant", shows: 2, all: 20 }, { foe: "attendant", shows: 2, all: 20 }], line: ["ollie_flip"], hand: ["ollie_flip", "ollie_180"], energy: 1 };

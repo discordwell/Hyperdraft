@@ -161,7 +161,7 @@ export const vigil: Skin = {
   },
 };
 
-/** A card of the line in somebody's picture frame: the frame, in gilt. */
-export const FRAMED_EDGE = "3px ridge #c9a24b";
+/** A card of the line that sticks to somebody: an edge of his iron. */
+export const FRAMED_EDGE = "3px ridge #7f8a94";
 
 export const skins: SkinSet = { skins: [vigil], pick: () => vigil };

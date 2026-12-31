@@ -69,7 +69,7 @@ export const LORD = {
   /** What a mark costs him as her turn ends, and what it costs her on each floor. */
   him: { hard: 80, regular: 52 },
   her: { hard: [1, 1, 2], regular: [1, 1, 2] },
-  /** The marks each Attendant rubs out as her turn ends, if he still stands. */
+  /** The marks each Attendant scrapes out as her turn ends, if he still stands. */
   rubs: { hard: 1, regular: 1 },
   /** What he hits for as he calls his Attendants and as he comes for her himself, turn about, before the act's level. */
   hits: { calls: 3, comes: 4 },
@@ -390,8 +390,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // The only way out of the city goes between his feet. He has a hammer for whoever stops and one for whoever doesn't.
   "a1-giant": {
     // Which hammer is for which end, and both halves of what a hit does: somebody new found either only by pointing (2026-12-24).
-    says: `Left hits if you land, right if you ride. It gains ${HAMMERS.by}, the other loses ${HAMMERS.by}.`,
-    rule: `As your turn ends he hits you once: with the left hammer if you landed, with the right one if you rode on. Each starts at ${HAMMERS.least}. The one that hit is ${HAMMERS.by} heavier from then on and the other ${HAMMERS.by} lighter, but never less than ${HAMMERS.least}. Only how your turn ends counts, not a landing in the middle of it. Block stops the hammer. He doesn't close in before turn ${LINE_TUNING.closing.enough}; from then on he does every turn, landed or not, and Block doesn't stop that.`,
+    says: `Land: the near hammer. Ride: the far one. It gains ${HAMMERS.by}, the other loses ${HAMMERS.by}.`,
+    rule: `As your turn ends he hits you once: with the near hammer if you landed, with the far one if you rode on. Each starts at ${HAMMERS.least}. The one that hit is ${HAMMERS.by} heavier from then on and the other ${HAMMERS.by} lighter, but never less than ${HAMMERS.least}. Only how your turn ends counts, not a landing in the middle of it. Block stops the hammer. He doesn't close in before turn ${LINE_TUNING.closing.enough}; from then on he does every turn, landed or not, and Block doesn't stop that.`,
     more: `Neither goes below ${HAMMERS.least}, and Block stops them. He doesn't close in before turn ${LINE_TUNING.closing.enough}; from then on he does every turn, and Block doesn't stop that.`,
     name: "Two Hammers",
     thing: "hammers",
@@ -405,7 +405,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     opens: ({ now }) => void (now.on = [HAMMERS.least, HAMMERS.least]),
     quiet: () => true,
     // The one move he shows is one of the two: this says both, and the page has their numbers on the hammers (client/table.tsx `intentOf`).
-    stands: (at, uid) => (uid !== giantOf(at) || !acts(at.es, uid) ? [] : [{ id: "two_hammers", name: "Two Hammers", says: `The left one hits you for ${hammerHits(at, LANDS)} if you land, the right one for ${hammerHits(at, RIDES)} if you ride on.` }]),
+    stands: (at, uid) => (uid !== giantOf(at) || !acts(at.es, uid) ? [] : [{ id: "two_hammers", name: "Two Hammers", says: `The near one hits you for ${hammerHits(at, LANDS)} if you land, the far one for ${hammerHits(at, RIDES)} if you ride on.` }]),
     attack: (at, uid, as) => (uid === giantOf(at) ? { ...as, amount: weighs(at, inHand(at)), times: 1 } : null),
     // The blow that comes back after it, on LAND.
     asksAfter: true,
@@ -413,13 +413,13 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       const he = giantOf(at);
       if (he === null || end.t === "ride" || end.landing.fells.includes(he)) return null;
       const n = end.t === "land" && end.comes !== undefined ? end.comes.get(he) : hammerHits(at, LANDS);
-      return (n ?? 0) === 0 ? null : hitsBack("the left hammer", n!);
+      return (n ?? 0) === 0 ? null : hitsBack("the near hammer", n!);
     },
     turnEnds: (at) => {
       const he = giantOf(at);
       if (he === null) return;
       at.now.n = (at.s.rode ? RIDES : LANDS) + 1;
-      if (acts(at.es, he)) moved(at.es, hammerHits(at, inHand(at)), 1, () => `He swings the ${at.s.rode ? "right" : "left"} hammer.`, he, at.s.rode ? "hammer_rides" : "hammer_lands");
+      if (acts(at.es, he)) moved(at.es, hammerHits(at, inHand(at)), 1, () => `He swings the ${at.s.rode ? "far" : "near"} hammer.`, he, at.s.rode ? "hammer_rides" : "hammer_lands");
     },
     acted: (at, uid) => {
       if (uid !== giantOf(at) || at.now.n === 0) return;
@@ -592,13 +592,13 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     },
     stands: (at, uid) => {
       const s = swing(at);
-      return s === null || s.uid === uid || !kindOf(at.es, "brother").includes(uid) ? [] : [{ id: "up_in_the_air", name: "Up in the Air", says: uid === at.now.on[0] ? "He does nothing while his brother has more health left." : "He does nothing unless he has more health left than his brother." }];
+      return s === null || s.uid === uid || !kindOf(at.es, "brother").includes(uid) ? [] : [{ id: "up_in_the_air", name: "Hanging On", says: uid === at.now.on[0] ? "He does nothing while his brother has more health left." : "He does nothing unless he has more health left than his brother." }];
     },
     at: plankLies,
-    // The plank is at both of them, and is drawn from the feet of the one to the feet of the other.
+    // The girder is in the hands of both of them, and is drawn from the one to the other.
     who: ({ now }) => now.on,
     things: (at) => ({ plank2: plankLies(at) }),
-    // What the one has more than the other, on the barrel.
+    // What the one has more than the other, on the girder.
     chalked: (at) => {
       const [a, b] = brothersLeft(at);
       return [a === undefined || b === undefined || a.hp === b.hp ? null : Math.abs(a.hp - b.hp)];
@@ -609,8 +609,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   "a3-boss": {
     says: (hard) => floorSays(hard, lords<readonly number[]>(LORD.her, hard)[0]!),
     ahead: (hard) => `You can't land on him before ${lords(LORD.wants, hard)} marks. Each trick makes a mark, and each turn it costs him ${lords(LORD.him, hard)} health and you ${lords<readonly number[]>(LORD.her, hard)[0]}.`,
-    rule: (hard) => `Every trick you do leaves a mark. He won't set foot on a clean floor: you can't land on him until there are ${lords(LORD.wants, hard)}. As your turn ends each Attendant still standing rubs out ${lords(LORD.rubs, hard)}, and then every mark left costs him ${lords(LORD.him, hard)} health and you ${lords<readonly number[]>(LORD.her, hard)[0]}, and Block doesn't stop it. They stay for the next turn. When he falls, his marks cost you health at once, he has them filled in, and he gets up beside a clean floor with more health. He has sand for ${numberWord(FILLS)}; on the last floor a mark costs you ${lords<readonly number[]>(LORD.her, hard)[FILLS]}.`,
-    more: (hard) => `You can't land on him until it has ${numberWord(lords(LORD.wants, hard))}. As your turn ends each Attendant still up rubs out ${numberWord(lords(LORD.rubs, hard))}, and then the marks cost you both; Block doesn't stop that.`,
+    rule: (hard) => `Every trick you do leaves a mark. He won't set foot on a clean floor: you can't land on him until there are ${lords(LORD.wants, hard)}. As your turn ends each Attendant still standing scrapes out ${lords(LORD.rubs, hard)}, and then every mark left costs him ${lords(LORD.him, hard)} health and you ${lords<readonly number[]>(LORD.her, hard)[0]}, and Block doesn't stop it. They stay for the next turn. When he falls, his marks cost you health at once, he has them filled in, and he walks in in another body, beside a clean floor and with more health. He has sand for ${numberWord(FILLS)}; on the last floor a mark costs you ${lords<readonly number[]>(LORD.her, hard)[FILLS]}.`,
+    more: (hard) => `You can't land on him until it has ${numberWord(lords(LORD.wants, hard))}. As your turn ends each Attendant still up scrapes out ${numberWord(lords(LORD.rubs, hard))}, and then the marks cost you both; Block doesn't stop that.`,
     name: "The floor",
     thing: "marks",
     sign: (h, at) => {
@@ -663,15 +663,15 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     things: (at) => ({ sand1: filled(at) > 0 ? 1 : 0, sand2: filled(at) > 1 ? 1 : 0 }),
     chalked: ({ now }) => [now.n],
     note: (at) => {
-      const rubbed = at.now.n - marksLeft(at), says = [...(wanting(at) > 0 ? [`${wanting(at)} more and you can land on him`] : []), ...(rubbed === 0 ? [] : [`his Attendants rub ${rubbed} out first`])];
+      const rubbed = at.now.n - marksLeft(at), says = [...(wanting(at) > 0 ? [`${wanting(at)} more and you can land on him`] : []), ...(rubbed === 0 ? [] : [`his Attendants scrape ${rubbed} out first`])];
       return says.length === 0 ? null : says.join("; ");
     },
     stands: (at, uid) => {
       const left = FILLS - filled(at);
-      if (uid !== lordOf(at)) return kindOf(at.es, "deep_attendant").includes(uid) ? [{ id: "cloth", name: "His Cloth", says: `As your turn ends he rubs ${numberWord(lords(LORD.rubs, isHard(at.es)))} ${lords(LORD.rubs, isHard(at.es)) === 1 ? "mark" : "marks"} out, if he still stands.` }] : [];
+      if (uid !== lordOf(at)) return kindOf(at.es, "deep_attendant").includes(uid) ? [{ id: "cloth", name: "Scrapes It Out", says: `As your turn ends he scrapes ${numberWord(lords(LORD.rubs, isHard(at.es)))} ${lords(LORD.rubs, isHard(at.es)) === 1 ? "mark" : "marks"} out, if he still stands.` }] : [];
       return [
         ...(wanting(at) > 0 ? [{ id: "clean_floor", name: "Not on a Clean Floor", says: `You can't land on him until there are ${lords(LORD.wants, isHard(at.es))} marks on his floor. The marks still cost him.`, n: wanting(at) }] : []),
-        { id: "fill_it_in", name: "Fill It In", says: left === 0 ? "He has no sand left. When he falls it is over." : `When he falls his marks cost you health at once, and he gets up beside a clean floor. He has sand for ${left === 1 ? "one more" : numberWord(left)}.` },
+        { id: "fill_it_in", name: "Fill It In", says: left === 0 ? "He has no sand left. When he falls it is over." : `When he falls his marks cost you health at once, and he walks in in another body, beside a clean floor. He has sand for ${left === 1 ? "one more" : numberWord(left)}.` },
       ];
     },
   },
@@ -680,8 +680,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   "a3-collection": {
     says: pieceSays,
     ahead: (hard) => `Your first trick of each kind hits you for ${pieceHits(hard)}, ${piecePast(hard)} of it past your Block. From the next turn that kind's points double.`,
-    rule: (hard) => `Four pieces of the park hang over the pool, one for each kind of trick. The first time you do a trick of a kind its piece comes loose, and as your turn ends it falls on you for ${pieceHits(hard)}. Block stops ${pieceHits(hard) - piecePast(hard)} of it, and ${piecePast(hard)} get past. Then it stands in the pool: from your next turn ${doublesAll()}. A card with two kinds on it brings two pieces down, and a card with no symbol brings none. Lord Alabaster himself does nothing on your first turn, and hits you every turn after it. When he falls he gets up once more, hangs up again what stands in the pool, and hits you that same turn. What you brought loose in it still falls on you.`,
-    more: (hard) => `${piecePast(hard)} of each piece gets past your Block. When he falls he gets up once and hangs up what stands in the pool.`,
+    rule: (hard) => `Four pieces of the park hang over the pool, one for each kind of trick. The first time you do a trick of a kind its piece comes loose, and as your turn ends it falls on you for ${pieceHits(hard)}. Block stops ${pieceHits(hard) - piecePast(hard)} of it, and ${piecePast(hard)} get past. Then it stands in the pool: from your next turn ${doublesAll()}. A card with two kinds on it brings two pieces down, and a card with no symbol brings none. Lord Alabaster himself does nothing on your first turn, and hits you every turn after it. When he falls he walks in once more in another body, hangs up again what stands in the pool, and hits you that same turn. What you brought loose in it still falls on you.`,
+    more: (hard) => `${piecePast(hard)} of each piece gets past your Block. When he falls he walks in once more in another body and hangs up what stands in the pool.`,
     name: "The collection",
     thing: "hung",
     sign: (h, at) => {
@@ -753,9 +753,9 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       at.now.on = at.now.on.map((x) => (x === DOWN ? UP : x));
       if (down > 0) moved(at.es, down, 1, () => HAULED, uid, HAULS);
     },
-    stands: (at, uid) => (uid !== collectorOf(at) || standsYet(at).length === 0 ? [] : [{ id: "hang_it_again", name: "Hang It Up Again", says: `When he falls he gets up once more with ${standsYet(at)[0]!.toLocaleString("en-US")} health and hits you that same turn. What you brought loose this turn still falls on you, and what stands in the pool goes back up.` }]),
+    stands: (at, uid) => (uid !== collectorOf(at) || standsYet(at).length === 0 ? [] : [{ id: "hang_it_again", name: "Hang It Up Again", says: `When he falls he walks in once more in another body, with ${standsYet(at)[0]!.toLocaleString("en-US")} health, and hits you that same turn. What you brought loose this turn still falls on you, and what stands in the pool goes back up.` }]),
     at: (at) => piecesAt(at, DOWN).length / KINDS.length,
-    now: (at) => ({ says: pieceSays(isHard(at.es)), ...(at.now.n === 0 ? {} : { rule: `${piecePast(isHard(at.es))} of each piece gets past your Block, and he hits you himself as well. He won't get up again.` }) }),
+    now: (at) => ({ says: pieceSays(isHard(at.es)), ...(at.now.n === 0 ? {} : { rule: `${piecePast(isHard(at.es))} of each piece gets past your Block, and he hits you himself as well. This is his last body.` }) }),
     things: (at) => ({ [HAULS]: 0, ...Object.fromEntries(KINDS.flatMap((k) => [[`loose-${k}`, pieceOf(at, k) === UP ? 0 : 1], [`fall-${k}`, pieceOf(at, k) === DOWN || pieceOf(at, k) === FALLS ? 1 : 0]])) }),
     note: (at) => {
       const down = piecesAt(at, DOWN);

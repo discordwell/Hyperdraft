@@ -9,16 +9,15 @@ import type { EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { enemyByUid } from "../../../../packages/core/src/index.ts";
 import type { Kind, LineCard, LineState, LineView, Lot, SpotArrival } from "../types.ts";
 import { KINDS } from "../types.ts";
-import { lineOf } from "../state.ts";
 import { mostOn } from "./bar.ts";
 import { cardName } from "./card-name.ts";
-import { charges, hang, hush, lineEnemyOp, paysFor, rope } from "./foes.ts";
+import { charges, hang, lineEnemyOp, rope } from "./foes.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 
 const cardsWord = (n: number): string => (n === 1 ? "a card" : `${numberWord(n)} cards`);
 
 /** So many cards out of her next hand; `asks` is what the number goes by. */
-export const cuts = (n: number, asks: string): SpotArrival => ({ does: "lift", n, asks, says: n === 0 ? "" : `Who steps in cuts ${cardsWord(n)} from your next hand.` });
+export const cuts = (n: number, asks: string): SpotArrival => ({ does: "lift", n, asks, says: n === 0 ? "" : `Who steps in takes ${cardsWord(n)} out of your next hand.` });
 
 /** The kind the bar has most of, or null where two are level or there is none. */
 export function mostKind(s: LineState): Kind | null {
@@ -43,19 +42,6 @@ export function hangsBest(es: EncSim, s: LineState): SpotArrival {
 
 /** Those of them she has no coin for: "the one you can't pay", "the two you can't pay". */
 export const cantPay = (n: number): string => `the ${numberWord(n)} you can't pay`;
-/** Coin from each of the `come` who step in, or his price in health where she can't pay it (foes.ts `paysFor`). */
-export function takesCoin(es: EncSim, each: number, come: number): SpotArrival {
-  const fee = { does: "fee", n: each } as const, { coin, short, health } = paysFor(es, each, come);
-  if (short === 0) return { ...fee, asks: `Each of them takes ${each} coin.`, says: `Each of those who step in takes ${each} coin.` };
-  // Once Bail Money has caught her nothing takes health for it: what coin she has goes, and no more is said.
-  if (lineOf(es)?.bailed === true) return { ...fee, asks: `Each of them takes ${each} coin.`, says: coin === 0 ? "" : `Those who step in take ${coin} coin.` };
-  const costs = `you lose ${health} health for ${cantPay(short)}`;
-  return { ...fee, mark: coin > 0 ? { does: "coin", n: `${coin}` } : { does: "costs", n: `\u2212${health}` }, asks: `Each of them takes ${each} coin, and ${costs}.`, says: coin > 0 ? `Those who step in take ${coin} coin, and ${costs}.` : `Those who step in want ${each} coin each: ${costs}.` };
-}
-
-/** The first trick of her next turn, for nothing. */
-export const sawIt = (): SpotArrival => ({ does: "hush", n: 1, asks: "He has seen your next trick: the first of your next turn scores nothing.", says: "Who steps in has seen it coming: your next turn's first trick scores nothing." });
-
 /** The crowd's word for a trick like the last one, for her next turn. */
 export const seenBefore = (): SpotArrival => ({ does: "heckle", n: 1, asks: "He has seen it all before: next turn a trick of the same kind as the one before it scores nothing.", says: "Who steps in has seen it before: next turn, two of a kind in a row, and the second scores nothing." });
 
@@ -71,7 +57,7 @@ export function alikes(s: LineState): number {
 /** Whether it comes to anything: what Block she has left is only known once she has had what her landing gives her. */
 export const comesToMuch = (a: SpotArrival): boolean => a.n > 0 || a.does === "collect";
 
-/** Those who come together, by name: "Mummer, Crawler ×3". */
+/** Those who come together, by name: "Crusher, Crawler ×3". */
 export const lotNames = (lot: Lot): string => lot.map((x) => (x.n === 1 ? x.name : `${x.name} ×${x.n}`)).join(", ");
 /** What is said of who steps in next: when, that nothing of a landing carries on to them, what they do as they come and the turn after, and who comes after them. `cleared`: that it is as the room is cleared is said too. */
 export function nextSaid({ next, nextThen, nextHits, nextSwing, nextSays, nextDoes, nextComes }: Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSwing" | "nextSays" | "nextDoes" | "nextComes">, cleared = true): string {
@@ -96,8 +82,6 @@ export function arrives(es: EncSim, s: LineState, uid: number, a: SpotArrival): 
       return a.card === undefined ? undefined : hang(es, s, a.card, by);
     case "fee":
       return charges(es, s, a.n, by);
-    case "hush":
-      return hush(es, s, by);
     case "grab":
       return lineEnemyOp.apply(es, s, "grab", 1, by);
     case "heckle":
