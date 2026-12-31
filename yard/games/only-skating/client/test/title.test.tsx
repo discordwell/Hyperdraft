@@ -52,6 +52,15 @@ it("CONTINUE says where the saved run stands, and a save of another build that i
   expect(drawn(opens(storage)).some((e) => e.attrs["data-save-stale"] === "true")).toBe(true);
 });
 
+// The owner, BRIEF 5.268: the words the game opens with, "only happens when you reload the game".
+it("the game opens on its first words once, and never again on the way back from a run", async () => {
+  const store = opens(), on = await live(store, "desk"), opening = (): boolean => on.of("div").some((e) => "data-opening" in e);
+  expect(opening()).toBe(true);
+  await on.after(() => store.newRun("regular", { seed: 3, intro: false }));
+  await on.after(() => store.send({ kind: "title" }));
+  expect([where(store), opening()]).toEqual(["title", false]);
+});
+
 // The owner, BRIEF 5.147: REGULAR, HARD and TUTORIAL start in one press.
 it("a run begins at one press where none is saved, on Hard by way of the boards for whoever has some laid out", async () => {
   for (const way of DIFFICULTIES) for (const storage of [memoryStore(), begun("regular", true)]) {

@@ -4,7 +4,7 @@
 //
 // It is a sheet of black over the title, moved by the page's own style alone, so it stands with the first page, before the script has
 // come; the shell has what moves go on where it was as the script's title takes over (app/early.ts `goOnMoving`). A press or a key
-// ends it, before the script by the box a press on it ticks. Then the can writes the name (sprayed.tsx), pull by pull.
+// ends it once the script is there; until then it takes the presses and ends by itself. Then the can writes the name (sprayed.tsx), pull by pull.
 
 import { useEffect, useState } from "react";
 import { EAGLE, WORDS } from "./opening-drawn.ts";
@@ -23,7 +23,6 @@ const drawing = (it: { readonly w: number; readonly h: number; readonly is: stri
 /** Its part of the skin's sheet (sheet.ts), which the title before the script has too. */
 export const OPENING_SHEET = `
 [data-opening] { position: absolute; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5.5%; background: ${BLACK}; box-shadow: 0 0 0 100vmax ${BLACK}; animation: skate-black ${LIFTED}ms linear both; }
-[data-opening] input { position: absolute; opacity: 0; pointer-events: none; }
 [data-opening] i { flex: none; animation: skate-words ${GONE}ms ease-in-out both; }
 [data-opening] i:first-of-type { max-width: 46%; ${drawing(EAGLE, GOLD)}; }
 [data-opening] i:last-of-type { max-width: 56%; ${drawing(WORDS, BONE)}; }
@@ -33,9 +32,9 @@ export const OPENING_SHEET = `
 @keyframes skate-words { 0%, 5% { opacity: 0; } ${share(COME, GONE)}, ${share(GO, GONE)} { opacity: 1; } 100% { opacity: 0; } }
 [data-opens] [data-sprayed] path { stroke-dasharray: 1.05 2; animation: skate-pull var(--for) linear calc(${SPRAYS}ms + var(--from)) both; }
 @keyframes skate-pull { 0% { stroke-dashoffset: 1.05; opacity: 0; } 1% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
-/* Ended by a press, or a run is begun at once: the title as it stands. */
-[data-opens]:has([data-opening] :checked) [data-opening], [data-early]:has([data-kept-press]) [data-opening] { display: none; }
-[data-opens]:has([data-opening] :checked) [data-sprayed] path, [data-early]:has([data-kept-press]) [data-sprayed] path { animation: none; stroke-dasharray: none; }
+/* The page came for a run asked for on the one before it: the title as it stands. */
+[data-early]:has([data-kept-press]) [data-opening] { display: none; }
+[data-early]:has([data-kept-press]) [data-sprayed] path { animation: none; stroke-dasharray: none; }
 /* Where nothing moves, the words stand their time and are gone at once. */
 [data-early-still] :is([data-opening], [data-opening] i, [data-opens] [data-sprayed] path) { animation-timing-function: step-end; }`;
 
@@ -43,7 +42,7 @@ export const OPENING_SHEET = `
 let seen = false;
 /** Whether the page opens with it now. `still`: nothing moves here, or the page is held for a picture. The title before the script is drawn where there is no document, and always has it. */
 export function useOpens(still: boolean): readonly [opens: boolean, end: () => void] {
-  const [opens, setOpens] = useState(() => (typeof document === "undefined" ? true : !seen && !still && document.querySelector("[data-opening] :checked") === null));
+  const [opens, setOpens] = useState(() => (typeof document === "undefined" || (!seen && !still)));
   useEffect(() => {
     if (!opens) return void (seen = true);
     const end = (): void => { seen = true; setOpens(false); };
@@ -56,10 +55,9 @@ export function useOpens(still: boolean): readonly [opens: boolean, end: () => v
 
 export function Opening(props: { readonly onEnd: () => void }) {
   return (
-    <label data-opening="" aria-hidden="true" onPointerDown={props.onEnd}>
-      <input type="checkbox" tabIndex={-1} />
+    <div data-opening="" aria-hidden="true" onPointerDown={props.onEnd}>
       <i />
       <i />
-    </label>
+    </div>
   );
 }
