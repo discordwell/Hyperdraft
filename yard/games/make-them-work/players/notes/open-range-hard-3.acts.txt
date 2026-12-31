@@ -1,0 +1,129 @@
+1 Look in the mirror
+2 Put on: Running Shoes
+3 Put on: Work Gloves
+4 Go on
+5 Go to 1b, The Letter
+6 Set down Bryce+ at the front
+7 Set down Thought Leader behind Bryce
+8 Set down Chief of Staff behind the Thought Leader
+9 Doug sits down
+10 Press the First-Year Lawyer
+11 Promotion+ on the Chief of Staff
+12 Mine Too on the Chief of Staff
+13 The Attic
+14 End turn
+15 Press the Note Taker
+16 Overtime
+17 Take Hot Desk+
+18 Working Group goes on your list
+19 Go to 2b, Roll Call
+20 Press the Assistant
+21 Set down Bryce+ at the front
+22 Set down Working Group behind Bryce
+23 Set down Senior Partner behind Working Group J
+24 Doug sits down
+25 Employee of the Month
+26 Fast Track+
+27 End turn
+28 Move Working Group J to the front
+29 Mine Too on Working Group J
+30 Press Networker F
+31 Overtime
+32 Lean on the horn
+33 End turn
+34 Take Forty Voicemails+
+35 Chief of Staff goes on your list
+36 Go to 3b, The Copy Shop
+37 Doug sits down
+38 Press the Assistant
+39 Set down Thought Leader at the front
+40 Set down Chief of Staff behind the Thought Leader
+41 Set down Chief of Staff behind the Chief of Staff
+42 Hot Desk+ on Chief of Staff I
+43 Forty Voicemails+
+44 Press the Intern
+45 Sleep In on the Side Hustler
+46 Move Assistant C behind the Side Hustler
+47 End turn
+48 Promotion+ on Chief of Staff K
+49 Employee of the Month+
+50 Fast Track+
+51 Move the Networker to the front
+52 The Attic
+53 End turn
+54 Overtime
+55 None of them
+56 Networker goes on your list
+57 Go to 4b, Ride the Bus
+58 Ask what is wrong with the first door
+59 Cross off Shrug
+60 Go on
+61 Go to 5c, Closing-down sale
+62 Buy Demotion+
+63 Buy Inbox Zero+
+64 Buy Golden Parachute+
+65 Cross a line off your list
+66 Cross off Shrug
+67 Go on
+68 Go to 6c, The House Where the Light Is Always On
+69 Doug sits down
+70 Press the Assistant
+71 Set down Bryce+ at the front
+72 Set down Bryce+ behind Bryce
+73 Set down Working Group behind Doug
+74 Promotion+ on Bryce I
+75 Fast Track+
+76 Demotion+ on Bryce K
+77 Forty Voicemails+
+78 Shrug+
+79 End turn
+80 Mine Too on the Working Group
+81 Inbox Zero+
+82 The Attic
+83 Overtime
+84 Overtime
+85 Take Headcount+
+86 Assistant goes on your list
+87 Go on
+88 Go to 7c, The Cold Plunge
+89 Doug sits down
+90 Set down Thought Leader at the front
+91 Set down Senior Partner behind Doug
+92 Set down Morning Person behind Doug
+93 Set down Accountability Partner behind Thought Leader H
+94 Employee of the Month+
+95 Employee of the Month
+96 Move the Intern behind Assistant B
+97 The Attic+
+98 End turn
+99 Set down Chief of Staff at the front
+100 Fast Track+
+101 End turn
+102 Headcount+
+103 Forty Voicemails+
+104 Promotion+ on the Assistant
+105 Hot Desk+ on the Chief of Staff
+106 Press Thought Leader F
+107 End turn
+108 None of them
+109 Thought Leader goes on your list
+110 Go to 8c, A bed
+111 Go over your list
+112 Underline Chief of Staff c19
+113 Go to 9a, The Lobby on a Friday
+114 Doug sits down
+115 Press the Assistant
+116 Set down Bryce+ at the front
+117 Set down Bryce+ behind Bryce
+118 Set down Assistant behind Doug
+119 Set down Chief of Staff+ at the front
+120 Fast Track+
+121 Hot Desk+ on the Junior Banker
+122 The Attic+
+123 End turn
+124 Send Bryce K home
+125 Send Bryce home
+126 Mine Too on the Chief of Staff
+127 The Attic
+128 Shrug+
+129 End turn

@@ -12,7 +12,7 @@ import { BUILDS } from "../fight/act4b.ts";
 import { CHAIRS } from "../fight/along.ts";
 import { JOBS } from "../fight/jobs.ts";
 import { ON_CHAIRS, PERSONS, TUNE, cardOfWho, inWords, seatsTaken, starters } from "../fight/joins.ts";
-import { BOSS_HANDS, BUILDINGS, ME, PEOPLE, amid, bearing, isOwner, readWho, worksOf } from "../fight/people.ts";
+import { BOSS_HANDS, BUILDINGS, ME, PEOPLE, amid, bearing, bossWeek, isOwner, readWho, worksOf } from "../fight/people.ts";
 import type { Fight, Man } from "../fight/rules.ts";
 import { DESKS, LATE, MOVING, NIGHT, TOP } from "../fight/rules.ts";
 import { jobOf } from "../fight/says.ts";
@@ -40,6 +40,7 @@ export function rulePages(): readonly RulePage[] {
       "Most bosses are upstairs at first. They come down on a day you are told, or when nobody else is left up there. Only then can you hand them anything.",
       `A boss costs you patience from up there already: the red number is in his window under UPSTAIRS. One whose job only helps the others hands you some hours as well. For each step he is on it is ${BOSS_HANDS[0]} in the first act, and then ${BOSS_HANDS.slice(1, -1).join(", ")} and ${BOSS_HANDS.at(-1)}.`,
       `After the first act most bosses go up a step every morning. ${RIVAL} does so in the first.`,
+      "A fight can end a day early. When END TURN alone would fill the boss's last week tomorrow, whatever comes until then, the boss signs this evening, after everybody up there has worked. The button says so before you press it.",
       "Some bosses have more than one week. When the first is full they begin the next one, most of them a step higher, and two new people come in with it if there is room."] },
     { id: "fight", name: "A turn", pic: "how/end", lines: [
       "You play cards for energy. Then you press END TURN: everybody in your row works once, from left to right, and then everybody up there in the room does.",
@@ -80,7 +81,7 @@ export function rulePages(): readonly RulePage[] {
     { id: "hard", name: "What Hard adds", pic: "glyph:boss", asks: ["difficulty", "hard mode", "regular"], lines: [
       `You have ${PATIENCE.hard} patience, and ${PATIENCE.regular} on Regular. UNDO goes less far back. In the first two acts nothing else is different.`,
       `From the third act on everybody up there has a longer week: ${longer(3)}% more hours in that act, and ${longer(4)}% in the last.`,
-      "Most bosses begin a step higher from then on, or hand you more hours besides, and in most rooms one more of their people is there on the first morning. Only the last boss of the run has neither.",
+      "Most bosses begin a step higher from then on, or hand you more hours besides, and in most rooms one more of their people is there on the first morning, but not in the first room of the last act nor in the last one.",
       "Everybody of yours who sat down in a fight has the day off in the next one, and not only those who started it."] },
     { id: "gear", name: "What you wear", pic: "r:robe", asks: ["clothes", "bag", "mirror", "equip"], lines: [
       `You can wear one thing in each of five places: ${Object.values(SLOT_NAMES).map((s) => s.toLowerCase()).join(", ").replace(/, ([^,]+)$/, " and $1")}. Each does one small thing while you wear it.`,
@@ -125,9 +126,9 @@ export function having(who: string): string {
 
 /** What The One-Thing Man does on each of his days, as his own note says it, with nothing handed to him yet; `hits`: more than 1 is Hard (content/index.ts). */
 function hisDays(): readonly string[] {
-  const { again = 0, top: [, , table], act } = BUILDINGS["hundredzeros"]!;
+  const b = BUILDINGS["hundredzeros"]!, { again = 0, act } = b;
   const on = (day: number, hits: number): readonly [string, string] => {
-    const week = Math.round(table * TUNE.size[act - 1]! * (hits > 1 ? TUNE.hard.size[act - 1]! : 1)), f = { day, rules: { foeHits: hits } } as unknown as Fight;
+    const week = Math.round(bossWeek(b, hits > 1) * TUNE.size[act - 1]! * (hits > 1 ? TUNE.hard.size[act - 1]! : 1)), f = { day, rules: { foeHits: hits } } as unknown as Fight;
     return [thingOn(f).word, JOBS["onething"]!.notes!(f, { free: week, more: again, week } as Man, 1)[0]!.replace(/^Today: /, "")];
   };
   return [...THINGS.map((_, i) => (([word, regular], [, hard]) => `Day ${i + 1}, ${word}: ${regular}${hard === regular ? "" : ` On Hard, ${hard}`}`)(on(i + 1, 1), on(i + 1, 2))), `On day ${THINGS.length + 1} he begins with the first again.`];
@@ -143,7 +144,8 @@ export function moreOf(who: string): readonly string[] {
       "Whoever signed with you in this fight and has gone home since comes back with him, against you, the first time. Nobody does who came from your own list. On Hard they work that same evening, as he does, and on Regular they begin the day after."];
     case "worried": return [
       `Every morning he asks you: "${BUILDS["stop"]!.asks}" You can say "${BUILDS["stop"]!.answers.map((a) => a.word).join('", or "')}".`,
-      "If you say nothing, that is a yes on the first morning, and a no on every one after it."];
+      "If you say nothing, that is a yes on the first morning, and a no on every one after it.",
+      ((brings) => `He has ${brings.length + 1} weeks. The evening one is full the people for the next come in and work at once, on Hard ${brings.map((x) => inWords(x.length)).join(" and then ")} of them, on Regular ${brings.map((x) => inWords(Math.ceil(x.length / 2))).join(" and then ")}. You can leave his week open for a day if you are not ready for them.`)(BUILDINGS["bigtree"]!.brings!)];
     // "I could not work out which two he meant" (players/notes/careful-hard.md).
     case "yesman": return ["The two are those right before this one, and any other Yes-Man is passed over. It counts what each of them handed over the last time they worked, and whoever only writes emails or makes calls hands over nothing."];
     default: return [];

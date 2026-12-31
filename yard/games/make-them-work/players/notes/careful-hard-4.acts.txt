@@ -1,0 +1,114 @@
+1 Go to 1a, Off the Chart
+2 Set down Peer Reviewer+ behind Doug
+3 Set down Bryce+ behind Doug
+4 Move the First-Year Lawyer to the front
+5 So What
+6 Employee of the Month+
+7 Press Yes-Man D
+8 Overqualified on Bryce
+9 End turn
+10 Unpaid Internship
+11 The Seating Plan+
+12 Shrug+
+13 End turn
+14 Set down Middleman at the front
+15 Mine Too+ on Bryce
+16 The Seating Plan+
+17 Press the Side Hustler
+18 Press the Networker
+19 End turn
+20 Send the Junior Banker home
+21 Press the Side Hustler
+22 The Treadmill on the Side Hustler
+23 Doug sits down
+24 End turn
+25 Overqualified on Yes-Man D
+26 Overtime
+27 Take Hot Desk
+28 Yes-Man goes on your list
+29 Put on: Laced Boots
+30 Put on: Rubber Boots
+31 Go on
+32 Go to 2a, Sold at a Loss
+33 Set down Motivational Speaker+ behind Doug
+34 Employee of the Month+
+35 Hot Desk on the Motivational Speaker
+36 Block Party
+37 Press the Intern
+38 Unpaid Internship
+39 Set down Yes-Man behind Intern K
+40 Set down Chief of Staff behind Yes-Man L
+41 Send the Junior Banker home
+42 End turn
+43 Overqualified on the Motivational Speaker
+44 Mine Too on the Chief of Staff
+45 Overtime
+46 Take Quick Call+
+47 Yes-Man goes on your list
+48 Go to 3a, Ride the Bus
+49 Sleep to the last stop and back
+50 Go on
+51 Go to 4a, Closing-down sale
+52 Buy Micromanager+
+53 Buy Stand-Up+
+54 Cross a line off your list
+55 Cross off The Drawer Nobody Opens
+56 Go on
+57 Go to 5a, The Apartment with the Pool
+58 Set down Peer Reviewer+ behind Doug
+59 Set down Yes-Man behind the Peer Reviewer
+60 Set down Middleman at the front
+61 Micromanager+
+62 The Seating Plan+
+63 Quick Call+ on the Peer Reviewer
+64 End turn
+65 Promotion+ on the Middleman
+66 Mine Too+ on the Peer Reviewer
+67 The Seating Plan+
+68 Doug sits down
+69 End turn
+70 Employee of the Month+
+71 Hot Desk on the Yes-Man
+72 Mine Too on the Newsletter Editor
+73 End turn
+74 Overqualified on the Peer Reviewer
+75 Overtime
+76 Take Block Party
+77 Nobody
+78 Go on
+79 Go to 6a, Ride the Bus
+80 Say that you ought to lie down
+81 Go on
+82 Go to 7b, Elevator Pitch
+83 Ask what comes after this
+84 Cross off The Garage+
+85 Go on
+86 Go to 8a, A bed
+87 Go over your list
+88 Underline Chief of Staff
+89 Look in the mirror
+90 Put on: Laced Boots
+91 Go on
+92 Go to 9a, The Tree
+93 Set down Motivational Speaker+ behind Doug
+94 Employee of the Month+
+95 Quick Call+ on the Motivational Speaker
+96 Set down Bryce+ behind the Motivational Speaker
+97 Answer: No: everything is larger today, yours too
+98 Set down Yes-Man behind the Intern
+99 Folding Chairs
+100 Set down Peer Reviewer+ behind the Motivational Speaker
+101 Set down Peer Reviewer+ behind the Peer Reviewer
+102 End turn
+103 The Seating Plan+
+104 Block Party+
+105 The Attic
+106 Doug sits down
+107 End turn
+108 Answer: Yes: nothing grows today
+109 Send the Junior Banker home
+110 Send Yes-Man E home
+111 Set down Chief of Staff+ behind Yes-Man D
+112 Shrug+
+113 End turn
+114 End turn

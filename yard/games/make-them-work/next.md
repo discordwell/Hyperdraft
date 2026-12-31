@@ -16,6 +16,7 @@ did not work, how one plays and counts it by program, and what surprised. Last w
 - It is played without its page by `packages/players/bin/make-them-work-session.ts` (since 30 December): whoever wants to know how hard something is lets somebody play there, and not by mouse.
   `players/notes/act4-hard.md` is what the first three found there, on Hard in the last act: all won, and the last boss cost none of them anything.
   `players/notes/act4-hard-2.md` is the second round, after Hard had been given numbers of its own: all won again, the last bosses took 7, 0 and 0, and one of them fell on the first evening. `players/before4.ts` makes such runs and plays them on.
+  `players/notes/bosses.md` is what came of it the same night: the last bosses and how a fight ends, changed and played against by nine more, three at a time. All won, and the last bosses took 17, 29 and 0, then 47, 47 and 1, then 18, 23 and 16.
 - `evenings.md`: five fights, one for each who is higher up, pressed out card by card, printed by `players/evening.ts`.
 - `pictures.md`: every picture the game shows, what is drawn by program now and what would be painted, in what order. A painter works on the first
   nine on the branch `work/pictures`. A file laid into `client/figure/painted/` under its name there takes the place of the drawn one by itself. `Opens`
@@ -80,7 +81,7 @@ What was changed, each counted alone first:
 - **130 patience on Regular and 60 on Hard,** in place of 145 and 45. What a fight takes has grown by half.
 - **From the third act on Hard has a little more of everything** (`TUNE.hard`, `hardBy` in `fight/joins.ts`, and what each alone comes to beside it): whoever sits at the top is a step higher from the first day on, one more of them is
   down on the first morning, their weeks are a fifth to a third longer, and whoever was set down in a fight at all has the day off in the next one. Less patience did next to nothing. "The best pressure in the act", three of three players on
-  Hard said of the day off, for it is what made them win in another way. With whoever makes the whole room more there is nobody more on the first morning, and the last boss of a run has none of it but the longer weeks.
+  Hard said of the day off, for it is what made them win in another way. With whoever makes the whole room more there is nobody more on the first morning, nor in the room the last act begins with (its first evening took 62 of 60 at the worst, and takes 40 now), nor with the last boss of a run.
 - **A room of act 3 has weeks a twentieth longer than its table says, one of act 4 a tenth** (`TUNE.size`; on Hard a quarter and two fifths). Whoever knows the game was through with the last act's offices in two to three days, for 3 to 5 patience each,
   while act 1 took four to five: what somebody up there does from the third day on nobody ever saw. What a night does against a week, counted on Regular over 60 runs (the middle one, hours): in act 4 it would do 84 on the
   first day, 680 on the second, 2,180 on the third, 2,500 on the fourth. The usual night has three rounds; twelve come in 5 to 9 of 100 evenings. Of the third day's there would be left, with one can each 40 of 100,
@@ -101,6 +102,9 @@ Counted after, at 20991205e0 on the evening of 30 December, his people as cards,
 | What a fight costs | 8 to 20 of 145 on Regular | on Hard, of 60: an office 6 in act 1, 11, 17 and 15; the last boss 26, and 14 of 63 lost to him |
 | Of the last three, on Hard | | The One-Thing Man beat 9 of 31, the Worried Builder 3 of 18, The Man Who Came Back 2 of 14 |
 | How long, on Hard | a quarter of the last two acts' fights won on the first day | 3 to 4 days; the last boss 5 |
+| On Hard with the last bosses of `players/notes/bosses.md` (102 runs) | 41 | 35; The One-Thing Man beat 9 of 27, the Worried Builder 6 of 14, The Man Who Came Back 4 of 14 |
+| The same by a player who does not give himself up (`fair`, 96 runs each) | 55 | 51; 7 of 29, 4 of 17 and 1 of 15 |
+| Then on Regular: a first-time player (120 runs each), and whoever knows it (60) | 30 and 93 | 32 and 88 |
 | Whoever does most of a run's hours | 69 of 100 with the Biohacker | 37; in 120 runs on Hard it is the Lawyer 39 times, the Senior Partner 24, the Assistants 11 |
 
 What a card saves him in a fight, more than a plain line in its place (164 fights, `SAVES` in `players/table.ts`): Folding Chairs 7, Nepotism 5, Employee of the Month 4, Sleep In 3, most others less than 2. 24 of 75 save nothing, plain or
@@ -183,11 +187,12 @@ The owner, that day: "I want you to add a full, proper Act 4", "it will be calle
   played ("it ended just as the trick got interesting", a player on Hard, 30 December). So nobody saves names for nothing by sending 24 Assistants home, and whoever has him let go early has fewer names under the letter and fewer people in the morning.
 - **He is the last in line, too, unless he is pressed** (played by hand on Regular and Hard, 30 December): the first in line takes a night's hours, and a night of 4,000 went into him while everybody who would sign stood behind him.
 - **Grand Total: what does this one do too much of, and what is there against that?** Everybody does one thing once a day, however often they work, or a night would make twelve times as much of it (`first`).
-- **The One-Thing Man** has a board with three days on him, and on his door upstairs before he comes down. He goes first in the evening, wherever he stands (`first` in `fight/jobs.ts`), or his emails would come when everybody has counted them; what he says no to holds on the day it is said.
-- **His NO is meant for whoever is highest in one's row:** nothing they hand over counts that day (`refused`), and his second week begins with one, whatever day it is (`renews` in `fight/jobs.ts`). It was a no to the first 1,000
-  hours: a whole first day for whoever begins, half of one for whoever knows the game, and nothing at all on the second day, when one evening handed over 11,268. Three of three players on Hard won every fight of the act with one
-  person whom they pushed up the steps; here they have to do without that one for a day, or see to it that somebody else is the highest. The sign on whom it hits moves with the steps.
-- What he does to one on the second day is an hour for every so many he has left (`THINGS`, `sizeOf`). On the third and on the fourth it never came: whoever knows the game was through with him by then. A flat hundred, seen days ahead, could not be worked on: nobody keeps a card that long. So it is a race that one sees getting shorter.
+- **The One-Thing Man** has a board with three days on him, and on his door upstairs before he comes down: NO, YOU, MAIL, and from the front again. He goes first in the evening, wherever he stands (`first` in `fight/jobs.ts`), or his emails would come when everybody has counted them.
+- **His NO is for whoever hands over the most that day** (`pastNo` in `fight/rules.ts`; `heaps` in the fight): of all heaps but the largest every hour counts, so that it goes over to somebody else in the middle of a turn, and what was refused until then counts. It is on day 1 and day 4. When his second week begins
+  it counts at once (`renews`) and all of the next day, for he begins from the front then (`thingOn`, by `begun`). Before that it was a no to the first 1,000 hours, half a good first day and nothing on the second; then to whoever is highest, harmless as soon as somebody was put there who hands nothing over and has the others work.
+- **His YOU is patience, which no shrug helps,** one for every so many hours free in his weeks (`THINGS`, `sizeOf`), on day 2. Sleep In and a Peer Reviewer are answers to it. While it could be shrugged off it never came to anything: a Morning Person whom somebody has work shrugs off 165 in an evening. On day 3 it decided by the list alone, nothing or death. His weeks are half as long as they were, so that
+  a day's work is seen in it.
+- He had a fourth thing, everybody up there works three times. It came in none of eight fights, and with three things his board shows all of him.
 - **Five rooms stand in every place of the act** (the Quiet Floor, the Summit, the Help Line, the Cold Plunge, the Apartment with the Pool), with the many and the one enormous thing in one room. They had kept their people of before, and were 45 of 100 rooms on the map. More rooms alone
   changed nothing: nobody meets the same boss twice on one way, so a room whose boss another one has is drawn for only one of the two. With a boss of its own for nearly each and one office more for each place they are 22 and 25 of 100.
 - **The two Departments stand at the two ends from the first morning** (`atTheEnds`), with somebody between them. When the second came a day later the first had signed, and in 4 of 5 fights there was nobody to bring together. They have met as soon as they stand side by side, whoever brought them there (`introduces`), and in his own row they sit down with somebody between them (`sitsApart`).
@@ -200,17 +205,20 @@ The owner, that day: "I want you to add a full, proper Act 4", "it will be calle
 - **An apartment after the last shop makes two lines of the list better** (`noShopAfter`, `NO_SHOP` in `content/cities.ts`), besides what it pays: half of the last act's apartments stand there, and dollars buy nothing any more. At full patience a bed offers to cross a line off where lying down would do nothing (`only: "whole"` in the kit's `RestOffer`).
 - **Who has the day off in the next fight is said in the list** (`dayOff` in `fight/joins.ts`, the one rule for the fight and the page), and two of one name are two lines where only one of them has it.
 
-### What is open in act 4 (30 December 2026, 20:00 UTC)
+### What is open in act 4 (31 December 2026)
 
-Three people played it on Hard at the interface, one in each place, and all won: `players/notes/act4-hard.md`, by whose numbers the points go here.
+By the numbers of `players/notes/act4-hard.md`, `act4-hard-2.md` and `bosses.md`.
 
-- Points 1 to 3, the bosses: none of the three last ones had cost anybody anything, the second day was played for nothing, and one person was pushed up the steps in every fight. All three bosses and Hard itself were changed the same evening (above, and "Fights that bite").
-  Nobody has played against them by hand since: that is what the next three are for.
-- Point 4, relocating is hardly used (once in 312 acts): left alone until the next three have played, against bosses who make one look for another way.
-- Point 8: Healthy Competition is up to thirty pairs to compare. Two of three called it work, and one "stopped thinking and took the biggest number".
-- Point 12: money has no use at the end. They ended with $111, $117 and $150, and the last sale is behind them by then.
-- Point 13: choices that are none. 7a or 7b and 8a or 8b in Careful, three beds in Grand Total, "any street" on The Wrong Bus where every street was open already (Open Range).
-- Point 14: OVERTIME can know what chance brings, two people who only come in the night (`team` in `fight/rules.ts`; seed 506, 90 acts on from the map, "Press the Newsletter Editor": −4, with other dice −7 or −21). "wins tomorrow" is played ahead the same way.
+- **The Worried Builder is the softest of the last three once a row stands.** His last evening needed no card in any of three fights: the row that has come so far does 5,000 to 10,000 hours by END TURN, at ×1.5 more. Longer weeks do not mend it. What was not tried: two weeks and not three, the second one four times the first, so that no day lies between.
+- **An evening OVERTIME wins without a card** still ends five of fifteen fights, and players call it bored: "it was decided the day before, and I only pressed the button". To end those early too would take the great night away (`own.md`).
+- **For whoever reads, the rooms before the last one are easy on Hard:** 0 to 13 patience in most of them. Head of No is waited out: "I only pressed END TURN until it was enough".
+- It is still won in much the same way: one person who hands over a lot, and somebody who has them work again. The day off, The One-Thing Man and The Man Who Came Back are what makes players do otherwise.
+- Relocating is used now: 21 times in 1,235 acts of nine players, in the room (the two Departments, whom a Copy Shop Owner copies) and in one's own row. It had been once in 312 acts and three times in 422.
+- Healthy Competition, Job Swap and the places of a card in a full row are thirty lines to compare at the interface.
+- Money has no use at the end: $112 to $259 left.
+- Choices that are none: a bed at full patience, and stretches of the map with one way on.
+- OVERTIME can know what chance brings, two people who only come in the night (`team` in `fight/rules.ts`; seed 506, 90 acts on from the map, "Press the Newsletter Editor": −4, with other dice −7 or −21). "wins tomorrow" is played ahead the same way; "wins a day early" is not said where anything falls by lot.
+- The wiki has no pages for rooms, though the calendar names them (four players looked for one).
 
 ## Where its words stand (since 30 December 2026)
 
@@ -290,11 +298,13 @@ who is at the end of which city.
 `fight/act4b.ts`. Everything there is larger every morning, on both sides, and nobody grows alone: by whoever stands beside them, by the order they stand in, or all at once.
 - **What a last boss is about happens on the first evening** (main, 30 December, after three players on Hard had beaten all three of them without losing a point): the Builder asks on the first morning too, before anything
   stands there, and works on a day on which his week is full as on any other. "Yes" on that morning costs 24, "No" 36, for whoever does nothing else.
-- **The Worried Builder** (boss): `f.grew` counts how often everything has grown, `larger(f)` is the factor for both rows (×1, ×1.5, ×2, ×3, ×4 ...). Every morning he asks whether to stop for a day; no
-  answer is no (`silent` on a question: what counts where no gnome stands beside it). With the pointer on an answer every number on the board is what comes of it. He builds a week a day (`daily`): when it is full he
-  takes nothing more, what is too much goes to the others in the room, and the next week begins in the morning. A player by hand had beaten both his weeks in one night and was asked once. He has three weeks of 1,600
-  with 10 hours a hit: counted on 33 last fights on Hard, whoever knows the game, with 500 patience, that cost 51 (the Lobby 44, Hundred Zeros 51), 42 of it on the first two evenings, and he is beaten on day 5. With
-  2,000 and 7 he cost 46, and 35 on the first two. What is said is said at once: whoever says No has larger cards all day, and whoever says nothing only a larger evening.
+- **The Worried Builder** (boss): `f.grew` counts how often everything has grown, `larger(f)` is the factor for both rows (×1, ×1.5, ×2, ×3, ×4 ...). Every morning he asks whether to stop for a day; no answer is no, and on the first morning yes (`silent` on a question). With the pointer on an answer every number on the board is what comes of it. What is said is said
+  at once: whoever says No has larger cards all day, and whoever says nothing only a larger evening.
+  - He takes a week a day (`daily`): when it is full he takes nothing more, and what is too much goes to the others in the room. It keeps one great evening from ending him.
+  - **Each new week is twice the last one** (`doubles`): twice the hours, twice his worry, twice the people, and it begins at ×1 again. **His worry** is patience that no shrug helps, 4 an evening at ×1, and grows with everything else. **Whoever comes for the next week** (`brings` of the building, by name) walks in on the evening this one is full and works
+    at once (`crews`): END TURN says what it will cost, and one may leave the week open for a day.
+  - What did not work: longer weeks alone (by the third morning a good row does 2,000 to 3,400 hours by END TURN, by the fifth 7,000 and more), a larger hit (it is shrugged off, or it kills whoever has a weak row sooner), new people in the morning (they had signed before one of them had worked), and growth that went on from week to week (at ×3 END TURN filled
+    the last one without a card).
 - **Yes-Man:** as much as the two before him together have handed over the last time they worked (`Man.gave`, kept only where somebody agrees); he passes over any other Yes-Man. **Man With the Bridge:** whoever sits
   beside him talks about it too from the next morning on, besides their own job (`Man.talks`, the day it began, so that it does not run through a whole row in one morning). At first they did nothing else any more,
   and whoever hired him in act 4 did worse than without him. **Rule Keeper:** hours off each thing handed over (`less`), twice as many every morning. **Gardener:** once a day, the first time she works, whoever sits after
@@ -348,6 +358,7 @@ All from `yard/`:
 - `node harness/bin/yard.ts playable --game make-them-work`: whether it can be played through; three minutes. The one check before a push of any size, with
   the three `tsc -p` (`client/`, the game, `audio/`) and `vitest run games/make-them-work packages/run`.
 - `node harness/bin/yard.ts heads --game make-them-work --difficulty hard`: 60 whole runs of the newcomer and of the one who knows, half a minute.
+- `players/doors.ts`: the last fight alone, from its door on, with every list against its own boss or any other, and any number changed for one count (`--rule bigtree.top=1300,worried.n=3`). A minute for 40 fights. `--who reads` is a player who wants to live and stands nearest to somebody who reads: he pays what real ones paid, within a few points.
 - `players/tell.ts` (what runs are like, fight by fight; `--without night,copier` for the strongest without those), `players/last.ts` (the last fight, day
   by day), `players/great.ts` (a great turn to show), `players/evening.ts` (one fight as a list of what was pressed), `players/run.ts` `keepsTo(1)`
   (whoever knows it, with cards of one kind). `tell.ts --still` has nobody relocated, and `--rule moving=2` changes a number of the fight for one count. Twenty runs tell little: seven wins of 60 either way may be chance.

@@ -7,12 +7,24 @@ import { ALL as CARDS, alsoSays, higherIn, seatsOf, whoOf } from "./joins.ts";
 import { amid, inSentence } from "./people.ts";
 import { SHOWS, noteOf } from "./notes.ts";
 import { showsNew } from "./read.ts";
-import { type Fight, type Man, type Missing, allRest, cardOf, costOf as costNow, foremost, forNothing, freeSeats, highest, hasSeat, idle, offerNow, reviewerOf } from "./rules.ts";
+import { TOP, type Fight, type Man, type Missing, allRest, cardOf, costOf as costNow, foremost, forNothing, freeSeats, highest, hasSeat, idle, offerNow, reviewerOf } from "./rules.ts";
+import { PASSES } from "./act3.ts";
+import { passesNow } from "./board-says.ts";
 import { jobOf } from "./says.ts";
 
-/** Of whom a card speaks that says "the highest": of several who are level it is one, and he is shown (two players by hand, 2026-12-29). */
-const HIGHEST: Readonly<Record<string, (f: Fight) => Man | null>> = { month: highest, highest, thread: highest, party: foremost };
+/** Of whom a card speaks that says "the highest": of several who are level it is one, and he is shown (two players by hand, 2026-12-29). Where they go up a step it is the next one if they stand on the last. */
+const HIGHEST: Readonly<Record<string, (f: Fight) => Man | null>> = { month: highest, highest, thread: highest, nepotism: highest, party: foremost };
 export const highestFor = (f: Fight, id: string | undefined): Man | null => (id === undefined ? null : ((v) => (v === undefined ? null : HIGHEST[v]!(f)))(CARDS[id]?.does.map((u) => u.v).find((v) => HIGHEST[v] !== undefined)));
+/**
+ * Who that is now, in a sentence; null for a card that does not speak of the highest. Two cards named two people beside one another, "The highest is Bryce now" and "The highest is the Peer Reviewer now", for the one of them
+ * looked for somebody who could still go up and did not say so (a player on Hard, 2026-12-30).
+ */
+export function highestSays(f: Fight, id: string | undefined, called: (m: Man) => string = (m) => amid(m.who)): string | null {
+  const him = highestFor(f, id), top = foremost(f);
+  return him === null ? null : him === top ? `The highest is ${called(him)} now.` : `The highest is ${called(top)}, and nobody goes higher than step ${TOP}: so it is the next one, ${called(him)}.`;
+}
+/** The same in a word or two, over their head. */
+export const highestTag = (f: Fight, m: Man, phone: boolean): string => (m === foremost(f) || foremost(f).id === m.id ? (phone ? "highest" : "the highest") : phone ? "next" : "the next highest");
 /** Why a card that can be paid for can't be played now. */
 const IDLE: Readonly<Record<Missing | "nobody", string>> = {
   emails: "You have too few emails for it.", desks: "No seat in your row is free.", rivals: "Nobody in your row outdoes anybody.", signed: "Nobody has signed today.", sleepers: "Nobody in your row sleeps.", awake: "Everybody in your row sleeps.",
@@ -44,13 +56,13 @@ export const moreNow = (f: Fight, uid: string, play: string | undefined): string
 export function ruleNow(f: Fight, uid: string, text: string, play: string | undefined): string | undefined {
   const { id, level } = cardOf(f, uid), who = whoOf(id), more = moreNow(f, uid, play);
   if (who === null) return more === "" ? undefined : `${text} ${more}`;
-  return `${jobOf(who, level + 1, 0, 0, higherIn(f))}${alsoSays(who, forNothing(f, uid))}${restsNext(f)}${play !== undefined && showsNew(f, play) ? ` ${SHOWS}` : ""}${hasSeat(f, who) || play === undefined ? "" : " No seat is free: let go on somebody, and that one goes home."}`;
+  return `${jobOf(who, level + 1, 0, 0, higherIn(f)).replace(PASSES, passesNow(f, f.crew, 0))}${alsoSays(who, forNothing(f, uid))}${restsNext(f)}${play !== undefined && showsNew(f, play) ? ` ${SHOWS}` : ""}${hasSeat(f, who) || play === undefined ? "" : " No seat is free: let go on somebody, and that one goes home."}`;
 }
 
 /** What is said besides of a card that lies on the table. */
 export function stayNote(f: Fight, uid: string): readonly string[] {
-  const { id } = cardOf(f, uid), him = highestFor(f, id);
-  return [...(him === null ? [] : [`The highest is ${amid(him.who)} now.`]), ...(id === "tomorrow" && (f.last ?? []).length > 0 ? [`Back tomorrow: ${f.last!.map((x) => words.name(cardOf(f, x).id)).join(" and ")}.`] : [])];
+  const { id } = cardOf(f, uid), him = highestSays(f, id);
+  return [...(him === null ? [] : [him]), ...(id === "tomorrow" && (f.last ?? []).length > 0 ? [`Back tomorrow: ${f.last!.map((x) => words.name(cardOf(f, x).id)).join(" and ")}.`] : [])];
 }
 /** What a Peer Reviewer does to the card he plays next: of `uid`, the one he holds, and else of whichever it is; null where nobody does. */
 export function reviewSays(f: Fight, uid: string | undefined): string | null {

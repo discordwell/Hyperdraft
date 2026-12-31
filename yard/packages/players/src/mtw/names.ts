@@ -30,7 +30,7 @@ export const handNames = (g: Mtw, f: Fight): ((uid: string) => Named) => ((cards
 
 /** The signs over somebody's head, as words. */
 const SIGNS = { hours: "hours", email: "emails", call: "calls", shrug: "shrug", "work-again": "work again", person: "people", can: "cans", step: "steps", before: "the one before", after: "the one after", health: "patience", draw: "cards tomorrow" } as const;
-export const signsIn = (bits: readonly Bit[]): string => bits.map((b) => ("sign" in b ? SIGNS[b.sign] : "n" in b ? b.n : b.mark)).join(" ").replace(/ {2,}/g, " ").replace(/(?<=\S) patience /, ", patience ").replace(/^steps no$/, "no to your highest");
+export const signsIn = (bits: readonly Bit[]): string => bits.map((b) => ("sign" in b ? SIGNS[b.sign] : "n" in b ? b.n : b.mark)).join(" ").replace(/ {2,}/g, " ").replace(/(?<=\S) patience /, ", patience ");
 
 /** A stop of the map by its hour from the first on, and which of that hour's doors it is: 3b. */
 export const stopName = (s: Pick<RunState, "chart">, id: string): string => ((x) => (x === undefined ? id : `${x.row + 1}${"abcdefgh"[x.col]}`))(s.chart.stops.find((x) => x.id === id));
