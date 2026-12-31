@@ -19,7 +19,7 @@ import { inWindow } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { art, SCENE_MIDDLE } from "./art.tsx";
-import { EndingMoves, isStrip, movesOver, shapeOf } from "./ending-pages.tsx";
+import { EndingMoves, isStrip, isWhole, movesOver } from "./ending-pages.tsx";
 import { drawnAs, fallPicture, whoFell } from "./fall.tsx";
 import { Given, givenOver } from "./given.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
@@ -203,7 +203,7 @@ export function SceneOver(props: Props) {
   };
   return (
     <div data-region="scene-over" onClick={(e) => inWindow(e.target) && onGo()} style={{ position: "absolute", inset: 0 }}>
-      <StoryPage box={props.box} picture={{ ...drawn, front, ...(isStrip(picture.picture) ? { lines: [] } : {}), ...shapeOf(picture.picture, props.box.form === "phone") }} n={n} level={level} region="scene-picture" kerb={pageObs(m)?.screen.view === "encounter"}>
+      <StoryPage box={props.box} picture={{ ...drawn, front, ...(isStrip(picture.picture) ? { lines: [] } : {}), ...(isWhole(picture.picture) ? { whole: true as const } : {}) }} n={n} level={level} region="scene-picture" kerb={pageObs(m)?.screen.view === "encounter"}>
         <Tail over={<StoryDots n={n} of={pictures.length} />}>
           <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: n < pictures.length - 1 ? "On to the next picture." : "Back to the game." }} data-control="scene-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), onGo())}>
             <OnTail word="Continue" />

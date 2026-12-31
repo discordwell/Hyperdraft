@@ -24,9 +24,9 @@ export const OPENING_SHEET = `
 [data-opening] input { position: absolute; opacity: 0; pointer-events: none; }
 [data-opening] i { flex: none; animation: skate-words ${GONE}ms ease-in-out both; }
 [data-opening] i:first-of-type { max-width: 46%; ${drawing(EAGLE, GOLD)}; }
-[data-opening] i:last-of-type { max-width: 62%; ${drawing(WORDS, BONE)}; }
+[data-opening] i:last-of-type { max-width: 56%; ${drawing(WORDS, BONE)}; }
 [data-form="phone"] [data-opening] i:first-of-type { max-width: 44%; }
-[data-form="phone"] [data-opening] i:last-of-type { max-width: 74%; }
+[data-form="phone"] [data-opening] i:last-of-type { max-width: 66%; }
 @keyframes skate-black { 0%, ${share(GONE, LIFTED)} { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
 @keyframes skate-words { 0%, 5% { opacity: 0; } ${share(COME, GONE)}, ${share(GO, GONE)} { opacity: 1; } 100% { opacity: 0; } }
 [data-opens] [data-sprayed] path { stroke-dasharray: 1.05 2; animation: skate-pull var(--for) linear calc(${SPRAYS}ms + var(--from)) both; }

@@ -37,7 +37,7 @@ const NEVER: Strip = {
   panels: [
     { is: [[0, 0], [0.46, 0], [0.425, 0.455], [0, 0.49]], word: { high: 0.24, left: 0.05, foot: 0.13 }, from: 150, at: "50% 40%", heard: [{ sound: "foe.cannon", gain: -7 }, { sound: "land.hit.1" }] },
     { is: [[0.467, 0], [1, 0], [1, 0.41], [0.432, 0.4545]], word: { high: 0.24, left: 0.035, foot: 0.08 }, from: 850, at: "50% 50%", heard: [{ sound: "land.hit.2" }] },
-    { is: [[0, 0.505], [0.6, 0.458], [0.64, 1], [0, 1]], word: { high: 0.33, left: 0.02, foot: 0.06 }, from: 1550, at: "50% 25%", heard: [{ sound: "land.hit.4", dip: 8 }] },
+    { is: [[0, 0.505], [0.6, 0.458], [0.64, 1], [0, 1]], word: { high: 0.29, left: 0.02, foot: 0.06 }, from: 1550, at: "50% 25%", heard: [{ sound: "land.hit.4", dip: 8 }] },
     { is: [[0.607, 0.4575], [1, 0.4265], [1, 1], [0.647, 1]], word: { high: 0.22, left: 0.63, foot: 0.67 }, from: 2950, at: "50% 20%", heard: [{ sound: "land.hit.3" }] },
   ],
 };
@@ -45,10 +45,10 @@ const NEVER: Strip = {
 const PALACE: Strip = {
   name: "palace", alone: 1300, caption: true,
   panels: [
-    { is: [[0, 0], [0.6, 0], [0.565, 0.56], [0, 0.6]], from: 150, at: "50% 30%", wiggles: 900, heard: [{ sound: "land.hit.2" }] },
-    { is: [[0.607, 0], [1, 0], [1, 0.53], [0.572, 0.5595]], from: 3500, at: "50% 50%", heard: [{ sound: "board.down", gain: 4 }] },
-    { is: [[0, 0.615], [0.62, 0.572], [0.655, 1], [0, 1]], from: 5200, at: "50% 50%", heard: [{ sound: "land.hit.1" }, { sound: "board.push" }] },
-    { is: [[0.627, 0.5715], [1, 0.545], [1, 1], [0.662, 1]], from: 6700, at: "50% 55%", heard: [{ sound: "land.hit.3" }] },
+    { is: [[0, 0], [0.6, 0], [0.565, 0.493], [0, 0.53]], from: 150, at: "50% 30%", wiggles: 900, heard: [{ sound: "land.hit.2" }] },
+    { is: [[0.607, 0], [1, 0], [1, 0.465], [0.572, 0.4925]], from: 3500, at: "50% 50%", heard: [{ sound: "board.down", gain: 4 }] },
+    { is: [[0, 0.545], [0.62, 0.505], [0.655, 1], [0, 1]], from: 5200, at: "50% 52%", heard: [{ sound: "land.hit.1" }, { sound: "board.push" }] },
+    { is: [[0.627, 0.5045], [1, 0.48], [1, 1], [0.662, 1]], from: 6700, at: "50% 55%", heard: [{ sound: "land.hit.3" }] },
   ],
 };
 const STRIPS: Readonly<Record<string, Strip>> = { [scenePictureKey("a4-free", 5)]: NEVER, [scenePictureKey("a4-free", 6)]: PALACE };
@@ -58,17 +58,21 @@ const handKey = (s: Strip, i: number, which: "open" | "again"): string => `wiggl
 
 /** Whether this picture is such a page, whose words are in it: no slip says them a second time. */
 export const isStrip = (picture: string | null): boolean => stripOf(picture) !== null;
-/** A picture with nothing said beside it is as wide on a phone as the page leaves it. */
-export const shapeOf = (picture: string | null, phone: boolean): { readonly wide?: number } => (phone && (isStrip(picture) || picture === scenePictureKey("a4-free", 7)) ? { wide: 2.05 } : {});
+/** The last picture of all: two guards at the door, and then what they see. */
+const ROOM = scenePictureKey("a4-free", 7);
+/** Whether it lies over the whole window: the comic's two pages and the throne room. */
+export const isWhole = (picture: string | null): boolean => isStrip(picture) || picture === ROOM;
 /** What such a page lays over its picture, by art key: it is there before the page comes (over.tsx `overNeeds`), for a panel that comes empty is no joke. */
 export const movesOver = (picture: string): readonly string[] => {
   const s = stripOf(picture);
   return s === null ? [] : s.panels.flatMap((p, i) => [panelKey(s, i), ...(p.wiggles === undefined ? [] : [handKey(s, i, "open"), handKey(s, i, "again")])]).filter((key) => art.picture(key) !== null);
 };
 /** What is heard as it moves, beside the page's own turning. */
-export const endingSounds = (picture: string | null): readonly SoundAsk[] =>
+export const endingSounds = (picture: string | null): readonly SoundAsk[] => picture === ROOM ? [{ sound: "land.hit.4", after: OPENS, real: true, dip: 8 }] :
   (stripOf(picture)?.panels ?? []).flatMap((p) => p.heard.map((ask): SoundAsk => ({ ...ask, after: p.from + (ask.after ?? 0), real: true })));
 
+/** The room is a strip as high as the two guards until then, ms, and all there so long after. */
+const OPENS = 1300, OPEN = 420;
 const BACK = 380, DOWN = 150;
 const pc = (share: number): string => `${(share * 100).toFixed(2)}%`;
 /** Where a panel stands on the finished page: the box round it, and its corners in shares of that box. */
@@ -87,6 +91,7 @@ const wayOf = (s: Strip): string =>
   }).join("");
 const WIGGLE = "@keyframes hands-open{from{opacity:0}}@keyframes hands-wiggle{0%,10%,20%,30%,40%,50%{opacity:0}5%,15%,25%,35%,45%{opacity:1}}";
 const STYLE = Object.values(STRIPS).map(wayOf).join("") + WIGGLE;
+const ROOM_STYLE = `@keyframes room-opens{0%,${pc(OPENS / (OPENS + OPEN))}{clip-path:inset(59% 0 0 0);animation-timing-function:${CURVE.ride}}100%{clip-path:inset(0)}}`;
 
 /** The two hands of a panel, over it: open once the fists have met, then the fingers to and fro, and again after a breath. */
 function Hands(props: { readonly s: Strip; readonly i: number; readonly size: Size; readonly moves: boolean }): ReactNode {
@@ -103,6 +108,14 @@ const LETTERS: CSSProperties = { position: "absolute", whiteSpace: "nowrap", col
 /** What lies over the picture of the good ending that stands on the page now; nothing over any other. `said`: what the story says on it. */
 export function EndingMoves(props: { readonly picture: string | null; readonly said: readonly string[]; readonly size: Size; readonly level: MotionLevel; readonly still: boolean }): ReactNode {
   const { size } = props, moves = props.level !== "off" && !props.still, s = stripOf(props.picture);
+  if (props.picture === ROOM && moves) {
+    return (
+      <span data-region="room" style={{ position: "absolute", inset: 0, pointerEvents: "none", overflow: "hidden", background: COSTS.ink }}>
+        <style>{ROOM_STYLE}</style>
+        <span style={{ position: "absolute", inset: 0, animation: `room-opens ${OPENS + OPEN}ms linear both` }}><Art artKey={ROOM} w={size.w} h={size.h} fit="cover" /></span>
+      </span>
+    );
+  }
   if (s === null) return null;
   const words = s.caption === true ? [] : props.said.join(" ").split(" ");
   return (
