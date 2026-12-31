@@ -1,42 +1,14 @@
-// The wiki on a page of its own, `wiki/` beside the game: the same frame, dress, entries and pictures as in the game
-// (packages/shell/src/wiki/frame/, "A client that is not on the shell"). It opens without the game, stands upright on a phone, and every
-// place in it has an address. The page's base is the game's own address, so every file is asked for as the game asks.
+// The wiki on a page of its own, `wiki/` beside the game (packages/shell/src/wiki/own-page.tsx): the same dress, entries and pictures as in the
+// game, and its cards drawn as the game's own pages have them.
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { createRoot } from "react-dom/client";
-import type { CardEntry, Entries, Reached } from "../../../packages/wiki/src/entries.ts";
-import { bare, readEntries } from "../../../packages/wiki/src/entries.ts";
-import { KEY, namespaceOf, storageKey } from "../../../packages/shell/src/game.ts";
-import { skinVars } from "../../../packages/shell/src/theme/css.ts";
-import { placeIn } from "../../../packages/shell/src/wiki/address.ts";
+import type { CardEntry, Entries } from "../../../packages/wiki/src/entries.ts";
+import { bare } from "../../../packages/wiki/src/entries.ts";
 import type { CardLook, Draw } from "../../../packages/shell/src/wiki/frame/draw.ts";
-import { addressOf, madeOf } from "../../../packages/shell/src/wiki/frame/made.ts";
-import type { Nav } from "../../../packages/shell/src/wiki/frame/Root.tsx";
-import { WikiRoot } from "../../../packages/shell/src/wiki/frame/Root.tsx";
-import type { LitPage } from "../../../packages/shell/src/wiki/frame/state.ts";
+import { openWiki } from "../../../packages/shell/src/wiki/own-page.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { CSS } from "./skin-wiki.tsx";
 import { INK, SIGNS, skins } from "./skin.tsx";
 import { Still } from "./stills.tsx";
-
-const NS = namespaceOf("make-them-work"), [skin] = skins.skins;
-
-// ---- how far he has come in the game, in this browser ----------------------------------------------------------------
-
-/** What the game has kept of that (packages/shell/src/wiki/reached.ts); the first act and nobody where it has nothing. */
-function reachedHere(): Reached {
-  const read = (name: string): unknown => {
-    try {
-      return JSON.parse(localStorage.getItem(storageKey(NS, name)) ?? "null");
-    } catch {
-      return null;
-    }
-  };
-  const act = read(KEY.reached), met = read(KEY.stood);
-  return { act: typeof act === "number" && act > 0 ? act : 1, met: new Set(Array.isArray(met) ? met.filter((x) => typeof x === "string") : []) };
-}
-
-// ---- what is drawn ---------------------------------------------------------------------------------------------------
 
 const Sign = ({ name, size }: { readonly name: string; readonly size: number }) => ((g) => (g === undefined ? null : <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ display: "block" }} dangerouslySetInnerHTML={{ __html: g.svg }} />))(glyphs[name]);
 
@@ -72,72 +44,7 @@ function drawing(e: Entries): Draw {
   };
 }
 
-// ---- where one is ----------------------------------------------------------------------------------------------------
-
-/** The places one has been to, the last the one that is read. The browser's own way back is the wiki's. */
-type Stack = readonly (string | null)[];
-const FIRST = "/how";
-const stackIn = (state: unknown): Stack => ((s) => (Array.isArray(s) && s.length > 0 ? (s as Stack) : [placeIn(location.hash) ?? FIRST]))((state as { readonly stack?: unknown } | null)?.stack);
-let stack: Stack = [FIRST];
-const heard = new Set<() => void>();
-const goTo = (next: Stack): void => {
-  stack = next;
-  for (const l of [...heard]) l();
-};
-/** The page's own address with a place behind it: the base is the game's, and a bare `#/…` would be read there. */
-const at = (hash: string): string => `${location.pathname}${location.search}${hash}`;
-
-const useBox = (): { readonly w: number; readonly h: number } => {
-  const now = useSyncExternalStore((l) => (addEventListener("resize", l), () => removeEventListener("resize", l)), () => `${innerWidth} ${innerHeight}`);
-  return useMemo(() => ({ w: innerWidth, h: innerHeight }), [now]);
-};
-/** Lower than this a page is a phone's. */
-const LOW = 480;
-/** Nothing stands under it. */
-const NOTHING: LitPage = { things: [], at: { x: 0, y: 0, k: 1 }, fight: null, over: () => null, stands: () => [] };
-
-function Page({ e }: { readonly e: Entries }) {
-  const w = madeOf(e), box = useBox(), form = box.h < LOW ? "phone" : "desk", draw = useMemo(() => drawing(e), [e]), [reached] = useState(reachedHere);
-  const now = useSyncExternalStore((l) => (heard.add(l), () => heard.delete(l)), () => stack);
-  const nav = useMemo((): Nav => ({
-    open(page) {
-      if (page === stack.at(-1)) return;
-      const next = [...stack, page];
-      history.pushState({ stack: next }, "", at(addressOf(w, page)));
-      goTo(next);
-    },
-    back: () => (stack.length > 1 ? history.back() : undefined),
-    close: () => location.assign(new URL(".", document.baseURI)),
-    onTypes: () => () => {},
-    looking: () => false,
-  }), [w]);
-  useEffect(() => {
-    const back = (x: PopStateEvent): void => goTo(stackIn(x.state));
-    addEventListener("popstate", back);
-    return () => removeEventListener("popstate", back);
-  }, []);
-  const plays = <nav className="mtw-plays"><a className="wk-btn" href=".">PLAY</a><a href="?start=great">Watch a great turn</a></nav>;
-  return <WikiRoot w={w} draw={draw} css={`${CSS}${OWN}`} stack={now} lit={NOTHING} hard={false} reached={reached} form={form} box={box} home={`${location.origin}${location.pathname}`} nav={nav} types={false} shuts ground answers={/\/roguelike\/[^/]+\//.test(location.pathname)} sound={plays} />;
-}
-
-/** Beside the line one types in stand the ways to the game, and the way back over the shelf is a picture of it. */
-const OWN = `
-.wk-root .wk-shut { display: none; }
-.wk-root .mtw-plays { flex: none; margin-left: auto; display: flex; align-items: center; gap: 18px; white-space: nowrap; }
-.wk-root .mtw-plays a:not(.wk-btn) { font-weight: 700; text-underline-offset: 4px; }
-.wk-root .wk-hole { background: url("wiki/pics/opens/1.png") 20% 60% / cover; image-rendering: pixelated; }
-[data-form="phone"].wk-root .mtw-plays .wk-btn { padding: 12px 14px; font-size: 17px; }
-[data-form="tall"].wk-root .mtw-plays a:not(.wk-btn) { display: none; }
-[data-form="tall"].wk-root .mtw-plays .wk-btn { padding: 14px 12px; font-size: 16px; }
-`;
-
-async function open(): Promise<void> {
-  const root = document.getElementById("root")!;
-  document.head.append(Object.assign(document.createElement("style"), { textContent: `:root { ${Object.entries(skinVars(skin)).map(([k, v]) => `${k}: ${v};`).join(" ")} }` }));
-  const [got] = await Promise.all([fetch("wiki/entries.json").then((r) => (r.ok ? r.json() : null)), skin.fonts.load(document.fonts)]), e = readEntries(got);
-  if (e === null) return void (root.textContent = "The wiki did not load. Load the page once more.");
-  stack = stackIn(history.state);
-  history.replaceState({ stack }, "", at(addressOf(madeOf(e), stack.at(-1)!)));
-  createRoot(root).render(<Page e={e} />);
-}
-void open();
+void openWiki({
+  game: "make-them-work", skin: skins.skins[0], draw: drawing, beside: <a href="?start=great">Watch a great turn</a>,
+  css: `${CSS}\n.wk-root .wk-hole { background: url("wiki/pics/opens/1.png") 20% 60% / cover; image-rendering: pixelated; }`,
+});
