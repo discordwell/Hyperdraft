@@ -7074,4 +7074,21 @@ The second line breaks off there. An hour before, version A of Lord Alabaster wa
 
 - **Velvet** hangs clearly over the ground in every picture, as high as a stair step, with her shadow under her: it is what the last act rests on.
 - **The soldiers** want her bag in Act 1 and nowhere else. The sergeant's "lost booty" now ends that act, on the page after the Pay Wagon. Act 3 had three fights and a last picture with soldiers who had walked after her: nobody does any more. Whoever stands there guards the museum or is in it, and an exhibit that gets loose goes on with what it was stopped in.
-- **The lord** is never there himself: "That was a surrogate. I never come in person."
+- **The lord** is never there himself; what he says of it: 5.263.
+
+### 5.263 Who has a model base, and the last blow (Only Skating, 2026-12-31)
+
+About 16:37 UTC:
+
+> I don't think any of the characters should have model bases, though I do like them printed like painted models
+>
+> you know what would be cool? if the charcters in Trazyn's colleciton did have bases!
+> and when you beat the last enemy, if the whole style transitioned briefly to the skate graphic colorful version!
+
+And of the lord's line after his fight, for which we had offered "That was a surrogate. I never come in person.":
+
+> he doesn't need a line. he can be like "I liked that body"
+
+- **Nobody stands on a base**, in the fights, on the map or in the wiki, but whoever is an exhibit: he has his base under him in the glass case, and still has it when he gets loose.
+- **When the last enemy of a run falls** the picture turns for a moment into the skateboard graphic, one of the six hands they had seen, and back.
+- "I liked that body." is their line, kept to the letter.
