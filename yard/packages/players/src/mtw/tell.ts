@@ -17,7 +17,7 @@ const BY_HAND = /^(Open to relocation|Drag |Press him and he sits down, and work
 function someone(m: Someone, row: boolean): string {
   const { week: w } = m;
   return line(
-    `${m.name}${m.many === undefined ? "" : ` ×${m.many}`}${m.step === undefined ? "" : `, step ${m.step}`}:`, m.does === undefined ? undefined : `${m.does}${m.was === undefined ? "" : ` (yesterday ${count(m.was)})`}.`,
+    `${m.name}${m.many === undefined ? "" : ` ×${m.many}`}${m.step === undefined ? "" : `, step ${m.step}`}:`, m.does === undefined ? undefined : `${m.does}${m.was === undefined ? "" : ` (${count(m.was)} before it grew)`}.`,
     w === undefined ? undefined : `${count(w.free)}${w.then === undefined ? "" : ` › ${count(w.then)}`} h free of ${count(w.of)}${w.weeks === undefined ? "" : `, +${w.weeks} ${w.weeks === 1 ? "week" : "weeks"}`}.`, row && m.cans !== undefined ? `${m.cans} ${m.cans === 1 ? "can" : "cans"}.` : undefined,
     m.on === undefined ? undefined : `[${m.on.join(" | ")}]`, ...m.note.filter((x) => !BY_HAND.test(x)),
   );
@@ -67,7 +67,7 @@ function fight(f: FightPage, acts: readonly Act[]): readonly string[] {
   const { upstairs: up, asked } = f, n = numbered(acts), others = acts.filter((a) => a.card === undefined && shown(a) && a.kind !== "end" && a.kind !== "overtime"), kind = (k: string): readonly Act[] => others.filter((a) => a.kind === k), moves = acts.some((a) => a.kind === "move"), ends = acts.filter((a) => a.kind === "end" || a.kind === "overtime");
   return [
     line(`${f.name}, day ${f.day}.`, f.late === undefined ? undefined : `${f.late}.`, `The boss here: ${f.boss}.`, f.last === true && "The last boss.", f.noise === undefined ? undefined : `The noise: ${f.noise}.`),
-    line(`Patience ${f.patience.now} of ${f.patience.most}${f.patience.then === undefined || f.patience.then === f.patience.now ? "" : `, to ${f.patience.then} with END TURN`}.`, f.shrug === undefined ? undefined : `Shrug ${f.shrug}.`, `Energy ${f.energy.now} of ${f.energy.turn}.`, f.patience.note),
+    line(`Patience ${f.patience.now} of ${f.patience.most}${f.patience.then === undefined || f.patience.then === f.patience.now ? "" : `, to ${f.patience.then} with END TURN`}.`, f.shrug === undefined ? undefined : `Shrug ${f.shrug}.`, f.energy.now > f.energy.turn ? `Energy ${f.energy.now}, and ${f.energy.turn} more each day.` : `Energy ${f.energy.now} of ${f.energy.turn}.`, f.patience.note),
     ...(f.horn === undefined ? [] : [`The night bus is outside. The horn: ${f.horn.note}`]), "",
     ...(f.end === undefined ? [] : button("END TURN", f.end)), ...(f.night === undefined ? [] : button("OVERTIME", f.night)),
     ...(up === undefined ? [] : ["", `${up.says}:`, ...(up.boss === undefined ? [] : [`  Boss, ${up.boss.comes}: ${someone(up.boss, false)}`]), ...up.others.map((m, i) => `  ${i === 0 ? "next: " : ""}${someone(m, false)}`)]),

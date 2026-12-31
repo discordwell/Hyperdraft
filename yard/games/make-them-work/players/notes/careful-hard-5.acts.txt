@@ -1,0 +1,295 @@
+1 Go to 1a, Off the Chart
+2 Doug sits down
+3 Set down Peer Reviewer at the front
+4 Set down Brand Coach at the front
+5 Crate of Cans+
+6 Mine Too on the Brand Coach
+7 One More Thing+ on the Peer Reviewer
+8 Mine Too on the Peer Reviewer
+9 End turn
+10 Nepotism
+11 Move the First-Year Lawyer to the front
+12 Undo
+13 Undo
+14 Move Yes-Man E to the front
+15 Nepotism
+16 Press the First-Year Lawyer
+17 Quick Call on the Peer Reviewer
+18 Press the Junior Banker
+19 End turn
+20 Press the First-Year Lawyer
+21 Set down Chief of Staff+ at the front
+22 The Seating Plan+
+23 Undo
+24 Undo
+25 Undo
+26 Press the First-Year Lawyer
+27 Set down Chief of Staff+ behind the Brand Coach
+28 The Seating Plan+
+29 Undo
+30 Undo
+31 Undo
+32 Press the First-Year Lawyer
+33 Set down Chief of Staff+ behind the Peer Reviewer
+34 The Seating Plan+
+35 Undo
+36 Undo
+37 Undo
+38 Press the First-Year Lawyer
+39 Set down Chief of Staff+ behind the Junior Banker
+40 The Seating Plan+
+41 Undo
+42 Undo
+43 Undo
+44 Press the First-Year Lawyer
+45 Set down Chief of Staff+ behind the Peer Reviewer
+46 The Seating Plan+
+47 Overtime
+48 Shrug
+49 Shrug
+50 End turn
+51 Take Cc Everybody+
+52 Junior Banker goes on your list
+53 Go to 2a, Ride the Bus
+54 Say that something on your list is done
+55 Cross off The Drawer Nobody Opens
+56 Go on
+57 Go to 3a, The Long List
+58 Doug sits down
+59 Set down Bryce+ at the front
+60 Set down Peer Reviewer behind Bryce
+61 Set down Junior Banker at the front
+62 Folding Chairs
+63 Set down Senior Partner behind Bryce
+64 Set down Peer Reviewer behind the Senior Partner
+65 Promotion+ on the Senior Partner
+66 Press the Thought Leader
+67 Undo
+68 Press the Yes-Man
+69 Undo
+70 End turn
+71 Cc Everybody+
+72 Crate of Cans+
+73 Sleep In on the Rule Keeper
+74 Press the Rule Keeper
+75 Doug gets up
+76 Undo
+77 Undo
+78 Undo
+79 Undo
+80 Undo
+81 Cc Everybody+
+82 Crate of Cans+
+83 Press the Rule Keeper
+84 Undo
+85 Undo
+86 Undo
+87 Cc Everybody+
+88 Crate of Cans+
+89 Set down Rowing Coach behind the Senior Partner
+90 Press the Rule Keeper
+91 Undo
+92 Undo
+93 Undo
+94 Undo
+95 Cc Everybody+
+96 Crate of Cans+
+97 Press the Rule Keeper
+98 One More Thing+ on Junior Banker K
+99 Sleep In on the Rule Keeper
+100 Undo
+101 Press the Yes-Man
+102 Sleep In on the First-Year Lawyer
+103 Shrug
+104 End turn
+105 Overtime
+106 Take Crate of Cans
+107 Rule Keeper goes on your list
+108 Go to 4a, The Apartment with the Pool
+109 Doug sits down
+110 Shrug
+111 Shrug
+112 Press the Newsletter Editor
+113 Set down Biohacker at the front
+114 Set down Brand Coach behind the Biohacker
+115 Nepotism
+116 Set down Chief of Staff+ behind the Brand Coach
+117 End turn
+118 None of them
+119 Newsletter Editor goes on your list
+120 Go on
+121 Go to 5a, Sold at a Loss
+122 Doug sits down
+123 Set down Senior Partner behind Doug
+124 Set down Junior Banker at the front
+125 Set down Rule Keeper behind the Senior Partner
+126 Folding Chairs
+127 Set down Peer Reviewer behind the Rule Keeper
+128 Set down Rowing Coach behind the Peer Reviewer
+129 Crate of Cans+
+130 One More Thing+ on Junior Banker J
+131 End turn
+132 Press the Brand Coach
+133 Titles for All+
+134 Cc Everybody+
+135 Set down Newsletter Editor at the front
+136 Promotion+ on the Senior Partner
+137 Undo
+138 Undo
+139 Undo
+140 Undo
+141 Undo
+142 Titles for All+
+143 Cc Everybody+
+144 Set down Newsletter Editor at the front
+145 Promotion+ on the Senior Partner
+146 Undo
+147 Undo
+148 Undo
+149 Undo
+150 Titles for All+
+151 Cc Everybody+
+152 Promotion+ on the Senior Partner
+153 Undo
+154 Undo
+155 Undo
+156 Titles for All+
+157 Cc Everybody+
+158 Promotion+ on the Senior Partner
+159 Overtime
+160 None of them
+161 Brand Coach goes on your list
+162 Go to 6a, The Greenhouse
+163 Doug sits down
+164 Cc Everybody+
+165 Press the Triathlete
+166 Set down Newsletter Editor at the front
+167 Set down Bryce+ behind the Newsletter Editor
+168 Set down Chief of Staff+ behind Bryce
+169 Mine Too on Bryce
+170 Mine Too on Bryce
+171 Press the Yes-Man
+172 Shrug
+173 End turn
+174 The Seating Plan+
+175 End turn
+176 Take Quick Call
+177 Yes-Man goes on your list
+178 Go on
+179 Go to 7a, Closing-down sale
+180 Buy Headcount
+181 Buy Same Title+
+182 Buy The Passwords
+183 Cross a line off your list
+184 Cross off The Garage
+185 Go on
+186 Go to 8a, A bed
+187 Go over your list
+188 Underline Senior Partner
+189 Go to 9a, The Tree
+190 Reply All+
+191 One More Thing+ on Doug
+192 Doug sits down
+193 Set down Junior Banker at the front
+194 Set down Senior Partner+ behind Junior Banker L
+195 Set down Brand Coach at the front
+196 Set down Rule Keeper behind Doug
+197 Folding Chairs
+198 Answer: No: everything is larger today, yours too
+199 Set down Newsletter Editor behind the Brand Coach
+200 Set down Brand Coach at the front
+201 Same Title+ on the Newsletter Editor
+202 Undo
+203 Undo
+204 Undo
+205 Undo
+206 Answer: No: everything is larger today, yours too
+207 Set down Newsletter Editor behind the Brand Coach
+208 Set down Brand Coach at the front
+209 Same Title+ on the Newsletter Editor
+210 Press the Worried Builder
+211 Undo
+212 Undo
+213 Undo
+214 Undo
+215 Undo
+216 Answer: No: everything is larger today, yours too
+217 Set down Brand Coach at the front
+218 Undo
+219 Undo
+220 Answer: No: everything is larger today, yours too
+221 Set down Brand Coach at the front
+222 Undo
+223 Undo
+224 Answer: No: everything is larger today, yours too
+225 Set down Brand Coach at the front
+226 Undo
+227 Undo
+228 Answer: No: everything is larger today, yours too
+229 Set down Brand Coach at the front
+230 Undo
+231 Undo
+232 Answer: No: everything is larger today, yours too
+233 Set down Newsletter Editor behind Junior Banker L
+234 Set down Brand Coach at the front
+235 Same Title+ on the Senior Partner
+236 Undo
+237 Undo
+238 Undo
+239 Undo
+240 Answer: No: everything is larger today, yours too
+241 Set down Newsletter Editor behind Junior Banker L
+242 Set down Brand Coach at the front
+243 Same Title+ on the Senior Partner
+244 Press the Worried Builder
+245 Undo
+246 Undo
+247 Undo
+248 Undo
+249 Undo
+250 Answer: No: everything is larger today, yours too
+251 Set down Newsletter Editor behind the Brand Coach
+252 Set down Brand Coach at the front
+253 Same Title+ on the Newsletter Editor
+254 Press the Worried Builder
+255 End turn
+256 Crate of Cans
+257 Promotion+ on the Senior Partner
+258 The Seating Plan+
+259 Undo
+260 Undo
+261 Undo
+262 Crate of Cans
+263 Promotion+ on the Senior Partner
+264 The Seating Plan+
+265 End turn
+266 Headcount
+267 Sleep In on the Worried Builder
+268 Crate of Cans+
+269 Cc Everybody+
+270 Set down Chief of Staff+ in place of Brand Coach Q
+271 Quick Call on the Newsletter Editor
+272 Undo
+273 Undo
+274 Undo
+275 Undo
+276 Undo
+277 Undo
+278 Headcount
+279 Sleep In on the Worried Builder
+280 Crate of Cans+
+281 Cc Everybody+
+282 Quick Call on the Newsletter Editor
+283 Undo
+284 Undo
+285 Undo
+286 Undo
+287 Undo
+288 Headcount
+289 Sleep In on the Worried Builder
+290 Crate of Cans+
+291 Cc Everybody+
+292 Set down Chief of Staff+ in place of Brand Coach Q
+293 Quick Call on the Newsletter Editor
+294 End turn
+295 End turn

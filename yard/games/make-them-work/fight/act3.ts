@@ -10,6 +10,11 @@ import { GOOD, QUESTIONS } from "./survey.ts";
 
 export type DoesInAct3 = "books" | "compounds" | "introduces" | "survey" | "fullboat" | "levels" | "episodes" | "remote" | "defers" | "lunch" | "loans";
 
+/**
+ * Of those who have others work again (rules.ts `repeats`): whom they leave out, by name. "Skips anybody who has others work again too" had to be guessed by two of three players on Hard, and one needed three readings
+ * (2026-12-30). In a fight it is said only of who is there (says.ts `passesNow`). It stands here because says.ts takes this file in.
+ */
+export const PASSES = " Leaves out anybody who has others work again too: a Team Lead, a Chief of Staff, a Brand Coach, an Accountability Partner.";
 const hours = (n: number): string => `${n} hour${n === 1 ? "" : "s"}`;
 const g = (sign: Extract<Bit, { sign: string }>["sign"]): Bit => ({ sign }), t = (n: number | string): Bit => ({ n: String(n) }), o = (mark: string): Bit => ({ mark });
 /** So many evenings ahead the Kindergarten Strategist has planned. */
@@ -94,7 +99,7 @@ export const ACT3_JOBS: Readonly<Record<DoesInAct3, Job>> = {
   fullboat: {
     sets: true,
     run: ({ k, full, everyone }) => void (full() && everyone(k)),
-    says: ({ k, side }) => `When the boat is full, everybody else works again${k > 1 ? `, ${k} times` : ""}: ${side === 1 ? "all six places in the room taken" : "no seat in your row free"}. Skips anybody who has others work again too.`,
+    says: ({ k, side }) => `When the boat is full, everybody else works again${k > 1 ? `, ${k} times` : ""}: ${side === 1 ? "all six places in the room taken" : "no seat in your row free"}.${PASSES}`,
     brief: ({ k }) => `When no seat in your row is free, everybody else works again${k > 1 ? `, ${k} times` : ""}.`,
     signs: ({ k }) => [g("person"), o("full ›"), g("work-again"), ...(k > 1 ? [t(k)] : [])],
     now: (f, _m, side, free) => (side === 1 ? [g("person"), t(`${f.room.length}/6`)] : free <= 0 ? [g("work-again")] : [g("person"), t(`−${free}`)]),

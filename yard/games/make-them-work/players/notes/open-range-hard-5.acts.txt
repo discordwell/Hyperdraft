@@ -1,0 +1,85 @@
+1 Look in the mirror
+2 Put on: Overalls
+3 Go on
+4 Go to 1a, The Letter
+5 Set down Bryce+ at the front
+6 Set down Peer Reviewer at the front
+7 Set down Morning Person+ at the front
+8 Press the Intern
+9 Promotion+ on Bryce
+10 Mine Too+ on Bryce
+11 Welcome Pack
+12 End turn
+13 Press the Assistant
+14 Job Swap+: Bryce and the Intern
+15 All Hands+
+16 Sleep In+ on the Recruiter
+17 Doug sits down
+18 End turn
+19 Set down Chief of Staff in place of the Peer Reviewer
+20 Mine Too+ on the Chief of Staff
+21 End turn
+22 Take Golden Parachute
+23 Assistant goes on your list
+24 Go to 2a, Elevator Pitch
+25 Wait it out
+26 Go to 3a, Closing-down sale
+27 Buy One More Thing+
+28 Buy Relocation Package+
+29 Cross a line off your list
+30 Cross off The Drawer Nobody Opens
+31 Go on
+32 Go to 4a, The Apartment With Somebody in Every Room
+33 Press the Assistant
+34 Doug sits down
+35 Set down Motivational Speaker+ at the front
+36 Set down Assistant behind the Motivational Speaker
+37 Set down Brand Coach+ behind the Motivational Speaker
+38 Welcome Pack
+39 Mine Too+ on the Motivational Speaker
+40 Mine Too+ on the Motivational Speaker
+41 Exit Interview+
+42 Send the Motivational Speaker home
+43 Send the Brand Coach home
+44 End turn
+45 Take Bring a Friend+
+46 Team Lead goes on your list
+47 Put on: Dish Gloves
+48 Go on
+49 Go to 5a, Elevator Pitch
+50 Put something of yours in a box
+51 Cross off Interim Manager
+52 Cross off Peer Reviewer
+53 Go on
+54 Go to 6a, Ride the Bus
+55 Let them do something for you
+56 Cross off Titles for All
+57 Go on
+58 Go to 7c, The Help Line
+59 Press the Assistant
+60 Doug sits down
+61 Please Hold+
+62 Folding Chairs
+63 Set down Bryce+ at the front
+64 Set down Brand Coach+ behind Bryce
+65 Set down Chief of Staff+ behind Bryce
+66 End turn
+67 Take Everybody, Now
+68 Assistant goes on your list
+69 Go to 8c, A bed
+70 Cross a line off
+71 Cross off Morning Person+
+72 Look in the mirror
+73 Put on: One Golf Glove
+74 Go on
+75 Go to 9a, The Lobby on a Friday
+76 Doug sits down
+77 Set down Motivational Speaker+ at the front
+78 Set down Assistant behind the Motivational Speaker
+79 Set down Team Lead behind Assistant L
+80 Promotion+ on the Team Lead
+81 Everybody, Now
+82 Relocation Package+
+83 Send the Working Group home
+84 End turn
+85 Mine Too+ on the Team Lead

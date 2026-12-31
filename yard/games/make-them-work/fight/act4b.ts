@@ -30,6 +30,9 @@ export const bridged = (row: readonly Man[], n: number, k: number): number => n 
 /** Everybody in a row who talks about the bridge. */
 const talking = (row: readonly Man[]): readonly Man[] => row.filter((q) => q.who === "bridge" || q.talks !== undefined);
 
+/** What his worry takes: it grows with everything else, and is twice as much in each new week of his (rules.ts `nextWeek`). */
+const worry = (f: Fight, m: Man, n: number): number => Math.round(n * (m.times ?? 1) * larger(f));
+
 export const ACT4B_JOBS: Readonly<Record<DoesInAct4B, Job>> = {
   // Two of them add up and do not multiply, as with those who have others work (rules.ts `repeats`): on step 5 each made five times as much of what the other had made of it, and a night came to 25,000 hours (30 December 2026).
   agrees: {
@@ -79,16 +82,20 @@ export const ACT4B_JOBS: Readonly<Record<DoesInAct4B, Job>> = {
   // A player by hand beat both his weeks in one night, and was asked once (30 December 2026): so there is a morning between them, and the question of the morning is the fight. With a week a day he
   // still cost a player on Hard nothing: "his growth never mattered, both answers won". So he asks on the first morning too, before anything stands there, and works on a day on which his week is full as on any other.
   // On that first morning no answer is a yes, and a no from then on.
+  // A week a day kept one great evening from ending him, and then the stairs were empty and days 3 and 4 were END TURN without a card (a player on Hard, the same day). So each new week is twice the one before, in hours and in
+  // people (`brings`), and the last morning is the hardest.
   builds: {
-    hands: true, clock: true, daily: true,
-    run: ({ n, k, hand }) => hand(n * k),
+    hands: true, clock: true, daily: true, doubles: true,
+    // In the room it is his worry, and that is catching: a hit that could be shrugged off cost nobody anything who had a Morning Person or a Receptionist by the second day (30 December 2026).
+    run: ({ f, side, m, n, k, hand, hurts }) => (side === 0 ? hand(n * k) : hurts(worry(f, m, n * k))),
     dawn({ f, side, m, k, ask }) {
       if (side === 1) ask({ by: m.id, q: "stop", k, silent: f.day > 1 ? 1 : 0 });
     },
-    says: ({ n, hand }) => `${hand} ${hours(n)}. What he builds makes everything larger every morning, on both sides, if you don't stop him for a day: ${GROWS.slice(0, 5).map(factor).join(", ")}. He does a week a day: when it is full he takes nothing more until the morning, and works all the same.`,
+    says: ({ n, side, hand }) => `${side === 0 ? `${hand} ${hours(n)}.` : `He worries, and it is catching: ${n} patience every evening while everything is at ×1, and no shrug helps.`} Everything on both sides is larger every morning, if you don't stop him for a day: ${GROWS.slice(0, 5).map(factor).join(", ")}. He takes a week a day, and works all the same when it is full. Each new week is twice the last one: twice the hours, twice the worry and twice the people. They come the evening before and start at once, and the next morning everything begins at ×1 again.`,
     brief: ({ n }) => `${hours(n)}. Everything is larger every morning, on both sides.`,
-    signs: ({ n }) => [g("hours"), t(n), o("+"), o("everything ×")],
-    notes: (f, _m, side) => (side === 0 ? [] : [`Now everything is ${factor(larger(f))}, then ${factor(larger({ grew: (f.grew ?? 0) + 1 }))}.`]),
+    signs: ({ n, side }) => [g(side === 0 ? "hours" : "health"), t(side === 0 ? n : `−${n}`), o("+"), o("everything ×")],
+    // While he asks, the row counts as if he had been told No already, and the note was a day behind it (a player on Hard, 2026-12-30).
+    notes: (f, _m, side) => (side === 0 ? [] : [((now, then) => ((f.asks ?? []).some((x) => x.q === "stop") ? `Everything is ${now}, and ${then} from now on if you say No. Until you answer the numbers you see count ${(f.asks ?? []).some((x) => x.q === "stop" && x.silent === 1) ? "a No" : "a Yes"}.` : `Everything is ${now} today.`))(factor(larger(f)), factor(larger({ grew: (f.grew ?? 0) + 1 })))]),
   },
 };
 
@@ -106,7 +113,7 @@ export const ACT4B_PEOPLE: Readonly<Record<string, Person>> = {
   bridge: at("Man With the Bridge", "white", 18, "bridge", 3, "Telling the coffee machine about a bridge.", "Builds one over your flower bed"),
   rulekeeper: at("Rule Keeper", "executive", 44, "rulesheet", 2, "Adding a rule about adding rules.", "Has a rule for which way the grass lies"),
   gardener: at("Gardener", "executive", 40, "waters", 4, "Watering somebody at a desk.", "Waters whoever is mowing"),
-  worried: at("The Worried Builder", "owner", 1, "builds", 10, "Worrying, and carrying up the next beam.", "Measures the lawn every hour, and it worries him"),
+  worried: at("The Worried Builder", "owner", 1, "builds", 4, "Worrying, and carrying up the next beam.", "Measures the lawn every hour, and it worries him"),
 };
 export const ACT4B_BOSS_SAYS: Readonly<Record<string, { readonly comes: string; readonly signs: string }>> = {
   worried: { comes: "I'm terribly worried about it. We're building it as fast as we can.", signs: "It grows by itself? I'm terribly worried about your lawn." },
@@ -116,11 +123,11 @@ type Lay = Pick<Building, "who" | "top"> & Partial<Building>;
 const of = (rank: Building["rank"], weeks: Building["weeks"]) => (lay: Lay): Building => ({ act: 4, rank, weeks, first: 3, least: 5, city: "careful", ...lay });
 const office = of("fight", [3.9, 7.2]), flat = of("hard", [4.4, 7.5]), last = of("boss", [3.6, 6.9, 12.6]);
 export const ACT4B_BUILDINGS: Readonly<Record<string, Building>> = {
-  offchart: office({ soft: true, who: [["banker", "yesman", "lawyer"], ["hustles", "consultant*2", "yesman"]], top: ["gardener", 2, 1800] }),
-  longlist: office({ who: [["poster", "intern*2", "yesman"], ["growth", "lawyer*2", "banker*2"]], top: ["rulekeeper", 2, 1900] }),
+  offchart: office({ soft: true, who: [["banker*2", "lawyer*2", "yesman"], ["hustles", "consultant*2", "yesman"]], top: ["gardener", 2, 1800] }),
+  longlist: office({ who: [["poster*2", "intern", "yesman"], ["growth", "lawyer*2", "banker*2"]], top: ["rulekeeper", 2, 1900] }),
   onebridge: office({ who: [["bridge", "intern", "consultant"], ["banker", "bridge", "hustles*2", "partner"]], top: ["chief", 2, 2000] }),
   cubes: office({ who: [["poster", "intern", "banker*2"], ["gardener", "yesman", "lawyer*2"]], top: ["brand", 2, 2000] }),
-  roundhouse: flat({ who: [["gardener", "podcast", "intern*2"], ["yesman", "morning*2", "lawyer*2"]], top: ["rulekeeper", 2, 2200] }),
-  greenhouse: flat({ who: [["gardener", "triathlon", "yesman"], ["gardener", "podcast", "recovery*2"]], top: ["night", 2, 2200] }),
-  bigtree: last({ who: [["poster", "yesman", "intern*2"], ["gardener", "lawyer*2", "banker*2", "yesman"], ["rulekeeper", "chief"]], top: ["worried", 1, 1600], again: 2 }),
+  roundhouse: flat({ who: [["gardener", "podcast*2", "intern*3"], ["yesman", "morning*2", "lawyer*2"]], top: ["rulekeeper", 2, 2200] }),
+  greenhouse: flat({ who: [["gardener", "triathlon*2", "yesman"], ["gardener", "podcast", "recovery*2"]], top: ["night", 2, 2200] }),
+  bigtree: last({ who: [["poster", "yesman", "intern*2"], ["gardener", "lawyer*2", "banker*2", "yesman"], ["rulekeeper", "chief"]], top: ["worried", 1, 800], hardWeek: 1300, again: 2, brings: [["lawyer", "intern"], ["gardener", "lawyer", "intern*2", "intern*2"]] }),
 };

@@ -5,13 +5,14 @@ import { RARITIES } from "../content/words.ts";
 import { sizeOf, thingOn } from "./act4.ts";
 import { bridged, larger } from "./act4b.ts";
 import { JOBS } from "./jobs.ts";
-import { higherIn } from "./joins.ts";
+import { higherIn, inWords } from "./joins.ts";
 import { TAKERS, picksUp } from "./lying.ts";
 export { writes } from "./lying.ts";
 import { BOSS_STAYS, canSeat, pullsAt } from "./moving.ts";
-import { BOSS_SAYS, type Does, ME, PEOPLE, type Rung, amid, grown, inSentence, numberOf } from "./people.ts";
+import { BOSS_SAYS, type Does, ME, PEOPLE, type Rung, amid, grown, inSentence, numberOf, readWho } from "./people.ts";
 import { type Turn, withThem } from "./read.ts";
-import { DESKS, DUE, type Due, type Fight, LATE, type Man, OPENS, type Side, afterDoug, besides, bites, buildingOf, canGoHome, climbs, fee, freeSeats, inTrial, isAtIt, isLate, jobIn, lastOut, manyOf, names, refused, wentHome, worksFirst } from "./rules.ts";
+import { DESKS, DUE, TOP, type Due, type Fight, LATE, type Man, OPENS, type Side, afterDoug, besides, bites, buildingOf, canGoHome, climbs, comeWith, fee, freeSeats, inTrial, isAtIt, isLate, jobIn, lastOut, manyOf, names, refused, repeats, wentHome, worksFirst, yoursSign } from "./rules.ts";
+import { PASSES } from "./act3.ts";
 import { type Bit, aloneOf, hours as hoursOf, jobOf } from "./says.ts";
 import { inYourRow } from "./yours.ts";
 
@@ -24,6 +25,13 @@ export const nthOf = (f: Fight, m: Man): string | null => ((each) => (each === u
 const COUNTS: ReadonlySet<Does> = new Set<Does>(["perEmail", "perCall", "perShrug", "perHead", "emailsPerCall"]);
 /** What somebody up there makes, and nobody up there uses today: a Networker had made six calls a day, and a player never found out where they went (2026-12-30). His own lie there for his cards. */
 export const fornobody = (f: Fight, side: Side, does: Does): boolean => side === 1 && (does === "calls" || does === "emails") && ![...f.room, ...f.lift.filter((q) => isAtIt(f, q))].some((q) => TAKERS[does].includes(PEOPLE[q.who]!.does));
+/** Whoever has those right before them work again: of somebody they leave out they go on to the next (rules.ts `once`). */
+const ONE_BY_ONE: ReadonlySet<Does> = new Set<Does>(["again", "again2"]);
+/** Whom one of those passes over in this row, by name, and nothing where there is nobody like that. */
+export function passesNow(f: Pick<Fight, "left" | "rules">, row: readonly Man[], side: Side, own?: Man): string {
+  const some = [...new Set(row.filter((q) => q !== own && repeats(f, side, row, q)).map((q) => PEOPLE[q.who]!.name))];
+  return some.length === 0 ? "" : ` Leaves out the ${some.join(" and the ").replaceAll("the The", "The")}, who ${some.length > 1 ? "have" : "has"} others work again too${own !== undefined && ONE_BY_ONE.has(PEOPLE[own.who]!.does) ? ", and goes on to whoever is before them" : ""}.`;
+}
 /** A note: its name and its lines, as the shell has them (ui/Tip.tsx `TipWords`). */
 export type Note = { readonly title: string; readonly line: string };
 /** What a note about somebody goes by: the fight, and the turn as it would go; `late`: that turn is a night. */
@@ -31,7 +39,7 @@ export type Told = { readonly f: Fight; readonly turn: Turn | null; readonly lat
 export function tipOf(s: Told, m: Man, side: Side | "up"): Note {
   const { f, turn } = s;
   if (m.who === ME && f.sits) return { title: PEOPLE[ME]!.name, line: "He sits, and does nothing. It costs him nothing either.\nPress him and he gets up again." };
-  const who = PEOPLE[m.who]!, lines = [...(m.who === ME ? [] : [`${RUNGS[who.rung]}.`]), jobOf(m.who, m.step, side === 0 ? 0 : 1, f.rules["comfy"] ?? 0, higherIn(f))], works = turn?.works.get(m.id), hours = turn?.by.get(m.id) ?? 0;
+  const who = PEOPLE[m.who]!, lines = [...(m.who === ME ? [] : [`${RUNGS[who.rung]}.`]), jobOf(m.who, m.step, side === 0 ? 0 : 1, f.rules["comfy"] ?? 0, higherIn(f)).replace(PASSES, passesNow(f, side === 0 ? f.crew : f.room, side === 0 ? 0 : 1, m))], works = turn?.works.get(m.id), hours = turn?.by.get(m.id) ?? 0;
   // Whom Retired at Forty helps out for this evening: also of somebody who signs only as the turn ends, as his badge has it.
   const last = lastOut(turn?.end ?? f, side === 0 ? 0 : 1);
   if (m.talks !== undefined && side !== "up") lines.push(`Talks about the bridge too, besides this: ${hoursOf(bridged(side === 0 ? f.crew : f.room, numberOf("bridge", side), m.step))} more each time.`);
@@ -48,13 +56,14 @@ export function tipOf(s: Told, m: Man, side: Side | "up"): Note {
   if (side === 1 && isLate(f) && aloneOf(m.who, 1) !== null) lines.push("It is late: hands you an hour a step besides.");
   // "Then he is back in the morning" and "fill that week and you have won" stood under one another (a player at a desk, 2026-12-30).
   const letter = PEOPLE[m.who]!.odd === "returns" ? "When nobody signs any more, you have won." : null, fill = letter ?? (m.more > 0 ? `Has ${m.more + 1} weeks, one after the other: fill them all and you have won.` : "Fill that week and you have won.");
-  if (side === "up" && isAtIt(f, m)) lines.push(m.top !== true ? "Works from up there already." : `Does it from up there already, as the ${worksFirst(f, m) ? "first" : "last"} in the room.`);
+  if (side !== 0 && letter !== null) lines.push(whoSigns(f));
+  if (side === "up" && isAtIt(f, m)) lines.push(m.top !== true ? "Works from up there already." : `Works from up there already, ${worksFirst(f, m) ? "before" : "after"} everybody in the room.`);
   if (side === "up" && m.top === true) lines.push(buildingOf(f).top[1] > f.day ? `The boss. Comes down on day ${buildingOf(f).top[1]}, or sooner if nobody else is left. ${fill}` : `The boss. Comes down once nobody else is left up here. ${fill}`);
   else if (m.top === true && PEOPLE[m.who]!.odd === "opens") lines.push("The boss here. All of them full, and you have won.");
   else if (m.top === true) lines.push(m.more > 0 ? `The boss here. ${m.more} more ${m.more === 1 ? "week" : "weeks"} after this one, and you have won.` : `The boss here. ${letter ?? "Fill this week and you have won."}`);
   if (m.top === true && m.more > 0) lines.push("The buttons count all of them together.");
   // Somebody on step 5 stood in the room and nothing had said so (a player by hand, 2026-12-30).
-  if (m.top === true && m.more > 0 && who.odd !== "fails") lines.push(JOBS[who.does]?.daily === true ? "Two new people come in with each new week, if there is room." : "With each new week he goes up a step, and two new people come in with him, on his step, if there is room.");
+  if (m.top === true && m.more > 0 && who.odd !== "fails") lines.push(withNext(f, m));
   if (side === 1 && m.money !== undefined) lines.push(m.money > 1 ? `He has money for ${m.money} days, today counted.` : "This is the last day of his money: he closes tonight.");
   // Who begins is known by the rule and not by the count: with Block Party out Bryce worked sixteen times, because others signed, and his note said "the first to work today, and so twice" (a player on Hard, 2026-12-30).
   const opens = side === 0 && !s.late && (f.rules["opens"] ?? 0) > 0 && f.works === 0 && turn?.works.keys().next().value === m.id;
@@ -63,8 +72,12 @@ export function tipOf(s: Told, m: Man, side: Side | "up"): Note {
   if (opens && works?.size === 1 && cards === 0) lines.push("The first to work today, and so twice.");
   else if (works !== undefined && (cards > 0 || [...works.keys()].some((id) => id > 0))) {
     const name = (id: number): string => ((q) => amid(q?.who ?? "intern"))([...f.crew, ...f.room, ...f.lift].find((x) => x.id === id));
-    const all = [...works].flatMap(([id, n]) => (id === 0 ? [opens ? "twice as the first today" : "once by themselves", ...(cards > 0 ? [`${times(cards)} because of what you have out`] : [])] : [`${times(n)} ${id === m.id ? "more in the corner office" : `because of ${name(id)}`}`]));
-    lines.push(`Works ${[...works.values()].reduce((n, k) => n + k, 0)} times: ${all.join(", ")}.`);
+    // "5 times because of the Chief of Staff, once because of the Chief of Staff": there were two of them (a player on Hard, 2026-12-30).
+    const twins = new Map<number, number>([...works].map(([id, n]) => [id, n])), first_ = new Map<string, number>();
+    for (const [id, n] of works) if (id > 0 && id !== m.id) ((had) => (had === undefined ? first_.set(name(id), id) : (twins.set(had, twins.get(had)! + n), twins.delete(id))))(first_.get(name(id)));
+    const all = [...twins].flatMap(([id, n]) => (id === 0 ? [opens ? "twice as the first today" : "once by themselves", ...(cards > 0 ? [`${times(cards)} because of what you have out`] : [])] : [`${times(n)} ${id === m.id ? "more in the corner office" : `because of ${name(id)}`}`]));
+    const sum = [...works.values()].reduce((n, k) => n + k, 0);
+    lines.push(sum === 1 ? `Works ${all.join(", ")}.` : `Works ${sum} times: ${all.join(", ")}.`);
   }
   if (side === 1 && m.top !== true && !m.full && m.met !== true && turn !== null) lines.push(inYourRow(f, m));
   if (side === 1 && turn?.signs.has(m.id) === true && turn.goes.has(m.id)) lines.push(inTrial(f) ? "Signs this turn, but no seat is free: works once for you and goes home. Send one of yours home first, and this one stays." : `Signs this turn, but all ${DESKS} desks in your row are taken and no Intern is left to give one up: goes home.`);
@@ -80,7 +93,7 @@ export function tipOf(s: Told, m: Man, side: Side | "up"): Note {
     // A player by hand, 30 December 2026: with the whole row at it the second of two Side Hustlers outdid Doug, and nothing said why.
     if (over.length > 0 && f.crew[f.crew.indexOf(m) - 1]?.who === m.who) lines.push("Two with the same job never outdo each other, so this one outdoes whoever sits before them both.");
     if (by.length > 0) lines.push(`Is outdone by ${by.join(" and ")}.`);
-    if (refused(f)?.id === m.id) lines.push("Is the highest in your row, and The One-Thing Man says no: nothing this one hands over counts today.");
+    if (refusedNow(f, turn)?.id === m.id) lines.push(`Hands over the most today, and The One-Thing Man says no: ${hoursOf(refusedNow(f, turn)!.n)} of this one's don't count. If somebody else hands over more, the NO goes to them, and these count.`);
     const takes = turn?.poached.has(m.id) === true ? [...f.room, ...f.lift].find((q) => PEOPLE[q.who]!.does === "poach") : undefined;
     if (takes !== undefined) lines.push(`${inSentence(takes.who)} takes this one back today: whoever is on the highest step in your row, and of those the last.`);
     if (turn?.goes.has(m.id) === true) lines.push("Goes home this turn: every seat is taken, and somebody who signs needs this one.");
@@ -88,6 +101,7 @@ export function tipOf(s: Told, m: Man, side: Side | "up"): Note {
     if (wentHome(m)) lines.push("Has done enough for today, and takes nothing more. The next week begins in the morning.");
     else if (m.asleep && who.does !== "double") lines.push(m.cans > 0 ? "Sleeps today." : "Sleeps today: no can was left after the night.");
     if (who.does === "cans" && bites(f)) lines.push("Cans handed out during Overtime don't make it longer: its rounds are counted when you press the button.");
+    if (who.does === "lift" && !f.crew.some((q) => q !== m && q.step < TOP && !(q.who === ME && f.sits) && !repeats(f, 0, f.crew, q))) lines.push("Nobody is left who could go up, so nothing comes of it.");
     if (who.does === "interns" && freeSeats(f) < m.step) lines.push(freeSeats(f) < 1 ? "No seat is free, so nobody comes." : `Only ${freeSeats(f) === 1 ? "one seat is" : `${freeSeats(f)} seats are`} free.`);
     if (m.who === ME) lines.push("Press him and he sits down, and works no more.");
     else lines.push(m.cans === 0 ? "No can, so no more rounds in Overtime." : `${m.cans === 1 ? "One can: one more round" : `${m.cans} cans: ${m.cans} more rounds`} in Overtime.`);
@@ -96,6 +110,20 @@ export function tipOf(s: Told, m: Man, side: Side | "up"): Note {
   const several = manyOf(m) > 1 ? ` ×${manyOf(m)}` : "";
   if (several !== "") lines.splice(1, 0, side === 0 ? `${manyOf(m)} of them, on one seat.` : `${manyOf(m)} of them stand here. Each has a week of ${count(m.week)} hours, and what is too much for one goes on to the next.`);
   return { title: m.who === ME || m.step === 1 ? `${who.name}${several}` : `${who.name}${several}, step ${m.step}`, line: lines.join("\n") };
+}
+/** Who would put a name under the letter as things are, and that of a crowd each one does: it was found out in the fight, with thirty Assistants on one seat (two players on Hard, 2026-12-30). */
+function whoSigns(f: Fight): string {
+  const all = new Map<string, number>(), row = [...f.room, ...f.lift, ...(yoursSign(f) ? f.crew.filter((q) => q.who !== ME) : [])].filter((q) => q.top !== true);
+  for (const q of row) all.set(q.who, (all.get(q.who) ?? 0) + manyOf(q));
+  const some = [...all].sort((a, b) => b[1] - a[1]), crowd = row.some((q) => manyOf(q) > 1), n = names(f);
+  return n === 0 ? "As things are nobody would sign." : `As things are ${n === 1 ? "one" : count(n)} would sign${crowd ? `: ${some.slice(0, 3).map(([who, k]) => `${PEOPLE[who]!.name}${k > 1 ? ` ×${k}` : ""}`).join(", ")}${some.length > 3 ? `, and ${count(some.slice(3).reduce((s_, x) => s_ + x[1], 0))} others` : ""}. Everybody in a crowd is a name` : ""}.`;
+}
+/** Who comes in with the next week of whoever sits at the top, by name where that is known: it is seen before it happens. */
+function withNext(f: Fight, m: Man): string {
+  const some = comeWith(f, m)?.map((who) => ((id, step) => `${amid(id)}${step > 1 ? ` on step ${step}` : ""}`)(...readWho(who))), names_ = some === undefined ? "" : some.join(", ").replace(/, ([^,]*)$/, " and $1");
+  if (some === undefined) return "With each new week he goes up a step, and two new people come in with him, on his step, if there is room.";
+  if (JOBS[PEOPLE[m.who]!.does]?.daily === true) return `The evening this week is full ${names_} come${some.length === 1 ? "s" : ""} in for the next one and start${some.length === 1 ? "s" : ""} at once. It has ${count(2 * m.week)} hours.`;
+  return `With his next week he goes up a step, and ${names_} come${some.length === 1 ? "s" : ""} in the same moment.`;
 }
 /** That somebody works whenever another one does, and where it ends, said only of whom it can happen to: "works each time they do, but for what this one set off. Whoever is pulled along pulls nobody else along" two of three
  *  players could not use, and read the numbers instead (on Hard, 2026-12-30). */
@@ -113,6 +141,8 @@ export function byHand(f: Fight, m: Man, side: Side | "up"): readonly string[] {
   if (side === 0 && canGoHome(f, m)) lines.push((f.stands.exit ?? 0) > 0 ? `Drag them onto your cards, and they work ${f.stands.exit} times and go home.` : "Drag them onto your cards, and they go home. It costs nothing, and a seat is free.");
   return lines;
 }
+/** Whom The One-Thing Man says no to: whom the turn as it stands would make it, and without one whoever it is so far. */
+export const refusedNow = (f: Fight, turn: Turn | null): Turn["no"] => (turn !== null ? turn.no : ((id) => (id === null ? null : { id, n: f.heaps![id]! }))(refused(f)));
 /** What a card on the table makes of the place somebody sits on. */
 export const standsFor = (f: Fight, m: Man): readonly string[] => [...((f.stands.corner ?? 0) > 0 && f.crew.at(-1) === m ? ["corner office"] : []), ...((f.stands.micro ?? 0) > 0 && afterDoug(f) === m ? ["micromanaged"] : [])];
 /** What somebody will do as the turn ends, in one sign and one number: the patience they cost him, the hours his own hand over, or what else comes of them. */
@@ -152,7 +182,7 @@ export const oftenOf = (f: Fight, turn: Turn | null, m: Man): { readonly often: 
 /** What stands over whoever gets a full week in this turn. */
 export function signsAs(turn: Turn, m: Man, phone: boolean): string {
   const { odd } = PEOPLE[m.who]!;
-  if (turn.fails.has(m.id) && !turn.signs.has(m.id)) return odd === "fails" ? "starts again" : phone ? "one week more" : "one week more, and two new ones";
+  if (turn.fails.has(m.id) && !turn.signs.has(m.id)) return odd === "fails" ? "starts again" : phone ? "one week more" : `one week more, and ${((n) => (n === 1 ? "a new one" : `${inWords(n)} new ones`))(comeWith(turn.end, m)?.length ?? 2)}`;
   return m.top === true && turn.end.over !== "won" ? (odd === "returns" ? "let go" : "full") : manyOf(m) > 1 ? `all ${manyOf(m)} sign` : turn.goes.has(m.id) ? "signs, goes home" : "signs";
 }
 /** On whoever is let go and comes back, line by line: how many would sign for him, or how many do and what he is back with. */
@@ -162,7 +192,7 @@ export const moneySays = (turn: Turn | null, m: Man, phone: boolean): readonly s
 /** On the last of several bosses of one kind: the day on which another one comes. */
 export const nextOne = (f: Fight, m: Man): string | null => (PEOPLE[m.who]!.odd === "opens" && f.room.findLast((x) => x.top === true) === m ? `next: day ${f.came + OPENS * (Math.floor((f.day - f.came) / OPENS) + 1)}` : null);
 /** The three days on The One-Thing Man: when, what he does then, its sign, and how much of it. */
-export const thingsOf = (f: Fight, m: Man) => [0, 1, 2].map((i) => ((x) => ({ when: ["today", "tomorrow", "in two days"][i]!, word: x.word, sign: x.sign, much: x.word === "NO" ? "to your highest" : x.sign === "work-again" ? `×${x.n}` : count(sizeOf(x, m)) }))(thingOn(f, i)));
+export const thingsOf = (f: Fight, m: Man) => [0, 1, 2].map((i) => ((x) => ({ when: ["today", "tomorrow", "in two days"][i]!, word: x.word, sign: x.sign, much: x.word === "NO" ? "to your best one" : count(sizeOf(x, m)) }))(thingOn(f, i)));
 
 /** Who comes down in the morning, as the turn leaves the building: how many, and whether the boss is one of them. */
 export const comesDown = (f: Fight, end: Fight | undefined): { readonly comes: number; readonly boss: boolean } => ((went) => ({ comes: went.length, boss: went.some((m) => m.top === true) }))(end === undefined || end.over !== null ? [] : f.lift.filter((m) => !end.lift.some((x) => x.id === m.id)));
@@ -178,6 +208,8 @@ export function laterOf(f: Fight, m: Man, side: Side): { readonly due: readonly 
     times: m.times ?? 1, whole: PEOPLE[m.who]!.does === "builds" ? larger(f) : 1, off: !m.asleep ? (JOBS[PEOPLE[m.who]!.does]?.less?.(m, numberOf(m.who, side)) ?? 0) : 0,
   };
 }
+/** Of what somebody hands over so many times as much: of the Worried Builder it is his worry, for beside "everything is ×1" his ×2 was taken for the size of his week (a player on Hard, 2026-12-30). */
+export const timesOf = (m: Man): string => (m.top === true && PEOPLE[m.who]!.does === "builds" ? " worry" : "");
 export const whenDue = (f: Fight, d: Due, phone: boolean): string => (d.on === true ? (phone ? "daily" : "every day") : d.day === f.day + 1 ? (phone ? "tmrw" : "tomorrow") : `day ${d.day}`);
 export const muchDue = (d: Due, side: Side): string => `${d.side === 1 ? "−" : "+"}${count(d.n)}${side === 0 && d.side === 0 ? " h" : ""}`;
 

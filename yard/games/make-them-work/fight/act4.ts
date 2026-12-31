@@ -39,21 +39,24 @@ export const atTheEnds = (group: string[]): string[] => ((two) => (two.length < 
 /** Whoever says no does it in the morning, or as they are set down: it holds on the day it is said. */
 const refuses = (h: Hands, n: number): void => void (first(h) && h.make("shrug", n));
 /** What The One-Thing Man does, one thing a day and then from the first again, in a word, a sign and its number.
- * NO is meant for whoever is highest in his row: nothing they hand over counts that day (rules.ts `refused`). A no to the first 1,000 hours was half a good first day and nothing at all on the second, and three of three players
- * on Hard won every fight with one person whom they pushed up the steps. Now he has to do without that one for a day, or have somebody else be the highest (30 December 2026).
+ * NO is meant for whoever hands over the most that day: none of it counts (rules.ts `pastNo`). A no to the first 1,000 hours was half a good first day and nothing at all on the second; and a no to whoever is highest in his row
+ * was harmless as soon as somebody was put there who hands nothing over and has the others work (six players on Hard, all of whom had won every fight with one person, 30 December 2026). The answer to it is two or three
+ * who hand over about as much as one another.
  * The enormous hit is as large as what is left of his weeks: a hundred that stood there for three days could not be worked on, for nobody keeps a card until then (played by hand). It is on the second day: on the fourth and
- * on the third it never came, for whoever knows the game was through with him by then. The mail is not on the first: with the Lawyer there it cost 30 before anybody could do anything about it.
+ * on the third it never came, for whoever knows the game was through with him by then. No shrug helps against it: a Morning Person whom somebody has work again
+ * shrugged off 165 in an evening, and the only answer is to fill his weeks. The mail is not on the first: with the Lawyer there it cost 30 before anybody could do anything about it.
+ * They are three, so that the three days on his board are all of him: a fourth (everybody up there works three times) came in none of eight fights, and pushed the second no to the fifth day.
  * `hard`: the same on Hard. */
 export const THINGS = [
-  { word: "NO", sign: "step", n: 0, hard: 0 }, { word: "YOU", sign: "health", n: 400, hard: 170 }, { word: "MAIL", sign: "email", n: 90, hard: 90 }, { word: "AGAIN", sign: "work-again", n: 3, hard: 3 },
+  { word: "NO", sign: "person", n: 0, hard: 0 }, { word: "YOU", sign: "health", n: 220, hard: 180 }, { word: "MAIL", sign: "email", n: 90, hard: 90 },
 ] as const;
 type Thing = { readonly word: (typeof THINGS)[number]["word"]; readonly sign: (typeof THINGS)[number]["sign"]; readonly n: number };
 /** So many hours are free again in the week of The Man Who Came Back for each name. His first week is short: with 6,500 hours in it he was let go only when nobody was left to sign, and came back in none of 24 fights (30 December 2026). */
 export const LETTER = 150;
 /** What one of his things comes to, as he is now: of the last one, an hour for every so many that are free in all of his weeks. */
 export const sizeOf = (x: Thing, m: Pick<Man, "free" | "more" | "week">): number => (x.word === "YOU" ? Math.ceil((m.free + m.more * m.week) / x.n) : x.n);
-/** What he does today, or in so many days. */
-export const thingOn = (f: Pick<Fight, "day" | "rules">, on = 0): Thing => (({ word, sign, n, hard }) => ({ word, sign, n: (f.rules["foeHits"] ?? 1) > 1 ? hard : n }))(THINGS[(f.day + on - 1) % THINGS.length]!);
+/** What he does today, or in so many days: with a new week he begins from the front again the next day. */
+export const thingOn = (f: Pick<Fight, "day" | "rules" | "begun">, on = 0): Thing => (({ word, sign, n, hard }) => ({ word, sign, n: (f.rules["foeHits"] ?? 1) > 1 ? hard : n }))(THINGS[(f.day + on - 1 - (f.begun !== undefined && f.day + on > f.begun ? f.begun : 0)) % THINGS.length]!);
 
 /** Somebody's number for one step, as people.ts `numberOf` has it. */
 const numberFor = (m: Man, side: 0 | 1): number => ((x) => (side === 0 ? (x.yours ?? x.n) : x.n))(ACT4_PEOPLE[m.who]!);
@@ -65,7 +68,7 @@ export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
     morning: (h) => h.gains(h.m, h.many),
     says: ({ n, hand }) => `Each of them ${hand.toLowerCase()} ${hours(n)}. Every morning each of them has a new Assistant.`,
     brief: ({ n }) => `${hours(n)} each. Every morning each of them has a new Assistant.`,
-    notes: (_f, m) => [`Tomorrow there are ${Math.min(MANY, 2 * (m.many ?? 1))} of them.`],
+    notes: (_f, m) => [2 * (m.many ?? 1) > MANY ? `Tomorrow there are ${MANY} of them. There is room for no more on one place.` : `Tomorrow there are ${2 * (m.many ?? 1)} of them.`],
     signs: ({ n }) => [g("hours"), t(n), o("each")],
   },
   // Up there to one another; in his row to everybody else who sits in it, or it is six emails a day that nobody reads (counted 30 December 2026: worth nothing there).
@@ -141,24 +144,23 @@ export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
     hands: true, clock: true, first: true,
     dawn: ({ f }) => void (thingOn(f).word === "NO" && (f.no = f.day)),
     // One great evening filled both of his weeks, and nobody ever saw what the second was (a player at a desk, 2026-12-30: 11,879 hours, day 3).
-    renews: ({ f }) => void (f.no = f.day),
+    renews: ({ f }) => void ((f.no = f.day), (f.heaps = {})),
     run(h) {
       if (!first(h)) return;
       const x = thingOn(h.f), { sign } = x, n = sizeOf(x, h.m);
       if (sign === "email") h.make("emails", n);
-      else if (sign === "work-again") h.everyone(n - 1);
-      else if (sign === "health") h.hand(n);
+      else if (sign === "health") h.hurts(n);
     },
-    says: () => `Goes first. Does one thing a day, and nothing else that day. You see today's, tomorrow's and the one after that. He begins a new week with a NO, whatever day it is.`,
+    says: () => `Goes first. Does one thing a day, and nothing else that day. You see today's, tomorrow's and the one after that. When his first week is full the second begins the same moment, and he begins from the front: with a NO to whatever is handed over from then on, and all of the next day. What he had for today still comes.`,
     brief: () => "Does one thing a day.",
     signs: () => [o("one thing a day")],
-    now: (f, m) => ((x) => [g(x.sign), x.word === "NO" ? o("no") : t(x.sign === "health" ? `−${sizeOf(x, m)}` : x.sign === "work-again" ? `×${x.n}` : `+${x.n.toLocaleString("en-US")}`)])(thingOn(f)),
-    notes: (f, m) => ["Today", "Tomorrow", "In two days"].map((when, i) => `${when}: ${((x) => ({ NO: "no to the highest in your row. Nothing that one hands over counts that day", MAIL: `${x.n} emails`, AGAIN: "everybody up there works three times", YOU: `${hours(sizeOf(x, m))} for you, one for every ${x.n} that are free in his weeks` })[x.word])(thingOn(f, i))}.`),
+    now: (f, m, side) => ((x) => (side === 0 ? [] : x.word === "NO" ? [o("NO")] : [g(x.sign), t(x.sign === "health" ? `−${sizeOf(x, m)}` : `+${x.n.toLocaleString("en-US")}`)]))(thingOn(f)),
+    notes: (f, m) => ["Today", "Tomorrow", "In two days"].map((when, i) => `${when}: ${((x) => ({ NO: "no to whoever in your row hands over the most that day. None of that one's hours count, and everybody else's do", MAIL: `${x.n} emails`, YOU: `${sizeOf(x, m)} of your patience, and no shrug helps: one for every ${x.n} hours that are free in his weeks` })[x.word])(thingOn(f, i))}.`),
   },
   returns: {
     hands: true, run: (h) => h.hand(h.n * h.k),
     // "Read it three times": one long sentence had it all (a player on Hard, 2026-12-30).
-    says: ({ n, hand }) => `${hand} ${hours(n)}. Once his week is full he is let go. That evening everybody left up there signs a letter, and he is back at once, with ${LETTER} free hours for each name. The first time yours sign too, and whoever has gone home comes back with him. He is the last in line, if you do not press him.`,
+    says: ({ n, hand }) => `${hand} ${hours(n)}. Once his week is full he is let go. That evening everybody left up there signs a letter, and he is back at once, with ${LETTER} free hours for each name. The first time yours sign too, and whoever has gone home comes back with him. Your hours go to him last, if you do not press him.`,
     brief: ({ n }) => `${hours(n)}.`,
     signs: ({ n }) => [g("hours"), t(n)],
   },
@@ -187,21 +189,21 @@ export const ACT4_BUILDINGS: Readonly<Record<string, Building>> = {
   openhouse: office({ city: "openrange", soft: true, who: [["assistant x8", "banker*2", "lawyer*2"], ["working x4", "morning*2"]], top: ["night", 2, 2000] }),
   theletter: office({ city: "openrange", soft: true, who: [["working x5", "lawyer*2", "intern*2"], ["assistant x6", "hand*2"]], top: ["recruiter", 2, 1800] }),
   copyshop: office({ city: "openrange", who: [["assistant x6", "consultant", "intern*2"], ["hustles", "partner"]], top: ["copyowner", 2, 2400] }),
-  twelvedays: office({ city: "openrange", who: [["runclub*2", "assistant x6", "poster"], ["growth", "intern*2"]], top: ["brand", 2, 2400] }),
+  twelvedays: office({ city: "openrange", who: [["runclub*2", "assistant x4", "poster"], ["growth", "intern*2"]], top: ["brand", 2, 2400] }),
   // Whoever is called works: the Networkers call, and the Chief of Staff has somebody work for each call.
-  rollcall: office({ city: "openrange", who: [["consultant", "assistant x7", "intern*2"], ["working x3", "consultant*2"]], top: ["chief", 2, 2300] }),
-  everyroom: flat({ city: "openrange", who: [["assistant x10", "recovery", "morning*2"], ["working x6", "lawyer*2", "poster*2"]], top: ["vest", 2, 3400] }),
+  rollcall: office({ city: "openrange", who: [["consultant", "assistant x5", "intern*2"], ["working x3", "consultant*2"]], top: ["chief", 2, 2300] }),
+  everyroom: flat({ city: "openrange", who: [["assistant x7", "recovery", "morning*2"], ["working x6", "lawyer*2", "poster*2"]], top: ["vest", 2, 3400] }),
   // The house of before, with its twelve founders, in this city and as an apartment.
   nightlight: flat({ city: "openrange", who: [["assistant x8", "consultant", "intern*2"], ["growth", "hustles"]], top: ["twelve", 1, 1000], first: 2 }),
-  lobby: last({ city: "openrange", who: [["assistant x12", "banker*2", "intern*2"], ["working x5", "lawyer*2", "poster"], ["recruiter", "copyowner"]], top: ["cameback", 2, 1500] }),
+  lobby: last({ city: "openrange", who: [["assistant x9", "lawyer", "intern*2"], ["working x4", "banker*2", "poster"], ["recruiter", "copyowner"]], top: ["cameback", 2, 1500] }),
   // Grand Total. The two Departments stand at the two ends from the first morning, with one person between them: when the second came a day later, the first had signed, and in 4 of 5 fights nobody had anything to bring together (30 December 2026).
   launchpad: office({ city: "grandtotal", soft: true, who: [["rocket", "intern*2", "banker*2"], ["morning*2", "lawyer*2"]], top: ["night", 2, 2100] }),
   weatherroom: office({ city: "grandtotal", soft: true, who: [["newsletter", "morning*2", "intern*2"], ["lawyer", "hand*2"]], top: ["efficiency", 2, 2200] }),
-  graveyard: office({ city: "grandtotal", who: [["lawyer", "newsletter", "poster"], ["rocket", "partner"]], top: ["headofno", 2, 1800] }),
-  twodoors: office({ city: "grandtotal", who: [["department", "recovery", "otherdept"], ["banker*2", "intern*2"]], top: ["vest", 2, 2200] }),
+  graveyard: office({ city: "grandtotal", who: [["lawyer", "newsletter", "poster"], ["rocket", "intern*2"]], top: ["headofno", 2, 1800] }),
+  twodoors: office({ city: "grandtotal", who: [["department", "banker*2", "otherdept"], ["recovery*2", "intern*2"]], top: ["vest", 2, 2200] }),
   // And here each call has somebody count down once more.
   powerplant: office({ city: "grandtotal", who: [["rocket", "intern*2", "morning*2"], ["consultant", "newsletter"]], top: ["chief", 2, 2200] }),
   finishedgame: flat({ city: "grandtotal", who: [["department", "lawyer*2", "otherdept"], ["newsletter", "hand*2", "morning*2"]], top: ["headofno", 2, 2300] }),
   keepposted: flat({ city: "grandtotal", who: [["banker*2", "morning*2", "lawyer*2"], ["newsletter", "recovery*2"]], top: ["investor", 1, 5500] }),
-  hundredzeros: last({ city: "grandtotal", who: [["department", "morning*2", "otherdept"], ["headofno", "newsletter", "lawyer"], ["rocket", "banker*2", "intern*2"]], top: ["onething", 2, 4640], again: 1 }),
+  hundredzeros: last({ city: "grandtotal", who: [["department", "morning*2", "otherdept"], ["headofno", "newsletter", "lawyer"], ["rocket", "banker*2", "intern*2"]], top: ["onething", 2, 2800], hardWeek: 3200, again: 1, brings: [["lawyer", "rocket*2"]] }),
 };
