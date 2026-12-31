@@ -561,6 +561,17 @@ test("whoever is said to have the day off in the next fight has it, and nobody e
   }
 });
 
+/** 31 December 2026, five players: with the Dish Gloves "everybody has one more can" on the first day, and Doug alone had one, for everybody else sits down after the morning in which it is given out. */
+test("with the Dish Gloves on whoever sits down on the first day has a can more, and nobody later", () => {
+  const deck = ["lawyer", "poster", "night"].map((who, i) => ({ uid: `c${i + 1}`, id: cardOfWho(who), level: 0 }));
+  const cans = (gloves: number, evenings: number): number => {
+    const first = start({ seed: 4, group: "corridor", deck, rules: { ...RULES, cans: gloves }, patience: 900, most: 900, people: true }), f = Array.from({ length: evenings }).reduce<Fight>((x) => step(x, "end").state, first);
+    const a = legal(f).find((x) => x.kind === "play") as { readonly key: string; readonly uid: string };
+    return step(f, a.key).state.crew.find((m) => m.card === a.uid)!.cans;
+  };
+  expect([cans(1, 0) - cans(0, 0), cans(1, 1) - cans(0, 1)]).toEqual([1, 0]);
+});
+
 /** 31 December 2026: six of twelve players on Hard turned down everybody they were offered, for with exactly three people nobody ever had the day off, and the same one did 80 to 99 of 100 hours in every fight. */
 test("of three people whoever did the most hours in the last fight can't start the next one, and the other two do", () => {
   for (const group of ["corridor", "openhouse"]) {

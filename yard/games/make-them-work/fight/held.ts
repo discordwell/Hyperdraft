@@ -7,7 +7,7 @@ import { ALL as CARDS, alsoSays, higherIn, inWords, seatsOf, spared, whoOf } fro
 import { amid, inSentence } from "./people.ts";
 import { SHOWS, noteOf } from "./notes.ts";
 import { showsNew } from "./read.ts";
-import { TOP, type Fight, type Man, type Missing, allRest, cardOf, costOf as costNow, foremost, forNothing, freeSeats, highest, hasSeat, idle, offerNow, reviewerOf, toRead } from "./rules.ts";
+import { TOP, type Fight, type Man, type Missing, allRest, cardOf, costOf as costNow, firstCans, foremost, forNothing, freeSeats, highest, hasSeat, idle, offerNow, reviewerOf, toRead } from "./rules.ts";
 import { PASSES } from "./act3.ts";
 import { passesNow } from "./board-says.ts";
 import { jobOf } from "./says.ts";
@@ -70,7 +70,7 @@ export const moreNow = (f: Fight, uid: string, play: string | undefined): string
 export function ruleNow(f: Fight, uid: string, text: string, play: string | undefined): string | undefined {
   const { id, level } = cardOf(f, uid), who = whoOf(id), more = moreNow(f, uid, play);
   if (who === null) return more === "" ? undefined : `${text} ${more}`;
-  return `${jobOf(who, level + 1, 0, 0, higherIn(f)).replace(PASSES, passesNow(f, f.crew, 0))}${alsoSays(who, forNothing(f, uid))}${restsNext(f)}${play !== undefined && showsNew(f, play) ? ` ${SHOWS}` : ""}${hasSeat(f, who) || play === undefined ? "" : " No seat is free: let go on somebody, and that one goes home."}`;
+  return `${jobOf(who, level + 1, 0, 0, higherIn(f)).replace(PASSES, passesNow(f, f.crew, 0))}${alsoSays(who, forNothing(f, uid), firstCans(f))}${restsNext(f)}${play !== undefined && showsNew(f, play) ? ` ${SHOWS}` : ""}${hasSeat(f, who) || play === undefined ? "" : " No seat is free: let go on somebody, and that one goes home."}`;
 }
 
 /** What is said besides of a card that lies on the table. */

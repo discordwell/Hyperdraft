@@ -345,6 +345,8 @@ function stands(f: Fight, row: readonly Man[], m: Man, side: Side, ev: Log): boo
 const theirKind = (f: Pick<Fight, "crew">, who: string): Man | undefined => (isSeveral(who) ? f.crew.find((q) => q.who === who && q.going !== true) : undefined);
 /** Whether whoever works in this fight at all has the day off in the next one, and not only those who start it: on Hard from the third act on (joins.ts `hard`). */
 export const allRest = (f: Pick<Fight, "rules" | "group">): boolean => hardBy(f.rules, buildingOf(f).act).rest;
+/** The cans more that everybody has on the first day, with the Dish Gloves on: whoever sits down that day too. They came with the morning, before anybody but Doug sat there, and five players said that he alone had one (31 December 2026). */
+export const firstCans = (f: Pick<Fight, "day" | "rules">): number => (f.day === 1 ? (f.rules["cans"] ?? 0) : 0);
 /** Who has the day off and lies grey among those he chooses from: as long as they are in the pile. Folding Chairs had drawn two of them, and each lay in the hand twice (a run on the page, 2026-12-30). */
 export const offToday = (f: Pick<Fight, "gratis" | "resting" | "draw">): readonly string[] => ((f.gratis ?? 0) > 0 ? (f.resting ?? []).filter((uid) => f.draw.includes(uid)) : []);
 /** Who started this fight, or on Hard from the third act on who has worked in it: whoever has done the most hours so far first, for they are the first to have the day off (joins.ts `dayOff`). */
@@ -554,7 +556,7 @@ function sit(f: Fight, m: Man, ev: Log, from: "room" | "street"): boolean {
   m.since = f.day;
   m.free = m.week;
   m.asleep = false;
-  m.cans = f.stands.firstday + (from === "room" && f.today.length === 0 ? (f.rules["welcome"] ?? 0) : 0);
+  m.cans = f.stands.firstday + firstCans(f) + (from === "room" && f.today.length === 0 ? (f.rules["welcome"] ?? 0) : 0);
   m.rivals = [];
   const to = sitsApart(f.crew, m);
   f.crew.splice(to ?? f.crew.length, 0, m);
@@ -1348,7 +1350,7 @@ function morning(f: Fight, ev: Log): void {
   delete f.tally;
   delete f.nos;
   knock(f, ev);
-  for (const m of f.crew) if (!m.asleep) m.cans += 1 + (f.day === 1 ? (f.rules["cans"] ?? 0) : 0);
+  for (const m of f.crew) if (!m.asleep) m.cans += 1 + firstCans(f);
   for (const what of ["noclocks", "month", "trophy"] as const) daily(f, what, f.stands[what], ev);
   if (f.day > 1) for (const m of [...f.crew, ...f.room]) if (oddOf(m) === "rises") for (const q of higherIn(f).row > 0 && f.crew.includes(m) ? f.crew : [m]) up(f, q, 1, ev);
   if (f.day > 1) for (const m of [...f.room, ...f.lift]) if (climbs(f, m)) up(f, m, 1, ev);
@@ -1723,7 +1725,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       });
     },
     joins(who, step) {
-      const m: Man = { ...man(f, who, step, 1), cans: TUNE.cans === "days" ? f.day : TUNE.cans, card: uid, since: f.day, ...((PEOPLE[who]!.several ?? 1) > 1 ? { many: PEOPLE[who]!.several! } : {}) }, drawn = f.free?.includes(uid) !== true, starts = drawn && (f.gratis ?? 0) > 0;
+      const m: Man = { ...man(f, who, step, 1), cans: (TUNE.cans === "days" ? f.day : TUNE.cans) + firstCans(f), card: uid, since: f.day, ...((PEOPLE[who]!.several ?? 1) > 1 ? { many: PEOPLE[who]!.several! } : {}) }, drawn = f.free?.includes(uid) !== true, starts = drawn && (f.gratis ?? 0) > 0;
       if (allRest(f) && !starts) f.started = [...(f.started ?? []), uid];
       if (starts) {
         f.gratis!--;

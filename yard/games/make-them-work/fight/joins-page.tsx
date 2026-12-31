@@ -35,8 +35,9 @@ export function JoinsPage(props: Props) {
         <div className="row" data-region="options" style={{ gap: GAP, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap" }}>
           {page.from.map((who) => <Signs key={who} who={who} w={wide} has={has.filter((x) => x === who).length} />)}
         </div>
-        <span className="col" data-region="who-starts" style={{ ...PLATE, fontSize: phone ? 12 : 17, gap: 4, alignItems: "center", textAlign: "center", textWrap: "balance" }}>{!phone && <span>{withOneMore(has.length + 1, obs)}</span>}{off !== "" && <b>{off}</b>}</span>
+        {!phone && <span className="col" data-region="who-starts" style={{ ...PLATE, flex: "none", maxWidth: 860, fontSize: 17, gap: 4, textAlign: "center", textWrap: "balance" }}><span>{withOneMore(has.length + 1, obs)}</span>{off !== "" && <b>{off}</b>}</span>}
       </div>
+      {/* A phone has room for who will be missing, beside the buttons, and not for the rule. */ phone && off !== "" && <b data-region="who-starts" style={{ ...PLATE, position: "absolute", left: 12, bottom: 10, maxWidth: w - 300, fontSize: 13, lineHeight: 1.25, textWrap: "balance" }}>{off}</b>}
       <div className="row" style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"], gap: 10, flexWrap: "nowrap", alignItems: "flex-end" }}><GoOn at="done" word="NOBODY" /><UndoButton /></div>
     </div>
   );

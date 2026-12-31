@@ -115,19 +115,21 @@ export type Now = { readonly difficulty: string; readonly act: number };
 const allOf = (o: Now): boolean => o.difficulty === "hard" && TUNE.hard.rest[o.act - 1]! > 0;
 /** Who of so many people has the day off, as a rule. */
 export function offRule(n: number, o: Now): string {
-  const all = allOf(o), k = spared(n), who = all ? "worked in" : "started";
-  return k === 0 ? "" : (all ? n : starters(n)) <= k ? `Whoever ${who} the last fight has the day off.` : `Of those who ${who} the last fight, ${k === 1 ? "whoever did the most hours has" : `the ${inWords(k)} who did the most hours have`} the day off.`;
+  const who = allOf(o) ? "worked in" : "started", k = spared(n);
+  return k === 0 ? "" : k === 1 ? `Of those who ${who} the last fight, whoever did the most hours has the day off.` : `Whoever ${who} the last fight has the day off${allOf(o) ? `, those with the most hours first, as long as ${inWords(starters(n))} are left to start` : ""}.`;
 }
+/** That one more starts from so many people on is said over the list when so few are missing: a phone's list has room for little else. */
+const SOON = 3;
 /** The same over his list, and from how many on it is one more: only the pick that got one there had said so (a player on Hard, 2026-12-30). */
 export function startsOf(n: number, o: Now): string {
   const k = starters(n), up = Array.from({ length: 60 }, (_, i) => n + 1 + i).find((x) => starters(x) > k);
   const who = n === 1 ? "the one person you have starts" : n - spared(n) < k ? `${inWords(n - spared(n))} of your ${inWords(n)} people starts` : `${inWords(k)} of your ${inWords(n)} people start`;
-  return `In each fight ${who}. ${offRule(n, o)}${up === undefined || n === 1 ? "" : ` From ${inWords(up)} people on ${inWords(starters(up))} start.`}`.trim();
+  return `In each fight ${who}. ${offRule(n, o)}${up === undefined || up - n > SOON ? "" : ` From ${inWords(up)} people on ${inWords(starters(up))} start.`}`.trim();
 }
 /** What becomes of the others once so many have sat down. */
 export const CHOICE = (k: number): string => `${k === 1 ? "Set down whoever starts today, for nothing." : `Set down ${k} who start today, for nothing.`} The others go back then, and may come another morning.`;
 /** What is to say of them beside their job. `now`: they are one of those who came up as the fight began. */
-export const alsoSays = (who: string, now = false): string => ((n) => `${isSeveral(who) ? ` ${PEOPLE[who]!.several} of them come, on one seat, with those who sit there already.` : ""}${n > 1 ? ` Takes ${n} seats.` : ""}${TUNE.works > 0 && (!now || TUNE.atOnce) ? " Works as you set them down, and has no can until tomorrow." : ""}${now ? " Costs nothing today." : TUNE.draws === 0 ? "" : TUNE.draws === 1 ? " Draw a card." : ` Draw ${TUNE.draws} cards.`}`)(seatsTaken(who));
+export const alsoSays = (who: string, now = false, /** The cans they have at once (rules.ts `firstCans`). */ cans = 0): string => ((n) => `${isSeveral(who) ? ` ${PEOPLE[who]!.several} of them come, on one seat, with those who sit there already.` : ""}${n > 1 ? ` Takes ${n} seats.` : ""}${TUNE.works > 0 && (!now || TUNE.atOnce) ? ` Works as you set them down, and has ${cans === 0 ? "no can until tomorrow" : cans === 1 ? "one can" : `${inWords(cans)} cans`}.` : ""}${now ? " Costs nothing today." : TUNE.draws === 0 ? "" : TUNE.draws === 1 ? " Draw a card." : ` Draw ${TUNE.draws} cards.`}`)(seatsTaken(who));
 
 /** The page after a fight: one of those who signed goes onto his list, or nobody. */
 export type JoinsAsk = { readonly ask: "joins"; readonly from: readonly string[] };

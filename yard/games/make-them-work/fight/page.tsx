@@ -54,7 +54,7 @@ import { comesTo, endNote, firstWins, saysEnd } from "./ends.ts";
 import { aimsAt, dayOffSays, highestFor, moreNow, noSeatFor, restsNext, reviewSays, ruleNow, second, stayNote, textNow, whyNow } from "./held.ts";
 import { LATE_NOW, hornNote, patienceNote } from "./board-says.ts";
 import { WayHome, useLifted } from "./seat.tsx";
-import { DUE, type Ev, type Fight, type Man, NIGHT, buildingOf, cardOf, costOf as costNow, forNothing, freeSeats, hasSeat, isLate, laidFor, offToday, offerNow, seatKey, names } from "./rules.ts";
+import { DUE, type Ev, type Fight, type Man, NIGHT, buildingOf, cardOf, costOf as costNow, firstCans, forNothing, freeSeats, hasSeat, isLate, laidFor, offToday, offerNow, seatKey, names } from "./rules.ts";
 import { stoppedOf } from "./noise.ts";
 import { type Sign } from "./says.ts";
 
@@ -562,7 +562,7 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
       // "It did not say in words that I must send somebody home" (a player on a phone, 2026-12-30).
       ...(who === null || none || hasSeat(f, who) ? {} : { next: `${noSeatFor(f, uid)} ${l.phone ? "Tap" : "Click"} whoever goes home for them.` }),
       // On a phone the card itself is held up beside its note, which need not say the same again.
-      ...(l.phone && !two && !none ? { tip: { title: face.title, line: who === null ? (/(\d+) free hours for each.*$/.exec(offerNow(f, uid) === null ? "" : as.text)?.[0] ?? more) : `${alsoSays(who, forNothing(f, uid))}${restsNext(f)}${shows ? ` ${SHOWS}` : ""}`.trim() } } : {}),
+      ...(l.phone && !two && !none ? { tip: { title: face.title, line: who === null ? (/(\d+) free hours for each.*$/.exec(offerNow(f, uid) === null ? "" : as.text)?.[0] ?? more) : `${alsoSays(who, forNothing(f, uid), firstCans(f))}${restsNext(f)}${shows ? ` ${SHOWS}` : ""}`.trim() } } : {}),
       ...(two && !none ? { tip: { title: face.title, line: begun ? id === "swap" ? `Now on whoever ${amid(f.crew.find((x) => x.id === first)!.who)} trades places with.` : `Now on whoever ${amid(f.crew.find((x) => x.id === first)!.who)} is to outdo.${((had) => (had === undefined ? "" : ` Until now that is ${amid(had.who)}, and one can only outdo one.`))(f.crew.find((x) => x.rivals.includes(first!)))}` : face.text } } : {}),
     };
   });

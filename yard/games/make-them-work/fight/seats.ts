@@ -10,7 +10,8 @@ import { type Fight, allRest, freeSeats } from "./rules.ts";
 export function withOneMore(n: number, o: Now): string {
   if (n === 1) return "Whoever you take is there as every fight begins, and costs nothing.";
   const k = Math.min(starters(n), n - spared(n));
-  return `With one more you have ${inWords(n)} people. As a fight begins ${k === n - spared(n) ? `${inWords(k)} of them ${k === 1 ? "starts" : "start"}` : `you choose ${inWords(k)} who start`}, for nothing. ${offRule(n, o)} Another one comes up every morning.`;
+  // With four people the two who did not start are all there is to choose from.
+  return `With one more you have ${inWords(n)} people. As a fight begins ${n - starters(n) <= k ? `${inWords(k)} of them ${k === 1 ? "starts" : "start"}` : `you choose ${inWords(k)} who start`}, for nothing. ${offRule(n, o)} Another one comes up every morning.`;
 }
 /** Some of his people in a sentence, as it begins or not. */
 const listed = (some: readonly string[], begins = true): string => some.map((w, i) => (i === 0 && begins ? inSentence(w) : amid(w))).join(", ").replace(/, ([^,]+)$/, " and $1");
