@@ -84,5 +84,77 @@
   "stands": 251,
   "special": 742,
   "lies": 1280
+ },
+ "brute-1": {
+  "stands": 199,
+  "draws": 643,
+  "lands": 1276
+ },
+ "brute-2": {
+  "second": 233,
+  "hit": 699,
+  "lies": 1241
+ },
+ "brute-3": {
+  "walks": 244,
+  "bites": 778,
+  "kneels": 1297
+ },
+ "nibs-1": {
+  "stands": 384,
+  "holds": 1096
+ },
+ "cook-1": {
+  "stands": 359,
+  "draws": 1121
+ },
+ "bailiff-1": {
+  "stands": 247,
+  "draws": 684,
+  "lands": 1241
+ },
+ "many-1": {
+  "stands": 225,
+  "draws": 696,
+  "lands": 1302
+ },
+ "prizefighter-1": {
+  "stands": 437,
+  "draws": 1175
+ },
+ "front_trooper-1": {
+  "stands": 203,
+  "special": 671,
+  "lies": 1256
+ },
+ "privateer-1": {
+  "stands": 271,
+  "draws": 758,
+  "lands": 1274
+ },
+ "huntsman-1": {
+  "stands": 192,
+  "draws": 616,
+  "lands": 1250
+ },
+ "mummer-1": {
+  "stands": 322,
+  "draws": 923,
+  "lands": 1348
+ },
+ "critic-1": {
+  "stands": 317,
+  "draws": 821,
+  "lands": 1296
+ },
+ "framer-1": {
+  "stands": 256,
+  "draws": 776,
+  "lands": 1248
+ },
+ "seer-1": {
+  "stands": 169,
+  "draws": 585,
+  "lands": 1234
  }
 }

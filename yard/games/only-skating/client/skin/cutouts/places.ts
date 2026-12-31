@@ -77,6 +77,8 @@ const ROWS: Readonly<Partial<Record<SpotId, Row>>> = {
   safety: { sheet: 'under', moves: { rules: [{ cut: 'guests', at: [.5, .735], size: .0007, does: 'hides', z: 1.6 }, { cut: 'dust', at: [.5, .735], size: .0007, does: 'shows', part: [.96, 1], z: 1.6 }] } },
   reading: { sheet: 'under', moves: { lamp: [{ cut: 'pillar', at: [.47, .735], size: .0011, does: 'hides', part: [0, .3], z: 1.6 }, { cut: 'cloud', at: [.47, .735], size: .0011, does: 'passes', part: [.05, 1], z: 1.7 }] } },
   no: { ends: .36, fires: [[.066, .345, .022]] },
+  // What moves there is in the Brothers' own hands (pair.ts).
+  'camp-plank': { moves: { plank: [], plank2: [] } },
   larder: { ends: .33, fires: [[.85, .275, .03]], sheet: 'larder', moves: { shelves: SHELVES } },
 };
 

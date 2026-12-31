@@ -59,7 +59,7 @@ type Errand = { readonly name: string; readonly go: () => Promise<unknown> };
 function firstMinute(): readonly Errand[] {
   const { map, kerb, cards } = firstPictures();
   const errandsOf = (of: typeof FIGHT | typeof TUTORIAL): readonly Errand[] => [
-    { name: `the place of ${of.name}`, go: () => Promise.all([wantSets(of.spots), wantBodiesSoon(HERS, foesNext), ahead(kerb)]) },
+    { name: `the place of ${of.name}`, go: () => Promise.all([ahead(kerb), wantBodiesSoon(HERS, foesNext), wantSets(of.spots)]) },
     { name: `who is in ${of.name}`, go: () => wantBodiesSoon(of.bodies).then(() => ahead(of === FIGHT ? cards : [])) },
   ];
   const [now, then] = lessonFirst() ? [TUTORIAL, FIGHT] : [FIGHT, TUTORIAL];
