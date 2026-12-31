@@ -91,7 +91,7 @@ const SIGNS: { readonly [V in FightVerb]: (p: Extract<UseOf<typeof FIGHT_VERBS>,
   redeye: (p) => [s("can", "+1"), s("hours", `×${p.n + 1}`)],
   sleepIn: () => [s("rest")],
   wake: () => null,
-  openbar: () => null,
+  openbar: () => [s("rest", "0")],
 
   urgent: (p) => [works(p.times), s("email", "+")],
   write: (p) => [s("email", more(p.n))],
