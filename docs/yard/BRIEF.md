@@ -7135,3 +7135,23 @@ About 19:25 UTC, once every fight had its painted figures:
 - **The armoured knights** are at a glance what they are a joke on: shoulder plates larger than the head, a power pack, a square gun, a hammer with lightning on it, the sign of an order. The candle wax on the shoulders stays. The signs are the game's own.
 - **Velvet's horns are her collar's**: two tall points that throw them in any light. In the good ending the collar is folded down, and the two who kiss have two plain shadows.
 - **The good ending**, after the kiss: her line at the controls; "And I NEVER fall", a panel to a word; Scuff's fist on the Emperor's, and his hand that opens and wiggles; Scuff down the golden hall with two guards behind her, her old board at his feet. It ends there. The zine's last page is drawn in the other ending only.
+
+### 5.267 The Emperor's palace, a skateboard's graphic (Only Skating, 2026-12-31)
+
+About 20:55 UTC, the first form of the good ending being up as painted miniatures, and in the quarter of an hour after it:
+
+> This whole scene is in full skate graphic comic style: Scruff doing the brofist (animate it so they both do the little wiggle after the fist bump), Scruff leaving her board by the emperor's feet, Scruff on the Emperor's board w/ two custodes after her, a closeup of the board.
+>
+> Then two more custodes and you see the full scene. In the throne room there are like reliquaries for the Emperor's old things. Check the lore; the emperor had a bunch of weapons and he gave out his sword and shield and shit to his sons. So there should be like indentations for a couple of them with tags saying "on loan to Roboute," etc.
+>
+> There's obviously a place for a skateboard, behind glass that's been smashed out. You can see Scruff's board by the Emperor's feet, the Emperor is still barely alive on the golden throne but he's giving a thumbs up. One of the custodes is looking at the other, taking in a genuine imperial miracle, the other has dropped to his knees.
+
+> also the Emperor's own skateboard should have funny stickers on it. Like "property of Big E" and under it another one with a steel donut with the words "donut steel"
+
+> the Horus' mace indentation the card should say "for my most (crossed out) least favorite son"
+>
+> like these are in the background of the scene, so I'm asking for something fairly specific
+
+- **The palace** is the one place in the story that is not painted miniatures: four panels of a comic in the skateboard's flat inks, then one picture over the whole page. Everything else of the good ending stays as it is.
+- **Where a thing stands in the background, its words are theirs to the letter**: "on loan to Roboute", "for my most least favorite son" with "most" crossed out, "property of Big E", "donut steel". What else hangs there is ours in the same spirit: the shield on loan to Lion, the spear to Leman, who has lost it again, the skateboard, in green pen, to Scuff; two more stickers, "#1 dad" and "my other ride is a throne".
+- **The lore as looked up:** the sword is with Guilliman, the shield with the Lion; the spear went to Russ, who did not care for it and kept losing it; the mace was the gift to Horus on the day he was made Warmaster.

@@ -31,7 +31,7 @@ it("the first fight has the whole kerb before a foe, those before her cards, and
   vi.doMock("../../../../packages/shell/src/art/line.ts", () => ({ slowLine: () => true }));
   vi.doMock("../skin/city.ts", () => {
     const file = (kind: string) => async (id: string) => (ask(`${kind}${id}`), {});
-    return { drawn: () => true, fetchSet: file("set "), fetchBody: file("all of "), fetchFirstCopy: file(""), cameOver: (_: string, read: Promise<unknown>) => read, Theatre: () => null };
+    return { drawn: () => true, fetchSet: file("set "), fetchBody: file("all of "), fetchFirstCopy: file(""), cameOver: (_: string, read: Promise<unknown>) => read, fetchHer: async () => file("her ")("pictures"), Theatre: () => null, CoverPicture: () => "she rides" };
   });
   const { storyFrom } = await import("../newcomer.ts");
   await import("../first.ts");
@@ -44,6 +44,9 @@ it("the first fight has the whole kerb before a foe, those before her cards, and
   for (const piece of KERB_PIECES) expect(at(piece), piece).toBeLessThan(at("set stair"));
   // Whoever fights there comes with the place he fights in, painted.
   expect(at("set stair")).toBeLessThan(at("card."));
+  // Regression (2026-12-31): painted, she had no body to fetch any more, which the title waited for, so she stood still on it for ever.
+  expect(at("her pictures")).toBeLessThan(at("card."));
+  expect(renderToStaticMarkup(createElement((await import("../skin/site.tsx")).CoverPicture as ComponentType))).toContain("she rides");
   for (const later of ["set nave", "all of "]) expect(at(later), later).toBe(Infinity);
 });
 

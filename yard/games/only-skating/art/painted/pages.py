@@ -46,9 +46,10 @@ def main():
     under(page, 520, 1200 - 22, f.width * .8, 34, .6); page.alpha_composite(f, (round(520 - f.width / 2), 1200 - 28 - air - f.height)); saved(page, "char.villain.sit")
     im = Image.open(raw / "player-1.png").convert("RGBA"); a = np.asarray(im); x0, y0, x1, y1, mask = cuts(im, 4, 1)[0]; part = a[y0:y1, x0:x1].copy(); part[..., 3] = np.where(mask[y0:y1, x0:x1], part[..., 3], 0)
     her = Image.fromarray(bleed(part)); her.thumbnail((480, 480), Image.LANCZOS); saved(her, "person.player")
-    big = raw / "title-scuff.png"
-    if big.exists():
-        f = next(figures(raw, "title-scuff", 1)); k = 716 / f.height; f = f.resize((round(f.width * k), 716), Image.LANCZOS); page = Image.new("RGBA", (max(1075, f.width + 20), 794)); under(page, page.width / 2, 760, f.width * .7, 34); page.alpha_composite(f, (round((page.width - f.width) / 2), 762 - 716)); saved(page, "char.player.title")
+    # On the title; and there on the golden board, once this browser has seen the good ending.
+    for big, name in (("title-scuff", "title"), ("title-gold", "gold")):
+        if not (raw / f"{big}.png").exists(): continue
+        f = next(figures(raw, big, 1)); k = 716 / f.height; f = f.resize((round(f.width * k), 716), Image.LANCZOS); page = Image.new("RGBA", (max(1075, f.width + 20), 794)); under(page, page.width / 2, 760, f.width * .7, 34); page.alpha_composite(f, (round((page.width - f.width) / 2), 762 - 716)); saved(page, f"char.player.{name}")
 
 
 if __name__ == "__main__": main()

@@ -11,6 +11,7 @@ import { unavailable } from "../../../packages/shell/src/cinema/available.ts";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { hasBeenFree } from "./done.ts";
 import { storyFrom } from "./newcomer.ts";
 import { paceOf, usePaceVars } from "./pace.ts";
 import type { Shape } from "./shape.tsx";
@@ -102,7 +103,7 @@ export function Cover(props: ViewProps<Shape>) {
   const words = wordsOn(form, w, h, boards);
   const tall = h * at.tall;
   const still = store.clock.frozen() || levelOf(shell.settings.motion) === "off";
-  const [up, setUp] = useState(false);
+  const [up, setUp] = useState(false), [golden] = useState(hasBeenFree);
   const [opening, endOpening] = useOpens(still), opens = opening && !boards;
   const { leaves, ride } = useRideOut(store.clock, still ? 0 : paceOf(shell.settings), up);
   const side = { w: tall * TITLE_STILL.wide, h: tall * TITLE_STILL.high };
@@ -113,9 +114,9 @@ export function Cover(props: ViewProps<Shape>) {
         <Art artKey={PLATE.home} w={w} h={h} fit="cover" />
         {/* She stands where the live picture will have her, and is gone before it comes: two of her are never seen through each other. */}
         <div data-cover-still="" style={{ position: "absolute", left: w * at.x - side.w * TITLE_STILL.x, top: h * at.wheels - side.h * TITLE_STILL.wheels, width: side.w, height: side.h, opacity: up ? 0 : 1 }}>
-          <Art artKey={`char/${ART.hero}/${TITLE_STILL.pose}`} w={side.w} h={side.h} fit="contain" />
+          <Art artKey={`char/${ART.hero}/${golden ? TITLE_STILL.golden : TITLE_STILL.pose}`} w={side.w} h={side.h} fit="contain" />
         </div>
-        {!unavailable() && <CoverPicture still={still} at={at} clock={store.clock} leaves={leaves} onUp={() => setUp(true)} onTrick={rides} />}
+        {!unavailable() && <CoverPicture still={still} golden={golden} at={at} clock={store.clock} leaves={leaves} onUp={() => setUp(true)} onTrick={rides} />}
         {/* The page's own dark under the words, gone by the time it reaches her. */}
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to right, var(--back) 8%, transparent 58%)", opacity: 0.88 }} />
       </div>

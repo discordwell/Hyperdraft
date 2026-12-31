@@ -75,16 +75,6 @@
   "draws": 825,
   "lands": 1362
  },
- "knight-1": {
-  "stands": 232,
-  "draws": 663,
-  "lands": 1083
- },
- "knight_captain-1": {
-  "stands": 251,
-  "special": 742,
-  "lies": 1280
- },
  "brute-1": {
   "stands": 199,
   "draws": 643,
@@ -156,11 +146,6 @@
   "stands": 169,
   "draws": 585,
   "lands": 1234
- },
- "oathless-1": {
-  "stands": 193,
-  "draws": 626,
-  "lands": 1285
  },
  "receiver-1": {
   "stands": 454,

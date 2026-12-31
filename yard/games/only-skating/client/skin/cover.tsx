@@ -10,7 +10,7 @@ import { unavailable } from '../../../../packages/shell/src/cinema/available.ts'
 import { world, type Cinema } from '../../../../packages/shell/src/cinema/scene.tsx';
 import type { Act } from '../../../../packages/shell/src/stage/director.ts';
 import { graphicsOf } from '../../../../packages/shell/src/stage/graphics.ts';
-import { TITLE_STILL } from '../shape.tsx';
+import { GOLDEN, TITLE_STILL } from '../shape.tsx';
 import { lampAt } from './lamp.ts';
 import { trickFor } from './plays.ts';
 import { vigil } from './theatre.tsx';
@@ -19,7 +19,7 @@ import { vigil } from './theatre.tsx';
 const set: Cinema = {
   ...vigil,
   // The shell calls whoever rides here its hero: she is the one of the fights, in the body and the light she has there.
-  makeCast: (key) => vigil.makeCast(key === 'hero' ? 'player' : key),
+  makeCast: (key) => vigil.makeCast(key.replace(/^hero/, 'player')),
   titleLit: lampAt('title'),
   makeWorld(name, title) {
     const { root, animate } = vigil.makeWorld(name, title);
@@ -75,6 +75,8 @@ export type Place = { readonly x: number; readonly wheels: number; readonly tall
  */
 export function CoverPicture(props: {
   readonly still: boolean;
+  /** She rides the golden board (../done.ts). */
+  readonly golden: boolean;
   readonly at: Place;
   readonly clock: Clock;
   /** When she began to ride out of it, on the clock, and what its times are multiplied by; null while she stays. */
@@ -92,7 +94,7 @@ export function CoverPicture(props: {
   const laid = useRef(now);
   laid.current = now;
   const again = useRef<() => void>(() => {});
-  const { still, clock } = props;
+  const { still, golden, clock } = props;
   useEffect(() => {
     const canvas = surface.current;
     if (canvas === null || unavailable()) return;
@@ -108,7 +110,7 @@ export function CoverPicture(props: {
         const act = still ? null : gone === null ? showAt(ms) : { name: LEAVES.by, began: leaves!.began - (start ?? leaves!.began), at: .5 * gone / LEAVES.ms, to: null, blows: { landed: 0, of: 0, next: 0 } };
         const x = at.x + (1.3 - at.x) * (gone === null ? 0 : outAt(gone));
         scene.size(scale, form);
-        scene.place('hero', 'hero', scene.camera.right * (2 * x - 1), 2.5 - 5 * at.wheels + tall * .5, tall, ms / 1000, 0, 0, 0, 1, 1, act);
+        scene.place('hero', golden ? `hero~${GOLDEN}` : 'hero', scene.camera.right * (2 * x - 1), 2.5 - 5 * at.wheels + tall * .5, tall, ms / 1000, 0, 0, 0, 1, 1, act);
         scene.draw(ms / 1000);
         last = clock.now();
         const does = gone === null ? act?.name ?? null : LEAVES.by;
@@ -142,7 +144,7 @@ export function CoverPicture(props: {
     const unlessLeft = (): void => { if (left()) stays.observe(root, { attributes: true, attributeFilter: [WAITS, 'data-goes-to'] }); else build(); };
     let wait = requestAnimationFrame(() => { wait = requestAnimationFrame(unlessLeft); });
     return () => { cancelAnimationFrame(wait); stays.disconnect(); stop(); };
-  }, [still, clock]);
+  }, [still, golden, clock]);
   // A new scale or form leaves the canvas's own size as it was, so no resize is seen: drawn again at its resolution.
   useEffect(() => { again.current(); }, [scale, form]);
   return <canvas ref={surface} aria-hidden="true" data-cinema="title" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block', pointerEvents: 'none', opacity: up ? 1 : 0, transition: still ? undefined : `opacity ${FADE}ms linear` }} />;

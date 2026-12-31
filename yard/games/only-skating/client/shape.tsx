@@ -516,7 +516,7 @@ export const DRAWN_SHARE = 0.92;
 export const BLOW_H = 68;
 
 /** The still of her on the title, which is the first frame of its live picture with her alone in it: how wide and high it is, in her heights there, and where her middle and her wheels are in it, as shares of that. */
-export const TITLE_STILL = { pose: "title", wide: 1.68, high: 1.24, x: 0.44, wheels: 0.94 } as const;
+export const TITLE_STILL = { pose: "title", golden: "gold", wide: 1.68, high: 1.24, x: 0.44, wheels: 0.94 } as const;
 
 /**
  * Scuff's art key with the gods whose blessings she holds (packet section 5: each god changes her body once, however
@@ -524,7 +524,10 @@ export const TITLE_STILL = { pose: "title", wide: 1.68, high: 1.24, x: 0.44, whe
  * The Theatre's cast draws each change (client/skin/cast.ts reads `heroGodsOf`); the 2D stage draws `player`'s finals for
  * every such key.
  */
-export const heroArt = (gods: readonly Kind[]): string => ["player", ...KINDS.filter((k) => gods.includes(k))].join("~");
+export const heroArt = (gods: readonly Kind[], golden = false): string => ["player", ...KINDS.filter((k) => gods.includes(k)), ...(golden ? [GOLDEN] : [])].join("~");
+/** The owner's words, 31 December 2026: "She has left her skateboard by his feet and is riding on a golden one with a double aquila." So she has that one from the good ending on. */
+export const GOLDEN = "golden";
+export const onGolden = (art: string): boolean => art.split("~").includes(GOLDEN);
 
 /** The gods a Scuff art key carries, in `KINDS` order; null for a key that is not hers (`hero`, `player`, `player~...`). */
 export function heroGodsOf(art: string): readonly Kind[] | null {

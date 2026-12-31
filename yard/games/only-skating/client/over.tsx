@@ -19,6 +19,7 @@ import { inWindow } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { art, SCENE_MIDDLE } from "./art.tsx";
+import { ENDING_ID, readDone, writeDone } from "./done.ts";
 import { EndingMoves, isStrip, isWhole, movesOver } from "./ending-pages.tsx";
 import { drawnAs, fallPicture, whoFell } from "./fall.tsx";
 import { Given, givenOver } from "./given.tsx";
@@ -124,25 +125,6 @@ function roadPictures(m: Told): { readonly seam: readonly ScenePicture[]; readon
 function storyEnding(o: Observation | null, ending: EndingKey | null): readonly ScenePicture[] {
   if (ending === null || o?.screen.view !== "over" || o.screen.result !== "won") return [];
   return endingScenes(ending);
-}
-
-/** What this browser has seen him win, by id; it held more once, and those stay in it unread. */
-const DONE_KEY = "yard.only-skating.done";
-const ENDING_ID: Readonly<Record<EndingKey, string>> = { "a4-free": "free", "a4-down": "down" };
-function readDone(): readonly string[] {
-  try {
-    const x: unknown = JSON.parse(localStorage.getItem(DONE_KEY) ?? "[]");
-    return Array.isArray(x) ? x.filter((i): i is string => typeof i === "string") : [];
-  } catch {
-    return [];
-  }
-}
-function writeDone(ids: readonly string[]): void {
-  try {
-    localStorage.setItem(DONE_KEY, JSON.stringify(ids));
-  } catch {
-    // No storage: the pictures say it from this run alone.
-  }
 }
 
 /** Those he has seen as its pictures came up; this one is put among them. */
