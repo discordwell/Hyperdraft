@@ -280,7 +280,8 @@
      "second": "he has pulled a thin soldier in a ceramic helmet in front of him by the collar and stands behind him.",
      "hit": "he is hit: down on one knee, one hand on the rifle, teeth shut.",
      "lies": "he sits on his heap of sacks with his back to us and rubs his feet."
-    }
+    },
+    "size": 0.95
    }
   ],
   "number": true,
@@ -380,7 +381,8 @@
      "second": "she runs with the whole door before her, shoulder against it.",
      "hit": "she is hit: the door is knocked round, one knee on the ground.",
      "lies": "she sits against her door, which has fallen, headdress in her lap, out of breath."
-    }
+    },
+    "size": 0.92
    }
   ],
   "called": "white headdress|Sister",
@@ -442,7 +444,8 @@
      "second": "it turns with one arm out like a gate, forearm level.",
      "hit": "it is hit: it does not bend; it is tipped back on its heels in one piece.",
      "lies": "it lies on its back as straight as it stood, the hammer on its chest like a knight on a tomb."
-    }
+    },
+    "size": 0.94
    }
   ],
   "called": "giant knights?|statues of knights|knights? in black plate|closed black helm",
@@ -784,7 +787,8 @@
      "second": "it lies curled round, the hole beside it open, a second small head in it.",
      "hit": "it is hit: thrown back in a bow, underside of short legs to us.",
      "lies": "rolled up into a ring of shell, teeth in the middle."
-    }
+    },
+    "size": 1.1
    }
   ],
   "stands": "It has no base"
@@ -801,7 +805,7 @@
    },
    {
     "poses": {
-     "second": "the skin of its side has split, and a small pale head looks out.",
+     "second": "the skin of its side has split a little, and out of the split come the first two pale shell rings of one small young one of its own kind, a worm with a small round toothed mouth; there is nothing human in there, no head and no skull.",
      "hit": "it is hit: a wave goes through the belly, stones pressing out.",
      "lies": "sunk down flat, skin in folds, rubble round it."
     }
@@ -844,7 +848,8 @@
      "second": "he aims level and holds the other palm out flat for coin.",
      "hit": "he is hit: both arms round his parchment to save it.",
      "lies": "he sits on the ground and looks for a tear in it."
-    }
+    },
+    "size": 1.13
    }
   ],
   "man": true,
@@ -947,13 +952,15 @@
     "poses": {
      "lands": "the cleaver has come down before him into the ground.",
      "second": "the lid lifted high in one hand, the other hand open and reaching."
-    }
+    },
+    "size": 1.17
    },
    {
     "poses": {
      "hit": "he is hit: hot fat flies off the apron, he steps back.",
      "lies": "he sits on the ground with the lid on his head."
-    }
+    },
+    "size": 1.12
    }
   ],
   "man": true,
@@ -1172,7 +1179,8 @@
      "second": "he holds out a pen in one hand and a sheet of paper in the other.",
      "hit": "he is hit: a plate springs open at his chest.",
      "lies": "he sits on the ground against his own sword, helm in his lap, papers round him."
-    }
+    },
+    "size": 1.24
    }
   ]
  },
@@ -1280,19 +1288,22 @@
     "poses": {
      "lands": "she shoves forward with both flat hands, coat flying behind her.",
      "sits": "she sits on the edge of her board in the air as on a wall, legs hanging."
-    }
+    },
+    "size": 1.14
    },
    {
     "poses": {
      "hit": "she is hit: coat and hair thrown forward round her, board tilted.",
      "hangs": "she hangs in the air as if somebody held her by the collar, head down, arms loose, toes over the board."
-    }
+    },
+    "size": 1.0
    },
    {
     "poses": {
      "lies": "she lies on the ground on her back, board beside her, for once touching it, and laughs.",
      "rides": "she rides, low, knees bent, wheels on the ground, arms out, delighted."
-    }
+    },
+    "size": 1.0
    }
   ],
   "man": true
@@ -1311,19 +1322,22 @@
     "poses": {
      "lands": "the blade has come round before it, low and hooked.",
      "second": "it bows forward, the hollow wide open like a door."
-    }
+    },
+    "size": 1.14
    },
    {
     "poses": {
      "takes": "it has reached far out to the left with the hooked blade, and the hook has caught behind the edge of a heavy steel shield that nobody holds any more and tears it away towards itself.",
      "hit": "it is hit: plates and pads burst off it."
-    }
+    },
+    "size": 1.0
    },
    {
     "poses": {
      "kneels": "down on one knee, one hand on the ground, horns forward.",
      "lies": "it has fallen in on itself, an empty hide with horns, plates round it."
-    }
+    },
+    "size": 1.14
    }
   ]
  },

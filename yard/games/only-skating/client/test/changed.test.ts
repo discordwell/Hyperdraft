@@ -4,12 +4,13 @@ import * as T from "three";
 import { beforeEach, expect, it, vi } from "vitest";
 import { embody } from "../../../../packages/shell/src/cinema/figure/index.ts";
 import { meshesOf, settle } from "../../../../packages/shell/src/cinema/figure/read.ts";
-import { KINDS } from "../shape.tsx";
+import { KINDS, heroArt } from "../shape.tsx";
 import { makeCast } from "../skin/cast.ts";
 import { FINE, OPEN, STONE, crackNet } from "../skin/cracks.ts";
 import { fetchEveryBody } from "../skin/figures.ts";
 import { given } from "../skin/given.ts";
 import { sitter } from "../skin/sitter.ts";
+import { vigil } from "../skin/theatre.tsx";
 import { blankCanvas } from "./canvas.ts";
 import { readBare } from "./glb.ts";
 
@@ -30,6 +31,17 @@ it("each god's change is on her while he has her, alone or with the others, and 
       she.pose("roll", 0.4);
       she.settle();
       expect(changedBy(she.root), `a picture, ${close ? "near" : "far"}`).toEqual(theirs);
+    }
+  }
+});
+
+it("each god's change is on her in a fight while he has her, alone or with the others, and no other's, and stays where she goes", () => {
+  // Regression (2026-12-31): she was painted anew for the fights, and what the gods had made of her was gone from her there.
+  for (const gods of [[], ...KINDS.map((k) => [k]), KINDS]) {
+    const cast = vigil.makeCast(heroArt(gods));
+    for (const time of [0, 1.5]) {
+      cast.animate(time, 0, 0, null, undefined as never);
+      expect(changedBy(cast.root), gods.join(" ")).toEqual([...gods].toSorted());
     }
   }
 });

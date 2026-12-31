@@ -23,7 +23,8 @@ def levels(key):
     """Where she rides and where the floor is, in shares of the stage's height from above, as spots.ts has them."""
     t = (CLIENT / "spots.ts").read_text(); base = dict(re.findall(r'"?([\w-]+)"?: \{ (hero: \{[^}]*\}, floor: [\d.]+)', t))
     row = re.search(rf'^  "?{re.escape(key)}"?: \{{ in: "([\w-]+)"(.*)$', t, re.M)
-    own = re.search(r"hero: \{ x: [\d.]+, y: ([\d.]+) \}, floor: ([\d.]+)", row[2] if "hero:" in row[2] else base[row[1]])
+    # The Last Park is no spot of the map's: it has the levels of its own country.
+    own = re.search(r"hero: \{ x: [\d.]+, y: ([\d.]+) \}, floor: ([\d.]+)", base[key] if row is None else row[2] if "hero:" in row[2] else base[row[1]])
     return float(own[1]), float(own[2])
 
 

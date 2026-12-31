@@ -124,6 +124,8 @@ const set: SpotSet = {
       body.rotation.z = (time === 0 ? .06 : .06+.05*Math.sin(time*.7)); body.position.y = time === 0 ? 0 : 9*Math.sin(time*.9); line.visible = n<.2; line.position.y = body.position.y*.6;
     };
     float(0);
+    // Nobody hangs there any more (docs/yard/only-skating/cast.md): the rope goes up out of the picture by itself.
+    him.visible = false;
     return {
       play: burnt ? { letters: (t) => letters.forEach(({ hot, glow, lick }, i) => { const s = Math.min(1, Math.max(0, t*3-i)); hot.visible = s>0; push(glow, s); push(lick, s*.62); }) }
         : { floater: (t) => { near_ = t; float(clock.value); } },
