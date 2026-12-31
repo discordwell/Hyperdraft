@@ -102,8 +102,9 @@ Counted after, at 20991205e0 on the evening of 30 December, his people as cards,
 | What a fight costs | 8 to 20 of 145 on Regular | on Hard, of 60: an office 6 in act 1, 11, 17 and 15; the last boss 26, and 14 of 63 lost to him |
 | Of the last three, on Hard | | The One-Thing Man beat 9 of 31, the Worried Builder 3 of 18, The Man Who Came Back 2 of 14 |
 | How long, on Hard | a quarter of the last two acts' fights won on the first day | 3 to 4 days; the last boss 5 |
-| With the last bosses of `players/notes/bosses.md`, on Hard | | FINHARD |
-| A first-time player on Regular, and whoever knows it | | FINREG |
+| On Hard with the last bosses of `players/notes/bosses.md` (102 runs) | 41 | 35; The One-Thing Man beat 9 of 27, the Worried Builder 6 of 14, The Man Who Came Back 4 of 14 |
+| The same by a player who does not give himself up (`fair`, 96 runs each) | 55 | 51; 7 of 29, 4 of 17 and 1 of 15 |
+| Then on Regular: a first-time player (120 runs each), and whoever knows it (60) | 30 and 93 | 32 and 88 |
 | Whoever does most of a run's hours | 69 of 100 with the Biohacker | 37; in 120 runs on Hard it is the Lawyer 39 times, the Senior Partner 24, the Assistants 11 |
 
 What a card saves him in a fight, more than a plain line in its place (164 fights, `SAVES` in `players/table.ts`): Folding Chairs 7, Nepotism 5, Employee of the Month 4, Sleep In 3, most others less than 2. 24 of 75 save nothing, plain or

@@ -81,3 +81,14 @@ All three won. A day on which END TURN would have won from the first moment: 2 o
 | The Worried Builder | 0, 0 | 29 | 1 | 16 |
 | Fights with a day for nothing (END TURN would have won as it began) | 11 of 13, as the players told it | 1 of 15 | 1 of 14 | 2 of 15 |
 | A last day without a card, mostly an OVERTIME | not counted | 8 of 15 | 5 of 14 | 5 of 15 |
+
+## Whole runs by the program, before and after
+
+| | Before | After |
+|---|---|---|
+| Whoever knows the game, on Hard | 41 of 100 (the hand-over's count) | 36 of 102 |
+| The same with `fair`, seeds 1 to 96 | 53 of 96 | 49 of 96 |
+| Whoever knows the game, on Regular | 93 of 100 (the hand-over's count) | 53 of 60 |
+| A first-time player on Regular, seeds 1 to 120 | 36 of 120 | 38 of 120 |
+
+On Regular the Builder beat the first-time player 9 times of 15 before and 7 of 13 now. Where nothing else is said the older counts are of the evening before, by the same program and with other seeds.
