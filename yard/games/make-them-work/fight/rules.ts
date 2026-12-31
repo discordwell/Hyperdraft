@@ -53,6 +53,8 @@ export type Man = {
   cans: number; asleep: boolean;
   /** Who works whenever this one does. */
   rivals: number[];
+  /** The day on which they sat down in his row; absent: they have been there from the first one on. */
+  since?: number;
   /** How many of them stand on this place, or share this seat; absent: one. Their week is that of the first of them (act4.ts). */
   many?: number;
   /** The day on which they last did what they do once a day, what a Rocket Scientist counts, and whether the two Departments have found out about each other (act4.ts). */
@@ -440,6 +442,7 @@ function knock(f: Fight, ev: Log): void {
     if (side === 1) {
       if (f.room.length < places(f)) enter(f, m, ev);
     } else if (hasSeat(f, who)) {
+      m.since = f.day;
       f.crew.push(m);
       ev?.push({ t: "join", man: { ...m, rivals: [] }, from: "street" });
     } else if (card !== undefined) f.used.push(card);
@@ -467,13 +470,21 @@ function remembers(f: Fight, m: Man): void {
   if (!yoursSign(f) || many < 1) return;
   f.gone = same === undefined ? [...of, { who: m.who, step: m.step, week: m.week, many }] : of.map((q) => (q === same ? { ...q, many: q.many + many } : q));
 }
+/** Whether whoever goes home works before that: Exit Interview is out. */
+export const lastWords = (f: Pick<Fight, "stands">): boolean => (f.stands.exit ?? 0) > 0 || (f.stands.farewell ?? 0) > 0;
+/**
+ * How often somebody of his works before they go home: so many times for each evening they have been through with him, and not at all on the day they came. It was five times for anybody, and three of six players sent
+ * their whole row home by day, for 1,000 to 10,000 hours, before anybody up there had done a thing (31 December 2026); a fight that was saved then goes on so (`exit`).
+ */
+export const lastJobs = (f: Pick<Fight, "stands" | "day">, m: Pick<Man, "since">): number => (f.stands.exit ?? 0) + (f.stands.farewell ?? 0) * (f.day - (m.since ?? 1));
 /** One of his goes home; whoever came by a card may come again by it. */
 function goesHome(f: Fight, m: Man, ev: Log): void {
   remembers(f, m);
   m.going = true;
-  // Exit Interview: before they go, also whoever was asleep.
-  if ((f.stands.exit ?? 0) > 0) m.asleep = false;
-  for (let i = f.stands.exit ?? 0; i > 0; i--) work(f, 0, m, ev);
+  const last = lastJobs(f, m);
+  // Also whoever was asleep.
+  if (last > 0) m.asleep = false;
+  for (let i = last; i > 0; i--) work(f, 0, m, ev);
   leave(f, m, ev);
   const back = comesBack(f, 0, m);
   if (m.card !== undefined) (back || f.used.push(m.card));
@@ -509,6 +520,7 @@ function sit(f: Fight, m: Man, ev: Log, from: "room" | "street"): boolean {
   if (weak === null) {
     // Whoever finds no seat does one thing for him, standing, and goes home (main, 2026-12-30: "or the best moment gets quieter"); with Exit Interview out as many as that says.
     if ((f.stands.exit ?? 0) > 0 || (from === "room" && inTrial(f))) {
+      m.since = f.day;
       m.free = m.week;
       m.going = true;
       f.crew.push(m);
@@ -525,6 +537,7 @@ function sit(f: Fight, m: Man, ev: Log, from: "room" | "street"): boolean {
   // They sit down before the Intern goes who makes room for them, and the seat is taken. While he went first, a Dean had a Run Club Captain work for it, who brought another Intern onto that seat, who went for them in turn:
   // 802 of them in one night (30 December 2026).
   for (const q of weak) q.going = true;
+  m.since = f.day;
   m.free = m.week;
   m.asleep = false;
   m.cans = f.stands.firstday + (from === "room" && f.today.length === 0 ? (f.rules["welcome"] ?? 0) : 0);
@@ -907,6 +920,7 @@ function swaps(f: Fight, his: Man, theirs: Man, ev: Log): void {
   for (const m of [his, theirs]) (alone(f, m.id), (m.rivals = []), (m.asleep = false));
   his.free = his.week = Math.round(PEOPLE[his.who]!.week * (buildingOf(f).weeks[1] ?? 1));
   theirs.free = theirs.week;
+  theirs.since = f.day;
   f.crew[to] = theirs;
   f.room[at] = his;
   f.aim = f.aim.map((id) => (id === theirs.id ? his.id : id));
@@ -1655,7 +1669,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       each(f, 0, m, ev, () => work(f, 0, m, ev));
     },
     joins(who, step) {
-      const m: Man = { ...man(f, who, step, 1), cans: TUNE.cans === "days" ? f.day : TUNE.cans, card: uid, ...((PEOPLE[who]!.several ?? 1) > 1 ? { many: PEOPLE[who]!.several! } : {}) }, drawn = f.free?.includes(uid) !== true, starts = drawn && (f.gratis ?? 0) > 0;
+      const m: Man = { ...man(f, who, step, 1), cans: TUNE.cans === "days" ? f.day : TUNE.cans, card: uid, since: f.day, ...((PEOPLE[who]!.several ?? 1) > 1 ? { many: PEOPLE[who]!.several! } : {}) }, drawn = f.free?.includes(uid) !== true, starts = drawn && (f.gratis ?? 0) > 0;
       if (allRest(f) && !starts) f.started = [...(f.started ?? []), uid];
       if (starts) {
         f.gratis!--;
@@ -1922,9 +1936,9 @@ export function idle(f: Fight, uid: string): Missing | null {
   return missing.includes(null) ? null : missing[0]!;
 }
 
-/** Out of the row, with Exit Interview out: whoever is relocated there works first, and goes. */
+/** Out of the row: whoever is relocated there goes home, and with Exit Interview out works first. */
 export const HOME = "home";
-export const canGoHome = (f: Pick<Fight, "rules" | "stands">, m: Pick<Man, "who">): boolean => (inTrial(f) || (f.stands.exit ?? 0) > 0) && m.who !== ME;
+export const canGoHome = (f: Pick<Fight, "rules" | "stands">, m: Pick<Man, "who">): boolean => (inTrial(f) || lastWords(f)) && m.who !== ME;
 /** The key of having somebody take the `to`th place in their row, or go home. */
 export const seatKey = (id: number, to: number | typeof HOME): string => `seat:${id}:${to}`;
 /** Everything that can be done now. */

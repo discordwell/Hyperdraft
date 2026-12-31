@@ -11,7 +11,7 @@ export { writes } from "./lying.ts";
 import { BOSS_STAYS, canSeat, pullsAt } from "./moving.ts";
 import { BOSS_SAYS, type Does, ME, PEOPLE, type Rung, amid, grown, inSentence, numberOf, readWho } from "./people.ts";
 import { type Turn, withThem } from "./read.ts";
-import { DESKS, DUE, TOP, type Due, type Fight, LATE, type Man, OPENS, type Side, afterDoug, besides, bites, buildingOf, canGoHome, climbs, comeWith, fee, freeSeats, inTrial, isAtIt, isLate, jobIn, lastOut, manyOf, names, refused, repeats, rests, wentHome, worksFirst, yoursSign } from "./rules.ts";
+import { DESKS, DUE, TOP, type Due, type Fight, LATE, type Man, OPENS, type Side, afterDoug, besides, bites, buildingOf, canGoHome, climbs, comeWith, fee, freeSeats, inTrial, isAtIt, isLate, jobIn, lastJobs, lastOut, lastWords, manyOf, names, refused, repeats, rests, wentHome, worksFirst, yoursSign } from "./rules.ts";
 import { PASSES } from "./act3.ts";
 import { type Bit, aloneOf, hours as hoursOf, jobOf } from "./says.ts";
 import { inYourRow } from "./yours.ts";
@@ -134,12 +134,18 @@ function outdoesSays(f: Fight, m: Man, over: readonly string[]): string {
   const not = [...(others.length > 0 ? [`when they are only joining in with ${others.join(" or ")}`] : []), ...(sets(does) || does === "crunch" ? ["when this one made them work"] : [])];
   return `Outdoes ${over.join(" and ")}: joins in and works too whenever they work${not.length === 0 ? "" : `, but not ${not.join(", or ")}`}.`;
 }
+/** What it is to send somebody home as things are, and with Exit Interview out what they do before it. */
+function goingSays(f: Fight, m: Man): string {
+  const last = lastJobs(f, m);
+  if (last > 0) return `Drag them onto your cards, and they work ${last === 1 ? "once" : `${last} times`} and go home.${(f.stands.farewell ?? 0) > 0 ? ` After this evening it is ${last + f.stands.farewell!}.` : ""}`;
+  return `Drag them onto your cards, and they go home. ${lastWords(f) ? `They came today, so they do nothing first; after this evening they work ${f.stands.farewell} times.` : "It costs nothing, and a seat is free."}`;
+}
 /** What can be done with somebody by hand, as their note says it. */
 export function byHand(f: Fight, m: Man, side: Side | "up"): readonly string[] {
   const lines: string[] = [];
   if (side !== "up" && canSeat(f, side, m)) lines.push(m.who === ME ? `Drag him, and he works from another place in the row: ${fee(f)} energy.` : `Open to relocation: drag them to another place in ${side === 0 ? "your row" : "the room"}, ${fee(f)} energy.`);
   else if (side === 1 && m.top === true && pullsAt(f, 1)) lines.push(BOSS_STAYS);
-  if (side === 0 && canGoHome(f, m)) lines.push((f.stands.exit ?? 0) > 0 ? `Drag them onto your cards, and they work ${f.stands.exit} times and go home.` : "Drag them onto your cards, and they go home. It costs nothing, and a seat is free.");
+  if (side === 0 && canGoHome(f, m)) lines.push(goingSays(f, m));
   return lines;
 }
 /** What is done to somebody of his by whoever is up there, this evening or all night: on a tag, and as their note says it. Null where nobody does anything. */
