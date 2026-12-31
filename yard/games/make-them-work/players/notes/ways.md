@@ -113,3 +113,19 @@ After that trim, on the same 60 seeds: mixed 42, emails 43, outdoing 45. Then bo
 as 0; all 79 go on now.
 
 **A sentence that was read the wrong way round:** "Each hour more today costs an email, not patience" was taken for writing one (a third player, on the trimmed rules). It says "Today the rest takes your emails first, one an hour".
+
+## Where it stands
+
+**The Seating Plan underlined** had come to cost nothing on the way (it was 2 and 1 before, and 1 and 0 for an evening). Two players of three won their evenings by it: 219 hours to 831, 430 to 1,552, "for no energy". It costs 1 both ways now and draws two cards underlined, as Healthy Competition had been mended before.
+
+**The third player** (`ways-emails-hard-2.md`) had the very run of the first, on the trimmed rules: won, afraid twice (20 patience left in act 3), two to six days a fight, none of them on the first day.
+
+**Regular cannot be brought under 90 without the newcomer.** The new cards help most whoever plays for the first time: 53 of 120 won there in place of 30, for they do something on the day they are drawn, alone. The one who knows the game wins 95. Tried on the same 60 seeds, the newcomer first (57 there):
+| Regular | a first-time player | who knows the game |
+|---|---|---|
+| as it is | 57 | 95 |
+| weeks of 1.1, 1.25 and 1.35 from act 2 on | 28 | 16 of the first 16 |
+| 100 patience in place of 130 | 33 | 43 of 46 |
+| 110 patience and weeks of 1.05, 1.2, 1.3 | 23 | not counted |
+
+He loses in act 1 or not at all. So Regular stays as it was.
