@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { FORMS, TALL, type Stance } from '../tricks.ts';
-import type { Move, Ride } from '../poses.ts';
+import { rides, type Move, type Ride } from '../poses.ts';
 import { pane, type Held } from './pane.ts';
 import type { Sheet } from './sheets.ts';
 
@@ -12,14 +12,22 @@ import type { Sheet } from './sheets.ts';
  */
 const full = Math.PI*2;
 /** The poses that are a form of hers (../tricks.ts `FORMS`). */
-const AS = {
+const NAMED = {
   rides: 'roll', crouches: 'crouch', pops: 'pop', tucks: 'tuck', lands: 'land', pushes: 'drive', coasts: 'coast', brakes: 'brake', stomps: 'stomp', flies: 'fly',
   struck: 'struck', met: 'met', held: 'held', sore: 'sore', tipped: 'tipped', beaten: 'beaten', down: 'down', cheers: 'cheer', reaches: 'reach', punches: 'punch',
 } as const satisfies Readonly<Record<string, keyof typeof FORMS>>;
-type Formed = keyof typeof AS;
-const FORMED = Object.keys(AS) as Formed[];
+/** Every pose with the form it is painted for; on her hands and knees and with a hand over her eyes she is in no form that has a name there. */
+const FORM_OF = {
+  ...(Object.fromEntries(Object.entries(NAMED).map(([pose, form]) => [pose, FORMS[form]])) as Record<keyof typeof NAMED, Ride>),
+  rises: rides.defeat,
+  looks: [[-3, 54, 0], .02, .5, [0, 8.05, 0], 0, 0, [-20, 48, 10], [18, 101, 13]] as Ride,
+};
+type Formed = keyof typeof FORM_OF;
+const FORMED = Object.keys(FORM_OF) as Formed[];
 /** Those with no board in the picture: hers is drawn beside them. */
-const BARE: ReadonlySet<string> = new Set(['over', 'tipped', 'beaten', 'down']);
+const BARE: ReadonlySet<string> = new Set(['over', 'tipped', 'beaten', 'down', 'rises', 'looks']);
+/** How high she stands on her board where that is drawn beside her, in her heights. */
+const ON_BOARD = .135;
 /** Turned in the air, from the one who looks to the right round by the front, an eighth of a turn at a time; at half a turn she is herself the other way round. */
 const TURNED = [null, 'turns1', 'turns2', 'turns3', 'flip', 'turns5', 'turns6', 'turns7'] as const;
 
@@ -76,7 +84,7 @@ export function lookOf(s: Stance, last: string, has: (pose: string) => boolean):
     return { pose, held: { at: [x, y+(ride[3][1]-8.05)/TALL*.4], over: .012*Math.sin(at[0]*1.7) }, board: null };
   }
   const about = (((-s.turn) % full)+full) % full, eighth = TURNED[Math.round(about/full*8) % 8]!, grab = grabbed(s);
-  if (s.loose > .5 && !BARE.has(nearest(ride, last, true)) && (whirls || Math.abs(wrap(s.shove)) > .5 || s.flick > .3)) {
+  if (s.loose > .5 && !BARE.has(nearest(ride, last, null)) && (whirls || Math.abs(wrap(s.shove)) > .5 || s.flick > .3)) {
     return { pose: 'over', held: { at: [x, y+(s.feet-4.5)/TALL], turn: spins, over: .1*Math.sin(-s.turn), flip: Math.cos(s.turn) < -.4 }, board: boardAt() };
   }
   if (grab && has(grab)) {
@@ -84,11 +92,11 @@ export function lookOf(s: Stance, last: string, has: (pose: string) => boolean):
     return { pose: grab, held: { at: [x, y+wheels*.5], turn: spins, flip }, board: null };
   }
   if (eighth && eighth !== 'flip') return { pose: eighth, held: { ...lands, at: [x, y+wheels*.5], turn: spins }, board: null };
-  const pose = nearest(ride, last, s.loose > .5), own = FORMS[AS[pose]], bare = BARE.has(pose), flip = eighth === 'flip', way = flip ? -1 : 1;
+  const pose = nearest(ride, last, s.loose > .5), own = FORM_OF[pose], bare = BARE.has(pose), flip = eighth === 'flip', way = flip ? -1 : 1;
   return {
     pose,
     held: {
-      ...lands, flip, at: [x+(bare ? 0 : 0), y+(bare ? 0 : wheels)],
+      ...lands, flip, at: [x, y+(pose === 'looks' ? ON_BOARD : bare ? 0 : wheels)],
       over: way*clamp((own[1]-ride[1])*.34, -.16, .16), gives: clamp((own[0][1]-ride[0][1])/TALL*.7, -.07, .1),
       turn: spins+(bare ? 0 : way*clamp((ride[4]-own[4])*.7, -.5, .5)), about: [0, .08],
     },
@@ -96,11 +104,13 @@ export function lookOf(s: Stance, last: string, has: (pose: string) => boolean):
   };
 }
 
-function nearest(ride: Ride, last: string, loose: boolean): Formed {
+/** The painted form nearest to hers; `loose`: whether her board is off her feet, and null asks among all of them. */
+function nearest(ride: Ride, last: string, loose: boolean | null): Formed {
   let best: Formed = 'rides', least = Infinity;
   for (const pose of FORMED) {
-    if (BARE.has(pose) !== loose && (BARE.has(pose) || loose)) continue;
-    const far = apart(FORMS[AS[pose]], ride)*(pose === last ? .8 : 1);
+    // Off her board there is none in her picture, on it there is; to look out she stands up on it.
+    if (loose !== null && (pose === 'looks' ? loose : BARE.has(pose) !== loose)) continue;
+    const far = apart(FORM_OF[pose], ride)*(pose === last ? .8 : 1);
     if (far < least) [best, least] = [pose, far];
   }
   return best;
@@ -108,8 +118,8 @@ function nearest(ride: Ride, last: string, loose: boolean): Formed {
 
 /** She is painted lighter than they are: taken down a little, so that one light falls on all of them. */
 const HERS = [.93, .91, .89] as const;
-/** What a hand shows in place of a pose it has no picture of. */
-const FOR: Readonly<Record<string, string>> = { flies: 'tucks', stomps: 'lands', coasts: 'rides', brakes: 'rides', punches: 'reaches', held: 'met', foot: 'tail', both: 'toe', smith: 'fifty', dark: 'fifty', nosed: 'fifty', five: 'fifty', board: 'fifty', sore: 'rides', reaches: 'pops', cheers: 'rides', beaten: 'tipped' };
+/** Forms that are shown by the picture of another. */
+const SHOWN_BY: Readonly<Record<string, string>> = { flies: 'tucks', stomps: 'lands', coasts: 'pushes', punches: 'reaches', held: 'met', foot: 'tail' };
 
 export function paintedScuff(key: string, url: string, sheet: Sheet, deck: { readonly url: string; readonly sheet: Sheet }) {
   const root = new T.Group(), base = new T.Group();
@@ -120,7 +130,7 @@ export function paintedScuff(key: string, url: string, sheet: Sheet, deck: { rea
   board.uniforms.grounded.value = 0; board.mesh.position.z = -.002;
   // Where a fire that stays on her burns (burns.ts).
   const hips = [-1, 1].map((s) => { const g = new T.Object3D(); g.name = `leg${s}`; own.add(g); return g; });
-  const shown = (pose: string): string => { let p = pose; for (let n = 0; n < 3 && !her.has(p); n++) p = FOR[p] ?? 'rides'; return her.has(p) ? p : 'rides'; };
+  const shown = (pose: string): string => (her.has(pose) ? pose : (SHOWN_BY[pose] ?? 'rides'));
   let last = 'rides';
   function pose(_move: Move, time: number, _attack: number, _hit: number, stance: Stance | null): void {
     const s = stance ?? { ...REST, ride: FORMS.roll }, { pose: p, held, board: b } = lookOf(s, last, her.has);

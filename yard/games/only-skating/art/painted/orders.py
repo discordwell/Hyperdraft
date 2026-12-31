@@ -7,7 +7,8 @@ HAND.json     {"id", "hand": one paragraph on the material, the light and the le
               "scene": a finished picture in the round, "base": what a figure stands on ("" for nothing), "cloth": how a plain
               coloured ground looks in this hand, "far": how what lies behind looks}
 CAST.json     what the cast's table says (cast/cast.md): {"people": {key: who, for a painter}, "swaps": [[words of the older orders, what stands
-              there now]], "cards" | "story" | "parts" | "places": {key: the whole subject, where the table changes it}, "names": {key: name}}
+              there now]], "cards" | "story" | "parts" | "places": {key: the whole subject, where the table changes it},
+              "sober": [cards on which she does not grin]}
 
 What is painted stands in the tables beside this file: people.json (each one's poses), places.json, things.json (board parts, gifts, things of
 the pages, maps, the cover), cards.json (cards whose older order is not there); and in art-runs/yard-only-skating/asks (165 cards, the story, the
@@ -29,6 +30,7 @@ load = lambda p: json.loads(Path(p).read_text())
 OLD_HAND = re.compile(r"cut out of paper|like cut paper|The place behind|Warm light from|Strong warm light|The light |bright edge|glow|The thing itself stands between|is only ground|only ground|tones of one|Paint it the way|searchlight", re.I)
 SMALL = {"men": "THREE", 2: "TWO", 3: "THREE", 4: "FOUR", 6: "SIX"}
 END = " No letters, no numbers, no frame, no signature."
+NUMBER = " No letters anywhere and no number but the one burnt into the armour plate, no frame, no signature."
 OWN = " Everybody is an adult. Every design is new and belongs to no existing game, film or book."
 
 
@@ -73,9 +75,9 @@ class Orders:
                 order = ["FIRST", "SECOND", "THIRD", "FOURTH", "FIFTH", "SIXTH"]
                 poses = " ".join(f"{order[i]}, {t}" for i, t in enumerate(s["poses"].values()))
                 prompt = (f"The pictures you are given are the model for the hand{' and, the first of them, for who this is' if n or like else ''}: {self.h['hand']} Everything is in focus from head to foot. "
-                          f"Paint a SHEET OF {SMALL[len(s['poses'])]} PHOTOGRAPHS OF ONE AND THE SAME FIGURE: {self.who(key)}{'. ' + stands if stands else ''}. Cut out on a fully transparent background, {laid}, all in exactly the same scale, seen exactly from the side at the height of the hips, {facing}, each whole from top to bottom; nothing touches or overlaps. The same figure to the last strap in each, only the pose is another; two arms and two legs and no more, but where the words give it others. {poses} "
+                          f"Paint a SHEET OF {SMALL[len(s['poses'])]} PHOTOGRAPHS OF ONE AND THE SAME FIGURE: {self.who(key)}{'. ' + stands if stands else ''}. Cut out on a fully transparent background, {laid}, all in exactly the same scale, seen exactly from the side at the height of the hips, {facing}, each whole from top to bottom; nothing touches or overlaps. The same figure to the last detail in each, only the pose is another; two arms and two legs and no more, but where the words give it others. {poses} "
                           f"No ground, no scenery, no cast shadow on the ground.{OWN}")
-                self.add(2 if n or like else 1, "figures", name, prompt + END, ([self.raw(f"{key if n else like}-1")] if n or like else []) + self.model("stage", "scene"), clear=True)
+                self.add(2 if n or like else 1, "figures", name, prompt + (NUMBER if p.get("number") else END), ([self.raw(f"{key if n else like}-1")] if n or like else []) + self.model("stage", "scene"), clear=True)
 
     def spots(self):
         for key, p in self.places["places"].items():
@@ -119,6 +121,7 @@ class Orders:
         old = {s["key"]: s for f in ("2026-12-24-deck.json", "2026-12-24-say.json") for s in load(ASKS / f)["subjects"] if s["key"].startswith("card.")}
         for key, s in {**{k: {"what": v["what"], "ground": v["ground"]} for k, v in self.cards.items()}, **old}.items():
             what = self.subject("cards", key, s["what"]); ground = s.get("ground") or "magenta pink"
+            if key not in self.c.get("sober", []) and re.search(r"Scuff|messy black hair|\bshe\b", what): what = re.sub(r",? ?(the |her )?(lips pressed together|mouth shut tight|mouth shut)", "", what) + " Where one sees her face, she grins with all her teeth: nobody in this war has as much fun as she has."
             prompt = (f"The pictures you are given are the model for the hand{' and for who she is, not for how she stands' if self.seen(what) else ''}: {self.h['hand']} Now ONE SMALL PICTURE FOR A PLAYING CARD in that hand, one thing, large and close, that says at the size of a thumb what happens: {what} "
                       f"BEHIND IT nothing but {self.h['cloth'].format(colour=ground)}. THE PICTURE WILL BE CUT TO TWICE AS WIDE AS HIGH: leave the upper sixth and the lower sixth of it quite empty, nothing there but that ground, no hair, no wheel; whoever is seen has his whole head under that upper line. Nobody else is in the picture.{OWN}")
             self.add(2, "cards", key, prompt + END, self.model("scene") + self.seen(what))
