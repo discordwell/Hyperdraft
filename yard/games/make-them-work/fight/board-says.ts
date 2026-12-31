@@ -205,7 +205,7 @@ export const upstairsSays = (tomorrow: number): string => `${tomorrow > 0 ? "" :
 export function laterOf(f: Fight, m: Man, side: Side): { readonly due: readonly Due[]; readonly times: number; readonly whole: number; readonly off: number } {
   return {
     due: (f.later ?? []).filter((d) => d.by === m.id && (d.on === true || d.day > f.day)).sort((a, b) => Number(a.on ?? false) - Number(b.on ?? false) || a.day - b.day),
-    times: m.times ?? 1, whole: PEOPLE[m.who]!.does === "builds" ? larger(f) : 1, off: !m.asleep ? (JOBS[PEOPLE[m.who]!.does]?.less?.(m, numberOf(m.who, side)) ?? 0) : 0,
+    times: m.times ?? 1, whole: PEOPLE[m.who]!.does === "builds" ? larger(f) : 1, off: !m.asleep ? (JOBS[PEOPLE[m.who]!.does]?.less?.(m, numberOf(m.who, side), side) ?? 0) : 0,
   };
 }
 /** Of what somebody hands over so many times as much: of the Worried Builder it is his worry, for beside "everything is ×1" his ×2 was taken for the size of his week (a player on Hard, 2026-12-30). */

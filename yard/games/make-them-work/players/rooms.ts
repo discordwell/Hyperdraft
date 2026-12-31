@@ -90,7 +90,7 @@ class Book {
 function comesTo(s: S, room: string): S {
   const go = game.rules.legal(s).find((a) => a.do === "go");
   if (go === undefined || go.do !== "go") throw new Error("this run does not stand on the map");
-  const b = BUILDINGS[room]!, stops = s.chart.stops.map((x) => (x.id === go.stop ? { ...x, kind: b.rank, group: room, more: { ...x.more, bus: undefined } } : x));
+  const b = BUILDINGS[room]!, stops = s.chart.stops.map((x) => (x.id === go.stop ? { ...x, kind: b.rank, group: room, more: { ...(x.more as object | undefined), bus: undefined } } : x));
   const r = game.rules.step({ ...s, chart: { ...s.chart, stops: stops as never } }, go.key);
   if (!r.ok || r.state.place.at !== "fight") throw new Error(`${room}: ${r.ok ? r.state.place.at : r.why}`);
   return r.state;

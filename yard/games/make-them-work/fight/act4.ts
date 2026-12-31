@@ -19,11 +19,14 @@ const g = (sign: Extract<Bit, { sign: string }>["sign"]): Bit => ({ sign }), t =
 const ASSISTANT = "assistant";
 /** So many stand on one place at the most. Each who signs works at once and fills the week of the next, one call inside the other, and with some hundreds of them there was no stack left (found while counting, 30 December 2026). */
 export const MANY = 99;
+/** From so many Assistants on they follow whoever is highest in his row around, and that one does nothing in the evening (rules.ts `followed`). */
+export const FOLLOW = 5;
 /** Whether it is their first time today: whoever does one thing enormously does it once a day. */
 const first = ({ f, m }: Pick<Hands, "f" | "m">): boolean => m.did !== f.day && ((m.did = f.day), true);
 const ONCE = "once a day, however often";
-/** From how many a Rocket Scientist counts down. */
-const FROM = 3;
+/** From how many a Rocket Scientist counts down; up there he had begun before one came in, or he signed before he was at one (in all of nine runs on Hard, 30 December 2026). */
+const FROM = 3, BEGUN = 2;
+const countOf = (m: Pick<Man, "count" | "card">, side: 0 | 1): number => m.count ?? (side === 1 ? BEGUN : FROM);
 /** Whether the two Departments stand side by side: then they have found out. */
 const besideSame = (row: readonly Man[], m: Man): boolean => [row[row.indexOf(m) - 1], row[row.indexOf(m) + 1]].some((q) => q !== undefined && q.who !== m.who && SAME.has(q.who));
 const SAME: ReadonlySet<string> = new Set(["department", "otherdept"]);
@@ -36,6 +39,11 @@ export function introduces(...rows: readonly (readonly Man[])[]): void {
 export const sitsApart = (row: readonly Man[], m: Man): number | null => (SAME.has(m.who) && m.met !== true && row.length > 1 && SAME.has(row.at(-1)!.who) && row.at(-1)!.met !== true ? row.length - 2 : null);
 /** Who comes in together, in this order: the two Departments with everybody else between them, or they would meet at the door. */
 export const atTheEnds = (group: string[]): string[] => ((two) => (two.length < 2 ? group : [two[0]!, ...group.filter((x) => !two.includes(x)), two[1]!]))(group.filter((x) => SAME.has(x)));
+/** So many hours that a Head of No has said no to are one patience, and so many emails that nobody up there reads. */
+const DESK = 40, PAGE = 10;
+export const sentBack = (f: Pick<Fight, "nos">): number => Math.ceil((f.nos ?? 0) / DESK);
+/** Who up there reads emails, and makes hours of them. */
+const READERS: ReadonlySet<string> = new Set(["lawyer", "night"]);
 /** Whoever says no does it in the morning, or as they are set down: it holds on the day it is said. */
 const refuses = (h: Hands, n: number): void => void (first(h) && h.make("shrug", n));
 /** What The One-Thing Man does, one thing a day and then from the first again, in a word, a sign and its number.
@@ -66,7 +74,7 @@ export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
     hands: true, run: (h) => h.handEach(h.n * h.k),
     // They double. While everybody up there got one more of them they were "a nuisance, never frightening": twelve of them, 24 patience, the worst of a whole act (a player at a desk, 2026-12-30).
     morning: (h) => h.gains(h.m, h.many),
-    says: ({ n, hand }) => `Each of them ${hand.toLowerCase()} ${hours(n)}. Every morning each of them has a new Assistant.`,
+    says: ({ n, hand, side }) => `Each of them ${hand.toLowerCase()} ${hours(n)}. Every morning each of them has a new Assistant.${side === 1 ? ` While ${FOLLOW} or more of them stand there they follow whoever is highest in your row around, and that one does nothing in the evening.` : ""}`,
     brief: ({ n }) => `${hours(n)} each. Every morning each of them has a new Assistant.`,
     notes: (_f, m) => [2 * (m.many ?? 1) > MANY ? `Tomorrow there are ${MANY} of them. There is room for no more on one place.` : `Tomorrow there are ${2 * (m.many ?? 1)} of them.`],
     signs: ({ n }) => [g("hours"), t(n), o("each")],
@@ -91,25 +99,33 @@ export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
   copies: {
     hands: true, run: (h) => h.hand(h.n * h.k),
     morning(h) {
+      if (h.side === 1) return ((best) => best !== null && h.comes(best.who, best.step))(h.highest(0));
       const q = h.row[h.row.indexOf(h.m) - 1];
       if (q !== undefined && q.top !== true && q.who !== "doug") h.gains(q, h.k);
     },
-    says: ({ n, k, hand, side }) => `${hand} ${hours(n)}. Every morning there ${k > 1 ? `are ${k} more` : "is one more"} of whoever ${side === 1 ? "stands" : "sits"} before him.`,
+    says: ({ n, k, hand, side }) => `${hand} ${hours(n)}. ${side === 1 ? "Every morning he makes a copy of whoever is highest in your row, on the same step, and the copy works up there." : `Every morning there ${k > 1 ? `are ${k} more` : "is one more"} of whoever sits before him.`}`,
     brief: ({ n, k }) => `${hours(n)}. Every morning ${k > 1 ? `${k} more` : "one more"} of whoever sits before him, on the same seat.`,
-    signs: ({ n, k }) => [g("hours"), t(n), o("+"), g("before"), t(`+${k}`)],
+    signs: ({ n, k, side }) => [g("hours"), t(n), o("+"), ...(side === 1 ? [o("your"), g("step")] : [g("before"), t(`+${k}`)])],
   },
   // What happens when his week is full is rules.ts `names`.
   saysno: {
     // As high every morning: one that grew was ahead of his row for four days, and nothing anybody did counted (30 December 2026, 31 of 38 fights lost by whoever knows the game).
-    hands: true, clock: true, run: (h) => refuses(h, h.n * h.k), dawn: (h) => refuses(h, h.n * h.k),
-    says: ({ n, side }) => `Every morning he says no to the first ${n} hours ${side === 1 ? "you hand over that day" : "of theirs"}, and does nothing else.`,
+    // What he has said no to comes back: "I only pressed END TURN until it was enough" (a player on Hard, 30 December 2026).
+    hands: true, clock: true, run: (h) => (h.side === 1 && h.hurts(sentBack(h.f)), refuses(h, h.n * h.k)), dawn: (h) => refuses(h, h.n * h.k),
+    says: ({ n, side }) => `Every morning he says no to the first ${n} hours ${side === 1 ? `you hand over that day. What he has said no to is on your desk again in the evening: a patience for every ${DESK} hours of it, and no shrug helps` : "of theirs, and does nothing else"}.`,
     brief: ({ n }) => `Says no to the first ${n} hours of theirs every day.`,
     signs: ({ n }) => [g("shrug"), t(n), o("a day")],
     now: (_f, m, side) => [g("shrug"), t(numberFor(m, side) * m.step)],
+    notes: (f, _m, side) => (side === 1 && (f.nos ?? 0) > 0 ? [`So far today he has said no to ${hours(f.nos!)}: ${sentBack(f)} of your patience tonight.`] : []),
   },
   mails: {
-    hands: true, once: true, run: (h) => void (first(h) && h.make("emails", h.n * h.k)),
-    says: ({ n }) => `Writes ${n} emails, to everybody: ${ONCE} he works.`,
+    hands: true, once: true,
+    run(h) {
+      if (!first(h)) return;
+      h.make("emails", h.n * h.k);
+      if (h.side === 1 && !h.row.some((q) => q !== h.m && READERS.has(q.who) && !q.full && !q.asleep)) h.hurts(Math.ceil((h.n * h.k) / PAGE));
+    },
+    says: ({ n, side }) => `Writes ${n} emails, to everybody: ${ONCE} he works.${side === 1 ? ` If nobody up there lives on emails, you read them: ${Math.ceil(n / PAGE)} patience, and no shrug helps.` : ""}`,
     brief: ({ n }) => `Writes ${n} emails, once a day.`,
     signs: ({ n }) => [g("email"), t(n), o("a day")],
     now: (f, m, side) => (m.did === f.day ? [] : [g("email"), t(`+${numberFor(m, side) * m.step}`)]),
@@ -117,15 +133,15 @@ export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
   counts: {
     hands: true,
     run(h) {
-      const left = h.m.count ?? FROM;
+      const left = countOf(h.m, h.side);
       h.m.count = left > 1 ? left - 1 : FROM;
       if (left < 2) h.hand(h.n * h.k);
     },
     says: ({ n, hand }) => `Counts down each time he works: three, two, one. At one he ${hand.toLowerCase()} ${hours(n)}, all at once, and begins again.`,
     brief: ({ n }) => `Counts down each time he works: three, two, one. At one, ${hours(n)}.`,
     signs: ({ n }) => [o("3 2 1 ›"), g("hours"), t(n)],
-    now: (_f, m) => ((left) => (left > 1 ? [o(left === 3 ? "three" : "two")] : []))(m.count ?? FROM),
-    notes: (_f, m, side) => ((left) => [left > 1 ? `${left === 3 ? "Three" : "Two"}. ${left === 3 ? "The time after next" : "Next time"} it comes: ${hours(numberFor(m, side) * m.step)}.` : `One. Now it comes: ${hours(numberFor(m, side) * m.step)}.`])(m.count ?? FROM),
+    now: (_f, m, side) => ((left) => (left > 1 ? [o(left === 3 ? "three" : "two")] : []))(countOf(m, side)),
+    notes: (_f, m, side) => ((left) => [left > 1 ? `${left === 3 ? "Three" : "Two"}. ${left === 3 ? "The time after next" : "Next time"} it comes: ${hours(numberFor(m, side) * m.step)}.` : `One. Now it comes: ${hours(numberFor(m, side) * m.step)}.`])(countOf(m, side)),
   },
   // They have never met. Once they have, neither does it again, wherever they stand then.
   same: {
@@ -173,7 +189,7 @@ export const ACT4_PEOPLE: Readonly<Record<string, Person>> = {
   copyowner: { name: "Copy Shop Owner", rung: "executive", at: "Making one more, to be safe.", job: "Mows it twice", week: 44, does: "copies", n: 4 },
   headofno: { name: "Head of No", rung: "executive", at: "Saying no to somebody who only said good morning.", job: "Tells the weeds no", week: 44, does: "saysno", n: 100, yours: 8 },
   newsletter: { name: "Newsletter Editor", rung: "white", at: "Sending the third one of this morning.", job: "Writes to everybody about the lawn", week: 18, does: "mails", n: 60, yours: 40 },
-  rocket: { name: "Rocket Scientist", rung: "white", at: "At three.", job: "Does nothing for three days, and then there is no hedge", week: 24, does: "counts", n: 90, yours: 80 },
+  rocket: { name: "Rocket Scientist", rung: "white", at: "At three.", job: "Does nothing for three days, and then there is no hedge", week: 24, does: "counts", n: 50, yours: 80 },
   department: { name: "The Department", rung: "white", at: "Doing it from the left.", job: "Mows from the left", week: 26, does: "same", n: 17, yours: 45 },
   otherdept: { name: "The Other Department", rung: "white", at: "Doing it from the right.", job: "Mows from the right", week: 26, does: "same", n: 17, yours: 45 },
   onething: { name: "The One-Thing Man", rung: "owner", at: "Doing one thing.", job: "Does the edge. Only the edge.", week: 1, does: "onething", n: 1 },

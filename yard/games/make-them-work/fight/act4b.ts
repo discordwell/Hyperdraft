@@ -20,6 +20,9 @@ const WATERS = 1.5;
 /** What everything is worth on both sides, by how often it has grown: he is worried about each of them. */
 const GROWS = [1, 1.5, 2, 3, 4, 6, 8, 12] as const;
 export const larger = (f: Pick<Fight, "grew">): number => GROWS[Math.min(GROWS.length - 1, f.grew ?? 0)]!;
+/** How often each of his may work on the first day while a Rule Keeper is up there, and how often today: one time less every morning, and once at the least. */
+const ALLOWED = 5;
+const allowed = (m: Pick<Man, "grown">): number => Math.max(1, ALLOWED - (m.grown ?? 0));
 /** How many rules the Rule Keeper has by now. */
 const rulesOf = (m: Pick<Man, "grown" | "step">, n: number): number => n * m.step * 2 ** (m.grown ?? 0);
 /** Whom the Gardener waters: whoever stands after her, on a higher step more of them. A Yes-Man has nothing of his own that could grow: he repeats what has grown already. */
@@ -56,15 +59,18 @@ export const ACT4B_JOBS: Readonly<Record<DoesInAct4B, Job>> = {
     notes: (f, m, side) => ((all) => (all > 1 ? [`${all} of them talk about it now.`] : []))(talking(side === 0 ? f.crew : f.room).length),
   },
   rulesheet: {
-    hands: true, clock: true,
+    hands: true, clock: true, counts: true,
     run: ({ n, k, hand }) => hand(n * k),
     morning: ({ m }) => void (m.grown = (m.grown ?? 0) + 1),
-    less: rulesOf,
-    says: ({ n, one, side, hand }) => `${hand} ${hours(n)}. Has a list of rules, and it is twice as long every morning: ${one}, ${2 * one}, ${4 * one}. Each rule takes an hour off everything ${side === 1 ? "you hand over" : "they hand you"}, each time, but not while the Rule Keeper sleeps.`,
+    // Up there his rules are for whoever is made to work again and again, and there is one less they may every morning. An hour off each thing was a wall for whoever hands over little at a time, and nothing to the one person who hands over
+    // everything (fifteen players on Hard, 30 December 2026: the room cost none of them anything).
+    less: (m, n, side) => (side === 1 ? 0 : rulesOf(m, n)),
+    fines: ({ f, m, hurts }, who) => void ((f.tally?.[who.id]?.[1] ?? 0) > allowed(m) && hurts(1)),
+    says: ({ n, one, side, hand }) => (side === 1 ? `${hand} ${hours(n)}. Has a rule: nobody in your row works more than ${ALLOWED} times a day, and one time less every morning. Each time more costs you a patience, and no shrug helps.` : `${hand} ${hours(n)}. Has a list of rules, and it is twice as long every morning: ${one}, ${2 * one}, ${4 * one}. Each rule takes an hour off everything they hand you, each time, but not while the Rule Keeper sleeps.`),
     brief: ({ n }) => `${hours(n)}. Takes ${n} off everything they hand you, each time, and twice as much every morning.`,
-    signs: ({ n }) => [g("hours"), t(`−${n}`), o("each · ×2 a day")],
-    now: (_f, m) => [g("shrug"), t(`−${rulesOf(m, ACT4B_PEOPLE["rulekeeper"]!.n)} each`)],
-    notes: (_f, m) => (m.asleep ? ["Asleep, so none of the rules counts now."] : []),
+    signs: ({ n, side }) => (side === 1 ? [g("work-again"), o(`> ${ALLOWED}:`), g("health"), t("−1")] : [g("hours"), t(`−${n}`), o("each · ×2 a day")]),
+    now: (_f, m, side) => (side === 1 ? [g("work-again"), o(`> ${allowed(m)}:`), g("health"), t("−1")] : [g("shrug"), t(`−${rulesOf(m, ACT4B_PEOPLE["rulekeeper"]!.n)} each`)]),
+    notes: (_f, m, side) => (m.asleep ? ["Asleep, so none of the rules counts now."] : side === 1 ? [`Today nobody in your row works more than ${allowed(m) === 1 ? "once" : `${allowed(m)} times`} for nothing.`] : []),
   },
   waters: {
     hands: true, clock: true,

@@ -61,6 +61,10 @@ export type Hands = {
   home(m: Man): void;
   /** They do nothing for the rest of the day. */
   sleeps(m: Man): void;
+  /** His row turns round, whoever sat last sits first: once a morning, however many up there want it. */
+  turns(): void;
+  /** Whoever of his has handed over the most today, and may be kept up all night; null where nobody has, or where nobody sleeps tomorrow. */
+  guest(): Man | null;
   /** So many hours for each in the room, and for him, if it is not said that he has none. */
   everybody(n: number, him?: boolean): void;
 };
@@ -98,13 +102,17 @@ export type Job = {
   /** Whoever leaves is there again the next morning: in the room another one like them, in his row they themselves, if there is a seat. */
   readonly back?: true;
   /** As long as they are at it: so many hours less of each thing that is handed to their side, by their number. */
-  readonly less?: (m: Man, n: number) => number;
+  readonly less?: (m: Man, n: number, /** Theirs. */ side: Side) => number;
   /** Hours have come over them, or he has answered what they asked: whether more follows from it. */
   readonly landed?: (h: Hands) => void;
   /** At the top, with a full week: whether something is still to come before they sign. */
   readonly holds?: (f: Fight, m: Man) => boolean;
   /** At the top: when a week of theirs is full they go home for the day, and the next one begins in the morning. `doubles`: each new week of theirs is twice as long as the one before, and they hand over twice as much in it. */
   readonly daily?: true; readonly doubles?: true;
+  /** They go by what each of his has handed over today, and how often each has worked (rules.ts `tally`). */
+  readonly counts?: true;
+  /** One of his has just worked, and they are up there and see it. */
+  readonly fines?: (h: Hands, who: Man) => void;
   /** Somebody else in their row has just done their job once. */
   readonly worked?: (h: Hands, who: Man) => void;
   /** What they do, as a sentence; in as few words as say it, for the card they are in his hand; and in signs. */
