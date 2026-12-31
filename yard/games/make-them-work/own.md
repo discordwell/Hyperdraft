@@ -73,7 +73,7 @@ week is full sits down in his row and does for him, at once, what they did to hi
 - One word for one thing: somebody **makes** calls, they **ring**, somebody **picks up**; somebody **writes** emails, they **lie there**, somebody **reads** them.
 - Whoever upstairs is pressed goes first, and after them the others from left to right. No press before that counts.
 - The night is the game's great moment and is played so that each round can be followed: each begins slower than the last one ended (`fight/pace.ts`).
-- Regular and Hard differ in his patience, 130 and 60, and from the third act on in what `TUNE.hard` (`fight/joins.ts`) adds on Hard: one more of them on the first morning, longer weeks, a boss a step higher, and the day off for whoever worked in the last fight. A Hard run begun with 45 gets the 15 more (`asHard` in `client/engine.ts`), and a fight begun by the rules
+- Regular and Hard differ in his patience, 130 and 60, in the weeks of the first act, which are three tenths shorter on Hard, and from the third act on in what `TUNE.hard` (`fight/joins.ts`) adds on Hard: one more of them on the first morning, longer weeks, a boss a step higher, and the day off for whoever worked in the last fight. A Hard run begun with 45 gets the 15 more (`asHard` in `client/engine.ts`), and a fight begun by the rules
   of before is fought to its end by them (`bites`: `on` in its rules is 1, and 2 in a new one).
 - A run begun before 30 December goes on with three chairs: whoever sits on one costs him patience once as each fight begins, 2, and 4 for whoever is higher up, and a chair may stay empty.
 - Whoever sits at the top of an office comes down by day 2 in acts 3 and 4.
