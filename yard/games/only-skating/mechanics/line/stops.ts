@@ -146,21 +146,21 @@ function spotKindsOf(g: Game, s: Named, reads: StopReads): readonly Kind[] {
 function inRoom(names: readonly string[]): string {
   return capitalize(andList([...new Set(names)].map((name) => {
     const n = names.filter((x) => x === name).length;
-    return /^the /i.test(name) ? name : n > 1 ? `${numberWord(n)} ${name}s` : `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
+    return /^the /i.test(name) ? name.replace(/^The /, "the ") : n > 1 ? `${numberWord(n)} ${name}s` : `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
   })));
 }
 /**
  * Who a fight is against, as somebody can know them who has read the story's first pages: a party by its name, the giants
  * with whose they are where they are the Cook's, the Levy by the men one sees, Lord Alabaster's as Attendants alone where
- * the place's own words name him (`told`); and one of the undercity's by his own name, who tells more of himself than their
- * party does. Regression (played by somebody new, 2026-12-24): "The Levy"
+ * the place's own words name him (`told`); whoever stands there by their own names, where the greatest of them is none of the
+ * party, or of Lord Alabaster's and no Attendant; and the undercity's by theirs, who tell more of themselves than their party
+ * does. Regression (played by somebody new, 2026-12-24): "The Levy"
  * and "The Management, in a bowl" told neither person from gang nor what the bowl was.
  */
 function whoFights(g: Game, p: PartyId, s: Named, cooks: boolean, told: string): string {
-  const kase = p === "undercity" ? caseAt(g, s) : undefined, first = kase === undefined ? null : leadOf(g, kase.enemies);
-  if (first !== null) return nameOfFoe(g, first);
-  const room = caseAt(g, s)?.enemies ?? [], lead = leadOf(g, room), from = lead === null ? null : partyOf(lead);
-  if (from !== null && from !== p) return inRoom(room.map((e) => nameOfFoe(g, String(e.enemy))));
+  const room = caseAt(g, s)?.enemies ?? [], lead = leadOf(g, room), names = room.map((e) => nameOfFoe(g, String(e.enemy)));
+  if (lead !== null && p === "undercity") return names.length === 1 ? names[0]! : inRoom(names);
+  if (lead !== null && (partyOf(lead) !== p || (p === "keepers" && !/attendant$|^lord/.test(lead)))) return inRoom(names);
   if (p === "keepers" && told.includes(parties[p].name.replace(/ \S+$/, ""))) return parties[p].name.replace(/^.* /, "");
   return capitalize(p === "conscripts" ? `${parties[p].name}'s troopers` : p === "brutes" && cooks ? parties[p].name.replace(/^the /, "the Cook's ") : parties[p].name);
 }

@@ -1635,7 +1635,7 @@ export const hitsBackFor = (turn: LineTurn | null, uid: number, presses: End | n
 /** Who he is under the pointer: a man of Lord Alabaster's by whose he is as well, and so a giant of the Cook's where the act ends on him (`cooks`, stop-figure.tsx `endsOnTheCook`), which the map says of them too; anybody else by his name, his own where two of a kind have one each. */
 export function whoHeIs(e: Pick<EnemyView, "enemy" | "name" | "cast">, cooks: boolean): string {
   const party = weightOf(e.enemy as string) === "boss" ? null : partyOf(e.enemy as string);
-  return party === "keepers" ? `${castName("boss-3")}'s ${e.name}` : party === "brutes" && cooks ? `The Cook's ${e.name}` : (e.cast ?? e.name);
+  return party === "keepers" || party === "troupe" ? `${castName("boss-3")}'s ${e.name}` : party === "brutes" && cooks ? `The Cook's ${e.name}` : (e.cast ?? e.name);
 }
 
 /**

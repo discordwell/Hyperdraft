@@ -88,8 +88,8 @@ const PAINTED: Readonly<Record<string, readonly OwnPart[]>> = {
   town_clock: [{ title: "Who strikes it, and the way out", lines: [], painted: [{ art: "painted/town_clock/man", says: "The iron man under the face" }, { art: "felled/town_clock", says: "The face, once it is down" }] }],
 };
 
-/** What a foe does by the place it stands in and not by a move: the Gatehouse Clock's hour, the Giant's two hammers, the Pay Wagon's gun for each trick of her line. */
-const BY_ITS_PLACE: Readonly<Record<string, string>> = { town_clock: "a1-clock", giant: "a1-giant", pay_wagon: "a1-boss" };
+/** What a foe does by the place it stands in and not by a move: the Gatehouse Clock's hour, the Giant's two hammers, the Pay Wagon's gun for each trick of her line, the signs The Great No nails up. */
+const BY_ITS_PLACE: Readonly<Record<string, string>> = { town_clock: "a1-clock", giant: "a1-giant", pay_wagon: "a1-boss", old_no: "a1-under-last" };
 /** The Block the Pay Wagon's doors put up as they shut, on Regular and on Hard. */
 const DOORS = ((a) => [a.effect, a.hardEffect ?? a.effect].map((ops) => ops.flatMap((o) => (o.op === "gainBlock" ? [o.amount] : []))[0]))(game.content.enemies[foeId("pay_wagon")]!.pattern.actions[0]);
 /** And when it does it, where its place's rule goes on for long. */
