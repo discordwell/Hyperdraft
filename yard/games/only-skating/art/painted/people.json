@@ -430,7 +430,7 @@
   "stands": "It stands on its own bare feet, without a base"
  },
  "knight": {
-  "who": "one of the Unbending: a giant in black plate as broad as a church door that one takes for a statue, a smooth closed helm with one thin slit, thick candle wax run down both shoulders, a hammer as long as a man with a solid square head, bits of paving grown onto its feet",
+  "who": "one of the Unbending: a giant in black armour, huge round shoulder plates with a brass rim, candle wax and burning stumps of candles run down over them, a white tower on the plate, a power pack with two round vents, a closed helmet with a white stripe, two red lenses and a grille, parchment strips under red seals, a hammer as long as a man with pale blue arcs painted on its head, and at his hip a huge short square gun",
   "sheets": [
    {
     "poses": {
@@ -445,7 +445,7 @@
      "hit": "it is hit: it does not bend; it is tipped back on its heels in one piece.",
      "lies": "it lies on its back as straight as it stood, the hammer on its chest like a knight on a tomb."
     },
-    "size": 0.94
+    "size": 1.0
    }
   ],
   "called": "giant knights?|statues of knights|knights? in black plate|closed black helm",
@@ -453,7 +453,7 @@
  },
  "knight_captain": {
   "like": "knight",
-  "who": "the captain of the Unbending: the same giant a head taller, one arm riveted back on, its stone plinth still on its feet",
+  "who": "the captain of the Unbending: the same giant, a tall stiff crest of white and red bristles across his helmet from ear to ear, and a torn dark red cloak",
   "sheets": [
    {
     "poses": {
@@ -1165,7 +1165,7 @@
   "sheet": "seer-1"
  },
  "oathless": {
-  "who": "a traitor knight: a giant in black plate split down the front and riveted back together crooked, candle wax on his shoulders burnt black, a grey face in the split of the helm, a two-handed sword gone black along its edge, run through a thick stack of papers up to the hilt like the spike on a shop counter",
+  "who": "a knight who broke his oath: one of the same giants gone bad, his armour dirty dark red over bare iron, spikes round the vents and on the rims, the wax burnt black, the white tower scratched out, torn sheets of oath paper hanging from him, a two-handed sword with a running chain of teeth, a stack of papers run onto it",
   "sheets": [
    {
     "poses": {
@@ -1180,7 +1180,7 @@
      "hit": "he is hit: a plate springs open at his chest.",
      "lies": "he sits on the ground against his own sword, helm in his lap, papers round him."
     },
-    "size": 1.24
+    "size": 1.0
    }
   ]
  },
