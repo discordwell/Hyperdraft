@@ -7155,3 +7155,18 @@ About 20:55 UTC, the first form of the good ending being up as painted miniature
 - **The palace** is the one place in the story that is not painted miniatures: four panels of a comic in the skateboard's flat inks, then one picture over the whole page. Everything else of the good ending stays as it is.
 - **Where a thing stands in the background, its words are theirs to the letter**: "on loan to Roboute", "for my most least favorite son" with "most" crossed out, "property of Big E", "donut steel". What else hangs there is ours in the same spirit: the shield on loan to Lion, the spear to Leman, who has lost it again, the skateboard, in green pen, to Scuff; two more stickers, "#1 dad" and "my other ride is a throne".
 - **The lore as looked up:** the sword is with Guilliman, the shield with the Lion; the spear went to Russ, who did not care for it and kept losing it; the mace was the gift to Horus on the day he was made Warmaster.
+
+### 5.268 How the game opens (Only Skating, 2026-12-31)
+
+About 21:15 UTC, after the good ending ("Very nice!"):
+
+> Okay, so for the game intro, it should open with the "In the grim darkness of the far future, there is" (with the aquila)
+> and then the title screen with "only skating" spraypainted
+
+And right after:
+
+> so the words show up and then they fade out, reasonably quickly, then it's the title screen. only happens when you reload the game
+
+- **A black page**, a golden two-headed eagle of the game's own drawing, and under it "In the grim darkness of the far future, there is": gone after two and a half seconds, or at a press or a key. Then the title, and a spray can writes ONLY SKATING on it, pull by pull.
+- **Once, as the page is loaded**, and never when the title is come back to from a run. It stands with the first page, before the script.
+- **The sentence no longer stands under the name on the title:** the can has just finished it. It stays the game's description everywhere else, word for word (LN535).
