@@ -79,6 +79,10 @@ week is full sits down in his row and does for him, at once, what they did to hi
 - Whoever sits at the top of an office comes down by day 2 in acts 3 and 4.
 - The Biohacker counts every second shrug (`SHRUGS`), for the same shrugs keep him from being hit: before, he alone did two thirds of all the hours of a run built on him.
 - What a card on the table does every morning it does at once too, as it is played (`DAILY` in `fight/rules.ts`): in a fight of four days the first morning is late.
+- **From act 3 on the room does something to the row, and not only to him** (31 December 2026, `players/notes/rooms.md`). Whoever read what an evening would do lost most in act 1 and next to nothing after it: a room handed hours over, and a strong row shrugged them off. Now the people of each place
+  take somebody away for a day, turn the row round, copy the best one, or cost him by how he plays: overwork is fined, work that was refused comes back. Three things hold for all of it: it is seen before and has an answer; it takes nobody for good; and it asks more of a row that one person carries
+  than of a weak one. In his own row the same people do what they always did. A larger hit is no such thing: it only finishes whoever is weak already.
+- **The buttons say nothing of tomorrow until those who start have sat down** (`opening` in `fight/ends.ts`): "tomorrow: you give in" stood on every first morning, and by the second fight nobody believed the number any more.
 - Nothing waits for a later act: every rare, a card with its plus, all five executives and every piece of clothing can be met in the first. What a strong
   find costs is how rare it is, that there is one of it, and what it asks (a place in the row, a chair of three, energy, patience, a deck round it).
 - Some pieces are simply good for anybody and change what a row wants, and their one sentence names no kind: that they work together is found out and not

@@ -115,6 +115,16 @@ underlined: those that count emails, or that count who outdoes whom, in a list t
   its own and before the last bosses did what they are about on the first evening). So 41 is his number and not a person's.
 - Three who had never seen it played it by hand on 30 December: not afraid in act 1, afraid on some days from act 2 on, and one card or one relocation turned those days. What they stumbled over is mended.
 
+## The rooms of acts 3 and 4 against somebody who reads (31 December 2026)
+
+The whole of it, with the tables: `players/notes/rooms.md`. For whoever goes on:
+- **Two players count, and they feel different things.** The program is hurt by hits and wins or loses by them. Whoever reads shrugs hits off and pays only what follows from how he plays. So what is to be harder for the one is done by deeds, and what is to be easier for the other by smaller hits: the two can be turned
+  against each other without the game as a whole getting harder.
+- **A deed belongs to one place** (`fight/act3.ts`, `act4.ts`, `act4b.ts`) and stands in the first group of most of its rooms: a room lasts two or three days, and who comes on the third has nobody left to do it to.
+- What a deed needs of the rules is there: `tally` (what each of his has handed over today, and how often each has worked; kept only while somebody up there `counts`), `kept` and `guest` (who does nothing this evening, and who sleeps tomorrow, with a tag and a line by `keptBy`), `fines`, `turns`, `comes` with `copied`.
+- **Look at the first evening of a room after every change of who stands in it.** A Newsletter Editor beside a Senior Partner, who lives on emails, made it 135. No test shows that.
+- `players/rooms.ts play` with lists real players brought to a door says in a minute what a change does; the simulated reader pays about three times what a real one pays, so it only says more or less.
+
 ## Whoever comes along costs patience (since 28 December)
 
 Main counted all 680 threes on the chairs: they decide the run, and they cost nothing. The best three as they come won 90 of 100 on Hard. So whoever sits on a
@@ -211,7 +221,7 @@ By the numbers of `players/notes/act4-hard.md`, `act4-hard-2.md` and `bosses.md`
 
 - **The Worried Builder is the softest of the last three once a row stands.** His last evening needed no card in any of three fights: the row that has come so far does 5,000 to 10,000 hours by END TURN, at ×1.5 more. Longer weeks do not mend it. What was not tried: two weeks and not three, the second one four times the first, so that no day lies between.
 - **An evening OVERTIME wins without a card** still ends five of fifteen fights, and players call it bored: "it was decided the day before, and I only pressed the button". To end those early too would take the great night away (`own.md`).
-- **For whoever reads, the rooms before the last one are easy on Hard:** 0 to 13 patience in most of them. Head of No is waited out: "I only pressed END TURN until it was enough".
+- **Exit Interview with a Chief of Staff wins fights by day, before anybody up there has done anything:** sent home, he has the whole row work five or eight times, 3,463 hours in one room and 6,202 of an act 3 boss (`players/notes/rooms-whole-a.md`, `rooms-r1-a.md`). Whoever has both pays nothing in any room. It is the card, and no room mends it.
 - It is still won in much the same way: one person who hands over a lot, and somebody who has them work again. The day off, The One-Thing Man and The Man Who Came Back are what makes players do otherwise.
 - Relocating is used now: 21 times in 1,235 acts of nine players, in the room (the two Departments, whom a Copy Shop Owner copies) and in one's own row. It had been once in 312 acts and three times in 422.
 - Healthy Competition, Job Swap and the places of a card in a full row are thirty lines to compare at the interface.
