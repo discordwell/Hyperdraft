@@ -266,13 +266,14 @@ function Scene(props: { readonly name: SceneName; readonly asks?: SceneAsk } & F
   const { name, asks, ...framed } = props;
   return <Frame {...framed} name={name} size={SCENE_SIZE} painted={PAINTED[name]} paint={(canvas, t, wide, high) => drawScene(canvas, name, { ...asks, t, w: wide, h: high })} />;
 }
-type Framed = { /** Whose greys it has (tone.ts); absent: its own. */ readonly city?: string | undefined; /** People fight in it. */ readonly room?: boolean; readonly says: string; readonly w: number; readonly h: number; readonly part?: Partial<Part> | undefined; readonly low?: true };
+type Framed = { /** Whose greys it has (tone.ts); absent: its own. */ readonly city?: string | undefined; /** People fight in it. */ readonly room?: boolean; readonly says: string; readonly w: number; readonly h: number; readonly part?: Partial<Part> | undefined; readonly low?: true; /** A painting over the whole page: `part` moves it only as far as nothing is bare above or under it. */ readonly fills?: true };
 function Frame(props: Framed & { readonly name: string; readonly size: { readonly w: number; readonly h: number }; readonly painted?: Paint | undefined; readonly paint: (canvas: HTMLCanvasElement, t: number, wide: number, high: number) => unknown; /** Whoever is in the painting: they are drawn, for they move and wear what they wear. */ readonly people?: (canvas: HTMLCanvasElement, t: number, wide: number, high: number) => unknown }) {
   const { name, w, h, size, painted } = props, src = useTone(painted?.src, props.city, props.room), { x0, x1, y0, y1 } = { x0: 0, x1: size.w, y0: 0, y1: size.h, ...props.part }, sharp = useSharp();
   const dot = Math.max(dotOf(sharp, Math.min(w / (x1 - x0), h / (y1 - y0)) + 0.001, Math.floor), painted === undefined ? 0 : dotOf(sharp, Math.max(w / painted.w, h / painted.h) - 0.001, Math.ceil));
   // Where the picture's middle stands in the box, and a sheet about it that is large enough on every side. A picture that is
   // cut off at its right is cut off just there, whatever room is left.
-  const at = { x: x1 < size.w - EDGE ? w - (x1 - size.w / 2) * dot : w / 2 - ((x0 + x1 - size.w) / 2) * dot, y: props.low ? h - (size.h / 2) * dot : h / 2 - ((y0 + y1 - size.h) / 2) * dot };
+  const stood = props.low ? h - (size.h / 2) * dot : h / 2 - ((y0 + y1 - size.h) / 2) * dot, room = painted === undefined || props.fills !== true ? 0 : Math.max(0, (painted.h * dot - h) / 2);
+  const at = { x: x1 < size.w - EDGE ? w - (x1 - size.w / 2) * dot : w / 2 - ((x0 + x1 - size.w) / 2) * dot, y: props.fills === true && painted !== undefined ? Math.max(h / 2 - room, Math.min(h / 2 + room, stood)) : stood };
   const odd = (n: number): number => 2 * Math.ceil(n / dot) + 1, wide = painted?.w ?? odd(Math.max(at.x, w - at.x)), high = painted?.h ?? odd(Math.max(at.y, h - at.y));
   const left = (mid: number, n: number): number => Math.round((mid - (n * dot) / 2) * sharp) / sharp;
   const stands = { position: "absolute", left: left(at.x, wide), top: left(at.y, high), width: wide * dot, height: high * dot } as const;
@@ -376,7 +377,7 @@ const OPENS_PART: Readonly<Record<number, Partial<Part>>> = { 1: { y0: 4, y1: 22
 const opening = (act: number, city: string): Paint | undefined => PAINTED[`opens/${city}`] ?? PAINTED[`opens/${act}`];
 export const hasOpening = (act: number, city: string): boolean => opening(act, city) !== undefined;
 export const Opens = ({ act, city, him, ...box }: OnBus & { readonly act: number; readonly city: string }) => (
-  <Frame {...box} part={OPENS_PART[city === "newyork" ? 4 : act] ?? {}} name="opens" city={city} size={OPENS_SIZE} painted={opening(act, city)} says={act === 1 ? `${NAME} stands in his front door, and Bryce mows next door` : `${NAME} gets out of the night bus and looks at the city`} paint={(canvas, t, w, h) => paintOpens(canvas, t, w, h, act, city, today(him), true)} people={(canvas, t, w, h) => paintOpens(canvas, t, w, h, act, city, today(him), false)} />
+  <Frame {...box} fills part={OPENS_PART[city === "newyork" ? 4 : act] ?? {}} name="opens" city={city} size={OPENS_SIZE} painted={opening(act, city)} says={act === 1 ? `${NAME} stands in his front door, and Bryce mows next door` : `${NAME} gets out of the night bus and looks at the city`} paint={(canvas, t, w, h) => paintOpens(canvas, t, w, h, act, city, today(him), true)} people={(canvas, t, w, h) => paintOpens(canvas, t, w, h, act, city, today(him), false)} />
 );
 /** The kitchen on the first morning: on the fridge hangs his list, and he takes it along as he goes out (letter 699). */
 export const Kitchen = (props: { readonly w: number; readonly h: number; readonly part?: Partial<Part> | undefined }) => <Frame {...props} name="kitchen" size={KITCHEN} painted={PAINTED["kitchen"]} says={`${NAME} takes an old list off the fridge and goes out`} paint={paintKitchen} people={paintInKitchen} />;
