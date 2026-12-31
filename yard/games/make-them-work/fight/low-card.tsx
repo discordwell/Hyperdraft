@@ -64,6 +64,6 @@ const LOW = 70;
 /** Over the card of somebody who has the day off: on its foot, so that the name is still read. */
 export const LowDayOff = () => (
   <span aria-hidden="true" style={{ position: "absolute", inset: 0, borderRadius: 6, background: "color-mix(in srgb, var(--ink) 55%, transparent)", pointerEvents: "none" }}>
-    <b className="display" style={{ position: "absolute", left: PAD + FACE, right: PAD, bottom: PAD - 1, background: "var(--ink)", color: "var(--paper)", borderRadius: 2, textAlign: "center", fontSize: 11, lineHeight: 1.25, whiteSpace: "nowrap" }}>zz day off</b>
+    <b className="display" style={{ position: "absolute", left: PAD - 1, right: PAD - 1, bottom: PAD - 1, background: "var(--ink)", color: "var(--paper)", borderRadius: 2, textAlign: "center", fontSize: 11, lineHeight: 1.25, whiteSpace: "nowrap" }}>zz day off</b>
   </span>
 );

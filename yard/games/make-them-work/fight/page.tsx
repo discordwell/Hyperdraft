@@ -178,6 +178,10 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       fly.move(e.id, "fails");
       call("OUT OF MONEY!", 1900);
     }
+    else if (e.t === "full" && e.early === true) {
+      fly.move(e.id, "anew");
+      call("SIGNS A DAY EARLY", 1900);
+    }
     else if (e.t === "full" && PEOPLE[find(v, e.id)?.who ?? ME]!.odd === "returns" && names(v) > 0) call("HE'S OUT!", 1300);
     else if (e.t === "letter") {
       fly.move(e.id, "fails");
@@ -311,7 +315,7 @@ function BossSays({ l, f, won, hidden, asks, signed }: { readonly l: Lay; /** Wh
     if (boss?.money !== undefined && (had?.more !== boss.more || had.step !== boss.step)) setLine((had?.more !== boss.more ? says?.anew : says?.closes) ?? null);
     if (says?.returns !== undefined && boss!.returned !== had?.returned) setLine(says.returns[Math.min(boss!.returned!, says.returns.length) - 1]!);
   }, [boss?.id, boss?.more, boss?.step, boss?.returned]);
-  const side = won ? 0 : 1, row = won ? f.crew : f.room, own = boss === undefined ? undefined : f.over === "won" && !won ? BOSS_SAYS[boss.who]?.nobody : won || line === null ? undefined : line, words = own !== undefined ? own : boss === undefined ? undefined : ((said) => ((x) => (won ? x?.signs : asks !== null ? asks : row.filter((m) => m.top === true).length > 1 ? (x?.next ?? x?.comes) : x?.comes))(met && said?.again !== undefined ? { ...said, ...said.again } : said))(BOSS_SAYS[boss.who]);
+  const side = won ? 0 : 1, row = won ? f.crew : f.room, own = boss === undefined ? undefined : f.over === "won" && !won ? BOSS_SAYS[boss.who]?.[f.early === true ? "early" : "nobody"] : won || line === null ? undefined : line, words = own !== undefined ? own : boss === undefined ? undefined : ((said) => ((x) => (won ? x?.signs : asks !== null ? asks : row.filter((m) => m.top === true).length > 1 ? (x?.next ?? x?.comes) : x?.comes))(met && said?.again !== undefined ? { ...said, ...said.again } : said))(BOSS_SAYS[boss.who]);
   useEffect(() => {
     if (boss === undefined) return;
     setQuiet(false);

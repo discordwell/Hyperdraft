@@ -4,7 +4,7 @@ import { stays } from "./cards.ts";
 import { ALL as CARDS } from "./joins.ts";
 
 /** Verbs that look for whoever is highest in his row (page.tsx `HIGHEST` shows whom). */
-const HIGHEST: ReadonlySet<string> = new Set(["month", "highest", "thread", "party"]);
+const HIGHEST: ReadonlySet<string> = new Set(["month", "highest", "thread", "party", "nepotism"]);
 const LEFTMOST = "Of several on the same step it is the first from the left.";
 const STAYS = "It stays until the fight is over.";
 /** What a card says besides that lies on the table from then on; and whom one can't outdo: two players had counted on a chain of three, and two of them had the same job (2026-12-30). On the card it was a line too much for a phone. */

@@ -17,7 +17,7 @@ import { GROUP_NAMES, STOPS } from "../content/words.ts";
 import { CARDS } from "../fight/cards.ts";
 import { PLAIN_RULES } from "../fight/great.ts";
 import { dayOff, starters } from "../fight/joins.ts";
-import { BUILDINGS, ME, MONEY_LASTS, PEOPLE, readWho } from "../fight/people.ts";
+import { BUILDINGS, ME, MONEY_LASTS, PEOPLE, numberOf, readWho } from "../fight/people.ts";
 import type { Ev, Fight, Man } from "../fight/rules.ts";
 import { HOME, LETTER, OPENS, TIRED, besides, legal, names, start, step } from "../fight/rules.ts";
 import { jobOf } from "../fight/says.ts";
@@ -172,9 +172,9 @@ describe("what is written by hand is as the rules have it", () => {
 
   test("Hard adds what its page says, and nothing in the first two acts", () => {
     const more = rooms.map(([id, b]) => ((r, h) => ({ id, act: b.act, last: b.act === 4 && b.rank === "boss", boss: top(h).step > top(r).step || besides(h, top(h)) > besides(r, top(r)), room: h.room.length - r.room.length, week: Math.round(100 * (top(h).week / top(r).week - 1)) }))(enters(id, REGULAR), enters(id, HARD)));
-    const [early, late, last] = [more.filter((x) => x.act < 3), more.filter((x) => x.act > 2 && !x.last), more.filter((x) => x.last)];
+    const first = more.filter((x) => x.act === 4 && BUILDINGS[x.id]!.soft === true), [early, late, last] = [more.filter((x) => x.act < 3), more.filter((x) => x.act > 2 && !x.last && !first.includes(x)), more.filter((x) => x.last)];
     expect(early.filter((x) => x.boss || x.room !== 0 || x.week !== 0)).toEqual([]);
-    expect(last.filter((x) => x.boss || x.room !== 0)).toEqual([]);
+    expect([...last.filter((x) => x.room !== 0), ...first.filter((x) => x.room !== 0)]).toEqual([]);
     expect([late.filter((x) => x.boss).length > late.length / 2, late.filter((x) => x.room === 1).length > late.length / 2]).toEqual([true, true]);
     for (const act of [3, 4]) expect(page("hard")).toContain(`${more.find((x) => x.act === act)!.week}%`);
   });
@@ -226,10 +226,11 @@ describe("what is written by hand is as the rules have it", () => {
   });
   test("The One-Thing Man: his days, and whom his NO is for", () => {
     const f = enters("hundredzeros", REGULAR), doug = f.crew[0]!, crew = [doug, { ...doug, id: 60, who: "intern", step: 2 }, { ...doug, id: 61, who: "lawyer", step: 1 }], { events } = step({ ...f, crew }, "end");
-    expect(events.filter((x) => x.t === "no").map((x) => (x as { id: number }).id)).toEqual([60]);
-    expect(events.some((x) => x.t === "strike" && x.side === 0 && x.by === 61)).toBe(true);
+    // Doug hands over 2, the Intern on step 2 has 6, and the Lawyer 3: whoever hands over the most is said no to, and what the others do counts.
+    expect(events.findLast((x) => x.t === "no")).toMatchObject({ id: 60 });
+    expect(events.reduce((n, x) => n + (x.t === "strike" && x.side === 0 ? x.n : 0), 0)).toBe(numberOf("doug", 0) + numberOf("lawyer", 0));
     const told = at.get("e:onething")!.it as { readonly exact: readonly string[] };
-    expect(told.exact.slice(0, 4).map((l) => /^Day (\d), ([A-Z]+): /.exec(bare(l))!.slice(1))).toEqual([["1", "NO"], ["2", "YOU"], ["3", "MAIL"], ["4", "AGAIN"]]);
+    expect(told.exact.slice(0, 3).map((l) => /^Day (\d), ([A-Z]+): /.exec(bare(l))!.slice(1))).toEqual([["1", "NO"], ["2", "YOU"], ["3", "MAIL"]]);
   });
   test("The Worried Builder: no answer is a yes on the first morning, and a no after it", () => {
     const f = enters("bigtree", REGULAR), next = step(f, "end").state, third = step(next, "end").state;

@@ -6,7 +6,8 @@ import { TAKERS } from "./lying.ts";
 import { type Does, ME, PEOPLE, amid, numberOf } from "./people.ts";
 import { power } from "./read.ts";
 import { type Fight, type Man, clone, makesRoom } from "./rules.ts";
-import { PASSES, jobOf } from "./says.ts";
+import { PASSES } from "./act3.ts";
+import { jobOf } from "./says.ts";
 
 /** What somebody makes for the others. */
 const MAKES: Readonly<Partial<Record<Does, "calls" | "emails">>> = { emails: "emails", callsToEmails: "emails", mails: "emails", replies: "emails", calls: "calls" };
@@ -48,7 +49,7 @@ export function inYourRow(f: Fight, m: Man): string {
   if (out === null) says.push("No seat is free for this one now");
   // Twelve Assistants took the Brand Coach's help from somebody else: "adds no hours" said the word, "+96 H" the chair (a player at a desk, 2026-12-30).
   else if (more > 0) says.push(`${many(more)} more today`);
-  else if (own > 0) says.push(`${many(own)}, and the others ${more === 0 ? "as many" : many(own - more)} fewer`);
+  else if (own > 0) says.push(`hands over ${many(own)} today, but your others hand over ${more === 0 ? "as many" : many(own - more)} less because of it`);
   if (out !== null && out.length > 0) says.push(out.length === 1 ? "An Intern goes home for this one" : `${out.length} Interns go home for this one`);
   return `In your row: ${low(says.join(". "))}.`;
 }

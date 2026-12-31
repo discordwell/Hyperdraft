@@ -29,7 +29,7 @@ export function someone(g: Mtw, f: Fight, m: Man, side: Side | "up", turn: Turn 
     if (side === 1) {
       put(n.nextOne(f, m));
       if (m.money !== undefined && !m.full) put(n.moneySays(turn, m, false).join(" "));
-      if (who.odd === "returns") put(n.letterSays(f, turn, m, false).join(" "));
+      if (who.odd === "returns") put(n.letterSays(f, turn, m, false).join(" ").replace(" they take", ": they take"));
     }
   }
   if (side === 1 && !m.full && f.room.length > 1 && order === 0) put(r.gateOf(f) === m ? "nobody gets past" : "goes first");
@@ -42,11 +42,12 @@ export function someone(g: Mtw, f: Fight, m: Man, side: Side | "up", turn: Turn 
   else if (own && turn?.goes.has(m.id) === true) put("goes home");
   if (side !== "up") put(g.jobs.JOBS[who.does]?.aside?.(f, m, at));
   if (own) n.standsFor(f, m).forEach(put);
+  if (own) ((no) => no?.id === m.id && put(`NO: ${n.count(no.n)} h don't count`))(n.refusedNow(f, turn));
   if (m.asleep) put("z z, asleep today");
   else if (own && turn?.sleeps.has(m.id) === true && end.over === null) put("z z tomorrow");
   const { due, times, whole, off } = n.laterOf(f, m, at);
   if (whole > 1) put(`${g.act4b.factor(whole)} all`);
-  if (times > 1) put(g.act4b.factor(times));
+  if (times > 1) put(`${g.act4b.factor(times)}${n.timesOf(m)}`);
   if (off > 0) put(`−${off} each`);
   if (m.talks !== undefined) put("bridge");
   for (const d of due) put(`${n.whenDue(f, d, false)} ${n.muchDue(d, at)}`);
@@ -66,12 +67,12 @@ export const rowsOf = (g: Mtw, f: Fight, turn: Turn | null, late: boolean): Pick
 });
 
 function handCard(g: Mtw, f: Fight, uid: string, plays: string | undefined): HandCard {
-  const { id, level } = g.rules.cardOf(f, uid), face = g.faces.faceOf(id, level, 0, f.rules), who = g.joins.whoOf(id), { name, first } = handNames(g, f)(uid), says = g.held.textNow(f, uid, face.text, false), him = g.held.highestFor(f, id);
+  const { id, level } = g.rules.cardOf(f, uid), face = g.faces.faceOf(id, level, 0, f.rules), who = g.joins.whoOf(id), { name, first } = handNames(g, f)(uid), says = g.held.textNow(f, uid, face.text, false), him = g.held.highestSays(f, id, (m) => amidOf(g, f, m));
   const rule = g.held.ruleNow(f, uid, "", plays)?.trim(), seat = plays === undefined ? null : g.held.noSeatFor(f, uid);
   // Of somebody the note says all that the card says, and whatever is the same for all of them.
   return only<HandCard>({
     name, id: uid, like: first === uid ? undefined : first, cost: g.rules.costOf(f, uid) ?? undefined, says: who === null ? says : rule!,
-    note: some([...(who === null && rule !== undefined ? [rule] : []), ...(him === null ? [] : [`The highest is ${amidOf(g, f, him)} now.`]), ...(seat === null ? [] : [seat]), ...(((x) => (x === null ? [] : [`${x}.`]))(g.held.reviewSays(f, uid)))])?.join(" "),
+    note: some([...(who === null && rule !== undefined ? [rule] : []), ...(him === null ? [] : [him]), ...(seat === null ? [] : [seat]), ...(((x) => (x === null ? [] : [`${x}.`]))(g.held.reviewSays(f, uid)))])?.join(" "),
     cannot: plays === undefined && f.over === null ? g.held.whyNow(f, uid) : undefined,
   });
 }
@@ -102,7 +103,7 @@ export function changes(g: Mtw, f: Fight, w: Fight): readonly string[] {
   if (lost !== 0) out.push(`patience ${sign(-lost)}, ${w.patience} left`);
   if (w.energy !== f.energy) out.push(`energy ${f.energy} › ${w.energy}`);
   for (const [k, says] of [["emails", "emails"], ["calls", "calls"], ["shrug", "shrug"], ["push", "more hours each"]] as const) for (const side of [0, 1] as const) if (w.desk[side][k] !== f.desk[side][k]) out.push(`${side === 1 ? "theirs: " : ""}${says} ${f.desk[side][k]} › ${w.desk[side][k]}`);
-  for (const m of f.room) if (!is(w.room, m.id)) out.push(`${amid(m.id)} signs${is(w.crew, m.id) ? "" : " and goes home"}`);
+  for (const m of f.room) if (!is(w.room, m.id)) out.push(`${amid(m.id)} signs${is(w.crew, m.id) ? "" : w.crew.some((q) => q.who === m.who && g.rules.manyOf(q) > 1) ? " and sits down with the others" : " and goes home"}`);
   for (const m of w.crew) if (!is(f.crew, m.id) && !is(f.room, m.id)) out.push(`${amid(m.id)} sits down`);
   for (const m of f.crew) if (!is(w.crew, m.id)) out.push(`${amid(m.id)} goes home`);
   for (const m of w.room) if (!is(f.room, m.id)) out.push(`${amid(m.id)} comes down`);

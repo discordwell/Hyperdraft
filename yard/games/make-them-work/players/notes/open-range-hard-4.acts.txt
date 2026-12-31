@@ -1,0 +1,120 @@
+1 Look in the mirror
+2 Go on
+3 Go to 1b, Open House
+4 Birthday Cake+
+5 Nepotism+
+6 Open Plan+
+7 Press the Assistant
+8 Set down Bryce+ at the front
+9 Everybody, Now
+10 Overqualified on Assistant I
+11 Set down Accountability Partner+ behind the Assistant
+12 Doug sits down
+13 End turn
+14 Overtime
+15 Take Fast Track+
+16 Senior Partner goes on your list
+17 Go to 2c, Ride the Bus
+18 Ask what is wrong with the first door
+19 Cross off The Drawer Nobody Opens
+20 Go on
+21 Go to 3c, Elevator Pitch
+22 Run the place until he is upstairs
+23 Go on
+24 Go to 4b, The Apartment With Somebody in Every Room
+25 Humblebrag+
+26 Press the Assistant
+27 Shrug
+28 Set down Biohacker+ behind Doug
+29 Set down Thought Leader+ behind Biohacker I
+30 Set down Team Lead behind Thought Leader K
+31 Crate of Cans+
+32 The Red-Eye+
+33 Doug sits down
+34 Overtime
+35 Send Biohacker C home
+36 Send Thought Leader E home
+37 Set down Bryce+ at the front
+38 Lean on the horn
+39 End turn
+40 Overqualified on the Morning Person
+41 Promotion+ on Team Lead M
+42 Set down Chief of Staff+ in place of Bryce
+43 End turn
+44 Overtime
+45 Take Headcount+
+46 Working Group goes on your list
+47 Go on
+48 Go to 5b, The Twelve Days
+49 Humblebrag+
+50 Press the Assistant
+51 Set down Working Group behind Doug
+52 Set down Senior Partner behind the Working Group
+53 Set down Accountability Partner+ behind the Senior Partner
+54 Headcount+
+55 The Seating Plan
+56 Fast Track+
+57 Crate of Cans+
+58 The Red-Eye+
+59 Overtime
+60 None of them
+61 Nobody
+62 Go to 6d, Closing-down sale
+63 Buy Headcount
+64 Cross a line off your list
+65 Cross off Dean
+66 Go on
+67 Go to 7c, The Apartment with the Pool
+68 Press the Newsletter Editor
+69 Set down Thought Leader+ behind Doug
+70 Nepotism+
+71 Set down Biohacker+ behind Doug
+72 Set down Team Lead behind the Thought Leader
+73 Everybody, Now
+74 The Red-Eye+
+75 Doug sits down
+76 End turn
+77 Crate of Cans+
+78 Overtime
+79 None of them
+80 Nobody
+81 Go on
+82 Go to 8c, A bed
+83 Go over your list
+84 Underline Senior Partner
+85 Go to 9a, The Lobby on a Friday
+86 Set down Working Group behind Doug
+87 Set down Senior Partner+ behind Working Group K
+88 Nepotism+
+89 Set down Accountability Partner+ behind the Senior Partner
+90 Promotion+ on Working Group K
+91 Mine Too on Working Group K
+92 Doug sits down
+93 End turn
+94 Send the Accountability Partner home
+95 Send the Junior Banker home
+96 Nepotism+
+97 Set down Chief of Staff+ behind the Thought Leader
+98 Send the Assistant home
+99 Send the First-Year Lawyer home
+100 Send the Thought Leader home
+101 Send the Chief of Staff home
+102 Send the Senior Partner home
+103 Send the Working Group home
+104 Undo
+105 Undo
+106 Undo
+107 Undo
+108 Undo
+109 Undo
+110 Undo
+111 Undo
+112 Undo
+113 Undo
+114 Press the Man Who Came Back
+115 Move the Accountability Partner behind the First-Year Lawyer
+116 Shrug
+117 Humblebrag+
+118 Crate of Cans+
+119 End turn
+120 Overtime

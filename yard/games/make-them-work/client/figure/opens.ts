@@ -12,8 +12,8 @@ type Stand = { /** Where his feet are. */ readonly x: number; readonly y: number
 const HE: Readonly<Record<string, Stand>> = {
   1: { x: 111, y: 181, zoom: 0.64, yaw: 0 }, 2: { x: 128, y: 264, zoom: 0.52, yaw: 158 }, 3: { x: 184, y: 217, zoom: 0.34, yaw: 168, small: true },
   newyork: { x: 250, y: 262, zoom: 0.28, yaw: 174, small: true }, sanfrancisco: { x: 238, y: 274, zoom: 0.24, yaw: 174, small: true },
-  openrange: { x: 319, y: 255, zoom: 0.28, yaw: 174, small: true }, careful: { x: 358, y: 256, zoom: 0.29, yaw: 174, small: true },
-  grandtotal: { x: 305, y: 257, zoom: 0.18, yaw: 174, small: true },
+  openrange: { x: 366, y: 257, zoom: 0.28, yaw: 174, small: true }, careful: { x: 308, y: 257, zoom: 0.26, yaw: 174, small: true },
+  grandtotal: { x: 304, y: 257, zoom: 0.22, yaw: 174, small: true },
 };
 /** Bryce's lawn: from where to where he mows, and how long he takes for it, there and back. */
 const MOWS = { from: 292, to: 404, y: 198, zoom: 0.7, seconds: 12 } as const;

@@ -4,7 +4,7 @@
 import { larger } from "./act4b.ts";
 import { type Lying, lying } from "./lying.ts";
 import type { Ev, Fight, Man } from "./rules.ts";
-import { PLACES, clone, hasSeat, manyOf, step } from "./rules.ts";
+import { PLACES, clone, hasSeat, manyOf, refused, step, weeksAfter } from "./rules.ts";
 
 export type Turn = {
   readonly end: Fight;
@@ -34,6 +34,10 @@ export type Turn = {
   readonly top: number;
   /** Who picks up which phone, and what everybody has read by then. */
   readonly lies: Lying;
+  /** Whom The One-Thing Man says no to by the end of it, for this one hands over the most, and how many hours do not count; null where he says no to nobody. */
+  readonly no: { readonly id: number; readonly n: number } | null;
+  /** It wins a day early: tomorrow evening would do it without a card. */
+  readonly early: boolean;
 };
 
 /**
@@ -48,7 +52,7 @@ export function yesterday(f: Fight, m: Man, hours: number): number | null {
 /** Under whose id stands what he pays for the gnome's answers (survey.ts). */
 export const GNOME = -1;
 const add = (m: Map<number, number>, k: number, n: number): void => void m.set(k, (m.get(k) ?? 0) + n);
-const topOf = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + (m.top === true ? m.free + m.more * m.week : 0), 0);
+const topOf = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + (m.top === true ? m.free + weeksAfter(m) : 0), 0);
 
 /** As much patience as nobody can take: to see all that they would do to him. */
 const ENDLESS = 1e9;
@@ -56,7 +60,7 @@ function turn(f: Fight, key: string): Turn {
   const { state: end, events } = step(f, key), all = end.over === "lost" ? step({ ...f, patience: ENDLESS }, key).events : events, by = new Map<number, number>(), free = new Map<number, number>(), works = new Map<number, Map<number, number>>();
   const signs = new Set<number>(), fails = new Set<number>(), goes = new Set<number>(), poached = new Set<number>();
   const costs = new Map<number, number>(), closes = new Map<number, number>(), some = new Map<number, number>(), letter = new Map<number, { readonly names: number; readonly free: number; readonly others: number; readonly costs: number }>(), with_ = new Map<number, readonly number[]>();
-  let hours = 0, theirs = 0, tired = 0, held = 0, top = topOf(f);
+  let hours = 0, theirs = 0, tired = 0, held = 0, top = topOf(f), no = ((id) => (id === null ? null : { id, n: f.heaps![id]! }))(refused(f));
   // What the next morning does to a week (longer, half free again) is not yet said at the end of this one; what his row hands over in it is, and the button and the boss say the same:
   // "END TURN says 392, the boss himself says 132. Two numbers for the same thing" (Stock Options, a player at a desk, 2026-12-30).
   let night = false;
@@ -81,21 +85,25 @@ function turn(f: Fight, key: string): Turn {
     else if (e.t === "many" && e.signs === true) (add(some, e.id, 1), free.set(e.id, e.free!));
     else if (e.t === "home") goes.add(e.id);
     else if (e.t === "poach") poached.add(e.man.id);
+    else if (e.t === "no" && !night) no = { id: e.id, n: (no?.n ?? 0) + e.n };
     else if (e.t === "morning") night = true;
+    // A new week of his begins with another no, and all heaps with it.
+    if (e.t === "anew" && !night) no = null;
   }
   // What it costs him is told to the end also where he gives in before: it went no further than whoever finished him, and that looked like less than the day before.
   for (const e of all)
     if (e.t === "strike" && e.side === 1) ((held += e.held), add(costs, e.gnome ? GNOME : e.by, e.n), add(by, e.gnome ? GNOME : e.by, e.n));
-    else if (e.t === "tired") tired += e.n;
+    // What he has given in on is not his again, as it is where somebody with more patience would have won ("you give in, −0", a player on Hard, 2026-12-30).
+    else if (e.t === "tired" && !(end.over === "lost" && e.n < 0)) tired += e.n;
   for (const [id, x] of letter) letter.set(id, { ...x, costs: with_.get(id)!.reduce((n, q) => n + (costs.get(q) ?? 0), 0) });
   if (end.over === "won") top = 0;
   else if (!night) top = topOf(end);
   else top = topAfter(f, events);
-  return { end, hours, theirs, costs, held, rounds: events.filter((e) => e.t === "round").length, tired, by, free, signs, fails, goes, closes, some, letter, poached, sleeps: new Set(end.crew.filter((m) => m.asleep).map((m) => m.id)), works, top, lies: lying(f, all, end.over !== null) };
+  return { end, hours, theirs, costs, held, rounds: events.filter((e) => e.t === "round").length, tired, by, free, signs, fails, goes, closes, some, letter, poached, sleeps: new Set(end.crew.filter((m) => m.asleep).map((m) => m.id)), works, top, lies: lying(f, all, end.over !== null), no, early: end.early === true };
 }
 /** The same sum as his row leaves it, before the morning. */
 function topAfter(f: Fight, events: readonly Ev[]): number {
-  const left = new Map([...f.room, ...f.lift].flatMap((m) => (m.top === true ? [[m.id, { free: m.free, more: m.more, week: m.week }] as [number, { free: number; more: number; week: number }]] : [])));
+  const left = new Map([...f.room, ...f.lift].flatMap((m) => (m.top === true ? [[m.id, { who: m.who, free: m.free, more: m.more, week: m.week }] as [number, { who: string; free: number; more: number; week: number }]] : [])));
   let night = false;
   for (const e of events) {
     if (e.t === "morning") night = true;
@@ -103,12 +111,12 @@ function topAfter(f: Fight, events: readonly Ev[]): number {
     const of = e.t === "strike" ? left.get(e.at) : e.t === "anew" || e.t === "full" || e.t === "done" || e.t === "letter" ? left.get(e.id) : undefined;
     if (of === undefined) continue;
     if (e.t === "strike") of.free = night ? Math.max(0, of.free - (e.n - e.held)) : e.left;
-    else if (e.t === "anew") ((of.free = e.free), (of.more = e.more));
+    else if (e.t === "anew") ((of.free = e.free), (of.more = e.more), (of.week = e.week));
     else if (e.t === "full") ((of.free = 0), (of.more = 0));
     else if (e.t === "done") of.free = 0;
     else if (e.t === "letter") of.free = e.free;
   }
-  return [...left.values()].reduce((n, x) => n + x.free + x.more * x.week, 0);
+  return [...left.values()].reduce((n, x) => n + x.free + weeksAfter(x), 0);
 }
 
 export type Ahead = { readonly end: Turn; readonly night: Turn };
