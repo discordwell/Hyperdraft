@@ -252,7 +252,7 @@ export const ROOMS2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a2-gap": ["front_trooper", "front_trooper", "front_trooper"],
   // Two at the left end of the beam and one at the right (mechanics/line/spots-hard.ts).
   "a2-road": ["crawler", "crawler", "swarm_mother"],
-  // The two who brought Nibs in, and himself behind the pot.
+  // Two of his hungry camp, and himself behind the pot.
   "a2-boss": ["brute", "brute", "cook"],
   "a2-ring": ["prizefighter"],
   "a2-plank": ["brother", "brother"],
