@@ -182,6 +182,7 @@ const PARTY_SCALE: Readonly<Record<PartyId, number>> = {
   privateers: inScuffs(1),
   hunter: inScuffs(1.15),
   troupe: inScuffs(0.96),
+  preserved: inScuffs(1),
   turncoats: inScuffs(1.72),
   seers: inScuffs(1.12),
   collectors: inScuffs(1.47),
@@ -196,6 +197,8 @@ const FOE_SCALE: Readonly<Record<string, number>> = {
   lord: inScuffs(1.38),
   prizefighter: inScuffs(2.05),
   brother: inScuffs(1.5),
+  // Whichever people he is one of: the one in Lord Alabaster's glass case is as large as those at the front.
+  brute: inScuffs(1.64),
   velvet: inScuffs(1.14),
   receiver: inScuffs(1.95),
   swarm_mother: inScuffs(1.1),

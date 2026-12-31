@@ -133,7 +133,6 @@ const PLANTED: Readonly<Record<string, Plant>> = {
   "and in what a ride does at the place": { at: "a2-first-scouts", owes: ["foresight", "callus"], style: "everything_is_a_ledge", line: [[40, "grind"], [40, "grind"], [40, "spin"]], foes: () => hp(5000), then: grip(2) },
   "No Pads makes points of it": { at: "a1-first-boots", owes: GUARD, style: "no_pads", line: [[4, "grind"], [4, "spin"]], foes: () => hp(500), then: grip(2) },
   "but not before a landing her turn goes on after": { at: "a1-first-boots", opts: { parts: ["double_set"] }, owes: GUARD, style: "no_pads", line: [[4, "grind"], [4, "spin"]], foes: () => hp(500), then: grip(2) },
-  "they take coin the golden hand has just given": { at: "a3-lost", opts: { gold: 0 }, line: [..."12345"].map(() => [90, "spin"] as const), foes: () => ({ hp: 1 }) },
   "and not what it gives after them": { at: "a3-private", opts: { gold: 30 }, line: [..."12345"].map(() => [90, "hands"] as const), foes: () => ({ hp: 1 }) },
   "no coin she hasn't got": { at: "a3-private", opts: { gold: 24 }, line: [[900, "hands"]], foes: () => ({ hp: 1 }) },
   "the other one pays and goes, and the next one steps in": { at: "a3-bids", plain: 100, foes: () => hp(90), then: ({ enc }) => void (enc.player.block = 60) },

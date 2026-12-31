@@ -295,6 +295,8 @@ const FACE: { readonly [P in PartyId]: string } = {
   hunter: ring(7.200, 7, 4.600, 2.600) + ring(17, 7, 4.600, 2.600) + ring(12.100, 16.700, 4.900, 2.600) + dot(7.200, 7, 1.400) + dot(17, 7, 1.400) + dot(12.100, 16.700, 1.500),
   // the same skull between the two plates of a press
   troupe: cut("M.8 1h22.4v5.400H.8ZM.8 17.600h22.4V23H.8Z") + cut("M8.700 7.400h6.600l1.600 2.200v3.600l-2.200 3.400H9.300l-2.200-3.400V9.600ZM8.700 10.200v1.900h6.600v-1.900Z"),
+  // a soldier's helmet in a glass case
+  preserved: cut("M2.5 1h19v18.500h-19ZM5.300 3.800v12.900h13.400V3.800Z") + cut("M12 6.300c2.900 0 4.700 2 4.700 5h1v1.900H6.300v-1.900h1c0-3 1.800-5 4.700-5Z") + cut("M.8 20.500h22.400V23H.8Z"),
   // a great helm split down its middle by the gods' light
   turncoats: cut("M4 1.5h16V18l-4.5 5h-7L4 18ZM6.5 8.5v3h11v-3Z") + crack("M12 2.5l-1 6 1.5 4-1 9", 1.2),
   // a high closed helm of horn with no eyeholes

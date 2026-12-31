@@ -961,12 +961,15 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
 - **Why:** it is a drain, and what she lands runs off into it.
 - **It asks:** how large, on every turn, and on whom first.
 - **Pays:** whatever they had left.
-- **There:** a Gallery Attendant (211) and a Footsore Trooper (161), then two Footsore Troopers.
-- **The turn:** the first room holds 372. Whoever fells both with less than 500 in all has a ditch so full that the next
-  landing floods it and wins for nothing. Whoever lands past 500 on the way pays 15 for one man, or for nobody.
+- **There:** a Gallery Attendant and a Preserved Greedygut, then one more Greedygut. Each Greedygut finishes the swing he was
+  stopped in first of all, the hardest first blow of the act, and then needs a turn to pull his axe out.
+- **The turn:** she sees the swing come down from the moment the fight opens. Block it, fell him under it, or land for 500
+  and have the flood take him. Whoever fells both with less than 500 in all has a ditch so full that the next landing
+  floods it and wins for nothing. Whoever lands past 500 on the way pays 15 for one man, or for nobody.
 - **Changed:** whoever she had landed on and left standing was wet, and a ride let the flood take the wet. A deck that
   fells with every landing never had anybody wet, so the flood wasn't there for it ([act3-asks.md](act3-asks.md)). Then it
-  hit her for 20, which a strong deck had the Block for ([hard-asks.md](hard-asks.md)).
+  hit her for 20, which a strong deck had the Block for ([hard-asks.md](hard-asks.md)). Until 31 December the others here
+  were soldiers of the Levy, who are after her bag in Act 1 alone.
 
 ### 7. First Night (`a3-review`, floor)
 > **Your first landing pays 20 coin at 250, 40 at 500, 60 at 1,000, and so on.**
@@ -1012,24 +1015,23 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
   one of twelve lost: it wants a turn of Block first.
 
 ### 9. Bad News (`a3-blind`, ledges)
-> **Landing costs 3 health. Ride on without getting hurt: the Long Mask leaves.**
-- **On the stage:** she rides the sorting bench under a wall of letters nobody delivered. One `letter` comes out of the
-  wall and down into his hand. He reads it, takes off his mask, looks at that, and goes.
+> **Landing costs 3 health. Ride on without getting hurt: the Spear leaves.**
+- **On the stage:** she rides the sorting bench under Lord Alabaster's stamp collection, a wall of letters he never opened.
+  One `letter` comes out of the wall and down into the Spear's hand. He reads it, puts his bandage away, and goes.
 - **The rule:** all fight: she ends her turn on a ride, and if none of their hits takes her health he is out of the fight
   as her next turn begins.
-- **It asks:** 3 health for each landing while he stands. He reads at the back, out of reach while a Trooper stands, and the second
-  Trooper starts a turn behind the first, so what comes on turn 1 is half of what came.
-- **Why:** he has told everybody she would ride into it and be hurt, and he has never been wrong before.
+- **It asks:** 3 health for each landing while he stands. He stands at the back, out of reach while anybody stands before
+  him.
+- **Why:** he has told everybody she would ride into it and be hurt, and he has never been wrong before. The two Crushers are
+  the door to the stamps, and he stands behind it.
 - **Pays:** 236 health of him.
-- **There:** two Footsore Troopers (161) and a Long Mask (236), then two Troopers, who hit her as they step in.
-- **The turn:** *a grind deck* has 1,078, and lands. *A mixed deck* has enough for one Trooper; or it puts up 56 Block
-  and rides, the Mask goes home, and tomorrow it has two turns' line for two Troopers. *A flip deck* has 273 and no Block
-  in it at all, so it fells a Trooper and looks at what is left coming.
-- **Clears on turn 1:** 558.
+- **There:** two Crushers and a Forewarned Spear, then one more Crusher.
+- **The turn:** the Crushers stand open, both hit, and a ride makes that twice as much. The turn after they are both shut, and
+  nobody hits her but the Spear: that is the turn to ride. Or land on them while they are open, for 3 health a time.
 - **Changed:** it was any turn of theirs that took no health, and eight decks of eleven had that on turn 1 with whatever
   they were landing anyway. Now it is the landing or him. Only what they do counts, and not what she pays herself: a
-  Slam or a fall she chose is no blow of theirs.
-- **Rows:** 2 without, 2 with; 1.9 turns and then 1.5. The Mask goes in five of twelve.
+  Slam or a fall she chose is no blow of theirs. Until 31 December two soldiers stood before him, and two more came.
+
 ### 10. Next in Line (`a3-next`, bowl)
 > **Only the first hits you, once for each in line. Felling two costs 8 health.**
 - **On the stage:** she rides the brass bar of a queue, wound down into a bowl. Named first: the ticket machine. Its
@@ -1111,24 +1113,26 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
 - **Clears on turn 1:** 422, and the Critic comes in. Or it rides once, and is bad at Block.
 - **Rows:** 8 without, 7 with. He never falls over for it; a player who will does in two of twelve, for 11.
 
-### 14. A Long Way for a Bag (`a3-lost`, gap)
-> **Ride on with one of the first three left: he goes home, and you win.**
-- **On the stage:** the plinths again with the lights off, and one lamp on a `bag` a long way away. The last man gets up
-  with his boots in his hand, picks it up and goes, and at the far end he meets two others and turns them round.
+### 14. Still Charging (`a3-lost`, gap)
+> **Ride on with one of the first three left: he calls off the charge. You win.**
+- **On the stage:** the museum again with the lights off, and one lamp. Lord Alabaster stopped a bayonet charge and put it
+  behind glass, and she has ridden through the glass. The place's sign is a broken `pane`.
 - **The rule:** all fight, in the first room: exactly one is left up, and she ends the turn on a ride, her line up or
   empty. The fight is over there and then.
-- **As they step in** each takes 10 coin (6 on Regular), or 3 health (2) where she can't pay him: they have come all this way, and nobody was sent home to turn them round.
+- **As they step in** each costs her health, which Block doesn't stop: the next rank stands behind glass of its own, and runs
+  through it at her.
 - **On Hard a price tag** beside that: every kind of trick but hand tricks costs her 3 health a turn
   ([hard-round-3.md](hard-round-3.md#1-the-price-tag)).
-- **Why:** he was only ever told to fetch the bag, and with nobody in his way and nobody beside him he fetches it, and
-  meets the others on the way back.
+- **Why:** a man charges for as long as somebody runs beside him. Alone he looks round, sees that his war is long over, and
+  takes the others home.
 - **Pays:** 30 coin, and the four who never come.
-- **There:** three Footsore Troopers (161), then two, then two more, unless.
+- **There:** three Preserved Troopers (161), then two, then two more, unless.
 - **The turn:** *a grind deck* has 812, which clears three (483) and brings two more. Keep it from 322 to 482, and next
   turn ride. *A deck that rides* fells one a turn with 140 and something over, and its line is up for
   the last one anyway.
 - **Clears on turn 1:** 483, and then 322 more. Holding back is quicker, and only here.
-- **Rows:** 6 without, 6 with; 3.7 turns and then 2.8. The last man is sent home in five of twelve.
+- **Changed:** until 31 December this was A Long Way for a Bag: soldiers of the Levy who had followed her in, and each who
+  stepped in took 10 coin.
 
 ### 15. The Stairs of Old (`a3-famous`, stairs)
 > **Beat your best landing at a plain fight. Until then landing costs 6 health.**
@@ -1195,7 +1199,7 @@ whoever steps in: One for the Wall, Two Bidders and Bad News.
 **And whoever steps in does his own trick as he comes** (*As he steps in*, in the entries above; [level.md](level.md) says why and
 has the count): her best kind, her next trick, her hand, her best card, her Block, her coin. The sign of who is next in shows
 it from the fight's first turn, with its number as the line stands. Where a
-room's own trick can't be done any more and somebody is still to come (One for the Wall, Two Bidders, A Long Way for a Bag),
+room's own trick can't be done any more and somebody is still to come (One for the Wall, Two Bidders, Still Charging),
 the sign says what each to come does, and stays bright.
 
 Thirty boards out of whole runs on Hard, each played by the player whose run it was: 13 careful ones no god helped, 7 by
@@ -1236,7 +1240,7 @@ What each asks, so that nobody builds two of one. A run meets four or five in an
 
 | It asks | Act 1 | Act 2 | Act 3 |
 |---|---|---|---|
-| Ride now? | Boots on the Stair, After the Bell, The Nave, The Closed Bridge | Scouts, The Long Trench, The Crater | More Attendants, A Long Way for a Bag |
+| Ride now? | Boots on the Stair, After the Bell, The Nave, The Closed Bridge | Scouts, The Long Trench, The Crater | More Attendants, Still Charging |
 | How much, or how many? | The Holy Stair, Sisters on the Stair, The Bell Tower, Fair Shares, The Statue | The Teeming, The Licensed, The Flyover | The Plaza, The Ditch, The Forewarned, First Night, The Stairs of Old |
 | On whom? | Pressed Men | More Licences, The Field Kitchen | Next in Line, Two Bidders |
 | Which kind or which card, and where in the line? | The Wrights' Shrine, Wrights, Wanted, Spoken For | The Floating Man, The Bought, Two Licences, The Larder | The Play, One for the Wall, The Bailiffs |
@@ -1274,14 +1278,14 @@ Fixed, a part, a named part, a Fix, a Throw or a Double, more health at the most
 | **The table of spots** | One row a fight: its sentence, the map's line, the exact rule, who says what when it is done, its pay, its thing on the stage by name; whether it is open; whether this ending of the turn would do it; what it does at each moment (the fight opens, a turn starts, a card joins the line, before and after a landing, a ride before they act, a turn's end, a foe gone); and what it is worth half done. `habits.ts` is the pattern: rule, words and view in one place, read by the preview, the landing, the map, the wiki and the test player alike. | all 46, and the undercity's three for their line |
 | **Won in the fight** | The run's pay shown as it is won, on the board and flying to the deck, and claimed after. Core has the grants; the page has nothing for it. | the 28 that pay the run |
 | **A mark for the act** | A thing the run keeps until the act ends and a later fight reads: two men sent home, a face not known, a licence. | Pressed Men, Wanted, The Licensed |
-| **A ride the place answers** | What the place does as she rides on, before they act, with her line kept. The cards' own Ride clauses fire at the same moment, before it. | Boots on the Stair, Scouts, The Long Trench, A Long Way for a Bag |
+| **A ride the place answers** | What the place does as she rides on, before they act, with her line kept. The cards' own Ride clauses fire at the same moment, before it. | Boots on the Stair, Scouts, The Long Trench, Still Charging |
 | **A blow from the place** | Damage that is no landing, on whom the row says, counted in the preview; and on her, costing no Grip, met by Block (the Scouts' bite isn't). | The Bell Tower, Pressed Men Again, Spoken For, Scouts, Gravy |
 | **A card named by the fight** | The fight picks out one card of hers, and Fixes it, Doubles it, or puts points on it for good (the Notched Deck's notches). | Wrights, The Nave, One for the Wall |
 | **The next ones called off** | A wave that will not come. Next in empties while she looks. | The Floating Man, The Flyover |
-| **The fight over with them still up** | Everybody left walks off, whoever was coming doesn't, and it is won. | Pressed Men, The Long Trench, Acquired, The Play, Again, A Long Way for a Bag |
+| **The fight over with them still up** | Everybody left walks off, whoever was coming doesn't, and it is won. | Pressed Men, The Long Trench, Acquired, The Play, Again, Still Charging |
 | **A foe who waits** | He has no move until a count is up, or his turn in a queue comes; the count is over him where his move would be. | More Licences, Next in Line |
 | **A foe out of reach** | No landing can be named on him or run on to him, for a turn. | The Oathless |
-| **Whom the rule passes over** | A Bailiff who comes for a debt stands in the place and is none of its people, so much of what it does it doesn't do to him. The row says what, in one short sentence (`passes`): it is under the pointer on him, he stands clear of the others, and the place's thing is over him struck out. | Boots on the Stair, The Bell Tower, After the Bell, Fair Shares, Pressed Men Again, Spoken For, Gravy, More Attendants, The Play, The Ditch, Next in Line, Two Bidders, The Bailiffs, A Long Way for a Bag |
+| **Whom the rule passes over** | A Bailiff who comes for a debt stands in the place and is none of its people, so much of what it does it doesn't do to him. The row says what, in one short sentence (`passes`): it is under the pointer on him, he stands clear of the others, and the place's thing is over him struck out. | Boots on the Stair, The Bell Tower, After the Bell, Fair Shares, Pressed Men Again, Spoken For, Gravy, More Attendants, The Play, The Ditch, Next in Line, Two Bidders, The Bailiffs, Still Charging |
 | **A thing in the row** | Something to land on that is no foe, and needn't fall. | The Field Kitchen |
 | **A place that closes** | A place in the row where nobody comes up again. | The Teeming |
 | **A landing remembered** | The run keeps the kinds of the last fight's biggest landing, in order, and the size of its biggest at an ordinary fight. | The Play, The Stairs of Old |
@@ -1319,7 +1323,7 @@ and the button in `client/`, and the map in `client/grid.tsx`; the wiki's page o
 
 1. **The rooms' own Bailiffs**, before the table is even there: as they stand, the fight still fells most decks (*Found
    on the way*).
-2. **The Play, Again** and **A Long Way for a Bag**: the two that end a fight by not winning it.
+2. **The Play, Again** and **Still Charging**: the two that end a fight by not winning it.
 3. **The Stairs of Old**, **The Play**, **First Night**: the three about her own skating.
 4. **One for the Wall**, **Two Bidders**.
 5. **The Ditch**, **The Forewarned**, **Bad News**.

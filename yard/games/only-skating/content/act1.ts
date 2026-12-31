@@ -371,7 +371,7 @@ export function spotOf(key: string, kinds: readonly Kind[] | undefined = SPOT_KI
  * else the first named here (a line can be said by one who stands off the board).
  */
 const VOICES: Readonly<Record<string, readonly FoeKey[]>> = {
-  chaser: ["sergeant", "trooper", "front_trooper", "deep_trooper"],
+  chaser: ["sergeant", "trooper"],
   ranker: ["trooper", "sergeant"],
   priest: ["wright", "shrine_walker"],
   nun: ["sister"],

@@ -90,8 +90,6 @@ export const HOLD = {
   /** A trick that ends the fight: what it did stays in view a second and a half after it is done; where they walk off for it, so long after the last of them. */
   stays: 2450,
   gone: 900,
-  /** The last man lifts her bag down, and he goes with it: until he has it (`GOES_WITH_IT`). */
-  lifted: 1250,
   /** The place does something by itself, or its thing moves on. */
   place: 420,
   /** Something of the place comes to somebody (a bell, the tram): until it is on him, and what it does to him is seen after. */
@@ -1135,22 +1133,18 @@ function bootOnly(cue: EventCue, at: At): boolean {
   return !theirs.stays && !theirs.bails;
 }
 
-/** How long his whole going takes with her bag in his hand, from the moment he lifts it down: until he has it, and his own run off the stage (the shell's stage/director.ts `walk`). The set's bag goes by the same two (skin/spots/plinths.ts). */
-export const GOES_WITH_IT = HOLD.lifted + 350;
-
 /** Whether the step wins the fight. */
 const isWon = (at: At): boolean => at.obs !== null && at.obs.screen.view !== "encounter" && at.obs.run.hp > 0;
 const nobodyAfter = (cue: EventCue): boolean => {
   const { list, i } = placeOf(cue);
   return !list.slice(i + 1).some((x) => !isBlock(x) && x.e === "defeated");
 };
-const liftsHerBag = (e: Mech): boolean => (e.about?.own as SpotDone | undefined)?.thing === "bag";
 
-/** A spot's trick is seen done before the fight goes on; where it ends the fight, its picture is what the fight ends on, till it has been looked at or pressed past. Whoever goes home for it, and the man with her bag, have their way out still to go. */
+/** A spot's trick is seen done before the fight goes on; where it ends the fight, its picture is what the fight ends on, till it has been looked at or pressed past. Whoever goes home for it has his way out still to go. */
 function trickHold(e: Mech, cue: EventCue, at: At): readonly Beat[] {
   if (!isWon(at)) return [hold(HOLD.trick, at.level)];
   if (at.level === "off") return [{ beat: "hold", ms: HOLD.stays, press: "ends" }];
-  return [over(HOLD.trick), liftsHerBag(e) ? { beat: "hold", ms: HOLD.lifted, press: "ends" } : nobodyAfter(cue) ? { beat: "hold", ms: HOLD.stays, press: "ends" } : hold(HOLD.trick, at.level)];
+  return [over(HOLD.trick), nobodyAfter(cue) ? { beat: "hold", ms: HOLD.stays, press: "ends" } : hold(HOLD.trick, at.level)];
 }
 
 /** Whether the step is Scuff's skate with Velvet, which ends the fight and the run. */
@@ -1162,7 +1156,7 @@ const ridesOff = (cue: EventCue, at: At): readonly Beat[] => (at.level === "off"
 function trickStands(cue: EventCue, at: At): readonly Beat[] {
   if (!isWon(at) || at.level === "off" || !nobodyAfter(cue)) return [];
   const { list, i } = placeOf(cue);
-  return list.slice(0, i).some((x) => !isBlock(x) && isMech(x, LINE, LINE_EV.spotDone) && !liftsHerBag(x)) ? [{ beat: "hold", ms: HOLD.gone, press: "ends" }] : [];
+  return list.slice(0, i).some((x) => !isBlock(x) && isMech(x, LINE, LINE_EV.spotDone)) ? [{ beat: "hold", ms: HOLD.gone, press: "ends" }] : [];
 }
 
 /** What takes the ground from under whoever loses his move by it: he goes over, each so long after the one before him, and gets up by himself. Anything else only throws him back. */

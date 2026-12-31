@@ -49,7 +49,7 @@ const THINGS: Readonly<Record<string, string>> = {
   furrow: "man dragged, sliding", holes: "three holes in a row", daylight: "light through a wall", stamp: "rubber stamp", forms: "stack of papers, forms", chains: "bowl on two chains", floater: "man floating over a ring", letters: "the letters OWE", lid: "tank, lid coming off, brick on it",
   poles: "two striped poles", shelves: "shelves", pots: "stack of cooking pots", gap: "arrow jumping a gap", beam: "girder with a crowd on either end", pot: "steaming cauldron, pot on legs", fists: "raised fist", plank: "girder, two men",
   case: "glass case, dome", sea: "three keyholes", ledges: "six squares", rope: "rope between two posts", shadow: "sundial", water: "pipe pouring water, waves", stars: "steel plate with a hole", frame: "skateboard on a wall", letter: "closed envelope", number: "door open a little",
-  paddle: "two magnets, horseshoes", cloth: "cracked slab, broken stone", hand: "stone hand, broken fingers", shapes: "dashed outlines, dotted squares", curtain: "empty arch, archway", bag: "backpack, rucksack", wall: "notice board, writing", marks: "floor with two streaks", hung: "hanging hook, coat hanger", deep: "steps down, arrow",
+  paddle: "two magnets, horseshoes", cloth: "cracked slab, broken stone", hand: "stone hand, broken fingers", shapes: "dashed outlines, dotted squares", curtain: "empty arch, archway", pane: "broken window, hole in the glass", wall: "notice board, writing", marks: "floor with two streaks", hung: "hanging hook, coat hanger", deep: "steps down, arrow",
   receiver: "hook and a shield",
 };
 

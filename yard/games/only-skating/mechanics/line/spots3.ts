@@ -9,14 +9,14 @@ import { letGo } from "../debt/fight.ts";
 import { debtOf, debtsOwed } from "../state.ts";
 import type { Kind, Landing, LineCard, LineState, SpotPay } from "../types.ts";
 import { KINDS, LINE_EV } from "../types.ts";
-import { alikes, cuts, hangsBest, ropesOff, seenBefore, takesBlock, takesCoin } from "./arrives.ts";
+import { alikes, cuts, hangsBest, ropesOff, seenBefore, takesBlock } from "./arrives.ts";
 import { barCounted, rideTrickOf, tricksHeld } from "./bar.ts";
-import { FOE_EV, foeName, inHealth, polish } from "./foes.ts";
+import { FOE_EV, foeName, polish } from "./foes.ts";
 import { wouldHit } from "./grows.ts";
 import { landsNow } from "./landing.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotRow } from "./spot-verbs.ts";
-import { OVER, SPARES, acts, bad, callOff, comeNext, costs, figure, goes, isHard, justIn, kindOf, leftUp, lost, lotsLeft, moved, noTrick, nobodyUp, paysDebts, placeCostsHer, stepped, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
+import { OVER, SPARES, acts, bad, callOff, costs, figure, goes, isHard, justIn, kindOf, leftUp, lost, lotsLeft, moved, noTrick, nobodyUp, paysDebts, placeCostsHer, stepped, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
 
 /** Who of them would do something at the end of this turn. */
 const active = ({ es }: SpotAt): number[] => theirs(es).filter((uid) => acts(es, uid));
@@ -40,8 +40,8 @@ const keptCosts = (es: EncSim, n: number): number => (es.enc.turn < KEPT_FROM ? 
 /** They stop whatever moves, and take her for one of theirs once she lies still: the health it costs her to land with any Grip left. */
 const heldOn = (hard: boolean): number => (hard ? 3 : 2);
 
-/** The coin each of those still to come takes, where nobody went home to turn them round. */
-const longWay = (hard: boolean): number => (hard ? 10 : 6);
+/** The health each of those still to come costs her: the next rank stands behind glass of its own, and runs through it at her. */
+const GLASS = 1;
 
 const LEDGES = 6;
 /** The health each trick over six or short of it costs her. */
@@ -73,7 +73,9 @@ const STAR = { hard: 250, regular: 170, coin: 20, shown: 5 } as const;
 const star = (hard: boolean): number => (hard ? STAR.hard : STAR.regular);
 const stars = (hard: boolean, n: number): number => (n < star(hard) ? 0 : 1 + Math.floor(Math.log2(n / star(hard)) + 1e-9));
 /** What the Spear says will hurt her, and does: the health a landing costs while he stands. */
-const foretold = (hard: boolean): number => (hard ? 3 : 2);
+const FORETOLD = 2;
+/** The Spear, for as long as one of the others stands before him: the two Crushers are the door to the stamps, and he is behind it. */
+const behindTheDoor = (es: EncSim, uid: number): boolean => kindOf(es, "seer").includes(uid) && theirs(es).length > kindOf(es, "seer").length;
 /** What the line would land for on the first of them. */
 const landsFor = ({ es, s }: SpotAt): number => landsNow(es, s)?.deals ?? 0;
 
@@ -378,12 +380,12 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   },
   "a3-blind": {
     ...(TWO_MORE ? { priced: "grind" as const } : {}),
-    says: (h) => `${tagged(h) ? "" : `Landing costs ${foretold(h)} health. `}Ride on without getting hurt: the Spear leaves.`,
-    rule: (h) => `He says you'll get hurt${tagged(h) ? "" : `, and while he stands each landing costs you ${foretold(h)} health, unless it wins the fight`}. Prove him wrong: end your turn on a ride, and if none of their hits takes your health, he is out of the fight as your next turn begins. He reads at the back: no landing reaches him while a Footsore Trooper stands, nor runs on to him from one.`,
-    more: "It counts when none of their hits takes your health. No landing reaches him while a Footsore Trooper stands.",
+    says: (h) => `${tagged(h) ? "" : `Landing costs ${FORETOLD} health. `}Ride on without getting hurt: the Spear leaves.`,
+    rule: (h) => `He says you'll get hurt${tagged(h) ? "" : `, and while he stands each landing costs you ${FORETOLD} health, unless it wins the fight`}. Prove him wrong: end your turn on a ride, and if none of their hits takes your health, he is out of the fight as your next turn begins. He stands at the back: no landing reaches him while anybody stands before him, nor runs on to him from one of them.`,
+    more: "It counts when none of their hits takes your health. No landing reaches him while anybody stands before him.",
     name: "He gives up",
     thing: "letter",
-    sign: (h) => figure(null, [{ does: "out", n: "1" }, ...(tagged(h) ? [] : [costs(foretold(h))])]),
+    sign: (h) => figure(null, [{ does: "out", n: "1" }, ...(tagged(h) ? [] : [costs(FORETOLD)])]),
     pays: [],
     allFight: true,
     turnStarts: ({ es, s }) => {
@@ -394,9 +396,9 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     gone: (at) => {
       if (kindOf(at.es, "seer").length === 0) lost(at);
     },
-    landCosts: ({ es }) => (tagged(isHard(es)) || kindOf(es, "seer").length === 0 ? null : { n: foretold(isHard(es)), says: `He said so: you lose ${foretold(isHard(es))} health.` }),
-    out: ({ es }, uid) => kindOf(es, "deep_trooper").length > 0 && kindOf(es, "seer").includes(uid),
-    stands: ({ es }, uid) => (kindOf(es, "seer").includes(uid) ? [...(kindOf(es, "deep_trooper").length > 0 ? [{ id: "at_back", name: "At the back", says: "No landing reaches him while a Footsore Trooper stands." }] : []), { id: "says_hurt", name: "Says you'll get hurt", says: "Ride on, and if none of their hits takes your health, he is out of the fight." }] : []),
+    landCosts: ({ es }) => (tagged(isHard(es)) || kindOf(es, "seer").length === 0 ? null : { n: FORETOLD, says: `He said so: you lose ${FORETOLD} health.` }),
+    out: ({ es }, uid) => behindTheDoor(es, uid),
+    stands: ({ es }, uid) => (kindOf(es, "seer").includes(uid) ? [...(behindTheDoor(es, uid) ? [{ id: "at_back", name: "At the back", says: "No landing reaches him while anybody stands before him." }] : []), { id: "says_hurt", name: "Says you'll get hurt", says: "Ride on, and if none of their hits takes your health, he is out of the fight." }] : []),
     who: ({ es }) => kindOf(es, "seer").slice(0, 1),
   },
   "a3-next": {
@@ -538,20 +540,20 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   },
   "a3-lost": {
     priced: "hands",
-    says: (h) => "Ride on with one of the first three left: he goes home, and you win.",
-    rule: (h) => `While the first three are here: end your turn on a ride with exactly one of them left standing. He goes home, and those still to come go with him. With nobody to turn them round they have come all this way, and each of them takes ${longWay(h)} coin as he steps in, or ${inHealth(longWay(h))} health if you can't pay him.`,
-    more: (h) => `Nobody else comes then. Otherwise each one who steps in after them takes ${longWay(h)} coin, or ${inHealth(longWay(h))} health if you can't pay.`,
-    passes: "He doesn't count as the one left.",
-    name: "He goes home",
-    thing: "bag",
+    says: "Ride on with one of the first three left: he calls off the charge. You win.",
+    rule: `While the first three are here: end your turn on a ride with exactly one of them left standing. With nobody charging beside him he looks round, sees that his war is long over, and takes the others home, those still to come too. Otherwise the next ones charge through their glass at you, and you lose ${GLASS} health for each of them as he steps in. Block doesn't stop that.`,
+    more: `Nobody else comes then. Otherwise each one who steps in after them brings his glass down on you: ${GLASS} health, and Block doesn't stop it.`,
+    passes: "He isn't out of the glass case, and doesn't count as the one left.",
+    name: "His war is over",
+    thing: "pane",
     sign: (_, at) => figure(at === null ? 2 : Math.max(0, theirs(at.es).length - 1), [OVER]),
     alone: true,
     pays: [{ pays: "coin", n: 30 }],
     allFight: true,
-    does: ({ es }, end) => (end.t === "ride" && firstRoom(es) && theirs(es).length === 1 ? { n: 1, foe: theirs(es)[0]!, ends: true, says: "He goes home and takes the others with him: the fight is over." } : null),
+    does: ({ es }, end) => (end.t === "ride" && firstRoom(es) && theirs(es).length === 1 ? { n: 1, foe: theirs(es)[0]!, ends: true, says: "He looks round. His war is long over, and he takes the others home: the fight is over." } : null),
     did: ({ es }) => walkOff(es),
-    arrives: ({ es }) => takesCoin(es, longWay(isHard(es)), comeNext(es)),
-    still: ({ es }) => toCome(es, `Each to come takes ${longWay(isHard(es))} coin, or ${inHealth(longWay(isHard(es)))} health if you can't pay.`),
+    swings: ({ es }) => ({ n: GLASS, noHit: true, says: `The next ones charge through their glass at you: you lose ${GLASS} health for each.` }),
+    still: ({ es }) => toCome(es, `Each to come brings his glass down on you: ${GLASS} health.`),
     came: (at) => {
       if (!firstRoom(at.es)) lost(at);
     },
