@@ -149,8 +149,10 @@ export type Fight = {
   free?: readonly string[];
   /** So many more of his people he may still set down for nothing today: those who start (joins.ts `starters`). */
   gratis?: number;
-  /** Whom he has set down so: they do not start the next fight (joins.ts `most`). And who started the last one. */
+  /** Who will have the day off after this fight, as far as they can be spared (joins.ts `dayOff`): whom he has set down so, and where whoever works rests (`allRest`) everybody he sets down. And who has it today. */
   started?: readonly string[]; resting?: readonly string[];
+  /** The hours each of his people has handed over in this fight, by their card: whoever did the most is the first to have the day off after it (joins.ts `dayOff`). Absent until somebody has. */
+  did?: Readonly<Record<string, number>>;
   /** Doug sits, and does not work. */
   sits: boolean;
   /** The day whoever sits at the top came down; 0, still upstairs. */
@@ -343,8 +345,16 @@ function stands(f: Fight, row: readonly Man[], m: Man, side: Side, ev: Log): boo
 const theirKind = (f: Pick<Fight, "crew">, who: string): Man | undefined => (isSeveral(who) ? f.crew.find((q) => q.who === who && q.going !== true) : undefined);
 /** Whether whoever works in this fight at all has the day off in the next one, and not only those who start it: on Hard from the third act on (joins.ts `hard`). */
 export const allRest = (f: Pick<Fight, "rules" | "group">): boolean => hardBy(f.rules, buildingOf(f).act).rest;
+/** The cans more that everybody has on the first day, with the Dish Gloves on: whoever sits down that day too. They came with the morning, before anybody but Doug sat there, and five players said that he alone had one (31 December 2026). */
+export const firstCans = (f: Pick<Fight, "day" | "rules">): number => (f.day === 1 ? (f.rules["cans"] ?? 0) : 0);
 /** Who has the day off and lies grey among those he chooses from: as long as they are in the pile. Folding Chairs had drawn two of them, and each lay in the hand twice (a run on the page, 2026-12-30). */
 export const offToday = (f: Pick<Fight, "gratis" | "resting" | "draw">): readonly string[] => ((f.gratis ?? 0) > 0 ? (f.resting ?? []).filter((uid) => f.draw.includes(uid)) : []);
+/**
+ * Who started this fight, or on Hard from the third act on who has worked in it, in the order in which they have the day off where not all of them can be spared (joins.ts `dayOff`): whoever did the most hours first, and after all others those who
+ * have it today. Else the best of three people never started a fight again: a real list built on one of them, played on from act 3 and from act 4, lost six times of six. Where all can be spared it changes nothing: a rule that nobody has it
+ * twice in a row, for a crowd too, had whoever knows the game win 39 of 70 on Hard where it had been 31 (31 December 2026).
+ */
+export const mostFirst = (f: Pick<Fight, "started" | "did" | "resting">): readonly string[] => ((again, hours) => [...(f.started ?? [])].sort((a, b) => again(a) - again(b) || hours(b) - hours(a)))((uid: string) => Number(f.resting?.includes(uid) === true), (uid: string) => f.did?.[uid] ?? 0);
 /** The last building of all: nobody comes along any more after it. */
 export const theLast = (f: Pick<Fight, "group">): boolean => ((b) => b.act === ACTS && b.rank === "boss")(BUILDINGS[f.group]!);
 const ACTS = Math.max(...Object.values(BUILDINGS).map((b) => b.act));
@@ -550,7 +560,7 @@ function sit(f: Fight, m: Man, ev: Log, from: "room" | "street"): boolean {
   m.since = f.day;
   m.free = m.week;
   m.asleep = false;
-  m.cans = f.stands.firstday + (from === "room" && f.today.length === 0 ? (f.rules["welcome"] ?? 0) : 0);
+  m.cans = f.stands.firstday + firstCans(f) + (from === "room" && f.today.length === 0 ? (f.rules["welcome"] ?? 0) : 0);
   m.rivals = [];
   const to = sitsApart(f.crew, m);
   f.crew.splice(to ?? f.crew.length, 0, m);
@@ -658,6 +668,7 @@ function strike(f: Fight, side: Side, n: number, by: number, ev: Log, at: Man | 
   // What one of them hands over stands above, and is multiplied only then.
   n *= heads;
   if (side === 0 && doer !== undefined && !due && n > 0) tallies(f, by, n, 0);
+  if (side === 0 && doer?.card !== undefined && !due && n > 0) f.did = { ...f.did, [doer.card]: (f.did?.[doer.card] ?? 0) + n };
   if (doer !== undefined && !due && agreed(f)) doer.gave = (doer.gave ?? 0) + Math.max(0, n);
   if (side === 1) n -= takenBy(f, n, ev);
   if (n <= 0) return;
@@ -1343,7 +1354,7 @@ function morning(f: Fight, ev: Log): void {
   delete f.tally;
   delete f.nos;
   knock(f, ev);
-  for (const m of f.crew) if (!m.asleep) m.cans += 1 + (f.day === 1 ? (f.rules["cans"] ?? 0) : 0);
+  for (const m of f.crew) if (!m.asleep) m.cans += 1 + firstCans(f);
   for (const what of ["noclocks", "month", "trophy"] as const) daily(f, what, f.stands[what], ev);
   if (f.day > 1) for (const m of [...f.crew, ...f.room]) if (oddOf(m) === "rises") for (const q of higherIn(f).row > 0 && f.crew.includes(m) ? f.crew : [m]) up(f, q, 1, ev);
   if (f.day > 1) for (const m of [...f.room, ...f.lift]) if (climbs(f, m)) up(f, m, 1, ev);
@@ -1718,7 +1729,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       });
     },
     joins(who, step) {
-      const m: Man = { ...man(f, who, step, 1), cans: TUNE.cans === "days" ? f.day : TUNE.cans, card: uid, since: f.day, ...((PEOPLE[who]!.several ?? 1) > 1 ? { many: PEOPLE[who]!.several! } : {}) }, drawn = f.free?.includes(uid) !== true, starts = drawn && (f.gratis ?? 0) > 0;
+      const m: Man = { ...man(f, who, step, 1), cans: (TUNE.cans === "days" ? f.day : TUNE.cans) + firstCans(f), card: uid, since: f.day, ...((PEOPLE[who]!.several ?? 1) > 1 ? { many: PEOPLE[who]!.several! } : {}) }, drawn = f.free?.includes(uid) !== true, starts = drawn && (f.gratis ?? 0) > 0;
       if (allRest(f) && !starts) f.started = [...(f.started ?? []), uid];
       if (starts) {
         f.gratis!--;
@@ -1910,7 +1921,7 @@ export function start({ seed, group, deck, patience, most, along = [], bears = f
   if (people) {
     const his = f.draw.filter((uid) => whoOf(cardOf(f, uid).id) !== null), resting = dayOff(his, started), n = starters(his.length), some = his.filter((uid) => !resting.includes(uid));
     const up = some.slice(0, Math.max(n, TUNE.most));
-    if (resting.length > 0) f.resting = resting;
+    f.resting = resting;
     f.gratis = Math.min(n, up.length);
     f.draw = f.draw.filter((uid) => !up.includes(uid));
     f.hand = [...up];

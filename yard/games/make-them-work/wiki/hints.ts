@@ -43,7 +43,7 @@ export function hints(): OurHints {
       // The round of 30 December: whoever knows the game wins more with five to eight people than with four.
       `You take nobody along after a fight. ${inWords(TUNE.certain).replace(/^./, (c) => c.toUpperCase())} of your own people start each fight for nothing, and one more comes up every morning. With six or more you can also choose who suits the room.`,
       // players/notes/act4-hard.md: the day off is what made three of three players win in another way.
-      "You build everything round one person. Whoever started a fight has the day off in the next one. Take a second one along who can carry a fight without the first.",
+      "You build everything round one person. Whoever started a fight has the day off in the next one, and of three people it is the one who did the most. Take a second one along who can carry a fight without the first.",
       // players/notes/act4-hard.md, 7: the Networker and the Newsletter Editor "were the two best people in the act".
       "You pass over somebody because they would hand over nothing today. Whoever writes emails or makes calls is worth what the others in your row make of it, and their note says who that is.",
       // Rules: whoever signs sits down last, and a row works from the left.

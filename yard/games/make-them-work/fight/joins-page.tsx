@@ -12,7 +12,7 @@ import type { Props } from "../client/parts.tsx";
 import { Bar, Behind, CORNER, GoOn, PLATE, barOf, faceOf, key } from "../client/parts.tsx";
 import { ON_CHAIRS, alsoSays, cardOfWho, seatsOf, whoOf } from "./joins.ts";
 import type { Lay } from "./lay.ts";
-import { alsoHas, seatsNote, seatsNow, seatsWord, withOneMore } from "./seats.ts";
+import { alsoHas, offNext, seatsNote, seatsNow, seatsWord, withOneMore } from "./seats.ts";
 import { HIGHER_THERE, ME, PEOPLE, inSentence } from "./people.ts";
 import { type Fight } from "./rules.ts";
 import { jobOf } from "./says.ts";
@@ -23,7 +23,7 @@ const GAP = 12, /** How high a phone's buttons stand at the foot of the page. */
 export function JoinsPage(props: Props) {
   const { model: { obs }, box: { size: { w, h } } } = props, phone = useForm() === "phone", page = obs?.page;
   if (obs === null || page === undefined || !("ask" in page) || page.ask !== "joins") return null;
-  const has = obs.deck.flatMap((c) => whoOf(c.id) ?? []), n = page.from.length, top = barOf(phone);
+  const has = obs.deck.flatMap((c) => whoOf(c.id) ?? []), n = page.from.length, top = barOf(phone), off = offNext(obs);
   // On a phone the headline stands clear of the number over a card's corner, and what is said under a card clear of the buttons (a player by hand, 2026-12-30).
   const high = h - top - (phone ? FOOT + 82 : 230), wide = Math.min(phone ? 150 : 210, (w - 40 - GAP * (n - 1)) / n, high / 1.39);
   return (
@@ -35,8 +35,9 @@ export function JoinsPage(props: Props) {
         <div className="row" data-region="options" style={{ gap: GAP, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap" }}>
           {page.from.map((who) => <Signs key={who} who={who} w={wide} has={has.filter((x) => x === who).length} />)}
         </div>
-        {!phone && <span style={{ ...PLATE, fontSize: 17 }}>{withOneMore(has.length + 1, obs)}</span>}
+        {!phone && <span className="col" data-region="who-starts" style={{ ...PLATE, flex: "none", maxWidth: 1010, fontSize: 17, gap: 4, textAlign: "center", textWrap: "balance" }}><span>{withOneMore(has.length + 1, obs)}</span>{off !== "" && <b>{off}</b>}</span>}
       </div>
+      {/* A phone has room for who will be missing, beside the buttons, and not for the rule. */ phone && off !== "" && <b data-region="who-starts" style={{ ...PLATE, position: "absolute", left: 12, bottom: 10, maxWidth: w - 300, fontSize: 13, lineHeight: 1.25, textWrap: "balance" }}>{off}</b>}
       <div className="row" style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"], gap: 10, flexWrap: "nowrap", alignItems: "flex-end" }}><GoOn at="done" word="NOBODY" /><UndoButton /></div>
     </div>
   );

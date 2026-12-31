@@ -58,7 +58,7 @@ What was changed, each counted alone first:
   side, even for the fight". The empty ones stand in his row. Whoever signs and finds none works once and goes home; anybody of his can be sent home for nothing.
 - **He chooses two who start, and whoever started the last fight has the day off.** Two of his people, three from nine on, are set down for nothing as a fight begins, chosen among all who did not start the last one (`starters`,
   `TUNE` in `fight/joins.ts`; the run keeps `own.started`). Whoever rests lies among them, grey, so that nobody seems to have got lost. Then the others go back into the pile, and one comes up every morning besides the five
-  cards. With fewer than four people everybody may start. How it came to that, all on Hard with 60 patience, 60 runs each (±12):
+  cards. With fewer than four people everybody might start until 31 December 2026; since then the best one of two or three rests (`spared` in `fight/joins.ts`). How it came to that, all on Hard with 60 patience, 60 runs each (±12):
   - While his people lay in the pile each other card kept them there, and a run without a card was as good as any.
   - While they were drawn by lot each weak one made it less likely that the best was there: 45 of 100 won with eight people, 10 with four, and a player on Hard turned everybody down eleven times running.
   - Chosen among one or two more than may start, with the others left in his hand for what they cost: 48 and 70, and nearly all of the difference was one more who sat there on the first day. "I set down both. No
@@ -155,12 +155,13 @@ The whole of it: `players/notes/late.md`. For whoever goes on:
 - **A number on a card did nothing, and what it asks for did.** Three last jobs in place of five ended as many rooms before their first evening as before.
 - **Take each card and each person out of a real list, one at a time,** before anything is made weaker: `players/rooms.ts play LIST --who finds --swap exit=line`, and `who:chief=who:lawyer` for people. It was not the card one would have named: with one list 7 of 9 rooms of act 3 ended before an evening, and none with a Lawyer in the Chief of Staff's place.
 - **What is open here, worst first:**
-  1. **Whoever stays at three people has no day off,** so the same best one starts every fight, and turning everybody down is right: `dayOff` in `fight/joins.ts` lets all of them start again where fewer than two others are left. Six of the twelve players of whole runs on this day did it on purpose, for half the run or all of it, and the two of round 2 who did paid 11 and nothing
-     for act 4. "The best pressure in the act" is off for whoever finds that out. Not tried: with three, whoever started the last fight comes up on the second day; or one who starts, and not two.
+  1. ~~Whoever stays at three people has no day off, so the same best one starts every fight, and turning everybody down is right.~~ Whoever did the most hours has it since, and nobody of so few twice in a row (`dayOff` in `fight/joins.ts`, `mostFirst` in `fight/rules.ts`). The way there, and what three, six and ten people pay: `players/notes/crew.md`.
+     **What is left of it:** two people who can do hours take turns, and whichever of them has the day still does 80 to 100 of 100 hours in it: 7 of 12 fights from act 2 on ended on their first day for the second of the two new players, and act 4 cost 2 patience. And three people with two such ones are still cheaper in act 3 than the same list with six.
   2. **An evening in an empty room costs nothing.** What a Press Secretary puts off buys the room one evening, and where a row has emptied it by then nobody is left to use it: "33,000 h put off until tomorrow still won the same evening." To let the boss wait for those hours would only add a day without a danger.
   3. **Act 2 is where a Senior Partner found in act 1 walks now:** 0 and 13 patience for the act for two of three.
-  4. **Dish Gloves** give a can to Doug alone, for everybody else sits down after the morning in which it is handed out. Five players read "everybody" and said so. Either the word or the glove.
+  4. ~~Dish Gloves give a can to Doug alone, for everybody else sits down after the morning in which it is handed out.~~ Whoever sits down on the first day has it now (`firstCans` in `fight/rules.ts`).
 - `--who finds` first looks whether a fight can be won before either button (`byDay` in `players/think.ts`). He finds what a list can do and is still worse than people at the one great night: he says what a change does to a list, never what a room costs somebody who reads.
+- `players/crew.ts` plays a real list on to the end of its act with three, six or all of its people, or with somebody else among them: what a crew costs, and not what a room does.
 - The players' own turns can be played again under a new rule from their `log.jsonl`, or from the `.acts.txt` in the notes on the build they were played on.
 
 ## Whoever comes along costs patience (since 28 December)

@@ -1,0 +1,360 @@
+1 Take the Dish Gloves
+2 Go to 1a, The Recovery Room
+3 The Drawer Nobody Opens on Intern B
+4 Mine Too on Doug
+5 Promotion on Intern B
+6 End turn
+7 Press Intern C
+8 The Lawn on Intern C
+9 Mine Too on Intern B
+10 Shrug
+11 End turn
+12 Overtime
+13 Take The Treadmill+
+14 Biohacker goes on your list
+15 Put on: Flat Cap
+16 Go on
+17 Go to 2b, The Run Club's Office
+18 Shrug
+19 Set down Biohacker at the front
+20 The Treadmill+ on the Run Club Captain
+21 Promotion on the Biohacker
+22 End turn
+23 Press the Thought Leader
+24 Mine Too on the Morning Person
+25 Mine Too on the Biohacker
+26 The Drawer Nobody Opens on the Thought Leader
+27 Overtime
+28 Take Crate of Cans+
+29 Thought Leader goes on your list
+30 Go to 3b, Closing-down sale
+31 Buy The Recycling
+32 Buy Unsubscribe
+33 Go on
+34 Go to 4b, Ride the Bus
+35 Stay on it
+36 Go to 5a, The House with the Three Phones
+37 Set down Thought Leader at the front
+38 Crate of Cans+
+39 The Garage on the Networker
+40 Shrug
+41 End turn
+42 Unsubscribe
+43 Promotion on the Thought Leader
+44 The Recycling on Intern D
+45 Overtime
+46 Take The Red-Eye
+47 Chief of Staff goes on your list
+48 Put on: Green Coat
+49 Go on
+50 Go to 6b, The Study Room
+51 Shrug
+52 Set down Biohacker at the front
+53 Promotion on the Biohacker
+54 Mine Too+ on the Biohacker
+55 Set down Chief of Staff behind Doug
+56 End turn
+57 The Treadmill+ on First-Year Lawyer E
+58 Take Everybody, Now
+59 Nobody
+60 Put on: Track Pants
+61 Go on
+62 Go to 7c, A bed
+63 Go over your list
+64 Underline Thought Leader
+65 Go to 8a, Lunch with Dad
+66 Press Intern D
+67 Set down Thought Leader+ at the front
+68 Set down Chief of Staff behind Doug
+69 Press Bryce
+70 Promotion on the Chief of Staff
+71 Unsubscribe
+72 Crate of Cans+
+73 The Recycling+ on Bryce
+74 End turn
+75 The Treadmill+ on Bryce
+76 Overtime
+77 Take Golden Parachute
+78 Bryce goes on your list
+79 Go on
+80 Go to 1b, The Law Office
+81 Shrug
+82 Set down Biohacker at the front
+83 Set down Bryce behind Doug
+84 Mine Too+ on Bryce
+85 Crate of Cans+
+86 End turn
+87 The Red-Eye
+88 The Treadmill+ on First-Year Lawyer C
+89 Shrug
+90 Overtime
+91 Set down Thought Leader+ in place of the Junior Banker
+92 The Recycling+ on the Senior Partner
+93 Mine Too on the Thought Leader
+94 End turn
+95 Take The Seating Plan
+96 Middleman goes on your list
+97 Go to 2b, The Old Steel Mill
+98 Set down Thought Leader+ at the front
+99 Set down Chief of Staff behind Doug
+100 Mine Too on the Chief of Staff
+101 The Drawer Nobody Opens on the Receptionist
+102 Shrug
+103 Undo
+104 Undo
+105 Undo
+106 Mine Too on the Thought Leader
+107 The Drawer Nobody Opens on the Receptionist
+108 The Garage on the Receptionist
+109 End turn
+110 Unsubscribe
+111 Crate of Cans+
+112 The Treadmill+ on the Temp
+113 The Seating Plan
+114 Overtime
+115 Take Inbox Zero
+116 Chief Efficiency Officer goes on your list
+117 Put on: Golf Visor
+118 Go on
+119 Go to 3a, Elevator Pitch
+120 Help carry them in
+121 Go on
+122 Go to 4b, Elevator Pitch
+123 Let him invest $25
+124 Go on
+125 Go to 5c, Closing-down sale
+126 Buy One More Thing+
+127 Cross a line off your list
+128 Cross off The Lawn
+129 Go on
+130 Look in the mirror
+131 Put on: Flat Cap
+132 Go on
+133 Go to 6c, The Penthouse
+134 Set down Bryce behind Doug
+135 Set down Chief Efficiency Officer behind Bryce
+136 Promotion on Bryce
+137 One More Thing+ on Bryce
+138 The Seating Plan
+139 Mine Too on Doug
+140 End turn
+141 Somebody's Wedding+
+142 Unsubscribe
+143 Inbox Zero
+144 Send the Networker home
+145 Crate of Cans+
+146 Everybody, Now
+147 Send the Morning Person home
+148 The Treadmill+ on the Interim Manager
+149 End turn
+150 The Red-Eye
+151 Overtime
+152 Take The Treadmill
+153 Chief of Staff goes on your list
+154 Go on
+155 Go to 7c, A bed
+156 Go over your list
+157 Underline The Red-Eye
+158 Go to 8a, The Thirteenth Car Wash
+159 Set down Thought Leader+ behind Doug
+160 Set down Chief of Staff behind Thought Leader M
+161 One More Thing+ on Thought Leader M
+162 Mine Too on Thought Leader M
+163 Somebody's Wedding+
+164 Crate of Cans+
+165 The Treadmill on King of the Car Washes L
+166 End turn
+167 The Red-Eye+
+168 The Treadmill+ on King of the Car Washes L
+169 Overtime
+170 Take Employee of the Month
+171 King of the Car Washes goes on your list
+172 Go on
+173 Go to 1a, The Glass Floor
+174 Inbox Zero+
+175 Set down King of the Car Washes behind Doug
+176 Set down Chief of Staff behind the King of the Car Washes
+177 Mine Too+ on the King of the Car Washes
+178 Somebody's Wedding+
+179 Shrug
+180 Shrug
+181 Press Junior Banker E
+182 End turn
+183 Unsubscribe
+184 Crate of Cans+
+185 The Seating Plan
+186 Press the Senior Partner
+187 The Red-Eye+
+188 Overtime
+189 Take A Day Off
+190 Junior Banker goes on your list
+191 Go to 2a, Elevator Pitch
+192 Let her think so
+193 Go on
+194 Go to 3a, Ride the Bus
+195 Get in
+196 Underline Chief of Staff c29
+197 Go on
+198 Go to 4b, Elevator Pitch
+199 Wait it out
+200 Go to 5c, The House with the Gym
+201 Set down Thought Leader+ behind Doug
+202 Set down Bryce behind the Thought Leader
+203 Set down Chief of Staff+ behind Bryce
+204 The Treadmill on the Run Club Captain
+205 Somebody's Wedding+
+206 Promotion on the Chief of Staff
+207 Unsubscribe
+208 The Seating Plan
+209 End turn
+210 End turn
+211 Take Stand-Up+
+212 Rowing Coach goes on your list
+213 Put on: Golf Visor
+214 Go on
+215 Go to 6c, Closing-down sale
+216 Buy Let Him Go+
+217 Buy Humblebrag+
+218 Cross a line off your list
+219 Cross off The Gutters
+220 Go on
+221 Look in the mirror
+222 Put on: Flat Cap
+223 Go on
+224 Go to 7c, The Office on the Stairs
+225 Set down King of the Car Washes behind Doug
+226 Set down Middleman at the front
+227 Set down Chief of Staff behind the King of the Car Washes
+228 Promotion on the King of the Car Washes
+229 Everybody, Now
+230 Press the Motivational Speaker
+231 Shrug
+232 Undo
+233 The Treadmill on the Motivational Speaker
+234 End turn
+235 Unsubscribe
+236 Crate of Cans+
+237 The Red-Eye+
+238 Overtime
+239 None of them
+240 Motivational Speaker goes on your list
+241 Go to 8c, A bed
+242 Go over your list
+243 Underline Motivational Speaker
+244 Go to 9a, Second Breakfast
+245 Answer: Sure: 3 energy, 2 cards, then 14 h an evening
+246 Set down Motivational Speaker+ at the front
+247 Set down Thought Leader+ behind Doug
+248 Press First-Year Lawyer E
+249 Set down Chief of Staff+ behind the Thought Leader
+250 One More Thing+ on the Motivational Speaker
+251 Somebody's Wedding+
+252 The Seating Plan
+253 Crate of Cans+
+254 Humblebrag+
+255 Overtime
+256 None of them
+257 Nobody
+258 Go on
+259 Go to 1a, The Letter
+260 Press the First-Year Lawyer
+261 Set down King of the Car Washes behind Doug
+262 Set down Bryce behind the King of the Car Washes
+263 Set down Chief of Staff behind Bryce
+264 One More Thing+ on Doug
+265 Golden Parachute
+266 End turn
+267 Press the Recruiter
+268 Unsubscribe
+269 Humblebrag+
+270 Let Him Go+ on King of the Car Washes K
+271 Shrug
+272 Set down Thought Leader+ behind Doug
+273 Set down Biohacker behind the Chief of Staff
+274 Crate of Cans+
+275 The Treadmill on the Recruiter
+276 End turn
+277 The Red-Eye+
+278 The Treadmill+ on the Assistant
+279 Overtime
+280 Take Overqualified+
+281 Nobody
+282 Go on
+283 Go to 2a, Roll Call
+284 Set down Motivational Speaker+ at the front
+285 Set down Middleman behind the Motivational Speaker
+286 Set down Chief of Staff+ behind Doug
+287 Overtime
+288 Take One More Thing
+289 Nobody
+290 Go to 3a, The Apartment With Somebody in Every Room
+291 Press the Assistant
+292 Set down Thought Leader+ behind Doug
+293 Employee of the Month
+294 Set down Bryce behind Thought Leader I
+295 Set down Chief of Staff behind Bryce
+296 Overqualified+ on Thought Leader I
+297 Inbox Zero+
+298 Press the Biohacker
+299 One More Thing+ on Doug
+300 Mine Too+ on Thought Leader I
+301 Crate of Cans+
+302 End turn
+303 Press the Team Lead
+304 The Red-Eye+
+305 Set down Rowing Coach behind the Biohacker
+306 Somebody's Wedding+
+307 Humblebrag+
+308 One More Thing on Thought Leader I
+309 Overtime
+310 Take Everybody, Now+
+311 Nobody
+312 Go on
+313 Go to 4b, Ride the Bus
+314 Tell her what you are up to
+315 Go on
+316 Go to 5b, Elevator Pitch
+317 Wait it out
+318 Look in the mirror
+319 Put on: Golf Visor
+320 Go on
+321 Go to 6c, Closing-down sale
+322 Buy The Seating Plan
+323 Cross a line off your list
+324 Cross off Biohacker
+325 Go on
+326 Look in the mirror
+327 Put on: Flat Cap
+328 Go on
+329 Go to 7d, Elevator Pitch
+330 Put something of yours in a box
+331 Cross off The Garage
+332 Cross off The Drawer Nobody Opens+
+333 Go on
+334 Go to 8d, A bed
+335 Say good night
+336 Go to 9a, The Lobby on a Friday
+337 Press the Assistant
+338 Set down Motivational Speaker+ at the front
+339 Set down Middleman behind the Motivational Speaker
+340 Set down Chief of Staff+ behind Doug
+341 Let Him Go+ on the Intern
+342 Set down Rowing Coach behind the Middleman
+343 Mine Too on the Motivational Speaker
+344 Shrug
+345 Shrug
+346 End turn
+347 Employee of the Month
+348 The Red-Eye+
+349 Unsubscribe
+350 Lean on the horn
+351 One More Thing on the Junior Banker
+352 End turn
+353 The Treadmill+ on the Man Who Came Back
+354 Send the Assistant home
+355 Send the Junior Banker home
+356 Send the First-Year Lawyer home
+357 Send the Chief of Staff home
+358 Send the Rowing Coach home
+359 Send the Middleman home
+360 Send the Motivational Speaker home

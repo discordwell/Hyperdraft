@@ -1,0 +1,389 @@
+1 Take the Rubber Boots
+2 Go to 1a, The Recovery Room
+3 The Garage on Intern B
+4 The Lawn on the Biohacker
+5 Shrug
+6 End turn
+7 The Gutters on the Biohacker
+8 The Drawer Nobody Opens on the Biohacker
+9 Promotion on Intern B
+10 End turn
+11 Overtime
+12 Take Crate of Cans
+13 Biohacker goes on your list
+14 Go to 2a, Elevator Pitch
+15 Hold up your list
+16 Write again Crate of Cans
+17 Go on
+18 Go to 3a, The House with the Home Office
+19 Shrug
+20 Press Intern C
+21 Set down Biohacker behind Doug
+22 The Drawer Nobody Opens on Intern D
+23 The Garage on Intern D
+24 Doug sits down
+25 End turn
+26 Press the Thought Leader
+27 Promotion on the Biohacker
+28 Crate of Cans
+29 Shrug
+30 Overtime
+31 The Gutters on the Brand Coach
+32 Promotion on the Thought Leader
+33 Shrug
+34 End turn
+35 Mine Too on the Thought Leader
+36 Mine Too on the Thought Leader
+37 Shrug
+38 Doug gets up
+39 Overtime
+40 Take Quick Call
+41 Brand Coach goes on your list
+42 Put on: Work Jacket
+43 Go on
+44 Go to 4b, Closing-down sale
+45 Buy Micromanager
+46 Buy Team Olympics+
+47 Go on
+48 Go to 5b, The Study Room
+49 Shrug
+50 The Garage on the Intern
+51 Press the Intern
+52 Promotion on Doug
+53 End turn
+54 Press First-Year Lawyer F
+55 Team Olympics+: the Intern outdoes Doug
+56 The Drawer Nobody Opens on First-Year Lawyer F
+57 Quick Call on Doug
+58 Overtime
+59 Take Headcount
+60 First-Year Lawyer goes on your list
+61 Put on: Work Gloves
+62 Go on
+63 Go to 6b, Elevator Pitch
+64 Ask her how she would do it
+65 Go on
+66 Go to 7b, A bed
+67 Go over your list
+68 Underline Brand Coach
+69 Go to 8a, Lunch with Dad
+70 Press Bryce
+71 Doug sits down
+72 Shrug
+73 Set down Biohacker behind Doug
+74 Set down Brand Coach+ behind the Biohacker
+75 Press the Accountability Partner
+76 Crate of Cans
+77 Undo
+78 Quick Call on the Biohacker
+79 Move the Accountability Partner behind the Biohacker
+80 Promotion on the Brand Coach
+81 End turn
+82 Headcount
+83 Shrug
+84 Set down First-Year Lawyer in place of Junior Banker B
+85 The Lawn on Bryce
+86 The Gutters on Bryce
+87 End turn
+88 Take Read Receipts
+89 Bryce goes on your list
+90 Go on
+91 Go to 1b, The Law Office
+92 Press the Junior Banker
+93 Doug sits down
+94 Set down Bryce behind Doug
+95 Set down First-Year Lawyer behind Bryce
+96 Team Olympics+: First-Year Lawyer I outdoes Bryce
+97 Shrug
+98 The Drawer Nobody Opens on the Junior Banker
+99 End turn
+100 Set down Brand Coach+ at the front
+101 Crate of Cans
+102 Overtime
+103 Take Healthy Competition+
+104 Senior Partner goes on your list
+105 Put on: Running Shoes
+106 Go on
+107 Go to 2b, The Long Table
+108 Doug sits down
+109 Read Receipts
+110 Set down Senior Partner behind Doug
+111 Set down Brand Coach+ at the front
+112 Headcount
+113 Move the Networker behind Doug
+114 End turn
+115 Take Everybody, Now
+116 Networker goes on your list
+117 Go to 3b, Elevator Pitch
+118 Defend your list
+119 Underline Senior Partner
+120 Underline Networker
+121 Go on
+122 Go to 4b, Closing-down sale
+123 Buy Everybody, Now
+124 Buy The Seating Plan
+125 Go on
+126 Go to 5b, The Laboratory
+127 Doug sits down
+128 Set down Bryce behind Doug
+129 Press the Intern
+130 Move the Peer Reviewer behind the Intern
+131 Set down Bryce behind Doug
+132 Set down First-Year Lawyer behind Bryce
+133 Headcount
+134 Undo
+135 Undo
+136 Set down First-Year Lawyer behind Doug
+137 Headcount
+138 Team Olympics+: Bryce outdoes the First-Year Lawyer
+139 Micromanager
+140 Shrug
+141 Crate of Cans
+142 End turn
+143 Press the Dean
+144 Move the Note Taker behind Doug
+145 Undo
+146 Move the First-Year Lawyer behind the Note Taker
+147 Undo
+148 Move the Note Taker to the front
+149 The Gutters on the Dean
+150 Read Receipts
+151 Shrug
+152 End turn
+153 The Garage on the Dean
+154 Press the Peer Reviewer
+155 Move the Accountability Partner to the front
+156 Press the Accountability Partner
+157 The Garage on the Accountability Partner
+158 Press the Dean
+159 Mine Too on the First-Year Lawyer
+160 Overtime
+161 Take Demotion+
+162 Accountability Partner goes on your list
+163 Go to 6b, Elevator Pitch
+164 Take one along
+165 Go on
+166 Go to 7b, A bed
+167 Go over your list
+168 Underline Everybody, Now
+169 Go to 8a, The Golf Cart Garage
+170 Doug sits down
+171 Set down Senior Partner+ behind Doug
+172 Set down Brand Coach+ at the front
+173 Everybody, Now
+174 Crate of Cans
+175 Overtime
+176 Take Stock Options
+177 Junior Banker goes on your list
+178 Go on
+179 Go to 1a, The Boathouse
+180 Doug sits down
+181 Set down Junior Banker behind Doug
+182 Set down Bryce behind Doug
+183 Read Receipts
+184 Team Olympics+: the Junior Banker outdoes Bryce
+185 Micromanager
+186 Move Doug behind Bryce
+187 End turn
+188 Set down Senior Partner+ behind Bryce
+189 Crate of Cans
+190 Overtime
+191 Take Team Olympics+
+192 Team Lead goes on your list
+193 Go to 2a, Ride the Bus
+194 Look under the seats
+195 Go on
+196 Go to 3a, The Lecture Hall
+197 Doug sits down
+198 Set down Brand Coach+ at the front
+199 Press Note Taker C
+200 Move Note Taker C behind Note Taker E
+201 Set down First-Year Lawyer behind Doug
+202 Set down Networker+ behind Doug
+203 Set down Brand Coach+ at the front
+204 All Hands+
+205 The Drawer Nobody Opens on Note Taker C
+206 Undo
+207 Undo
+208 Undo
+209 Undo
+210 Undo
+211 Undo
+212 Set down First-Year Lawyer behind Doug
+213 Set down Networker+ behind Doug
+214 Set down Brand Coach+ at the front
+215 All Hands+
+216 The Drawer Nobody Opens on Note Taker C
+217 Move Note Taker C behind the Networker
+218 Crate of Cans
+219 Lean on the horn
+220 Overtime
+221 Take Corner Office
+222 Note Taker goes on your list
+223 Go on
+224 Go to 4a, Closing-down sale
+225 Buy The Passwords+
+226 Buy The Group Chat
+227 Go on
+228 Go to 5a, Elevator Pitch
+229 Ask
+230 Go on
+231 Look in the mirror
+232 Put on: Bathrobe
+233 Go on
+234 Go to 6b, The Kindergarten Office
+235 Doug sits down
+236 Set down Junior Banker behind Doug
+237 Set down Senior Partner+ behind the Junior Banker
+238 Team Olympics+: the Junior Banker outdoes the Senior Partner
+239 The Passwords+
+240 Corner Office
+241 Set down Team Lead behind the Senior Partner
+242 Send the Biohacker home
+243 Send the Morning Person home
+244 End turn
+245 None of them
+246 Nobody
+247 Put on: Old Bike Helmet
+248 Put on: Work Jacket
+249 Go on
+250 Go to 7a, Elevator Pitch
+251 Stretch with him
+252 Go on
+253 Go to 8a, A bed
+254 Go over your list
+255 Underline First-Year Lawyer
+256 Go to 9a, The Trading Floor
+257 Doug sits down
+258 Press the Junior Banker
+259 Set down First-Year Lawyer+ behind Doug
+260 Set down Brand Coach+ behind Doug
+261 Set down Accountability Partner behind First-Year Lawyer L
+262 Move the Junior Banker behind the Brand Coach
+263 Press the Fund Manager
+264 The Seating Plan
+265 Crate of Cans
+266 Overtime
+267 Take Read Receipts
+268 Junior Banker goes on your list
+269 Go on
+270 Go to 1a, Open House
+271 Doug sits down
+272 Press the Recruiter
+273 Set down Bryce behind Doug
+274 Shrug
+275 Shrug
+276 Set down Biohacker behind Bryce
+277 Set down Team Lead behind the Biohacker
+278 Headcount
+279 The Seating Plan
+280 Everybody, Now
+281 End turn
+282 Move the Team Lead behind the Assistant
+283 Corner Office
+284 Press the Working Group
+285 Crate of Cans
+286 Overtime
+287 Take Up at Five
+288 Working Group goes on your list
+289 Go to 2a, Ride the Bus
+290 Ask what is wrong with the first door
+291 Cross off Note Taker
+292 Go on
+293 Go to 3a, The House Where the Light Is Always On
+294 Doug sits down
+295 Set down Junior Banker+ behind Doug
+296 Set down Networker+ behind the Junior Banker
+297 Set down Senior Partner+ behind Networker J
+298 Move the Senior Partner behind the Assistant
+299 Team Olympics+: Networker J outdoes the Senior Partner
+300 Everybody, Now
+301 Crate of Cans
+302 Undo
+303 Undo
+304 Undo
+305 Undo
+306 Move the Senior Partner behind the Assistant
+307 Team Olympics+: Networker J outdoes the Junior Banker
+308 Everybody, Now
+309 Crate of Cans
+310 Undo
+311 Undo
+312 Undo
+313 Undo
+314 Move the Senior Partner behind the Assistant
+315 Team Olympics+: Networker J outdoes the Senior Partner
+316 Undo
+317 Undo
+318 Move the Senior Partner behind the Assistant
+319 Team Olympics+: Networker J outdoes the Senior Partner
+320 Everybody, Now
+321 Crate of Cans
+322 Overtime
+323 Take Somebody's Wedding+
+324 Networker goes on your list
+325 Put on: Flat Cap
+326 Go on
+327 Go to 4a, Elevator Pitch
+328 Sign for somebody of yours
+329 Go on
+330 Go to 5a, The Apartment With Somebody in Every Room
+331 Doug sits down
+332 Press the Biohacker
+333 Set down Networker behind Doug
+334 Set down Note Taker+ behind the Networker
+335 Set down First-Year Lawyer+ behind the Note Taker
+336 Set down Team Lead behind the First-Year Lawyer
+337 Micromanager
+338 The Seating Plan
+339 Crate of Cans
+340 Undo
+341 Undo
+342 Undo
+343 The Seating Plan
+344 Crate of Cans
+345 Mine Too on the First-Year Lawyer
+346 Undo
+347 Undo
+348 Undo
+349 The Seating Plan
+350 Crate of Cans
+351 Shrug
+352 Undo
+353 Undo
+354 Undo
+355 Micromanager
+356 The Seating Plan
+357 Crate of Cans
+358 End turn
+359 Press the Thought Leader
+360 Overtime
+361 Take Everybody, Now
+362 Thought Leader goes on your list
+363 Go on
+364 Go to 6a, Ride the Bus
+365 Get off
+366 Go to 7a, Closing-down sale
+367 Buy Crate of Cans+
+368 Cross a line off your list
+369 Cross off Biohacker
+370 Go on
+371 Go to 8a, A bed
+372 Go over your list
+373 Underline Working Group
+374 Look in the mirror
+375 Put on: Dish Gloves
+376 Go on
+377 Go to 9a, The Lobby on a Friday
+378 Doug sits down
+379 Set down Networker+ behind Doug
+380 Set down Working Group+ behind Doug
+381 Set down Brand Coach+ at the front
+382 Set down Senior Partner+ behind the Networker
+383 Everybody, Now
+384 Send the Working Group home
+385 Send the Assistant home
+386 Send the First-Year Lawyer home
+387 Send the Networker home
+388 Send the Brand Coach home
+389 Send the Senior Partner home

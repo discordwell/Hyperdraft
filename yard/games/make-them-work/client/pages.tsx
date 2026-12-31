@@ -468,7 +468,7 @@ function LastPicture(props: { readonly w: number; readonly h: number; readonly h
   return tag ? <Tag {...props} /> : <Room at="11:40" {...props} part={ENDS} />;
 }
 
-export const DeckDrawer = ({ model: { obs } }: Props) => (obs === null ? null : <TheList deck={obs.deck} crossed={obs.own.crossed} started={obs.own.started} zone="deck" />);
+export const DeckDrawer = ({ model: { obs } }: Props) => (obs === null ? null : <TheList deck={obs.deck} crossed={obs.own.crossed} started={obs.own.started} now={obs} zone="deck" />);
 /** A pile of the fight, in no order. */
 export const pileOf = (which: "draw" | "gone") => (props: Props) => {
   const f = props.model.view?.moment?.fight as Fight | undefined;

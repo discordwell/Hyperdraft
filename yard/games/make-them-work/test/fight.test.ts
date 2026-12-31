@@ -338,7 +338,7 @@ test("a fight of the last act that the site saved on Hard goes on where it was",
   const run = game.rules;
   for (const [group, seed, evenings] of [["hundredzeros", 3, 2], ["theletter", 7, 2], ["bigtree", 3, 0]] as const) {
     const at = run.newRun({ seed, difficulty: "hard" }), f = Array.from({ length: evenings }).reduce<Fight>((x) => step(x, "end").state, start({ seed, group, deck: at.deck, rules: RULES, patience: 500, most: 500, people: true }));
-    const { no: _, asks: _a, asked: _b, ...rest } = f, { top: __, many: ___, ...alone } = f.room[0]!, saved = { ...at, act: 4, asks: [], /* What they do had no number in a fight before that evening. */ artifacts: ["boat", "golf"].map((id) => ({ id, counts: {} })), place: { at: "fight", rank: "boss", group, then: [], fight: { ...rest, energy: 1, lift: [alone] } } };
+    const { no: _, asks: _a, asked: _b, resting: _c, ...rest } = f, { top: __, many: ___, ...alone } = f.room[0]!, saved = { ...at, act: 4, asks: [], /* What they do had no number in a fight before that evening. */ artifacts: ["boat", "golf"].map((id) => ({ id, counts: {} })), place: { at: "fight", rank: "boss", group, then: [], fight: { ...rest, energy: 1, lift: [alone] } } };
     const on = (engine.migrateSave!(JSON.parse(JSON.stringify(saved)), "", "") as typeof at).place as { fight: Fight };
     expect([group, on.fight.day, on.fight.energy, on.fight.patience, on.fight.hand]).toEqual([group, evenings + 1, 1, f.patience, f.hand]);
   }
@@ -555,7 +555,41 @@ test("whoever is said to have the day off in the next fight has it, and nobody e
       if (ruleNow(f, a.uid, "", a.key)!.includes("day off in the next fight")) said.add(a.uid);
       f = apply(clone(f), a.key);
     }
-    expect([...said].sort()).toEqual([...(start({ ...at, started: f.started ?? [] }).resting ?? [])].sort());
+    // Of three only whoever will have done the most rests, and nobody knows yet who that is.
+    expect([...said].sort()).toEqual(n === 3 ? [] : [...(start({ ...at, started: f.started ?? [] }).resting ?? [])].sort());
     expect(said.size > 0).toBe(n > 3);
+  }
+});
+
+/** 31 December 2026, five players: with the Dish Gloves "everybody has one more can" on the first day, and Doug alone had one, for everybody else sits down after the morning in which it is given out. */
+test("with the Dish Gloves on whoever sits down on the first day has a can more, and nobody later", () => {
+  const deck = ["lawyer", "poster", "night"].map((who, i) => ({ uid: `c${i + 1}`, id: cardOfWho(who), level: 0 }));
+  const cans = (gloves: number, evenings: number): number => {
+    const first = start({ seed: 4, group: "corridor", deck, rules: { ...RULES, cans: gloves }, patience: 900, most: 900, people: true }), f = Array.from({ length: evenings }).reduce<Fight>((x) => step(x, "end").state, first);
+    const a = legal(f).find((x) => x.kind === "play") as { readonly key: string; readonly uid: string };
+    return step(f, a.key).state.crew.find((m) => m.card === a.uid)!.cans;
+  };
+  expect([cans(1, 0) - cans(0, 0), cans(1, 1) - cans(0, 1)]).toEqual([1, 0]);
+});
+
+/** 31 December 2026: six of twelve players on Hard turned down everybody they were offered, for with exactly three people nobody ever had the day off, and the same one did 80 to 99 of 100 hours in every fight. */
+test("of three people whoever did the most hours in the last fight can't start the next one, and the other two do; and the one after that they can", () => {
+  for (const group of ["corridor", "openhouse"]) {
+    const deck = ["lawyer", "poster", "night"].map((who, i) => ({ uid: `c${i + 1}`, id: cardOfWho(who), level: 0 })), at = { seed: 4, group, deck, rules: { ...RULES, foeHits: 2 }, patience: 900, most: 900, people: true };
+    const starts = (f: Fight): readonly string[] => [...new Set(legal(f).flatMap((a) => (a.kind === "play" ? [a.uid] : [])))].sort();
+    /** A fight in which everybody sits down who can: who did the most hours in it, and what goes on into the next one. */
+    const fought = (started: readonly string[]): { readonly best: string; readonly started: readonly string[] } => {
+      const did = new Map<string, number>();
+      let f = start({ ...at, started });
+      while (f.over === null) {
+        const { state, events } = step(f, (legal(f).find((a) => a.kind === "play") ?? { key: "end" }).key), whose = new Map([...f.crew, ...state.crew].flatMap((m) => (m.card === undefined ? [] : [[m.id, m.card]])));
+        for (const e of events) if (e.t === "strike" && e.side === 0 && whose.has(e.by)) did.set(whose.get(e.by)!, (did.get(whose.get(e.by)!) ?? 0) + e.n);
+        f = state;
+      }
+      return { best: [...did].reduce((a, b) => (b[1] > a[1] ? b : a))[0], started: (door.result(f).own as { readonly started: readonly string[] }).started };
+    };
+    const one = fought([]), second = start({ ...at, started: one.started }), third = start({ ...at, started: fought(one.started).started });
+    expect([starts(second), second.gratis], group).toEqual([deck.map((c) => c.uid).filter((uid) => uid !== one.best), 2]);
+    expect(starts(third), group).toContain(one.best);
   }
 });
