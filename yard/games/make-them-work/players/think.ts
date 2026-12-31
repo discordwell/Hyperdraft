@@ -3,7 +3,7 @@
 
 import { whoOf } from "../fight/joins.ts";
 import { words } from "../content/words.ts";
-import { FIGHT_VERBS } from "../fight/cards.ts";
+import { FIGHT_VERBS, inAnyOrder } from "../fight/cards.ts";
 import { type Does, ME, PEOPLE } from "../fight/people.ts";
 import { type Do, type Fight, HOME, apply, cardOf, clone, freeSeats, legal, manyOf, stoodOver, weeksAfter } from "../fight/rules.ts";
 
@@ -70,7 +70,7 @@ function seats(f: Fight, a: Extract<Do, { kind: "seat" }>): boolean {
   const row = f.crew.some((m) => m.id === a.at) ? f.crew : f.room, i = row.findIndex((m) => m.id === a.at);
   if (a.to === i - 1 && row[a.to]!.top !== true && !((f.stands.moves ?? 0) > 0)) return false;
   if (BESIDE.has(PEOPLE[row[i]!.who]!.does)) return true;
-  // With Relocation Package out it is for the work, and the next place does.
+  // With Relocation Package out it is for whom they outdo there, and the next place does.
   if (row === f.crew && (f.stands.moves ?? 0) > 0 && a.to === (i === row.length - 1 ? i - 1 : i + 1)) return true;
   const rest = row.toSpliced(i, 1);
   if (row === f.crew && (a.to === 0 || a.to === row.length - 1)) return true;
@@ -82,8 +82,10 @@ const lowest = (f: Fight, id: number): boolean => f.crew.filter((m) => m.who !==
 /** The places worth a look for somebody who is a card: any for one of those, and for anybody else beside one of them, or first, or last. */
 const places = (f: Fight, who: string, to: number): boolean => BESIDE.has(PEOPLE[who]!.does) || to === 0 || to === f.crew.length || [f.crew[to - 1], f.crew[to], f.crew[to + 1]].some((m) => m !== undefined && BESIDE.has(PEOPLE[m.who]!.does));
 
-/** What there is of tomorrow that the row alone does not tell: with Same Time Tomorrow out the last cards of today are there again, for nothing. */
-const kept = (f: Fight): number => (f.last ?? []).reduce((n, uid) => n + ((c) => words.face(c.id, c.level).does.reduce((k, u) => k + Math.max(0, (FIGHT_VERBS as unknown as Readonly<Record<string, { worth(p: unknown): number }>>)[u.v]?.worth(u) ?? 0), 0))(cardOf(f, uid)) * 0.4, 0);
+/** What an energy of tomorrow's is worth to him, on the scale of `worth`: no card is played in the days he looks at. */
+const ENERGY = 5;
+/** What there is of tomorrow that the row alone does not tell: with Same Time Tomorrow out the last cards of today are there again, for nothing, and with Referral Bonus out there is energy for whoever has signed today, and for some two more. */
+const kept = (f: Fight): number => (f.last ?? []).reduce((n, uid) => n + ((c) => words.face(c.id, c.level).does.reduce((k, u) => k + Math.max(0, (FIGHT_VERBS as unknown as Readonly<Record<string, { worth(p: unknown): number }>>)[u.v]?.worth(u) ?? 0), 0))(cardOf(f, uid)) * 0.4, 0) + ENERGY * (f.stands.referral ?? 0) * ((f.signed ?? 0) + Math.min(2, f.room.length + f.lift.length - 1));
 /** Whoever is sent home is missed for longer than three days tell, but where the fight is won by it. */
 const MISSED = 10, WINS = 900;
 /** The keys of the best turn it finds, its end the last of them. */
@@ -106,6 +108,8 @@ export function think(now: Fight, sight: Sight): readonly string[] {
         if (a.kind === "play") {
           const c = cardOf(p.f, a.uid), who = whoOf(c.id);
           if (who !== null && (a.b === null ? !places(p.f, who, a.a!) : !lowest(p.f, a.b))) continue;
+          // Two in either order are one play.
+          if (who === null && a.b !== null && inAnyOrder(c.id) && a.a! > a.b) continue;
           const same = `${c.id}+${c.level}:${a.a}:${a.b}`;
           if (seen.has(same)) continue;
           seen.add(same);

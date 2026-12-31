@@ -41,7 +41,7 @@ export function useLifted({ f, l, can, give }: { readonly f: Fight; readonly l: 
       return { id: t.id, side: t.side, x, y, to: home ? HOME : out > 0 ? null : Math.max(0, Math.min(n - 1, placeAt(mid / first.w, rowOf(f, t.side).findIndex((q) => q.id === t.id)))) };
     };
     // The press that ends a drag is no press on whoever is under it, and the page may be another one before its click comes: with
-    // Relocation Package out they are at work by then, hear no press of ours, and the click opened the rules at them (two players by hand, 2026-12-29).
+    // Relocation Package out they were at work by then, hear no press of ours, and the click opened the rules at them (two players by hand, 2026-12-29).
     const drop = (): void => {
       if (dragged.current) swallowReleaseClick();
       took.current = null;

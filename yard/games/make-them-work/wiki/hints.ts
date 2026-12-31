@@ -29,6 +29,8 @@ export function hints(): OurHints {
       { name: "One who is higher up than all the others", lines: ["On step 3 somebody does their whole job three times over. Give your steps to one of yours who does a lot already, and not a step to each."], cards: ["fasttrack", "month"], people: [] },
       // players/table.ts: whoever has others work is worth most in a row.
       { name: "Have the best one work again", lines: ["An Accountability Partner makes whoever sits right before him work once more. So put your best one there, and mind who sits down after them."], cards: ["hotdesk"], people: ["partner"] },
+      // players/notes/ways.md: a run built round it wins as often as a mixed one since 30 December 2026.
+      { name: "People who outdo each other", lines: ["Whoever outdoes somebody works each time the other one does, in every round of OVERTIME too. Link whoever does most to whoever works most often, and do it on the first day."], cards: ["groupchat", "seating"], people: [] },
       // next.md: 98 of 100 fights end with a night.
       { name: "Save up for one OVERTIME", lines: ["Press END TURN while the room costs you little, and let the cans add up. Then press OVERTIME once: what the room would have done the day after no longer matters if the boss is full."], cards: ["nightshift", "treadmill"], people: [] },
     ],

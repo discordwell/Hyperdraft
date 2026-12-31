@@ -39,7 +39,7 @@ export function inYourRow(f: Fight, m: Man): string {
   else if (what !== undefined) {
     // The first who picks up picks up every phone.
     const n = b.makes.get(m.id)?.[what] ?? number, all = takers(what), some = what === "emails" || (f.stands.hold ?? 0) > 0 ? all : all.slice(0, 1);
-    const whom = what === "emails" && f.stands.threes + f.stands.twos > 0 ? ["everybody who hands over hours"] : names(some), today = out === null || all.some((q) => (b.by.get(q.id) ?? 0) > (a.by.get(q.id) ?? 0));
+    const whom = what === "emails" && f.stands.threes + f.stands.twos + (f.stands.ones ?? 0) > 0 ? ["everybody who hands over hours"] : names(some), today = out === null || all.some((q) => (b.by.get(q.id) ?? 0) > (a.by.get(q.id) ?? 0));
     says.push(`${what === "calls" ? "makes" : "writes"} ${count(n)} ${what.slice(0, -1)}${n === 1 ? "" : "s"}, for ${whom.length === 0 ? `${FOR[what]}. Nobody there does yet` : `${list(whom)}${today ? "" : ", from tomorrow on"}`}`);
   } else if (job === "shrug") says.push(`shrugs off ${count(number)} more today${takers("shrug").length === 0 ? "" : `, and that is worth hours to ${list(names(takers("shrug")))}`}`);
   else if (set.length > 0) says.push(`has ${set.length > 3 ? `${set.length} of yours` : list(names(set))} ${job === "lift" ? "go up a step and work" : "work again"}`);

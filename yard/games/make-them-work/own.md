@@ -59,12 +59,15 @@ week is full sits down in his row and does for him, at once, what they did to hi
   step besides, so that no fight stands still for ever. Being slow is never charged for (the owner).
 - What stays on the table is an owner's card; what makes somebody else work, an executive's.
 - Thirty of the cards count what another kind has made (`reads` of their verbs), so that a deck of several kinds beats one of a single kind.
+- **A card does a starter's worth on the day it is drawn, alone, and more with what its way has made** (30 December 2026). A fight lasts three to four days, so a card comes up once, on day 1 or 2, beside four others and for 3 energy: what does nothing on that day
+  is never played. Seventeen cards of the two ways round emails and round outdoing did nothing even in lists built on them, for each only counted what was not there yet (`players/notes/ways.md`).
+- **One card grows over the run:** The Long Thread, by how often it was played (`own.thread`, `longer` in `fight/rules.ts`). It says its true length wherever it stands.
 - His people are cards of his list (the owner, 29 and 30 December). After a fight one of those who signed goes onto it, or nobody; of the owners only Bryce does, until acts 2 and 3 have theirs. As a fight begins he
   sets two of them down for nothing, chosen among all who did not start the last fight; the others go back, and one more comes up every morning. His row has 6 seats in the first act and one more in each after it; they are his people's and theirs, the empty ones are seen,
   whoever signs and finds none works once and goes home, and anybody of his can be sent home for nothing (`fight/joins.ts`).
 - Anybody can be relocated: picked up by hand and set down on another place in their own row, for 1 energy however far (`MOVING`, `seat`; `fight/seat.tsx`).
   It goes for his row, him included, and for the room, where only whoever sits at the top stays where he is. While somebody is held every number is that of
-  the turn with them there. Relocation Package, Job Swap and the Work Gloves make something of it; Hot Desk relocates too.
+  the turn with them there. With Relocation Package out it is free, and whoever is relocated outdoes whoever sits before them (30 December 2026: at an energy a move it had been used once in 312 acts); Job Swap, Hot Desk and the Work Gloves make something of it too.
 - **What lies on the table is seen, and not read** (30 December 2026, `fight/lying.ts`, `fight/floor.tsx`). A call is a phone on the floor, an email a letter, and they lie beside whoever will use them, each with what it is worth to
   that one: whose they are is said by where they are. What comes only this turn is pale, and a line on the floor leads from whoever puts it down. Where nobody picks up a phone is grey and its plug is out; where whoever picks up has
   worked by then it says "tomorrow". While a turn plays each phone is picked up by itself, and with each the number comes once more (`picks` and `plus` in the log of `rules.ts`, which change nothing). Under a number stands what it is
@@ -83,8 +86,8 @@ week is full sits down in his row and does for him, at once, what they did to hi
   find costs is how rare it is, that there is one of it, and what it asks (a place in the row, a chair of three, energy, patience, a deck round it).
 - Some pieces are simply good for anybody and change what a row wants, and their one sentence names no kind: that they work together is found out and not
   told (the owner, 28 December). So far the set of the settled sheet, one for each place: Deep Pockets keep energy, the Green Coat cards, the Laced Boots
-  shrugs, the Flat Cap lets the first who works each day work twice, the Fingerless Gloves draw into an empty hand; and the card Referral Bonus, energy for
-  whoever signs. Pockets and gloves can lie in his room before the first stop. No page says what goes with what.
+  shrugs, the Flat Cap lets the first who works each day work twice, the Fingerless Gloves draw into an empty hand; and the card Referral Bonus, energy in
+  the morning for whoever signed the day before (most sign in the evening, and what he got then was gone by the morning). Pockets and gloves can lie in his room before the first stop. No page says what goes with what.
 
 How often whoever knows it wins, and what decides that, stands in `next.md`, "Fights that bite".
 

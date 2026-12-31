@@ -80,9 +80,9 @@ What was changed, each counted alone first:
 - **Whoever is set down works at once,** also who costs nothing that day (`TUNE.atOnce`). Until then those of the first morning did not, and three of three players had planned their first turn on it.
 - **130 patience on Regular and 60 on Hard,** in place of 145 and 45. What a fight takes has grown by half.
 - **From the third act on Hard has a little more of everything** (`TUNE.hard`, `hardBy` in `fight/joins.ts`, and what each alone comes to beside it): whoever sits at the top is a step higher from the first day on, one more of them is
-  down on the first morning, their weeks are a fifth to a third longer, and whoever was set down in a fight at all has the day off in the next one. Less patience did next to nothing. "The best pressure in the act", three of three players on
+  down on the first morning, their weeks are a quarter to two fifths longer, and whoever was set down in a fight at all has the day off in the next one. Less patience did next to nothing. "The best pressure in the act", three of three players on
   Hard said of the day off, for it is what made them win in another way. With whoever makes the whole room more there is nobody more on the first morning, nor in the room the last act begins with (its first evening took 62 of 60 at the worst, and takes 40 now), nor with the last boss of a run.
-- **A room of act 3 has weeks a twentieth longer than its table says, one of act 4 a tenth** (`TUNE.size`; on Hard a quarter and two fifths). Whoever knows the game was through with the last act's offices in two to three days, for 3 to 5 patience each,
+- **A room of act 3 has weeks a twentieth longer than its table says, one of act 4 a tenth** (`TUNE.size`; on Hard three tenths and a half). Whoever knows the game was through with the last act's offices in two to three days, for 3 to 5 patience each,
   while act 1 took four to five: what somebody up there does from the third day on nobody ever saw. What a night does against a week, counted on Regular over 60 runs (the middle one, hours): in act 4 it would do 84 on the
   first day, 680 on the second, 2,180 on the third, 2,500 on the fourth. The usual night has three rounds; twelve come in 5 to 9 of 100 evenings. Of the third day's there would be left, with one can each 40 of 100,
   without those who have others work 34, with everybody on step 1 26. 98 of 100 fights end with a night, which does 4 times the work of the day before in act 1 and 18 times in act 4: nobody wins by days.
@@ -107,8 +107,28 @@ Counted after, at 20991205e0 on the evening of 30 December, his people as cards,
 | Then on Regular: a first-time player (120 runs each), and whoever knows it (60) | 30 and 93 | 32 and 88 |
 | Whoever does most of a run's hours | 69 of 100 with the Biohacker | 37; in 120 runs on Hard it is the Lawyer 39 times, the Senior Partner 24, the Assistants 11 |
 
-What a card saves him in a fight, more than a plain line in its place (164 fights, `SAVES` in `players/table.ts`): Folding Chairs 7, Nepotism 5, Employee of the Month 4, Sleep In 3, most others less than 2. 24 of 75 save nothing, plain or
-underlined: those that count emails, or that count who outdoes whom, in a list that does neither. Whether they do in a list that is built on it is the next thing to count (`--round` in `players/bite.ts` and `players/cards.ts`).
+What a card saves him in a fight, more than a plain line in its place, is `SAVES` in `players/table.ts`: Folding Chairs 7, Nepotism 5, Employee of the Month 4, Sleep In 3, most others less than 2. What it saves in a run that is built round one way is `WAYS` there.
+
+### Three ways to win, and not one (the evening of 30 December 2026)
+
+Runs built round emails won 10 of 100 on Hard and round outdoing 23, where a mixed list won 41, and some twenty cards did nothing even in their own list. The whole way there, with what was dropped, is `players/notes/ways.md`. What whoever changes a card has to know:
+
+| Won of 100, whoever knows the game | Hard, before | Hard, now | Regular, before | Regular, now |
+|---|---|---|---|---|
+| a mixed list | 41 (120 runs) | 45 (120) | 93 (60) | 95 (60) |
+| round emails | 10 (60) | 43 (120) | 83 (60) | 90 (60) |
+| round outdoing | 23 (60) | 44 (120) | 84 (56) | 95 (60) |
+| no card taken at all | 12 (60) | 18 (60) | | 88 (60) |
+| a first-time player | | | 30 (120) | 53 (120) |
+
+Before, a run round a way was counted with five and four people of its own, now with three and one (see `--round` below). With today's people the old rules come to 17 and 22 on Hard (60 runs each), so it is the cards. Hard's weeks in acts 3 and 4 are a little longer for it (`TUNE.hard.size`). Of 100 won fights of act 4 on Hard 5 to 7 end on the first day, as before, and 26 to 31 on the second (20). Regular could not be brought under 90: whoever knows the game loses there in act 1 or not at all, and longer
+weeks or less patience only take the first-time player down (the diary has the counts). Three played by hand from act 3 on, two with a list round emails and one round outdoing, and all won (`players/notes/ways-emails-hard.md`, `ways-emails-hard-2.md`, `ways-outdoing-hard.md`): act 4 is still easier for somebody who reads than its numbers say.
+
+- **A card comes up once in a fight,** on day 1 or 2, beside four others and for 3 energy. What only counts emails or pairs is not played then, and does not come again. So every card of a way does a starter's worth alone.
+- **Ten emails on day 1 had been worth less than a point of patience.** Whoever lives on them is one person or two, who rest every second fight on Hard. So there are payoffs that need nobody: Read Receipts, Per My Last Email, Inbox Zero, Forty Voicemails, Cc Everybody.
+- **Outdoing adds and does not multiply:** a link at most doubles one person, and a step makes a job of 5 one of 10. So what pays in that way is steps (Stand-Up, Trophy Shelf, Team Olympics), links that come by many at once (Open Plan, The Seating Plan, The Group Chat), and free relocating.
+- **What has no ceiling is limited by what one holds, and not by a number.** Inbox Zero gives as much energy as there are emails, and one card. While it drew a card for each energy, one player had 253 of both and won five fights of an act on their first day.
+- `--change` in `players/bite.ts` did nothing for most cards until that evening: the kit keeps each face from the first time it was asked for (`changed`).
 
 - The test player had to learn it anew: what people and cards are worth to him (`POWER`, `SAVES` in `players/table.ts`) was counted under the new rules. Whoever changes a rule counts both again, or he plays yesterday's game.
 - **Whoever reads what each act would do stands well above him.** Three of three such players won the last act on Hard with 57 to 60 patience left, where he had 20 to 43 on the same three runs (`players/notes/act4-hard.md`, before Hard had numbers of
@@ -327,9 +347,7 @@ who is at the end of which city.
 6. What is not crossed out in `hands.md` besides these is small.
 7. The small number on whatever is on offer, how many of his cards interact with it (BRIEF 5.237), goes by the verbs since 29 December (`content/goes.ts`): what
    a verb makes and what it counts, and only where its sentence names it, so that Referral Bonus and the five plain pieces of clothing tell nothing. What he
-   wears and whoever sits on his chairs count with the cards, and whoever may come along has the number too. With **Open Bar** out every can that is drunk is an email since the same day, those of One More Thing
-   and Birthday Cake too, as the card says (`fight/rules.ts` `drink`). Counted on 90 starts, that bundle in the deck from the beginning, before and after: 16
-   and 17 of 100 won on Hard, 22 and 27 on Regular, and 22 and 33 with no card added.
+   wears and whoever sits on his chairs count with the cards, and whoever may come along has the number too.
 
 ## What was tried and did not work
 
@@ -363,7 +381,8 @@ All from `yard/`:
   by day), `players/great.ts` (a great turn to show), `players/evening.ts` (one fight as a list of what was pressed), `players/run.ts` `keepsTo(1)`
   (whoever knows it, with cards of one kind). `tell.ts --still` has nobody relocated, and `--rule moving=2` changes a number of the fight for one count. Twenty runs tell little: seven wins of 60 either way may be chance.
 - `players/bite.ts` (whole runs of either player, a line each, read by `players/bites.ts`), `players/cards.ts` (what each card saves in the same fight) and `players/power.ts` (what somebody does in it) made `players/table.ts`, by which the one who knows the
-  game chooses. `--round` in the first two builds a run around one list.
+  game chooses. `--round` in the first two builds a run around one list, and in `players/before4.ts save DIR --act 3` keeps
+  such runs for a player by hand. The two ways as they were counted on 30 December: `{"who":"night","mates":["lawyer","newsletter"],"cards":["emails","passwords"],"way":"emails"}` and `{"who":"vest","mates":[],"cards":["rivals","package"],"way":"outdoing"}`; `way` has him go by `WAYS` of the table.
 - `players/states.ts OUT.json`: runs as they stand at each kind of page. `players/look.mjs` takes them to a picture of any page in seconds, in both
   sizes (1440x800@1 and 844x390@2), and to a film of what one press does. `players/cities.ts` and `look.mjs --names`: whether a name lies on
   anything on the plans of all twenty cities.

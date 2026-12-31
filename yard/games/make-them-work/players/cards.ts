@@ -1,6 +1,6 @@
 // What a card is worth: the same fight on the same shuffles, once with it in his list and once with a plain line in its place, and how much less patience the fight costs him.
 //   node games/make-them-work/players/cards.ts --snap 1-8 [--mode people] [--round JSON] > FILE           the fights of whole runs as they began, a line each; `--round` as in bite.ts
-//   node games/make-them-work/players/cards.ts --from FILE --part 0/24 [--only hedge,alarm] [--level 0]     a line for each fight played
+//   node games/make-them-work/players/cards.ts --from FILE --part 0/24 [--only hedge,alarm] [--level 0] [--change JSON]     a line for each fight played
 //   node games/make-them-work/players/cards.ts --read OUT.jsonl                              what each saves, act by act, the best first
 // It comes up in the first ten cards he draws, for a card that is never drawn tells nothing; he has far more patience than he needs, so that the cost is told in full.
 
@@ -11,7 +11,7 @@ import { game, withChairs } from "../content/index.ts";
 import { CARDS, STARTER } from "../fight/cards.ts";
 import { TUNE } from "../fight/joins.ts";
 import { type Fight, apply, clone, start } from "../fight/rules.ts";
-import { turned } from "./bite.ts";
+import { changed, turned } from "./bite.ts";
 import { POWER } from "./people.ts";
 import { type Round, kit, whole } from "./run.ts";
 import { EXPERT, think } from "./think.ts";
@@ -42,8 +42,9 @@ function played(f: Fight): { readonly cost: number; readonly days: number; reado
 }
 const mean = (of: readonly number[]): number => of.reduce((a, b) => a + b, 0) / Math.max(1, of.length);
 
-const { values: v } = parseArgs({ options: { snap: { type: "string" }, round: { type: "string" }, mode: { type: "string", default: "people" }, from: { type: "string", default: "" }, part: { type: "string", default: "0/1" }, only: { type: "string", default: "" }, level: { type: "string", default: "" }, read: { type: "string" }, tune: { type: "string", default: "{}" }, rule: { type: "string", default: "" } } });
+const { values: v } = parseArgs({ options: { snap: { type: "string" }, round: { type: "string" }, mode: { type: "string", default: "people" }, from: { type: "string", default: "" }, part: { type: "string", default: "0/1" }, only: { type: "string", default: "" }, level: { type: "string", default: "" }, read: { type: "string" }, tune: { type: "string", default: "{}" }, rule: { type: "string", default: "" }, change: { type: "string", default: "{}" } } });
 Object.assign(TUNE, JSON.parse(v.tune));
+changed(v.change);
 turned(v.rule);
 if (v.snap !== undefined) {
   // With a run built round one list its cards are measured where they belong: most of those about emails came to nothing in lists without any.

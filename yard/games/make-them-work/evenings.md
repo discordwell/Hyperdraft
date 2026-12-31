@@ -3,6 +3,7 @@
 Asked for by main (28 December): what does a run look like when somebody has not got the Senior Partner? One evening each, as a list of
 what was pressed. Printed by `players/evening.ts` from whole runs on Hard in which that one was taken along from the first act on and none
 of the other four was; a fight of act 3 or 4 that took more than one day.
+They stand as they were played: since 30 December several of these cards do something else (`players/notes/ways.md`).
 
 ## The Chief of Staff: the phone rings, and the whole row works
 
