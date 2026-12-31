@@ -116,7 +116,7 @@ const slipW = (box: Props["box"]): number => Math.min(GODS_SLIP.desk.w, (box.siz
 
 /**
  * The way past the gods' offer, on the tail; gone while something is up over the page, whose own way on is there then.
- * Regression (Act 4 played on the page, 2026-12-24): it lay over REST of a hammock brought up at any Rest where the gods
+ * Regression (Act 4 played on the page, 2026-12-24): it lay over REST of what was brought up at any Rest where the gods
  * offered, so that a rest could not be taken and the press on the tail turned their gift down instead.
  */
 export function WalkTail(props: { readonly offer: Parameters<typeof offerParts>[0] }) {

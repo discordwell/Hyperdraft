@@ -1,0 +1,1476 @@
+{
+ "player": {
+  "who": "a small wiry woman of twenty-five with a nose that was broken once and first lines at her eyes, messy black hair, goggles pushed up on her forehead, a dead man's dark teal parka far too big for her with one darned hole in the front, bandaged hands, grey trousers torn at the knee, heavy brown boots, a brown canvas bag across her back with a dented steel helmet strapped to it, on a worn wooden skateboard with small pale yellow wheels. Her board's wheels stand on the line, and she has no base",
+  "called": "Scuff|skater\\b(?!')|messy black hair|bandaged (hand|thumb|finger)",
+  "sheet": "player-1",
+  "stands": "",
+  "facing": "riding to the right",
+  "sheets": [
+   {
+    "poses": {
+     "rides": "she rolls along at ease, knees bent, arms out for balance, laughing.",
+     "crouches": "she crouches right down over the board before a jump, one hand almost on it.",
+     "pops": "she jumps: legs stretching, the board's nose pointing steeply up under her front foot, its tail just off the ground, arms flung up.",
+     "tucks": "in the air: knees drawn up to her chest, the board level under both her feet, arms wide."
+    }
+   },
+   {
+    "poses": {
+     "pushes": "she pushes off: the front foot on the board, the back foot stretched out behind her on the ground, leaning forward.",
+     "lands": "she lands: knees bent so deep that she sits on her heels, arms out low, board level.",
+     "brakes": "she rides leaning back, the board's nose lifted a hand high, to stop.",
+     "cheers": "both arms thrown up over her head, cheering, riding upright.",
+     "sore": "hardly any strength left: bent over, one hand pressed to her ribs, the other arm hanging, head down, still riding.",
+     "reaches": "she flies through the air and stretches her front hand up as high as she can, the board still under her feet."
+    }
+   },
+   {
+    "facing": "in the air in the middle of a jump, knees drawn up, riding to the right",
+    "poses": {
+     "nose": "her front hand holds the nose of the board, the other arm flung up behind.",
+     "tail": "her back hand holds the tail of the board, the front arm flung up.",
+     "toe": "her back hand reaches down between her feet and holds the near edge of the board, the front arm up.",
+     "heel": "her front hand holds the far edge of the board by her front foot, the back arm flung up.",
+     "back": "her back is arched, the board pulled up behind her with the back hand, the front arm thrown up.",
+     "both": "curled up into a ball over the board, both hands on its edge between her feet."
+    }
+   },
+   {
+    "facing": "in the air, crouched on the board with arms half out while she and the board turn round on their own upright axis; the camera stays where it is and sees her from another side each time",
+    "poses": {
+     "turns1": "turned an eighth from her profile towards us: from three quarters in front, the board's nose points to the right and towards us.",
+     "turns2": "turned a quarter: she faces us, the board's nose points straight at us.",
+     "turns3": "turned three eighths: she looks past us to the left, the board's nose points to the left and towards us.",
+     "turns5": "turned five eighths: her back from three quarters, the board's nose points to the left and away from us.",
+     "turns6": "turned three quarters: straight from behind with the bag and the helmet on her back.",
+     "turns7": "turned seven eighths: her back from three quarters, the board's nose points to the right and away from us."
+    }
+   },
+   {
+    "facing": "sliding to the right along the top of a rail that is NOT in the picture",
+    "poses": {
+     "fifty": "both trucks on the rail, board level, low, arms wide.",
+     "nosed": "only the front truck on the rail, the tail of the board high behind her, weight over her front foot.",
+     "five": "only the back truck on the rail, the nose of the board high, leaning back.",
+     "board": "the board lies ACROSS the rail, so that we see it from its nose end; she stands on it facing us with her shoulders, arms wide.",
+     "smith": "the back truck on the rail, the front of the board dipped down past it on the near side.",
+     "dark": "the board UPSIDE DOWN, its wheels in the air, she stands with both boots on its underside."
+    }
+   },
+   {
+    "poses": {
+     "over": "in the air WITHOUT the board, there is no board in this photograph: knees drawn up high, boots apart, arms wide, looking down between her feet.",
+     "plants": "a handstand: upside down on one straight arm, her hand flat on the ground, knees bent above her, the other hand holds the board against the soles of her boots.",
+     "raises": "standing on the ground on both feet, she holds the board up over her head in both hands.",
+     "guards": "crouched on the ground behind the board, which she holds upright on its tail before her like a shield, one shoulder against it.",
+     "struck": "a blow has hit her in the chest: thrown back over her back foot, the board's nose tipped up, one arm flung out behind, head back.",
+     "met": "a blow has folded her over in the middle, hips driven back, arms and head hanging forward, still on the board."
+    }
+   },
+   {
+    "facing": "facing right, WITHOUT her skateboard: there is no board in any of these photographs",
+    "poses": {
+     "tipped": "she falls over backwards, seat almost on the ground, legs in the air before her, arms reaching forward.",
+     "beaten": "beaten down: she sits on the ground with her face on her knees and both arms over her head.",
+     "down": "she lies flat on her back on the ground, one arm flung out, knees a little bent, eyes open.",
+     "tumbles": "she tumbles head over heels through the air.",
+     "rises": "on her hands and knees on the ground, getting up.",
+     "looks": "standing, she shades her eyes with one hand and looks far ahead."
+    }
+   }
+  ]
+ },
+ "board": {
+  "who": "the worn wooden skateboard of the skater alone, black grip tape on top, a scratched painted underside, small pale yellow wheels; nobody stands on it",
+  "stands": "",
+  "facing": "nose to the right",
+  "sheets": [
+   {
+    "poses": {
+     "over0": "wheels down, seen exactly from the side.",
+     "over1": "rolled an eighth of a turn about its own length towards us: a little of its top shows.",
+     "over2": "on its edge, its whole top side facing us.",
+     "over3": "upside down, wheels up, a little of its top showing below.",
+     "over5": "on its other edge, its whole underside with both trucks and four wheels facing us.",
+     "over7": "almost upright again, a little of the underside showing."
+    }
+   },
+   {
+    "poses": {
+     "round1": "level, wheels down, turned flat like the hand of a clock: its nose points to the right and towards us.",
+     "round2": "level, its nose points straight at us.",
+     "round7": "level, its nose points to the right and away from us.",
+     "stands": "it stands on its tail, nose straight up, its top side to us."
+    }
+   }
+  ]
+ },
+ "gods": {
+  "who": "a small wiry woman of twenty-five with a nose that was broken once, messy black hair, goggles pushed up on her forehead, a worn dark teal parka far too big for her, bandaged hands, grey trousers torn at the knee, heavy brown boots, a brown canvas bag across her back with a dented steel helmet strapped to it, on a worn wooden skateboard with small pale yellow wheels. Her board's wheels stand on the line, and she has no base. On her body stand the marks of four bargains: fine forking black cracks as in old glaze run up one bare forearm to the shoulder of the parka; a grey crust as hard as plate lies over one elbow and one knee; both her eyes are black all through; the fingers of both hands are a joint too long, thin and black",
+  "stands": "",
+  "facing": "riding to the right",
+  "sheets": [
+   {
+    "poses": {
+     "rides": "she rolls along at ease, knees bent, arms out for balance, laughing.",
+     "crouches": "she crouches right down over the board before a jump, one hand almost on it.",
+     "pops": "she jumps: legs stretching, the board's nose pointing steeply up under her front foot, its tail just off the ground, arms flung up.",
+     "tucks": "in the air: knees drawn up to her chest, the board level under both her feet, arms wide."
+    }
+   },
+   {
+    "poses": {
+     "pushes": "she pushes off: the front foot on the board, the back foot stretched out behind her on the ground, leaning forward.",
+     "lands": "she lands: knees bent so deep that she sits on her heels, arms out low, board level.",
+     "brakes": "she rides leaning back, the board's nose lifted a hand high, to stop.",
+     "cheers": "both arms thrown up over her head, cheering, riding upright.",
+     "sore": "hardly any strength left: bent over, one hand pressed to her ribs, the other arm hanging, head down, still riding.",
+     "reaches": "she flies through the air and stretches her front hand up as high as she can, the board still under her feet."
+    }
+   },
+   {
+    "facing": "in the air in the middle of a jump, knees drawn up, riding to the right",
+    "poses": {
+     "nose": "her front hand holds the nose of the board, the other arm flung up behind.",
+     "tail": "her back hand holds the tail of the board, the front arm flung up.",
+     "toe": "her back hand reaches down between her feet and holds the near edge of the board, the front arm up.",
+     "heel": "her front hand holds the far edge of the board by her front foot, the back arm flung up.",
+     "back": "her back is arched, the board pulled up behind her with the back hand, the front arm thrown up.",
+     "both": "curled up into a ball over the board, both hands on its edge between her feet."
+    }
+   },
+   {
+    "facing": "in the air, crouched on the board with arms half out while she and the board turn round on their own upright axis; the camera stays where it is and sees her from another side each time",
+    "poses": {
+     "turns1": "turned an eighth from her profile towards us: from three quarters in front, the board's nose points to the right and towards us.",
+     "turns2": "turned a quarter: she faces us, the board's nose points straight at us.",
+     "turns3": "turned three eighths: she looks past us to the left, the board's nose points to the left and towards us.",
+     "turns5": "turned five eighths: her back from three quarters, the board's nose points to the left and away from us.",
+     "turns6": "turned three quarters: straight from behind with the bag and the helmet on her back.",
+     "turns7": "turned seven eighths: her back from three quarters, the board's nose points to the right and away from us."
+    }
+   },
+   {
+    "facing": "sliding to the right along the top of a rail that is NOT in the picture",
+    "poses": {
+     "fifty": "both trucks on the rail, board level, low, arms wide.",
+     "nosed": "only the front truck on the rail, the tail of the board high behind her, weight over her front foot.",
+     "five": "only the back truck on the rail, the nose of the board high, leaning back.",
+     "board": "the board lies ACROSS the rail, so that we see it from its nose end; she stands on it facing us with her shoulders, arms wide.",
+     "smith": "the back truck on the rail, the front of the board dipped down past it on the near side.",
+     "dark": "the board UPSIDE DOWN, its wheels in the air, she stands with both boots on its underside."
+    }
+   },
+   {
+    "poses": {
+     "over": "in the air WITHOUT the board, there is no board in this photograph: knees drawn up high, boots apart, arms wide, looking down between her feet.",
+     "plants": "a handstand: upside down on one straight arm, her hand flat on the ground, knees bent above her, the other hand holds the board against the soles of her boots.",
+     "raises": "standing on the ground on both feet, she holds the board up over her head in both hands.",
+     "guards": "crouched on the ground behind the board, which she holds upright on its tail before her like a shield, one shoulder against it.",
+     "struck": "a blow has hit her in the chest: thrown back over her back foot, the board's nose tipped up, one arm flung out behind, head back.",
+     "met": "a blow has folded her over in the middle, hips driven back, arms and head hanging forward, still on the board."
+    }
+   },
+   {
+    "facing": "facing right, WITHOUT her skateboard: there is no board in any of these photographs",
+    "poses": {
+     "tipped": "she falls over backwards, seat almost on the ground, legs in the air before her, arms reaching forward.",
+     "beaten": "beaten down: she sits on the ground with her face on her knees and both arms over her head.",
+     "down": "she lies flat on her back on the ground, one arm flung out, knees a little bent, eyes open.",
+     "tumbles": "she tumbles head over heels through the air.",
+     "rises": "on her hands and knees on the ground, getting up.",
+     "looks": "standing, she shades her eyes with one hand and looks far ahead."
+    }
+   }
+  ]
+ },
+ "wheels": {
+  "who": "a small tough old woman whose two legs end under the knee, and from there on she stands on two plain straight iron pipes, thin as broomsticks, no shoes and no feet, under each pipe one pair of small skateboard wheels on a truck; short grey hair, a mustard yellow plague flag worn as a shawl, one hand on the shaft of a gunner's low iron ammunition cart in which old skateboards stand upright",
+  "called": "Wheels|old woman",
+  "sheet": "wheels-1",
+  "stands": "She stands on her own wheels, without a base",
+  "facing": "facing right",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "she stands with the cart behind her and holds a board out to somebody, eyebrows up.",
+     "glad": "she slaps her knee and laughs, head back.",
+     "worried": "she looks up from under her brows, mouth tight, one hand flat against somebody we do not see: don't."
+    }
+   },
+   {
+    "poses": {
+     "rolls": "she rolls off to the right and pulls the cart behind her, leaning into it.",
+     "sits": "she sits on the edge of her cart and oils one of her own wheels.",
+     "waves": "both arms up, cheering."
+    }
+   }
+  ]
+ },
+ "nibs": {
+  "who": "the youngest of the orcs, a grown one all the same: the first picture shows another of them, and he has the same build, the same thick skin, green like moss on an old wall, two steps lighter than his iron, so that he stands out against a dark place, the same huge broad head that hangs in front of the shoulders and lower than they are, ragged ears flat to the skull, torn nose, small dark eyes far under one ridge of bone. But he is the only one who has no iron jaw yet: his own lower jaw is a third as wide again as his skull and juts out far, and two broken yellow tusks as long as a hand stand up out of it past his upper lip, also when his mouth is shut. He has less iron than the others, and all of it is his own first work: one breastplate out of a whole small boiler door with its hinges and its handle still on, much too large for him, one red and white road sign beaten to fit over one shoulder, the other arm bare, one plate on a shin, a broad belt with two spanners, tarpaulin breeches, heavy iron-shod boots. And one old trouser belt with which he has tied his own mouth shut, as a man ties up a sore tooth, so that nobody needs to be afraid: under the chin, up over both cheeks behind the tusks, buckled on top of his head, never round his neck and never round his snout. Nobody owns him: no collar, no chain round him, no rags, no fur, no stitches, hardly a scar",
+  "called": "Nibs",
+  "sheet": "nibs-1",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he stands upright, a little bent, the belt under his chin and over his head buckled tight on the crown, its loose end sticking up; both arms hang down, and he looks down at something small before him.",
+     "holds": "he holds half a broken skateboard between two fingers close before his eyes and looks at it as one looks at a bird; the belt has slipped off and hangs loose over one shoulder, his mouth a little open."
+    }
+   },
+   {
+    "poses": {
+     "shields": "he holds an old front door full of bullet holes before him with one arm like a shield over somebody small, all his teeth bared to the left; the belt is round his waist.",
+     "sits": "he sits on the ground, knees up, chin on his fists, the belt round his waist."
+    }
+   }
+  ],
+  "man": true,
+  "kin": "brute-1"
+ },
+ "trooper": {
+  "who": "a thin tired conscript, unshaven, ten thousand years into a war of the far future, and nothing on him is of any army there has ever been: a helmet like half a broken egg of dull grey ceramic that comes down over his ears and his neck, cable sockets along its edge, a cracked dark visor pushed up; a black rubber breathing mask that hangs on its ribbed hose on his chest; a battery as big as a loaf at his belt and from it a thick cable into his rifle, a long heavy gun with cooling fins down its whole barrel and a long bayonet under the muzzle; over a coat far too big for him that drags on the ground one curved plate of armour strapped on in front, a long number burnt into it; new boots that hurt; and an empty sack that he holds wide open",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he holds the empty sack wide open before him in both hands and leans over it, the rifle slung behind his shoulder, his mouth a little open as at a shop window.",
+     "draws": "the rifle low under one arm, bayonet forward, and with the other hand he holds the sack open under its point.",
+     "lands": "he lunges with the bayonet at full stretch, front knee deep, the sack flying behind him."
+    }
+   },
+   {
+    "poses": {
+     "second": "the rifle turned round, he swings the butt of it at head height with both hands.",
+     "hit": "he is hit in the chest: bent back, visor fallen over his eyes, the sack flying.",
+     "lies": "he sits on the ground with his legs apart, helmet in his lap, rifle across his knees, quite glad that it is over."
+    }
+   }
+  ],
+  "called": "soldiers?",
+  "sheet": "trooper-1",
+  "number": true,
+  "man": true
+ },
+ "unpaid": {
+  "like": "trooper",
+  "who": "the same thin tired conscript, but in place of the rifle he has an iron crowbar in his hands, the cable of his battery hanging loose, and he has turned his face away to something behind him",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he stands with the crowbar in both hands and looks back over his shoulder to the right.",
+     "special": "he levers with the crowbar at something before him, a boot against it.",
+     "lies": "he sits on the ground and counts on his fingers."
+    }
+   }
+  ],
+  "number": true
+ },
+ "sergeant": {
+  "who": "an old soldier of sixty, ten thousand years into a war of the far future, and nothing on him is of any army there has ever been: bareheaded, grey stubble, one ear gone and a small cable socket where it was; three broad bars burnt into the armour plate on his shoulder; a black rubber breathing mask that hangs on its ribbed hose on his chest; a battery as big as a loaf at his belt and from it a thick cable into his rifle, a long heavy gun with cooling fins down its whole barrel and a long bayonet under the muzzle; a patched coat down to the ground; and over his other shoulder the empty sacks of all his men, a dozen of them",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he leans on his rifle as on a stick and looks at us as at one more bill.",
+     "draws": "he holds one open hand out to the left, flat: hand it over; the rifle upright in the other.",
+     "lands": "he brings the butt of the rifle down before him with both hands."
+    }
+   },
+   {
+    "poses": {
+     "second": "he has pulled a thin soldier in a ceramic helmet in front of him by the collar and stands behind him.",
+     "hit": "he is hit: down on one knee, one hand on the rifle, teeth shut.",
+     "lies": "he sits on his heap of sacks with his back to us and rubs his feet."
+    }
+   }
+  ],
+  "number": true,
+  "man": true
+ },
+ "front_trooper": {
+  "like": "trooper",
+  "who": "the same thin tired conscript, brown with clay up to the chest, his boots tied up with string, the sack open",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he crouches as if under a low roof, the empty sack held open before him, rifle on his back.",
+     "special": "he throws himself flat forward and thrusts the bayonet up from below.",
+     "lies": "he lies on his back in a coat full of clay, arms and legs apart."
+    }
+   }
+  ],
+  "number": true
+ },
+ "deep_trooper": {
+  "kin": "trooper-1",
+  "exhibit": true,
+  "number": false,
+  "called": "Preserved Trooper",
+  "sheet": "deep_trooper-1",
+  "who": "a thin soldier of an army nobody remembers, preserved in a museum for three hundred years in the middle of a bayonet charge: grey with dust from helmet to boot, a dented pot helmet of worn ceramic, a long torn coat, a brass museum label as big as a hand, blank, screwed to his chest, splinters of green glass lying on his helmet and on both shoulders, boots laced to the knee with iron toecaps, a rifle as long as he is with a cable and a bayonet as long as his arm; no sack, no bag",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he charges: he is running to the left, one foot off the ground, the bayonet level at his hip, his mouth wide open.",
+     "draws": "the rifle is drawn back to his shoulder for the thrust, his weight on his back foot.",
+     "lands": "he thrusts: both arms straight, the bayonet far out to the left, all his weight behind it."
+    }
+   },
+   {
+    "poses": {
+     "second": "he has let the rifle sink and looks round over his shoulder to the right, as if everybody else had gone.",
+     "hit": "he is hit: rocked back, the dust flying off him in one cloud.",
+     "lies": "he sits on the ground, his helmet in his lap, and reads the label on his chest."
+    },
+    "size": 1.27
+   }
+  ],
+  "head": [
+   0.12,
+   0,
+   0.42
+  ]
+ },
+ "provost": {
+  "who": "an officer whose only work is to shoot men of his own side who turn back, ten thousand years into a war of the far future, and nothing on him is of any army there has ever been: tall and narrow, a coat of black rubber that hangs dead straight to the ground, one plate of armour over it with a long number burnt in, no cap: a smooth tall steel helmet, flat on top and straight at the sides like an upturned bucket, whose whole front down to the tip of his nose is one curved pane of black smoked glass, under it only his mouth and chin to be seen,, grey, shaven, disappointed, a brass whistle in his teeth, a breathing tank on his back with its ribbed hose hanging loose, a heavy pistol with cooling fins on a thick cable from the battery at his belt",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he stands very straight, the pistol along his leg, and looks his own men over.",
+     "draws": "his arm straight out to the left at the height of his shoulder, the pistol levelled.",
+     "lands": "he has fired: the arm thrown up a little, no flash, no smoke."
+    }
+   },
+   {
+    "poses": {
+     "second": "he blows the whistle, cheeks full, and holds one flat hand up to the left: stop.",
+     "hit": "he is hit: the helmet knocked askew, one hand goes up to it.",
+     "lies": "he lies on his face as straight as a plank, coat spread."
+    }
+   }
+  ],
+  "number": true,
+  "man": true
+ },
+ "marshal": {
+  "like": "provost",
+  "who": "the head of them, the same man a head taller and broader, the collar of the black coat up to his ears, and in his other hand a stiff sheet of paper with a red seal: a sentence that is signed already",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he holds the paper out to the left in one hand, the pistol low in the other.",
+     "special": "the pistol raised high at arm's length and pointed down to the left.",
+     "lies": "he sits upright on the ground and goes on writing."
+    }
+   }
+  ],
+  "number": true
+ },
+ "sister": {
+  "who": "a broad woman of fifty with a lined bare face, black iron plate, a starched white headdress as wide as her shoulders, a real church door on her arm as a shield, hinges and all, a long plain sword, a string of big wooden beads, a hand bell, knee plates worn through",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "she stands behind her door, only her face and the sword over its edge.",
+     "draws": "she draws back behind the door, sword over her shoulder.",
+     "lands": "she steps out from behind the door and cuts down before her, the string of beads flying."
+    }
+   },
+   {
+    "poses": {
+     "second": "she runs with the whole door before her, shoulder against it.",
+     "hit": "she is hit: the door is knocked round, one knee on the ground.",
+     "lies": "she sits against her door, which has fallen, headdress in her lap, out of breath."
+    }
+   }
+  ],
+  "called": "white headdress|Sister",
+  "sheet": "sister-1"
+ },
+ "wright": {
+  "who": "a priest of the turning wheel: a soot-black hood with two round glass lenses, an iron body under a black robe, bent under a spoked cartwheel strapped to his back, brass hands with a finger worn off each, cutters as long as a man, a smoking censer on a chain",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he turns the wheel on his back with one hand behind him, the bolt cutters upright in the other.",
+     "draws": "he opens the bolt cutters wide and low before him.",
+     "lands": "he snaps them shut at knee height, bent far forward."
+    }
+   },
+   {
+    "poses": {
+     "second": "he swings the cartwheel off his back and round before him.",
+     "hit": "he is hit: the wheel spins, he turns half round with it.",
+     "lies": "he lies on the wheel on his back like a beetle, arms and legs in the air."
+    }
+   }
+  ],
+  "called": "round glass lenses",
+  "sheet": "wright-1"
+ },
+ "shrine_walker": {
+  "who": "a black stone chapel with a steep roof that walks on thirty bare human legs, the organ pipes in its front are gun barrels, its door is bricked up, a small open belfry",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "it stands level on its thirty legs, all knees a little bent.",
+     "draws": "the front legs lifted, all of it leaning back, the gun barrels in its front raised.",
+     "lands": "it comes down with all its front feet, tipped forward."
+    }
+   },
+   {
+    "poses": {
+     "second": "an iron arm with long cutters reaches out of the belfry to the left at full length, cutters open.",
+     "hit": "it is hit: legs on one side give, it lists, slates slide.",
+     "lies": "it has sat down in the road, legs out on all sides, steeple crooked."
+    }
+   }
+  ],
+  "stands": "It stands on its own bare feet, without a base"
+ },
+ "knight": {
+  "who": "one of the Unbending: a giant in black plate as broad as a church door that one takes for a statue, a smooth closed helm with one thin slit, thick candle wax run down both shoulders, a hammer as long as a man with a solid square head, bits of paving grown onto its feet",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "it stands as a pillar stands, both hands on the hammer, its head on the ground before it.",
+     "draws": "it raises the hammer over its head with both arms, very slowly.",
+     "lands": "the hammer has come down in front of it, its whole weight behind."
+    }
+   },
+   {
+    "poses": {
+     "second": "it turns with one arm out like a gate, forearm level.",
+     "hit": "it is hit: it does not bend; it is tipped back on its heels in one piece.",
+     "lies": "it lies on its back as straight as it stood, the hammer on its chest like a knight on a tomb."
+    }
+   }
+  ],
+  "called": "giant knights?|statues of knights|knights? in black plate|closed black helm",
+  "sheet": "knight-1"
+ },
+ "knight_captain": {
+  "like": "knight",
+  "who": "the captain of the Unbending: the same giant a head taller, one arm riveted back on, its stone plinth still on its feet",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "it stands with the hammer over its shoulder.",
+     "special": "it kneels and drives the hammer's shaft into the ground before it like a post.",
+     "lies": "it has fallen on its knees and stands there, head forward, still holding the hammer upright."
+    }
+   }
+  ]
+ },
+ "pay_wagon": {
+  "who": "an iron strongbox as big as a small house on two tank tracks, shut with forty padlocks, dented all over by boots, a row of closed gun ports along its side and one big gun on its roof; on the roof stands a gaunt old officer, ten thousand years into a war of the far future, and nothing on him is of any army there has ever been: bareheaded, one sleeve pinned up, a plate of armour with a long number over his coat, a black rubber breathing mask that hangs on its ribbed hose on his chest, an iron speaking trumpet in his one hand",
+  "boss": true,
+  "sheets": [
+   {
+    "poses": {
+     "stands": "all shut; the officer on the roof points forward with the speaking trumpet.",
+     "draws": "a row of gun ports along its side stands open and a barrel looks out of each."
+    }
+   },
+   {
+    "poses": {
+     "lands": "it is thrown back on its tracks by its own big gun, a little grey smoke, no flash.",
+     "second": "iron shutters are down all round it; the officer has pulled his head in."
+    }
+   },
+   {
+    "poses": {
+     "hit": "it is hit: one side lifted off the ground, the officer on his knees holding on.",
+     "lies": "it lies on its side, tracks off, and the officer sits on it, trumpet on his knees."
+    }
+   }
+  ],
+  "stands": "It stands on its tracks, without a base",
+  "number": true,
+  "called": "strongbox",
+  "sheet": "pay_wagon-1"
+ },
+ "town_clock": {
+  "who": "a black iron clock tower with a pale round dial as wide as a man is tall, a shell hole through it, two hands like sword blades, and under the dial an iron man as big as a real one with a sledgehammer, who looks to the left",
+  "boss": true,
+  "sheets": [
+   {
+    "poses": {
+     "stands": "it stands, hands together, the smith looks to the left.",
+     "draws": "the smith has raised the sledgehammer behind him over his shoulder."
+    }
+   },
+   {
+    "poses": {
+     "lands": "the smith has swung the hammer right out of the niche to the left at arm's length.",
+     "second": "the long hand swings out from the dial to the left like a scythe, level."
+    }
+   },
+   {
+    "poses": {
+     "hit": "it is hit: glass out of the dial, the smith turned round in his niche.",
+     "lies": "it has fallen to the left and broken in three, the smith lies on top with his hammer."
+    }
+   }
+  ],
+  "stands": "It stands on its own stone foot, without a base",
+  "called": "clock tower",
+  "sheet": "town_clock-1"
+ },
+ "giant": {
+  "who": "a worn stone soldier ten metres high who sits, his face weathered quite smooth, moss and a bird's nest on him, two iron siege hammers",
+  "boss": true,
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he sits in the gateway, one hammer before his feet, the other held out over the road to the right.",
+     "draws": "it has lifted the left hammer beside its head."
+    }
+   },
+   {
+    "poses": {
+     "lands": "the left hammer has come down flat before it.",
+     "second": "the right hammer sweeps level over the ground before it."
+    }
+   },
+   {
+    "poses": {
+     "hit": "it is hit: stones fly out of its shoulder, a chimney tips.",
+     "lies": "it is a heap of blocks with the guardroom on top, slit to us, a hammer leaning on it."
+    }
+   }
+  ],
+  "stands": "It has no base",
+  "called": "stone soldier",
+  "sheet": "giant-1"
+ },
+ "many": {
+  "who": "a tall robe sewn together from soldiers' greatcoats, hood up, and nobody in it: pale worms as long as an arm stand up inside in the shape of a man and hold a face together in the hood, two holes and a mouth; hundreds of small name tags on the cord round his waist; low in the robe two lumps",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he stands with both sleeves folded before him.",
+     "draws": "the worms of both sleeves knit into one great fist held back.",
+     "lands": "the fist comes forward at full length."
+    }
+   },
+   {
+    "poses": {
+     "second": "the robe opens down the front like two doors, worms reaching out of it.",
+     "hit": "he is hit: the face slips down inside the hood, the robe folds in the middle.",
+     "lies": "the robe lies empty on the ground, two lumps under it."
+    }
+   }
+  ],
+  "facing": "facing left, turned half towards us"
+ },
+ "handful": {
+  "who": "an old wooden cart wheel lying half on its side, so full of pale, dry, ringed, eyeless worms as thick as an arm that it can't turn: they are wound round every spoke and the axle, and it drags itself along by the ends that hang out, each with a round mouth of small flat worn teeth; nothing but wheel and worms, no legs, no feet, no hands",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "it lies tilted, ends slack.",
+     "draws": "one thick end stands up behind it, all small flat teeth.",
+     "lands": "that end has bitten forward at full length."
+    }
+   },
+   {
+    "poses": {
+     "second": "all its ends stretch out forward along the ground.",
+     "hit": "it is hit: thrown up on its rim, worms flung out.",
+     "lies": "the bare wheel lies flat, dead worms round it."
+    }
+   }
+  ],
+  "stands": "It has no base"
+ },
+ "bedtime": {
+  "who": "a tick as wide as a cartwheel, pale as tallow, dry and wrinkled, rings of grey shell down its back, no eyes and no place where eyes would be, on eight thin legs with an old man's hand at the end of each, a short snout",
+  "stands": "It has no base",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "empty: flat and grey as a manhole cover, low on its legs.",
+     "half": "half full: its belly a barrel, the skin tight.",
+     "full": "full: a drum taller than a woman, the skin so tight that one sees dust in it, its legs no longer reach the floor."
+    }
+   },
+   {
+    "poses": {
+     "draws": "half full, low, its front legs stretched out to the left.",
+     "lands": "half full, reared up on its hind legs, the snout out and down.",
+     "lies": "burst: flat, empty skin, legs folded, a ring of dust round it."
+    }
+   }
+  ],
+  "self": 2.5
+ },
+ "inspector": {
+  "who": "a living thing under one single shell as large as an upturned lifeboat, and the shell is a limpet's: grey, ridged from its low crown down to the rim, as thick as a kerbstone, dull as old bone, with musket balls, spear points and bent nails grown into it that were once shot at it; no wood, no paint, no rope, no iron bands; rim on the floor, twice as wide as it is high, and under the rim show thirty grey old man's fingertips; what is under there is one pale soft belly with thirty short arms, and it has no legs and no head",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "it sits on the floor, fingertips under the rim.",
+     "draws": "it has reared up on edge, one sees a soft pale belly and thirty short arms.",
+     "lands": "it has come down hard, slewed forward, rim scraping."
+    }
+   },
+   {
+    "poses": {
+     "second": "rim flat on the floor, no fingertip to be seen.",
+     "hit": "it is hit: tipped up on its side, belly bare.",
+     "lies": "it lies on its back like a boat, all fingers curled."
+    }
+   }
+  ],
+  "stands": "It has no base"
+ },
+ "quiet": {
+  "who": "a thing as tall and as thin as a door set on edge, twice as high as a woman, pale as tallow, dry and wrinkled, rings of grey shell down its back, no eyes and no place where eyes would be, quite naked and not built like a man at all: no head, no neck, no shoulders, no waist, one long narrow upright slab of dry wrinkled flesh, as flat and as square as a real door: its top is cut off straight and level with two sharp corners, no wider and no narrower than its foot, one sees its flat narrow side and its flat front; it stands on a skirt of short grey toes; one single closed mouth runs down its whole front from the crown to the foot, and three long fingers of its own, each as long as an arm, are clasped round it from behind and hold it shut; two thin arms with two elbows each hang down at its back edge",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "it stands quite still, three fingers over the mouth.",
+     "draws": "two of the three fingers are lifted off.",
+     "lands": "the mouth stands open from crown to hip, small flat teeth along both edges."
+    }
+   },
+   {
+    "poses": {
+     "second": "it bends over forward, one arm with two elbows stretched out long.",
+     "hit": "it is hit: folded sideways like a door off a hinge.",
+     "lies": "it lies on its back, mouth open, fingers on the floor."
+    }
+   }
+  ],
+  "stands": "It has no base",
+  "facing": "facing left, turned half towards us"
+ },
+ "lost": {
+  "who": "a dry naked thing, pale as tallow, dry and wrinkled, rings of grey shell down its back, no eyes and no place where eyes would be, that squats with its knees above its head, all ribs, arms as long as oars, two fingers to a hand as long and as fine as tweezers; out of its own side under the ribs grow four clear bags of thin dry skin, one behind the other like the pockets of a wallet, two of them empty and flat, and in two one sees a playing card with a plain back; it wears nothing, no strap, no buckle, no bag that was made",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "it squats, two fingers hovering out before it.",
+     "draws": "one arm drawn back over its shoulder.",
+     "lands": "that arm shot straight out to the left."
+    }
+   },
+   {
+    "poses": {
+     "second": "both arms reaching out and down, pulling something apart.",
+     "hit": "it is hit: tipped back on its seat, knees in the air.",
+     "lies": "it lies on its side, the four bags split open."
+    }
+   }
+  ],
+  "stands": "It has no base"
+ },
+ "old_no": {
+  "who": "an ancient blind thing, pale as tallow, dry and wrinkled, rings of grey shell down its back, no eyes and no place where eyes would be, squeezed out of the broken end of a round stone drain as high as itself, which shows as a thick ring of old stone at the right edge of it: a huge lump of wrinkled flesh whose whole front is one mouth as wide as a tram, and its teeth are square rusty iron nails, a hand long, in two rows; six arms as long as lamp posts with too many elbows and an old man's hand at the end of each, every one of them busy with a hammer or with a round enamel road sign on a post, a red ring with a red bar across it over a small black mark. It never looks at anybody: it is working",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "all six arms at work: two hammer a sign onto its post in the ground before it, one holds the post, one holds a nail, two reach up high with a second sign.",
+     "draws": "it pulls a nail out of its own jaw between two long fingers, the other arms hold a new sign ready, a hammer lifted behind."
+    }
+   },
+   {
+    "poses": {
+     "raises": "one arm swings its hammer up and far back over the stone ring, as high as it can reach; the other arms hold on to signs and floor.",
+     "lands": "that arm has come down again and the hammer drives a nail into the top of a bare post that stands right before the lump; two other hands hold the post upright, every arm as long as in the model."
+    }
+   },
+   {
+    "poses": {
+     "hit": "he is hit: every arm pulled in at once, the mouth shut tight, hammers in the air.",
+     "lies": "he has drawn back into the drain: the stone ring is dark and empty but for a dozen long fingers that hold on to its rim from inside, two hammers and a bent sign on the ground before it."
+    }
+   }
+  ],
+  "stands": "The stone ring of the drain is all it has round it, no base",
+  "facing": "facing left, turned half towards us",
+  "man": false,
+  "right": 0.31,
+  "head": [
+   0.3,
+   0.42,
+   0.42
+  ]
+ },
+ "signs": {
+  "who": "a round enamel road sign as high as a man's chest on a rough wooden post that stands in the ground, chipped and bent because it has been knocked down before, a red ring and a red bar, four square nails; low over the ground one single long bare pale arm with two elbows comes in from the right, an old man's hand at its end holds the post, and at the right the arm simply stops, cut off straight; there is no body, no legs, nobody",
+  "facing": "turned three quarters to the left",
+  "stands": "Its post stands in the ground, without a base",
+  "sheets": [
+   {
+    "poses": {
+     "no_flip": "under the red bar a black skateboard turning over.",
+     "no_spin": "under the red bar a black arrow going round in a circle.",
+     "no_grind": "under the red bar a black rail on two posts."
+    }
+   },
+   {
+    "poses": {
+     "no_hands": "under the red bar a black open hand.",
+     "hits": "the long hand has let go of the post and slaps out to the left round the sign.",
+     "lies": "the sign lies flat, post broken, no hand."
+    }
+   }
+  ]
+ },
+ "worms": {
+  "who": "an old dented ration tin as large as a bucket, its lid bent up and back, and out of it stand five pale dry ringed worms as thick as a wrist, tallow yellow and grey, no eyes, small flat worn teeth in a round mouth at the end of each",
+  "facing": "seen from the side, its opening to the right",
+  "stands": "It stands on the ground, without a base",
+  "sheets": [
+   {
+    "poses": {
+     "sits": "the worms lean lazily over the rim, two of them asleep.",
+     "looks": "all five are up and turned to the right like a bunch of flowers to the light.",
+     "eats": "two worms hold a torn playing card between their teeth and pull at it."
+    }
+   }
+  ],
+  "sheet": "worms-1"
+ },
+ "brute": {
+  "who": "an orc of the far future who has gone to war of his own free will and likes it, as heavy as a small truck, skin as thick as an old boot, green like moss on an old wall, two steps lighter than his iron, so that he stands out against a dark place, and much more iron on him than skin shows: thick plates he has beaten himself out of road signs, tank hatches and boiler doors, faded blue and white paint still on them, no red anywhere, bolted together over shoulders, chest, forearms, thighs and shins; heavy iron-shod boots; a broad belt full of spanners, hooks and keys, and as trophies a door handle, a street sign's bolt and one old boot, no part of anybody; the head hangs in front of the shoulders and lower than they are, no neck, short black bristles on the crown, ragged ears flat to the skull, a torn nose, small dark eyes far under one ridge of bone. THE FIRST THING ONE SEES OF HIM is his lower jaw: iron, as wide as his chest, standing far out before his face, the whole toothed bucket of an excavator, still in its worn yellow paint with black wear, a deep steel scoop with five flat square digging teeth along its front edge, hung from his cheekbones on two short hydraulic rams that open and shut it; nobody can mistake it for anything but the bucket of a digger. In one fist a great meat hook that he forged himself, on a chain; flat at his hip hangs the manhole cover he eats off. Nobody owns him: no collar, no chain round him, no rags, no fur, no stitches, hardly a scar",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he stands square on both boots like a man about to start a fight, the hook low in one fist, the other fist on his hip.",
+     "draws": "he swings the hook round on its chain behind his head, the other hand open and forward, the bucket dropped wide open.",
+     "lands": "he has thrown the hook: his right arm stretched out far to the left, the chain runs straight on from that fist and the hook hangs at its far end, all of him behind it."
+    }
+   },
+   {
+    "poses": {
+     "second": "he holds the manhole cover before him with both hands like a shield, only his eyes and the teeth of the jaw over it.",
+     "hit": "he is hit: the iron jaw knocked sideways, one boot off the ground, bolts flying.",
+     "lies": "he sits on the ground like a hill of scrap, his iron jaw in his lap."
+    },
+    "size": 1.26
+   },
+   {
+    "poses": {
+     "walks": "he strides, one boot lifted, the hook over his shoulder on its chain.",
+     "bites": "he leans far out to the left with the bucket wide open and bites, both fists back.",
+     "kneels": "he gives way: down on one knee, the bucket hanging open, one fist on the ground."
+    },
+    "size": 1.13
+   }
+  ],
+  "called": "Greedygut|bucket of a digger",
+  "sheet": "brute-1",
+  "man": true,
+  "head": [
+   0.02,
+   0.0,
+   0.42
+  ]
+ },
+ "crawler": {
+  "who": "a living loaf of dry pale shell rings pushed into each other like a stack of old plates, as long as a cart and as thick as a barrel, grey as dust, no eyes, no neck, no legs and no feet at all: it slides on its belly like a woodlouse without legs; its whole front end is one round mouth in the last shell ring with a ring of a man's flat worn yellow teeth, no lips; it is half out of its own hole, and the hole is a ragged ring of broken paving stones that stand up round it",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "it lies half out of its hole, mouth shut.",
+     "draws": "its front half reared up, mouth open.",
+     "lands": "its mouth is down on the ground before it."
+    }
+   },
+   {
+    "poses": {
+     "second": "it lies curled round, the hole beside it open, a second small head in it.",
+     "hit": "it is hit: thrown back in a bow, underside of short legs to us.",
+     "lies": "rolled up into a ring of shell, teeth in the middle."
+    }
+   }
+  ],
+  "stands": "It has no base"
+ },
+ "swarm_mother": {
+  "who": "the same living loaf of dry pale shell rings, no eyes, no neck, no legs and no feet, but gorged, as high as a tram: the grey rings are pushed far apart like the hoops of a barrel that bursts, and between them the skin is stretched so thin and clear, like oiled paper, that one sees what it has eaten lying inside in layers: paving stones, kerbs, a bent lamp post with a dead lamp, tram rails; its whole front end is one round mouth in the last shell ring with a ring of a man's flat worn yellow teeth",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "it lies like a hill, mouth shut.",
+     "draws": "the front third lifted, mouth half open.",
+     "lands": "the mouth wide open over the ground before it."
+    }
+   },
+   {
+    "poses": {
+     "second": "the skin of its side has split, and a small pale head looks out.",
+     "hit": "it is hit: a wave goes through the belly, stones pressing out.",
+     "lies": "sunk down flat, skin in folds, rubble round it."
+    }
+   }
+  ],
+  "stands": "It has no base"
+ },
+ "bought": {
+  "who": "a long thin man of fifty, quite bald, beardless, hollow cheeks, who once was a skater and has got rid of his own weight and can't come down any more: he drifts in the air a foot above his old board like a balloon on a string, light as a feather, leaning far forward as one lies on water; he wears what is left of a tight one-piece red racing suit with one broad white stripe down its side, one sleeve gone, its torn strips and open cuffs all floating UPWARDS; long bare feet; a face that doesn't blink, eyes black all through, arms so long that they would reach his knees, with fingers a joint too long; and he has roped one plain grey sandbag to each of his ankles himself to keep him down, both ropes taut; no coat, no bag, no goggles, no hair",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he drifts, head up and looking at us sideways, arms spread a little on the air, knees bent, one torn strip of the suit floating up behind him.",
+     "draws": "one long arm drawn back behind him, all of him turned by it in the air.",
+     "lands": "that arm lashed out to the left at full length, the hair streaming behind."
+    }
+   },
+   {
+    "poses": {
+     "second": "he throws one of his sandbags forward on its rope with both hands.",
+     "hit": "he is hit: swung back like a coat on a hook, sandbags dragging.",
+     "lies": "he lies on the ground like a dropped coat, board on its back beside him."
+    }
+   }
+  ],
+  "stands": "He hangs in the air, without a base"
+ },
+ "privateer": {
+  "who": "a man wearing a document: a sheet of yellowed parchment from chin to knee, closely covered with fine ruled lines, over the armour he boards ships in, a wax seal on it as big as a plate, not one hole in it; a round boarding helmet with a small window, pushed up; a boarding pistol with an axe blade under the barrel",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he stands and smooths his parchment with one hand.",
+     "draws": "the pistol raised over his shoulder, axe edge forward.",
+     "lands": "he chops down with the axe under the pistol."
+    }
+   },
+   {
+    "poses": {
+     "second": "he aims level and holds the other palm out flat for coin.",
+     "hit": "he is hit: both arms round his parchment to save it.",
+     "lies": "he sits on the ground and looks for a tear in it."
+    }
+   }
+  ],
+  "man": true,
+  "called": "sheet of parchment",
+  "sheet": "privateer-1"
+ },
+ "huntsman": {
+  "who": "a tall bareheaded trophy hunter with a weathered face, in a long heavy leather coat covered from the collar to the knee with the skateboard wheels of everybody he has caught: a few hundred whole wheels, each as big as a fist, all of them the same worn pale yellow urethane with a small steel ball bearing in the middle, hung flat side by side in overlapping rows like scales, a few with the axle nut still on; no other colours on him than yellow wheels and brown leather; over the heart one wheel is missing and one sees the plain leather; over one arm a rope net with a small iron sign at each corner, a long knife",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he stands and listens, head bent.",
+     "draws": "the net swung open over his head in both hands.",
+     "lands": "the net has flown out to the left, he leans after it."
+    }
+   },
+   {
+    "poses": {
+     "second": "he stabs with the long knife from below.",
+     "hit": "he is hit: wheels burst off his coat in a spray.",
+     "lies": "he sits against nothing in a heap of loose wheels, coat half empty."
+    }
+   }
+  ],
+  "man": true
+ },
+ "prizefighter": {
+  "who": "a very big, very old bare-knuckle boxer, both ears gone, white bristles, a broken nose, huge bent back, two pale bandaged fists as large as his head, torn army trousers, a champion's belt plate welded out of name tags",
+  "boss": true,
+  "sheets": [
+   {
+    "poses": {
+     "stands": "bent over, both fists hanging to the ground, breathing.",
+     "draws": "half upright, both fists before his face."
+    }
+   },
+   {
+    "poses": {
+     "lands": "upright, twice as tall as he was, both fists over his head.",
+     "second": "his right fist has landed low before him, all of him behind it."
+    }
+   },
+   {
+    "poses": {
+     "hit": "he is hit: head thrown round, sweat and dust off it.",
+     "lies": "flat on his back, arms wide, smiling a little."
+    }
+   }
+  ],
+  "man": true,
+  "top": 1.28,
+  "called": "huge old man",
+  "sheet": "prizefighter-1"
+ },
+ "brother": {
+  "who": "two orcs, brothers, each as heavy as a small truck, skin as thick as an old boot, green like moss on an old wall, two steps lighter than their iron, so that they stand out against a dark place, and much more iron on him than skin shows: thick plates they have beaten themselves out of road signs, tank hatches and boiler doors, old paint still on them, bolted together over shoulders, chest, forearms, thighs and shins; heavy iron-shod boots; a broad belt full of spanners, hooks and keys, and as trophies a door handle, a street sign's bolt and one old boot, no part of anybody; the head hangs in front of the shoulders and lower than they are, no neck, short black bristles on the crown, ragged ears flat to the skull, a torn nose, small dark eyes far under one ridge of bone. THE FIRST THING ONE SEES OF THEM is each one's lower jaw: iron, as wide as the chest, standing far out before the face, one half of one and the same mantrap, a bow of iron with long teeth: the left one wears the one half, the right one the other. The left one is all in red and white road signs, the right one all in black boiler plate; between them one riveted bridge girder four metres long that both pull at like two dogs with one bone. Nobody owns them: no collar, no chain round them, no rags, no fur, no stitches, hardly a scar",
+  "boss": true,
+  "stands": "They stand on the bare ground, without a base",
+  "facing": "the left one facing right, the right one facing left",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "both heels dug in, the girder level between them.",
+     "left": "the left one has it over his head in both hands, the right one hangs on to its end."
+    }
+   },
+   {
+    "poses": {
+     "right": "the right one has it over his head, the left one hangs on to its end.",
+     "leftlands": "the left one has struck it down before him, the right one is dragged along on his belly."
+    }
+   },
+   {
+    "poses": {
+     "rightlands": "the right one has struck it down before him, the left one is dragged along.",
+     "hit": "both are hit by one blow, the girder springs out of their hands."
+    }
+   },
+   {
+    "poses": {
+     "alone": "the left one lies on his face, the right one stands and hugs the girder.",
+     "lies": "both lie on their backs, the girder across them."
+    }
+   }
+  ],
+  "called": "[Tt]wo huge moss-green",
+  "sheet": "brother-1"
+ },
+ "cook": {
+  "who": "the biggest of the orcs and a starving one: skin as thick as an old boot, green like moss on an old wall, two steps lighter than his iron, so that he stands out against a dark place, and much more iron on him than skin shows: thick plates he has beaten himself out of road signs, tank hatches and boiler doors, old paint still on them, bolted together over shoulders, chest, forearms, thighs and shins; heavy iron-shod boots; a broad belt full of ladles, long forks, a skimmer and a dented salt tin; the head hangs in front of the shoulders and lower than they are, no neck, short black bristles on the crown, ragged ears flat to the skull, a torn nose, small dark eyes far under one ridge of bone; but the plates hang loose on him, their straps pulled to the last hole, for he is all bone, and the skin hangs on him in folds; bare arms burnt black to the elbow; a black leather apron as stiff as a door, hot fat running down it. THE FIRST THING ONE SEES OF HIM is his lower jaw: iron, as wide as his chest, standing far out before his face, the cast iron door of a kitchen stove with its hinges at his cheekbones, a row of draught holes and its latch in front, and he has no teeth of his own at all. Over his shoulder his cleaver: one whole blade of an aircraft's propeller, broad, twisted along its length, its square root with the bolt holes for a grip, the long edge ground bright and sharp, longer than a woman is tall, the only clean thing on him, one plain bent arrow cut through it; in the other hand an iron manhole cover, the lid of his pot. Nobody owns him: no collar, no chain round him, no rags, no fur, no stitches, hardly a scar",
+  "boss": true,
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he stands wide on both boots with the cleaver on his shoulder and the lid on his hip, and looks down.",
+     "draws": "the cleaver straight up over his head at arm's length, the stove door jaw wide open."
+    }
+   },
+   {
+    "poses": {
+     "lands": "the cleaver has come down before him into the ground.",
+     "second": "the lid lifted high in one hand, the other hand open and reaching."
+    }
+   },
+   {
+    "poses": {
+     "hit": "he is hit: hot fat flies off the apron, he steps back.",
+     "lies": "he sits on the ground with the lid on his head."
+    }
+   }
+  ],
+  "man": true,
+  "called": "biggest orc of all",
+  "sheet": "cook-1"
+ },
+ "crater_attendant": {
+  "like": "attendant",
+  "who": "the same steel guard, clay dried on him up to the hips",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he stands sunk a little, both hands on the pole.",
+     "special": "he scrapes the ground before him flat with the long edge.",
+     "lies": "a heap of steel bones in a ring of dried clay, skull on top."
+    }
+   }
+  ],
+  "lamps": true,
+  "drop": [
+   "lies"
+  ]
+ },
+ "attendant": {
+  "who": "like the guards in the pictures: a machine in the shape of a skeleton, dark worn gunmetal, bolts at every joint, cables for a neck, one dark slit in a blank steel skull and in that slit two small green lamps, side by side, no cloth, no white stone, three-toed steel claws for feet, thin as a railing; a long straight blade on a steel pole; over one shoulder a coil of thick red museum rope with brass hooks, the only colour on him, and a small blank paper label on a wire round his neck",
+  "called": "Attendant|steel skeleton|steel guards?",
+  "sheet": "attendant-1",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "on guard: upright and still, the pole held upright beside him, the blade over his head.",
+     "threatens": "he threatens: knees bent, the blade lowered level before him, both hands on the pole.",
+     "draws": "he winds up: he leans back, the pole swung up and back over his shoulder in both hands."
+    }
+   },
+   {
+    "poses": {
+     "thrusts": "he strikes: a long lunge, front knee deep, both arms stretched, the blade thrust out far in front of him and a little upwards.",
+     "ropes": "he throws the red rope: one arm flung out forward, the coil opening in the air, a brass hook at its end; the pole upright in his other hand.",
+     "walks": "he walks: one leg striding out, the pole carried upright before him."
+    }
+   },
+   {
+    "poses": {
+     "hit": "he is hit in the chest: rocked back on his heels, head thrown back, one arm flung off the pole.",
+     "kneels": "he gives way: down on both knees, folding over, joints coming apart.",
+     "lies": "he is a heap: a pile of loose steel bones on the base, the blank skull on top, the red rope over it, pole and blade fallen flat to the left."
+    }
+   }
+  ],
+  "head": [
+   0.05,
+   0.2,
+   0.26
+  ],
+  "lamps": true
+ },
+ "deep_attendant": {
+  "like": "attendant",
+  "who": "the same steel guard, freshly oiled, dark and clean",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he stands on guard, very straight, chin up.",
+     "special": "he sweeps the blade level at the height of wheels, bent low.",
+     "lies": "a neat heap of clean steel bones, skull on top, red rope over it."
+    }
+   }
+  ],
+  "lamps": true,
+  "drop": [
+   "lies"
+  ]
+ },
+ "mummer": {
+  "who": "a machine built to hold a doorway: like the guards in the pictures: a machine in the shape of a skeleton, dark worn gunmetal, bolts at every joint, cables for a neck, one dark slit in a blank steel skull and in that slit two small green lamps, side by side, no cloth, no white stone; squat, as wide as he is high, on short thick legs, and in place of hands his two arms carry the two plates of a press, each as big as a door and as thick as a kerbstone, black iron, their faces worn bright",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "the plates stand wide open to left and right of him.",
+     "draws": "one plate held high, one low, a gap between them before him.",
+     "lands": "both plates have slammed shut before him."
+    }
+   },
+   {
+    "poses": {
+     "second": "the upper plate comes down before him like an axe.",
+     "hit": "he is hit: thrown back, plates clattering apart.",
+     "lies": "both plates lie flat on the ground, a few steel bones between them."
+    }
+   }
+  ],
+  "lamps": true
+ },
+ "critic": {
+  "who": "like the guards in the pictures: a machine in the shape of a skeleton, dark worn gunmetal, bolts at every joint, cables for a neck, one dark slit in a blank steel skull and in that slit two small green lamps, side by side, no cloth, no white stone; he kneels on one knee behind a riveted iron field gun without wheels, twice as long as he is, its breech against his shoulder, and along its back stand six empty iron cradles in a row, each as big as a bucket",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he kneels with his eye along the barrel, all cradles empty.",
+     "draws": "he pushes a shell the size of a bucket into a cradle.",
+     "lands": "the gun has fired and thrown him back, a little smoke, no flash."
+    }
+   },
+   {
+    "poses": {
+     "second": "the gun stands on its end before him like a pillar, he crouches behind it.",
+     "hit": "he is hit: the gun knocked round, a shell falling out.",
+     "lies": "he lies over his gun, arms hanging, shells on the ground."
+    }
+   }
+  ],
+  "lamps": true
+ },
+ "framer": {
+  "who": "like the guards in the pictures: a machine in the shape of a skeleton, dark worn gunmetal, bolts at every joint, cables for a neck, one dark slit in a blank steel skull and in that slit two small green lamps, side by side, no cloth, no white stone, but one hardly sees him for the iron that sticks to him from head to foot: breastplates, dented helmets, a tram bell, skateboards hanging by their trucks; one of his arms is the arm of a crane, and on its cable hangs a flat round lifting magnet as wide as a cartwheel, a skateboard and two helmets stuck to it",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he stands, the magnet hanging low before him.",
+     "draws": "the magnet drawn up high at the end of the crane's arm with the torn-off turret of a tank under it.",
+     "lands": "he has let the load drop before him, iron flying."
+    }
+   },
+   {
+    "poses": {
+     "second": "he holds the magnet to his own chest and loose iron flies at him from the left.",
+     "hit": "he is hit: half of his iron drops off him.",
+     "lies": "a hill of scrap with one steel hand and the magnet on top."
+    }
+   }
+  ],
+  "lamps": true
+ },
+ "lord": {
+  "boss": true,
+  "sheet": "lord-1",
+  "head": [
+   0.19,
+   0.02,
+   0.34
+  ],
+  "portrait": "lord-a",
+  "lamps": true,
+  "called": "Lord Alabaster|lord of the metal dead|skeleton king",
+  "who": "a king who died before there were people and had himself built again as a machine: a tall stooping skeleton of dark silver steel inlaid with old gold, a narrow smooth steel skull with a fixed small smile of steel teeth and two small green lamps deep in its sockets, round the skull a great hood like a cobra's of white alabaster carved in ribs and edged with gold, a broad collar of gold and blue enamel, green between his bare ribs, a long heavy cloak of small overlapping engraved brass plates that trails on the ground behind him, steel fingers much too long, a staff of black metal taller than he is with a ball of green glass between two gold horns at its top, and a small dark cube with green lines in which he puts away what he takes",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "at rest, stooping a little, his head on one side: the staff upright in his far hand, the cube on the open palm of the near one, held out to the left as a jeweller shows a ring.",
+     "shoves": "he leans far forward and thrusts the staff out level before him in both hands, its gold horns and green ball first, low, at something no higher than his hip; the cloak swings out behind."
+    }
+   },
+   {
+    "poses": {
+     "calls": "upright to his whole height, the staff lifted high in his far hand, the near arm stretched out to the left with one long pointing finger.",
+     "reads": "he holds the cube close to one eye between two finger tips and looks into it like a jeweller, bent over it, the staff in the crook of his arm."
+    }
+   },
+   {
+    "poses": {
+     "hit": "rocked back, his near arm flung up, one white rib of the alabaster hood breaking off in pieces.",
+     "kneels": "down on one knee, bent far over, both hands on the upright staff, a third of the hood broken away."
+    },
+    "size": 1.06
+   },
+   {
+    "poses": {
+     "draws": "he draws back for a blow, the staff level in both hands far back beside his hip, the green ball behind him.",
+     "lies": "the body has been given up: it sits slumped on the base like a puppet that somebody dropped, skull on its chest, the two lamps in it OUT and dark, the hood burst and its white pieces lying round it, the cloak spread out flat, the staff fallen flat to the left with its ball dark."
+    },
+    "size": 1.07
+   },
+   {
+    "poses": {
+     "chains": "the near arm stretched straight up over his head, the cube on the tips of its long fingers, and he looks up at it, the staff upright in the other hand.",
+     "carts": "he bends down and with the foot of his staff in both hands pries up something heavy before him to tip it over."
+    },
+    "later": true
+   }
+  ]
+ },
+ "seer": {
+  "who": "a proud living warrior of an old people from another star, no man and no dead thing: a head taller and far slimmer than any man, long limbs, graceful as a dancer, full and strong under smooth close plates of ash-blue lacquer that are whole, clean and finely edged in white, laced with white silk cord; a high closed helm of pale polished horn that runs back into one long point, quite blank in front, with no slit and no hole for eyes; one thick long braid of pale living hair falls out from under the helm down to his hip, and his long hands are bare, smooth and alive; a slim glaive with a clean leaf-shaped blade, half as long again as he is; and round his chest a clean white bandage, tied there before anybody has hit him; no rust, no rags, no rope",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he stands quite still, the glaive upright, head bent as if he listened.",
+     "draws": "the glaive drawn back level beside his helm, its point forward.",
+     "lands": "a long thrust, one knee almost on the ground, the glaive at full length."
+    }
+   },
+   {
+    "poses": {
+     "second": "he holds the glaive out level across the way before him, other palm raised.",
+     "hit": "he is hit exactly on the bandage: bent round it.",
+     "lies": "he sits on his heels, head down, the glaive laid before him."
+    }
+   }
+  ],
+  "called": "ash-blue plates",
+  "sheet": "seer-1"
+ },
+ "oathless": {
+  "who": "a traitor knight: a giant in black plate split down the front and riveted back together crooked, candle wax on his shoulders burnt black, a grey face in the split of the helm, a two-handed sword gone black along its edge, run through a thick stack of papers up to the hilt like the spike on a shop counter",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he stands leaning on the sword as on a stick.",
+     "draws": "the sword swung back behind him with both hands, papers fluttering.",
+     "lands": "a great level cut, the sword far out before him."
+    }
+   },
+   {
+    "poses": {
+     "second": "he holds out a pen in one hand and a sheet of paper in the other.",
+     "hit": "he is hit: a plate springs open at his chest.",
+     "lies": "he sits on the ground against his own sword, helm in his lap, papers round him."
+    }
+   }
+  ]
+ },
+ "bailiff": {
+  "who": "a collector in a long dark coat: ram's horns grown round until they point back at his own face, a hairless grey goat's head, and where the mouth should be a coin slot with a worn brass edge, like a collecting box; hooves, a long pole with a hooked blade at its end, a leather satchel",
+  "called": "horned collectors?|goat's head|Bailiff",
+  "sheet": "bailiff-1",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he stands and holds one hand out flat for money, the pole over his shoulder.",
+     "draws": "the pole raised behind him in both hands, hook up.",
+     "lands": "the hook has come down and pulls towards him from far out."
+    }
+   },
+   {
+    "poses": {
+     "screws": "he screws another length onto his pole, looking at us.",
+     "hit": "he is hit: coins fly out of the slot, one hoof in the air.",
+     "lies": "he lies on his back, coat spread, hooves up, horns in the ground."
+    }
+   }
+  ]
+ },
+ "bailiff_spin": {
+  "like": "bailiff",
+  "who": "the same collector; his coat hangs in ribbons, one plain spiral cut through the blade of his hook",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he stands and holds out his hand.",
+     "special": "he pulls with the hook from far out.",
+     "lies": "he lies on his back, hooves up."
+    }
+   }
+  ]
+ },
+ "bailiff_grind": {
+  "like": "bailiff",
+  "who": "the same collector; his coat is crusted stiff like old mortar, a short bar cut through the blade of his hook",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he stands and holds out his hand.",
+     "special": "he pulls with the hook from far out.",
+     "lies": "he lies on his back, hooves up."
+    }
+   }
+  ]
+ },
+ "bailiff_hands": {
+  "like": "bailiff",
+  "who": "the same collector; his coat has four sleeves with a hand in each, a small open hand cut through the blade of his hook",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he stands and holds out his hand.",
+     "special": "he pulls with the hook from far out.",
+     "lies": "he lies on his back, hooves up."
+    }
+   }
+  ]
+ },
+ "bailiff_flip": {
+  "like": "bailiff",
+  "who": "the same collector; he never has both hooves on the ground, a bent arrow cut through the blade of his hook",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he stands and holds out his hand.",
+     "special": "he pulls with the hook from far out.",
+     "lies": "he lies on his back, hooves up."
+    }
+   }
+  ]
+ },
+ "rails_bailiff": {
+  "like": "bailiff",
+  "who": "the same collector, sitting on an old iron rail",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he sits on the rail, one length of pole across his knees.",
+     "special": "he has hooked something from where he sits.",
+     "lies": "he has fallen off the rail backwards, hooves over it."
+    }
+   }
+  ],
+  "stands": "He sits on a short piece of iron rail on two posts, without a base"
+ },
+ "velvet": {
+  "who": "a tall slender woman in her thirties, and one sees at a glance that she is a woman: a long neck, high cheekbones, a narrow face with dark lips and old tired eyes, black hair cut to a sharp line at her chin; a long black velvet coat with a plum lining, closed at the waist, over a dark dress to the knee and high boots, all of it perfectly clean, the only clean person in this war; an old, beautifully kept wooden skateboard with four pale wheels hangs in the air under her, high above any ground, all four wheels free; one palm open with four small black signs on it",
+  "boss": true,
+  "called": "Velvet",
+  "sheet": "velvet-1",
+  "stands": "She stands on her board and it hangs in the air: nothing under its four wheels, no base, no ground",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "she stands at ease on the board, one hand in her pocket, the other held out palm up.",
+     "draws": "she leans back in the air, both hands drawn to her chest, palms out."
+    }
+   },
+   {
+    "poses": {
+     "lands": "she shoves forward with both flat hands, coat flying behind her.",
+     "sits": "she sits on the edge of her board in the air as on a wall, legs hanging."
+    }
+   },
+   {
+    "poses": {
+     "hit": "she is hit: coat and hair thrown forward round her, board tilted.",
+     "hangs": "she hangs in the air as if somebody held her by the collar, head down, arms loose, toes over the board."
+    }
+   },
+   {
+    "poses": {
+     "lies": "she lies on the ground on her back, board beside her, for once touching it, and laughs.",
+     "rides": "she rides, low, knees bent, wheels on the ground, arms out, delighted."
+    }
+   }
+  ],
+  "man": true
+ },
+ "receiver": {
+  "who": "a horned thing twice as tall as a tall woman, hide like wet slate, a hooked blade, and in its chest a hollow in the exact shape of a woman with her arms up; over the hide it wears guards, plates and pads that were other people's; turned half towards us",
+  "boss": true,
+  "sheets": [
+   {
+    "poses": {
+     "stands": "it stands and holds the hollow in its chest open with one hand, the blade low.",
+     "draws": "the blade raised high behind it."
+    }
+   },
+   {
+    "poses": {
+     "lands": "the blade has come round before it, low and hooked.",
+     "second": "it bows forward, the hollow wide open like a door."
+    }
+   },
+   {
+    "poses": {
+     "takes": "it has reached far out to the left with the hooked blade, and the hook has caught behind the edge of a heavy steel shield that nobody holds any more and tears it away towards itself.",
+     "hit": "it is hit: plates and pads burst off it."
+    }
+   },
+   {
+    "poses": {
+     "kneels": "down on one knee, one hand on the ground, horns forward.",
+     "lies": "it has fallen in on itself, an empty hide with horns, plates round it."
+    }
+   }
+  ]
+ },
+ "sellers": {
+  "who": "ONE single tall broken doorway of old stone, wide enough for four, and inside it FOUR shapes stand close together side by side, all four in the one doorway, black, blacker than the dark behind them, like holes cut in the picture, with no light and no detail on them at all, known only by their outlines: the first all sharp edges, the second a heavy crusted lump, the third covered all over with wide open eyes, the fourth all reaching hands",
+  "stands": "The doorway stands on the ground, without a base",
+  "facing": "seen straight from in front",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "they stand quite still in it.",
+     "offers": "one long black hand is held out through the doorway, palm up."
+    }
+   }
+  ]
+ },
+ "golden": {
+  "who": "the hand and forearm of a colossal old statue, as big as a house, iron with gold leaf that is half worn off, dented knuckles, rivets along the wrist, broken off at the elbow in a ragged iron edge",
+  "stands": "It hangs in the air by itself, without a base",
+  "facing": "seen from the side, fingers up",
+  "sheets": [
+   {
+    "poses": {
+     "high": "the palm flat and held up to the left, fingers together: a high five.",
+     "thumb": "a thumb held up.",
+     "reaches": "it reaches down to the left, palm open, to lift somebody."
+    }
+   }
+  ]
+ },
+ "no_flip": {
+  "who": "one round enamel road sign as large as a man's chest on a rough wooden post that is as high as a man, chipped and bent because it has been knocked down before, a red ring and a red bar across a black skateboard with two curved arrows round it, four square nails; right beside the foot of the post a small round broken iron gully in the ground, and out of it comes one single long bare pale arm with two elbows, an old man's hand at its end, that holds the post; no body, nobody",
+  "kin": "signs-1",
+  "called": "$^",
+  "stands": "Post and gully stand on the ground, without a base",
+  "facing": "the sign's face turned to the left and three quarters towards us",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "the hand holds the post upright.",
+     "hits": "the hand has whipped the whole sign down to the left by its post, so that it lies almost level in the air, the face far out to the left.",
+     "lies": "the sign lies flat on the ground, bent, its post broken in two; the arm is gone, the gully empty."
+    }
+   }
+  ],
+  "right": 0.17,
+  "head": [
+   0,
+   0.09,
+   0.36
+  ]
+ },
+ "no_spin": {
+  "who": "one round enamel road sign as large as a man's chest on a rough wooden post that is as high as a man, chipped and bent because it has been knocked down before, a red ring and a red bar across three black arrows that run round in a circle, four square nails; right beside the foot of the post a small round broken iron gully in the ground, and out of it comes one single long bare pale arm with two elbows, an old man's hand at its end, that holds the post; no body, nobody",
+  "kin": "signs-1",
+  "called": "$^",
+  "stands": "Post and gully stand on the ground, without a base",
+  "facing": "the sign's face turned to the left and three quarters towards us",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "the hand holds the post upright.",
+     "hits": "the hand has whipped the whole sign down to the left by its post, so that it lies almost level in the air, the face far out to the left.",
+     "lies": "the sign lies flat on the ground, bent, its post broken in two; the arm is gone, the gully empty."
+    }
+   }
+  ],
+  "right": 0.17,
+  "head": [
+   0,
+   0.09,
+   0.36
+  ]
+ },
+ "no_grind": {
+  "who": "one round enamel road sign as large as a man's chest on a rough wooden post that is as high as a man, chipped and bent because it has been knocked down before, a red ring and a red bar across a black rail on two posts, four square nails; right beside the foot of the post a small round broken iron gully in the ground, and out of it comes one single long bare pale arm with two elbows, an old man's hand at its end, that holds the post; no body, nobody",
+  "kin": "signs-1",
+  "called": "$^",
+  "stands": "Post and gully stand on the ground, without a base",
+  "facing": "the sign's face turned to the left and three quarters towards us",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "the hand holds the post upright.",
+     "hits": "the hand has whipped the whole sign down to the left by its post, so that it lies almost level in the air, the face far out to the left.",
+     "lies": "the sign lies flat on the ground, bent, its post broken in two; the arm is gone, the gully empty."
+    }
+   }
+  ],
+  "right": 0.17,
+  "head": [
+   0,
+   0.09,
+   0.36
+  ]
+ },
+ "no_hands": {
+  "who": "one round enamel road sign as large as a man's chest on a rough wooden post that is as high as a man, chipped and bent because it has been knocked down before, a red ring and a red bar across a black open hand, four square nails; right beside the foot of the post a small round broken iron gully in the ground, and out of it comes one single long bare pale arm with two elbows, an old man's hand at its end, that holds the post; no body, nobody",
+  "kin": "signs-1",
+  "called": "$^",
+  "stands": "Post and gully stand on the ground, without a base",
+  "facing": "the sign's face turned to the left and three quarters towards us",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "the hand holds the post upright.",
+     "hits": "the hand has whipped the whole sign down to the left by its post, so that it lies almost level in the air, the face far out to the left.",
+     "lies": "the sign lies flat on the ground, bent, its post broken in two; the arm is gone, the gully empty."
+    }
+   }
+  ],
+  "right": 0.17,
+  "head": [
+   0,
+   0.09,
+   0.36
+  ]
+ },
+ "deep_brute": {
+  "kin": "brute-1",
+  "exhibit": true,
+  "called": "Preserved Greedygut",
+  "sheet": "deep_brute-1",
+  "who": "an orc as heavy as a small truck, preserved in a museum in the middle of a blow: moss green under a thick coat of grey dust, more iron on him than skin, plates beaten out of road signs and boiler doors, an old iron ploughshare for a lower jaw, a blank brass museum label riveted to his breastplate, splinters of green glass on his shoulders, dry clay up to his knees, a cobweb from one ear to his axe; the axe is the round hatch of a tank ground to an edge on a length of rail, no hook",
+  "sheets": [
+   {
+    "poses": {
+     "raises": "up on his toes, the axe straight over his head in both hands.",
+     "lands": "the axe has come down before him and sticks in the ground up to its shaft, he bent over it.",
+     "pulls": "one boot set against the ground before him, both hands on the shaft of the stuck axe, he leans back to the right with all his weight to pull it out."
+    }
+   },
+   {
+    "poses": {
+     "stands": "he stands heavily, the axe held low before him in both hands.",
+     "swings": "he swings the axe out sideways to the left at the height of his hip, both arms stretched.",
+     "lies": "he sits on the ground, legs apart, dust coming off him, the axe across his knees."
+    },
+    "size": 1.05
+   }
+  ],
+  "self": 0.69,
+  "head": [
+   0.02,
+   0.27,
+   0.36
+  ],
+  "top": 1.3
+ }
+}

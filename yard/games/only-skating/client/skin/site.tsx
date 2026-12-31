@@ -23,9 +23,9 @@ import { spotOfPlate } from "../spots.ts";
 type City = typeof import("./city.ts");
 const CITY = later(() => import("./city.ts"));
 
-const SETS = new Map<SpotId, Later<unknown>>();
-/** A spot's set, as a part that comes. */
-function setOf(id: SpotId): Later<unknown> {
+const SETS = new Map<SpotId | null, Later<unknown>>();
+/** A spot's set, as a part that comes; of a fight in no spot of its own (null), the pictures of its people. */
+function setOf(id: SpotId | null): Later<unknown> {
   const known = SETS.get(id);
   if (known !== undefined) return known;
   const part = later<unknown>(async () => {
@@ -133,12 +133,12 @@ const PLACES = new Map<string, Later<unknown>>(), BARS = new Map<string, Later<u
  * them all as a rule; a run gone on with has seen no map. Null: nothing.
  */
 function placeOf(id: SpotId | null, bodies: readonly BodyId[]): Later<unknown> | null {
-  const set = id === null ? null : setOf(id);
-  if ((set === null || settled(set)) && allHere(bodies)) return set;
+  const set = setOf(id);
+  if (settled(set) && allHere(bodies)) return set;
   return oneOf(PLACES, id, bodies, () =>
     later(async () => {
       const here = soonHere(bodies);
-      if (set !== null && !(await set.want())) throw new Error("its set did not come");
+      if (!(await set.want())) throw new Error("its set did not come");
       return here;
     }, []),
   );

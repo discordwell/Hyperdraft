@@ -170,7 +170,7 @@ function withBeside(beside: string | undefined, said: string): string {
   const on = after.startsWith("You take nothing") ? "but" : after.startsWith("You ") ? "and in all" : "and";
   return andSo(beside, `${on} ${after.charAt(0).toLowerCase()}${after.slice(1)}`);
 }
-/** That a card of hers lands again on whoever hits her, and that what they are left with has that in it. Regression (played by mouse, 2026-12-28): 140 of 177 showed the Framer felled, by Kick Out in his own turn, and nothing said so. */
+/** That a card of hers lands again on whoever hits her, and that what they are left with has that in it. Regression (played by mouse, 2026-12-28): 140 of 177 showed the Magnet felled, by Kick Out in his own turn, and nothing said so. */
 const answersLine = ({ answered }: Pick<End, "answered">): string => (answered === undefined ? "" : `${answered} landing on whoever hits you is counted in.`);
 /** Who comes besides those who fall: whoever the place lets up as an end of it is empty, and whoever the ones left call up in their turn. Regression (played in the wiki, 2026-12-28): "Crawler falls and 2 more fall", and five stood there afterwards. */
 function comeLine({ trick, called }: Pick<End, "trick" | "called">): string {

@@ -158,7 +158,7 @@ export type End = {
    * her Block took (`blocked`), the
    * coin a loot or a fee takes, the Grip she spends, whether she wipes out and what Dead Hang holds after it. `bail`: it
    * would be all her health, and Bail Money pays; the health she stands up at. Null when an
-   * intent their turn holds is hidden (the Forewarned on a ride): the page says it cannot know, and reveals nothing.
+   * intent their turn holds is hidden: the page says it cannot know, and reveals nothing.
    */
   readonly after: {
     readonly takes: number;
@@ -650,7 +650,7 @@ export const VALUE = {
 /**
  * The glyphs the client draws (glyphs.tsx gives every one, in the packet's line; no part draws a name not here). The
  * shell's plates draw a status by its id, so the pack's status ids are here (content/keys.ts `STATUS`: `dues`; line/foes.ts
- * `FOE_STATUS`: `lantern`, `oath`, `cue`, `yanked`, `interest`), and her marks (`grabbed`, `roped`, `whistled`, `marked`, `heckled`, `shorthanded`), a trick of hers in a frame (`framed`). Each kind of trick has one symbol everywhere it is shown (LN617): on a
+ * `FOE_STATUS`: `lantern`, `oath`, `cue`, `yanked`, `interest`), and her marks (`grabbed`, `roped`, `whistled`, `marked`, `heckled`, `shorthanded`), a trick of hers that sticks to him (`framed`). Each kind of trick has one symbol everywhere it is shown (LN617): on a
  * card, on the bar, on a spot, on its god's blessings and its Bailiff (`god-<kind>`, the kind's symbol cut as the gods'
  * crack).
  */
@@ -672,9 +672,9 @@ export const GLYPHS = [
   "shut",
   // the same trick again in one line, and what makes it count for more instead: the wheel of No Brakes
   "stale", "wheel",
-  // the undercity's: how late she has kept one up, the hush, a sign against each kind, and what is eaten
+  // the undercity's: how full she has let one get, a trick that scores nothing, a sign against each kind, and what is eaten
   "up_late", "hush", "no-spin", "no-grind", "no-hands", "no-flip", "eaten",
-  // and whoever came up out of it with her: a card eaten for good if she plays it, one that waits, or one the Inspector made out again
+  // and whoever came up out of it with her: a card eaten for good if she plays it, one that waits, or one that hatched under the Limpet
   "worm", "put_by", "stamped", "chip",
   // a boss's: the biggest landing he has seen, which the next has to outdo, the hot fat that spits back at one, the health he gets back up with, and the tricks she may still play before each one hits her
   "seen", "fat", "gets_up", "falls",
@@ -682,7 +682,7 @@ export const GLYPHS = [
   "whistle", "armour", "mend", "cue", "fee", "sign", "heave", "aim", "collect", "no-guard", "plate", "cleared",
   // the Huntsman's net over each kind of trick
   "net-spin", "net-grind", "net-hands", "net-flip",
-  // what a place has standing on a foe: at the front of a queue, and what the Long Mask has told her
+  // what a place has standing on a foe: at the front of a queue, and what the Spear has told her
   "first", "letter",
   // a card that is no trick and gives no Block, by what it does: a look at the draw pile (Wind Up spins, Ask Them opens a debt)
   "scout",
@@ -883,7 +883,7 @@ export type FaceOf = (c: CardFaceView & { readonly uid?: number }, uid?: number)
 
 /**
  * The plan a priced end is read beside (core `endTurnPlan`): whether any intent of their turn is hidden. Core also counts a card taken
- * out of the draw pile, and here none is drawn before her next turn: the Stamp of Approval, a Collector's hook and a bouncer take one they
+ * out of the draw pile, and here none is drawn before her next turn: Clutch, a Collector's hook and a bouncer take one they
  * name. LAND then said "Their next moves are hidden" beside a blow of 40 in plain sight (2026-12-24).
  */
 export const planHides = (p: EndTurnPlan | null): boolean => p !== null && p.unknown.some((u) => u.why === "hiddenIntents");

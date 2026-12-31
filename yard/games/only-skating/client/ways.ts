@@ -55,10 +55,10 @@ export const panelBeats = (cue: Extract<Cue<GameEvent>, { readonly t: "panel" }>
 const TURNS = ["day", "encounterStarted", "runEnded"] as const;
 const OUTSIDE = ["gold", "cardGained", "relic", "hp", "cardUpgraded"] as const;
 
-/** How long a page stands after its press, for what is seen on it then (closer.tsx): the hammock takes her and her health fills; the card comes to the middle, turns over and has its light. */
+/** How long a page stands after its press, for what is seen on it then (closer.tsx): the drum's fire flares and her health fills; the card comes to the middle, turns over and has its light. */
 export const STANDS = { rest: 700, fix: PACE.short + PACE.flip + PACE.spin } as const;
 
-/** Whether she is at a Rest and has not gone to sleep or fixed a card there yet. */
+/** Whether she is at a Rest and has not patched herself up or fixed a card there yet. */
 const atRest = (at: At): boolean => {
   const { screen, run } = at.before ?? {};
   return screen?.view === "board" && run?.map?.stops.find((s) => s.id === run.map?.at)?.kind === "rest";

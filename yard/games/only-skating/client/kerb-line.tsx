@@ -64,7 +64,7 @@ import { starsIn } from "./would.ts";
 
 /**
  * One card of the line as it is drawn: its uid, name, points, whether it is plain, what it put on the bar (`put`) and what
- * of that lies there no more (`off`), what it does from the line (`says`), and who has it in a frame (`framed`).
+ * of that lies there no more (`off`), what it does from the line (`says`), and whom it sticks to (`framed`).
  */
 export type LineChip = {
   readonly uid: number;
@@ -109,7 +109,7 @@ export type LineChip = {
   readonly asks?: { readonly of: "third" | "grip"; readonly has: number; readonly asks: number };
   /** What the line as it stands costs her of it, were it landed. */
   readonly loses?: { readonly glyph: GlyphName; readonly says: string };
-  /** The free card the Inspector turns it into as this turn ends. */
+  /** The free card the Limpet turns it into as this turn ends. */
   readonly turns?: string;
 };
 
@@ -142,9 +142,9 @@ function chipWords(t: LineChip): TipWords {
     ...(lost === 0 ? [] : [`${capitalize(kindsSaid(off, "the"))} came off the bar as you rode on: ${lost === 1 ? "it counts" : "they count"} for the multiplier no more.`]),
     ...(t.says === undefined ? [] : [t.says]),
     ...(t.asks === undefined ? [] : [asksWords(t.asks)]),
-    ...(t.framed === undefined ? [] : [`${t.framed} has it in a frame: it counts only if you land there.`]),
+    ...(t.framed === undefined ? [] : [`Stuck to ${t.framed}: it counts only if you land there.`]),
     ...(t.loses === undefined ? [] : [t.loses.says]),
-    ...(t.turns === undefined ? [] : [t.turns === t.name ? "As this turn ends the Inspector makes it free." : `As this turn ends the Inspector turns it into a free ${t.turns}.`]),
+    ...(t.turns === undefined ? [] : [t.turns === t.name ? "As this turn ends the Limpet makes it free." : `As this turn ends the Limpet turns it into a free ${t.turns}.`]),
   ];
   return { title: t.name, line: line.join(" ") };
 }

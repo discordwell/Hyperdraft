@@ -1,19 +1,15 @@
-// What the gods have changed on her (skin/given.ts), on her as the stage and the pictures stand her up.
-// Regression (2026-12-24): the golden hand stands with her on the stage, on bones that are none of hers. The change of one
-// god asked it for her shoulder and threw; no test had stood her up as the stage does with a change on her.
+// What the gods have changed on her (skin/given.ts), on her as the pictures stand her up that were built and not painted.
 
 import * as T from "three";
 import { beforeEach, expect, it, vi } from "vitest";
 import { embody } from "../../../../packages/shell/src/cinema/figure/index.ts";
 import { meshesOf, settle } from "../../../../packages/shell/src/cinema/figure/read.ts";
-import { KINDS, heroArt } from "../shape.tsx";
+import { KINDS } from "../shape.tsx";
 import { makeCast } from "../skin/cast.ts";
 import { FINE, OPEN, STONE, crackNet } from "../skin/cracks.ts";
 import { fetchEveryBody } from "../skin/figures.ts";
 import { given } from "../skin/given.ts";
 import { sitter } from "../skin/sitter.ts";
-import { vigil } from "../skin/theatre.tsx";
-import { FIVES } from "../skin/tricks.ts";
 import { blankCanvas } from "./canvas.ts";
 import { readBare } from "./glb.ts";
 
@@ -25,15 +21,10 @@ const seen = (node: T.Object3D | null): boolean => node === null || (node.visibl
 const changeOf = (node: T.Object3D | null): string | null => (node === null ? null : node.name.startsWith("change:") ? node.name.slice(7) : changeOf(node.parent));
 const changedBy = (root: T.Object3D): readonly string[] => (settle(root), [...new Set(meshesOf(root).filter(seen).flatMap((mesh) => changeOf(mesh) ?? []))].toSorted());
 
-it("each god's change is on her while he has her, alone or with the others, and no other's: on the stage beside the golden hand, and in a picture near and far", async () => {
+it("each god's change is on her while he has her, alone or with the others, and no other's, in a picture near and far", async () => {
   await fetchEveryBody();
   for (const gods of [[], ...KINDS.map((k) => [k]), KINDS]) {
-    const cast = vigil.makeCast(heroArt(gods)), theirs = [...gods].toSorted();
-    expect(cast.root.getObjectByName("golden-hand")).toBeDefined();
-    for (const [i, name] of [null, ...FIVES].entries()) {
-      cast.animate(1 + i, 0, 0, name === null ? null : { name, at: 0.5, began: i } as never, undefined as never);
-      expect(changedBy(cast.root), `${name ?? "rolls"}`).toEqual(theirs);
-    }
+    const theirs = [...gods].toSorted();
     for (const close of [true, false]) {
       const she = sitter("player", 0, "asked", close, gods);
       she.pose("roll", 0.4);

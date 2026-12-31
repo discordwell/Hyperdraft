@@ -6,8 +6,10 @@ import { bossesOf, casesOfBoss, wordsOf } from "../../../packages/core/src/index
 import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { gods, parties, story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
+import { FIGHTS, foe } from "../content/keys.ts";
 import { debtTell } from "../mechanics/debt/observe.ts";
 import { spotKeys, spotSays } from "../mechanics/line/spots.ts";
+import { partyOf } from "../mechanics/line/stops.ts";
 import { DEBT, DEBT_EV } from "../mechanics/types.ts";
 import { hints } from "../wiki/hints.ts";
 
@@ -58,4 +60,13 @@ it("nobody names a boss of Act 1 or 2 outside his own act, nor in a run that was
     ].map((x) => JSON.stringify(x) ?? "");
     expect([named.test(kase.name), elsewhere.filter((x) => named.test(x)).map((x) => x.slice(0, 200))], `${id}: ${String(named)}`).toEqual([true, []]);
   }
+});
+
+// The owner, 2026-12-31: "I don't see the point in having the soldiers chase her bag. That was an Act 1 thing."
+it("nobody has followed her out of the city: in the dome there is nobody of the Levy, and one fight with a soldier in it", () => {
+  const dome = Object.values(pack.cases).filter((c) => c.act === 3).map((c) => ({ id: c.id as string, who: [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].map((e) => e.enemy) }));
+  expect(dome.filter(({ who }) => who.some((k) => partyOf(k as string) === "conscripts")).map((c) => c.id)).toEqual([]);
+  expect(dome.filter(({ who }) => who.includes(foe("deep_trooper")))).toHaveLength(1);
+  const after = [...Object.values(pack.enemies).filter((e) => !e.acts.includes(1)), ...spotKeys().filter((k) => FIGHTS[k]!.act > 1).flatMap((k) => [spotSays(k, true), spotSays(k, false)])];
+  expect(after.map((x) => JSON.stringify(x)).filter((x) => /booty|rucksack|her bag|the bag/i.test(x))).toEqual([]);
 });

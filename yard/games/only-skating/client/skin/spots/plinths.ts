@@ -9,9 +9,6 @@ import { CONE, across, card, footAt, hanger, plain, plinth, ropes, shine, writte
 import { P } from '../palette.ts';
 import type { Kit, SpotSet } from '../spot.ts';
 
-/** When he is off with the bag, of its whole move: as he has had it for so long (beats.tsx `GOES_WITH_IT`, 1250 of 1600 ms), and when he is out of the picture: a little before the end, for there the fight's page goes and the bag stood still in its corner. */
-const OFF = 1250/1600, OUT = .95;
-
 /** What the streets had to skate on, each about a hundred high, its foot at the group's zero. */
 const RELICS: readonly ((g: T.Group) => void)[] = [
   // A hydrant.
@@ -103,7 +100,7 @@ const set: SpotSet = {
     });
 
     // ---- the plinth for what is still on its way: roped, lit, and nothing on it but what she keeps ----
-    let bag: T.Group | null = null, off: T.Group | null = null, cased: ReturnType<typeof under> | null = null;
+    let cased: ReturnType<typeof under> | null = null;
     if (!far) {
       const z = 2.25, big = k.pin(.42, footAt(floor, z), z), h = 176;
       for (const [w, a, t] of [[372, 0, 26], [330, 26, 24]] as const) { box(big, P.aged, 0, a+t/2, 0, w, t, 210-a); box(big, P.alabaster, 0, a+t-2, 1, w+4, 5, 212-a); }
@@ -115,18 +112,10 @@ const set: SpotSet = {
       shine(big, 440, 372, [0, h+176, 20], [1, .95, .8], CONE(.12, .72, .34), clock);
       cased = under(k, k.part(big, 0, h, 0), clock);
     } else {
-      // A long way down the hall, under the one lamp: her bag.
+      // A long way down the hall, under the one lamp, a plinth with nothing on it yet.
       const z = -7, spot = k.pin(.418, footAt(floor, z), z);
-      // The bag hangs near, on the point of the picture where its plinth stands: at the plinth's own depth the hall's floor hides it as it comes to him.
-      off = k.pin(.418, footAt(floor, z), 3.5);
       plinth(spot, 0, 58, 40, 250, 58, plain(0x23262f), plain(0x5d5a56), false); hanger(spot, 0, 340, 0, 66, 260, P.shadow);
       shine(spot, 420, 340, [0, 172, 30], [1, .86, .58], CONE(.1, .6, .62), clock); shine(spot, 420, 60, [0, 6, 34], [1, .8, .5], 's=.42*max(0.,1.-dot(q,q));', clock);
-      // Both stand in front of their light, so that they keep their own colour so far down the hall.
-      const HIDE = plain(0x3a2218), FLAP = plain(0x692f20); bag = k.part(off, 0, 58, 64); bag.scale.setScalar(1.75);
-      plate(bag, plain(0x9c5030), [[-52, 0], [-60, 14], [-57, 52], [-42, 66], [42, 66], [57, 52], [60, 14], [52, 0]], -26, 34, 2);
-      plate(bag, FLAP, [[-59, 34], [-57, 54], [-42, 69], [42, 69], [57, 54], [59, 34], [42, 25], [-42, 25]], 10, 4, 1); cord(bag, HIDE, [[-24, 66, 2], [-22, 92, 2], [0, 103, 2], [22, 92, 2], [24, 66, 2]], 4.4, false);
-      for (const s of [-1, 1]) { box(bag, HIDE, s*27, 38, 17, 9, 58, 3); box(bag, plain(0xe0b458), s*27, 19, 20, 15, 12, 3); box(bag, HIDE, s*27, 19, 22, 7, 5, 2); }
-      cord(bag, HIDE, [[-57, 50, 6], [-76, 14, 8], [-74, -30, 10], [-54, -44, 12], [-38, -14, 12]], 3.8, false);
       // What nobody has a label for hangs over the rest in slings, out of the damp.
       for (const [u, v, what, turn] of [[.292, .235, 1, .34], [.53, .27, 0, -.3], [.655, .235, 3, .5], [.785, .262, 5, -.36], [.93, .24, 4, .2]] as const) {
         const g = k.pin(u, v, -.3); g.scale.multiplyScalar(1.45); g.rotation.set(.05, turn, (what%2 ? 1 : -1)*.05); RELICS[what]!(g);
@@ -142,15 +131,7 @@ const set: SpotSet = {
     }
 
     return {
-      play: far ? {
-        // The last of them (`where`) has it down off its plinth and into his hand, stands there with it, and is off with it, back the way he came.
-        // Filmed 2026-12-23: it set off after him and slower, and stood at the page's edge alone as the fight was over.
-        bag(t, where) {
-          const g = bag!, to = where ?? { x: .85, y: .66 }, got = Math.min(1, t/.5), e = got*got*(3-2*got), goes = Math.min(1, Math.max(0, (t-OFF)/(OUT-OFF))), z = -7, from = { x: .418, y: footAt(floor, z) };
-          k.move(off!, { x: from.x+(to.x-.065-from.x)*e+(1.1-to.x)*goes**3, y: from.y+(to.y-.06-from.y)*e-.06*Math.sin(Math.PI*got) });
-          g.scale.setScalar(1.75-.85*e); g.position.y = 58*(1-e); g.rotation.z = .22*Math.sin(t*30)*(goes>0 ? 1 : 1-got); g.visible = goes<1;
-        },
-      } : { case: cased!.to, kept: cased!.holds },
+      play: far ? {} : { case: cased!.to, kept: cased!.holds },
       idle(time) { clock.value = time; cased?.idle(time); },
     };
   },

@@ -38,19 +38,25 @@ export const STYLE = "vigil";
  * client through vite), so a final the art run adds is served with no line here. A picture of the story that was changed has
  * a new file with a number behind its name (`scene.a2-close.2.webp`), and keeps its name here.
  */
-const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/(?<=^(?:scene|panel|felled)\..+)\.\d(?=\.webp$)/, "").replace(/\.webp$/, ""), url]),
+const FINALS: Readonly<Record<string, string>> = Object.fromEntries([
+  ...Object.entries(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/*.webp", { eager: true, query: "?url", import: "default" })),
+  // Who stands on a page as a painted miniature (art/painted/pages.py), before his older picture of that name.
+  ...Object.entries(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/cutouts/small/{char,person}.*.webp", { eager: true, query: "?url", import: "default" })),
+].map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/(?<=^(?:scene|panel|felled)\..+)\.\d(?=\.webp$)/, "").replace(/\.webp$/, ""), url]),
 );
 
 /** Everybody cut out close and small, by name (`foe/trooper`, `person/mentor`; skin/render/wiki.ts): the map's, one who has no final among them; and each foe's head, for a sign (`sign/trooper`). */
-const CUT_OUT: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/wiki/{foe,person,sign}.*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, "").replace(".", "/"), url]),
-);
+const cutOuts = (files: Readonly<Record<string, string>>): Readonly<Record<string, string>> => Object.fromEntries(Object.entries(files).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, "").replace(".", "/"), url]));
+const CUT_OUT: Readonly<Record<string, string>> = {
+  ...cutOuts(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/wiki/{foe,person,sign}.*.webp", { eager: true, query: "?url", import: "default" })),
+  // Whoever stands in a painted fight is on the map and on a sign as he is painted there (art/painted/lay.py cuts both from how he stands).
+  ...cutOuts(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/cutouts/small/{foe,person,sign}.*.webp", { eager: true, query: "?url", import: "default" })),
+};
 export const CUT_OUTS: readonly string[] = Object.keys(CUT_OUT).sort();
 /** A foe cut out, by the figure he is. */
-export const cutOut = (foe: string): string => `foe/${finalIdOf(foe) ?? foe}`;
+export const cutOut = (foe: string): string => (`foe/${foe}` in CUT_OUT ? `foe/${foe}` : `foe/${finalIdOf(foe) ?? foe}`);
 /** His head alone, for where he stands small beside a number. */
-export const headOf = (foe: string): string => `sign/${finalIdOf(foe) ?? foe}`;
+export const headOf = (foe: string): string => (`sign/${foe}` in CUT_OUT ? `sign/${foe}` : `sign/${finalIdOf(foe) ?? foe}`);
 
 /** The finals this client names, by their names in the art run. */
 export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();

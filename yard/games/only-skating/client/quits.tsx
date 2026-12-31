@@ -1,5 +1,5 @@
-// Whoever of the Management has had enough and comes up with her (mechanics/line/company.ts; content/map.ts `detours`): on
-// the map past Old No from the run's first stop, in the undercity's own red; its own page once Old No is down; and beside
+// Whoever of the undercity has had enough and comes up with her (mechanics/line/company.ts; content/map.ts `detours`): on
+// the map past The Great No from the run's first stop, in the undercity's own red; its own page once The Great No is down; and beside
 // her in every fight from then on.
 
 import type { CSSProperties, ReactNode } from "react";
@@ -24,6 +24,7 @@ import { POCKET, SIGN_RED } from "./skin/palette.ts";
 /** A figure of the undercity: its art, the picture's shape and where the figure stands in it, as shares of the picture (its height, its width, its foot off the bottom and its middle). */
 export type Figure = { readonly art: string; readonly wide: number; readonly tall: number; readonly broad: number; readonly foot: number; readonly mid: number };
 export const FIGURES = {
+  worms: { art: "thing/worms", wide: 296 / 480, tall: 1, broad: 1, foot: 0, mid: 0.5 },
   handful: { art: "char/handful/idle", wide: 900 / 1200, tall: 433 / 1200, broad: 387 / 900, foot: 73 / 1200, mid: 483 / 900 },
   lost: { art: "char/lost/idle", wide: 1760 / 1360, tall: 1145 / 1360, broad: 1422 / 1760, foot: 70 / 1360, mid: 983 / 1760 },
   inspector: { art: "char/inspector/idle", wide: 1232 / 1392, tall: 1218 / 1392, broad: 735 / 1232, foot: 95 / 1392, mid: 562 / 1232 },
@@ -31,7 +32,7 @@ export const FIGURES = {
   quiet: { art: "char/quiet/idle", wide: 1152 / 1600, tall: 1157 / 1600, broad: 696 / 1152, foot: 113 / 1600, mid: 636 / 1152 },
 } as const satisfies Readonly<Record<string, Figure>>;
 /** Each of them who quits. */
-const QUITS: Readonly<Record<RoadPart, Figure>> = { can_of_worms: FIGURES.handful, finders_keepers: FIGURES.lost, stamp_of_approval: FIGURES.inspector };
+const QUITS: Readonly<Record<RoadPart, Figure>> = { can_of_worms: FIGURES.worms, finders_keepers: FIGURES.lost, stamp_of_approval: FIGURES.inspector };
 
 /** What a road's part is, for the page: who brings it and how he looks, its name and its words; null for any other part. */
 export function quitterOf(relic: string): (Figure & NonNullable<ReturnType<typeof quits>>) | null {
@@ -67,7 +68,7 @@ export function Standing(props: { readonly figure: Figure; readonly tall: number
 /** What its words in the strip measure: the line over them, one of them, and a letter's breadth with what the ends of lines leave, in design px. */
 const SAID = { head: 32, line: 19.2, letter: 6.6 } as const;
 
-/** Past Old No on the map: who wants out, large; and, once she may go down to him (`says`), that it does, and what it would do for her where the strip holds all of that (its tip has it everywhere). `faded`: the way to it is behind her. */
+/** Past The Great No on the map: who wants out, large; and, once she may go down to him (`says`), that it does, and what it would do for her where the strip holds all of that (its tip has it everywhere). `faded`: the way to it is behind her. */
 export function WantsOut(props: { readonly relic: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly faded: boolean; readonly says: boolean }): ReactNode {
   const phone = useForm() === "phone";
   const q = quitterOf(props.relic);
@@ -157,7 +158,7 @@ export function Companion(props: { readonly line: LineView; readonly relics: Obs
         <QuitterFigure relic={relic} tall={tall} />
       </div>
       {sign !== null && (
-        // Over a low one, at the feet of the Inspector, whose head is up beside the gifts she wears; a long one runs on to the right, never off the page.
+        // Over a low one, at the foot of the Limpet, whose top is up beside the gifts she wears; a long one runs on to the right, never off the page.
         <span style={{ position: "absolute", left: 4 - left, right: 0, bottom: q.key === "stamp_of_approval" ? 0 : "100%", display: "flex", justifyContent: "safe flex-end" }}>
           <span className="display" data-lit={sign.lit} style={{ ...SIGN, ...(sign.lit === true ? { background: SIGN_RED } : {}), fontSize: props.phone === true ? "var(--fs-sm)" : "var(--fs-md)" }}>{sign.says}</span>
         </span>

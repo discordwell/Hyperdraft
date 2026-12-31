@@ -334,7 +334,7 @@ export const FOES = {
   inspector: { party: "undercity", act: 1, kind: "plain", sim: "none" },
   lost: { party: "undercity", act: 1, kind: "plain", sim: "none" },
   old_no: { party: "undercity", act: 1, kind: "hard", sim: "none" },
-  // Old No's signs, one against each kind of trick: he plants them (mechanics/line/spots-hard.ts).
+  // The Great No's signs, one against each kind of trick: he plants them (mechanics/line/spots-hard.ts).
   no_spin: { party: "undercity", act: 1, kind: "plain", sim: "none" },
   no_grind: { party: "undercity", act: 1, kind: "plain", sim: "none" },
   no_hands: { party: "undercity", act: 1, kind: "plain", sim: "none" },
@@ -357,7 +357,9 @@ export const FOES = {
   deep_attendant: { party: "keepers", act: 3, kind: "plain", sim: "attendant3" },
   mummer: { party: "troupe", act: 3, kind: "plain", sim: "mummer" },
   seer: { party: "seers", act: 3, kind: "plain", sim: "forewarned" },
-  deep_trooper: { party: "conscripts", act: 3, kind: "plain", sim: "trooper3" },
+  // The two who get out of Lord Alabaster's glass cases. The trooper is of no army she has met; the Greedygut has an axe, and moves of his own.
+  deep_trooper: { party: "preserved", act: 3, kind: "plain", sim: "trooper3" },
+  deep_brute: { party: "preserved", act: 3, kind: "plain", sim: "none" },
   critic: { party: "troupe", act: 3, kind: "plain", sim: "mummer" },
   framer: { party: "keepers", act: 3, kind: "plain", sim: "attendant3" },
   oathless: { party: "turncoats", act: 3, kind: "hard", sim: "oathless" },

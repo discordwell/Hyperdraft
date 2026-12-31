@@ -208,6 +208,8 @@ const forms = {
   down: [[-6, 9, 0], 1.38, -.1, [0, ROLLING, 0], 0, 0, [-62, 6, 14], [-20, 7, 22]],
   cheer: [[-5, 41, 0], -.02, .4, [0, ROLLING, 0], 0, 0, [-31, 104, 4], [27, 107, 9]],
 } satisfies Record<string, Ride>;
+/** For whoever stands in for her drawn figure (cutouts/scuff.ts). */
+export const FORMS: Readonly<Record<Form, Ride>> = forms;
 type Form = keyof typeof forms;
 
 /** Her form at `u` from forms at moments, each eased into the next. */

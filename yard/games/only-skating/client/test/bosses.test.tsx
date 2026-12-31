@@ -10,7 +10,7 @@ import { engine } from "../engine.tsx";
 
 describe("the doors to the bosses", () => {
   it("are one for each boss, by his fight's key", () => {
-    expect(Object.keys(engine.starts ?? {})).toEqual(Object.keys(BOSSES));
+    expect(Object.keys(engine.starts ?? {})).toEqual(expect.arrayContaining(Object.keys(BOSSES)));
   });
 
   it("open on the map with him alone to go to, whichever deck is dealt, and one press goes in to him", () => {

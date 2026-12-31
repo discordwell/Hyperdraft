@@ -66,6 +66,8 @@ export type Foe = {
   readonly name: string;
   readonly hp: number;
   readonly data: FoeLine;
+  /** What he does once, before his cycle. */
+  readonly first?: readonly Move[];
   readonly cycle: NonEmpty<Move>;
   readonly traits?: readonly TraitDef[];
   readonly core?: string;
@@ -119,18 +121,18 @@ export function effectOf(key: FoeKey, m: Move, swing = 0): Op[] {
 
 /**
  * The enemy a foe makes. A move is one action however often its cycle makes it (the Huntsman's net). A foe with no
- * growing move cycles its moves. A foe with one (`grows`) makes each of its swings an action of its own with its own
+ * growing move cycles its moves, after what he does once (`first`). A foe with one (`grows`) makes each of its swings an action of its own with its own
  * number, spells out `SWINGS` rounds as core's opener and repeats the last round.
  */
 export function foeDefOf(f: Foe): EnemyDef {
   const spec = FOES[f.key];
   const action = (m: Move, id: string, swing: number): ActionDef => ({ id: actionId(id), name: m.name, effect: effectOf(f.key, m, swing), ...(m.how === undefined ? {} : { how: m.how }) });
   const growing = f.cycle.find((m) => m.grows !== undefined) ?? null;
-  const distinct = [...new Set(f.cycle.filter((m) => m !== growing))];
+  const distinct = [...new Set([...(f.first ?? []), ...f.cycle].filter((m) => m !== growing))];
   const fixed = distinct.map((m, i) => action(m, `${f.key}_${i}`, 0));
   const swings = growing === null ? [] : Array.from({ length: SWINGS }, (_, s) => action(growing, `${f.key}_swing_${s + 1}`, s));
   const round = (s: number): ActionId[] => f.cycle.map((m) => (m === growing ? swings[s]! : fixed[distinct.indexOf(m)]!).id);
-  const opener = growing === null ? [] : Array.from({ length: SWINGS - 1 }, (_, s) => round(s)).flat();
+  const opener = [...(f.first ?? []).map((m) => fixed[distinct.indexOf(m)]!.id), ...(growing === null ? [] : Array.from({ length: SWINGS - 1 }, (_, s) => round(s)).flat())];
   const traits = [...(f.data.habit === undefined ? [] : [habitTrait(f.data.habit)]), ...(f.data.getsUp === true ? [getsUpTrait] : []), ...(f.traits ?? [])];
   const order = round(growing === null ? 0 : SWINGS - 1) as unknown as NonEmpty<ActionId>;
   const actions = [...fixed, ...swings] as unknown as NonEmpty<ActionDef>;
@@ -157,7 +159,7 @@ export const FOES2: readonly Foe[] = [
   // sim `greedygut`: 36 health (T5 fixer); grab 6, a bite of 10 that mends 3, Block 6.
   {
     key: "brute", name: "Greedygut", hp: 36, data: { party: "brutes" },
-    cycle: [move("Grab", "fist", [hit(6), onLine("grab")]), move("Take a Bite", "bite", [hit(10), mend(3)]), move("Bib Up", null, [block(6)])],
+    cycle: [move("Grab", "fist", [hit(6), onLine("grab")]), move("Take a Bite", "bite", [hit(10), mend(3)]), move("Plate Up", null, [block(6)])],
   },
   // sim `teeming`: 9 health; two hits of 2, then one more comes in, with a nip as they call: what eats a spot's bonus is
   // the one who sends them, since the fights they fill have a trick of their own there and no bonus (T5
@@ -178,10 +180,11 @@ export const FOES2: readonly Foe[] = [
     key: "privateer", name: "Licensed Privateer", hp: 30, data: { party: "privateers" },
     cycle: [move("Impound", "gun", [hit(6), onLine("lift")]), move("Collect the Fee", "gun", [hit(5), onLine("fee", 8)])],
   },
-  // sim `trooper2`: 18 health (T5 fixer); 5 taking coin, then 6, each 1 more for each other trooper standing.
+  // sim `trooper2`: 18 health (T5 fixer); 5 taking coin, then 6, each 1 more for each other trooper standing. It is their front
+  // and nobody has followed her to it: whoever comes along pays, with coin or with health.
   {
     key: "front_trooper", name: "Front Trooper", hp: 18, data: { party: "conscripts" }, traits: [LEVY("Front Trooper")],
-    cycle: [move("Snatch the Bag", "knife", [hit(5, { flags: ["loot"], perOwn: true })]), move("Bayonet", "knife", [hit(6, { perOwn: true })])],
+    cycle: [move("Trench Toll", "knife", [hit(5, { flags: ["loot"], perOwn: true })]), move("Bayonet", "knife", [hit(6, { perOwn: true })])],
   },
   // sim `attendant2`: 32 health; polish 6 (one trick), rope 7, a hit of 10.
   {
@@ -206,14 +209,14 @@ export const FOES2: readonly Foe[] = [
   // is the place's doing and no move of his order (mechanics/line/spots-bosses.ts). What is spat back at a landing (`fat`) takes the rest.
   {
     key: "cook", name: castName("boss-2"), hp: 338, data: { party: "brutes", role: "boss", habit: { does: "fat", n: 40 } },
-    traits: [{ id: "glowing_cleaver", name: "Glowing Cleaver", says: "His cleaver hits 3 more each time he swings it." }, { id: "dip", name: DIP, says: dipSays(false), hardSays: dipSays(true) }, { id: "own_hands", name: "Nothing Left to Cook", says: "After the last pot he swings his cleaver twice every turn, harder each time." }],
+    traits: [{ id: "glowing_cleaver", name: "The Kick's Cleaver", says: "His cleaver hits 3 more each time he swings it." }, { id: "dip", name: DIP, says: dipSays(false), hardSays: dipSays(true) }, { id: "own_hands", name: "Nothing Left to Cook", says: "After the last pot he swings his cleaver twice every turn, harder each time." }],
     cycle: [move(CLEAVER, "knife", [hit(4)], 3), move("Grab for the Pot", "fist", [hit(4), onLine("grab")])],
   },
   // The Prizefighter: one blow a turn, and what she has taken off him is in it (mechanics/line/spots-bosses.ts `PUNCH`). He
   // never mends, or a landing would be taken back out of it.
   { key: "prizefighter", name: castName("fighter"), hp: 680, data: { party: "conscripts", role: "boss" }, cycle: [move("Punch", "fist", [hit(5)])] },
   // The Two Brothers: he stands there twice (`NAMES2`), and only the one with more health left hits her (`PLANK`). They
-  // never mend either: a landing is what tips the plank.
+  // never mend either: a landing is what turns the girder over.
   { key: "brother", name: castName("pair"), hp: 240, data: { party: "brutes", role: "boss" }, cycle: [move("Swing", "fist", [hit(7.5)])] },
 ];
 
@@ -311,8 +314,8 @@ const comeIn = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Rec
     return [k, [{ foes, ...(SWINGS_IN.has(k) ? { onIn } : {}) }, ...(third === undefined ? [] : [{ foes: [third] as const, onHard: true as const, onIn: { regular: [], hard: once } }])]];
   }));
 
-/** He has hold of her, ties his bib on, and then he bites: the bite is told a turn before on his own chest. */
-const BIBBED = ["Grab", "Bib Up", "Take a Bite"] as const;
+/** He has hold of her, holds his iron plate before him, and then he bites: the bite is told a turn before by the plate. */
+const PLATED = ["Grab", "Plate Up", "Take a Bite"] as const;
 
 /**
  * What each of a room does first, where it isn't his own order from its start. In the plain fights every move after a man's
@@ -321,23 +324,23 @@ const BIBBED = ["Grab", "Bib Up", "Take a Bite"] as const;
  * that a middling deck of this act can't answer, though it sees it come.
  */
 const ORDERS2: Orders = {
-  // He has hold of her as it opens (mechanics/line/spots2.ts): his bib first, so that being held is all of the first turn.
-  "a2-first-scouts": [does("brute", "Bib Up", "Take a Bite", "Grab")],
+  // He has hold of her as it opens (mechanics/line/spots2.ts): his plate first, so that being held is all of the first turn.
+  "a2-first-scouts": [does("brute", "Plate Up", "Take a Bite", "Grab")],
   // He is at his dinner when she comes in, and for as long as the pots stand (mechanics/line/spots2.ts).
-  "a2-pots": [does("brute", "Bib Up")],
+  "a2-pots": [does("brute", "Plate Up")],
   // Turn and turn about, from the second turn: one lashes out while the other passes it on.
   "a2-air": [[], does("bought", "Pass It On", "Pass It On", "Lash Out")],
   // He bites while the other still has his light one to make (40 and 9, 40 and 8).
   "a2-gravy": [[], does("bought", "Pass It On", "Pass It On", "Lash Out", "Pass It On")],
-  "a2-trench": [[], does("front_trooper", "Snatch the Bag", "Snatch the Bag", "Bayonet", "Snatch the Bag")],
-  // Each bite comes the turn after his bib, and the first has his on as she comes in. With both of them grabbing on her first
+  "a2-trench": [[], does("front_trooper", "Trench Toll", "Trench Toll", "Bayonet", "Trench Toll")],
+  // Each bite comes the turn after his plate, and the first has his up as she comes in. With both of them grabbing on her first
   // turn the second had hold of her and the first bit for 40, whom she couldn't reach, and nothing had said so (played by hand, 2026-12-25).
-  "a2-larder": [["Bib Up", "Take a Bite"], []].map((opens) => does("brute", ...opens, ...BIBBED, ...BIBBED, ...BIBBED)),
+  "a2-larder": [["Plate Up", "Take a Bite"], []].map((opens) => does("brute", ...opens, ...PLATED, ...PLATED, ...PLATED)),
   // Two would be 56, three 69.
   "a2-debt": [[], does("bought", "Pass It On")],
-  "a2-gap": [[], does("front_trooper", "Snatch the Bag"), does("front_trooper", "Snatch the Bag", "Snatch the Bag")],
+  "a2-gap": [[], does("front_trooper", "Trench Toll"), does("front_trooper", "Trench Toll", "Trench Toll")],
   // Both at once, 44, and then not again while his Fee counts twice (mechanics/line/spots2.ts).
-  "a2-bigger": [[], does("front_trooper", "Snatch the Bag", "Bayonet", "Snatch the Bag", "Snatch the Bag"), does("front_trooper", "Snatch the Bag", "Bayonet", "Snatch the Bag", "Snatch the Bag")],
+  "a2-bigger": [[], does("front_trooper", "Trench Toll", "Bayonet", "Trench Toll", "Trench Toll"), does("front_trooper", "Trench Toll", "Bayonet", "Trench Toll", "Trench Toll")],
 };
 
 /** Act 2, as the story's act card names it. Its midpoint is the field kitchen, the plain fight nearest the act's middle row. */

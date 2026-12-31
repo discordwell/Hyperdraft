@@ -22,7 +22,7 @@ import type { LineState } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
 import { chanceOf } from "./chance.ts";
 import { NEW_DIARY, diaryAfter } from "./diary.ts";
-import { DOORS } from "./doors.ts";
+import { DOORS, ROOMS } from "./doors.ts";
 import type { Shape, SkateState } from "./shape.tsx";
 import { readHub } from "./shape.tsx";
 import { goesBack, undoable, walk } from "./undo.ts";
@@ -91,7 +91,7 @@ export const engine: Engine<Shape> = {
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : knownVariant(game, variant) === null ? null : contentHash(gameForRun(game, { tuning: variant }).content)),
   variants: VARIANTS,
   deals: dealTable(game),
-  starts: DOORS,
+  starts: { ...DOORS, ...ROOMS },
   newRun: (setup, profile) => newRun(game, runOf(setup, profile)),
   begins: (setup, profile) => {
     const { before, log } = runBegins(game, runOf(setup, profile));

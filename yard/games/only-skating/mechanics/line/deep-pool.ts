@@ -40,9 +40,9 @@ const DEEPER = "Each ride goes a step deeper: your landing and his blow count ×
 
 export const DEEP_POOL: SpotRow = {
   says: DEEPER,
-  ahead: `If he falls before step ${DEEP.bottom}, he gets back up. ${DEEPER}`,
-  rule: (hard) => `You start at the top of the pool, on step 1. Each time you ride on you go a step deeper, and there is no last step. On step 2 your landing counts ×2, on step 3 ×3, and so on. Every turn Lord Alabaster tips a cart of sand over you: a hit of ${blowOf(hard)} on step 1, ${blowOf(hard) * 2} on step 2, ${blowOf(hard) * 3} on step 3. Some of the sand gets past your Block as well: ${sandOf(hard)} health on step 1, ${sandOf(hard) * 2} on step 2, ${sandOf(hard) * 3} on step 3. A landing takes you back up to step 1 before he tips it. On turn 1 he tips it only if you ride on. When he falls while you are on step ${DEEP.bottom} or deeper, he stays down. When he falls while you are higher up, he gets back up with ${upOf(hard)} health.`,
-  more: (hard) => `Some of the sand gets past your Block: ${sandOf(hard)} health a step. Fell him from step ${DEEP.bottom} or deeper, or he gets back up.`,
+  ahead: `If he falls before step ${DEEP.bottom}, he walks in in another body. ${DEEPER}`,
+  rule: (hard) => `You start at the top of the pool, on step 1. Each time you ride on you go a step deeper, and there is no last step. On step 2 your landing counts ×2, on step 3 ×3, and so on. Every turn Lord Alabaster tips a cart of sand over you: a hit of ${blowOf(hard)} on step 1, ${blowOf(hard) * 2} on step 2, ${blowOf(hard) * 3} on step 3. Some of the sand gets past your Block as well: ${sandOf(hard)} health on step 1, ${sandOf(hard) * 2} on step 2, ${sandOf(hard) * 3} on step 3. A landing takes you back up to step 1 before he tips it. On turn 1 he tips it only if you ride on. When he falls while you are on step ${DEEP.bottom} or deeper, he stays down. When he falls while you are higher up, he walks in in another body with ${upOf(hard)} health.`,
+  more: (hard) => `Some of the sand gets past your Block: ${sandOf(hard)} health a step. Fell him from step ${DEEP.bottom} or deeper, or he walks in in another body.`,
   name: "Deeper",
   thing: "deep",
   sign: (_, at) => figure(at === null ? "×2 ×3 ×4" : timesOf(stepOf(at)), [wordsOnly({ does: "strikes" }), wordsOnly({ does: "harder" })]),
@@ -80,7 +80,7 @@ export const DEEP_POOL: SpotRow = {
   rises: (at, enemy) => {
     if (enemy !== foe("lord_deep")) return null;
     const back = upWith(at);
-    return { yet: stepOf(at) >= DEEP.bottom ? [] : [back], whole: 0, says: `When he falls he gets back up with ${back} health, unless you are on step ${DEEP.bottom} or deeper.` };
+    return { yet: stepOf(at) >= DEEP.bottom ? [] : [back], whole: 0, says: `It's a body he sends, and he isn't hurt by it. When it falls he walks in in another with ${back} health, unless you are on step ${DEEP.bottom} or deeper.` };
   },
   attack: (at, uid, as) => (uid === himOf(at) ? { ...as, amount: as.amount * stepOf(at) } : null),
   at: ({ now }) => depthAt(now.n),

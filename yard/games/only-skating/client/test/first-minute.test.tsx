@@ -41,9 +41,10 @@ it("the first fight has the whole kerb before a foe, those before her cards, and
   const at = (name: string): number => { const i = asked.findIndex((a) => a.includes(name.replace("/", "."))); return i < 0 ? Infinity : i; };
   await vi.waitFor(() => expect(at("card.")).toBeLessThan(Infinity));
   for (let n = -1; n !== asked.length; ) (n = asked.length), await new Promise((r) => setTimeout(r, 20));
-  for (const piece of KERB_PIECES) expect(at(piece), piece).toBeLessThan(at("trooper"));
-  expect(at("trooper")).toBeLessThan(at("card."));
-  for (const later of ["attendant", "all of "]) expect(at(later), later).toBe(Infinity);
+  for (const piece of KERB_PIECES) expect(at(piece), piece).toBeLessThan(at("set stair"));
+  // Whoever fights there comes with the place he fights in, painted.
+  expect(at("set stair")).toBeLessThan(at("card."));
+  for (const later of ["set nave", "all of "]) expect(at(later), later).toBe(Infinity);
 });
 
 // The whole track, 2.9 MB, was fetched beside the story and the first fight's bodies, a third of all that came before her first hand.

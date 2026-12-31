@@ -11,7 +11,7 @@
 // - `shop`: one of a shop's three is always one of these, and nothing else gives them (core's rarity `fence`);
 // - a fight: a hard foe's or a boss's own part is always one of those he offers, and nobody else has it (`too`: anybody);
 // - a spot's trick (mechanics/line/spots.ts): what it pays, and nothing else has it;
-// - `road`: the undercity holds one of these a run, past Old No (map.ts `detours`): somebody who quits and comes up with her;
+// - `road`: the undercity holds one of these a run, past The Great No (map.ts `detours`): somebody who quits and comes up with her;
 // - none of these: any shop or hard fight, or any boss for a boss's;
 // - `found`, a boss's as well: each act has one of these at most, drawn as the run is dealt, on a hard fight's table.
 // None waits for an act. The owner, 2026-12-27 (BRIEF 5.236): "if you find a combo enabler early you can build your run around
@@ -93,12 +93,12 @@ export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
   hat_on_the_ground: { name: "Hat on the Ground", rarity: "rare", from: "shop", run: { noFightGold: 1 } },
   unbending_plate: { name: "Unbending Plate", rarity: "rare", from: { fight: "a1-orders" } },
   bolt_cutters: { name: "Bolt Cutters", rarity: "uncommon", run: { anyStop: 1 } },
-  all_nighter: { name: "All-Nighter", rarity: "uncommon", run: { noRest: 1, studyUpgrades: LINE_TUNING.parts.allNighter } },
+  all_nighter: { name: "Double Shift", rarity: "uncommon", run: { noRest: 1, studyUpgrades: LINE_TUNING.parts.allNighter } },
   // The board it is off was taken in the middle of a line (round.md): in the pile the Wood Chipper stands on.
   no_brakes: { name: "No Brakes", rarity: "rare", from: { fight: ["a2-road", "a3-private"], too: true } },
   can_of_worms: { name: "Can of Worms", rarity: "boss", from: "road" },
   finders_keepers: { name: "Finders Keepers", rarity: "boss", from: "road" },
-  stamp_of_approval: { name: "Stamp of Approval", rarity: "boss", from: "road" },
+  stamp_of_approval: { name: "Clutch", rarity: "boss", from: "road" },
   jammed_scoreboard: { name: "Jammed Scoreboard", rarity: "rare" },
   hand_me_downs: { name: "Hand-Me-Downs", rarity: "rare" },
   tow_rope: { name: "Tow Rope", rarity: "uncommon" },

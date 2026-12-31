@@ -74,7 +74,7 @@ it.each(FORMS)("a fixed card bears its + wherever it stands or is spoken of: on 
     beside += board.beside;
     pictures += on.filter((e) => PICTURED.has(e.attrs["data-art"] ?? "")).length;
     // One of the undercity's boards is called as a card is.
-    for (const x of [...bareNames(html, on).filter((n) => !(f.id === "board-encore" && n.startsWith("Encore:"))), ...barePictures(on), ...board.under]) if (!bare.has(x)) bare.set(x, f.id);
+    for (const x of [...bareNames(html, on).filter((n) => !(f.id === "board-encore" && n.startsWith("Back for more:"))), ...barePictures(on), ...board.under]) if (!bare.has(x)) bare.set(x, f.id);
   }
   expect([...bare].map(([x, id]) => `${id}: ${x}`)).toEqual([]);
   expect([names > 100, pictures > 100, beside > 10]).toEqual([true, true, true]);

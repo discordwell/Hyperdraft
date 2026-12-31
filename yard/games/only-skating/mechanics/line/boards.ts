@@ -70,7 +70,7 @@ export function countedLine(game: Game, d: CardLine): CardLine {
   return low === 1 && high === 1 ? d : { ...countsOver(d, low, high), points: [d.points[0] * low, d.points[1] * high] };
 }
 
-// ---- Encore: everybody gets up once, and a landing counts double the one before -------------------------------------------------
+// ---- Back for More (`encore`): everybody gets up once, and a landing counts double the one before -------------------------------------------------
 
 /** What each landing of a fight counts against the one before it, and the share of its health a felled foe gets up with, in Act 1 and after it. */
 export const ENCORE = { times: 2, up: { first: 1 / 4, later: 1 / 2 } } as const;
@@ -151,6 +151,6 @@ export function boardSays(v: BoardView | null): readonly string[] {
   if (v.on === "all-the-skin") return [v.out ? NO_SKIN : `Every trick costs ${v.takes} health.`];
   if (v.on === "the-same-ten") return [`On turn 1 a trick is worth ${v.better} more each time you do it, for good, and so is an Ollie.`];
   if (v.on === "one-trick-pony") return [v.done ? "That was this turn's trick." : `The next trick happens ${v.times} times, and it is this turn's only one.`];
-  if (v.on === "encore") return v.times > 1 ? [`Encore: the next landing counts ×${v.times}.`] : [];
+  if (v.on === "encore") return v.times > 1 ? [`Back for more: the next landing counts ×${v.times}.`] : [];
   return [...(v.refused === null ? [] : [`He says No. to ${KIND_WORD[v.refused].many}: they count for nothing in this fight.`]), ...(v.next === null ? [] : [`Most of your tricks here are ${KIND_WORD[v.next].many}: he says No. to those next.`])];
 }

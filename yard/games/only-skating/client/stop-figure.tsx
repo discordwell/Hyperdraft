@@ -1,4 +1,4 @@
-// Who stands at a stop of the map, or what it is, as a picture: a fight's biggest foe, Wheels at her cart, the hammock of
+// Who stands at a stop of the map, or what it is, as a picture: a fight's biggest foe, Wheels at her cart, the drum with its fire of
 // a Rest, a Stash's coins, and Scuff where she stands. The ring under them is the stop (grid.tsx). And a foe small, as a sign. Pictures, never controls.
 
 import type { ReactNode } from "react";
@@ -26,11 +26,14 @@ export const endsOnTheCook = (map: Parameters<typeof stops.endsOnTheCook>[1]): b
 /** A picture cut close to what it shows, so its foot is the thing's own; `dark`: somebody, and not yet known who. */
 type Stands = { readonly art: string; readonly dark?: true };
 
-/** What stands at a stop. Null for one that shows its sign. */
-export function standsAt(s: Named, glyph: string): Stands | null {
+/** Whose shape somebody has who is not known yet, by the act: a soldier's in the city and at the front, and in the dome, where no soldier has followed her, one of its lord's own. */
+const UNKNOWN = (act: number | undefined): string => (act === 3 ? "deep_attendant" : "trooper");
+
+/** What stands at a stop of this act's map. Null for one that shows its sign. */
+export function standsAt(s: Named, glyph: string, act?: number): Stands | null {
   if (glyph !== "fight" && glyph !== "hard") return PLACES[glyph] === undefined ? null : { art: PLACES[glyph] };
   const lead = leadOf(caseAt(s)?.enemies ?? []);
-  return lead === null ? { art: cutOut("trooper"), dark: true } : { art: cutOut(lead) };
+  return lead === null ? { art: cutOut(UNKNOWN(act)), dark: true } : { art: cutOut(lead) };
 }
 
 /** Whoever is known, as he is; and one who is not: his shape alone, in ink. */

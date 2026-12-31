@@ -992,7 +992,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     moment(`fight ${c.id}`, () => {
       const s = at(c.id);
       push(`encounter-${c.id}`, s);
-      const party = partyOfMark(c.marks?.[0]) ?? c.id;
+      const party = partyOfMark(c.marks?.[0], c.id) ?? c.id;
       if (parties.has(party) && c.tier !== "boss") return;
       parties.add(party);
       const lined = build(s, 3);

@@ -1,12 +1,13 @@
 // A door to each boss: `?start=<fight>` ("a1-boss") opens a run on its act's map with the road walked and only his stop
 // open, a deck and parts such as a run brings there on Hard (the shell's `Engine.starts`). One for every boss the content
 // lists, a way Lord Alabaster fights among them, so a new one has his with no line here. For whoever tries one: nothing on
-// the page leads to it, and it is nobody's run, never saved or counted.
+// the page leads to it, and it is nobody's run, never saved or counted. Every other fight has one too (`ROOMS`,
+// 2026-12-31): the same run, before the last stop of its kind on the road, and that fight waits there.
 
-import type { ActNo, Game, GameState, RunState } from "../../../packages/core/src/index.ts";
+import type { ActNo, CaseId, Game, GameState, RunState } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, SCHEMA, cardId, contentHash, initialRun, legalActions, makeMap, relicId, seed, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { BOSSES, fight } from "../content/keys.ts";
+import { BOSSES, FIGHTS, fight } from "../content/keys.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { BlessingId, DebtRun } from "../mechanics/types.ts";
@@ -60,9 +61,11 @@ const BROUGHT: Readonly<Record<ActNo, readonly Brought[]>> = {
 
 const words = (s: string): readonly string[] => s.split(" ");
 
-/** The act's map with a road walked to its end, off the undercity: the last stop alone is open. */
-function walked(run: RunState): NonNullable<RunState["map"]> {
-  const map = makeMap(game, run), last = map.stops.find((s) => s.kind === LAST_STOP)!;
+/** The act's map with a road walked to its end, off the undercity, or to the last stop of the `kind` a fight stands at (`waits`): that stop alone is open. */
+function walked(run: RunState, waits?: { readonly kind: string; readonly case: CaseId }): NonNullable<RunState["map"]> {
+  const made = makeMap(game, run), found = waits === undefined ? undefined : made.stops.findLast((s) => (s.kind as string) === waits.kind && made.stops.some((x) => x.to.includes(s.id)));
+  const map = found === undefined ? made : { ...made, stops: made.stops.map((s) => (s === found ? { ...s, case: waits!.case } : s.to.includes(found.id) ? { ...s, to: [found.id] } : s)) };
+  const last = map.stops.find((s) => (found === undefined ? s.kind === LAST_STOP : s.id === found.id))!;
   const road: (typeof map.stops)[number][] = [];
   for (let to = last; ; to = road[0]!) {
     const from = map.stops.filter((s) => s.to.includes(to.id)).sort((a, b) => Number(a.detour === true) - Number(b.detour === true))[0];
@@ -73,13 +76,13 @@ function walked(run: RunState): NonNullable<RunState["map"]> {
   return { ...map, at: taken.at(-1) ?? null, taken, passed: map.stops.filter((s) => s !== last && !taken.includes(s.id)).map((s) => s.id) };
 }
 
-/** A run that stands before the boss of a fight. */
+/** A run that stands before a fight: a boss's at the act's end, any other's at the last stop of its kind. */
 export function atDoor(key: string, of: number): GameState {
-  const act = BOSSES[key]!.act, all = BROUGHT[act], brought = all[of % all.length]!;
+  const { act, tier } = FIGHTS[key]!, boss = BOSSES[key] !== undefined, all = BROUGHT[act], brought = all[of % all.length]!;
   const run = initialRun(game, {
     seed: seed(of),
     difficulty: "hard",
-    deal: { places: { [act]: { boss: fight(key) } }, last: [] },
+    ...(boss ? { deal: { places: { [act]: { boss: fight(key) } }, last: [] } } : {}),
     deck: words(brought.cards).map((c) => ({ card: cardId(c.replace("+", "")), upgraded: c.endsWith("+"), tier: c.endsWith("+") ? 1 : 0 })),
     relics: words(brought.parts).map(relicId),
     hp: brought.hp,
@@ -88,8 +91,8 @@ export function atDoor(key: string, of: number): GameState {
   run.act = act;
   run.maxHp = brought.maxHp;
   run.mech = { ...run.mech, [DEBT]: owing(game, [], words(brought.gifts) as readonly BlessingId[]) as never };
-  run.map = walked(run);
-  run.day = run.map.stops.at(-1)!.row + 1;
+  run.map = boss ? walked(run) : walked(run, { kind: tier === "elite" ? "hard" : "fight", case: fight(key) });
+  run.day = Math.max(...run.map.taken.map((id) => run.map!.stops.find((s) => s.id === id)!.row)) + 2;
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
   // What the gods offer at the Rest before him is walked past: she has her gifts.
   const past = legalActions(game, state).find((l) => l.action.t === "mech" && l.action.payload === "walk");
@@ -98,3 +101,4 @@ export function atDoor(key: string, of: number): GameState {
 }
 
 export const DOORS: Readonly<Record<string, (of: number) => GameState>> = Object.fromEntries(Object.keys(BOSSES).map((key) => [key, (of: number) => atDoor(key, of)]));
+export const ROOMS: typeof DOORS = Object.fromEntries(Object.keys(FIGHTS).filter((key) => BOSSES[key] === undefined).map((key) => [key, (of: number) => atDoor(key, of)]));
