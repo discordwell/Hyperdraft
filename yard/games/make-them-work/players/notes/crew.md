@@ -28,14 +28,14 @@ So turning everybody down was right, by a factor of three. (This player pays abo
 
 - **The three others, A, B and C of round 1 and D of round 2, cut down to their three best,** hardly feel it: they had more than one who can do something. In act 3 a fight cost them 15 to 23 before and 14 to 30 now.
 - **A crowd pays what it paid:** four or five people in act 2 7.2 before and 7.0 now, nine in act 3 9.9 and 10.3, thirteen and fifteen in act 4 11.3 and 11.1.
-- With four people and more on Hard, everybody could be seated in a fight and then nobody rested in the next one. That way is closed too: as many rest as can be spared.
+- With four people and more on Hard one could seat everybody in a fight, and then nobody rested in the next one. That way is closed too: as many rest as can be spared.
 
 ## Who did how much
 
-`did` in `fight/rules.ts` counts what each of his people hands over in a fight, by their card, before anything of it is refused or put off, and `own.started` comes out of the fight in that order (`mostFirst`, `fight/door.ts` `result`). A run saved before has the order in which they sat down. A fight saved before knew nobody who rests where now somebody does, and would have begun again: `chosen` in `client/engine.ts`.
+`did` in `fight/rules.ts` counts what each of his people hands over in a fight, by their card, before anything of it is refused or put off, and `own.started` comes out of the fight in that order (`mostFirst`, `fight/door.ts` `result`). A run saved before has the order in which they sat down. A fight saved before knew nobody who rests where now somebody does, and would have begun again: `chosen` in `client/engine.ts`. All 978 states inside a fight of five of the six real runs (A, C, D, E, F) were opened by the new build, and every one goes on where it was.
 
 
 ## Dish Gloves
 
-"On the first day of a fight everybody has one more can", and Doug alone had it. Whoever sits down on that day has it now, those who sign too (`firstCans`). With seven real lists of four to fifteen people it is worth about what the other two things in his room are: 2 patience a fight in act 3 and nothing one can tell in acts 2 and 4. A third
-of the fights of act 4 end on their first day with it, as many as without.
+"On the first day of a fight everybody has one more can", and Doug alone had it. Whoever sits down on that day has it now, those who sign too (`firstCans`). Counted with the lists of four players at ten doors of acts 2 to 4, four to fifteen people each, three times each: it saves 2 patience a fight in act 3 and nothing one can tell in acts 2 and 4, and
+a third of the fights of act 4 end on their first day with it, as many as without.
