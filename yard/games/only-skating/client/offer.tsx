@@ -53,7 +53,6 @@ import { OnPaper, OnTail } from "./way-on.tsx";
 import { GODS_INK, GODS_SAY_INK, godName } from "./gods.ts";
 import type { Gods, Kind, OfferProps } from "./shape.tsx";
 import { FIG, TERM, VALUE, giftArt, godGlyph, kindGlyph, readHub } from "./shape.tsx";
-import { dont } from "./standins.tsx";
 import { foePage } from "./table.tsx";
 
 /** The deal in two lines, beside the gods' words until she has taken her first. */
@@ -457,12 +456,11 @@ function BestSoFar(props: { readonly way: Way; readonly god: Kind; readonly bar:
   );
 }
 
-/** The gift held out in long hands from the dark: its own picture, DON'T written over their fingers up close. A picture, never a control. */
-function Held(props: { readonly id: BlessingId; readonly px: number; /** Round, on a slip's ink, and nothing written on it. */ readonly bare?: boolean }) {
+/** The gift held out in long hands from the dark: its own picture and nothing written on it (the owner, 31 December 2026: "I don't think that saying 'don't' on the gifts of the dark gods is necessary. Just when you hover over them having the little spikes pop up is a fair warning"). A picture, never a control. */
+function Held(props: { readonly id: BlessingId; readonly px: number; /** Round, on a slip's ink. */ readonly bare?: boolean }) {
   return (
     <span aria-hidden="true" data-gift="" style={{ position: "relative", display: "block", flex: "none", width: props.px, height: props.px, ...(props.bare === true ? ROUND : { borderRadius: 6, overflow: "hidden" }) }}>
       <Art artKey={giftArt(props.id)} w={props.px} h={props.px} fit="cover" />
-      {props.bare !== true && <img alt="" draggable={false} src={svgUrl(dont(props.px))} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }} />}
     </span>
   );
 }

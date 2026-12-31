@@ -123,9 +123,9 @@ it("words that are open on a phone leave free what they are weighed against: eve
 it("nobody speaks on a page of the story who is not in its picture", () => {
   // Who each picture has in it, as painted beside Scuff: with a picture painted anew this is looked at again.
   const painted: Readonly<Record<string, readonly string[]>> = {
-    "a1-intro": [], "a1-intro-2": ["boss-3"], "a1-intro-3": ["mentor"], "a1-home": ["mentor", "villain"], "a1-late": ["boss-1"], "a1-close": ["mentor"], "a1-close-any": ["mentor"],
+    "a1-intro": [], "a1-intro-2": ["boss-3"], "a1-intro-3": ["mentor"], "a1-home": ["mentor", "villain"], "a1-late": ["boss-1"], "a1-close": ["mentor", "boss-1", "chaser"], "a1-close-any": ["mentor"],
     "a2-open": ["tagalong"], "a2-home": ["tagalong", "mentor"], "a2-mid": ["villain", "boss-2"], "a2-mid-any": ["villain"], "a2-late": ["boss-2", "tagalong"], "a2-close": ["mentor", "tagalong"], "a2-close-any": ["mentor", "tagalong"],
-    "a3-home": ["mentor"], "a3-mid": ["sweeper", "villain"], "a3-late": ["boss-3", "villain"], "a3-close": ["boss-3", "sweeper", "chaser"],
+    "a3-home": ["mentor"], "a3-mid": ["sweeper", "villain"], "a3-late": ["boss-3", "villain"], "a3-close": ["boss-3", "sweeper"],
     // The gods are in none: their sign breaks on the wall as they speak.
     "a4-open": ["villain", "boss-3"], "a4-down": ["villain"], "a4-down-2": ["villain", "mentor"], "a4-free": ["villain", "sellers"], "a4-free-4": ["villain"], "a4-page": ["tagalong"],
   };
