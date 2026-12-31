@@ -42,6 +42,8 @@ export type Acts = {
   readonly fills?: { readonly by: string; readonly poses: readonly (readonly [from: number, pose: string])[] };
   /** He never comes in person: a surrogate that is beaten stays lying there, and he comes back in the next. How many of them lie there by now. */
   readonly spare?: () => number;
+  /** One whose shadow is on the wall behind: how far beside and over her it is, and how much larger, in her heights. */
+  readonly shadow?: readonly [across: number, up: number, larger: number];
   /** One who is a boss goes down by a move of his own. */
   readonly boss?: true;
   /** The last enemy of the game: from the blow until he lies the whole picture is a skateboard's graphic (../painted.ts `inPrint`). The owner's words, 31 December 2026: "when you beat the last enemy, if the whole style transitioned briefly to the skate graphic colorful version!" */
@@ -116,7 +118,18 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
     else if (ms < lies) show(acts.kneels, time, { gives: .1*soft((ms-knees)/(lies-knees)), over: -.05*soft((ms-knees)/(lies-knees)) });
     else { const knock = Math.max(0, 1-(ms-lies)/140); show(acts.lies, time, { high: 1+.1*knock*Math.sin(knock*9), wide: 1+.03*knock }); }
   }
+  let wall: T.Mesh | null = null;
+  /** Her own outline as she is just now, black and out of focus. It is hung up as she first moves: the stage has measured her by then. */
+  function shades([across, up, larger]: readonly [number, number, number]): T.Mesh {
+    const own = him.mesh.material as T.ShaderMaterial, m = own.clone(), seen = { value: 0 };
+    Object.assign(m.uniforms, him.uniforms, { tone: { value: new T.Vector3(0, 0, 0) }, px: { value: new T.Vector2(0, 0) }, soft: { value: 3.4 }, grounded: { value: 0 }, seen });
+    const mesh = new T.Mesh(him.mesh.geometry, m); mesh.frustumCulled = false; mesh.renderOrder = -2; mesh.position.set(across, up, -.02); mesh.scale.setScalar(larger);
+    mesh.onBeforeRender = () => { seen.value = .5*own.opacity; };
+    him.mesh.add(mesh);
+    return mesh;
+  }
   const inner: Cast['animate'] = (time, attack, hit, act, told) => {
+    if (acts.shadow !== undefined && time > 0) wall ??= shades(acts.shadow);
     const swing = told?.swing, steps = told?.steps, felled = told?.felled ?? null;
     if (acts.last) inPrint(act?.name === 'defeat' && act.at*BOSS_GOES.ms < GRAPHIC);
     // The move he showed last is the one he makes: as he sets out for it nothing is shown any more.

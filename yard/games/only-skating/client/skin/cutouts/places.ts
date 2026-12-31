@@ -135,6 +135,7 @@ const ROWS: Readonly<Partial<Record<SpotId, Row>>> = {
   // Everything steel on the wall shakes as it lets go of her trick.
   frame: { stirs: [{ move: 'frame', at: [.762, .313], r: [.06, .13], about: [.762, .19], sways: .3 }, { move: 'frame', at: [.905, .255], r: [.07, .14], about: [.905, .13], sways: .34 }, { move: 'frame', at: [.63, .19], r: [.05, .09], about: [.63, .11], sways: .26 }] },
   'frame-sold': { moves: { paddle: [] } },
+  buffet: { moves: { cloth: [] } }, sword: { moves: { hand: [], fist: [] } },
   // The door at the end stands open a little further for each who has gone.
   queue: { stirs: [[.5125, .007], [.505, .015], [.497, .023]].map(([u, r], i) => ({ move: 'number', at: [u!, .256] as const, r: [r!, .135] as const, box: true as const, lit: .75, part: [i/3, (i+1)/3] as const })) },
 };

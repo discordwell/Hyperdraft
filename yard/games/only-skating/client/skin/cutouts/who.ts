@@ -85,7 +85,7 @@ const WHO: Readonly<Record<string, Person>> = {
   // ---- whoever is owed, and the last ----
   bailiff_spin: bailiff('bailiff_spin'), bailiff_grind: bailiff('bailiff_grind'), bailiff_hands: bailiff('bailiff_hands'), bailiff_flip: bailiff('bailiff_flip'),
   rails_bailiff: person('rails_bailiff', { Hook: ['stands', 'special'] }, { rooted: true }),
-  velvet: person('velvet', { 'Make an Offer': 'stands', Shove: BLOW, 'Reach Out of Her': 'hangs' }, { boss: true }),
+  velvet: person('velvet', { 'Make an Offer': 'stands', Shove: BLOW, 'Reach Out of Her': 'hangs' }, { boss: true, shadow: [.3, .03, 1.14] }),
   // Every second turn its hook goes into her guard and tears it off her, and it shows that the turn before.
   receiver: person('receiver', { Reach: 'second', Hooks: BLOW, 'Take It All': 'takes' }, { boss: true, last: true }),
 };

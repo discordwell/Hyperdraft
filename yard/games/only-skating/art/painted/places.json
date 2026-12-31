@@ -725,7 +725,13 @@
    "rides": "a piece of the slab that has come down and leans like a ramp",
    "ends": "at its broken edge",
    "room": true,
-   "peopled": true
+   "peopled": true,
+   "tone": [
+    0.72,
+    0.72,
+    0.7632
+   ],
+   "soft": 1.4
   },
   "sword": {
    "act": 3,
@@ -739,7 +745,13 @@
    "rides": "the sword, lying flat, its fuller worn",
    "ends": "at the point",
    "room": true,
-   "peopled": true
+   "peopled": true,
+   "tone": [
+    0.86,
+    0.86,
+    0.9116000000000001
+   ],
+   "soft": 1.0
   },
   "empty": {
    "act": 3,
