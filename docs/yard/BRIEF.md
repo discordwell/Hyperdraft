@@ -7001,3 +7001,19 @@ What stood there was the word taken at its word: covered wagons, tents to the ho
 About 23:30 UTC, a few minutes later:
 
 > also I want a new came, Stack Rank. Hand-drawn dark fantasy aesthetic, card stacking as mechanic, game about office politics
+
+### 5.258 Two people who feed each other (Make Them Work!, 2026-12-31)
+
+About 02:27 UTC, in the middle of the third act:
+
+> networker plus chief of staff seems kinda strong ><
+
+One makes calls, and the other has somebody work for each call, whoever made them too: so many more calls. Counted, one night of two plain people on the second step came to 462 jobs of the first. Now nobody is sent to work by calls who makes them. Every other two of the game were tried the same way, and none feeds itself.
+
+### 5.259 The wink a little plainer (Make Them Work!, 2026-12-31)
+
+About 03:20 UTC:
+
+> okay I'd like to make it a little bit more obvious which frontier lab each biome is referencing. Add a few [A], [B], or [C] logos in the backgrounds, biome appropriate
+
+This takes back a line of ours, not of theirs: 5.254 says "never explicitly stated", and out of it we had made that no logo may be seen.
