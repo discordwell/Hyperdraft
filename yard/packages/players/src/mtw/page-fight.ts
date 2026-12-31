@@ -46,7 +46,8 @@ export function someone(g: Mtw, f: Fight, m: Man, side: Side | "up", turn: Turn 
   if (own) ((no) => no?.id === m.id && put(`NO: ${n.count(no.n)} h don't count`))(n.refusedNow(f, turn));
   if (m.asleep) put("z z, asleep today");
   else if (own && turn?.sleeps.has(m.id) === true && end.over === null) put("z z tomorrow");
-  const { due, times, whole, off } = n.laterOf(f, m, at);
+  const { due, times, whole, off, limit } = n.laterOf(f, m, at);
+  if (limit !== null) put(n.limitSays(limit));
   if (whole > 1) put(`${g.act4b.factor(whole)} all`);
   if (times > 1) put(`${g.act4b.factor(times)}${n.timesOf(m)}`);
   if (off > 0) put(`−${off} each`);

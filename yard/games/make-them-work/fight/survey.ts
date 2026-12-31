@@ -102,7 +102,7 @@ const OFFENDED = (k: number): number => 2 + k;
 const NO: Answer = { word: "No, thanks", does: () => {} };
 export const OFFERS: Readonly<Record<string, Question>> = {
   loan: { asks: "Take it. We're friends.", answers: [{ word: ({ k }) => `Sure: 3 energy and 2 cards now, ${WORK(k)} hours back every evening from tomorrow on`, does: (h, k) => (h.energy(3), h.cards(2), h.books({ day: h.f.day + 1, side: 1, n: WORK(k), on: true })) }, NO] },
-  lunch: { asks: ({ f, name }) => `May I take ${name(best(f))} out to lunch?`, can: (f) => best(f) !== null, answers: [{ word: ({ f, name }) => `Sure: 2 energy, and ${name(best(f))} does nothing today`, does: (h) => (h.energy(2), ((m) => m !== null && h.sleeps(m))(best(h.f))) }, { word: ({ k }) => `No: he takes it personally, ${OFFENDED(k)} patience`, does: (h, k) => h.hurts(OFFENDED(k)) }] },
+  lunch: { asks: ({ f, name }) => `May I take ${name(best(f))} out to lunch?`, can: (f) => best(f) !== null, answers: [{ word: ({ f, name }) => "Sure: 2 energy, and they do nothing today", does: (h) => (h.energy(2), ((m) => m !== null && h.sleeps(m))(best(h.f))) }, { word: ({ k }) => `No: he takes it personally, ${OFFENDED(k)} patience`, does: (h, k) => h.hurts(OFFENDED(k)) }] },
 };
 export const questionOf = (q: string): Question => QUESTIONS[q] ?? GOOD[q] ?? OFFERS[q] ?? BUILDS[q]!;
 /** What the gnome is there for, beside his answer (main, 30 December 2026, after a player "never learned whether that is advice"); and what stands beside the one that counts where nobody gives any. */

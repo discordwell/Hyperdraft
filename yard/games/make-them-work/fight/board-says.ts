@@ -3,7 +3,7 @@
 
 import { RARITIES } from "../content/words.ts";
 import { FOLLOW, sizeOf, thingOn } from "./act4.ts";
-import { bridged, larger } from "./act4b.ts";
+import { allowed, bridged, larger } from "./act4b.ts";
 import { JOBS } from "./jobs.ts";
 import { higherIn, inWords } from "./joins.ts";
 import { TAKERS, picksUp } from "./lying.ts";
@@ -209,12 +209,15 @@ export const doorSays = (f: Fight, tomorrow: boolean): string => ((day) => (tomo
 export const upstairsSays = (tomorrow: number): string => `${tomorrow > 0 ? "" : "STILL "}UPSTAIRS${tomorrow > 0 ? `, ${tomorrow} TOMORROW` : ""}`;
 
 /** What stands on somebody of another day, or of what has grown: what is due and when, how many times as much they hand over, what everything is worth here by whoever builds, and what comes off each thing handed to their side. */
-export function laterOf(f: Fight, m: Man, side: Side): { readonly due: readonly Due[]; readonly times: number; readonly whole: number; readonly off: number } {
+export function laterOf(f: Fight, m: Man, side: Side): { readonly due: readonly Due[]; readonly times: number; readonly whole: number; readonly off: number; /** By a Rule Keeper up there: how often each of his may work today for nothing. */ readonly limit: number | null } {
   return {
     due: (f.later ?? []).filter((d) => d.by === m.id && (d.on === true || d.day > f.day)).sort((a, b) => Number(a.on ?? false) - Number(b.on ?? false) || a.day - b.day),
     times: m.times ?? 1, whole: PEOPLE[m.who]!.does === "builds" ? larger(f) : 1, off: !m.asleep ? (JOBS[PEOPLE[m.who]!.does]?.less?.(m, numberOf(m.who, side), side) ?? 0) : 0,
+    limit: side === 1 && !m.asleep && !m.full && PEOPLE[m.who]!.does === "rulesheet" ? allowed(m) : null,
   };
 }
+/** On a Rule Keeper: what each of his may do today for nothing. */
+export const limitSays = (n: number): string => (n === 1 ? "yours: once a day" : `yours: ${n} times a day`);
 /** Of what somebody hands over so many times as much: of the Worried Builder it is his worry, for beside "everything is ×1" his ×2 was taken for the size of his week (a player on Hard, 2026-12-30). */
 export const timesOf = (m: Man): string => (m.top === true && PEOPLE[m.who]!.does === "builds" ? " worry" : "");
 export const whenDue = (f: Fight, d: Due, phone: boolean): string => (d.on === true ? (phone ? "daily" : "every day") : d.day === f.day + 1 ? (phone ? "tmrw" : "tomorrow") : `day ${d.day}`);

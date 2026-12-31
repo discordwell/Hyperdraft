@@ -25,7 +25,7 @@ const GROWS = [1, 1.5, 2, 3, 4, 6, 8, 12] as const;
 export const larger = (f: Pick<Fight, "grew">): number => GROWS[Math.min(GROWS.length - 1, f.grew ?? 0)]!;
 /** How often each of his may work on the first day while a Rule Keeper is up there, and how often today: one time less every morning, and once at the least. */
 const ALLOWED = 5;
-const allowed = (m: Pick<Man, "grown">): number => Math.max(1, ALLOWED - (m.grown ?? 0));
+export const allowed = (m: Pick<Man, "grown">): number => Math.max(1, ALLOWED - (m.grown ?? 0));
 /** How many rules the Rule Keeper has by now. */
 const rulesOf = (m: Pick<Man, "grown" | "step">, n: number): number => n * m.step * 2 ** (m.grown ?? 0);
 /** Whom the Gardener waters: whoever stands after her, on a higher step more of them. A Yes-Man has nothing of his own that could grow: he repeats what has grown already. */

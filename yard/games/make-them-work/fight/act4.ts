@@ -211,7 +211,7 @@ export const ACT4_BUILDINGS: Readonly<Record<string, Building>> = {
   everyroom: flat({ city: "openrange", who: [["assistant x7", "recovery", "morning*2"], ["working x6", "lawyer*2", "poster*2"]], top: ["vest", 2, 3400] }),
   // The house of before, with its twelve founders, in this city and as an apartment.
   nightlight: flat({ city: "openrange", who: [["assistant x6", "consultant", "intern*2"], ["growth", "hustles"]], top: ["twelve", 1, 1000], first: 2 }),
-  lobby: last({ city: "openrange", who: [["assistant x9", "lawyer", "intern*2"], ["working x4", "banker*2", "poster"], ["recruiter", "copyowner"]], top: ["cameback", 2, 1500] }),
+  lobby: last({ city: "openrange", who: [["assistant x6", "lawyer", "intern*2"], ["working x4", "banker*2", "poster"], ["recruiter", "copyowner"]], top: ["cameback", 2, 1500] }),
   // Grand Total. The two Departments stand at the two ends from the first morning, with one person between them: when the second came a day later, the first had signed, and in 4 of 5 fights nobody had anything to bring together (30 December 2026).
   launchpad: office({ city: "grandtotal", soft: true, who: [["rocket", "newsletter", "intern*2"], ["morning*2", "banker*2"]], top: ["night", 2, 2100] }),
   weatherroom: office({ city: "grandtotal", soft: true, who: [["newsletter", "morning*2", "intern*2"], ["lawyer", "hand*2"]], top: ["efficiency", 2, 2200] }),
