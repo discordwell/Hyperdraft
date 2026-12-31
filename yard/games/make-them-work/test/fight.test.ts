@@ -506,6 +506,11 @@ test("calls send nobody to work who makes them, so a night is so many days and d
     return step(at, key).events.filter((e) => e.t === "work" && e.id === 80).length;
   };
   expect(jobs("ot")).toBe(3 * jobs("end"));
+  // 31 December 2026, a player on Hard: nor does a Quick Call, which had one Networker ring 102 phones.
+  const f = start({ seed: 1, group: "study", deck: [{ uid: "c1", id: "conference", level: 0 }], rules: RULES, patience: 900, most: 900, people: true }), at: Fight = { ...f, energy: 3, hand: ["c1"], crew: [f.crew[0]!, { ...f.crew[0]!, id: 80, who: "consultant" }, { ...f.crew[0]!, id: 81, who: "hustles" }] };
+  at.desk[0].calls = 9;
+  const often = (id: number): number => step(at, `play:c1:${id}`).events.filter((e) => e.t === "work" && e.id === id).length;
+  expect([often(80), often(81) > 9]).toEqual([1, true]);
 });
 
 /** 31 December 2026: three of six players sent their whole row home by day, before anybody up there had done anything. Whoever goes has had to stay for it since, and a fight that was saved with the card out goes on as it was. */

@@ -1697,6 +1697,8 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       const m = mine(a);
       f.desk[0].calls += n;
       ev?.push({ t: "make", side: 0, by: 0, what: "calls", n });
+      // As with a Chief of Staff: calls send nobody to work who makes them, and go on ringing for whoever comes after. On a Networker one such card rang 90 phones and the next 102, and three of four rooms of act 2 were over on their first day (a player on Hard, 31 December 2026).
+      if (PEOPLE[jobIn(f.crew, m, lastOut(f, 0)) ?? m.who]!.does === "calls") return work(f, 0, m, ev);
       each(f, 0, m, ev, () => work(f, 0, m, ev));
     },
     joins(who, step) {
