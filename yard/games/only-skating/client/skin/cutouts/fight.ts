@@ -2,11 +2,11 @@
 // pictures (places.ts); in one that has none yet they stand in the place as it was built before.
 
 import { game } from '../../../content/index.ts';
-import { KINDS, heroGodsOf } from '../../shape.tsx';
+import { KINDS, heroGodsOf, onGolden } from '../../shape.tsx';
 import { SPOTS, type SpotId } from '../../spots.ts';
 import { fetchPainted, fetchPrints, inPrint, printsReady } from '../painted.ts';
 import type { Paints } from '../spot.ts';
-import { file, printsOf } from './files.ts';
+import { file, inHand, printsOf } from './files.ts';
 import { paintedFoe } from './foes.ts';
 import { pairOf } from './pair.ts';
 import { picturesOf, placeOf, type PlaceId } from './places.ts';
@@ -48,8 +48,8 @@ export function paintsOf(id: PlaceId | null): Paints {
       return paintedFoe(key, file(who.sheet), sheetOf(who.sheet)!, who.acts, n);
     },
     ...(own ? { cart: own.cart } : {}),
-    her: (key) => { void fetchPainted(file('scuff')); void fetchPainted(file('board')); const marks = (heroGodsOf(key) ?? []).flatMap((god) => (MARKS[god] === undefined ? [] : [{ god, url: file(`scuff-${god}`), sheet: MARKS[god] }]));
+    her: (key) => { const hers = (name: string): string => (onGolden(key) ? inHand('gold', name) : null) ?? file(name); void fetchPainted(hers('scuff')); void fetchPainted(hers('board')); const marks = (heroGodsOf(key) ?? []).flatMap((god) => (MARKS[god] === undefined ? [] : [{ god, url: file(`scuff-${god}`), sheet: MARKS[god] }]));
       for (const { url } of marks) void fetchPainted(url);
-      return paintedScuff(key, file('scuff'), SHEETS.scuff, { url: file('board'), sheet: SHEETS.board }, marks); },
+      return paintedScuff(key, hers('scuff'), SHEETS.scuff, { url: hers('board'), sheet: SHEETS.board }, marks, onGolden(key)); },
   };
 }

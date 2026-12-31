@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""The last blow of the game as a skateboard's graphic: whatever is seen in it a second time, printed over its own outlines.
+"""Finished sheets in another hand, laid as the painted ones are: the last blow of the game as a skateboard's graphic, and Scuff on the golden board.
 
   python3 prints.py RAW     (after lay.py, which has written where each pose lies)
 
-RAW/NAME.print.png is the finished sheet NAME.png made anew in flat inks, every figure where it stood. Each pose of it is put where
-the painted one lies on its picture, so that the client needs only the other file (client/skin/painted.ts `inPrint`): cutouts/print/NAME.webp.
+RAW/NAME.print.png is the finished sheet NAME.png made anew in flat inks, RAW/NAME.gold.png the same with every board golden, each figure
+where it stood. Each pose of it is put where the painted one lies on its picture, so that the client needs only the other file
+(client/skin/cutouts/files.ts `inHand`): cutouts/print/NAME.webp and cutouts/gold/NAME.webp.
 What the gods have left on her is printed here out of the painted one, black where it is dark and bone where it is light.
 """
 import json, re, sys
@@ -17,7 +18,7 @@ from cut import bleed, cuts
 from marks import KINDS, aligned
 
 HERE = Path(__file__).resolve().parent
-OUT = lay.OUT / "print"
+HANDS = {"print": ("scuff", "board", "receiver"), "gold": ("scuff", "board")}
 BLACK, BONE = (22, 18, 18), (240, 230, 204)
 
 
@@ -27,18 +28,21 @@ def table():
     return {m[1]: ((int(m[2]), int(m[3])), {q: [float(v) for v in c.split(",")] for q, c in one.findall(m[4])}) for m in map(row.match, lay.TS.read_text().splitlines()) if m}
 
 
-def sheets_of(name, raw):
-    """The sheets a figure's poses are cut from: file, poses, rows."""
+def sheets_of(name, raw, hand):
+    """The sheets a figure's poses are cut from: file, the same in that hand, poses, rows."""
     plan, people = (json.loads((HERE / f"{n}.json").read_text()) for n in ("plan", "people"))
-    if name in plan["figures"]: return [(raw.parent.parent / s["file"], raw / f"{'player' if name == 'scuff' else name}{f'-{n}' if len(plan['figures'][name]['sheets']) > 1 else ''}.print.png", s["poses"], s.get("rows", 1)) for n, s in enumerate(plan["figures"][name]["sheets"], 1)]
-    return [(raw / f"{name}-{n}.png", raw / f"{name}-{n}.print.png", list(s["poses"]), 2 if len(s["poses"]) > 3 else 1) for n, s in enumerate(people[name]["sheets"], 1)]
+    if name in plan["figures"]: return [(raw / Path(s["file"]).name if (raw / Path(s["file"]).name).exists() else raw.parent.parent / s["file"], raw / f"{'player' if name == 'scuff' else name}{f'-{n}' if len(plan['figures'][name]['sheets']) > 1 else ''}.{hand}.png", s["poses"], s.get("rows", 1)) for n, s in enumerate(plan["figures"][name]["sheets"], 1)]
+    return [(raw / f"{name}-{n}.png", raw / f"{name}-{n}.{hand}.png", list(s["poses"]), 2 if len(s["poses"]) > 3 else 1) for n, s in enumerate(people[name]["sheets"], 1)]
 
 
 def main(raw):
-    OUT.mkdir(exist_ok=True); at = table(); done = []
-    for name in ("scuff", "board", "receiver"):
-        size, cut = at[name]; page = Image.new("RGBA", size); had = 0
-        for was, new, poses, rows in sheets_of(name, raw):
+    at = table(); done = []; OUT = lay.OUT / "print"; OUT.mkdir(exist_ok=True); (lay.OUT / "gold").mkdir(exist_ok=True)
+    for hand, name in [(h, n) for h, all_ in HANDS.items() for n in all_]:
+        size, cut = at[name]; page = Image.new("RGBA", size); had = 0; all_ = sheets_of(name, raw, hand)
+        if not any(new.exists() for _, new, *_ in all_): continue
+        for was, new, poses, rows in all_:
+            # Golden, a sheet that has no other stays as it is painted; printed, it is not seen.
+            if not new.exists() and hand == "gold": new = was
             if not new.exists(): continue
             a = Image.open(was).convert("RGBA"); got = cuts(a, len(poses), rows); b, owner = aligned(a, Image.open(new).convert("RGBA").resize(a.size, Image.LANCZOS), got)
             for i, (pose, (x0, y0, x1, y1, mask)) in enumerate(zip(poses, got)):
@@ -46,10 +50,10 @@ def main(raw):
                 # A brush goes a little over the outline it follows, and no further.
                 near = ndimage.binary_dilation(mask[y0:y1, x0:x1], iterations=7); part = b[y0:y1, x0:x1].copy(); part[..., 3] = np.where(near & (owner[y0:y1, x0:x1] == i), part[..., 3], 0)
                 x, y, w, h, *_ = cut[pose]; page.paste(Image.fromarray(bleed(part.astype("uint8"))).resize((round(w), round(h)), Image.LANCZOS), (round(x), round(y))); had += 1
-        if had: page.save(OUT / f"{name}.webp", quality=86, method=5, alpha_quality=92, exact=True); done.append(f"{name} {had}")
+        page.save(lay.OUT / hand / f"{name}.webp", quality=86, method=5, alpha_quality=92, exact=True); done.append(f"{hand} {name} {had}")
     for kind in KINDS:
         f = lay.OUT / f"scuff-{kind}.webp"
-        if not f.exists() or not done: continue
+        if not f.exists() or not (OUT / "scuff.webp").exists(): continue
         a = np.asarray(Image.open(f).convert("RGBA")).copy(); light = ndimage.gaussian_filter((a[..., :3] * [.3, .59, .11]).sum(-1), .8); a[..., :3] = np.where((light > (150 if kind == "spin" else 84))[..., None], BONE, BLACK)
         Image.fromarray(a).save(OUT / f"scuff-{kind}.webp", quality=86, method=5, alpha_quality=92, exact=True)
     park = raw / "last-park.print.png"

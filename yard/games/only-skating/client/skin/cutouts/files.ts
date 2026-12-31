@@ -3,9 +3,10 @@
 
 const FILES = import.meta.glob<string>('../../../../../../art-runs/yard-only-skating/final/vigil/cutouts/*.webp', { query: '?url', import: 'default', eager: true });
 
-/** The same pictures printed as a skateboard's graphic (art/painted/prints.py): what is seen of them at the last blow of the game. */
-const PRINTS = import.meta.glob<string>('../../../../../../art-runs/yard-only-skating/final/vigil/cutouts/print/*.webp', { query: '?url', import: 'default', eager: true });
-export const printsOf = (names: readonly string[]): readonly (readonly [url: string, print: string])[] => names.flatMap((name) => { const print = PRINTS[`../../../../../../art-runs/yard-only-skating/final/vigil/cutouts/print/${name}.webp`], url = fileOf(name); return print === undefined || url === null ? [] : [[url, print] as const]; });
+/** The same pictures in another hand, laid alike (art/painted/prints.py): printed as a skateboard's graphic, for the last blow of the game, and she on the golden board. */
+const HANDS = import.meta.glob<string>('../../../../../../art-runs/yard-only-skating/final/vigil/cutouts/{print,gold}/*.webp', { query: '?url', import: 'default', eager: true });
+export const inHand = (hand: 'print' | 'gold', name: string): string | null => HANDS[`../../../../../../art-runs/yard-only-skating/final/vigil/cutouts/${hand}/${name}.webp`] ?? null;
+export const printsOf = (names: readonly string[]): readonly (readonly [url: string, print: string])[] => names.flatMap((name) => { const print = inHand('print', name), url = fileOf(name); return print === null || url === null ? [] : [[url, print] as const]; });
 
 export const fileOf = (name: string): string | null => FILES[`../../../../../../art-runs/yard-only-skating/final/vigil/cutouts/${name}.webp`] ?? null;
 /** One that is there. */
