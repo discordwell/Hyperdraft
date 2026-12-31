@@ -423,9 +423,10 @@ const WINDOWS: Readonly<Record<string, Window>> = {
   boston: { pane: [141, 4, 93, 93], feet: [188, 113], round: true },
   washington: { pane: [330, -49, 68, 174], feet: [347, 96], hangs: true },
   sanfrancisco: { pane: [293, -29, 61, 143], feet: [323, 86], hangs: true },
-  openrange: { pane: [300, -30, 165, 160], feet: [390, 124] },
-  grandtotal: { pane: [-148, -40, 122, 174], feet: [-56, 116] },
-  careful: { pane: [152, -55, 80, 83], feet: [184, 34], hangs: true },
+  // No window there: he stands at the end of the aisle, before the fan.
+  openrange: { pane: [129, -63, 126, 194], feet: [160, 112] },
+  grandtotal: { pane: [246, -70, 182, 164], feet: [300, 100] },
+  careful: { pane: [119, -68, 117, 129], feet: [178, 36], hangs: true },
 };
 type GivesIn = { readonly beaten: string };
 /** Something to lie on, in each city's own way, with the town outside. */
@@ -494,16 +495,11 @@ function isUp(p: Pen, t: number, at: Scenery, him: Today, painted = false): void
   p.line(x + 16, 159, x + 19, 152, G.line);
 }
 /** The clock beside the bed: in a painting it stands where the painter has put the table, its middle and its foot. */
-const CLOCKS: Readonly<Record<string, readonly [x: number, foot: number]>> = { raleigh: [325, 134], newyork: [385, 148], sanfrancisco: [363, 133], washington: [325, 138], austin: [326, 138], saltlake: [307, 141], pittsburgh: [312, 128], boston: [324, 132], openrange: [371, 164], grandtotal: [25, 139], careful: [19, 146] };
+const CLOCKS: Readonly<Record<string, readonly [x: number, foot: number]>> = { raleigh: [325, 134], newyork: [385, 148], sanfrancisco: [363, 133], washington: [325, 138], austin: [326, 138], saltlake: [307, 141], pittsburgh: [312, 128], boston: [324, 132], openrange: [373, 134], grandtotal: [50, 140], careful: [23, 146] };
 function bedside(p: Pen, at: Scenery, says: string, painted: boolean): void {
   const [bx, w] = bedOf(at.act), [x, foot] = (painted ? CLOCKS[at.city] : undefined) ?? [bx + w + 21, HIGH + 3];
   if (painted) p.box(x - 10, foot - 11, 20, 11, G.dark, G.line);
   p.text(says, x - Math.ceil(wide(says) / 2), foot - 8, G.lit);
-  // Grand Total has the same hour on its wall, as large as a cart wheel.
-  if (painted && at.city === "grandtotal") {
-    const [hour = 0, minute = 0] = says.split(":").map(Number);
-    for (const [turn, long] of [[minute / 60, 40], [(hour % 12) / 12 + minute / 720, 26]] as const) for (let i = 0; i < long; i++) p.rect(256 + Math.round(Math.sin(turn * 2 * Math.PI) * i), -2 - Math.round(Math.cos(turn * 2 * Math.PI) * i), 3, 3, G.dark);
-  }
 }
 function inBed(p: Pen, at: Scenery, t: number, him: Today, lying: boolean, painted = false): void {
   const he = { day: him.far, gear: him.gear, lanyards: him.lanyards, grey: 1, sign: false, slippers: him.slippers } as const, [x, w] = bedOf(at.act), hour = at.hour ?? "";
