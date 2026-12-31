@@ -148,6 +148,7 @@ The page is public, as `BRIEF.md` is, where every line stands with its context. 
   the art looked like ships, like sailing ships, it just didn't fit my sci-fi bioengineering concept."
 - Of an office built out of office supplies, for a game about an office: "that's like a little bit recursive?" (12-29) A look that repeats the subject says it twice.
 - A thing that is meant to be known at a glance has to be known at a glance: "Lord Alabaster looks nothing like a Necron", "the orc looks like fucking Shrek". (12-31, Only Skating) And a reference is to be a clear one: "make Alabaster the clear Trazyn reference he is!" (12-31, the fourth time since 12-13) No second theme beside the game's own: a bedtime theme and
+- A figure whose type everybody knows is that type at the first look, with its gear: "space marines need to look more like space marines [...] carrying bolters and power weapons and with some chapter heraldry". (12-31, Only Skating) And what is strange has a cause one could see: "she should be wearing her collar so it's actually plausible that a light source could cast that shadow."
   a clown theme have "no business in what's basically a Warhammer fan game". Nobody stands in a picture for no reason: "There are random Imperial Guardsmen." Nor does anybody turn up in a later act only because he was in an earlier one: "They end up just being references to characters who are kinda there." (12-31)
 
 **The story**
