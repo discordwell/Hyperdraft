@@ -84,7 +84,7 @@ Counted again after that (82 fights of outdoing runs each): Stand-Up 1.6 and 2.8
 
 ## The two players, and what they broke
 
-One played acts 3 and 4 on Hard with a list round emails (`ways-emails-hard.md`), the other with one round outdoing (`ways-outdoing-hard.md`). Both won, with 60 of 60 and 54 of 66 patience, and both said on their own what their list was about. "Seating Plan+ took END TURN from 219 to 831 hours"; with Relocation
+One played acts 3 and 4 on Hard with a list round emails (`ways-emails-hard.md`), the other with one round outdoing (`ways-outdoing-hard.md`). Both won, with 60 of 60 and 54 of 66 patience, and both knew what their list was about (the brief asked for it in their own words, and one of its questions named outdoing). "Seating Plan+ took END TURN from 219 to 831 hours"; with Relocation
 Package "the moves are free and each one makes a link, which was the most fun puzzle". But "1,012 emails, 253 energy": URGENT wrote an email for every hour that anybody had him do while it was played, and Inbox Zero drew a card for each energy, so the whole list came round again and again, and five fights
 of act 4 were over on the first day.
 - URGENT counts the job it asks for, and Inbox Zero gives as much energy as there is, and one card: what one holds is the limit.
