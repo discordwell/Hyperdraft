@@ -82,34 +82,36 @@ def main():
                 h, w = part.shape[:2]
                 low = part[-max(4, h // 40):, :, 3] > 128; xs = np.where(low.any(0))[0]
                 foot = [(xs.min() + xs.max() + 1) / 2 if len(xs) else w / 2, float(h)]
+                # What it reaches out with: how far down its furthest point to the left is; and half of what it stands on.
+                tip = float(np.where((part[:, :max(2, w // 60), 3] > 128).any(1))[0].mean() / h) if (part[:, :max(2, w // 60), 3] > 128).any() else .5; half = (xs.max() - xs.min() + 1) / 2 if len(xs) else w / 2
                 if pose in sheet.get("foot", {}): fx, fy = sheet["foot"][pose]; foot = [fx * w, fy * h]
                 p = Image.fromarray(bleed(part))
                 if k != 1: p = p.resize((round(w * k), round(h * k)), Image.LANCZOS); foot = [foot[0] * k, foot[1] * k]
-                poses.append((pose, p, foot))
+                poses.append((pose, p, foot, (round(tip, 3), round(half * k, 1))))
         # shelves, the tallest first
-        most = max(max(p.width for _, p, _ in poses) + 2 * PAD, 1024 if len(poses) < 4 else MOST)
+        most = max(max(p.width for _, p, *_ in poses) + 2 * PAD, 1024 if len(poses) < 4 else MOST)
         x = y = shelf = 0; at = {}
-        for pose, p, foot in sorted(poses, key=lambda q: -q[1].height):
+        for pose, p, foot, _ in sorted(poses, key=lambda q: -q[1].height):
             if x + p.width + 2 * PAD > most: x, y, shelf = 0, y + shelf, 0
             at[pose] = (x + PAD, y + PAD); x += p.width + 2 * PAD; shelf = max(shelf, p.height + 2 * PAD)
         high = y + shelf
         page = Image.new("RGBA", (most, high))
-        for pose, p, _ in poses: page.paste(p, at[pose])
+        for pose, p, *_ in poses: page.paste(p, at[pose])
         page.save(out / f"{name}.webp", quality=fig.get("quality", 88), method=5, alpha_quality=95, exact=True)
         unit = fig["unit"]
-        table[name] = {"wide": most, "high": high, "unit": unit, "cuts": {pose: [*at[pose], p.width, p.height, round(foot[0], 1), round(foot[1], 1)] for pose, p, foot in poses}}
+        table[name] = {"wide": most, "high": high, "unit": unit, "cuts": {pose: [*at[pose], p.width, p.height, round(foot[0], 1), round(foot[1], 1), *more] for pose, p, foot, more in poses}}
         print(f"{name}: {len(poses)} poses on {most} x {high}, {os.path.getsize(out / f'{name}.webp') // 1024} KB")
         if look:
             look.mkdir(parents=True, exist_ok=True)
-            up = max(f[1] for _, _, f in poses); down = max(p.height - f[1] for _, p, f in poses); wide = sum(p.width + 30 for _, p, _ in poses)
+            up = max(f[1] for _, _, f, _ in poses); down = max(p.height - f[1] for _, p, f, _ in poses); wide = sum(p.width + 30 for _, p, *_ in poses)
             s = Image.new("RGB", (int(wide), int(up + down) + 40), (74, 78, 92)); d = ImageDraw.Draw(s); d.line([(0, up), (wide, up)], fill=(230, 180, 60)); d.line([(0, up - unit), (wide, up - unit)], fill=(120, 160, 90)); x = 15
-            for pose, p, f in poses:
+            for pose, p, f, _ in poses:
                 s.paste(p, (int(x), int(up - f[1])), p); d.line([(x + f[0], up - 12), (x + f[0], up + 12)], fill=(255, 80, 60)); d.text((x + 4, up + down + 12), pose, fill="white"); x += p.width + 30
             s.thumbnail((2400, 2400)); s.save(look / f"{name}.look.png")
     if "ts" in plan:
         p = Path(plan["ts"]); p = p if p.is_absolute() else base / p
         rows = [f"  {json.dumps(n)}: {{ wide: {t['wide']}, high: {t['high']}, unit: {t['unit']}, cuts: {{ " + ", ".join(f"{json.dumps(c)}: [{', '.join(str(v) for v in box)}]" for c, box in t["cuts"].items()) + " } }," for n, t in table.items()]
-        p.write_text("// Written by art/painted/cut.py: do not edit. Each painted person's one picture, how many of its px are 1 in the game, and each pose on it:\n// where it lies, how large it is, and where in that its foot is.\n\nexport type Cut = readonly [x: number, y: number, wide: number, high: number, footX: number, footY: number];\nexport type Sheet = { readonly wide: number; readonly high: number; readonly unit: number; readonly cuts: Readonly<Record<string, Cut>> };\n\nexport const SHEETS = {\n" + "\n".join(rows) + "\n} as const satisfies Readonly<Record<string, Sheet>>;\n")
+        p.write_text("// Written by art/painted/cut.py: do not edit. Each painted person's one picture, how many of its px are 1 in the game, and each pose on it:\n// where it lies, how large it is, where in that its foot is, how far down its furthest point to the left is (a share), and half of what it stands on.\n\nexport type Cut = readonly [x: number, y: number, wide: number, high: number, footX: number, footY: number, tip: number, half: number];\nexport type Sheet = { readonly wide: number; readonly high: number; readonly unit: number; readonly cuts: Readonly<Record<string, Cut>> };\n\nexport const SHEETS = {\n" + "\n".join(rows) + "\n} as const satisfies Readonly<Record<string, Sheet>>;\n")
 
 
 if __name__ == "__main__": main()

@@ -7,11 +7,13 @@ import { painted } from '../painted.ts';
 import type { Cut, Sheet } from './sheets.ts';
 
 const vertexShader = `
-  uniform vec4 box, uvs; uniform vec2 lean, pivot, size; uniform float turn, flip;
+  uniform vec4 box, uvs; uniform vec2 lean, pivot, size, reach; uniform vec3 zone; uniform float turn, flip;
   varying vec2 st, q0; varying float high;
   void main(){
     vec2 p=box.xy+vec2(position.x+.5,position.y)*box.zw;
     high=p.y; q0=p;
+    // An arm that is as long as it is asked to be: drawn out between two lines, and what it holds goes along whole.
+    if(p.y<zone.z) p+=reach*clamp((zone.x-p.x)/(zone.x-zone.y),0.,1.);
     st=uvs.xy+vec2(position.x+.5,1.-position.y)*uvs.zw;
     // It leans from its feet up, the more the higher.
     float k=clamp(p.y,0.,1.4);
@@ -42,7 +44,7 @@ const fragmentShader = `
     float left=clamp(l.a-texture2D(map,st-vec2(px.x*flip,-px.y*.5)).a,0.,1.), right=clamp(l.a-texture2D(map,st+vec2(px.x*flip,0.)).a,0.,1.);
     c+=vec3(1.,.62,.34)*(left*(.2+.14*fire)+right*.06)*(.3+lum)+c*vec3(.06,.028,-.01)*(fire-.2)*smoothstep(.2,.7,lum);
     // Whoever is behind the row is in its shade, and never a cut-out in black.
-    gl_FragColor=vec4(c*mix(.42,1.,clamp(light,0.,1.))*foot*(1.-dark),l.a*seen);
+    gl_FragColor=vec4(c*mix(.6,1.,clamp(light,0.,1.))*foot*(1.-dark),l.a*seen);
   }`;
 
 /** How a pose is held just now, beside what is painted of it. */
@@ -59,9 +61,9 @@ export type Held = {
 
 export function pane(url: string, sheet: Sheet, tone: readonly [number, number, number] = [1, 1, 1]) {
   // One unit high from the foot up, whatever pose is shown: the stage measures a figure by it.
-  const geometry = new T.PlaneGeometry(1, 1, 1, 12).translate(0, .5, 0);
+  const geometry = new T.PlaneGeometry(1, 1, 48, 12).translate(0, .5, 0);
   const u = {
-    map: painted(url), box: { value: new T.Vector4(0, 0, 1, 1) }, uvs: { value: new T.Vector4(0, 0, 1, 1) }, lean: { value: new T.Vector2() }, pivot: { value: new T.Vector2() },
+    map: painted(url), box: { value: new T.Vector4(0, 0, 1, 1) }, uvs: { value: new T.Vector4(0, 0, 1, 1) }, lean: { value: new T.Vector2() }, zone: { value: new T.Vector3(-98, -99, 9) }, reach: { value: new T.Vector2() }, pivot: { value: new T.Vector2() },
     size: { value: new T.Vector2(1, 1) }, turn: { value: 0 }, flip: { value: 1 }, light: { value: 1 }, seen: { value: 1 }, dark: { value: 0 }, grounded: { value: 1 }, tone: { value: new T.Vector3(...tone) },
     time: { value: 0 }, px: { value: new T.Vector2(3.2/sheet.wide, 3.2/sheet.high) }, cracks: { value: null as T.Texture | null }, cracked: { value: 0 }, over: { value: new T.Vector4(0, 0, 1, 1) },
   };
@@ -85,10 +87,13 @@ export function pane(url: string, sheet: Sheet, tone: readonly [number, number, 
       }
       u.lean.value.set(h.over ?? 0, h.gives ?? 0);
       u.size.value.set(h.wide ?? 1, h.high ?? 1);
+      u.reach.value.set(0, 0);
       u.turn.value = h.turn ?? 0; u.pivot.value.set(...(h.about ?? [0, 0]));
       u.flip.value = h.flip ? -1 : 1;
       mesh.position.set(h.at?.[0] ?? 0, h.at?.[1] ?? 0, mesh.position.z);
     },
+    /** Draws an arm of the pose shown just now longer: between two lines to the left of its foot it is drawn out, and what lies beyond them goes so far to the right and up; what is higher than `under` is another arm. */
+    stretch([from, to, under]: readonly [number, number, number], by: readonly [number, number]): void { u.zone.value.set(-from, -to, under); u.reach.value.set(...by); },
     /** Where a point of the pose shown is, from its foot, in heights: `at` in shares of its cut, from its upper left. */
     point(at: readonly [number, number]): readonly [number, number] {
       const [, , w, tall, fx, fy] = cuts[now]!;

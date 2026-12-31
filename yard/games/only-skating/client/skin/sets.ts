@@ -3,10 +3,10 @@
 // road to its fight (sets-ahead.ts), kept once it is here. The world is built in one go, so a set is here before it is.
 
 import { spotOf, type SpotId } from '../spots.ts';
-import type { SpotSet } from './spot.ts';
+import type { Paints, SpotSet } from './spot.ts';
 
 const FILES = import.meta.glob<{ readonly default: SpotSet }>('./spots/*.ts');
-const here = new Map<SpotId, SpotSet>();
+const here = new Map<SpotId, SpotSet>(), painted = new Map<SpotId, Paints>();
 
 const fileOf = (id: SpotId) => FILES[`./spots/${spotOf(id).set ?? id}.ts`];
 /** Whether a spot's set is drawn at all: a fight in one that is not waits for nothing. */
@@ -16,8 +16,10 @@ export const drawn = (id: SpotId): boolean => fileOf(id) !== undefined;
 export async function fetchSet(id: SpotId): Promise<{ readonly set: SpotSet | null }> {
   const file = fileOf(id);
   if (file !== undefined && !here.has(id)) {
-    const set = (await file()).default;
-    await set.fetch?.(id);
+    const [{ default: set }, { paintsOf }] = await Promise.all([file(), import('./cutouts/fight.ts')]), paints = paintsOf(id);
+    // A fight that is painted needs nothing of what is built there.
+    await (paints ?? set).fetch?.(id);
+    if (paints !== null) painted.set(id, paints);
     here.set(id, set);
   }
   return { set: here.get(id) ?? null };
@@ -25,3 +27,5 @@ export async function fetchSet(id: SpotId): Promise<{ readonly set: SpotSet | nu
 
 /** A spot's set, if it is here. */
 export const setHere = (id: SpotId): SpotSet | null => here.get(id) ?? null;
+/** How its fight is painted, if it is (cutouts/fight.ts). */
+export const paintsHere = (id: SpotId): Paints | null => painted.get(id) ?? null;

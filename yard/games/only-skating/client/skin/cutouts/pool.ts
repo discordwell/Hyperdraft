@@ -1,22 +1,17 @@
-/// <reference path="../../../../../packages/shell/node_modules/vite/client.d.ts" />
 // The Deep End as a painting, and Lord Alabaster, his guards and Scuff as painted miniatures in it: the first fight that
 // stands so (31 December 2026). What the fight does to its place moves as ever: her wheels' tracks up the tiles, his two
 // loads of sand, the cart that never stops tipping.
 
 import * as T from 'three';
-import { fetchPainted } from '../painted.ts';
-import { heroGodsOf } from '../../shape.tsx';
 import { AXLE, PIECES, STROKES, TRACK, WHEEL } from '../strokes.ts';
 import { SPOTS } from '../../spots.ts';
-import type { Paints } from '../spot.ts';
-import { paintedFoe, type Acts } from './foes.ts';
+import type { PaintedCart } from '../crosses.ts';
+import { file } from './files.ts';
+import type { Acts } from './foes.ts';
 import { pane } from './pane.ts';
 import { grains, paintedPlace, stone, type Layer } from './place.ts';
-import { paintedScuff } from './scuff.ts';
 import { SHEETS } from './sheets.ts';
-
-const FILES = import.meta.glob<string>('../../../../../../art-runs/yard-only-skating/final/vigil/cutouts/*.webp', { query: '?url', import: 'default', eager: true });
-const file = (name: string): string => FILES[`../../../../../../art-runs/yard-only-skating/final/vigil/cutouts/${name}.webp`]!;
+import { STEEL, type Person } from './who.ts';
 
 const { hero, floor, perches: [step] } = SPOTS.pool;
 
@@ -32,24 +27,14 @@ const LAYERS: readonly Layer[] = [
     fires: [[.029, .245, .03], [.288, .305, .017], [.177, .256, .02], [.2055, .262, .012], [.7235, .258, .012], [.993, .24, .02]] },
 ];
 
-/** Steel is painted darker than her coat and her face: so much lighter, and it stands in the same fire. */
-const STEEL = [1.13, 1.11, 1.08] as const;
 /** The place the fight stands in now. */
 let standing: ReturnType<typeof paintedPlace> | null = null;
-/** Where the end of a guard's and the lord's blade is, in the picture of the blow. */
-const GUARD: Acts = {
-  stands: 'stands', shows: { polish: 'threatens', club: 'draws' }, walks: ['walks', 'stands'],
-  blows: { any: { drawn: 'draws', lands: 'thrusts', tip: [.02, .06] }, polish: { drawn: 'threatens', lands: 'thrusts', tip: [.02, .06] }, rope: { drawn: 'walks', lands: 'ropes', tip: [.01, .28] } },
-  hit: 'hit', kneels: 'kneels', lies: 'lies', wide: .16, tone: STEEL,
-};
 const LORD: Acts = {
   stands: 'stands', shows: { reach: 'draws' }, walks: ['stands', 'stands'], idles: { pose: 'reads', every: 13, for: 3.2 },
   blows: { any: { drawn: 'draws', lands: 'shoves', tip: [.01, .36] }, order: { drawn: 'calls', lands: 'calls', tip: [.02, .3] } },
   hit: 'hit', kneels: 'kneels', lies: 'lies', wide: .3, boss: true, tone: STEEL,
   cracks: { count: () => (standing?.done('marks') ?? 0)*STROKES.length, off: { draws: [-.1, -.26], shoves: [-.06, -.12], calls: [0, .02], reads: [.04, -.02], hit: [.02, -.03], kneels: [.06, -.36], lies: [.1, -.55] } },
 };
-const WHO: Readonly<Record<string, readonly [sheet: 'attendant' | 'lord', acts: Acts]>> = { deep_attendant: ['attendant', GUARD], lord: ['lord', LORD] };
-
 /**
  * Her wheels' tracks up the pool's wall, a stroke a trick (../strokes.ts): rubber on the tiles, so what is painted there is only
  * made darker by it, with its joints, its stains and its softness, and it runs up from the wall's foot and never over its coping.
@@ -125,20 +110,12 @@ function world() {
   return place;
 }
 
-/** How many of each stand there: no two of them move as one. */
-const second = new Map<string, number>();
-
-export const poolPaints: Paints = {
-  fetch: async () => { await Promise.all([...LAYERS.map((l) => l.url), ...['pool-shallow', 'pool-floor', 'pool-step', 'pool-sand', 'lord', 'attendant', 'scuff', 'board'].map(file)].map(fetchPainted)); },
-  world: () => { second.clear(); return world(); },
-  cast(key) {
-    const who = heroGodsOf(key) === null ? WHO[key.slice(key.lastIndexOf('/')+1).split('~')[0]!] : undefined;
-    if (who === undefined) return null;
-    const n = second.get(who[0]) ?? 0;
-    second.set(who[0], n+1);
-    return paintedFoe(key, file(who[0]), SHEETS[who[0]], who[1], n);
-  },
-  cart() {
+/** The lord's floor: its own pictures, him as nobody else has him, and the cart he has over her. */
+export const poolPlace = {
+  pictures: [...LAYERS.map((l) => l.url), ...['pool-shallow', 'pool-floor', 'pool-step', 'pool-sand'].map(file)],
+  world,
+  who: { lord: { sheet: 'lord', acts: LORD } } as Readonly<Record<string, Person>>,
+  cart(): PaintedCart {
     const root = new T.Group(), full = pane(file('pool-sand'), SHEETS['pool-sand']), over = pane(file('pool-sand'), SHEETS['pool-sand']);
     for (const p of [full, over]) { p.uniforms.grounded.value = 0; root.add(p.mesh); }
     // It is painted level and gone over; between the two it is tilted a little, each its own way.
@@ -147,6 +124,4 @@ export const poolPaints: Paints = {
       full.show('full', { turn: .5*far }); over.show('tipped', { turn: -.32*(1-far) });
     } };
   },
-  her: (key) => paintedScuff(key, file('scuff'), SHEETS.scuff, { url: file('board'), sheet: SHEETS.board }),
 };
-

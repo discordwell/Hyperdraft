@@ -76,7 +76,7 @@ class Orders:
                 poses = " ".join(f"{order[i]}, {t}" for i, t in enumerate(s["poses"].values()))
                 prompt = (f"The pictures you are given are the model for the hand{' and, the first of them, for who this is' if n or like else ' and, the first of them, for his people, of whom he is another one' if p.get('kin') else ''}: {self.h['hand']} Everything is in focus from head to foot. "
                           f"Paint a SHEET OF {SMALL[len(s['poses'])]} PHOTOGRAPHS OF ONE AND THE SAME FIGURE: {self.who(key)}{'. ' + stands if stands else ''}. Cut out on a fully transparent background, {laid}, all in exactly the same scale, seen exactly from the side at the height of the hips, {facing}, each whole from top to bottom; nothing touches or overlaps. The same figure to the last detail in each, only the pose is another{'; two arms and two legs and no more' if p.get('man') else ''}. {'From the first picture comes only who this is; HERE ARE OTHER POSES THAN THERE: ' if n or like else ''}{poses} "
-                          f"No ground, no scenery, no cast shadow on the ground.{OWN}")
+                          f"{'' if re.search('label|tag|document', self.who(key)) else 'No paper label and no tag hangs on anything: those in the model belong to somebody else. '}No ground, no scenery, no cast shadow on the ground.{OWN}")
                 first = f"{key}-1" if n else f"{like}-1" if like else p.get("kin")   # himself, whoever he is but in other clothes, or one of his people
                 self.add(2 if first else 1, "figures", name, prompt + (NUMBER if p.get("number") else END), ([self.raw(first)] if first else []) + self.model("stage", "scene"), clear=True)
 
@@ -94,10 +94,10 @@ class Orders:
             self.add(2, "places", f"{key}-far", f"The FIRST picture stays exactly as it is, in the same hand, colours, light, camera and soft focus, with one change: {p['near']}, the ledge and everything below it are GONE. What was behind them is painted in and goes on down to the lower edge of the picture, darker and hazier the lower. Nobody is in the picture." + END, [self.raw(key)])
             self.add(2, "places", f"{key}-ground", f"The picture you are given is the model for the hand, the material, the colours and the light. Paint ONLY THE GROUND of that stage, cut out on a fully transparent background, seen exactly from the side, everything sharp. FROM THE LEFT EDGE TO THE MIDDLE, one step higher than the rest, stands what a skateboard rolls along: {p['rides']}. Its UPPER EDGE is one dead level line at four tenths of the picture's height from above, worn bright by wheels, and nothing stands on it or sticks up over it. JUST RIGHT OF THE MIDDLE it {p.get('ends', 'ends in a worn, broken edge')} down to THE LOWER GROUND, which runs dead level to the right edge at almost six tenths of the picture's height: {p['ledge']}. Below, only {p['below']}, plain and dark, to the lower edge. ABOVE there is nothing at all, fully transparent. Nobody is in it." + END, [self.raw(key)], clear=True)
         for name, things in self.places["moves"].items():
-            self.add(2, "places", f"moves-{name}", self.sheet_of(things["things"]), [self.raw(p) for p in things["at"]][:3] or self.model("stage"), clear=True)
+            self.add(2, "places", f"moves-{name}", self.sheet_of(things["things"], things.get("rows")), [self.raw(p) for p in things["at"]][:3] or self.model("stage"), clear=True)
 
-    def sheet_of(self, things):
-        rows = "two rows of two" if len(things) == 4 else "two rows of three" if len(things) == 6 else "one row"
+    def sheet_of(self, things, rows=None):
+        rows = rows or ("two rows of two" if len(things) == 4 else "two rows of three" if len(things) == 6 else "one row")
         return (f"The pictures you are given are the model for the hand: {self.h['hand']} Paint a SHEET OF {SMALL[len(things)]} PHOTOGRAPHS OF THINGS off the same terrain board, cut out on a fully transparent background, laid out in {rows}, wide clear empty space round each, seen exactly from the side, everything sharp. " + " ".join(f"{i+1}: {t}" for i, t in enumerate(things)) + " Nobody is in it, no ground, no cast shadow." + END)
 
     def subject(self, kind, key, what):

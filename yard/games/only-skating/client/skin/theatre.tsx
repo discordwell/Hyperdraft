@@ -28,7 +28,7 @@ import { bodied, comes, manned } from './figures.ts';
 import { outlineOf } from './outline.ts';
 import { DARK } from '../boss-comes.ts';
 import { dustUnder, type Shaken } from './dust.ts';
-import { setHere } from './sets.ts';
+import { paintsHere } from './sets.ts';
 import { spotOfPlate } from '../spots.ts';
 import type { Paints } from './spot.ts';
 import { grain } from './cutouts/place.ts';
@@ -256,7 +256,7 @@ function cinema(mode: Step): Cinema & { step: Step } {
       ranks.clear();
       light = title ? 'picture' : 'lamp';
       const spot = title ? null : spotOfPlate(name);
-      paints = spot === null ? null : (setHere(spot)?.paints ?? null);
+      paints = spot === null ? null : paintsHere(spot);
       cartIs(paints?.cart ?? null);
       return paintedFor(light, () => {
         const world = paints === null ? makeWorld(name, title, mode) : paints.world();

@@ -185,7 +185,7 @@
   ]
  },
  "wheels": {
-  "who": "a small tough old woman, short grey hair, a mustard yellow plague flag worn as a shawl, two iron pipes under her knees with a pair of skate wheels under each, one hand on the shaft of a gunner's low iron ammunition cart in which old skateboards stand upright",
+  "who": "a small tough old woman whose two legs end under the knee, and from there on she stands on two plain straight iron pipes, thin as broomsticks, no shoes and no feet, under each pipe one pair of small skateboard wheels on a truck; short grey hair, a mustard yellow plague flag worn as a shawl, one hand on the shaft of a gunner's low iron ammunition cart in which old skateboards stand upright",
   "called": "Wheels|old woman",
   "sheet": "wheels-1",
   "stands": "She stands on her own wheels, without a base",
@@ -668,7 +668,6 @@
  },
  "old_no": {
   "who": "an ancient blind thing, pale as tallow, dry and wrinkled, rings of grey shell down its back, no eyes and no place where eyes would be, squeezed out of the broken end of a round stone drain as high as itself, which shows as a thick ring of old stone at the right edge of it: a huge lump of wrinkled flesh whose whole front is one mouth as wide as a tram, and its teeth are square rusty iron nails, a hand long, in two rows; six arms as long as lamp posts with too many elbows and an old man's hand at the end of each, every one of them busy with a hammer or with a round enamel road sign on a post, a red ring with a red bar across it over a small black mark. It never looks at anybody: it is working",
-  "boss": true,
   "sheets": [
    {
     "poses": {
@@ -678,25 +677,26 @@
    },
    {
     "poses": {
-     "lands": "one arm drives a post with a sign into the ground far before him.",
-     "second": "he holds a sign off at arm's length to see whether it hangs straight."
+     "raises": "one arm swings its hammer up and far back over the stone ring, as high as it can reach; the other arms hold on to signs and floor.",
+     "lands": "that arm has come down far out to the left at its full length, twice as long as the lump itself, and the hammer lies on the ground at its end; two other hands hold him by the rim."
     }
    },
    {
     "poses": {
-     "rests": "he sits back, three signs under one arm.",
-     "hit": "he is hit: every arm pulled in at once, the mouth shut."
-    }
-   },
-   {
-    "poses": {
-     "kneels": "all hands let go at once: hammers and signs in the air.",
-     "lies": "he has drawn back into his hole, only fingertips hold the rim."
+     "hit": "he is hit: every arm pulled in at once, the mouth shut tight, hammers in the air.",
+     "lies": "he has drawn back into the drain: the stone ring is dark and empty but for a dozen long fingers that hold on to its rim from inside, two hammers and a bent sign on the ground before it."
     }
    }
   ],
   "stands": "The stone ring of the drain is all it has round it, no base",
-  "facing": "facing left, turned half towards us"
+  "facing": "facing left, turned half towards us",
+  "man": false,
+  "right": 0.31,
+  "head": [
+   0.3,
+   0.42,
+   0.42
+  ]
  },
  "signs": {
   "who": "a round enamel road sign as high as a man's chest on a rough wooden post that stands in the ground, chipped and bent because it has been knocked down before, a red ring and a red bar, four square nails; low over the ground one single long bare pale arm with two elbows comes in from the right, an old man's hand at its end holds the post, and at the right the arm simply stops, cut off straight; there is no body, no legs, nobody",
@@ -749,12 +749,26 @@
      "second": "he holds the manhole cover before him with both hands like a shield, only his eyes and the teeth of the jaw over it.",
      "hit": "he is hit: the iron jaw knocked sideways, one boot off the ground, bolts flying.",
      "lies": "he sits on the ground like a hill of scrap, his iron jaw in his lap."
-    }
+    },
+    "size": 1.26
+   },
+   {
+    "poses": {
+     "walks": "he strides, one boot lifted, the hook over his shoulder on its chain.",
+     "bites": "he leans far out to the left with the bucket wide open and bites, both fists back.",
+     "kneels": "he gives way: down on one knee, the bucket hanging open, one fist on the ground."
+    },
+    "size": 1.13
    }
   ],
   "called": "Greedygut|bucket of a digger",
   "sheet": "brute-1",
-  "man": true
+  "man": true,
+  "head": [
+   0.02,
+   0.0,
+   0.42
+  ]
  },
  "crawler": {
   "who": "a living loaf of dry pale shell rings pushed into each other like a stack of old plates, as long as a cart and as thick as a barrel, grey as dust, no eyes, no neck, no legs and no feet at all: it slides on its belly like a woodlouse without legs; its whole front end is one round mouth in the last shell ring with a ring of a man's flat worn yellow teeth, no lips; it is half out of its own hole, and the hole is a ragged ring of broken paving stones that stand up round it",
@@ -1236,7 +1250,7 @@
   "stands": "He sits on a short piece of iron rail on two posts, without a base"
  },
  "velvet": {
-  "who": "a tall thin woman of thirty with old tired eyes, short black hair, a long black velvet coat with a plum lining, perfectly clean, the only clean person in this war, on an old, beautifully kept skateboard that hangs a finger's width above the ground; one palm open with four small black signs on it",
+  "who": "a tall slender woman in her thirties, and one sees at a glance that she is a woman: a long neck, high cheekbones, a narrow face with dark lips and old tired eyes, black hair cut to a sharp line at her chin; a long black velvet coat with a plum lining, closed at the waist, over a dark dress to the knee and high boots, all of it perfectly clean, the only clean person in this war; an old, beautifully kept wooden skateboard with four pale wheels hangs a finger's width above the ground under her; one palm open with four small black signs on it",
   "boss": true,
   "called": "Velvet",
   "sheet": "velvet-1",
@@ -1300,7 +1314,7 @@
   ]
  },
  "sellers": {
-  "who": "four shapes that stand close together in a tall broken doorway of old stone, black, blacker than the dark behind them, like holes cut in the picture, with no light on them at all: one is all sharp edges, one a heavy crust, one is all wide open eyes, one is all reaching hands; one knows them only by their outlines",
+  "who": "ONE single tall broken doorway of old stone, wide enough for four, and inside it FOUR shapes stand close together side by side, all four in the one doorway, black, blacker than the dark behind them, like holes cut in the picture, with no light and no detail on them at all, known only by their outlines: the first all sharp edges, the second a heavy crusted lump, the third covered all over with wide open eyes, the fourth all reaching hands",
   "stands": "The doorway stands on the ground, without a base",
   "facing": "seen straight from in front",
   "sheets": [
@@ -1324,6 +1338,94 @@
      "reaches": "it reaches down to the left, palm open, to lift somebody."
     }
    }
+  ]
+ },
+ "no_flip": {
+  "who": "one round enamel road sign as large as a man's chest on a rough wooden post that is as high as a man, chipped and bent because it has been knocked down before, a red ring and a red bar across a black skateboard with two curved arrows round it, four square nails; right beside the foot of the post a small round broken iron gully in the ground, and out of it comes one single long bare pale arm with two elbows, an old man's hand at its end, that holds the post; no body, nobody",
+  "kin": "signs-1",
+  "called": "$^",
+  "stands": "Post and gully stand on the ground, without a base",
+  "facing": "the sign's face turned to the left and three quarters towards us",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "the hand holds the post upright.",
+     "hits": "the hand has whipped the whole sign down to the left by its post, so that it lies almost level in the air, the face far out to the left.",
+     "lies": "the sign lies flat on the ground, bent, its post broken in two; the arm is gone, the gully empty."
+    }
+   }
+  ],
+  "right": 0.17,
+  "head": [
+   0,
+   0.09,
+   0.36
+  ]
+ },
+ "no_spin": {
+  "who": "one round enamel road sign as large as a man's chest on a rough wooden post that is as high as a man, chipped and bent because it has been knocked down before, a red ring and a red bar across three black arrows that run round in a circle, four square nails; right beside the foot of the post a small round broken iron gully in the ground, and out of it comes one single long bare pale arm with two elbows, an old man's hand at its end, that holds the post; no body, nobody",
+  "kin": "signs-1",
+  "called": "$^",
+  "stands": "Post and gully stand on the ground, without a base",
+  "facing": "the sign's face turned to the left and three quarters towards us",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "the hand holds the post upright.",
+     "hits": "the hand has whipped the whole sign down to the left by its post, so that it lies almost level in the air, the face far out to the left.",
+     "lies": "the sign lies flat on the ground, bent, its post broken in two; the arm is gone, the gully empty."
+    }
+   }
+  ],
+  "right": 0.17,
+  "head": [
+   0,
+   0.09,
+   0.36
+  ]
+ },
+ "no_grind": {
+  "who": "one round enamel road sign as large as a man's chest on a rough wooden post that is as high as a man, chipped and bent because it has been knocked down before, a red ring and a red bar across a black rail on two posts, four square nails; right beside the foot of the post a small round broken iron gully in the ground, and out of it comes one single long bare pale arm with two elbows, an old man's hand at its end, that holds the post; no body, nobody",
+  "kin": "signs-1",
+  "called": "$^",
+  "stands": "Post and gully stand on the ground, without a base",
+  "facing": "the sign's face turned to the left and three quarters towards us",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "the hand holds the post upright.",
+     "hits": "the hand has whipped the whole sign down to the left by its post, so that it lies almost level in the air, the face far out to the left.",
+     "lies": "the sign lies flat on the ground, bent, its post broken in two; the arm is gone, the gully empty."
+    }
+   }
+  ],
+  "right": 0.17,
+  "head": [
+   0,
+   0.09,
+   0.36
+  ]
+ },
+ "no_hands": {
+  "who": "one round enamel road sign as large as a man's chest on a rough wooden post that is as high as a man, chipped and bent because it has been knocked down before, a red ring and a red bar across a black open hand, four square nails; right beside the foot of the post a small round broken iron gully in the ground, and out of it comes one single long bare pale arm with two elbows, an old man's hand at its end, that holds the post; no body, nobody",
+  "kin": "signs-1",
+  "called": "$^",
+  "stands": "Post and gully stand on the ground, without a base",
+  "facing": "the sign's face turned to the left and three quarters towards us",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "the hand holds the post upright.",
+     "hits": "the hand has whipped the whole sign down to the left by its post, so that it lies almost level in the air, the face far out to the left.",
+     "lies": "the sign lies flat on the ground, bent, its post broken in two; the arm is gone, the gully empty."
+    }
+   }
+  ],
+  "right": 0.17,
+  "head": [
+   0,
+   0.09,
+   0.36
   ]
  }
 }

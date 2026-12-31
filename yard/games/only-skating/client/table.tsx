@@ -250,6 +250,8 @@ const WIDEST: Reach = { left: 0.5, right: 0.5 };
  */
 const SOLDIER: Reach = { left: 0.543, right: 0.3 };
 const KEEPS: Readonly<Record<string, Reach>> = { brute: { left: 0.834, right: 0.563 }, trooper: SOLDIER, unpaid: SOLDIER, front_trooper: SOLDIER, sergeant: { left: 0.415, right: 0.304 },
+  // As he and his signs are painted (skin/cutouts): with four of them up the last stood behind his own hands.
+  old_no: { left: 0.56, right: 0.32 }, ...Object.fromEntries(["no_spin", "no_grind", "no_hands", "no_flip"].map((k) => [k, { left: 0.17, right: 0.17 }])),
   // By its own height: its picture has him on it as well (`drawnOver`).
   pay_wagon: { left: 0.734, right: 0.546 } };
 export function spanOf(art: string): Reach {

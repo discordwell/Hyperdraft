@@ -100,21 +100,32 @@ export function paintedPlace(layers: readonly Layer[], more?: (root: T.Group) =>
   };
 }
 
-/** A piece of the ground, sharp and in front: its picture once, or mirrored over and over as far as it is asked to go (`fit` in pictures' widths). `laid`: from which of its shares across it begins. */
-export function stone(url: string, order: number) {
-  const u = { map: painted(url), across: { value: new T.Vector2(0, 1) } };
+/**
+ * A piece of the ground, sharp and in front: a part of its picture. `of`: between which of its shares across it is mirrored
+ * over and over, however far it is asked to go; a picture that is laid once has its own two edges.
+ */
+export function stone(url: string, order: number, of: readonly [from: number, to: number] = [0, 1]) {
+  const u = { map: painted(url), across: { value: new T.Vector2(0, 1) }, down: { value: new T.Vector2(0, 1) }, of: { value: new T.Vector2(...of) }, block: { value: 0 } };
   const m = new T.Mesh(new T.PlaneGeometry(1, 1).translate(.5, -.5, 0), new T.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: u, vertexShader,
-    fragmentShader: 'uniform sampler2D map; uniform vec2 across; varying vec2 st; void main(){ float x=mix(across.x,across.y,st.x); x=1.-abs(1.-mod(x,2.)); gl_FragColor=texture2D(map,vec2(clamp(x,.0008,.9992),st.y)); }',
+    fragmentShader: `uniform sampler2D map; uniform vec2 across, down, of; uniform float block; varying vec2 st;
+      void main(){
+        float w=of.y-of.x, x=of.x+w-abs(w-mod(mix(across.x,across.y,st.x)-of.x,2.*w));
+        vec4 l=texture2D(map,vec2(clamp(x,.0008,.9992),1.-mix(down.x,down.y,1.-st.y)));
+        // A block that is sawn out of the ground is darker towards its sides and at its foot.
+        float side=min(st.x,1.-st.x); l.rgb*=mix(1.,mix(.42,1.,smoothstep(0.,.05,side))*mix(.6,1.,smoothstep(0.,.45,st.y)),block);
+        gl_FragColor=l; }`,
   }));
   m.frustumCulled = false; m.renderOrder = order;
   return {
     m,
-    /** Lays its upper left corner at a point of the stage, `wide` by `high` in heights of it, showing its picture from one share across to another. */
-    lay(a: number, x: number, y: number, wide: number, high: number, from = 0, to = 1): void {
+    /** Lays its upper left corner at a point of the stage, `wide` by `high` in heights of it, showing its picture from one share across to another, and from one share down. */
+    lay(a: number, x: number, y: number, wide: number, high: number, from = 0, to = 1, top = 0, foot = 1): void {
       const near = 5-m.position.z;
-      m.position.x = (x-.5*a)*near; m.position.y = (.5-y)*near; m.scale.set(wide*near, high*near, 1); u.across.value.set(from, to);
+      m.position.x = (x-.5*a)*near; m.position.y = (.5-y)*near; m.scale.set(wide*near, high*near, 1); u.across.value.set(from, to); u.down.value.set(top, foot);
     },
+    /** It is a block of the ground that somebody stands on. */
+    block(): void { u.block.value = 1; },
   };
 }
 

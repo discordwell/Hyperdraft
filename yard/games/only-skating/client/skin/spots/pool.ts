@@ -7,7 +7,6 @@ import { across, flat, footAt, letters, plain, shine, written } from '../museum.
 import { P } from '../palette.ts';
 import type { Kit, SpotSet } from '../spot.ts';
 import { AXLE, PIECES, STROKES, TRACK, WHEEL } from '../strokes.ts';
-import { poolPaints } from '../cutouts/pool.ts';
 import { SAND, cart, falling } from '../carts.ts';
 
 /** How far over the bare floor her marks lie, in its own measure: over the wet on it, and over the sand that has come down. */
@@ -30,9 +29,7 @@ export function brink(k: Kit): void {
 
 const set: SpotSet = {
   ground: 'none',
-  // The fight stands in a painting (31 December 2026); what is built below is what the wiki and his other two ways to fight are drawn from until they are painted too.
-  paints: poolPaints,
-  fetch: poolPaints.fetch,
+  // The fight stands in a painting (../cutouts/, 31 December 2026); what is built below is what the wiki and his other two ways to fight are drawn from until they are painted too.
   skyline: { at: [0, 34], without: ['future:plinth-fields'] },
   build(k) {
     const { x, y, deck, hero, floor, r } = k, top = y(hero.y), walk = y(floor), clock = { value: 0 }, street = k.back(0);

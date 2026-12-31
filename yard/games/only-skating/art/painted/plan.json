@@ -335,5 +335,17 @@
     }
    ]
   }
- }
+ },
+ "not": [
+  "player",
+  "board",
+  "gods",
+  "worms",
+  "signs",
+  "sellers",
+  "golden",
+  "wheels",
+  "nibs",
+  "velvet"
+ ]
 }

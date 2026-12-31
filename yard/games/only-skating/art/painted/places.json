@@ -252,15 +252,15 @@
   },
   "no": {
    "act": 1,
-   "is": "the end of the drain: a round shaft as high as a church tower, its wall covered from the floor to the grating with round NO SKATING signs nailed over each other like scales, scratched in stone at the bottom, then bronze, then painted wood, then enamel; in the middle of the wall a wide dark hole.",
+   "is": "the end of the drain under a city: the inside of a round shaft as high as a church tower, and its whole wall is round NO SKATING signs, hundreds of them, each a red ring with a red bar across a small black skateboard, nailed over each other crooked like the scales of a fish: at the bottom scratched into grey stone, above them green bronze, then painted wood, then chipped enamel, up to an iron grating far above; at the right, standing on the floor, the black round mouth of the drain itself, twice as high as a man, ringed with old stone, and nothing but darkness in it",
    "eye": "from the floor of the shaft, up along the wall.",
    "shape": "a round tower of scales with one black hole.",
-   "light": "a disc of daylight far above, falling straight down.",
-   "ledge": "the edge of a stone floor",
+   "light": "daylight falls in from the grating far above, dull and grey, and one small oil lamp stands on a ledge at the left; the drain's mouth is black.",
+   "ledge": "the edge of a wet stone floor",
    "below": "wet black brick",
-   "near": "the nearest signs and the rim of the hole",
-   "rides": "the rim of the oldest sign, a stone one as big as a room, fallen flat",
-   "ends": "in a clean break through the carved wheel"
+   "near": "the lowest signs and the drain's mouth",
+   "rides": "the rim of the oldest of the signs, a round one of grey stone as big as a room that has fallen flat, so that one sees its thick level edge from the side, a wheel worn into it",
+   "ends": "ends in a clean break"
   },
   "lander": {
    "act": 2,
@@ -368,15 +368,15 @@
   },
   "larder": {
    "act": 2,
-   "is": "a cold store in a bunker: four shelves up into the dark, and on every shelf tins without labels, hams, and hundreds of soldiers' boots, tinned in pairs; ice on the pipes.",
+   "is": "a cold store in a bunker, a long way back: a tiled wall with ice on its pipes, rows of iron racks one behind the other that run off into the dark, on them tins without labels and soldiers' boots tied in pairs by their laces, big hams on hooks from the ceiling, one bare bulb in a wire guard far behind at the right; at the right edge an iron door as thick as a wall with a wheel to shut it",
    "eye": "from the floor, the shelves going up.",
-   "shape": "four long level shelves.",
-   "light": "cold blue lamp light from the left.",
+   "shape": "long level racks that run off to one point.",
+   "light": "cold blue-white light of the one bulb far behind, and a small paraffin stove burning orange on the floor at the left.",
    "ledge": "a kerb of iced concrete",
    "below": "packed clay with old bones, a boot and a road's broken tar in it",
-   "near": "the lowest shelves",
-   "rides": "the second shelf, a steel plate, its front edge worn",
-   "ends": "at a bent bracket"
+   "near": "the stove and the nearest hams",
+   "rides": "one long shelf of thick floorboards on iron brackets, its front edge worn bright",
+   "ends": "ends at a bent bracket and steps down over two crates"
   },
   "pots": {
    "act": 2,
@@ -775,6 +775,43 @@
     "a small concrete halfpipe hanging on four chains.",
     "a coil of loose chain.",
     "a heap of broken concrete."
+   ]
+  },
+  "larder": {
+   "names": [
+    "jars",
+    "hams",
+    "cash",
+    "boots"
+   ],
+   "cut": 4,
+   "foot": {
+    "jars": [
+     0.5,
+     0.59
+    ],
+    "hams": [
+     0.5,
+     0.27
+    ],
+    "cash": [
+     0.5,
+     0.56
+    ],
+    "boots": [
+     0.5,
+     0.74
+    ]
+   },
+   "at": [
+    "larder"
+   ],
+   "rows": "four rows, one under the other, each as wide as the picture",
+   "things": [
+    "one long shelf of thick old floorboards on two iron brackets, seen exactly from the side, five times as wide as it is high; on it a row of big glass jars with pale roots in them and three tins.",
+    "a second such shelf, the same length; under its edge hang four hams on hooks, on it six dented tins without labels.",
+    "a third such shelf, the same length; on it a green iron cash box with a padlock, a heap of coins beside it, and three tins.",
+    "a fourth such shelf, the same length; on it five pairs of soldiers' boots tied by their laces."
    ]
   }
  }

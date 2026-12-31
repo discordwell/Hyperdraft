@@ -1,7 +1,7 @@
 import { keyed, type Lighting } from '../../../../packages/shell/src/cinema/keyed.ts';
 import { spotOf, spotOfPlate } from '../spots.ts';
 import { HOURS } from './hours.ts';
-import { setHere } from './sets.ts';
+import { paintsHere } from './sets.ts';
 import type { XYZ } from './spot.ts';
 
 /**
@@ -37,7 +37,7 @@ const AMONG_PAINTED = lamp(ROSE, 0xffb070, 0xffb070, 0);
 /** The lamp of a fight's place: an hour whose own ground swallows that edge has it from elsewhere, one with a fire of its own has it in that colour (hours.ts `rose`, `burns`). */
 export function lampAt(backdrop: string): Lighting {
   const spot = spotOfPlate(backdrop);
-  if (spot !== null && setHere(spot)?.paints) return AMONG_PAINTED;
+  if (spot !== null && paintsHere(spot)) return AMONG_PAINTED;
   const hour = spot === null ? undefined : HOURS[spotOf(spot).hour];
   return hour?.rose === undefined && hour?.burns === undefined ? LAMP : lamp(hour.rose ?? ROSE, hour.burns, hour.burns);
 }

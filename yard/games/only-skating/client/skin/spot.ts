@@ -62,8 +62,6 @@ export type SpotSet = {
   };
   /** What lies below the horizon behind the set: the act's own street, mud or water; a sea of smoke far below; or nothing, where the set fills it. */
   readonly ground: 'street' | 'smoke' | 'none';
-  /** It is a painting, and so are those who stand in it: what is built then is not drawn in a fight. */
-  readonly paints?: Paints;
   /** Fetches what a spot of it needs beside this file: a painting (painted.ts). */
   fetch?(id: SpotId): Promise<void>;
   build(k: Kit): Made;
