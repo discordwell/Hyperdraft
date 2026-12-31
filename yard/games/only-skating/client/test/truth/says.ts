@@ -3,11 +3,12 @@
 // stand on the page for it: the landing's, the ride's, what stands over the foes, a card's, and the page with a card held.
 // An untruth is told by the kind of promise it breaks (`Told.of`), so that one cause is one line however many fights it is in.
 
-import type { CardUid, EnemyId, Game, GameEvent, GameState, LogEntry } from "../../../../../packages/core/src/index.ts";
-import { endTurnPlan, legalActions, legalAction, step } from "../../../../../packages/core/src/index.ts";
+import type { CardUid, EnemyId, EventLog, Game, GameEvent, GameState, LogEntry } from "../../../../../packages/core/src/index.ts";
+import { cloneState, encSim, endTurnPlan, legalActions, legalAction, step } from "../../../../../packages/core/src/index.ts";
 import { game } from "../../../content/index.ts";
 import { nameOfCard } from "../../../mechanics/line/card-name.ts";
 import { FOE_EV } from "../../../mechanics/line/foes.ts";
+import { blowOf } from "../../../mechanics/line/grows.ts";
 import { CAUGHT } from "../../../mechanics/line/observe.ts";
 import type { EndPrice, Landing, LandPrice, LineView, SpotDone, ThingPrice, Towed } from "../../../mechanics/types.ts";
 import { KINDS, LINE, LINE_EV } from "../../../mechanics/types.ts";
@@ -26,12 +27,13 @@ import { named, saysOf } from "./hand.ts";
 
 export type Told = { readonly of: string; readonly says: string };
 type Out = (of: string, says: string) => void;
+const SILENT: EventLog = { enabled: false, emit() {}, open() {}, close() {}, take: () => [] };
 
 // ---- what a step did ------------------------------------------------------------------------------------------------------
 
 type At = "own" | "foes" | "start";
 type Ev = { readonly e: GameEvent; readonly at: At; /** Whose act it came in, by uid; null outside of one. */ readonly act: number | null };
-type Did = { readonly to: GameState; readonly evs: readonly Ev[] };
+type Did = { readonly g: Game; readonly to: GameState; readonly evs: readonly Ev[] };
 
 /** The step's events in order, each with the part of the turn it came in and whose act that was. */
 function eventsOf(g: Game, before: GameState, log: readonly LogEntry[]): readonly Ev[] {
@@ -78,7 +80,7 @@ function does(g: Game, s: GameState, key: string): Did {
   if (l === null) throw new Error(`${key} is not legal`);
   const r = step(g, s, l.action, { events: true });
   if (!r.ok) throw new Error(`${key} was refused: ${r.rejected.reason}`);
-  return { to: r.state, evs: eventsOf(g, s, r.events as unknown as readonly LogEntry[]) };
+  return { g, to: r.state, evs: eventsOf(g, s, r.events as unknown as readonly LogEntry[]) };
 }
 
 const line = (d: Did, ev: string, at?: At): readonly (Extract<GameEvent, { e: "mech" }> & { readonly at: At })[] => d.evs.flatMap((x) => (x.e.e === "mech" && x.e.by === LINE && x.e.ev === ev && (at === undefined || x.at === at) ? [{ ...x.e, at: x.at }] : []));
@@ -405,18 +407,17 @@ function collects(kind: string, x: string, m: RegExpExecArray, d: Did, out: Out)
   const n = sum(line(d, FOE_EV.collected).map((y) => y.n)), now = encOf(d.to);
   if (d.to.run.hp <= 0 || now === null || now.outcome !== null) return;
   if (n !== Number(m[1])) out(`${kind}/collects`, `"${x}", and it took ${n}`);
-  // As he takes it: what a Style of hers knocks off him as her next turn starts was on him all the same.
-  const wore = new Map(now.enemies.map((e) => [e.uid as number, e.block]));
-  for (const y of d.evs) if (y.e.e === "block" && y.e.unit.unit === "enemy" && y.e.delta > 0) wore.set(y.e.unit.uid, Math.max(wore.get(y.e.unit.uid) ?? 0, y.e.after));
-  const wears = [...wore.values()];
+  // As her turn starts, or as he takes it: what a Style of hers knocks off him as her next turn starts was on him all the same.
+  const wears = [...now.enemies.map((e) => e.block), ...d.evs.flatMap((y) => (y.e.e === "block" && y.e.unit.unit === "enemy" && y.e.delta > 0 ? [y.e.after] : []))];
   if (x.startsWith("They")) {
-    if (wears.filter((n) => n > 0).length < 2) out(`${kind}/collects-wears`, `"${x}", and they wear ${wears.join()}`);
+    if (now.enemies.filter((e) => e.block > 0).length < 2) out(`${kind}/collects-wears`, `"${x}", and they wear ${wears.join()}`);
   } else if (!wears.includes(Number(m[2] ?? m[1]))) out(`${kind}/collects-wears`, `"${x}", and they wear ${wears.join()}`);
   if (m[4] === undefined) return;
   const times = m[3] === undefined ? 1 : m[3] === "twice" ? 2 : numOf(m[3].replace(" times", ""));
-  // His sign goes by a ride, on which Mosh Pit Pass has taken of the Block he wears before he hits.
-  if (d.to.run.relics.some((r) => String(r) === "pit_pass")) return;
-  const shows = shownBy(engine.observe(d.to)).map((h) => `${h.n}x${h.times}`);
+  // His sign goes by a ride, and what takes of the Block he wears before he hits is off it already: Mosh Pit Pass, or On Guard's Block with
+  // Gravel Rash. So it is held against the move as it stands, or its sign.
+  const es = encSim({ game: d.g, state: cloneState(d.to), log: SILENT }), stands = es.enc.enemies.flatMap((e) => { const b = blowOf(es, e); return b === null ? [] : [`${b.n}x${b.times}`]; });
+  const shows = [...shownBy(engine.observe(d.to)).map((h) => `${h.n}x${h.times}`), ...stands];
   if (!shows.includes(`${m[4]}x${times}`)) out(`${kind}/collects-then`, `"${x}", and it shows ${shows.join()}`);
 }
 
