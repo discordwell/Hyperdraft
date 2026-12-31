@@ -9,7 +9,7 @@ import type { Paints } from '../spot.ts';
 import { file } from './files.ts';
 import { paintedFoe } from './foes.ts';
 import { pairOf } from './pair.ts';
-import { picturesOf, placeOf } from './places.ts';
+import { picturesOf, placeOf, type PlaceId } from './places.ts';
 import { poolPlace } from './pool.ts';
 import { paintedScuff } from './scuff.ts';
 import { MARKS, SHEETS } from './sheets.ts';
@@ -23,10 +23,10 @@ const peopleIn = (id: SpotId): readonly string[] => [...new Set(SPOTS[id].fights
 /** Who comes up in a place by its own rule, and stands in no list. */
 const COMES_UP: Readonly<Partial<Record<SpotId, readonly string[]>>> = { no: ['no_spin', 'no_grind', 'no_hands', 'no_flip'] };
 
-/** How a spot's fight is painted, or one that stands in no spot (null: the last park, the title). */
-export function paintsOf(id: SpotId | null): Paints {
+/** How a spot's fight is painted, or the Last Park's; and where there is no fight (null: the title), how she is. */
+export function paintsOf(id: PlaceId | null): Paints {
   const own = id === 'pool' ? poolPlace : null, pictures = own?.pictures ?? (id === null ? null : picturesOf(id));
-  const as = (foe: string): Person | null => own?.who[foe] ?? paintedAs(foe), people = id === null ? ['velvet', 'receiver', 'rails_bailiff'] : [...peopleIn(id), ...(COMES_UP[id] ?? [])].filter((foe) => as(foe) !== null);
+  const as = (foe: string): Person | null => own?.who[foe] ?? paintedAs(foe), people = id === null ? [] : id === 'last-park' ? ['velvet', 'receiver', 'rails_bailiff'] : [...peopleIn(id), ...(COMES_UP[id] ?? [])].filter((foe) => as(foe) !== null);
   /** How many of each stand there: no two of them move as one. */
   const second = new Map<string, number>();
   let pair: ReturnType<typeof pairOf> | null = null;

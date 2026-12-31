@@ -5,6 +5,7 @@
 
 import * as T from 'three';
 import { chalkOn } from '../chalk.ts';
+import { SET } from '../../shape.tsx';
 import { SPOTS, spotOf, type SpotId } from '../../spots.ts';
 import { TIPPED, TIPS, tipsFor } from '../../tips.ts';
 import { file, fileOf } from './files.ts';
@@ -127,20 +128,24 @@ const ENDS = .3;
 const BLOCK = .36;
 
 const soft = (n: number): number => { const u = Math.min(1, Math.max(0, n)); return u*u*(3-2*u); };
-const setOf = (id: SpotId): string => (GROUNDS[id] === undefined ? spotOf(id).set ?? id : id);
+/** The Last Park is no spot of the map's, has no trick of its own and nobody stands on anything in it: they are in the air there, or bring what they sit on. */
+export type PlaceId = SpotId | 'last-park';
+const levelsOf = (id: PlaceId) => (id === 'last-park' ? { ...SET[id], perches: [], sign: null, moves: [] as readonly string[], set: undefined } : { ...spotOf(id), sign: SPOTS[id].sign, moves: SPOTS[id].moves as readonly string[] });
+const rowOf = (id: PlaceId): Row => (id === 'last-park' ? {} : ROWS[id] ?? {});
+const setOf = (id: PlaceId): string => (GROUNDS[id] === undefined ? levelsOf(id).set ?? id : id);
 
 /** What of a place's pictures there have to be; null where one is missing, so that it stands as it always did. */
-export function picturesOf(id: SpotId): readonly string[] | null {
-  const key = setOf(id), row = ROWS[id] ?? {}, far = fileOf(`place.${key}-far`), ground = fileOf(`place.${key}-ground`);
+export function picturesOf(id: PlaceId): readonly string[] | null {
+  const key = setOf(id), row = rowOf(id), far = fileOf(`place.${key}-far`), ground = fileOf(`place.${key}-ground`);
   if (far === null || ground === null || GROUNDS[key] === undefined) return null;
   // What moves there is the place's own trick: without it nobody sees that he has done it.
   const told = (m: string): boolean => row.moves?.[m] !== undefined || row.stirs?.some((s) => s.move === m) === true || Object.values(row.moves ?? {}).some((all) => all.some((x) => x.rings === m));
-  if (!SPOTS[id].moves.every(told) || (row.sheet !== undefined && sheetOf(`moves-${row.sheet}`) === null)) return null;
+  if (!levelsOf(id).moves.every(told) || (row.sheet !== undefined && sheetOf(`moves-${row.sheet}`) === null)) return null;
   return [far, ground, ...(row.sheet === undefined ? [] : [file(`moves-${row.sheet}`)])];
 }
 
-export function placeOf(id: SpotId): ReturnType<typeof paintedPlace> {
-  const key = setOf(id), row = ROWS[id] ?? {}, { hero, floor, perches } = spotOf(id), g = GROUNDS[key]!, url = file(`place.${key}-ground`), far = file(`place.${key}-far`);
+export function placeOf(id: PlaceId): ReturnType<typeof paintedPlace> {
+  const key = setOf(id), row = rowOf(id), { hero, floor, perches, sign } = levelsOf(id), g = GROUNDS[key]!, url = file(`place.${key}-ground`), far = file(`place.${key}-far`);
   const layer: Layer = { url: far, ...FAR, z: -2.4, on: [.5, .5], at: [.5, floor+.004], ...(row.fires ? { fires: row.fires } : {}), ...(row.stirs ? { stirs: row.stirs } : {}) };
   let place: ReturnType<typeof paintedPlace> | null = null;
   place = paintedPlace(row.near === undefined ? [layer] : [{ ...layer, z: -9 }, { ...layer, z: -1.4, under: row.near }], (root) => {
@@ -148,7 +153,7 @@ export function placeOf(id: SpotId): ReturnType<typeof paintedPlace> {
     const wall = new T.Mesh(new T.PlaneGeometry(40, 20), new T.MeshBasicMaterial({ colorWrite: false })), chalk = new T.Group();
     // Behind the painting, which is drawn over it and hides nothing of the chalk.
     wall.position.z = (row.near === undefined ? -2.4 : -1.4)-.02; chalk.add(wall); root.add(chalk);
-    const mark = SPOTS[id].sign === null || row.sign === undefined ? null : chalkOn(chalk, () => ({ x: row.sign![0], y: row.sign![1], size: row.sign![2] ?? .8 }));
+    const mark = sign === null || row.sign === undefined ? null : chalkOn(chalk, () => ({ x: row.sign![0], y: row.sign![1], size: row.sign![2] ?? .8 }));
     // Hers and the floor in one piece, and on to both sides from it.
     const whole = 1/g.wide, own = stone(url, 20), left = stone(url, 19, [0, g.ends*.9*whole]), right = stone(url, 19, [Math.min(.9, (g.toe+30)*whole), .985]);
     const blocks = perches.map(() => { const b = stone(url, 18, [Math.min(.9, (g.toe+30)*whole), .985]); b.block(); return b; });

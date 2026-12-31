@@ -19,8 +19,8 @@ export const drawn = (id: SpotId): boolean => EMPTIED.has(id) || fileOf(id) !== 
 
 /** Fetches a spot's set. A spot whose file is not written yet has none, and stands in its country's. */
 export async function fetchSet(id: SpotId | null): Promise<{ readonly set: SpotSet | null }> {
-  // The Last Park is no spot: only its people have pictures to come.
-  if (id === null) return (await (await import('./cutouts/fight.ts')).paintsOf(null).fetch(), { set: null });
+  // The Last Park is no spot.
+  if (id === null) return (await (await import('./cutouts/fight.ts')).paintsOf('last-park').fetch(), { set: null });
   if (!painted.has(id)) {
     const [set, { paintsOf }] = await Promise.all([fileOf(id)?.().then((m) => m.default) ?? null, import('./cutouts/fight.ts')]), paints = paintsOf(id);
     // A place that is painted needs nothing of what is built there.

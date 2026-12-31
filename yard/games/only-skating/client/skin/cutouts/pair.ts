@@ -78,6 +78,7 @@ export function pairOf(url: string, both: Sheet): (key: string) => Cast {
         seen.mesh.visible = !parted; mine.mesh.visible = parted;
         const his = men[second ? 0 : 1];
         if (!parted) {
+          lain.mesh.visible = false;
           if (his !== undefined) { root.getWorldPosition(at); his.root.getWorldPosition(other); root.getWorldScale(size); me.off = (other.x-at.x)*DRAWN_SHARE/size.x; }
           if (second) draws(time);
           return;
