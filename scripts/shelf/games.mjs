@@ -20,7 +20,7 @@ export const RECIPES = {
   'last-train': { pick: 'fight-three-places' },
   pelagic: { pick: 'fight-full' },
   moult: { pick: 'fight-played' },
-  'only-skating': { pick: 'encounter-a1_statue', hide: '[data-region=spot-board]', whole: true },
+  'only-skating': { pick: 'encounter-a3_boss', hide: '[data-region=spot-board]', whole: true }, // he is seen from the first minute of every run
   'put-it-down': { seed: 5, start: ['NEW RUN', 'START'], play: [/^Somebody/, /^Her end to 3/] }, // the piano tipped, and two of them down on the stairs
   'make-them-work': { kept: true, crop: [0.041, 0.0545, 0.656] }, // lunch with Bryce's father: they are grey upstairs, and whoever works for him has colours
   santa: { pick: 'encounter-yard' }, // the Watchdog in the snow, the village behind it
