@@ -48,7 +48,7 @@ const PALACE: Strip = {
     { is: [[0, 0], [0.6, 0], [0.565, 0.56], [0, 0.6]], from: 150, at: "50% 30%", wiggles: 900, heard: [{ sound: "land.hit.2" }] },
     { is: [[0.607, 0], [1, 0], [1, 0.53], [0.572, 0.5595]], from: 3500, at: "50% 50%", heard: [{ sound: "board.down", gain: 4 }] },
     { is: [[0, 0.615], [0.62, 0.572], [0.655, 1], [0, 1]], from: 5200, at: "50% 50%", heard: [{ sound: "land.hit.1" }, { sound: "board.push" }] },
-    { is: [[0.627, 0.5715], [1, 0.545], [1, 1], [0.662, 1]], from: 6700, at: "50% 50%", heard: [{ sound: "land.hit.3" }] },
+    { is: [[0.627, 0.5715], [1, 0.545], [1, 1], [0.662, 1]], from: 6700, at: "50% 55%", heard: [{ sound: "land.hit.3" }] },
   ],
 };
 const STRIPS: Readonly<Record<string, Strip>> = { [scenePictureKey("a4-free", 5)]: NEVER, [scenePictureKey("a4-free", 6)]: PALACE };

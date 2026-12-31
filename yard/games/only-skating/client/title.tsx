@@ -119,7 +119,6 @@ export function TitleWords(props: { readonly ride: RidesOut }) {
   return (
     <div data-region="title">
       <h1>{words.title}</h1>
-      {words.hook !== null && <p data-words="story">{words.hook}</p>}
       <Ways starts={starts} boards={boards} />
       {/* One line under them, whose room is kept, so that nothing moves as the script comes: why a save cannot be gone on with, or once that runs are recorded. */}
       <div data-row="said">{save.kind === "stale" ? <SaveRefused save={save} /> : <RecordNotice />}</div>

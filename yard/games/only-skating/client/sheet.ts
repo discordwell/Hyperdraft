@@ -11,6 +11,7 @@ import { DRAWER } from "./shape.tsx";
 import { KIND_WORD } from "../mechanics/line/say.ts";
 import type { Kind } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
+import { OPENING_SHEET } from "./opening.tsx";
 import { STICKERS } from "./stickers.ts";
 import { icons } from "./skin/flat.ts";
 import { PALETTE, STICKER } from "./skin/inks.ts";
@@ -439,4 +440,4 @@ const refused = `
 const over = `[data-region="decided"] { inset: 32% 0 auto; height: 26%; } [data-region="decided"][data-how="won"] { inset: 8% 0 auto; }`;
 
 /** Every size of it said in px is the player's (TEXT in Settings). */
-export const SHEET = sheetAsText([letters, STICKERS, leaves, comes, SLIP, refused, buttons, corner, kerb, drawers, title, newRun, over, ending, picture, story, TURNS].join("\n"));
+export const SHEET = sheetAsText([letters, STICKERS, leaves, comes, SLIP, refused, buttons, corner, kerb, drawers, title, OPENING_SHEET, newRun, over, ending, picture, story, TURNS].join("\n"));

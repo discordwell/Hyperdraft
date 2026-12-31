@@ -65,9 +65,9 @@ function through(p: readonly Point[]): string {
   }, `M${r(p[0]![0])} ${r(p[0]![1])}`);
 }
 
-/** A word from its first letter's top left corner, `high` high and `gap` of that between two letters. */
-export function word(text: string, x: number, y: number, high: number, gap: number): string {
-  let d = "";
+/** The pulls of the can that make a word, from its first letter's top left corner, `high` high and `gap` of that between two letters: each its curve, and how long it is. */
+function pullsOf(text: string, x: number, y: number, high: number, gap: number): readonly { readonly d: string; readonly long: number }[] {
+  const pulls: { d: string; long: number }[] = [];
   for (const c of text) {
     if (c === " ") {
       x += high * 0.42;
@@ -75,16 +75,39 @@ export function word(text: string, x: number, y: number, high: number, gap: numb
     }
     const { wide, strokes } = LETTERS[c as keyof typeof LETTERS];
     const top = y + loose() * high * 0.03;
-    for (const s of strokes) d += through(s.map(([a, b]) => [x + a * high * 0.72, top + b * high]));
+    for (const s of strokes) {
+      const at = s.map(([a, b]): Point => [x + a * high * 0.72, top + b * high]);
+      pulls.push({ d: through(at), long: at.slice(1).reduce((sum, p, n) => sum + Math.hypot(p[0] - at[n]![0], p[1] - at[n]![1]), 0) });
+    }
     x += (wide * 0.72 + gap) * high;
   }
-  return d;
+  return pulls;
 }
+/** A word in one curve. */
+export const word = (...as: Parameters<typeof pullsOf>): string => pullsOf(...as).map((p) => p.d).join("");
 
 /** The box the name is sprayed in. */
 export const SPRAYED = { w: 960, h: 520 } as const;
-const ONLY = word("ONLY", 44, 58, 164, 0.2);
-const SKATING = word("SKATING", 40, 278, 184, 0.165);
+const ONLY = pullsOf("ONLY", 44, 58, 164, 0.2);
+const SKATING = pullsOf("SKATING", 40, 278, 184, 0.165);
+/** Where the can stood too long, it runs. */
+const RUNS = ["M442 226v44", "M148 452v26", "M474 462v36"] as const;
+/** The can writes the name in this time, ms, lifted for a moment between two pulls and a longer one between the words; then it runs for so long. */
+const WRITES = 1150, LIFT = 14, NEXT_LINE = 130, RUN = 700;
+/** Each pull over the name: how wide, and when it begins and how long it takes, ms from the first (opening.tsx has it written). */
+const PULLS: readonly { readonly wide: number; readonly d: string; readonly from: number; readonly for: number }[] = (() => {
+  const all = [...ONLY.map((p) => ({ ...p, wide: 25 })), ...SKATING.map((p) => ({ ...p, wide: 29 }))], long = all.reduce((sum, p) => sum + p.long, 0), pace = (WRITES - NEXT_LINE - LIFT * all.length) / long;
+  let from = 0;
+  const written = all.map((p, i) => {
+    if (i === ONLY.length) from += NEXT_LINE;
+    const it = { wide: p.wide, d: p.d, from: Math.round(from), for: Math.round(p.long * pace) };
+    from += p.long * pace + LIFT;
+    return it;
+  });
+  return [...written, ...RUNS.map((d, i) => ({ wide: 6, d, from: WRITES - 250 + i * 90, for: RUN }))];
+})();
+/** From the first pull until nothing runs any more. */
+export const SPRAY_MS = Math.max(...PULLS.map((p) => p.from + p.for));
 
 const WHITE = "0 0 0 0 1 0 0 0 0 1 0 0 0 0 1";
 /** Paint out of a can: a soft edge, pores in it, and a mist of drops round it. */
@@ -114,9 +137,7 @@ export function SprayedName(props: { readonly scale: number; readonly style?: CS
     <svg aria-hidden="true" data-sprayed="" viewBox={`0 0 ${SPRAYED.w} ${SPRAYED.h}`} width={SPRAYED.w * props.scale} height={SPRAYED.h * props.scale} fill="none" stroke="var(--game-spray)" strokeLinecap="round" strokeLinejoin="round" style={{ overflow: "visible", pointerEvents: "none", transform: "rotate(-3deg)", transformOrigin: "0 100%", ...props.style }}>
       <Can id="skate-can" mist={15} />
       <g filter="url(#skate-can)">
-        <path strokeWidth={25} d={ONLY} />
-        <path strokeWidth={29} d={SKATING} />
-        <path strokeWidth={6} d="M442 226v44M148 452v26M474 462v36" />
+        {PULLS.map((p) => <path key={p.d} pathLength={1} strokeWidth={p.wide} d={p.d} style={{ "--from": `${p.from}ms`, "--for": `${p.for}ms` } as CSSProperties} />)}
       </g>
     </svg>
   );
