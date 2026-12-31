@@ -141,9 +141,11 @@ function useFirst(on: boolean, day: number, all: readonly Said[]): Said | null {
   return on && said?.day === day ? (all.find((x) => x.what === said.what) ?? null) : null;
 }
 
-/** It stands under the thing it is about, between the seats and the cards. */
+/** It stands under the thing it is about, between the seats and the cards, and begins on the page however far left that is: on a phone it had lost its first letter (31 December 2026). */
 const First = ({ l, right, says }: { readonly l: Lay; readonly right: number; readonly says: string }) => (
-  <span data-first="" data-words="story" style={{ position: "absolute", left: /* Clear of the seats that are free, which stand at the other end of it. */ Math.max(l.phone ? 150 : 280, Math.min(right - (l.phone ? 40 : 60), l.his.w * (l.phone ? 0.8 : 0.68))), top: l.his.y + l.his.h - (l.phone ? 13 : -3), transform: "translateX(-50%)", zIndex: 8, whiteSpace: "nowrap", fontSize: l.phone ? 11 : 16, lineHeight: 1.15, background: "var(--paper)", color: "var(--ink)", borderRadius: 5, padding: l.phone ? "0 6px" : "3px 10px", pointerEvents: "none" }}>{says}</span>
+  <span style={{ position: "absolute", left: 4, width: 2 * /* Clear of the seats that are free, which stand at the other end of it. */ Math.max(l.phone ? 146 : 276, Math.min(right - (l.phone ? 44 : 64), l.his.w * (l.phone ? 0.8 : 0.68) - 4)), top: l.his.y + l.his.h - (l.phone ? 13 : -3), display: "flex", zIndex: 8, pointerEvents: "none" }}>
+    <span data-first="" data-words="story" style={{ flex: "none", margin: "0 auto", whiteSpace: "nowrap", fontSize: l.phone ? 11 : 16, lineHeight: 1.15, background: "var(--paper)", color: "var(--ink)", borderRadius: 5, padding: l.phone ? "0 6px" : "3px 10px" }}>{says}</span>
+  </span>
 );
 
 const HOW_MANY = { lineHeight: 1, color: "var(--paper)", whiteSpace: "nowrap" } as const;

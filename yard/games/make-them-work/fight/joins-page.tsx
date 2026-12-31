@@ -55,12 +55,12 @@ function Signs({ who, w, has }: { readonly who: string; readonly w: number; read
 
 /** The seats of his row, one box for each: whoever is higher up takes two of them, and whoever is only on their way home none. */
 export function SeatsLeft({ l, f }: { readonly l: Lay; readonly f: Fight }) {
-  // Under his row where there is ground between it and the hand, and on a phone at its left end: over the row it lay on the last one's number. While he chooses who starts there is nobody at the other end of the row yet,
+  // Under his row where there is ground between it and the hand, and on a phone at its left end, up by the ceiling: at the right it lay on the last one's number, and down by the floor on the phones and letters of the first. While he chooses who starts there is nobody at the other end of the row yet,
   // and there a phone says it in words too: the others leave his hand with the last one he sets down.
   const { some } = seatsNow(f), wide = !l.phone || some > 0, sit = f.crew.filter((m) => m.going !== true), { free } = seatsNow(f), { phone } = l, size = phone ? 6 : 13, tip = useTip(seatsNote(f));
   const box = (k: string, n: number, taken: boolean, title = "") => <span key={k} aria-label={title} style={{ width: size * n + 2 * (n - 1), height: size, boxSizing: "border-box", borderRadius: 2, border: "1px solid var(--paper)", background: taken ? "var(--game-week)" : "transparent" }} />;
   return (
-    <span {...tip} data-region="seats-left" data-free={free} style={{ position: "absolute", ...(wide ? { right: 12, top: l.his.y + l.his.h + (phone ? -20 : 2) } : { left: 2, width: 42, top: l.his.y + l.his.h - 34, flexWrap: "wrap" }), zIndex: 7, display: "inline-flex", alignItems: "center", gap: 2, background: "color-mix(in srgb, var(--ink) 78%, transparent)", color: "var(--paper)", borderRadius: 4, padding: wide ? "2px 8px" : 2, fontSize: phone ? 12 : 13, fontWeight: 700, lineHeight: 1, boxSizing: "border-box" }}>
+    <span {...tip} data-region="seats-left" data-free={free} style={{ position: "absolute", ...(wide ? { right: 12, top: l.his.y + l.his.h + (phone ? -20 : 2) } : { left: 2, width: 42, top: l.his.y + 4, flexWrap: "wrap" }), zIndex: 7, display: "inline-flex", alignItems: "center", gap: 2, background: "color-mix(in srgb, var(--ink) 78%, transparent)", color: "var(--paper)", borderRadius: 4, padding: wide ? "2px 8px" : 2, fontSize: phone ? 12 : 13, fontWeight: 700, lineHeight: 1, boxSizing: "border-box" }}>
       {wide && <span style={{ marginRight: 4 }}>{seatsWord(f)}</span>}
       {sit.map((m) => box(String(m.id), seatsOf(f, m.who), true, m.who === ME ? "" : inSentence(m.who)))}
       {Array.from({ length: free }, (_, i) => box(`free ${i}`, 1, false))}
