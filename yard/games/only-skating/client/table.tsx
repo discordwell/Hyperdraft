@@ -1531,7 +1531,12 @@ export function meantBy(o: Observation, foe: number): readonly Meant[] | null {
     // How hard a Bailiff's hook is counts in its number already.
     const words = [more?.[1], ...(more?.[2]?.split("; ") ?? [])].filter((x) => x !== undefined && !x.endsWith("as hard")) as string[];
     return { hurts: "you", tone: "hurts", say: [hitsYou(n, times), ...words.map((x) => `${upper(x)}.`)].join(" ") };
-  }).map((m) => (e.justIn === true && HITS.has(m.glyph) ? { ...m, glyph: "grows", n: (m.n ?? 0) * m.times, times: 1 } : m));
+  }).map((m) => {
+    if (e.justIn !== true || !HITS.has(m.glyph)) return m;
+    // Regression (2026-12-31): a plain hit of somebody who only watches was still counted as taken in the turn he watches.
+    const { hurts: _, tone: __, ...later } = m;
+    return { ...later, glyph: "grows", n: (m.n ?? 0) * m.times, times: 1 };
+  });
 }
 
 /** One sign says that he doesn't hit her, for however many reasons: the one that names no turn he will hit on, or else the first. */
