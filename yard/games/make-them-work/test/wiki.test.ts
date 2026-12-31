@@ -165,18 +165,18 @@ describe("what is written by hand is as the rules have it", () => {
         if (it.act === act && m.top !== true && (m.week < least! || m.week > most!)) wrong.push(`${on} ${id} ${m.who}: ${m.week}, and it says ${it.health[on]}`);
       }
       const said = bare(e.events.filter((v) => v.kind === "city").flatMap((v) => v.ways ?? []).find((w) => w.name === GROUP_NAMES[id])!.gives);
-      if (!said.includes(`${top(f).week.toLocaleString("en-US")}${on === "hard" && act > 2 ? " on Hard" : " hours in"}`)) wrong.push(`${on} ${id}, its boss: ${top(f).week}, and it says "${said}"`);
+      if (!said.includes(`${top(f).week.toLocaleString("en-US")}${on === "hard" && top(f).week !== top(enters(id, REGULAR)).week ? " on Hard" : " hours in"}`)) wrong.push(`${on} ${id}, its boss: ${top(f).week}, and it says "${said}"`);
     }
     expect(wrong).toEqual([]);
   });
 
-  test("Hard adds what its page says, and nothing in the first two acts", () => {
+  test("Hard adds what its page says, takes from the weeks of the first act what it says, and leaves the second as it is", () => {
     const more = rooms.map(([id, b]) => ((r, h) => ({ id, act: b.act, last: b.act === 4 && b.rank === "boss", boss: top(h).step > top(r).step || besides(h, top(h)) > besides(r, top(r)), room: h.room.length - r.room.length, week: Math.round(100 * (top(h).week / top(r).week - 1)) }))(enters(id, REGULAR), enters(id, HARD)));
     const first = more.filter((x) => x.act === 4 && BUILDINGS[x.id]!.soft === true), [early, late, last] = [more.filter((x) => x.act < 3), more.filter((x) => x.act > 2 && !x.last && !first.includes(x)), more.filter((x) => x.last)];
-    expect(early.filter((x) => x.boss || x.room !== 0 || x.week !== 0)).toEqual([]);
+    expect(early.filter((x) => x.boss || x.room !== 0 || (x.act === 1 ? x.week >= 0 : x.week !== 0))).toEqual([]);
     expect([...last.filter((x) => x.room !== 0), ...first.filter((x) => x.room !== 0)]).toEqual([]);
     expect([late.filter((x) => x.boss).length > late.length / 2, late.filter((x) => x.room === 1).length > late.length / 2]).toEqual([true, true]);
-    for (const act of [3, 4]) expect(page("hard")).toContain(`${more.find((x) => x.act === act)!.week}%`);
+    for (const act of [1, 3, 4]) expect(page("hard")).toContain(`${Math.abs(more.find((x) => x.act === act)!.week)}%`);
   });
 
   /** A row of Doug and somebody with cans, and a boss who is never full. */
