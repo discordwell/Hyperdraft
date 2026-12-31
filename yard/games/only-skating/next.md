@@ -3,20 +3,20 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/only-skating/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 31 December 2026, 17:20 UTC.
+Last changed: 31 December 2026, 22:15 UTC.
 
 ## Where it stands
 
 - **The trunk is `yard-trunk`;** `skate/main` is kept equal to it. Every batch that plays through goes onto it the same hour and is what one can play.
-- **The new cast is in, but for its pictures** (31 December, [cast.md](../../../docs/yard/only-skating/cast.md); the owner's words are BRIEF 5.260). The undercity is the Teeming grown old, Act 3's clowns and critics
-  are Lord Alabaster's own steel dead, and nothing sleeps any more: names, moves, rooms' words, signs, sounds, hints and wiki. Keys stay as they were (`bedtime` is the Hungry Tick, `critic` the Gunner). Three rules are
-  new. The Great No nails up a sign a turn against what she did most, five at the most, never hits her himself and never gets up; the Gunner no longer minds two tricks alike; a Forewarned Spear makes her first
-  trick of each turn score nothing, and nobody hides his move. What a sign hits for (`content/act1.ts` `sign`, 8 on Hard and 4 on Regular) is the number to turn: his health hardly matters. From 48 doors of the
-  careful player on Hard he costs 13.7 health in 2.9 turns, where he cost 16.1 in 3.2. Still open: the fresh sign beside the drain of the Deep End, for whoever has beaten him, waits for the pool's new picture, and so
-  do the figures' heights (`client/table.tsx`); the 3D stage behind the pictures still builds the old walls of signs, the bed and the guests (`client/skin/undercity.ts`, `skin/spots/safety.ts`, `skin/museum.ts`).
-- **Nobody follows her into the dome** since 31 December ([cast.md](../../../docs/yard/only-skating/cast.md), 3, *What gets loose*). The Levy want her bag in Act 1 and nowhere else; at the front they take a toll from whoever comes along their
-  trench. In Act 3 the Ditch, Bad News and Still Charging (A Long Way for a Bag until then) have exhibits that got loose, or Lord Alabaster's own. New is the people `preserved`, and in it the foe `deep_brute`, who stands in the Greedygut's pictures
-  (`looks`, `content/keys.ts`) until he has his own. Not repainted yet: the Preserved Trooper still holds his sack, the Greedygut a hook and no axe, and the last plinth of Still Charging is empty where its picture had the bag.
+- **All of it is painted miniatures since 31 December** (the owner's words: BRIEF 5.260 to 5.269; who is who: [cast.md](../../../docs/yard/only-skating/cast.md)): every cutscene, every figure, every room of the three acts and the Last Park. Three things are not, on purpose:
+  the Emperor's palace in the good ending is a skateboard's graphic in seven flat inks and moves like a comic's page (`client/ending-pages.tsx`); the last blow of the last fight turns the whole stage into the same print for a second and a bit
+  (`client/skin/cutouts/`); and the game opens on a black page with a golden eagle and one sentence, once a page load, before the script (`client/opening.tsx`, printed into the page). The keys kept their old names (`lord` is **The Collector**, until 31 December
+  Lord Alabaster; `bedtime` the Hungry Tick; `critic` the Gunner; `mummer` the Crusher). Nothing of his may look or sound like a mime, a clown or a circus again.
+- **Two endings.** The good one, *Emperor's Own Grind*, asks for both: the 8x4 in the last fight, and eight blessings with no debt left (`skateFor`, `mechanics/line/payload.ts`). The Wall in Act 3 shows the four signs and x8 for whoever looks. The plain one: Velvet lands for
+  the first time and her hair goes white, the two skate the whole park, the zine's last page, and The Collector with one of his kind on the gallery: "Call it a living exhibit."
+- **What a rule did on 31 December:** the Great No nails up a sign a turn against what she did most, five at the most, never hits her himself and never gets up; the Gunner no longer minds two tricks alike; a Forewarned Spear makes her first trick of each turn score nothing, and
+  nobody hides his move. What a sign hits for (`content/act1.ts` `sign`, 8 on Hard and 4 on Regular) is the number to turn. From 48 doors of the careful player on Hard he costs 13.7 health in 2.9 turns, where he cost 16.1 in 3.2.
+- **Nobody follows her into the dome** ([cast.md](../../../docs/yard/only-skating/cast.md), 3, *What gets loose*): the Levy want her bag in Act 1 and nowhere else, orcs are Act 2's enemies and nothing else, and Act 3 has The Collector's own and what got loose out of his cases.
 - In the round of 27 and 28 December three people who had never seen the game played it by hand for hours (a desk on Regular, a phone held sideways on Regular, somebody with the wiki beside them on Hard), and most of
   what they wrote down was mended while they played ([hands.md](hands.md)). The next round begins with new players, for these have seen the game: two rounds in which somebody new finds nothing wrong and nothing they cannot tell, and
   this part is done.
@@ -55,11 +55,11 @@ Last changed: 31 December 2026, 17:20 UTC.
    Act 2 (17 before), 13 in Act 3 (11), 10 in the Last Park (6). Of fifteen who came to the Last Park ten lost there; they came with 51 health on average and it takes 42. Four took a boss's part on the road and none of the four won, so
    early luck is no free win. The dearest fights after it: Gravy (36 health) and Suet the Cook (30).
    The strongest on Hard, counted on 28 December (3b0e78bed5, forty runs): 9 won, 20 to 30 of 100 are meant, so nothing is turned. 4 end in Act 1, 5 in Act 2, 12 in Act 3, 10 in the Last Park, which ends 10 of the 19 who come to
-   it (they come with 46 health and lose 32). Lord Alabaster ends 8 of 27 (they come with 33 and lose 15), Old No (The Great No since 31 December, with another fight) 3, each time walked into with 26 to 35 of 70 health. This player chose its own road; the 8 of 25 December was made to
+   it (they come with 46 health and lose 32). The Collector ends 8 of 27 (they come with 33 and lose 15), Old No (The Great No since 31 December, with another fight) 3, each time walked into with 26 to 35 of 70 health. This player chose its own road; the 8 of 25 December was made to
    take the bolder one, so the two are not to be compared. Tow Rope and Magazine Shin Guards came later and are in no count.
 6. Chicken+ pays for itself every ride, and the Provost's Whistle blows at every line's second ride: "anything that skips enemy turns is really good by default". Once a fight would do for both.
-7. The painting of Hung Up, the last of the cards without one. The dust sheet at the end of Act 3's map is cut out of a story picture and wants a painting of its own, and Nibs could wait at the dome's door in the opening of Act 3.
-   In the story two strangers still ask how Scuff got up onto the hanging street, and why her eyes and hands stay changed at the end; no page says it.
+7. The painting of Hung Up, the last of the cards without one. The dust sheet at the end of Act 3's map is cut out of a story picture and wants a painting of its own.
+   In the story two strangers still ask how Scuff got up onto the hanging street; no page says it.
 8. A run is played through by program beside every batch (`pnpm yard full`, a line an action, a picture where the page and the rules part). Read what it says each time: it found the map that did not hear a click after the window had
    changed its size, which no player wrote down. What is left of that guard is meant (`useAsItStood` in `client/grid.tsx`): when the gods' offer goes and the map moves up, a click on a stop within 0.9 s, where another stop had stood,
    does nothing, for a fight begun by mistake cannot be taken back. It gives no sign that it did nothing; whether it should is open.
@@ -99,7 +99,7 @@ On a machine without a graphics card add `?sharp=0.4` to the page's address: the
 - **Somebody who had never seen the game won their first run by hand** (Regular, a desk at 1500x811, 28 December; about five hours, 16 cards at the end, 17 of 70 health). Each of their great turns had been paid for an act earlier. What did much of the
   work: Ledge Hog+ after a full bar, Say Your Prayers+ as the first trick, Run It Back with Cannonball, Razor Tail in a thin deck. They never touched the radio, HARD, or the arrow beside UNDO.
 - **Two more came to the last act on their first run.** The one on Hard with the wiki beside them won all fifteen fights they fought, both bosses among them, and stopped in Act 3 with 56 of 70 health; their greatest landing was 3,834. The one
-  on a phone, on Regular, won all nineteen up to and with Lord Alabaster and stopped before the Last Park with 68 health; every boss fell to one large landing after a ride or two, and Full Send alone won fights in Act 1.
+  on a phone, on Regular, won all nineteen up to and with The Collector and stopped before the Last Park with 68 health; every boss fell to one large landing after a ride or two, and Full Send alone won fights in Act 1.
 - **By the tenth run nearly everything has been seen** (111 runs in six series, each dealt by the profile the last one left): of about 15 fights one or two are new, of some 55 cards on offer two or three; bosses, blessings,
   foes and parts are as good as all met after nine runs. No stop is an event with a story and a choice. In more than half of all runs one meets Brother Many, the Huntsman, The Great No. That is where the next large thing lies.
 - **A lost run tells late:** on Regular 22 of 34 lost runs came to their last fight with half their health or more.

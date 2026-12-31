@@ -1,5 +1,7 @@
 # Only Skating: the cast
 
+**The Collector** is the lord's name since 31 December 2026 (the owner: "Lord Alabaster got too many dumb mime / circus slop enemies"). Where this page or another here says Lord Alabaster, it is he.
+
 What the game is built and painted from. Names in `code` are the keys in the checkout; a key stays when its name changes. Heights are in Scuffs: 1 is as high as she stands on her board. A rule or a number that is not named here stays as it is.
 
 ## For every picture
