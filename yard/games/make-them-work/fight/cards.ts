@@ -316,7 +316,8 @@ export const CARDS: Readonly<Record<string, Card>> = {
   groupchat: card("uncommon", "rivals", 1, [{ v: "mutual", works: 0 }], { does: [{ v: "mutual", works: 1 }] }),
   parking: card("common", "rivals", 1, [{ v: "shrugRivals", n: 7, each: 7 }], { does: [{ v: "shrugRivals", n: 7, each: 14 }] }),
   olympics: card("uncommon", "rivals", 2, [{ v: "olympics", above: 1 }], { cost: 1 }),
-  seating: card("uncommon", "rivals", 1, [{ v: "seating" }], { cost: 0 }),
+  // For nothing it took a day from 219 hours to 831, and another from 430 to 1,552, in four of the last five fights of a run (two players on Hard, 31 December 2026).
+  seating: card("uncommon", "rivals", 1, [{ v: "seating" }], { does: [{ v: "seating" }, { v: "draw", n: 2 }] }),
   trophy: card("rare", "rivals", 1, [{ v: "trophy", n: 1 }], { does: [{ v: "trophy", n: 2 }] }),
 
   urgent: card("common", "emails", 1, [{ v: "urgent", times: 1 }], { does: [{ v: "urgent", times: 2 }] }),
