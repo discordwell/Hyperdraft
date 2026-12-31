@@ -525,7 +525,8 @@ export function spotGone(es: EncSim, s: LineState, uid: EnemyUid, fallen: Fallen
   const by = underWay.get(at.now);
   const its = by !== undefined && (by.trick !== undefined || by.fells.includes(uid as number));
   if (did !== null && !its && es.enc.outcome === null) finish(at, { t: "ride" }, did);
-  if (at.row.boss !== undefined && kindOf(es, at.row.boss).length === 0 && es.enc.outcome === null) walkOff(es);
+  // The last fight's boss is on nobody's board before it has come out of Velvet.
+  if (at.row.boss !== undefined && (at.row.last !== true || s.receiver) && kindOf(es, at.row.boss).length === 0 && es.enc.outcome === null) walkOff(es);
   const up = enemyByUid(es, uid) !== null;
   const debts = debtOf(es)?.standing.some((b) => b.uid === (uid as number)) === true;
   if (at.row.allFight === true || at.row.place === true || up || debts || fallen.was.hp > 0 || at.now.state !== "open") return;

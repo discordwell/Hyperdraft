@@ -89,6 +89,7 @@ const SAID_BY: Readonly<Partial<Record<LineFoeEv | HitFlag, readonly PartyId[]>>
   loot: ["conscripts", "privateers"],
   oath: ["turncoats"],
   collect: ["collectors", "keepers"],
+  strip: ["collectors"],
   lift: ["privateers", "troupe"],
   "due-spin": ["collectors"],
   "due-grind": ["collectors"],
@@ -141,16 +142,12 @@ export const FOE_EV = {
   aimBroken: "aimBroken",
   /** Whoever is against the kind of trick she has just played (`about.foe`) hits her for it; n: the hit, before her Block. */
   against: "against",
-  /** The Receiver keeps the cards of the landing that put it down; n: how many. */
-  kept: "kept",
-  /** It hits her with them, and with those in her hand, one after another (`Thrown`); n: the health they take together. */
-  thrown: "thrown",
   /** A foe took cards of her next draw; n: how many. */
   lifted: "lifted",
   /** A foe took the Block she had left; n: how much. */
   collected: "collected",
-  /** She has given the Receiver one of the four things it takes; n: the health. */
-  given: "given",
+  /** The Receiver comes out for what she owes the gods; n: the Block it wears for that. */
+  owed: "owed",
 } as const;
 
 const isFoeEv = (ev: string): ev is LineFoeEv => (LINE_FOE_EVS as readonly string[]).includes(ev);
@@ -222,6 +219,9 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
       case "collect":
         if (by !== null) collect(es, by);
         return;
+      case "strip":
+        if (by !== null && riding(s)) collect(es, by);
+        return;
       case "lift":
         if (by === null || k === 0) return;
         for (let i = 0; i < k; i++) s.lifted.push(by as number);
@@ -265,6 +265,8 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
         return "if you ride, your best trick scores only when you land on this foe";
       case "collect":
         return "takes the Block you have left, and wears it";
+      case "strip":
+        return "if you ride, takes all your Block first";
       case "lift":
         return n === 1 ? "takes a card: you draw 1 fewer next turn" : `takes ${n} cards: you draw ${n} fewer next turn`;
       case "aim":

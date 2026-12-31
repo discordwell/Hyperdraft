@@ -32,7 +32,7 @@ import type { End, FightMech, Gods, GodsOf, LineTurn, Seized, TookBy, TurnOf, To
 import { ART, mechOf, planHides, readEnd } from "./shape.tsx";
 import { look } from "./art.tsx";
 import { blowSays, carries, madeOf, reachesNext } from "./playback.ts";
-import { Counted, blowsOf, withEnergy, withFall, withGrip, withWants } from "./bill.ts";
+import { Counted, blowsOf, withEnergy, withFall, withGrip } from "./bill.ts";
 import type { Bill, BillPart, PartWhy } from "./bill.ts";
 import { fixedFrom } from "./signs.tsx";
 import { faceOf, viewOfFace } from "./table.tsx";
@@ -361,8 +361,8 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     ...((land ?? thing)?.goesOn === true ? { goesOn: true } : {}),
     ...((land ?? thing)?.longest === undefined ? {} : { longest: (land ?? thing)!.longest! }),
     ...(land?.collected === undefined || land.wears === undefined || r.won ? {} : { collects: { by: land.wears.by, n: land.collected, wears: land.wears.n } }),
-    ...(land?.cards === undefined || r.won ? {} : { cards: land.cards }),
     brings: land?.brings ?? false,
+    ...(land?.comesOut === undefined ? {} : { comesOut: land.comesOut }),
     wins: r.won,
     ...(loses ? { loses } : {}),
     took,
@@ -373,7 +373,6 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     ...(read.called.length === 0 || r.won || hidden ? {} : { called: read.called }),
     ...betterBy(land ?? thing),
     ...(r.won || (land ?? thing)?.pile === undefined ? {} : { pile: (land ?? thing)!.pile! }),
-    ...(r.won || ((land ?? thing)?.landing.keeps?.hand.length ?? 0) === 0 ? {} : { fromHand: (land ?? thing)!.landing.keeps!.hand }),
     ...(r.won || land?.besides === undefined ? {} : { besides: land.besides }),
     ...(did !== undefined && did.later === undefined && row?.alone === true ? { alone: true as const } : {}),
     ...((land ?? thing)?.landing.door === undefined ? {} : { door: (land ?? thing)!.landing.door! }),
@@ -382,7 +381,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     after: hidden ? null : known,
     ...(end.t !== "ride" || line === null ? {} : { rides: { more: line.ride.more ?? [], ...(line.ride.onLine === undefined ? {} : { onLine: line.ride.onLine }), ...(line.ride.decays === undefined ? {} : { decays: line.ride.decays }) } }),
     ...(hidden && r.own > 0 ? { own: r.own } : {}),
-    bill: withEnergy(withWants({ ...fell, parts }, r.won ? undefined : by?.wants), beginsWith(state, done.state, usual, hidden) ?? usual, usual),
+    bill: withEnergy({ ...fell, parts }, beginsWith(state, done.state, usual, hidden) ?? usual, usual),
     ...(r.hers > 0 && !hidden ? { gains: r.hers } : {}),
     ...(brought > 0 ? { coin: brought } : {}),
   };
@@ -472,7 +471,7 @@ export function seizedOf(state: GameState, obs: Observation): readonly Seized[] 
   if (line === null) return [];
   return line.seized.map((x) => {
     const c = obs.run.deck.find((d) => (d.uid as number) === x.uid);
-    return { by: x.by, card: c === undefined ? "a trick" : cardLabel(c), ...(x.since === undefined ? {} : { aTurn: true as const }) };
+    return { by: x.by, card: c === undefined ? "a trick" : cardLabel(c) };
   });
 }
 

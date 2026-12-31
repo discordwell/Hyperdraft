@@ -11,10 +11,11 @@
 //   under the arm `own` sends them off. They collect no debt of Scuff's: hers come in through the debt as in any fight.
 // - While Velvet hangs at 1 the Receiver's arm reaches out of her, and hits harder every turn; hit her again, and it
 //   stands up out of her shadow at full health (LN620, promise 31): the true last boss and the hardest foe of the run
-//   (LN601). It stands up again each time she puts it down, keeps the cards that did it for a turn and hits her with them
-//   (spots4.ts, park.ts "its parts"). It is a collector: the Block she has left after its hit is its to wear, and its hits
-//   grow with interest (mechanics/line/park.ts, which brings it in and counts it). Its reach takes a trick off a
-//   line that rides, one the crowd didn't call while there is one (`pocket`).
+//   (LN601), one bar of health, and the fight is over when that is empty. The Bailiffs go as it comes out. It is a
+//   collector: the Block she has left after its hit is its to wear, and its hits grow with interest
+//   (mechanics/line/park.ts, which brings it in and counts it). Every second turn, from its first, it takes all her Block
+//   before it hits, if her line rides (`strip`), so she lands by then or pays for the bigger line. Its reach takes a trick
+//   off a line that rides, one the crowd didn't call while there is one (`pocket`).
 // - A crowd is there, and asks what she came to do (mechanics/line/crowd.ts): each trick of the kind she calls pays more
 //   than the one before it, all fight, which the Receiver's health is set against.
 // - *Skate with her* is the line's (`skate`, promise 32), and the secret ending the story's.
@@ -29,7 +30,7 @@ import { story } from "../bible/story.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import type { FoeHabit } from "../mechanics/types.ts";
 import type { Foe } from "./act1.ts";
-import { block, caseDefOf, debtWord, foeDefOf, hit, hits, leadOf, leadTo, line, move } from "./act1.ts";
+import { caseDefOf, debtWord, foeDefOf, hit, hits, leadOf, leadTo, line, move } from "./act1.ts";
 import { castName } from "./act2.ts";
 import { doubles } from "./gods.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
@@ -54,15 +55,18 @@ const velvet = (at: ParkLevel): Foe => ({
   other: [move("Reach Out of Her", "reach", hit(at.arm), line("collect"))],
 });
 
-/** The Receiver: a long reach, two hooks, then a blow from behind its Block, and after each it takes the Block she has left. Its interest is on every hook; the Block it holds up makes the reach after it the one to break it before. */
-const receiver = (at: ParkLevel): Foe => ({
-  name: castName("holder"),
-  hp: at.parts[0],
-  habit: INTEREST,
-  parts: { regular: PARK_LEVEL.regular, hard: PARK_LEVEL.hard },
-  traits: [{ id: "collects", name: "Collector", says: "It hits harder by half the Block it wears." }],
-  cycle: [move("Reach", "reach", hit(at.reach), line("pocket", 1), line("collect")), move("Hooks", "hook", hits(at.hooks, 2), line("collect")), move("Hold Fast", "club", hit(at.fast), block(at.block), line("collect"))],
-});
+/** The Receiver: a long reach and two hooks, after each of which it takes the Block she has left, and between them, every second turn, the blow before which it takes all of it from a line that rides. Its interest is on every one. */
+const receiver = (at: ParkLevel): Foe => {
+  const all = move("Take It All", "club", line("strip"), hit(at.all), line("collect"));
+  return {
+    name: castName("holder"),
+    hp: at.hp,
+    habit: INTEREST,
+    takes: { regular: PARK_LEVEL.regular, hard: PARK_LEVEL.hard },
+    traits: [{ id: "collects", name: "Collector", says: "It hits harder by half the Block it wears. Every second turn it takes all your Block before it hits, if you ride." }],
+    cycle: [all, move("Reach", "reach", hit(at.reach), line("pocket", 1), line("collect")), all, move("Hooks", "hook", hits(at.hooks, 2), line("collect"))],
+  };
+};
 
 /** One foe from the two settings': Regular's numbers on its face, Hard's beside them. */
 function bySetting(make: (at: ParkLevel) => EnemyDef): EnemyDef {

@@ -310,6 +310,7 @@ const signs: readonly SignEntry[] = [
   { sign: "framed", name: "Frames a trick", line: "If you ride on, your best trick counts only when you land on him.", to: "t:framed" },
   { sign: "fee", name: "Fee", line: "It costs you that much coin if you ride on, or health if you can't pay." },
   { sign: "collect", name: "Collects", line: "It takes the Block you have left, and wears it." },
+  { sign: "no-guard", name: "Takes it all", line: "Ride on, and it takes all your Block before it hits." },
   { sign: "cleared", name: "Eats the place", line: "The place gives you no bonus any more in this fight.", to: "t:spot" },
   { sign: "sand", name: "Sand", line: "Your next landing does that much less.", to: "t:sand" },
   { sign: "sign", name: "Sign here", line: "It puts a card in your hand." },

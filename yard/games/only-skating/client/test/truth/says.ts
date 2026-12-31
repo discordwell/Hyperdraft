@@ -294,7 +294,7 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
       const lost = d.evs.flatMap((y) => (y.e.e === "hp" && y.e.unit.unit === "player" && y.e.delta < 0 && y.e.cause !== "damage" ? [-y.e.delta] : []));
       if (!lost.includes(Number(m[1])) && sum(lost) !== Number(m[1]) && !dead) out("land/place-takes", `"${x}", and she lost ${lost}`);
     } else if ((m = /(?:hits you(?: with .+)? for|lands all the same, for|bites you for|in your hand for) (\d+)\.$/.exec(x)) !== null) {
-      const hits = d.evs.flatMap((y) => (y.e.e === "hit" && y.e.target.unit === "player" ? [y.e.amount] : y.e.e === "mech" && y.e.ev === FOE_EV.thrown ? [y.e.n] : []));
+      const hits = d.evs.flatMap((y) => (y.e.e === "hit" && y.e.target.unit === "player" ? [y.e.amount] : []));
       if (!hits.includes(Number(m[1])) && sum(d.evs.flatMap((y) => (y.act === null && y.e.e === "hit" && y.e.target.unit === "player" ? [y.e.amount] : []))) !== Number(m[1]) && !dead && !goes) out("land/place-hits", `"${x}", and the hits were ${hits}`);
     } else if ((m = /^Who steps in takes the (\d+) Block you have left/.exec(x)) !== null) {
       if (!dead && !won && !goes && sum(line(d, FOE_EV.collected).map((y) => y.n)) !== Number(m[1])) out("land/in-collects", `"${x}", and it was ${line(d, FOE_EV.collected).map((y) => y.n)}`);
@@ -326,8 +326,11 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
       const too = [...felled].filter((u) => !l.fells.includes(u) && was.enemies.some((f) => f.uid === u)), said = m[1]!.split(/, | and /);
       // (Whom the place fells, and a Bailiff who goes with his debt, are told of by that.)
       if (!dead && said.length > too.filter((u) => now === null || !now.enemies.some((f) => f.uid === u)).length) out("land/then-falls", `"${x}", and ${too} fell after it`);
-    } else if (COMES_OUT.test(x)) {
+    } else if ((m = COMES_OUT.exec(x)) !== null) {
       if (!dead && !won && !comesOut) out("land/comes-out", x);
+      if (!dead && !won && m[1] !== undefined && now !== null && now.enemies.length > 1) out("land/all-go", `"${x}", and ${now.enemies.length} stand there`);
+    } else if ((m = IN_DEBT.exec(x)) !== null) {
+      if (!dead && !won && sum(line(d, FOE_EV.owed).map((y) => y.n)) !== Number(m[1])) out("land/in-debt", `"${x}", and it was ${line(d, FOE_EV.owed).map((y) => y.n)}`);
     } else if (/^Who steps in cuts (.+) cards? from your next hand\.$/.test(x)) {
       if (!dead && !won && !goes && line(d, FOE_EV.lifted).length === 0) out("land/in-lifts", x);
     } else if (/^Who steps in has hold of you\.$/.test(x)) {
@@ -367,7 +370,7 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
 }
 
 const THEN_FALLS = /^Then (.+) falls? too\.$/;
-const COMES_OUT = /^What's in (?:her|Velvet) comes out\.$/;
+const COMES_OUT = /^What's in (?:her|Velvet) comes out(, and everybody else goes)?\.$/, IN_DEBT = /^It wears (\d+) Block for what you owe\.$/;
 
 /** Lines of the log that only tell of something, and hit nobody. */
 const TOLD_ONLY: ReadonlySet<string> = new Set([LINE_EV.fired, LINE_EV.stopped, LINE_EV.fixed, LINE_EV.spotLost, FOE_EV.paid]);
@@ -399,7 +402,7 @@ function gained(g: Game, was: GameState, now: GameState): readonly { readonly ui
 }
 
 /** What the Receiver takes of her Block, what it wears then, and what it shows for that. */
-const TAKES_BLOCK = /^(?:It takes|They take) the (\d+) Block you have left(?:(?:,| and) wears (\d+) then)?(?:(?:,| and) hits you(?: (.+?))? for (\d+) next turn)?\.$/;
+const TAKES_BLOCK = /^(?:It takes|They take) (?:the|all) (\d+) (?:Block you have left|of your Block before it hits)(?:(?:,| and) wears (\d+) then)?(?:(?:,| and) hits you(?: (.+?))? for (\d+) next turn)?\.$/;
 function collects(kind: string, x: string, m: RegExpExecArray, d: Did, out: Out): void {
   const n = sum(line(d, FOE_EV.collected).map((y) => y.n)), now = encOf(d.to);
   if (d.to.run.hp <= 0 || now === null || now.outcome !== null) return;

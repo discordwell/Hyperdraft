@@ -8,7 +8,7 @@ import { memoryStore, readSlot, writeSlot } from "../../../../packages/shell/src
 import { expectOf } from "../../../../packages/shell/src/session/session.ts";
 import { game } from "../../content/index.ts";
 import { STARTER, fight as fightKey } from "../../content/keys.ts";
-import { fightOf, nextFight } from "../../test/helpers/fight.ts";
+import { edit, fightOf, nextFight } from "../../test/helpers/fight.ts";
 import { spotFight, tricksFor } from "../../test/helpers/spots.ts";
 import { engine } from "../engine.tsx";
 
@@ -56,6 +56,9 @@ const eaten = (as: Json, without: readonly string[] = []) => (s: GameState): voi
   s.run.mech = { ...s.run.mech, line: { bar: null, notches: {}, company } } as never;
 };
 const sum = { spin: 5, grind: 1, hands: 0, flip: 2 }, bar = { spin: 3, grind: 0, hands: 1, flip: 0 }, none = { spin: 0, grind: 0, hands: 0, flip: 0 };
+/** The last fight on Hard with its boss just out. */
+const lastBoss = after(edit(game, tricksFor(fightOf(game, fightKey("a4-park"), STARTER, { act: 4, difficulty: "hard" }), [[5, "spin"]]), (es) => (es.enc.enemies.splice(1), void (es.enc.enemies[0]!.hp = 1))), "endTurn:land:1");
+const bossOf = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc : null)!;
 /** What an earlier build kept otherwise, and what this one makes of it; `of`: the fight, where it is another. */
 const KEPT: Readonly<Record<string, readonly [changes: (s: GameState) => void, has: (s: GameState) => unknown, is: unknown, of?: GameState]>> = {
   "before the line kept all it keeps today (2026-12-22)": [(s) => { const line = lineOf(s); for (const k of ["company", "chips", "next"]) delete line[k]; line["grip"] = 3; }, (s) => [lineOf(s)["grip"], lineOf(s)["chips"]], [3, []]],
@@ -63,6 +66,18 @@ const KEPT: Readonly<Record<string, readonly [changes: (s: GameState) => void, h
   // Regression (2026-12-24, found by the builder of the Deep End): it threw "unknown card 1" at the first look, and the run was gone.
   "with its worms' meals by the eaten card's place in the deck": [eaten({ meals: [{ card: 1, bar }] }), (s) => [meals(s.run.mech!["line"] as Json), meals(lineOf(s))], Array(2).fill([{ card: null, bar }])],
   "with a card of its Lost Property that waited": [(s) => void (s.run.mech = { ...s.run.mech, line: { company: { meals: [], stamped: [], waits: { uid: 999, turns: 2 } } } } as never), (s) => (lineOf(nextFight(game, s, fightKey("a1-first-boots")))["company"] as Line)["waits"], null],
+  // 2026-12-31: it stood up with 600, 900, 1,300 and 1,900, one after another, and kept the cards that had put it down.
+  "with the last boss down once, cards of hers in its hand, and a price still to give": [
+    (s) => {
+      const { enemies, piles } = bossOf(s), it = enemies[0]!, uid = piles.discard.splice(0, 1)[0]!;
+      it.hp = it.maxHp = 900;
+      piles.exhausted.push(uid);
+      Object.assign(lineOf(s), { rising: false, downs: 1, tolls: { had: ["flat"], due: [{ turn: 1, tricks: 3 }] }, seized: [{ by: it.uid, uid, since: 1 }] });
+    },
+    (s) => { const { enemies: [it], piles } = bossOf(s); return [Math.round((100 * it!.hp) / it!.maxHp), it!.maxHp === bossOf(lastBoss).enemies[0]!.maxHp, piles.exhausted, lineOf(s)["seized"], lineOf(s)["tolls"]]; },
+    [Math.round((100 * (900 + 1300 + 1900)) / (600 + 900 + 1300 + 1900)), true, [], [], undefined],
+    lastBoss,
+  ],
   "on Hard before its place had its trick there": [(s) => void Object.assign(lineOf(s)["spot"] as Line, { trick: null }), (s) => (lineOf(s)["spot"] as Line)["trick"], null, tricksFor(spotFight("a2-hunt"), [[40, "grind"]])],
 };
 it.each(Object.entries(KEPT))("a fight goes on that was saved %s", (_, [changes, has, is, of = fight]) => {

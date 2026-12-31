@@ -111,6 +111,6 @@ export const hints: Hints = {
     bailiff_flip: "Block his hit whole before you ride, or land.",
     rails_bailiff: "These two have little health. Land on the first of them and not on Velvet: what is left over goes on through both and into her, but nothing goes on past her.",
     velvet: "A small landing is enough, because she stops at 1 health however hard you land. Then land on her again soon.",
-    receiver: "Play only the Block you need, because it takes what you have left and hits harder for it. On Hard bring it out with a single trick and pay by the trick for that. Its own hit grows each turn, so give it that early, and the quarter of your health last. On Regular play the Block cards you hold before you land, because every card you landed or still hold costs you 1 health.",
+    receiver: "With the struck-out shield over it, land, because your Block does nothing for you if you ride. Ride in the turns between. Riding through one of its blows is worth it only when the next landing is the last, and only with a Grip and the health for it. Count its hit and play Block for that and no more, because it takes what you have left and hits harder for it. Pay your debts before you let it out.",
   },
 };

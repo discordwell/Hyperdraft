@@ -9,6 +9,7 @@ import { game } from "../../content/index.ts";
 import type { CardKey, FoeKey, PartKey } from "../../content/keys.ts";
 import { FIGHTS, FIGHT_KEYS, STARTER, fight, foe } from "../../content/keys.ts";
 import { AGAIN, FOLLOWS } from "../../content/map.ts";
+import { PARK_LEVEL } from "../../content/park-level.ts";
 import type { Bar, BlessingId, Kind } from "../../mechanics/types.ts";
 import { DEBT } from "../../mechanics/types.ts";
 import { shareWord } from "../../mechanics/line/say.ts";
@@ -65,8 +66,8 @@ const ends = (s: GameState): string[] => legal(s).flatMap((k) => (k.startsWith("
  * The Last Park with the Receiver just out of Velvet and her next turn begun, the rails cleared: the landing that brought it
  * out was these cards.
  */
-function receiverOut(cards: readonly CardKey[] = ["kickflip"], hard = false): GameState {
-  const park = only(room("a4-park", { hard }), (e) => e.enemy === foe("velvet"));
+function receiverOut(cards: readonly CardKey[] = ["kickflip"]): GameState {
+  const park = only(room("a4-park"), (e) => e.enemy === foe("velvet"));
   const held = landsOn(park, "velvet", 99);
   expect(his(held, "velvet").hp).toBe(1);
   const out = lands(plays(edit(game, held, (es) => void (es.enc.player.energy = 9)), cards));
@@ -565,12 +566,12 @@ export const PROOFS: Proofs = {
   },
   "block-at-the-last": {
     says: "fact",
-    shows: "the Receiver out and its hit met: Block for the hit alone leaves it bare; forty more go onto it, and its next move hits for twenty more",
+    shows: "the Receiver out and landed on, and its hit met: Block for the hit alone leaves it bare; eight more go onto it, and its next move hits for four more",
     run: () => {
       const out = receiverOut();
       const show = (x: GameState): number => hitsOn(marked(blockIs(x, 0), { closing: 0 })).slice(1).reduce((n, h) => n + h, 0);
       const it = show(out);
-      const with_ = (more: number): GameState => rides(blockIs(out, viewOf(out).closing.next + it + more));
+      const with_ = (more: number): GameState => lands(lined(blockIs(out, it + more), 1));
       const [bare, wall] = [with_(0), with_(8)];
       expect([hp(bare), hp(wall)]).toEqual([hp(out), hp(out)]);
       expect([his(bare, "receiver").block, his(wall, "receiver").block]).toEqual([0, 8]);
@@ -578,41 +579,31 @@ export const PROOFS: Proofs = {
       expect(show(wall) - show(bare)).toBe(4);
     },
   },
-  "what-to-give": {
+  "block-did-nothing": {
     says: "fact",
-    shows: "on Hard it asks as many times as there are things, and has had each once; by the trick it takes twice as much for two tricks as for one, the quarter less of less health; its hit takes more each turn it isn't given, and after it it makes no move; on Regular it asks for nothing",
+    shows: "with more Block than it hits for: in its first turn out and its third a line that rides loses her the whole hit, and a landing nothing; in its second and fourth the ride costs her nothing",
     run: () => {
-      const asks = (s: GameState) => viewOf(s).tolls?.asks ?? [];
-      const n = (s: GameState, toll: string): number => asks(s).find((t) => t.toll === toll)!.n;
-      const give = (s: GameState, toll: string): GameState => act(game, s, asks(s).find((t) => t.toll === toll)!.key).state;
-      const [one, two] = [receiverOut(["kickflip"], true), receiverOut(["kickflip", "kickflip"], true)];
-      expect(n(two, "tricks")).toBe(2 * n(one, "tricks"));
-      expect(n(edit(game, one, (es) => void (es.run.hp = 20)), "share")).toBeLessThan(n(edit(game, one, (es) => void (es.run.hp = 80)), "share"));
-      expect([give(one, "hit"), give(one, "flat")].map((s) => his(s, "receiver").intent!.hesitate === true)).toEqual([true, false]);
-      let s = one;
-      const had: string[] = [], hits: number[] = [];
-      for (let turn = 0; turn < 9 && on(s); turn++) {
-        hits.push(n(s, "hit"));
-        had.push(asks(s)[0]!.toll);
-        s = lands(lined(give(s, had.at(-1)!), HUGE));
+      let s = receiverOut();
+      for (const past of [true, false, true, false]) {
+        const up = marked(lined(blockIs(s, 1000), 1), { closing: 0 }), [rode, landed] = [rides(up), lands(up)];
+        expect([hp(rode) < hp(up), hp(landed)]).toEqual([past, hp(up)]);
+        s = landed;
       }
-      expect([had.at(-1), hits]).toEqual(["hit", [...new Set(hits)].sort((a, b) => a - b)]);
-      expect([on(s), new Set(had).size, had.length]).toEqual([false, asks(one).length, asks(one).length]);
-      expect(asks(receiverOut())).toEqual([]);
     },
   },
-  "kept-cards": {
-    says: "fact",
-    shows: "four cards land and put it down: through all of the next turn they are in no pile of hers, as the one after starts they are among them again, and the next fight's deck has every card",
+  "bailiffs-at-the-last": {
+    says: "no",
+    shows: "with two debts and their Bailiffs at the door it comes out alone, in so much Block for each, and nobody comes in the turns after; for a debt the landing that brings it out has paid it wears none",
     run: () => {
-      const s = receiverOut(["kickflip", "three_sixty", "fifty_fifty", "tail_grab"]);
-      const kept = lineIn(game, s).seized.map((x) => x.uid);
-      expect(kept).toHaveLength(4);
-      expect(kept.map((u) => pileOf(s, u))).toEqual(["away", "away", "away", "away"]);
-      const next = rides(s);
-      expect(kept.map((u) => pileOf(next, u)).filter((p) => p === "away" || p === "nowhere")).toEqual([]);
-      const piles = read(game, nextFight(game, s, fight("a1-bridge"))).enc.piles;
-      expect([...piles.hand.map((h) => h.uid), ...piles.window, ...piles.unseen]).toEqual(expect.arrayContaining(kept));
+      const out = (owed: number, bar: Partial<Bar> = {}): GameState => {
+        const held = landsOn(room("a4-park", { debt: owes([GIFT.spin, GIFT.hands].slice(0, owed)) }), "velvet", 99);
+        return landsOn(edit(game, held, (es) => void (es.enc.player.block = 0)), "velvet", 5, bar);
+      };
+      const [none, two, paid] = [out(0), out(2), out(2, { spin: 4, grind: 4, hands: 4, flip: 4 })];
+      expect([none, two, rides(rides(two)), paid].map((s) => enemies(s).map((e) => e.enemy))).toEqual(Array(4).fill([foe("receiver")]));
+      expect(his(two, "receiver").block - his(none, "receiver").block).toBe(2 * PARK_LEVEL.regular.owed);
+      expect(his(paid, "receiver").block - his(none, "receiver").block).toBe((2 - (debtIn(game, two).owed.length - debtIn(game, paid).owed.length)) * PARK_LEVEL.regular.owed);
+      expect(debtIn(game, paid).owed.length).toBeLessThan(2);
     },
   },
   // ---- a fight's own page ---------------------------------------------------------------------------------------------------

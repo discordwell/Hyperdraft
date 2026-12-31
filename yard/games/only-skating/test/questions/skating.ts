@@ -65,7 +65,7 @@ export const PROOFS: Proofs = {
   },
   "in-one-turn": {
     says: "fact",
-    shows: "one line of a million landed on turn 1, on whoever it wins by, wins every fight of Act 1 but one or two, and hardly one after it; six landings of a million by Stomp on turn 1 are too much for the Gatehouse Clock and not for two of the bosses, nor for who waits at the Last Park",
+    shows: "one line of a million landed on turn 1, on whoever it wins by, wins every fight of Act 1 but one or two, and hardly one after it; six landings of a million by Stomp on turn 1 are too much for the Gatehouse Clock and not for two of the bosses",
     run: () => {
       const wonAtOnce = (key: string): boolean => {
         const s = lined(fightOf(game, fight(key), ["ollie"], { act: FIGHTS[key]!.act }), 1_000_000);
@@ -87,7 +87,7 @@ export const PROOFS: Proofs = {
         return x;
       };
       expect(stomped("a1-clock", 1).screen.screen).not.toBe("encounter");
-      for (const [key, actNo] of [["a2-boss", 2], ["a3-deep", 3], ["a4-park", 4]] as const) {
+      for (const [key, actNo] of [["a2-boss", 2], ["a3-deep", 3]] as const) {
         const x = stomped(key, actNo);
         expect([x.screen.screen, read(game, x).enc.turn], key).toEqual(["encounter", 1]);
       }

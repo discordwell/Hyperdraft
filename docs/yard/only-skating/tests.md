@@ -59,6 +59,8 @@ The words are in docs/yard/BRIEF.md under the number, unless they stand here.
 - 5.39, LN612 two gifts an act, eight a run; LN621 with eight she can redeem Velvet at 1 health; LN613, LN614 the last fight in three parts: `hub`,
   `park`
 - 5.42 an offer can be refused, and has a couple of things: `hub`
+- 5.59, and the owner on 12-31 of "way too many phases": what comes out of Velvet is one boss with one bar, alone, and with that empty the fight is
+  over: `park`. A fight saved while it still got up goes on: `c/saved`
 - 5.53 LN503, LN508 "I can't seem to play pressure flip!": `c/second-tap`
 - 5.53 LN498, LN509 four of a kind is an Ultimate and pays: `feats`; its star stands before the sum: client/sum.tsx
 - 5.53 LN500, LN501 a ride keeps every trick, and its price is said: `line`
@@ -244,7 +246,8 @@ would have met. After the colon stands the test that shows it; **class** means t
 - A debt's Bailiff: 54 to 72 on turn 1 (12-22), two or three hitting at once and doubling (12-23), 150 on turn 2 of a plain fight (12-23). Class:
   `bailiff`. Three soldiers of a plain fight for 90 on turn 1, with nothing owed (12-23), Act 4's weaker than Act 3's (12-23): the same
 - And the other way: the Bailiff who came in last had 20 health where the three before him had 160 (12-23): `arrives`
-- The last boss: 268 worn Block as two hits of 78, the Block let out as a first blow of 46 to 422 (12-23): `park`
+- The last boss: 268 worn Block as two hits of 78, the Block let out as a first blow of 46 to 422 (12-23): `park`. Its blow past her Block is said the
+  turn before, and a landing meets it (12-31): `park`, and that the page says so: `c/planted`
 - The hardest blows of a room in one turn, the turn after an easy one (12-23): `bailiff`
 
 ### The map and what is offered

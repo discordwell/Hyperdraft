@@ -46,9 +46,8 @@ import { Asked, LandComes, LandMark, NoLanding, SkateMark, holdsOf, landHigh, la
 import { Board, RideOn } from "../tail.tsx";
 import { u, unit, unitOf } from "../unit.ts";
 import { BossName, bossName, laidName } from "../boss-name.tsx";
-import { ParkDark, darkOf } from "../park-dark.tsx";
+import { ParkDark } from "../park-dark.tsx";
 import { CrowdAsk, CrowdSign } from "../crowd.tsx";
-import { TollAsk } from "../tolls.tsx";
 import { asksWhom, cardSeen, lessOff, goesRound, saidAsHeStands, choiceWords, endsOn, stillStopped, nothingDone, overHead, FEED_LINE, OWN_LAYER, OnceOff, OverStage, StageTake, pressBeside, choiceSays, costSays, freePlay, laidChips, landedOn, noted, playAt, playsOf, cardGoes, cardMeets, lineGoes, styleOf, saidBy, saidLines, boardLine, openingLines, getsNext, rideLeaves, wholeLine } from "../fight.tsx";
 import { OwesMark, PartPops, popsAt } from "../pops.tsx";
 import { chalkedRects, clearOfChalk } from "../chalked.ts";
@@ -64,7 +63,6 @@ import { LiftFlight } from "../lifted.tsx";
 import { SignAnswers, goesOut } from "../answers.tsx";
 import { LetOff, saidThen } from "../let-off.tsx";
 import { NoBrakes } from "../brakes.tsx";
-import { ThrownCards } from "../thrown.tsx";
 import { PayFlight, PaysHere, Pours, SpotMoves, SpotThing, WayUp, guardOf, liveThings, thingAt, thingStrip, wakes, wouldDo } from "../spot-board.tsx";
 import { PlaceSign, besideSign, saidOn, signEnd, signFoot } from "../spot-sign.tsx";
 import { FallenWords, FoePlate, shortOf, walksOff } from "../fallen.tsx";
@@ -72,7 +70,7 @@ import { MARK_H } from "../marks.tsx";
 import { FightKerb, signsAt } from "../kerb-fight.tsx";
 import { kerbFalls } from "../kerb.tsx";
 import { BlowMarks, FourLit, LandingCount, MakesRoom, WillHit, chestIn, willHit } from "../sum.tsx";
-import { pileShuts, shutsNext, stampKept, stampNext } from "../shut-out.tsx";
+import { pileShuts, shutsNext, stampNext } from "../shut-out.tsx";
 import { pinnedOf } from "../signs.tsx";
 import { asksFirst, landingAt, landings, offSign, skateEnd } from "../line.tsx";
 import { Foretold, WOULD_FRAMES, wouldPace } from "../num.tsx";
@@ -473,7 +471,7 @@ export function PhoneFight(props: Props) {
   const shut = shutsNext(mech?.line, pointed);
   /** What a card of hers shows, in the hand and carried alike: its coin (would.ts `coinOf`) and its numbers as they are now. */
   const shows = (h: (typeof held.hand)[number]) => {
-    const stamp = stampKept(pointed, h.uid) ?? stampOf(h, mech, holdsPart(o, "locals_only")) ?? stampNext(shut, h.uid), cost = coinOf(h, mech?.line, would, h.uid === looksAt);
+    const stamp = stampOf(h, mech, holdsPart(o, "locals_only")) ?? stampNext(shut, h.uid), cost = coinOf(h, mech?.line, would, h.uid === looksAt);
     return { stamp, drawn: withIdle(stamped(faceOf(cost === h.cost ? h : { ...h, cost }, h.uid, herOf(o, mech)), stamp, againOf(h, mech)), mech) };
   };
   const styleHeld = styleOf(held.hand, onHer === null ? null : heldUid);
@@ -508,7 +506,7 @@ export function PhoneFight(props: Props) {
       <Foretold.Provider value={said}>
       <style>{WOULD_FRAMES}</style>
       {mech !== null && Object.keys(mech.line.worn).length > 0 && <style>{SCUFFED}</style>}
-      {crowd !== null && <ParkDark dark={darkOf(mech, enc.enemies)} rect={l.stage} />}
+      {crowd !== null && <ParkDark foes={enc.enemies} rect={l.stage} />}
       <div data-drop={DROP.stage} aria-hidden="true" {...(stageLit ? { "data-drop-lit": "true" } : {})} style={{ ...at(l.stage), pointerEvents: "none" }} />
       <HerLight on={onHer !== null} hero={l.hero} />
       {onHer !== null && gets === null && styleHeld === null && <TakesRing place={DROP.stage} at={l.hero.feet} wide={AIM_RING} takes={onHer} phone />}
@@ -587,7 +585,6 @@ export function PhoneFight(props: Props) {
       <LiftFlight lifted={m.lifted ?? null} at={(uid) => chestIn(l, uid)} phone />
       <CarriedCard taken={m.taken ?? null} layout={l} />
       <SignAnswers draws={m.draws ?? null} />
-      <ThrownCards flung={m.flung ?? null} deck={o.run.deck} l={l} phone />
       <FallenWords fallen={m.fallen ?? null} short={shortOf(trick)} at={besideFallen(l, m.fallen ?? null, 20)} size={20} wide={box.size.w} />
       <div data-goes="all-out" style={{ display: "contents" }}>
       <Stopped fired={m.fired ?? null} faces={held.inPlay} />
@@ -604,7 +601,6 @@ export function PhoneFight(props: Props) {
         <SaidBeside chalked={chalked} name={(m.comes ?? null) === null ? Infinity : bossAt - laidName(boss, bossAt, NAME_HIGH, nameFrom).wide} under={trick === null ? 0 : Math.max(fresh ? saidOn(trick, box, l).foot : 0, hungFoot(trick, l))} then={m.said != null ? saidThen(m.said, "phone") : saidAsHeStands(presented)} lines={saidNow} theirs={saidBy(saidNow, enc.enemies) === null ? null : Math.min(...[...does.values()].map((d) => d.x - d.wide / 2))} l={l} box={box} attrs={m.said != null ? { "data-said": m.said.ev } : { "data-spoken": "" }} />
       )}
       {crowd !== null && dealt && <CrowdAsk crowd={crowd} says={wholeLine(enc.stage.line)} rect={{ ...l.stage, h: Math.min(l.stage.h, l.kerb.y + l.kerb.iron) }} phone guest={(o as SkateObs).trace !== undefined} />}
-      {mech?.line.tolls != null && dealt && <TollAsk tolls={mech.line.tolls} rect={{ ...l.stage, h: Math.min(l.stage.h, l.kerb.y + l.kerb.iron) }} phone />}
       {crowd !== null && dealt && (
         <div style={{ ...at(l.stage), zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>
           <TurnedUp o={o} w={l.stage.w} h={l.stage.h} side="right" />

@@ -7,7 +7,7 @@ import type { PartKey } from "../../content/keys.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe, part } from "../../content/keys.ts";
 import { bailiffsOf, bailiffsStanding, debtsOwed } from "../state.ts";
-import type { ActMark, ActMarks, BarRead, HitCards, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotFigure, SpotMark, SpotMoved, SpotNet, SpotNow, SpotPay, SpotSign } from "../types.ts";
+import type { ActMark, ActMarks, BarRead, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotFigure, SpotMark, SpotMoved, SpotNet, SpotNow, SpotPay, SpotSign } from "../types.ts";
 import { LINE, LINE_EV, barSize } from "../types.ts";
 import { loseHealth } from "./effects.ts";
 import { lineSuits } from "./fit.ts";
@@ -120,7 +120,7 @@ export type SpotRow = {
   readonly fallsShort?: (n: number) => string | null;
   /** A hard fight's: the spot keeps its bonus by kind beside it. */
   readonly hard?: true;
-  /** The last fight's: the same, and its boss is on nobody's board yet as it begins, so no row's `boss` can name it. */
+  /** The last fight's: the same, and its boss is on nobody's board yet as it begins. */
   readonly last?: true;
   /** A thing in the row she can land on, by its name: every one of them gets this share of the landing; or what it holds (`all`), where the landing is as big as that, and one that is smaller can't be made. `held`: whoever has hold of her doesn't keep her from it. */
   readonly target?: { readonly name: string; readonly held?: true } & ({ readonly share: number; readonly all?: never } | { readonly all: (at: SpotAt) => number; readonly falls: (at: SpotAt, comes: number) => Falls; readonly share?: never });
@@ -228,7 +228,7 @@ export type SpotRow = {
 
 /** What a place does to her, and the sentence that says it before: on the button, or on the sign of who is next in. */
 /** `noHit`: it is health lost, and Block does not stop it. `hit`: what a landing costs is a hit, and Block does. */
-export type SpotBlow = { readonly n: number; readonly says: string; readonly noHit?: true; readonly hit?: true; /** Where it is cards that hit her: how many of the landing's, and how many still in her hand. */ readonly cards?: HitCards };
+export type SpotBlow = { readonly n: number; readonly says: string; readonly noHit?: true; readonly hit?: true };
 
 // ---- what it pays --------------------------------------------------------------------------------------------------------
 

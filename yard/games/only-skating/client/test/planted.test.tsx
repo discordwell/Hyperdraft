@@ -116,7 +116,7 @@ const PLANTED: Readonly<Record<string, Plant>> = {
   "what is in her comes out on a landing that deals something": { at: "a4-park", line: [[4, "spin"]], foes: (n) => (n === "velvet" ? { hp: 1 } : {}) },
   "and on no other": { at: "a4-park", line: [[0, "spin"]], foes: (n) => (n === "velvet" ? { hp: 1 } : {}) },
   "and where what is left of one on another reaches her": { at: "a4-park", line: WON, foes: (n) => (n === "velvet" ? { hp: 1 } : {}) },
-  "a line kept from her goes back on no pile": { at: "a4-park", plays: ["kickflip", "from_the_top"], foes: () => ({ hp: 1, block: 0 }) },
+  "and alone, in Block for each debt that landing has not paid": { at: "a4-park", owes: ["upTheSleeve", "edge", "regrowth"], line: [[4, "spin"], [4, "grind"], [4, "flip"], [4, "hands"]], foes: (n) => (n === "velvet" ? { hp: 1 } : {}) },
   "the marks on his floor once his Attendants fell after him": { at: "a3-boss", line: WON, foes: () => ({ hp: 5 }), then: (es, line) => (pieces(9)(es, line), void es.enc.enemies.sort((a, b) => Number(b.enemy === "lord") - Number(a.enemy === "lord"))) },
   "and where one of them gets up": { at: "a3-boss", deal: ENCORE, line: WON, foes: () => ({ hp: 5 }), then: pieces(9) },
   "he goes down, or he stands at so much": { at: "a3-boss", plain: 330, foes: (n) => (n === "lord" ? { hp: 400 } : null), then: pieces(4) },
@@ -195,6 +195,18 @@ it.each(Object.keys(PLANTED))("is what comes: %s", (name) => {
   const p = PLANTED[name]!, s = planted(p);
   expect(untrue(s, p.hand !== undefined)).toEqual([]);
   if (p.ends !== undefined) expect(untrue(endTurn(gameForRun(game, s.run), s, legalActions(game, s).map((l) => l.key as string).find((k) => k.startsWith(`endTurn:${p.ends!}`))!.slice("endTurn:".length)).state)).toEqual([]);
+});
+
+// 2026-12-31: every second move of the last boss goes past her Block if she rides, and none does if she lands.
+it("is what comes in each turn of a round with the last boss out", { timeout: 60_000 }, () => {
+  const found: string[] = [];
+  let s = endTurn(game, planted({ at: "a4-park", owes: ["upTheSleeve", "edge"], hand: ["duck", "come_at_me"], line: [[4, "spin"]], foes: (n) => (n === "velvet" ? { hp: 1 } : {}) }), "land:1").state;
+  for (let turn = 1; turn <= 4; turn++) {
+    const up = tricksFor(edit(game, plantHand(game, unhurt(s), ["duck", "come_at_me"]), (es) => void (es.enc.player.block = 60)), [[2, "spin"], [2, "grind"]]);
+    found.push(...untrue(up, false).map((x) => `turn ${turn}: ${x}`));
+    s = endTurn(game, up, "ride").state;
+  }
+  expect(found).toEqual([]);
 });
 
 describe("is what comes in every fight", () => {

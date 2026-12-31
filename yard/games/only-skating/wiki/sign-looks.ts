@@ -21,7 +21,7 @@ const LOOKS: Readonly<Record<string, string>> = {
   grows: "white arrow pointing up", aim: "crosshair, target", armour: "white shield", mend: "white plus, cross", arrive: "man in an open door", flee: "man running away",
   seized: "card and a minus", kept: "fist holding a card", whistle: "red stop sign, octagon", grabbed: "man in a giant fist", roped: "rope round an orange bench",
   marked: "skateboard tipped up, falling", heckled: "speech bubble with a cross", shorthanded: "three cards and a minus", framed: "empty picture frame on a nail", fee: "bill and a coin, receipt",
-  collect: "shield and a minus", cleared: "map pin and a minus", sand: "heap of sand, pile", sign: "pencil, pen writing", letter: "closed envelope", first: "number one",
+  collect: "shield and a minus", "no-guard": "shield with a red slash", cleared: "map pin and a minus", sand: "heap of sand, pile", sign: "pencil, pen writing", letter: "closed envelope", first: "number one",
   // what stands on somebody
   dues: "purple cracked ring", lantern: "lantern with a purple flame", oath: "two links, chain", yanked: "broken sword", interest: "percent sign", up_late: "moon and a star", seen: "open eye",
   fat: "drops, water, oil", gets_up: "kneeling man, arrow up", unreached: "man behind a brick wall",
@@ -50,7 +50,7 @@ const THINGS: Readonly<Record<string, string>> = {
   poles: "two striped poles", shelves: "shelves", pots: "stack of cooking pots", gap: "arrow jumping a gap", beam: "girder with a crowd on either end", pot: "steaming cauldron, pot on legs", fists: "raised fist", plank: "seesaw, two people",
   case: "glass case, dome", sea: "two rows of waves", ledges: "six squares", rope: "rope between two posts", shadow: "sundial", water: "pipe pouring water, waves", stars: "three stars", frame: "empty picture frame on a nail", letter: "closed envelope", number: "ticket machine, three noughts",
   paddle: "auction paddle, round", cloth: "mirror under a cloth", hand: "stone hand, broken fingers", shapes: "dashed outlines, dotted squares", curtain: "theatre curtain", bag: "backpack, rucksack", wall: "notice board, writing", marks: "floor with two streaks", hung: "hanging hook, coat hanger", deep: "steps down, arrow",
-  receiver: "hook and two cards",
+  receiver: "hook and a shield",
 };
 
 const CARD = "On a card", PAGE = "On the page", RULE = "In a place's rule", PLACES = "The places";

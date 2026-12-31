@@ -23,6 +23,7 @@ import { game } from "../content/index.ts";
 import type { CardKey, FoeKey } from "../content/keys.ts";
 import { STARTER, fight, foe, wayOf } from "../content/keys.ts";
 import { MAP, STASH } from "../content/map.ts";
+import { PARK_LEVEL } from "../content/park-level.ts";
 import { PARTS } from "../content/parts.ts";
 import { SIGN_HERE_DEF } from "../mechanics/debt/fight.ts";
 import { debtPrice } from "../mechanics/debt/price.ts";
@@ -1508,22 +1509,22 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "e:receiver": [
     {
-      id: "what-to-give",
-      q: "What do I give it when it gets up?",
-      a: `On Hard you give it each of the four things once, so all you choose is when. The price by the trick is small after a short line, and the quarter is small once you have little health. If you give it its hit, it makes no move that turn, but the hit grows each turn you wait. On Regular it asks for nothing.`,
-      also: ["What does it want from me?", "What should I give the last boss?", "Which of the four things should I give it first?", "It asks for my health each time it gets up", "Can I get out of giving it anything?"],
-    },
-    {
       id: "block-at-the-last",
       q: "Does it help to pile up Block against the last boss?",
       a: "Only against the hit that's coming. It takes whatever Block you have left after that and wears it, and hits you harder by half as much.",
-      also: ["It took all my Block", "Why does it hit harder after I blocked?", "How much Block should I have here?", "Why does it wear my Block?"],
+      also: ["Why does it hit harder after I blocked?", "How much Block should I have here?", "Why does it wear my Block?"],
     },
     {
-      id: "kept-cards",
-      q: "Where did the cards I landed go?",
-      a: "It keeps every card of the landing that put it down, all through your next turn. Then they go to your discard pile, and after the fight your deck is whole.",
-      also: ["It kept my cards, do I get them back?", "I knocked it down and half my deck is gone", "My best cards don't come round any more", "Does it keep my cards for good?"],
+      id: "block-did-nothing",
+      q: "Why did my Block do nothing against the last boss?",
+      a: "You rode on in a turn in which it takes all your Block before it hits. That's its first turn out and every second one after that, and a struck-out shield stands over it then. Land in those turns and your Block works.",
+      also: ["It took all my Block", "It hit me through my Block", "What does the struck-out shield mean?", "When should I land in the last fight?", "When can I ride against the last boss?"],
+    },
+    {
+      id: "bailiffs-at-the-last",
+      q: "Do my Bailiffs fight beside the last boss?",
+      a: `No. Everybody goes as it comes out, and no more of them come. It wears ${PARK_LEVEL.regular.owed} Block for each debt you still owe then, ${PARK_LEVEL.hard.owed} on Hard. A debt you pay with the landing that brings it out counts no more.`,
+      also: ["Where did my Bailiffs go?", "Why does it come out with Block on?", "Should I fell the Bailiffs in the last fight?", "What do my debts do in the last fight?", "Do I have to beat the Bailiffs after the last boss?"],
     },
   ],
   "t:the-crowd": [

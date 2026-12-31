@@ -23,7 +23,7 @@ import type { ActionCardDef, Amount, CardFace, CardUid, EncSim, EnemyUid, Game, 
 import { addBlock, cardId, createCard, dealHit, emitMech, gainPlace, loseBlock, opsIn, statusTableOf, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import { featName, settle } from "../feats.ts";
-import { blessingWorks, debtRunOf, featsInput } from "../state.ts";
+import { blessingWorks, debtRunOf, featsInput, lineOf } from "../state.ts";
 import type { BlessingId, Debt, DebtFrom, DebtState, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, DEBT_FOE_EVS, KINDS, LINE, LINE_EV, dueFlag, emptyBar, unpackBar } from "../types.ts";
 import { DUES, DUES_STATUS, SIGNED_GOD, atTheDoor, bailiffName, bailiffOf, bringBailiff, faceHit, godOf, leastHit, lineAtDoor, lineUp, markOut, seatRails, sendOff, sizeHits, waitsFirst, walkIn } from "./bailiff.ts";
@@ -123,14 +123,14 @@ export function debtAfterDraw(es: EncSim, s: DebtState): void {
 export function debtTurnEnd(es: EncSim, s: DebtState, end: TurnEnd): void {
   debtHears(es, s, end.heard);
   markOut(es, s);
-  const next = waiting(s)[0];
+  const next = waiting(es, s)[0];
   // None walks in on a fight already won.
   if (next !== undefined && es.enc.outcome === null && es.enc.enemies.some((e) => e.hp > 0)) bringBailiff(es, s, next);
 }
 
-/** The debts whose Bailiffs have not come to this fight yet, oldest first. */
-function waiting(s: DebtState): readonly Debt[] {
-  return s.owed.filter((d) => !s.out.includes(d.id) && !s.standing.some((b) => b.debt === d.id));
+/** The debts whose Bailiffs have still to come to this fight, oldest first: none once the Receiver is out, who comes for them all (line/park.ts). */
+function waiting(es: EncSim, s: DebtState): readonly Debt[] {
+  return lineOf(es)?.receiver === true ? [] : s.owed.filter((d) => !s.out.includes(d.id) && !s.standing.some((b) => b.debt === d.id));
 }
 
 /** What the gods do of a landing they hear, at her turn's end or from a card in the middle of it. */
@@ -183,7 +183,7 @@ export function debtKeepsBlock(es: EncSim, s: DebtState): number {
 }
 
 /** Bailiffs told and not yet in: one for each debt whose Bailiff has still to walk in. */
-export const debtComing = (_es: EncSim, s: DebtState): number => waiting(s).length;
+export const debtComing = (es: EncSim, s: DebtState): number => waiting(es, s).length;
 
 /** The debt's enemy operation (`sign`): Sign Here into her hand for the fight. */
 export const debtEnemyOp: { readonly apply: (es: EncSim, s: DebtState, ev: string, n: number, by: EnemyUid | null) => void; readonly text: (ev: string, n: number) => string } = {

@@ -28,8 +28,8 @@ export const DEBT_TUNING: DebtTuning = {
   // plain fight, all the health there was. At 360 and 14 six decks of nine out of whole runs still fell there at 60
   // health; at 160 and 10, turn 1 waited out, the fight costs about 5.
   // Every act's weigh more than the last's. Act 4's were lighter than Act 3's, so the last two gifts were the cheapest of
-  // all (2026-12-23, a fresh player), and a man of 600 health could be taken on beside Act 3's boss. Four of them stand at
-  // the park, and a deck with eight gifts lands the Receiver's health in one or two landings: nobody was lost to them there.
+  // all (2026-12-23, a fresh player), and a man of 600 health could be taken on beside Act 3's boss. At the park four of them
+  // stand until the last boss is out: it comes for what is owed itself, and they go (`line/park.ts` `bringReceiver`).
   // `perBlessing` and `most`: as hard again for each blessing, a man who comes for the sixth opened with 150 on turn 2 of a
   // fight in Act 3, the Carver's with 225, and doubled from there. One blow of his ended 8 of 26 lost runs of a person's
   // habits on Hard, five of them from 55 to 72 health, 7 of 20 before that, and 4 of the strongest's first 10 (`players`,

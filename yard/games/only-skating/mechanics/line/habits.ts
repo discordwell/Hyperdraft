@@ -12,8 +12,7 @@ import { encoreUp, isEncore } from "./boards.ts";
 import { foeLineOf } from "./data.ts";
 import { cardName } from "./card-name.ts";
 import { FOE_EV, FOE_STATUS, foeName, setStacks } from "./foes.ts";
-import { habitN, partsLeft, partsSay, standsAgain } from "./park.ts";
-import { risen } from "./tolls.ts";
+import { habitN } from "./park.ts";
 import { KIND_WORD, NTH, numberWord } from "./say.ts";
 import { spotRises } from "./spots.ts";
 import { lineOf } from "../state.ts";
@@ -58,6 +57,8 @@ export const KEEPS_DOWN = 3;
 /** The rule in a line, for a foe that gets up with this much ("half his health", "225 health"). */
 export const getsUpSays = (health: string, forGood = true): string => `When he falls he gets back up once, with ${health}.${forGood ? ` A landing with ${numberWord(KEEPS_DOWN)} kinds of trick keeps him down.` : ""}`;
 
+/** The same of one whom the place has get up so many times yet, and nothing keeps him down (`SpotRow.rises`). */
+const partsSay = (times: number, next: number): string => `Put him down and he stands up again ${times === 1 ? "once more" : `${numberWord(times)} more times`}, next with ${next} health.`;
 /** The same of one who stands there, with the health he gets up with (`ManagementView.getsUp`). `encore`: under it nothing keeps him down. */
 export const risesSaid = (up: ManagementView["getsUp"][number], encore: boolean): string => up.says ?? (up.times === undefined ? getsUpSays(`${up.with} health`, !encore) : partsSay(up.times, up.with));
 
@@ -74,8 +75,8 @@ export function secondPart(game: Game, act: number, enemy: EnemyId, maxHp: numbe
   return isEncore(game) && d?.role !== "velvet" && d?.role !== "receiver" ? Math.ceil(maxHp * encoreUp(act)) : 0;
 }
 
-/** The health of each time a foe has still to stand up again, the next first, whatever puts it down: the Receiver's parts, and one the place has get up. */
-export const partsYet = (es: EncSim, s: LineState, e: EnemyState, felled: readonly number[] = []): readonly number[] => spotRises(es, s, e.enemy, felled)?.yet ?? partsLeft(es, s, e);
+/** The health of each time the place has a foe stand up again yet, the next first, whatever puts him down. */
+export const partsYet = (es: EncSim, s: LineState, e: EnemyState, felled: readonly number[] = []): readonly number[] => spotRises(es, s, e.enemy, felled)?.yet ?? [];
 /** What a foe on the board gets back up with, in this fight: 0 once it has got up, or is kept down. `felled`: whom a landing not yet made has gone through by the time it is on him. */
 export const getsUpWith = (es: EncSim, s: LineState, e: EnemyState, felled: readonly number[] = []): number => partsYet(es, s, e, felled)[0] ?? (s.gotUp.includes(e.uid) || s.keptDown.includes(e.uid) ? 0 : secondPart(es.game, es.run.act, e.enemy, e.maxHp));
 /** All the health a foe on the board has still to get back up with, each time together, past what it stands at. */
@@ -109,7 +110,6 @@ export const keepsDown = (es: EncSim, s: LineState, e?: EnemyState): boolean => 
  * to be. What fells him in the wake of her landing is part of it.
  */
 export function getUp(es: EncSim, s: LineState, uid: EnemyUid, fallen: FallenFoe): void {
-  if (fallen.was.hp <= 0 && standsAgain(es, s, fallen)) return risen(es, s);
   const place = spotRises(es, s, fallen.was.enemy);
   if (s.keeps && fallen.was.hp <= 0 && getsUpWith(es, s, fallen.was) > 0 && partsYet(es, s, fallen.was).length === 0) s.keptDown.push(uid);
   if (s.keptDown.includes(uid)) emitMech(es, LINE, FOE_EV.staysDown, KEEPS_DOWN, () => `${fallen.was.cast ?? enemyDef(es.game.content, fallen.was.enemy).name} stays down.`, { foe: uid });

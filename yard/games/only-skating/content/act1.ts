@@ -25,7 +25,7 @@ import type { ActDef, ActNo, ActionDef, ActionId, Amount, CaseDef, CaseId, Enemy
 import { HERO, actionId, leadId } from "../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../packages/lint/src/story/types.ts";
 import { parties, story } from "../bible/story.ts";
-import type { CaseLine, DebtFoeEv, FoeDebt, FoeHabit, FoeParts, FoeLine, HitFlag, Kind, LineFoeEv } from "../mechanics/types.ts";
+import type { CaseLine, DebtFoeEv, FoeDebt, FoeHabit, FoeTakes, FoeLine, HitFlag, Kind, LineFoeEv } from "../mechanics/types.ts";
 import { DEBT, KINDS, LINE, SHAPE_KIND } from "../mechanics/types.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import { habitTrait, getsUpTrait, noKind } from "../mechanics/line/habits.ts";
@@ -58,7 +58,7 @@ export type Does =
 export type Move = { readonly name: string; readonly how?: HowDone; readonly does: readonly Does[] };
 
 /** A foe: its name, its health, its moves once in order (`first`, core's opener) and its cycle after, its traits, and its habit, which is a trait with a rule of its own (line/habits.ts); `getsUp`, that it gets back up once (types.ts `FoeLine`); `other`, moves its order never comes to, which a rule puts in their place (Velvet's arm, line/park.ts). */
-export type Foe = { readonly name: string; readonly hp: number; readonly first?: readonly Move[]; readonly cycle: NonEmpty<Move>; readonly other?: readonly Move[]; readonly traits?: readonly TraitDef[]; readonly habit?: FoeHabit; readonly parts?: FoeParts; readonly getsUp?: true };
+export type Foe = { readonly name: string; readonly hp: number; readonly first?: readonly Move[]; readonly cycle: NonEmpty<Move>; readonly other?: readonly Move[]; readonly traits?: readonly TraitDef[]; readonly habit?: FoeHabit; readonly takes?: FoeTakes; readonly getsUp?: true };
 
 export const hit = (n: Amount, ...flags: HitFlag[]): Does => (flags.length === 0 ? { hit: n } : { hit: n, flags });
 export const hits = (n: number, times: number): Does => ({ hit: n, times });
@@ -102,7 +102,7 @@ export function foeDefOf(key: FoeKey, f: Foe, more: FoeMore = {}): EnemyDef {
   (f.other ?? []).forEach(idOf);
   const actions = distinct.map((m, i): ActionDef => ({ id: actionId(`${key}_${i}`), name: m.name, effect: effectOf(m), ...(m.how === undefined ? {} : { how: m.how }) })) as unknown as NonEmpty<ActionDef>;
   const role = more.role ?? (spec.kind === "boss" ? "boss" : undefined);
-  const data: FoeLine = { party: spec.party, ...(role === undefined ? {} : { role }), ...(f.habit === undefined ? {} : { habit: f.habit }), ...(f.getsUp === true ? { getsUp: true } : {}), ...(f.parts === undefined ? {} : { parts: f.parts }) };
+  const data: FoeLine = { party: spec.party, ...(role === undefined ? {} : { role }), ...(f.habit === undefined ? {} : { habit: f.habit }), ...(f.getsUp === true ? { getsUp: true } : {}), ...(f.takes === undefined ? {} : { takes: f.takes }) };
   const traits = [...(f.habit === undefined ? [] : [habitTrait(f.habit)]), ...(f.getsUp === true ? [getsUpTrait] : []), ...(f.traits ?? [])];
   return {
     id: foe(key),

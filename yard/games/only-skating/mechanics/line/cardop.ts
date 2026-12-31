@@ -23,8 +23,7 @@ import { blessingSize, holds, kindHere, printOf, putOnBar, seconds, symbolsHere 
 import { againNow, bringsNow, partsBring } from "./brings.ts";
 import { isChip } from "./chipper.ts";
 import { WAITED, costsNothing, eats, lineStarts, playedOnce, waited } from "./company.ts";
-import { crowdCount, ofTheCall } from "./crowd.ts";
-import { answerFirst } from "./tolls.ts";
+import { answerFirst, crowdCount, ofTheCall } from "./crowd.ts";
 import { cardLineOf, heavyPoints, isPlain, pointsAt } from "./data.ts";
 import { hushedNow, trickAgainst, trickTooMany } from "./habits.ts";
 import { partDid } from "./parts.ts";

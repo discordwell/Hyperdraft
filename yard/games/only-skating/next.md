@@ -3,7 +3,7 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/only-skating/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 29 December 2026, 05:25 UTC.
+Last changed: 31 December 2026.
 
 ## Where it stands
 
@@ -11,6 +11,8 @@ Last changed: 29 December 2026, 05:25 UTC.
 - **Nothing is in work.** In the round of 27 and 28 December three people who had never seen the game played it by hand for hours (a desk on Regular, a phone held sideways on Regular, somebody with the wiki beside them on Hard), and most of
   what they wrote down was mended while they played ([hands.md](hands.md)). The next round begins with new players, for these have seen the game: two rounds in which somebody new finds nothing wrong and nothing they cannot tell, and
   this part is done.
+- **The last fight is one boss with one bar** since 31 December (the owner: "way too many phases"). The parts, the cards it kept and the prices are gone, and the Bailiffs of her own debts go as it comes out. What it does
+  now, why, and the counts before and after are in [bosses.md](../../../docs/yard/only-skating/bosses.md), section 4; its numbers are `content/park-level.ts`, and `players/last-park.ts` counts them. The counts of the Last Park in point 5 below are from before.
 - **The measure for "it has to be earned" is there for this game** (27 December): nothing breaks it any more, and nothing pops. So no strong card was made weaker, and one find was added that lets a line
   go round (No Brakes). How hard Regular and Hard shall be, the owner has not said yet; those numbers rest.
 

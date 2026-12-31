@@ -13,7 +13,7 @@ import type { ChipperView, LineState } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { holds } from "./bar.ts";
 import { cardName } from "./card-name.ts";
-import { answerFirst } from "./tolls.ts";
+import { answerFirst } from "./crowd.ts";
 import { partDid } from "./parts.ts";
 import { lineTuning } from "./tuning.ts";
 

@@ -121,103 +121,10 @@ types clean and its tests green:
 
 ## 2. What the Receiver wants
 
-**Before.** Each time it got up it took 1 health at once for each card she had landed or still held.
-
-**From now on,** on Hard alone:
-
-1. It gets up four times: as she brings it out of Velvet, and after the 600, the 900 and the 1,300. The 1,900 are its last.
-2. Each time the fight stops as her **next** turn starts, with her new hand in sight, and she gives it one of four things:
-
-   | | It takes |
-   |---|---|
-   | A fixed price | **10** health |
-   | By the trick | **2** health for each trick of the line that put it down |
-   | A share of you | **a quarter** of the health she has. It never takes the last of it |
-   | Its own hit | **the hit** it shows, and then it makes no move this turn |
-
-3. Each only once. There are as many as it gets up, so in the end she has given all four. What she chooses is when.
-4. Block stops none of it.
-5. Whatever puts it down counts: a landing, a card that lands in the middle of a turn, what a part of hers throws as she
-   rides. If it goes down twice in one end of a turn it asks twice.
-6. Until she has answered no card is played and no turn ends, as with the crowd's question. The deck, the map and the wiki
-   open.
-7. The landing that wins the fight costs nothing.
-8. It still keeps the cards of a landing for a turn, out of her hand too where one has come round again, and all else it does stays.
-
-**What it says.**
-
-| Where | Picture and number | Words |
-|---|---|---|
-| The map, at its stop | | "Each time it gets up you give it one of these, each once: 10 health, 2 a trick, a quarter of your health, or its hit." |
-| The sentence as the fight begins | | "Each time it gets up you give it one of four things, each only once." |
-| The sign, once that has folded | ×4, how many it still wants; the splash on her plaster with a question mark; gets up | "It gets up four times and asks as your next turn starts, past your Block. No landing reaches it till then, and it keeps the cards you land till that turn ends." And a row for each thing it hasn't had |
-| Those rows | −10; −12; −19; the picture of a hit | "10 health, whatever you do." "2 health for each trick of the line that puts it down: six so far." "A quarter of the health you have then, and you have 78." "Its next hit, and then it makes no move that turn. Each of its hits grows by 4 every turn." |
-| LAND and RIDE ON, where it gets up by it | the clock and the splash with the least it will want | "The Receiver wants 10 health or more as your next turn starts." On LAND before that "The Receiver keeps the six cards you land until your next turn ends." Where some of them have come round again and lie in her hand: "…, two of them out of your hand", and those cards have the sign of a card taken while that LAND is pointed at. Where she has Block left then: "It takes the 18 Block you have left and wears 58 then." Where she won't have more than that: "…, and you won't have more." With Bail Money: "…, and you won't have more: Bail Money pays, and you stand up at 60." |
-| The question, over the stage | a slip for each thing it hasn't had: its name, the price, and what that is made of: 6 tricks × 2, 1/4 × 78. Under its hit the sign for no move | "It's on its feet. What do you give it?" Under the slips "Each only once: what you don't give now, it asks for later." Under the last one "That's the last thing it wants." |
-| A slip, pointed at or held | | "10 health, whatever you do." "2 health for each trick of the line that put it down: six." "A quarter of the 78 health you have. It never takes the last of it." "The 35 it's about to hit you for, and then it makes no move this turn. Each of its hits grows by 4 every turn you wait." Once it hits for 60, the most it does in a turn, that last sentence is "It never hits harder than that." |
-| Anything else pressed before that | | "The Receiver is up and wants something. Give it that first." |
-| In the log | | "You give the Receiver 10 health." After its hit also "It makes no move this turn." |
-
-**The question.** Each of the four has its time, and they want the same times. By the trick is cheap after a short line, and
-its later parts fall only to a long one. Its hit is 18 as she first meets it and 46 four turns later. Where it wears much Block
-of hers it is 35 at once and goes up to 60. But whoever gives it is spared that move. The quarter is small once she has little
-left. The fixed one never changes.
-
-**More than one answer is right.** Somebody who sees the cards to come won twelve fights of sixteen, in seven orders. The order
-everybody would learn (its hit, by the trick, the fixed price, the quarter) was held to in the eight fights of strong decks. It
-lost two that the free order won, and cost 2 health more in the rest.
-
-**It asks the whole run, too.** The four come to about 40 health for somebody who plays them well, so she has to bring half of
-hers to the park. That is what a price in health in Act 3 is worth from now on, and the park says so on the map for as long as it
-is ahead of her. What it took of eight strong decks and eight middling ones, played by somebody who sees the cards to come:
-
-| Health at the gate, of 100 | strong, before | strong, now | middling, before | middling, now |
-|---|---|---|---|---|
-| 75 | 19, seven won | 40, all won | 26, five of five won | 33, four won |
-| 60 | 15, seven won | 33, seven won | 17, seven won | 30, four won |
-| 40 | 15, seven won | none won in fourteen turns | | |
-
-Of the runs that get there one in ten has less than 40 and one in four less than 50; the middle one has 62.
-
-**What can go wrong.**
-
-- *The quarter goes last* in ten of those twelve, so that part can be learnt by heart. Open are when to give its hit, and how
-  short the line may be.
-- *Its hit is left for last.* It is the dearest slip from the start, so somebody who meets it for the first time gives the 10,
-  the 12 and the 14, and then it is the end of her. The player with a person's habits does just that: its hit came last in sixteen
-  of the twenty-seven fights where it gave all four, and it fell in all sixteen. So the slip says that its hits grow, and the
-  wiki's hint says to keep little Block as it comes out and to give its hit early.
-- *Half of the middling decks* find no way through, where nearly all did. They come with 27 to 45 health, and after three of
-  the things there isn't enough left for the fourth.
-- *Four stops in a fight of eight turns.* Each is one press, and always as her turn starts.
-
-**What the test players must learn.** Nothing that stops them: each answer is an act like the crowd's, and both gave all four
-from the first fight on. But the one with a person's habits doesn't tell the slips apart. They differ by a few health, and what
-its cards may do by hundreds, so it only puts the dearest off. By habit the count therefore says what the park takes from
-somebody who hasn't learnt it yet. A line in `value.ts` that owes what is still to be given changed nothing and isn't in.
-
-**The test** (`test/park-parts.test.ts`, "what the last boss takes for getting up, on Hard"). It asks as her next turn starts, out
-of Velvet too, and nothing else goes on until she has given it something. It takes what the slip says, each only once, and as
-many as it gets up. It makes no move in the turn she has given it its hit, and its move after any other. LAND says the least it
-will ask, and whether that is all she would have. It never asks on Regular, nor tells of it in a fight it isn't in. The tests
-of the price for each card play on Regular now.
-
-**A save from before.** An open fight goes on, and it asks from the next time it gets up. So such a fight can end with a thing
-or two not given.
-
-**How it is built.** Written in this form too, on top of the first:
-
-1. `content/park-level.ts`: on Hard `card: 0` and `tolls: { flat: 10, trick: 2, share: 4, hit: 1 }`.
-2. `mechanics/line/tolls.ts`, new: what it has had and what it asks for (`LineState.tolls`), the prices, the words, and the act
-   that gives. Whatever puts it down meets it in one place, `risen`, called from `habits.ts` (`getUp`) and from `payload.ts`
-   once it is out of Velvet. `answerFirst` holds cards, ends and the Wood Chipper until she has answered.
-3. `mechanics/line/park.ts`: the hit it shows (`itsHit`), and its numbers in the fight it is in (`itsParts`).
-4. `mechanics/line/observe.ts`: the copy that prices an end plays on into her next turn, so LAND and RIDE ON know the least of
-   it (`wants`). It is told on the button and not added to what the end takes.
-5. `mechanics/line/spots4.ts`, `words.ts`: the place's words and sign, and the wiki's page.
-6. `client/tolls.tsx`, new: the slips, in the crowd's own frame (`AskOver` in `client/crowd.tsx`), on a desk and on a phone.
-   `client/bill.ts`, `turn.tsx`, `costs.ts`, `cost.tsx`, `bill-words.ts`: the sign on the buttons. `client/spot-sign.tsx`: the rows.
-7. `wiki/hints.ts`, `wiki/questions.ts`: "What do I give it when it gets up?"
+Gone since 31 December 2026. On Hard the Receiver got up four times and she gave it one of four things each time. The owner,
+the same day: "The final fight that isn't the secret ending has way too many phases". It is one boss with one bar
+of health now: [bosses.md](bosses.md), 4. What the prices were and how they were counted is in this file's history. The numbers
+for the park below are the old fight's.
 
 ## What it comes to
 

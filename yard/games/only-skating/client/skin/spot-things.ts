@@ -143,8 +143,8 @@ export const THINGS = {
   /** A pool's wall going down in steps, and the way she goes. */
   deep: F("M1.500 3h7.500v5h5v5h5v5h3.500v3.800H1.500Z") + P("M19 2.200v6.600M16 6.200l3 3 3-3", 2),
   // ---- the Last Park ----
-  /** The Receiver's hook, and her cards. */
-  receiver: O(11.500, 3.600, 2.200, 2) + P("M11.500 6v8.300a4.800 4.800 0 0 1-9.600 0V12", 3) + P("M1.900 11.500l3 2.600", 2) + T(F("M-3-4.300h6v8.600h-6Z"), 19, 7.200, 12) + T(F("M-3-4.300h6v8.600h-6Z"), 17.800, 17.600, -9),
+  /** The Receiver's hook, and her Block on it. */
+  receiver: O(11.500, 3.600, 2.200, 2) + P("M11.500 6v8.300a4.800 4.800 0 0 1-9.600 0V12", 3) + P("M1.900 11.500l3 2.600", 2) + F("M14.200 7.200h8.600v6.300q0 4.900-4.300 7.300q-4.300-2.400-4.300-7.300Z"),
 } as const;
 export type SpotThing = keyof typeof THINGS;
 

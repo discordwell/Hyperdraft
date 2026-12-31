@@ -45,6 +45,7 @@ import { game } from "../content/index.ts";
 import { PARK } from "../content/park.ts";
 import { OWNER_LINE } from "../mechanics/debt/observe.ts";
 import { countedFx } from "../mechanics/line/boards.ts";
+import { TAKES_ALL_NEXT } from "../mechanics/line/park.ts";
 import { setLinePoints } from "../mechanics/line/counts.ts";
 import { cardFxOf, cardLineOf, isPlain } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
@@ -75,9 +76,8 @@ import { useStrips } from "./under.ts";
 import { u, unit } from "./unit.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import { BossName, bossName } from "./boss-name.tsx";
-import { ParkDark, darkOf } from "./park-dark.tsx";
+import { ParkDark } from "./park-dark.tsx";
 import { CrowdAsk, CrowdSign } from "./crowd.tsx";
-import { TollAsk } from "./tolls.tsx";
 import { OwesMark, PartPops, popsAt } from "./pops.tsx";
 import { cannot } from "./stickers.ts";
 import { Stopped } from "./stopped.tsx";
@@ -91,7 +91,6 @@ import { Brings } from "./brings.tsx";
 import { broughtBy } from "./brought.ts";
 import { LiftFlight } from "./lifted.tsx";
 import { SignAnswers, goesOut } from "./answers.tsx";
-import { ThrownCards } from "./thrown.tsx";
 import { LetOff, saidThen } from "./let-off.tsx";
 import { NoBrakes } from "./brakes.tsx";
 import { PayFlight, PaysHere, Pours, SpotMoves, SpotThing, WayUp, guardOf, liveThings, thingAt, wakes, wouldDo } from "./spot-board.tsx";
@@ -108,7 +107,7 @@ import { HandStamp, NOTHING, darkened, scoresNothing } from "./line.tsx";
 import { KIND_INK } from "./skin.tsx";
 import type { HeldTo } from "./takes.tsx";
 import { CarriedSays, TakesRing, landingMatters, marksOf, placeMatters, sizeOver, styleLies, takesPlate } from "./takes.tsx";
-import { deedGlyph, pileShuts, shutsNext, stampKept, stampNext } from "./shut-out.tsx";
+import { deedGlyph, pileShuts, shutsNext, stampNext } from "./shut-out.tsx";
 import { countingLess, pinnedOf, scoringNothing } from "./signs.tsx";
 import { godName } from "./gods.ts";
 import { Asks, Owes, asksSize, asksThen, debtOn, overHis, pricesOver } from "./asks.tsx";
@@ -730,6 +729,8 @@ export function saidLines(said: Said, mech: FightMech | null): readonly Line_[] 
       return [...lastWords("villain"), { by: null, text: PARK_RULE.hangs }];
     case "receiver":
       return [...lastWords("holder"), { by: null, text: PARK_RULE.receiver }];
+    case "takesAll":
+      return [{ by: null, text: TAKES_ALL_NEXT }];
     case "enough":
       return (said.told ?? "").split(/(?<=\.) /).map((text) => ({ by: null, text }));
   }
@@ -737,9 +738,9 @@ export function saidLines(said: Said, mech: FightMech | null): readonly Line_[] 
 
 /** The Last Park's odd rules, each in one short line as it begins to matter: at the fight's start, with Velvet held up at 1, and with the Receiver out. */
 export const PARK_RULE = {
-  start: "At 1 health she stops. Land on her again.",
+  start: "At 1 health she stops. Land on her again, and everybody else goes.",
   hangs: "What holds her up hits harder every turn. Land on her again.",
-  receiver: "It hits you with your own cards, and takes the Block you have left.",
+  receiver: "If you ride, its first move takes all your Block before it hits.",
 } as const;
 
 /** What one of the Last Park's two says in the fight (the bible's `a4-boss`), as captions under their name. */
@@ -1053,7 +1054,7 @@ export function Fight(props: Props) {
    * What a card of hers shows, in the hand and carried alike: its coin (would.ts `coinOf`) and its numbers as they are now.
    */
   const shows = (h: HandCard) => {
-    const stamp = stampKept(pointed, h.uid) ?? stampOf(h, mech, holdsPart(o, "locals_only")) ?? stampNext(shut, h.uid), cost = coinOf(h, mech?.line, would, h.uid === looksAt);
+    const stamp = stampOf(h, mech, holdsPart(o, "locals_only")) ?? stampNext(shut, h.uid), cost = coinOf(h, mech?.line, would, h.uid === looksAt);
     return { stamp, drawn: withIdle(stamped(faceOf(cost === h.cost ? h : { ...h, cost }, h.uid, herOf(o, mech)), stamp, againOf(h, mech)), mech) };
   };
   const styleHeld = styleOf(held.hand, onHer === null ? null : heldUid);
@@ -1097,7 +1098,7 @@ export function Fight(props: Props) {
       <style>{WOULD_FRAMES}</style>
       {mech !== null && Object.keys(mech.line.worn).length > 0 && <style>{SCUFFED}</style>}
       {/* The stage takes a card dropped on no one: a play with no target. Lit while such a card is held (LN503). */}
-      {crowd !== null && <ParkDark dark={darkOf(mech, enc.enemies)} rect={l.stage} />}
+      {crowd !== null && <ParkDark foes={enc.enemies} rect={l.stage} />}
       <div data-drop={DROP.stage} aria-hidden="true" {...(stageLit ? { "data-drop-lit": "true" } : {})} style={{ ...at(l.stage), pointerEvents: "none" }} />
       <HerLight on={onHer !== null} hero={l.hero} />
       {/* A card that goes neither into her line nor among her Styles is for herself. */}
@@ -1179,7 +1180,6 @@ export function Fight(props: Props) {
       <LiftFlight lifted={m.lifted ?? null} at={(uid) => chestIn(l, uid)} />
       <CarriedCard taken={m.taken ?? null} layout={l} />
       <SignAnswers draws={m.draws ?? null} />
-      <ThrownCards flung={m.flung ?? null} deck={o.run.deck} l={l} />
       <FallenWords fallen={m.fallen ?? null} short={shortOf(trick)} at={overFallen(l, m.fallen ?? null)} size={34} wide={box.size.w} />
       <div data-goes="all-out" style={{ display: "contents" }}>
       <Stopped fired={m.fired ?? null} faces={held.inPlay} />
@@ -1197,7 +1197,6 @@ export function Fight(props: Props) {
         </div>
       )}
       {crowd !== null && dealt && <CrowdAsk crowd={crowd} says={wholeLine(enc.stage.line)} rect={l.stage} />}
-      {mech?.line.tolls != null && dealt && <TollAsk tolls={mech.line.tolls} rect={l.stage} />}
       {crowd !== null && dealt && (
         <div style={{ ...at(l.stage), zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>
           <TurnedUp o={o} w={l.stage.w} h={l.stage.h} side="right" />
