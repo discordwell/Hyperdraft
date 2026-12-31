@@ -43,7 +43,7 @@ export const swaps = (f: Fight, uid: string | undefined): boolean => uid !== und
 /** What is said besides of a card, where it is somebody: that no seat is free for them. */
 export const noSeatFor = (f: Fight, uid: string): string | null => ((who) => (who === null || hasSeat(f, who) ? null : noSeat(f, who)))(whoOf(cardOf(f, uid).id));
 export const dayOffSays = (f: Fight): string => `${allRest(f) ? "Worked in" : "Started"} the last fight, and has the day off. Comes up another morning.`;
-/** What setting somebody down takes besides, on Hard: only where enough others would be left to start the next fight. With three people nobody ever rests, and it had stood on all three through whole runs (two players on Hard, 31 December 2026). */
+/** What setting somebody down takes besides, on Hard: only where enough others would be left to start the next fight. With three people nobody ever rests, and it had stood on all three through whole runs (five players on Hard, 31 December 2026). */
 export function restsNext(f: Fight): string {
   const n = f.cards.filter((c) => whoOf(c.id) !== null).length, start = starters(n);
   return allRest(f) && n - Math.max(start, (f.started ?? []).length + 1) >= start ? " Has the day off in the next fight." : "";

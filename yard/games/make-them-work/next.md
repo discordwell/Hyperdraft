@@ -154,6 +154,12 @@ The whole of it: `players/notes/late.md`. For whoever goes on:
   upstairs and holds from the morning on (`afar` in `fight/jobs.ts`, `mark` in `fight/rules.ts`).
 - **A number on a card did nothing, and what it asks for did.** Three last jobs in place of five ended as many rooms before their first evening as before.
 - **Take each card and each person out of a real list, one at a time,** before anything is made weaker: `players/rooms.ts play LIST --who finds --swap exit=line`, and `who:chief=who:lawyer` for people. It was not the card one would have named: with one list 7 of 9 rooms of act 3 ended before an evening, and none with a Lawyer in the Chief of Staff's place.
+- **What is open here, worst first:**
+  1. **Whoever stays at three people has no day off,** so the same best one starts every fight, and turning everybody down is right: `dayOff` in `fight/joins.ts` lets all of them start again where fewer than two others are left. Six of the twelve players of whole runs on this day did it on purpose, for half the run or all of it, and the two of round 2 who did paid 11 and nothing
+     for act 4. "The best pressure in the act" is off for whoever finds that out. Not tried: with three, whoever started the last fight comes up on the second day; or one who starts, and not two.
+  2. **An evening in an empty room costs nothing.** What a Press Secretary puts off buys the room one evening, and where a row has emptied it by then nobody is left to use it: "33,000 h put off until tomorrow still won the same evening." To let the boss wait for those hours would only add a day without a danger.
+  3. **Act 2 is where a Senior Partner found in act 1 walks now:** 0 and 13 patience for the act for two of three.
+  4. **Dish Gloves** give a can to Doug alone, for everybody else sits down after the morning in which it is handed out. Four players read "everybody" and said so. Either the word or the glove.
 - `--who finds` first looks whether a fight can be won before either button (`byDay` in `players/think.ts`). He finds what a list can do and is still worse than people at the one great night: he says what a change does to a list, never what a room costs somebody who reads.
 - The players' own turns can be played again under a new rule from their `log.jsonl`, or from the `.acts.txt` in the notes on the build they were played on.
 

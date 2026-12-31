@@ -544,7 +544,7 @@ test("what a Press Secretary puts off is there tomorrow evening, all of it", () 
   expect(came(step(apply(clone(first), "seat:80:home"), "end").state)).toBe(came(first) + due);
 });
 
-/** 31 December 2026, two players on Hard: with three people "Has the day off in the next fight" stood on every one of them all run long, and nobody ever had it. */
+/** 31 December 2026, five players on Hard: with three people "Has the day off in the next fight" stood on every one of them all run long, and nobody ever had it. */
 test("whoever is said to have the day off in the next fight has it, and nobody else", () => {
   for (const n of [3, 5]) {
     const deck = Array.from({ length: n }, (_, i) => ({ uid: `p${i}`, id: cardOfWho("intern"), level: 0 })), at = { seed: 4, group: "corridor", deck, rules: { ...RULES, foeHits: 2 }, patience: 900, most: 900, people: true };
