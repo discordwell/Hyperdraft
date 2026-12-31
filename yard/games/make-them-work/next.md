@@ -117,7 +117,7 @@ Runs built round emails won 10 of 100 on Hard and round outdoing 23, where a mix
 | no card taken at all | 12 (60) | 18 (60) | | 88 (60) |
 | a first-time player | | | 30 (120) | 53 (120) |
 
-Hard's weeks in acts 3 and 4 are a little longer for it (`TUNE.hard.size`). Of 100 won fights of act 4 on Hard 5 to 7 end on the first day, as before, and 26 to 31 on the second (20). Regular could not be brought under 90: whoever knows the game loses there in act 1 or not at all, and longer
+Before, a run round a way was counted with five and four people of its own, now with three and one (see `--round` below). With today's people the old rules come to 17 and 21 on Hard (60 runs each), so it is the cards. Hard's weeks in acts 3 and 4 are a little longer for it (`TUNE.hard.size`). Of 100 won fights of act 4 on Hard 5 to 7 end on the first day, as before, and 26 to 31 on the second (20). Regular could not be brought under 90: whoever knows the game loses there in act 1 or not at all, and longer
 weeks or less patience only take the first-time player down (the diary has the counts). Three played by hand from act 3 on, two with a list round emails and one round outdoing, and all won (`players/notes/ways-emails-hard.md`, `ways-emails-hard-2.md`, `ways-outdoing-hard.md`): act 4 is still easier for somebody who reads than its numbers say.
 
 - **A card comes up once in a fight,** on day 1 or 2, beside four others and for 3 energy. What only counts emails or pairs is not played then, and does not come again. So every card of a way does a starter's worth alone.
