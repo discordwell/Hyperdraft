@@ -63,7 +63,7 @@ Rooms over before any evening in act 4 (18 rooms; with a plain line in its place
 
 ## What was changed
 
-1. **Exit Interview:** "From now on whoever goes home works first, 3 times for each evening they stayed", 5 underlined. The label over the cards says how many it is for whoever is held, and their note how many after this evening. A fight saved with the card out goes on by the old rule.
+1. **Exit Interview:** "Whoever goes home does 3 last jobs per evening they stayed", 5 underlined. (Round 2 read "From now on whoever goes home works first, 3 times for each evening they stayed": in a phone's hand of five its last line was cut off.) That who came today does nothing is in its note. The label over the cards says how many it is for whoever is held, and their note how many after this evening. A fight saved with the card out goes on by the old rule.
 2. **The Press Secretary, up there:** what any one of his hands over in a day past half of the boss's week arrives tomorrow evening. Nothing is lost, no card counts, two or three who share it are not held up. Last to come down; on Hard from upstairs. Rooms: Washington, its boss, the apartments of act 3, the four houses of every city, the five of every place of act 4.
    Since END TURN alone wins the day after, the boss signs that same evening, after his room has had it: a great day costs an evening, and no empty day follows. In his own row she is as she was.
 3. **A Chief of Staff, by day,** has the whole row work once, as a Chief Efficiency Officer hands out cans once a day. Evenings and nights are as they were.

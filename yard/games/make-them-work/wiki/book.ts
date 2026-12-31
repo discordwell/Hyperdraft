@@ -69,7 +69,7 @@ function markers(): Marker {
 // ---- cards and clothes -----------------------------------------------------------------------------------------------
 
 /** What a card does, by what its sentence says: the list of cards is cut down by it. */
-const DOES: readonly (readonly [string, RegExp])[] = [["hours", /\b[Hh]ands? (?:over|somebody)|hour more|hours (?:count|, )|as hours/], ["shrug", /[Ss]hrug/], ["work", /\bworks?\b|does everything/], ["steps", /\bsteps?\b|highest/], ["people", /Intern|\bsigns?\b|seat|goes home/], ["emails", /emails?\b/], ["calls", /\bcalls?\b/], ["cans", /\bcans?\b/], ["outdo", /outdo/], ["draw", /\b[Dd]raw/], ["energy", /\benergy\b/], ["sleep", /[Ss]leep/]];
+const DOES: readonly (readonly [string, RegExp])[] = [["hours", /\b[Hh]ands? (?:over|somebody)|hour more|hours (?:count|, )|as hours/], ["shrug", /[Ss]hrug/], ["work", /\bworks?\b|does everything|last jobs/], ["steps", /\bsteps?\b|highest/], ["people", /Intern|\bsigns?\b|seat|goes home/], ["emails", /emails?\b/], ["calls", /\bcalls?\b/], ["cans", /\bcans?\b/], ["outdo", /outdo/], ["draw", /\b[Dd]raw/], ["energy", /\benergy\b/], ["sleep", /[Ss]leep/]];
 function cardOf(id: string, { mark, words: used }: Marker): CardEntry {
   const levels = [0, ...(words.more(id, 0) ? [1] : [])].map((level) => words.card(id, level)), { rarity } = CARDS[id]!, starts = STARTER.filter((x) => x === id).length;
   const tiers = levels.map((c, level): Tier => ({ name: `${c.name}${"+".repeat(level)}`, ...(c.cost === null ? {} : { cost: String(c.cost) }), text: [{ text: once(mark(c.text, `c:${id}`)) }] }));
