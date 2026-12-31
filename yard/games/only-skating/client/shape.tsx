@@ -434,7 +434,7 @@ export const foeOfFigure = (id: FigureId): number | null => (/^e([1-9][0-9]*)$/.
 
 // ---- the look's places and their sets (T7 r5; packet-vigil.md sections 4 and 6) -----------------------------------------
 
-/** The look's places (client/skin/world.ts `places`): each fight's set, the home under the rail, and Act 4's Rest. */
+/** The look's places (client/skin/cutouts/places.ts): each fight's set, the home under the rail, and Act 4's Rest. */
 export const PLACES = ["holy-ground", "no-mans-land", "deep-end", "home", "last-park", "pump-room", "undercity"] as const;
 export type Place = (typeof PLACES)[number];
 
@@ -444,7 +444,7 @@ export type FightPlace = Country | SpotId;
 /**
  * Each place's plate, by its art key. The 2D stage and every page picture draw it by vigil's final (the art run's name
  * for `bg/city/stair` is `bg.city.stair`); the Theatre's world is chosen by the same key (`StageScene.backdrop`), which
- * client/skin/world.ts maps to its place. A case has no plate of its own: 44 `bg.case.*` keys have nothing (the art
+ * client/skin/cutouts/places.ts maps to its place. A case has no plate of its own: 44 `bg.case.*` keys have nothing (the art
  * handoff), and a fight stands in its act's place. A spot's key (spots.ts) is its set's alone: with no 3D it is drawn by
  * its country's plate (`flatPlate`).
  */
@@ -496,7 +496,7 @@ export type Share = { readonly x: number; readonly y: number };
  * rides (a handrail, a broken ramp's lip, the pool's coping, the stair set's rail), the line of the foes' floor, and the
  * raised perches a foe may stand on (a step, a crater's rim, a plinth, a bank's coping), each as shares of the stage's
  * rect. The fight's layout (table.tsx, phone/table.ts) stands Scuff at `hero` and each foe on the floor or on a perch;
- * the Theatre's set (client/skin/world.ts) builds what she rides at `hero` and a perch under each of `perches`, at the
+ * the Theatre's set (client/skin/cutouts/places.ts) builds what she rides at `hero` and a perch under each of `perches`, at the
  * stage's aspect on every box, desk and phone, so no figure stands on air. The numbers are the composed screens' contacts.
  */
 /** `air`: how high one who hangs in the air over it has the wheels under her on a desk, where the perch itself leaves no room over her head. */
@@ -521,7 +521,7 @@ export const TITLE_STILL = { pose: "title", golden: "gold", wide: 1.68, high: 1.
 /**
  * Scuff's art key with the gods whose blessings she holds (packet section 5: each god changes her body once, however
  * many of its blessings she holds): `player` alone, or `player~spin~hands`, the gods by their kinds in `KINDS` order.
- * The Theatre's cast draws each change (client/skin/cast.ts reads `heroGodsOf`); the 2D stage draws `player`'s finals for
+ * The Theatre's cast draws each change (client/skin/cutouts/who.ts reads `heroGodsOf`); the 2D stage draws `player`'s finals for
  * every such key.
  */
 export const heroArt = (gods: readonly Kind[], golden = false): string => ["player", ...KINDS.filter((k) => gods.includes(k)), ...(golden ? [GOLDEN] : [])].join("~");
@@ -552,7 +552,7 @@ export const ART = {
   /** The stash under the rail, Act 1's home. */
   home: PLATE.home,
 } as const;
-/** What a gift goes by among her parts, and its own picture, held out in long hands from the dark (skin/giftshots.ts). */
+/** What a gift goes by among her parts, and its own picture, held out in long hands from the dark. */
 export const giftPart = (id: BlessingId): string => `gift_${id}`;
 export const giftArt = (id: BlessingId): string => ART.part(giftPart(id));
 

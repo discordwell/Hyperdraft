@@ -22,7 +22,6 @@ import { LIES_ON, looksLike } from "../content/keys.ts";
 import type { Look } from "./shape.tsx";
 import { ART, PLATE, SEVEN_TWENTY, flatPlate, heroGodsOf } from "./shape.tsx";
 import { Theatre } from "./skin/site.tsx";
-import { SPANS } from "./spans.ts";
 import { cardMiddle } from "./middles.ts";
 import { figureId, standIn, standInOrMissing } from "./standins.tsx";
 
@@ -79,18 +78,6 @@ function paintedPoses(id: string): readonly string[] {
   return poses.includes("idle") ? ["idle", ...poses.filter((p) => p !== "idle").sort()] : [];
 }
 
-/** Her poses beside her finals' own: the 720 is her spin (the beats' `seven_twenty`, LN331). */
-const HERO_MORE: Readonly<Record<string, string>> = { [SEVEN_TWENTY]: "spin" };
-
-/**
- * The poses drawn off the ground (`StageFigure.lifts`, a share of the figure's idle height), by art key: the look renders
- * every pose of a figure in one window on one feet line, so a pose in the air (her pop, spin and grab) stands that far over the idle's feet (spans.ts, measured off the finals by
- * art/spans/measure.mjs). The fight's scene passes `LIFTS[art]` for each figure.
- */
-export const LIFTS: Readonly<Record<string, Readonly<Record<string, number>>>> = Object.fromEntries(
-  Object.entries(SPANS).flatMap(([id, s]) => (s.lifts === undefined ? [] : id === HERO_ART ? [[HERO_ART, s.lifts], ["hero", s.lifts]] : [[ART.foe(id), s.lifts]])),
-);
-
 // ---- the tables -----------------------------------------------------------------------------------------------------------
 
 /** A stand-in's SVG sized for its box (the shell rasterizes it at that size). */
@@ -100,7 +87,7 @@ const sized = (svg: string, size: Size): string => svg.replace("<svg ", `<svg wi
 function figureUrl(key: string, pose: string): string | null {
   const id = finalIdOf(key);
   if (id === null) return null;
-  return FINALS[`char.${id}.${id === HERO_ART ? (HERO_MORE[pose] ?? pose) : pose}`] ?? (pose === "idle" ? (CUT_OUT[`foe/${id}`] ?? CUT_OUT[`foe/${SAME_FIGURE[id] ?? id}`] ?? CUT_OUT[`person/${SAME_FIGURE[id] ?? id}`] ?? null) : null);
+  return FINALS[`char.${id}.${pose}`] ?? (pose === "idle" ? (CUT_OUT[`foe/${id}`] ?? CUT_OUT[`foe/${SAME_FIGURE[id] ?? id}`] ?? CUT_OUT[`person/${SAME_FIGURE[id] ?? id}`] ?? null) : null);
 }
 
 /** Which of a story picture a page shows that cannot show all of it, in shares of what it leaves out: all from its upper edge down. Each is cut so that what it tells lies there (a page is about twice as wide as high); on a phone the signs at the page's corner lie over what is highest, and the words over its foot. */
@@ -137,10 +124,9 @@ const BOSSES: ReadonlySet<string> = new Set(Object.values(game.content.cases).fl
 export const stage: StageTable = {
   // The look's Theatre (LN369, LN527); the 2D stage stays the fallback the screen checks read.
   renderer: Theatre,
-  // Idle first. Scuff: her finals' poses and the 720; a foe: the poses he was rendered in.
+  // Idle first.
   poses: (key) => {
     const id = finalIdOf(key);
-    if (id === HERO_ART) return [...paintedPoses(HERO_ART), ...Object.keys(HERO_MORE)];
     const painted = id === null ? [] : paintedPoses(id);
     return painted.length > 0 ? painted : ["idle"];
   },

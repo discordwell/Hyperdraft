@@ -237,7 +237,7 @@ function bootOf(foes: readonly Stands[], at: At): Stands | undefined {
  * (the blow is seen to land), and how much of it is watched before the replay goes on; a click cuts it short.
  */
 const END = { ms: 1250, after: 140, watched: 1100 } as const;
-/** The Pay Wagon goes over on its side: its two knocks are those of `boss.falls`, 700 and 1100 ms after the blow (skin/cast.ts). */
+/** The Pay Wagon goes over on its side: its two knocks are those of `boss.falls`, 700 and 1100 ms after the blow (skin/cutouts/foes.ts). */
 const WAGON_END = { ms: TURNS_OVER.ms, after: 140, watched: 1360 } as const;
 /** The Great No's hammer on his floor, from the lift of it to when he stands at rest again, and a sign that whips down at her, ms at Normal. A sign swings up as the hammer falls, and what comes next waits only for the first of that. */
 const HAMMER = 900, WHIP = 420;
@@ -386,7 +386,7 @@ function ofHit(uid: number, cue: EventCue): boolean {
 
 /**
  * What a boss's place does as one of its things moves, by its fight and the thing ("" for the row's own): steel, in time
- * with what is seen (skin/cast.ts `strongbox`).
+ * with what is seen (skin/cutouts/foes.ts).
  */
 type BossMove = { readonly sounds: readonly SoundAsk[]; readonly ms: number };
 /** The Giant lifts the hammer her turn ended on: a stone off the ground. */
@@ -414,7 +414,7 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /**
     sand1: { sounds: [{ sound: "mark.sanded", rate: 0.8 }, { sound: "case.floor", rate: 0.6, after: 520 }], ms: 900 },
     sand2: { sounds: [{ sound: "mark.sanded", rate: 0.72 }, { sound: "case.floor", rate: 0.55, after: 520 }], ms: 900 },
   },
-  // A piece jerks off its catch and rides over her on the crane; and comes down on her, on the coping and on the bottom of the pool (skin/spots/hung.ts).
+  // A piece jerks off its catch and rides over her on the crane; and comes down on her, on the coping and on the bottom of the pool (skin/cutouts/hung.ts).
   "a3-collection": {
     ...Object.fromEntries(KINDS.flatMap((k, i) => [
       [`loose-${k}`, { sounds: [{ sound: "foe.breech", rate: 0.8 + i * 0.04 }, { sound: "foe.block", rate: 0.55, gain: -7, after: 420 }], ms: 200 }],
@@ -437,7 +437,7 @@ const fallsOn = (at: At): number => (at.log ?? []).flatMap(flat).filter((e) => i
 const keyAt = (at: At): string | undefined => mechOf(at.before ?? null)?.line.spot.trick?.key;
 /** A Crawler's meal (the shell's cinema/figure/crawl.ts), ms at Normal: how long, when its teeth close on it, and how far one's is behind the next one's. */
 const EATS = "eats", MEAL = { ms: 720, taken: 230, apart: 70 } as const;
-/** The Collector's rod tips the cart that hangs over her at the Deep End: it is up at it for `raises`, and that goes over with it (skin/spots/deep.ts). He holds it so, for as long as `holds`, while the sand runs, until all that was in it is on her (`actBeats`). */
+/** The Collector's rod tips the cart that hangs over her at the Deep End: it is up at it for `raises`, and that goes over with it (skin/cutouts/deep.ts). He holds it so, for as long as `holds`, while the sand runs, until all that was in it is on her (`actBeats`). */
 const TIPS_IT = { raises: 110, holds: 1600 } as const;
 const tipsIt = (who: FigureId, at: At): readonly Beat[] => (at.level === "off" ? [] : [{ beat: "turn", who }, { beat: "attack", who, at: [], hits: 0, swing: "sweep", weight: weightOf(who, at), with: "carts", ...TIPS_IT }]);
 /** The Cook calls the next pot in, on his lid, as long as it is on its way (`BOSS_MOVES`). */
@@ -1141,7 +1141,7 @@ function trickStands(cue: EventCue, at: At): readonly Beat[] {
 
 /** What takes the ground from under whoever loses his move by it: he goes over, each so long after the one before him, and gets up by himself. Anything else only throws him back. */
 const GOES_OVER: Readonly<Partial<Record<string, number>>> = { helmets: 110, statue: 0 };
-/** How long he lies there, ms at Normal; and when the statue is down on the man who stood under it (skin/spots/statue.ts), who doesn't get up. */
+/** How long he lies there, ms at Normal; and when the statue is down on the man who stood under it (skin/cutouts/places.ts), who doesn't get up. */
 const LIES_THERE_FOR = 260, UNDER_IT = { after: 480, lies: 1400 } as const;
 
 /** Whoever has lost the move he showed by now: as a turn starts by what he shows for it, and in their own turn by an act with nothing in it. */

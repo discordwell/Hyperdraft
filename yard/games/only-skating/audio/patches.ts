@@ -246,23 +246,6 @@ const OFF_AT = [0.66, 0.827, 0.994] as const;
 export const PATCHES = {
   // ---- The board under her.
   // The tail struck on the stone.
-  // A searchlight turned on its mount, streets away: its motor, up and down again, and the carbon's hum in it.
-  "city.light": fx(2500, -25, (s0) => {
-    const s = room(dark(s0, 1300), { long: 1.3, wet: 0.5, bright: 1100, near: 0.05 });
-    band(s, { at: 0, dur: 2.4, freq: [[0, 205], [0.5, 268], [1.7, 274], [2.4, 196]], q: 9, loud: [[0, 0], [0.45, 1], [1.7, 0.85], [2.4, 0]] });
-    band(s, { at: 0.05, dur: 2.3, freq: [[0.05, 618], [0.55, 806], [1.75, 822], [2.35, 590]], q: 16, loud: [[0.05, 0], [0.6, 0.6], [1.6, 0.45], [2.35, 0]] });
-    iron(s, 2.3, [310, 512, 870], 0.12, 0.06);
-  }, 2),
-  // The road over her head knocked by something that goes by, and the lamp swinging on its hook.
-  "city.lamp": fx(2600, -23, (s0) => {
-    const s = room(dark(s0, 2300), { long: 1.1, wet: 0.45, bright: 1500, near: 0.02 });
-    push(s, 0, 110, 58, 0.4, 0.4);
-    knock(s, 0.01, 240, 0.8, 0.06, 0.8);
-    for (const [t, k] of [[0.22, 0.5], [0.95, 0.32], [1.65, 0.2], [2.3, 0.11]] as const) {
-      iron(s, t, [980, 1490, 2260], 0.09, k * 0.9);
-      band(s, { at: t, dur: 0.26, freq: [[t, 720], [t + 0.13, 910], [t + 0.26, 760]], q: 22, loud: [[t, 0], [t + 0.1, k * 1.6], [t + 0.26, 0]] });
-    }
-  }, 2),
   "board.pop": fx(170, -8, (s) => {
     s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: s.vary(2300, 0.07), q: 0.8, attack: 0.0004, peak: 2.6 });
     ply(s, 0, s.vary(505, 0.04), 1);
@@ -412,7 +395,7 @@ export const PATCHES = {
   "foe.comes.2": fx(280, -7, (s) => comes(s, 0.45)),
   "foe.comes.3": fx(340, -6, (s) => comes(s, 0.8)),
   "foe.comes.4": fx(400, -4, (s) => comes(s, 1), 2),
-  // One that goes on legs of its own is heard at each foot he sets down (client/skin/figures.ts), and not by the two above.
+  // One that goes on legs of its own is heard at each foot he sets down (client/skin/goes.ts), and not by the two above.
   "foe.step.man": fx(150, -11, (s) => foot(s, 0.3)),
   "foe.step.heavy": fx(420, -6, (s) => foot(s, 1)),
   "foe.step.felt": fx(130, -13, felt),

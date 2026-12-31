@@ -58,7 +58,7 @@ import { unitOf } from "./unit.ts";
 import { TOP, besideHer, phoneLayoutOf } from "./phone/table.ts";
 import type { End, Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LaidFoe, LayoutOf, LineTurn, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
 import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
-import { LIFTS, art, look } from "./art.tsx";
+import { art, look } from "./art.tsx";
 import { type SmallCard, faceTitle, smallCard } from "./card-plus.tsx";
 import { HELD, withOf, moveMood } from "./blows.ts";
 import { DARK, litBy } from "./boss-comes.ts";
@@ -66,7 +66,6 @@ import { hangsInAir } from "./people.ts";
 import { HITS, MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
 import type { MarkOn } from "./marks.tsx";
 import { notThingGlyph, thingGlyph } from "./place-marks.ts";
-import type { Span } from "./spans.ts";
 import { NO_HIT } from "../mechanics/line/spots.ts";
 import type { SpotId } from "./spots.ts";
 import { SPOTS, spotOf } from "./spots.ts";
@@ -161,7 +160,7 @@ export const kindOfFoe = (enemy: string): string | null => {
 /**
  * Scuff's drawn height, as a share of the stage's height, and each figure's in Scuffs: the composed screens' sizes
  * (packet-vigil.md section 4: Scuff 0.279 of the stage, a trooper 0.358, an Unbending Sentry 0.615, a Greedygut 0.586,
- * a Bailiff 0.526, an Attendant 0.483, the Collector 0.494; client/skin/pictures.ts `heights` in a trooper's unit:
+ * a Bailiff 0.526, an Attendant 0.483, the Collector 0.494:
  * Velvet 1.14, the Receiver 1.95, the Pay Wagon 1.92). A party the look has not built (a plain stand-in) stands by its
  * glance in the bible: a nun, an officer or a priest a head over her, a huntsman or a seer taller, the Teeming a heap.
  */
@@ -255,7 +254,7 @@ export function placeIn(enc: Pick<EncounterView, "case">, act?: number): FightPl
 // ---- the layout ---------------------------------------------------------------------------------------------------------
 
 /** A figure's reach either side of its feet, as shares of its height, as it is painted (painted-spans.ts). */
-type Reach = Pick<Span, "left" | "right">;
+type Reach = { readonly left: number; readonly right: number };
 const WIDEST: Reach = { left: 0.5, right: 0.5 };
 /**
  * Who keeps more ground in a fight than his picture takes. The places' marks lie where these leave them free: closer
@@ -279,7 +278,7 @@ const APART = 0.5;
 /** How much of it one of a swarm lies over whoever stands before it by, where there is no more room, as a share of its height: it is long and low, and its head comes to the front of the other's tail. */
 const HEAPS = 0.55;
 /** The room a foe's drawing takes either side of its feet, in shares of its height, with the ground before one who stands apart. */
-export const roomOf = (f: Pick<LaidFoe, "enemy" | "apart">): Span => {
+export const roomOf = (f: Pick<LaidFoe, "enemy" | "apart">): Reach => {
   const reach = spanOf(look.figureArt(f.enemy)), span = partyOf(f.enemy) === "swarm" ? { ...reach, left: Math.max(reach.right, reach.left - HEAPS) } : reach;
   return f.apart === true ? { ...span, left: span.left + APART } : span;
 };
@@ -874,7 +873,7 @@ function freed({ obs, view: v }: Presented, enc: EncounterView, there: FightLayo
   const it = enc.enemies.find((e) => e.enemy === foe("receiver"));
   if (it === undefined || encounterOf(obs) !== null || (v?.encounter ?? null) === null || standing(enc, v).some((e) => e.uid === it.uid)) return [];
   const { feet, height } = placeOf(there, it.uid as number), art = look.figureArt("velvet");
-  return [{ id: FIG.free, art, faces: "left", feet: local(feet), height: (height * FOE_SCALE["velvet"]!) / FOE_SCALE["receiver"]!, weight: "small", kind: "bystander", dark: false, ...(LIFTS[art] === undefined ? {} : { lifts: LIFTS[art] }) }];
+  return [{ id: FIG.free, art, faces: "left", feet: local(feet), height: (height * FOE_SCALE["velvet"]!) / FOE_SCALE["receiver"]!, weight: "small", kind: "bystander", dark: false }];
 }
 
 /**
@@ -890,15 +889,14 @@ export const sceneOf: SceneOf = (m, box) => {
   const local = (p: { readonly x: number; readonly y: number }) => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
   // What lies on her bar would end the fight, and LAND says so (land.tsx).
   const ending = o.turn?.ends.some((e) => e.wins) === true;
-  const lifts = (art: string) => (LIFTS[art] === undefined ? {} : { lifts: LIFTS[art] });
   // As her plate has her health by now; and she stands as one who has that little left (skin/theatre.tsx), and goes up in a trick as far as there is `room` for her.
   const mood = { low: (m.view?.hp ?? o.run.hp) * 4 < o.run.maxHp ? 1 : 0 };
-  const hero: StageFigure = { id: FIG.hero, mood: { ...mood, rounds: mechOf(o)?.line.wheel?.rounds ?? 0, ...ringOn(l), room: (l.hero.feet.y - l.stage.y) / l.hero.height }, art: heroArt(godsHeld(o.gods)), faces: "right", feet: local(l.hero.feet), height: l.hero.height, weight: "small", kind: "fighter", dark: false, ...lifts(ART.hero) };
+  const hero: StageFigure = { id: FIG.hero, mood: { ...mood, rounds: mechOf(o)?.line.wheel?.rounds ?? 0, ...ringOn(l), room: (l.hero.feet.y - l.stage.y) / l.hero.height }, art: heroArt(godsHeld(o.gods)), faces: "right", feet: local(l.hero.feet), height: l.hero.height, weight: "small", kind: "fighter", dark: false };
   return {
     rect: l.stage,
     // The place's plate: the key the 2D stage draws and the Theatre's world is chosen by (shape.tsx `PLATE`).
     backdrop: PLATE[placeIn(enc, o.run.act)],
-    // Under a quarter of her health the light behind her goes down to her board (skin/world.ts).
+    // Under a quarter of her health the light behind her goes down to her board (skin/cutouts/places.ts).
     mood,
     figures: [
       hero,
@@ -907,7 +905,7 @@ export const sceneOf: SceneOf = (m, box) => {
         const figure = look.figureArt(drawnAs(e)), coming = onHisWay(e, m);
         const held = heldNow(e, m.view), ready = held ? HELD : (m.view?.encounter?.turn ?? 0) > enc.turn ? undefined : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
         const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(!held && (m.view?.encounter?.turn ?? 0) <= enc.turn && showsMove(e, enc) ? { [moveMood(e.intent!.name)]: 1 } : {}), ...(e.enemy === "bedtime" ? { late: turnsWaited(now?.statuses ?? e.statuses) } : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
-        return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(held ? { staysReady: true as const } : {}), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...(waits.includes(e) ? { value: litBy(e.enemy as string)!.dark } : coming ? { value: ON_HIS_WAY.value } : {}), ...lifts(figure) };
+        return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(held ? { staysReady: true as const } : {}), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...(waits.includes(e) ? { value: litBy(e.enemy as string)!.dark } : coming ? { value: ON_HIS_WAY.value } : {}) };
       }),
       ...freed(m, enc, there, local),
     ],

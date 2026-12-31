@@ -38,7 +38,7 @@ export type Grab = 'tail' | 'nose' | 'toe' | 'heel' | 'back' | 'both' | 'foot';
 export type Grind = 'fifty' | 'nose' | 'tail' | 'board' | 'crook' | 'smith' | 'feeble' | 'dark';
 
 /**
- * What the blow that ends her does to her, by where it comes from (../bodies.ts `downsHer`): something level at her, that
+ * What the blow that ends her does to her, by where it comes from (../people.ts `downsHer`): something level at her, that
  * lays her on her back in one, her feet out before her; something from above, that beats her down on the spot; or somebody's
  * whole weight, that has her off her feet.
  */

@@ -28,7 +28,7 @@ export const pullsHer = (using: string | undefined): boolean => using === "grab"
 /** Who has her by the strap shakes her on it, and what he takes jumps out of her from the first of it on. */
 export const shakesHer = (using: string | undefined): boolean => using === "shake";
 /**
- * What a foe's act is made with, in the words a body's blows go by (bodies.ts `STRIKES`): what else it does to her, or the
+ * What a foe's act is made with, in the words a body's blows go by (people.ts `DOWNS`): what else it does to her, or the
  * way its hits are done; and one that hits nobody by what it does in place of that.
  */
 export function withOf(act: ActionDef): string | undefined {

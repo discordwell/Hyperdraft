@@ -246,7 +246,7 @@ function Struck(props: { readonly paid: Paid; readonly from: Point; readonly to:
 
 /**
  * Up out of the Deep End with a landing: the wall goes back past her a step at a time as the count beside her takes each
- * (playback.ts `mark`), and at the blow what it does to the place (skin/spots/deep.ts `boom`).
+ * (playback.ts `mark`), and at the blow what it does to the place (skin/cutouts/deep.ts).
  */
 export function WayUp(props: { readonly landed: Landed | null; readonly obs: SkateObs }) {
   const { landed, obs } = props;
@@ -299,7 +299,7 @@ const LASTS: Readonly<Record<string, number>> = { falls: FALLS_MS, ...Object.fro
 /** What stands loose on a stair and rolls to its foot as she first comes down there; where the barrow (`pram`) is the trick's own thing, the trick has it. */
 const LOOSE = "pram";
 
-/** Where a new best is cut on the Stairs of Old: on the low wall, under her name as it goes up it (skin/spots/old-stairs.ts `hers`), clear of the ring, as shares of the stage. */
+/** Where a new best is cut on the Stairs of Old: on the low wall, under her name as it goes up it (skin/cutouts/places.ts), clear of the ring, as shares of the stage. */
 const BY_HER_NAME: Share = { x: 0.2235, y: 0.712 };
 
 /** The number of a new best, cut into the stone beside her name as the chisel goes over it. */
@@ -321,7 +321,7 @@ const GOES_WITH_THE_THING: ReadonlySet<string> = new Set(["a2-boss"]);
 
 /** The numbers as they stand while what the place did is played: `paid` is the last of it, or null with nothing playing. What another thing of the place does (the Cook dips her) leaves them. */
 const chalkedNow = (trick: Pick<SpotTrickView, "key" | "chalked">, paid: Paid | null, since: number | null): SpotTrickView["chalked"] => (paid === null || (paid.to !== null && paid.thing !== null) || !GOES_WITH_THE_THING.has(trick.key) ? trick.chalked : [paid.to === null || (since ?? BROUGHT_MS) < BROUGHT_MS ? null : paid.n]);
-/** How long the next one is on its way to its place, ms at Normal (skin/spots/camp.ts `PUSHED`). */
+/** How long the next one is on its way to its place, ms at Normal (skin/cutouts/places.ts). */
 const BROUGHT_MS = 500;
 
 /** Places whose numbers are one each for what may happen: only the one that would is lit. */

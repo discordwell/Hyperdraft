@@ -3,7 +3,7 @@
 // waits there stands on: its rim is bone where she can go now, mint where she is, red round a hard fight. Pictures, never
 // controls: grid.tsx has the stops and the roads.
 //
-// The print is a picture of its own (skin/render/prints.ts), grey and light, for the paper to be laid over in one ground:
+// The print is a picture of its own, grey and light, for the paper to be laid over in one ground:
 // drawn once, with no filter and no mask of its own on the page.
 
 import type { CSSProperties } from "react";

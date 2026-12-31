@@ -16,7 +16,7 @@ import { cutOut } from "./art.tsx";
 import { SIGN_RED } from "./skin/palette.ts";
 import { StopFigure } from "./stop-figure.tsx";
 
-/** His rope between two posts with his card on it (skin/hideshots.ts `ROPED`). */
+/** His rope between two posts with his card on it. */
 export const ROPED = "thing/hang_roped";
 /** Who sweeps up after her, by the act: that act's own Attendant (content/act1.ts `sweeper`). */
 const SWEEPER: Readonly<Record<number, string>> = { 1: "attendant", 2: "crater_attendant" };

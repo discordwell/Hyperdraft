@@ -1,17 +1,10 @@
-// What goes on in the city while nobody does anything: one small thing at a time, 7 to 12 seconds from one to the next. The
-// stage, the pages and the sound all read the same clock here, so that what is heard is what is seen.
+// What she does while nobody does anything: she taps her tail down, every 14 to 24 seconds. The stage and the sound read the
+// same clock here, so that what is heard is what is seen.
 
-/** A searchlight goes across; she taps her tail down; the lamp is knocked from the road above. */
-export type SmallThing = "light" | "tail" | "lamp";
-/** Where it can be seen: the stage of a fight, a Rest, the page of what a fight pays. */
-export type Seen = "fight" | "rest" | "reward";
-
-/** How long each lasts, ms. */
-const LASTS: Readonly<Record<SmallThing, number>> = { light: 2600, tail: 620, lamp: 3000 };
-/** What comes after what there, round and round. */
-const ROUND: Readonly<Record<Seen, readonly SmallThing[]>> = { fight: ["light", "tail"], rest: ["lamp", "light"], reward: ["light"] };
-/** One in each stretch of this long, begun within the first `WITHIN` of it, ms. */
-const EVERY = 9500, WITHIN = 2500;
+/** How long it takes, ms. */
+const LASTS = 620;
+/** Once in each stretch of this long, begun within the first `WITHIN` of it, ms. */
+const EVERY = 19_000, WITHIN = 5000;
 
 const some = (n: number): number => {
   const x = Math.sin(n * 127.1 + 3.7) * 43758.5;
@@ -19,25 +12,20 @@ const some = (n: number): number => {
 };
 const beginsAt = (n: number): number => (n + 0.4) * EVERY + WITHIN * some(n);
 
-/** What the `n`th of them is there. */
-export const thingAt = (n: number, seen: Seen): SmallThing => ROUND[seen][n % ROUND[seen].length]!;
-
-/** The small thing of a fight's stage under way at `now`, by the page's clock, ms: how far it is, 0 to 1, and which of all there have been; null for most of the time. */
-export function smallAt(now: number = performance.now()): { readonly what: SmallThing; readonly at: number; readonly n: number } | null {
-  const n = Math.floor(now / EVERY - 0.4);
-  if (n < 0) return null;
-  const what = thingAt(n, "fight"), at = (now - beginsAt(n)) / LASTS[what];
-  return at < 0 || at >= 1 ? null : { what, at, n };
+/** The one under way at `now`, by the page's clock, ms: how far it is, 0 to 1; null for most of the time. */
+export function smallAt(now: number = performance.now()): number | null {
+  const n = Math.floor(now / EVERY - 0.4), at = (now - beginsAt(n)) / LASTS;
+  return n < 0 || at < 0 || at >= 1 ? null : at;
 }
 
-/** The next one to begin after `now`, and in how many ms. */
-export function nextSmall(now: number): { readonly n: number; readonly ms: number } {
+/** In how many ms after `now` the next one begins. */
+function nextSmall(now: number): number {
   let n = Math.max(0, Math.floor(now / EVERY - 0.4));
   while (beginsAt(n) <= now) n++;
-  return { n, ms: beginsAt(n) - now };
+  return beginsAt(n) - now;
 }
 
-type Hears = (n: number) => void;
+type Hears = () => void;
 const hears = new Set<Hears>();
 
 /** Calls `fn` as each begins, for as long as the page is shown; gives back what stops it. */
@@ -47,11 +35,10 @@ export function onSmall(fn: Hears): () => void {
   return () => void hears.delete(fn);
 }
 function wait(): void {
-  const next = nextSmall(performance.now());
   setTimeout(() => {
     if (hears.size === 0) return;
     // Nobody sees it where there is no page (audio/turns.tsx listens to a fight without one).
-    if (typeof document !== "undefined" && document.visibilityState !== "hidden") for (const fn of hears) fn(next.n);
+    if (typeof document !== "undefined" && document.visibilityState !== "hidden") for (const fn of hears) fn();
     wait();
-  }, next.ms + 1);
+  }, nextSmall(performance.now()) + 1);
 }

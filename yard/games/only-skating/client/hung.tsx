@@ -25,7 +25,7 @@ import { asked } from "./spot-play.ts";
 import type { Numbers } from "./would.ts";
 
 const ID = "hung";
-/** A label is off its piece while that moves (skin/spots/hung.ts, `HOLD.trick` ms), and on it again where it stops. */
+/** A label is off its piece while that moves (skin/cutouts/hung.ts, `HOLD.trick` ms), and on it again where it stops. */
 const ARRIVES = "hung-arrives var(--way) linear calc(var(--way) * 4) backwards";
 /** His name comes in over the pieces (boss-name.tsx), and what they hit for stands on them once it has gone. */
 const NAMED = `hung-arrives var(--way) linear ${BOSS_COMES.there + BOSS_COMES.comes + BOSS_COMES.stands + BOSS_COMES.goes}ms backwards`;

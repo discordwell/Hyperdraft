@@ -138,7 +138,7 @@ function skating(rig: PaintedScuff, scale: number, golden: (five: Five | null, a
       rig.pose('roll', time, attack, hit, stance ?? (rides === ROLL ? null : rides));
       posed(rig.root);
       const tap = !stance && rides === ROLL && !act && attack === 0 && hit === 0 && time > 0 ? smallAt() : null;
-      const tilt = tap?.what === 'tail' ? TAP.tilt*tapped(tap.at) : 0;
+      const tilt = tap === null ? 0 : TAP.tilt*tapped(tap);
       // Over her back truck: the nose comes up as far as the tail goes down.
       rig.root.rotation.z = tilt;
       if (!stance && rides.at[0] !== 0) { marks.clear(); return [rides.at[0]*size, rides.at[1]*size]; }

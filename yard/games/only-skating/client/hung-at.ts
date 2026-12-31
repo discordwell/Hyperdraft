@@ -1,4 +1,4 @@
-// Where the four pieces of the park are at the Deep End as the Collector has them hung over it (skin/spots/hung.ts draws
+// Where the four pieces of the park are at the Deep End as the Collector has them hung over it (skin/cutouts/hung.ts draws
 // them, hung.tsx says what each is worth), as shares of the stage: the ring a piece hangs by, over the pool and, once it
 // has come loose, over her. Left to right in the order of the kinds.
 
@@ -67,5 +67,5 @@ export const FALL = { ms: 1900, strikes: 790, down: 890, lands: 1230, flat: 1400
  */
 export const HAULS_MS = 1100, SWINGS_ON = 900;
 export const HAUL = { hooks: 260, lifts: 420, takes: 580, apart: 45 } as const;
-/** The cart of sand that hangs over her at the Deep End (skin/spots/deep.ts), ms at Normal: from its tipping until it hangs level again, and when in it the sand is on her, as the health it costs goes. */
+/** The cart of sand that hangs over her at the Deep End (skin/cutouts/deep.ts), ms at Normal: from its tipping until it hangs level again, and when in it the sand is on her, as the health it costs goes. */
 export const SAND_CART = { ms: 2300, strikes: 665 } as const;
