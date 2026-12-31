@@ -13,7 +13,7 @@ import { tips } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useQuiet } from "../client/carry.ts";
 import { type Lay, cellOf } from "./lay.ts";
 import { BOSS_STAYS, goes, rowOf, stays } from "./moving.ts";
-import { type Fight, HOME, type Side, canGoHome, feeTo, laidFor, seatKey } from "./rules.ts";
+import { type Fight, HOME, type Side, canGoHome, feeTo, laidFor, lastJobs, seatKey } from "./rules.ts";
 
 /** Who is held, where the corner of their place is now, and the place they would take: null outside the row, but for the way home (Exit Interview). */
 export type Lifted = { readonly id: number; readonly side: Side; readonly x: number; readonly y: number; readonly to: number | typeof HOME | null };
@@ -114,9 +114,9 @@ export function Seats({ l, side, n, of, held }: { readonly l: Lay; readonly side
 
 /** Where whoever is let go goes home, for a free seat or with Exit Interview out: over his hand, for as long as one of his is held. */
 export function WayHome({ f, l, held }: { readonly f: Fight; readonly l: Lay; readonly held: Lifted | null }) {
-  const m = held === null || held.side !== 0 ? undefined : f.crew.find((q) => q.id === held.id), on = m !== undefined && canGoHome(f, m), over = held?.to === HOME, { phone } = l;
+  const m = held === null || held.side !== 0 ? undefined : f.crew.find((q) => q.id === held.id), on = m !== undefined && canGoHome(f, m), over = held?.to === HOME, last = m === undefined ? 0 : lastJobs(f, m), { phone } = l;
   if (!f.crew.some((q) => canGoHome(f, q))) return null;
-  return <div data-seat={`0:${HOME}`} aria-hidden="true" style={{ ...at(l.hand), pointerEvents: "none", zIndex: 30, boxSizing: "border-box", display: "flex", alignItems: "center", paddingLeft: phone ? 14 : 28, borderRadius: 6, border: `${phone ? 2 : 3}px ${over ? "solid" : "dashed"} var(--focus)`, background: `color-mix(in srgb, var(--focus) ${over ? 34 : 14}%, var(--ground))`, opacity: on ? 1 : 0, transition: "opacity .12s", fontSize: phone ? 16 : 28 }}><span className="display">{(f.stands.exit ?? 0) > 0 ? `HOME, AFTER ${f.stands.exit} LAST JOBS` : "SEND HOME"}</span></div>;
+  return <div data-seat={`0:${HOME}`} aria-hidden="true" style={{ ...at(l.hand), pointerEvents: "none", zIndex: 30, boxSizing: "border-box", display: "flex", alignItems: "center", paddingLeft: phone ? 14 : 28, borderRadius: 6, border: `${phone ? 2 : 3}px ${over ? "solid" : "dashed"} var(--focus)`, background: `color-mix(in srgb, var(--focus) ${over ? 34 : 14}%, var(--ground))`, opacity: on ? 1 : 0, transition: "opacity .12s", fontSize: phone ? 16 : 28 }}><span className="display">{last > 0 ? `HOME, AFTER ${last === 1 ? "A LAST JOB" : `${last} LAST JOBS`}` : "SEND HOME"}</span></div>;
 }
 
 /** What it costs, on whoever is held, in the sign that a card has for it. */

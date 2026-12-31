@@ -11,7 +11,7 @@ export { writes } from "./lying.ts";
 import { BOSS_STAYS, canSeat, pullsAt } from "./moving.ts";
 import { BOSS_SAYS, type Does, ME, PEOPLE, type Rung, amid, grown, inSentence, numberOf, readWho } from "./people.ts";
 import { type Turn, withThem } from "./read.ts";
-import { DESKS, DUE, TOP, type Due, type Fight, LATE, type Man, OPENS, type Side, afterDoug, besides, bites, buildingOf, canGoHome, climbs, comeWith, fee, freeSeats, inTrial, isAtIt, isLate, jobIn, lastOut, manyOf, names, refused, repeats, rests, wentHome, worksFirst, yoursSign } from "./rules.ts";
+import { DESKS, DUE, TOP, type Due, type Fight, LATE, type Man, OPENS, type Side, afterDoug, besides, bites, buildingOf, canGoHome, climbs, comeWith, fee, freeSeats, inTrial, isAfar, isAtIt, isLate, jobIn, lastJobs, lastOut, lastWords, manyOf, mostOfOne, names, refused, repeats, rests, wentHome, worksFirst, yoursSign } from "./rules.ts";
 import { PASSES } from "./act3.ts";
 import { type Bit, aloneOf, hours as hoursOf, jobOf } from "./says.ts";
 import { inYourRow } from "./yours.ts";
@@ -57,7 +57,8 @@ export function tipOf(s: Told, m: Man, side: Side | "up"): Note {
   // "Then he is back in the morning" and "fill that week and you have won" stood under one another (a player at a desk, 2026-12-30).
   const letter = PEOPLE[m.who]!.odd === "returns" ? "When nobody signs any more, you have won." : null, fill = letter ?? (m.more > 0 ? `Has ${m.more + 1} weeks, one after the other: fill them all and you have won.` : "Fill that week and you have won.");
   if (side !== 0 && letter !== null) lines.push(whoSigns(f));
-  if (side === "up" && isAtIt(f, m)) lines.push(m.top !== true ? "Works from up there already." : `Works from up there already, ${worksFirst(f, m) ? "before" : "after"} everybody in the room.`);
+  if (side === "up" && isAfar(f, m)) lines.push("Does it from up there already.");
+  else if (side === "up" && isAtIt(f, m)) lines.push(m.top !== true ? "Works from up there already." : `Works from up there already, ${worksFirst(f, m) ? "before" : "after"} everybody in the room.`);
   if (side === "up" && m.top === true) lines.push(buildingOf(f).top[1] > f.day ? `The boss. Comes down on day ${buildingOf(f).top[1]}, or sooner if nobody else is left. ${fill}` : `The boss. Comes down once nobody else is left up here. ${fill}`);
   else if (m.top === true && PEOPLE[m.who]!.odd === "opens") lines.push("The boss here. All of them full, and you have won.");
   else if (m.top === true) lines.push(m.more > 0 ? `The boss here. ${m.more} more ${m.more === 1 ? "week" : "weeks"} after this one, and you have won.` : `The boss here. ${letter ?? "Fill this week and you have won."}`);
@@ -134,18 +135,26 @@ function outdoesSays(f: Fight, m: Man, over: readonly string[]): string {
   const not = [...(others.length > 0 ? [`when they are only joining in with ${others.join(" or ")}`] : []), ...(sets(does) || does === "crunch" ? ["when this one made them work"] : [])];
   return `Outdoes ${over.join(" and ")}: joins in and works too whenever they work${not.length === 0 ? "" : `, but not ${not.join(", or ")}`}.`;
 }
+/** What it is to send somebody home as things are, and with Exit Interview out what they do before it. */
+function goingSays(f: Fight, m: Man): string {
+  const last = lastJobs(f, m);
+  if (last > 0) return `Drag them onto your cards, and they work ${last === 1 ? "once" : `${last} times`} and go home.${(f.stands.farewell ?? 0) > 0 ? ` After this evening it is ${last + f.stands.farewell!}.` : ""}`;
+  return `Drag them onto your cards, and they go home. ${lastWords(f) ? `They came today, so they do nothing first; after this evening they work ${f.stands.farewell} times.` : "It costs nothing, and a seat is free."}`;
+}
 /** What can be done with somebody by hand, as their note says it. */
 export function byHand(f: Fight, m: Man, side: Side | "up"): readonly string[] {
   const lines: string[] = [];
   if (side !== "up" && canSeat(f, side, m)) lines.push(m.who === ME ? `Drag him, and he works from another place in the row: ${fee(f)} energy.` : `Open to relocation: drag them to another place in ${side === 0 ? "your row" : "the room"}, ${fee(f)} energy.`);
   else if (side === 1 && m.top === true && pullsAt(f, 1)) lines.push(BOSS_STAYS);
-  if (side === 0 && canGoHome(f, m)) lines.push((f.stands.exit ?? 0) > 0 ? `Drag them onto your cards, and they work ${f.stands.exit} times and go home.` : "Drag them onto your cards, and they go home. It costs nothing, and a seat is free.");
+  if (side === 0 && canGoHome(f, m)) lines.push(goingSays(f, m));
   return lines;
 }
 /** What is done to somebody of his by whoever is up there, this evening or all night: on a tag, and as their note says it. Null where nobody does anything. */
 export function keptBy(f: Fight, turn: Turn | null, m: Man): { readonly tag: string; readonly line: string } | null {
   const who = (id: number | undefined): Man | undefined => (id === undefined ? undefined : f.room.find((q) => q.id === id)), by = who(turn?.kept.get(m.id)), host = who(turn?.guest.get(m.id));
   if (by !== undefined) return PEOPLE[by.who]!.does === "assists" ? { tag: "followed around", line: `The ${manyOf(by)} Assistants follow this one around, and nothing gets done this evening. With fewer than ${FOLLOW} of them up there, or with somebody else highest in your row, this one works.` } : { tag: "hears about the bridge", line: "Has to hear all about the bridge this evening, and does nothing else. Only once: tomorrow it is somebody else, if he is still up there." };
+  const late = turn?.late.get(m.id) ?? 0;
+  if (late > 0 && host === undefined) return { tag: `${count(late)} h tomorrow`, line: `The Press Secretary takes ${count(mostOfOne(f))} hours a day from any one person. ${count(late)} more arrive tomorrow evening, whoever goes first then.` };
   return host === undefined ? null : { tag: "guest tonight", line: `Hands over the most today, and is ${amid(host.who).replace(/^the /, "the ")}'s guest until morning: sleeps tomorrow.` };
 }
 /** Whom The One-Thing Man says no to: whom the turn as it stands would make it, and without one whoever it is so far. */
@@ -211,7 +220,8 @@ export const upstairsSays = (tomorrow: number): string => `${tomorrow > 0 ? "" :
 /** What stands on somebody of another day, or of what has grown: what is due and when, how many times as much they hand over, what everything is worth here by whoever builds, and what comes off each thing handed to their side. */
 export function laterOf(f: Fight, m: Man, side: Side): { readonly due: readonly Due[]; readonly times: number; readonly whole: number; readonly off: number; /** By a Rule Keeper up there: how often each of his may work today for nothing. */ readonly limit: number | null } {
   return {
-    due: (f.later ?? []).filter((d) => d.by === m.id && (d.on === true || d.day > f.day)).sort((a, b) => Number(a.on ?? false) - Number(b.on ?? false) || a.day - b.day),
+    // What whoever has gone home, or a card, has still to come stands on Doug.
+    due: (f.later ?? []).filter((d) => (d.by === m.id || (d.by === 0 && m.who === ME)) && (d.on === true || d.day > f.day)).sort((a, b) => Number(a.on ?? false) - Number(b.on ?? false) || a.day - b.day),
     times: m.times ?? 1, whole: PEOPLE[m.who]!.does === "builds" ? larger(f) : 1, off: !m.asleep ? (JOBS[PEOPLE[m.who]!.does]?.less?.(m, numberOf(m.who, side), side) ?? 0) : 0,
     limit: side === 1 && !m.asleep && !m.full && PEOPLE[m.who]!.does === "rulesheet" ? allowed(m) : null,
   };

@@ -28,7 +28,7 @@ import { BODY, Floor, type Plays, worthSays } from "./floor.tsx";
 import type { Calls } from "./lying.ts";
 import { Fee, LIFTS, type Lifted, Seats, type Takes } from "./seat.tsx";
 import { type Turn, gain, yesterday } from "./read.ts";
-import { TOP, type Fight, type Man, type Side, bites, buildingOf, feeTo, gateOf, hasSeat, isAtIt, jobIn, laidFor, lastOut, manyOf, rests, yoursSign } from "./rules.ts";
+import { TOP, type Fight, type Man, type Side, bites, buildingOf, feeTo, gateOf, hasSeat, isAfar, isAtIt, jobIn, laidFor, lastOut, manyOf, rests, yoursSign } from "./rules.ts";
 import { type Bit, aloneOf, signsOf } from "./says.ts";
 
 /** A dark edge round what stands over the heads: every city has greys of its own (client/figure/tone.ts), and it has to be read before ice and marble too. Its signs have the same (seat.tsx). */
@@ -330,7 +330,7 @@ function Building({ s, l, windows }: { readonly s: Scene; readonly l: Lay; reado
 function Glass({ m, s, l, h, w = 200, word, door = false }: { readonly m: Man | null; readonly s: Scene; readonly l: Lay; readonly h: number; /** How wide the window is, for what stands under it. */ readonly w?: number; readonly word: string | null; readonly door?: boolean }) {
   const tip = useTip(m === null ? { title: "Nobody", line: "" } : tipOf(s, m, "up"), m === null ? {} : { page: `e:${m.who}` }), dot = useDot(l.phone ? 1 : 2), { phone } = l, plate = door ? (phone ? 30 : 62 * (l.building.h / 260)) : phone ? 13 : 20, pane = h - plate;
   // Whoever sits at the top is at it from his door, and what it comes to today stands there as it stands over everybody's head.
-  const at_it = m !== null && isAtIt(s.f, m), hours = m === null ? 0 : (s.turn?.by.get(m.id) ?? 0), says = !at_it ? [] : s.f.horn?.now === true ? [{ mark: "huh?" }] : doesNow(s.f, m, hours, 1, s.turn?.end ?? s.f), large = phone ? 15 : 32 * (l.building.h / 260);
+  const at_it = m !== null && isAtIt(s.f, m), hours = m === null ? 0 : (s.turn?.by.get(m.id) ?? 0), afar = m !== null && !at_it && isAfar(s.f, m) ? (JOBS[PEOPLE[m.who]!.does]?.afar ?? []) : [], says = !at_it ? afar : s.f.horn?.now === true ? [{ mark: "huh?" }] : doesNow(s.f, m, hours, 1, s.turn?.end ?? s.f), usual = phone ? 15 : 32 * (l.building.h / 260), large = afar.length > 0 ? Math.min(usual, w / 3.2) : usual;
   return (
     <div {...(m === null ? {} : tip)} {...(m === null ? {} : { "data-upstairs": m.who })} {...(at_it ? { "data-man": m.id } : {})} style={{ position: "relative", height: h, minWidth: 0, boxSizing: "border-box", border: `${phone ? 1 : 3}px solid var(--game-kerb)`, background: door ? "var(--game-door)" : "var(--game-kerb)", overflow: "hidden" }}>
       {m !== null && (
@@ -341,7 +341,7 @@ function Glass({ m, s, l, h, w = 200, word, door = false }: { readonly m: Man | 
       {m !== null && manyOf(m) > 1 && <span className="display" style={{ position: "absolute", right: phone ? 2 : 6, top: phone ? 1 : 4, fontSize: phone ? 13 : 24, lineHeight: 1, color: "var(--focus)", textShadow: EDGE, zIndex: 2, pointerEvents: "none" }}>×{manyOf(m)}</span>}
       {door && m !== null && PEOPLE[m.who]!.does === "onething" && !s.playing && <span style={{ ...tag(l, "var(--focus)", "var(--ink)"), flexDirection: "column", alignItems: "flex-end", position: "absolute", right: phone ? 2 : 6, bottom: plate + (phone ? 2 : 6), zIndex: 2, pointerEvents: "none" }}><Things f={s.f} m={m} l={l} door /></span>}
       {at_it && m.step > 1 && <span style={{ ...tag(l, "var(--ink)", "var(--focus)"), position: "absolute", right: "12%", bottom: plate + (phone ? 4 : 10), zIndex: 1, pointerEvents: "none" }}><Glyph name="step" size={l.text.tag} />{m.step}</span>}
-      {at_it && says.length > 0 && <span className="display" data-does="" style={{ position: "absolute", left: 0, right: 0, top: door ? (phone ? 4 : 12) : 0, display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 4, fontSize: large, lineHeight: 1, whiteSpace: "nowrap", color: hours > 0 ? HURTS : "var(--paper)", textShadow: EDGE, zIndex: 1, pointerEvents: "none" }}><Bits of={says} size={large} /></span>}
+      {says.length > 0 && <span className="display" data-does="" style={{ position: "absolute", left: 0, right: 0, top: door ? (phone ? 4 : 12) : 0, display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 4, fontSize: large, lineHeight: 1, whiteSpace: "nowrap", color: hours > 0 ? HURTS : "var(--paper)", textShadow: EDGE, zIndex: 1, pointerEvents: "none" }}><Bits of={says} size={large} /></span>}
       {m !== null && !s.playing && <span style={{ position: "absolute", left: 0, bottom: plate + (phone ? 22 : 90), width: "100%" }}><Later f={s.then ?? s.f} m={m} side={1} l={l} right /></span>}
       {m !== null && !door && (word !== null || m.step > 1) && (
         <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: plate, display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 7, fontSize: Math.min(l.text.tag * (!phone && s.f.lift.length > 4 ? 0.8 : 0.95), word !== null && m.step > 1 ? (w - (phone ? 6 : 12)) / 4 : w / 3), fontWeight: 700, lineHeight: 1, whiteSpace: "nowrap", ...(word !== null ? { background: "var(--focus)", color: "var(--ink)" } : { background: "var(--ink)", color: "var(--focus)" }) }}>

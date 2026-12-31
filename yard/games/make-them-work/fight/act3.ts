@@ -4,7 +4,7 @@
 
 import type { Hands, Job } from "./jobs.ts";
 import type { Building, Person } from "./people.ts";
-import type { Fight, Man } from "./rules.ts";
+import type { Fight, Man, Side } from "./rules.ts";
 import type { Bit } from "./says.ts";
 import { GOOD, QUESTIONS } from "./survey.ts";
 
@@ -17,6 +17,11 @@ export type DoesInAct3 = "books" | "compounds" | "introduces" | "survey" | "full
 export const PASSES = " Leaves out anybody who has others work again too: a Team Lead, a Chief of Staff, a Brand Coach, an Accountability Partner.";
 const hours = (n: number): string => `${n} hour${n === 1 ? "" : "s"}`;
 const g = (sign: Extract<Bit, { sign: string }>["sign"]): Bit => ({ sign }), t = (n: number | string): Bit => ({ n: String(n) }), o = (mark: string): Bit => ({ mark });
+/** How long an episode of the Podcast Host's is. In his row it begins longer and grows by an hour each: by two for each one, 41 of them on one morning were 1,700 hours of one card for a white collar's price, and won an apartment and a last boss
+ *  before any evening (a player on Hard, 31 December 2026). */
+const episode = (side: Side, n: number, nth: number): number => (side === 1 ? n * nth : 3 + nth);
+/** Half of a week of whoever sits at the top: so much of any one person of his a Press Secretary up there lets through in a day. To the hour: in round numbers it was 750 of a week of 1,570 (a player on Hard, 31 December 2026). */
+export const halfWeek = (f: Pick<Fight, "room" | "lift">): number => Math.floor(([...f.room, ...f.lift].find((m) => m.top === true)?.week ?? Infinity) / 2);
 /** So many evenings ahead the Kindergarten Strategist has planned. */
 const AHEAD = 3;
 /** The seven fields of somebody's week, as their calendar has them (board.tsx `Week`). */
@@ -120,16 +125,16 @@ export const ACT3_JOBS: Readonly<Record<DoesInAct3, Job>> = {
   },
   episodes: {
     hands: true, counts: true,
-    run({ f, m, n, k, hand }) {
+    run({ f, side, m, n, k, hand }) {
       m.grown = (m.grown ?? 0) + 1;
       m.did = f.day;
-      hand(n * k * m.grown);
+      hand(episode(side, n, m.grown) * k);
     },
     // Only where he has been on the air himself: put to sleep, or sent back, he has nobody on (a player on Hard, 31 December 2026).
     evening: ({ f, m, side, guest }) => void (side === 1 && m.did === f.day && guest()),
-    says: ({ n, hand, side }) => `Every episode is longer than the last: ${hand.toLowerCase()} ${hours(n)}, then ${2 * n}, then ${3 * n}, and so on, each time he works.${side === 1 ? " Every night he has a guest: whoever in your row handed over the most that day talks until morning, and sleeps the next day." : ""}`,
-    brief: ({ n }) => `Every episode is longer: ${hours(n)}, then ${2 * n}, then ${3 * n}, each time he works.`,
-    signs: ({ n }) => [g("hours"), t(n), o("+"), t(n), o("+ …")],
+    says: ({ n, k, one, hand, side }) => `Every episode is longer than the last: ${hand.toLowerCase()} ${hours(k * episode(side, one, 1))}, then ${k * episode(side, one, 2)}, then ${k * episode(side, one, 3)}, and so on, each time he works.${side === 1 ? " Every night he has a guest: whoever in your row handed over the most that day talks until morning, and sleeps the next day." : ""}`,
+    brief: ({ k, one, side }) => `Every episode is longer: ${hours(k * episode(side, one, 1))}, then ${k * episode(side, one, 2)}, then ${k * episode(side, one, 3)}, each time he works.`,
+    signs: ({ k, one, side }) => [g("hours"), t(k * episode(side, one, 1)), o("+"), t(k * (episode(side, one, 2) - episode(side, one, 1))), o("+ …")],
   },
   remote: {
     hands: true, home: true,
@@ -139,11 +144,13 @@ export const ACT3_JOBS: Readonly<Record<DoesInAct3, Job>> = {
     signs: ({ n }) => [g("hours"), t(n)],
   },
   defers: {
-    run: ({ side, n, k, putsOff }) => putsOff(side, n * k),
-    says: ({ n, side }) => `"I'll get back to you on that." Puts off ${hours(n)} until tomorrow, of what ${side === 1 ? "your row hands over next day" : "they hand you today"}.`,
+    most: true, afar: [o("later")],
+    run: ({ side, n, k, putsOff }) => void (side === 0 && putsOff(side, n * k)),
+    says: ({ n, side }) => (side === 1 ? `"I'll get back to you on that." Of what any one of yours hands over in a day, everything past half of the boss's week arrives tomorrow evening, also on the day she signs.` : `"I'll get back to you on that." Puts off ${hours(n)} until tomorrow, of what they hand you today.`),
     brief: ({ n }) => `Puts off ${hours(n)} of theirs until tomorrow.`,
-    signs: ({ n }) => [g("hours"), t(n), o("› tomorrow")],
-    now: (_f, m, side) => [o("later"), t((side === 1 ? ACT3_PEOPLE["press"]!.n : ACT3_PEOPLE["press"]!.yours!) * m.step)],
+    signs: ({ n, side }) => [g("hours"), side === 1 ? o("> ½ week") : t(n), o("› tomorrow")],
+    notes: (f, _m, side) => (side === 1 ? [`Half of his week is ${hours(halfWeek(f))}.`] : []),
+    now: (f, m, side) => (side === 1 ? [g("hours"), t(`> ${halfWeek(f).toLocaleString("en-US")}`), o("› later")] : [o("later"), t(ACT3_PEOPLE["press"]!.yours! * m.step)]),
   },
   lunch: {
     hands: true,
@@ -191,7 +198,7 @@ export const ACT3_PEOPLE: Readonly<Record<string, Person>> = {
   valedictorian: at("Valedictorian", "white", 20, "levels", 4, "Raising her hand to ask if this will be graded.", "Does the lawn for extra credit"),
   podcast: at("Podcast Host", "white", 20, "episodes", 2, "Recording episode four hundred. It is about his morning.", "Interviews the tomatoes"),
   remote: at("Remote Worker", "white", 18, "remote", 4, "On a call, in a shirt and swimming trunks.", "Mows your lawn from another country", { seats: 0 }),
-  press: at("Press Secretary", "white", 22, "defers", 60, "Not answering a question. It takes her nine minutes.", "Tells the neighbors that you are aware of the noise", { yours: 12 }),
+  press: at("Press Secretary", "white", 22, "defers", 12, "Not answering a question. It takes her nine minutes.", "Tells the neighbors that you are aware of the noise", { yours: 12 }),
   lobbyist: at("Lobbyist", "executive", 42, "lunch", 5, "Paying for somebody's lunch.", "Gets your fence moved by a foot", { yours: 8 }),
   angel: at("Angel Investor", "owner", 1, "loans", 1, "At his second breakfast.", "Makes your second breakfast", HIRED),
   club: at("Owner of the Members' Club", "owner", 1, "introduces", 1, "Looking over your shoulder for somebody better.", "Decides who may walk on the lawn", HIRED),
@@ -199,8 +206,10 @@ export const ACT3_PEOPLE: Readonly<Record<string, Person>> = {
 };
 
 type Lay = Pick<Building, "who" | "top"> & Partial<Building>;
-const office = (lay: Lay): Building => ({ act: 3, rank: "fight", weeks: [3.5, 6.1], first: 3, least: 5, ...lay });
-const flat = (lay: Lay): Building => ({ act: 3, rank: "hard", weeks: [3.8, 6.6], first: 3, least: 5, ...lay });
+// The Press Secretary is the last to come down, in Washington, in every apartment, and in the rooms that stand in all four cities: in the first group a strong row had her sign before she had put anything off.
+// Of the four at the end of a city only the Angel Investor has her: he had cost none of six players a point, and the three others cost 16 to 34 as they were (31 December 2026).
+const office = (lay: Lay): Building => ({ act: 3, rank: "fight", weeks: [3.5, 6.1, 6.1], first: 3, least: 5, ...lay });
+const flat = (lay: Lay): Building => ({ act: 3, rank: "hard", weeks: [3.8, 6.6, 6.6], first: 3, least: 5, ...lay });
 const last = (lay: Lay): Building => ({ act: 3, rank: "boss", weeks: [3.4, 6.1, 11], first: 3, least: 5, ...lay });
 export const ACT3_BUILDINGS: Readonly<Record<string, Building>> = {
   // Austin: they ask, they record, they work from home.
@@ -209,33 +218,33 @@ export const ACT3_BUILDINGS: Readonly<Record<string, Building>> = {
   coworking: office({ city: "austin", who: [["podcast", "remote", "intern"], ["middleman", "hustles", "intern*2"]], top: ["chief", 2, 1400] }),
   // Nine people and no food: it is full before one has looked round, and then the coach shouts.
   foodtruck: office({ city: "austin", who: [["coach", "runclub", "intern*2"], ["poster", "banker*2", "intern*2"]], top: ["night", 2, 1700] }),
-  heights: flat({ city: "austin", who: [["banker*2", "podcast", "remote*2"], ["hand*2", "morning*2", "lawyer*2", "hustles"]], top: ["passive", 1, 1920] }),
+  heights: flat({ city: "austin", who: [["banker*2", "podcast", "remote*2"], ["morning*2", "lawyer*2", "hustles"], ["press"]], top: ["passive", 1, 1920] }),
   questions: last({ city: "austin", who: [["podcast", "consultant", "intern*2"], ["recovery*2", "growth", "hand*2", "remote"], ["brand", "chief"]], top: ["survey", 2, 4200] }),
   // Boston: everything is planned, and the boat is full.
   boathouse: office({ city: "boston", soft: true, who: [["coach", "runclub", "intern"], ["intern", "morning", "intern*2"]], top: ["vest", 2, 1540], first: 3, least: 6 }),
   places: office({ city: "boston", who: [["morning*2", "recovery", "hand"], ["valedictorian", "intern*2", "partner"]], top: ["kinder", 2, 1900] }),
   screens: office({ city: "boston", who: [["kinder", "banker*2", "intern"], ["banker*2", "lawyer", "valedictorian"]], top: ["night", 2, 2200] }),
   lecture: office({ city: "boston", who: [["review", "hand", "intern"], ["valedictorian", "coach", "hand"]], top: ["dean", 2, 1300] }),
-  members: flat({ city: "boston", who: [["coach", "poster", "banker"], ["lawyer", "valedictorian", "intern*2"]], top: ["club", 2, 1900] }),
+  members: flat({ city: "boston", who: [["coach", "poster", "banker"], ["valedictorian", "intern*2"], ["press"]], top: ["club", 2, 1900] }),
   market: last({ city: "boston", who: [["banker*2", "lawyer", "intern*2"], ["valedictorian", "lawyer", "coach", "hand"], ["kinder", "night"]], top: ["fund", 1, 4400] }),
   // Washington: everything is a favor, and everything takes until tomorrow.
-  corridor: office({ city: "washington", who: [["lobbyist", "press", "intern"], ["consultant", "hustles", "hand"]], top: ["chief", 2, 2300] }),
-  glassfloor: office({ city: "washington", soft: true, who: [["banker", "lawyer", "press"], ["hand*2", "lawyer*2", "banker*2"]], top: ["night", 2, 1750] }),
-  briefing: office({ city: "washington", who: [["press", "poster", "intern*2"], ["press*2", "consultant", "hustles", "intern*3"]], top: ["lobbyist", 2, 1750] }),
+  corridor: office({ city: "washington", who: [["lobbyist", "hand", "intern"], ["consultant", "hustles"], ["press"]], top: ["chief", 2, 2300] }),
+  glassfloor: office({ city: "washington", soft: true, who: [["banker", "lawyer", "hand"], ["lawyer*2", "banker*2"], ["press"]], top: ["night", 2, 1750] }),
+  briefing: office({ city: "washington", who: [["banker", "poster", "intern*2"], ["consultant", "hustles", "intern*3"], ["press"]], top: ["lobbyist", 2, 1750] }),
   // One of them has the telephone, and everybody else lives on it.
-  redphone: office({ city: "washington", who: [["consultant", "press", "hustles"], ["hustles", "partner", "hustles*2"]], top: ["efficiency", 2, 1900] }),
-  embassy: flat({ city: "washington", who: [["lobbyist", "poster", "banker*2"], ["growth", "partner", "press*2"]], top: ["philanthropist", 3, 1320] }),
-  breakfast: last({ city: "washington", who: [["banker*2", "morning", "lawyer*2"], ["press*2", "lawyer*2", "recovery*2", "hand*2"], ["lobbyist", "night"]], top: ["angel", 1, 7000] }),
+  redphone: office({ city: "washington", who: [["consultant", "partner", "hustles"], ["hustles", "hustles*2"], ["press"]], top: ["efficiency", 2, 1900] }),
+  embassy: flat({ city: "washington", who: [["lobbyist", "poster", "banker*2"], ["growth", "partner"], ["press"]], top: ["philanthropist", 3, 1320] }),
+  breakfast: last({ city: "washington", who: [["banker*2", "morning", "lawyer*2"], ["lawyer*2", "recovery*2", "hand*2"], ["press", "lobbyist", "night"]], top: ["angel", 1, 7000] }),
   // New York, until 30 December 2026 one of the two cities of act 4. Its rooms there keep their names for the runs that stand in them; `like`: whose painting this is.
   scaffold: office({ like: "tower", city: "newyork", soft: true, who: [["consultant", "intern", "intern"], ["hustles", "consultant*2", "growth"]], top: ["chief", 2, 1700] }),
   waitinglist: office({ like: "waiting", city: "newyork", who: [["morning", "recovery", "hand"], ["triathlon", "morning*2", "intern*3"]], top: ["efficiency", 2, 2000] }),
   overnight: office({ like: "plsfix", city: "newyork", who: [["banker", "hand", "consultant"], ["lawyer", "banker*2", "intern*2"]], top: ["mail", 2, 1700] }),
   interview: office({ like: "smalltable", city: "newyork", who: [["morning", "poster", "intern"], ["recovery", "morning*2", "intern*2"]], top: ["admissions", 2, 1100] }),
-  roofgarden: flat({ like: "garden", city: "newyork", who: [["poster", "growth", "runclub"], ["vest", "intern*2", "partner"]], top: ["philanthropist", 3, 1250] }),
+  roofgarden: flat({ like: "garden", city: "newyork", who: [["poster", "growth", "runclub"], ["vest", "partner"], ["press"]], top: ["philanthropist", 3, 1250] }),
   fatherslawn: last({ like: "rooflawn", city: "newyork", who: [["banker*2", "lawyer", "intern*2"], ["lawyer*2", "banker*2", "partner", "poster"], ["vest", "night"]], top: ["father", 2, 3400], again: 1 }),
   // Any of the four: with four of each city's own, these are as many as it takes that hardly one way in a thousand passes one building twice.
-  finishline: office({ like: "gala", who: [["runclub*2", "poster", "growth"], ["poster", "intern*3", "partner"]], top: ["philanthropist", 3, 1300] }),
-  stairs: office({ who: [["valedictorian", "growth", "morning"], ["growth", "triathlon", "intern*3"]], top: ["brand", 2, 1700] }),
-  wineladder: flat({ like: "winewall", who: [["lobbyist", "lawyer", "banker"], ["partner", "hand", "lawyer", "intern*2"]], top: ["night", 2, 1900] }),
-  gym: flat({ who: [["coach", "runclub", "growth"], ["partner", "morning*2", "intern*3"]], top: ["vest", 2, 2110] }),
+  finishline: office({ like: "gala", who: [["runclub*2", "poster", "growth"], ["intern*3", "partner"], ["press"]], top: ["philanthropist", 3, 1300] }),
+  stairs: office({ who: [["valedictorian", "growth", "morning"], ["triathlon", "intern*3"], ["press"]], top: ["brand", 2, 1700] }),
+  wineladder: flat({ like: "winewall", who: [["lobbyist", "lawyer", "banker"], ["partner", "lawyer", "intern*2"], ["press"]], top: ["night", 2, 1900] }),
+  gym: flat({ who: [["coach", "runclub", "growth"], ["morning*2", "intern*3"], ["press"]], top: ["vest", 2, 2110] }),
 };

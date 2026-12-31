@@ -50,6 +50,11 @@ export function doneBy(t: Turn | undefined, f: Fight): string {
   const says = most.flatMap(([id, n]) => ((m, often) => (m === undefined ? [] : [`${amid(m.who)} ${count(n)}${often > 1 ? ` by working ${often} times` : ""}${f.crew.some((q) => q.id === id) ? "" : ", who signs tonight and works along"}`]))(all.find((q) => q.id === id), [...(t.works.get(id)?.values() ?? [])].reduce((a, b) => a + b, 0)));
   return says.length < 2 ? "" : `\nMost of the hours: ${says.join("; ")}.`;
 }
+/** Whose hours of it arrive only tomorrow: the button had 1,000 of 2,300, and nothing on it said where the others were. */
+function lateOf(t: Turn | undefined, f: Fight): string {
+  const some = [...(t?.late ?? [])].flatMap(([id, n]) => ((m) => (m === undefined ? [] : [`${count(n)} of ${amid(m.who)}'s`]))([...f.crew, ...f.room, ...f.lift, ...t!.end.crew].find((m) => m.id === id)));
+  return some.length === 0 ? "" : `\nPut off until tomorrow evening: ${some.join(", ")}.`;
+}
 /** What a turn costs him, by whom, for the note on its button. */
 export function costOf(t: Turn | undefined, f: Fight): string {
   if (t === undefined || (t.end.over !== "lost" && t.end.patience >= f.patience)) return "";
@@ -76,4 +81,4 @@ export function firstWins(f: Fight, which: Which): boolean {
 }
 
 /** All that a button's note says of the turn as it stands. */
-export const endNote = (t: Turn | undefined, f: Fight): string => leadsTo(t, f) + doneBy(t, f) + costOf(t, f) + nextOf(t, f);
+export const endNote = (t: Turn | undefined, f: Fight): string => leadsTo(t, f) + doneBy(t, f) + lateOf(t, f) + costOf(t, f) + nextOf(t, f);

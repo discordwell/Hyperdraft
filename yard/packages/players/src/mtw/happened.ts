@@ -107,7 +107,7 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
       case "pair": what(`${name(e.b)} outdoes ${name(e.a)}`); break;
       case "cans": what(`${e.by === 0 ? "" : `${name(e.by)}: `}+${e.n} ${e.n === 1 ? "can" : "cans"} for everybody`); break;
       case "off": what(`${count(e.n)} h of ${e.by === 0 ? "the card" : name(e.by)} put off until tomorrow`); break;
-      case "answer": what(`${e.gnome === true ? "the gnome answers" : "answered"}: ${g.survey.askedNow(was, { by: e.id, q: e.q, k: everybody(was).find((m) => m.id === e.id)?.step ?? 1 }, g.people.amid).words[e.a]}${((then) => (then === undefined ? "" : `. "${then}"`))(g.survey.questionOf(e.q).answers[e.a].then)}`); break;
+      case "answer": what(`${e.gnome === true ? "the gnome answers" : "answered"}: ${g.survey.askedNow(was, { by: e.id, q: e.q, k: e.k }, g.people.amid).words[e.a]}${((then) => (then === undefined ? "" : `. "${then}"`))(g.survey.questionOf(e.q).answers[e.a].then)}`); break;
       case "back": what(`Major revisions: ${card(e.uid)} comes back and does nothing`); break;
       case "returned": what(`${name(e.id)} is sent back, and does nothing`); break;
       case "horn": what("HOOOONK"); break;

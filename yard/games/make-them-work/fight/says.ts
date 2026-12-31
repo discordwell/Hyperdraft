@@ -38,7 +38,7 @@ export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Hig
       case "callsToEmails": return `Picks up every phone. Writes ${n} emails for each call, and ${n} when there is none.`;
       case "again": return `Whoever stands before this one works again${times(k)}.${PASSES}`;
       case "again2": return `The ${["", "one", "two", "three", "four"][higher.before]} before this one work again${times(grown(higher, "again", k))}.${PASSES}`;
-      case "callsToWork": if (higher.calls === "all") return `Everybody else in ${row} works again${times(k)}. Picks up every phone: for each call ${k > 1 ? `${k} of them work` : "one of them works"} once more, from left to right, but nobody who makes calls.${PASSES}`;
+      case "callsToWork": if (higher.calls === "all") return `Everybody else in ${row} works again${times(k)}.${side === 0 ? " By day that happens only once." : ""} Picks up every phone: for each call ${k > 1 ? `${k} of them work` : "one of them works"} once more, from left to right, but nobody who makes calls.${PASSES}`;
         return `Picks up every phone. For each call, and at least ${["", "once", "twice", "three times", "four times"][higher.calls]}, somebody works again${times(k)}, from the first in ${row} on.`;
       // "Once, or every day?" (a player by hand, 2026-12-29).
       case "interns": return `Brings ${k > 1 ? `${k} Interns` : "an Intern"} along${side === 1 ? ", with a short week" : " each time this one works"}.`;
@@ -83,7 +83,7 @@ function shortly(who: string, k: number, higher: Higher): string {
     case "perDay": return `${hours(n)} for every day of this fight.`;
     case "emailsPerCall": return `${hours(n)}, ${k} more for each email, and all of it again for each call.`;
     case "callsToEmails": return `Picks up every phone. ${n} emails for each call, or ${n} for none.`;
-    case "callsToWork": return higher.calls === "all" ? `Everybody else works again${times(k)}. Picks up every phone: for each call ${k > 1 ? `${k} of them work` : "one of them works"} once more, but nobody who makes calls.` : whole();
+    case "callsToWork": return higher.calls === "all" ? `Everybody else works again${times(k)}, by day only once. Picks up every phone: for each call ${k > 1 ? `${k} of them work` : "one of them works"} once more, but nobody who makes calls.` : whole();
     case "cans": return whole().replace(", however often this one works", "");
     case "next": return k > 1 ? `Does what whoever sits after this one does, on step ${k}.` : whole();
     case "interns": return `${k > 1 ? `${k} Interns come` : "An Intern comes"} along each time this one works.`;

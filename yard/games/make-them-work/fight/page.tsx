@@ -149,6 +149,10 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       if (e.n > e.held) fly.count(e.at, e.side === 1 ? -(e.n - e.held) : e.n - e.held, e.side === 1 ? spot(e.at) : [spot(e.at)[0], l.theirs.y + l.number + l.figure * 0.86], e.side === 1 ? "var(--game-red)" : "var(--paper)");
       if (e.side === 1) e.n > e.held && fly.shake(e.n - e.held);
       else fly.move(e.at, "hit");
+    } else if (e.t === "off" && e.past === true) {
+      // What is put off is seen to go to whoever does it: the phones went on being picked up, and nothing came of it that one could see.
+      const by = [...v.room, ...v.lift].find((m) => PEOPLE[m.who]!.does === "defers");
+      fly.fly("hours", spot(e.by), by === undefined ? [l.building.x + l.building.w / 2, l.building.y + l.building.h / 2] : spot(by.id), ms);
     } else if (e.t === "poach") {
       fly.word("TAKEN BACK!", [Math.max(l.x0, spot(e.man.id)[0] - (phone ? 60 : 150)), l.theirs.y + l.number * 1.3], phone ? 22 : 50);
       fly.move(e.man.id, "anew");

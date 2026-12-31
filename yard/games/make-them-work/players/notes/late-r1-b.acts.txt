@@ -1,0 +1,341 @@
+1 Take the Old Bike Helmet
+2 Go to 1a, The Recovery Room
+3 The Drawer Nobody Opens on Intern B
+4 The Lawn on Intern B
+5 Mine Too on Intern B
+6 End turn
+7 Promotion on Intern B
+8 The Garage on Intern C
+9 The Gutters on Intern C
+10 End turn
+11 The Lawn on the Morning Person
+12 The Drawer Nobody Opens on the Morning Person
+13 The Gutters on the Morning Person
+14 Press the Morning Person
+15 End turn
+16 Overtime
+17 Take Hot Desk
+18 Biohacker goes on your list
+19 Go to 2a, Ride the Bus
+20 Ride along to the office
+21 Shrug
+22 Shrug
+23 Set down Biohacker behind Doug
+24 Press the Temp
+25 Mine Too on the Biohacker
+26 End turn
+27 Shrug
+28 Promotion on the Biohacker
+29 Hot Desk on the Biohacker
+30 End turn
+31 Shrug
+32 Promotion on the Biohacker
+33 Mine Too on the Biohacker
+34 Overtime
+35 Take Healthy Competition
+36 Motivational Speaker goes on your list
+37 Put on: Fingerless Gloves
+38 Put on: Boat Shoes
+39 Go on
+40 Go to 3a, Closing-down sale
+41 Buy All Hands
+42 Buy Healthy Competition
+43 Cross a line off your list
+44 Cross off The Lawn
+45 Go on
+46 Go to 4a, Elevator Pitch
+47 Say that it is you
+48 Go on
+49 Go to 5a, The Office Kitchen
+50 Set down Motivational Speaker at the front
+51 Set down Biohacker behind Doug
+52 Press the Thought Leader
+53 Healthy Competition: the Biohacker outdoes Motivational Speaker G
+54 Hot Desk on Motivational Speaker G
+55 Mine Too on Motivational Speaker G
+56 End turn
+57 Promotion on the Thought Leader
+58 Overtime
+59 Take Quick Call
+60 Thought Leader goes on your list
+61 Go to 6a, The House with the Moving Boxes
+62 Set down Motivational Speaker at the front
+63 Quick Call on Motivational Speaker H
+64 Set down Thought Leader behind Doug
+65 The Garage on the Run Club Captain
+66 The Gutters on the Intern
+67 Send the Run Club Captain home
+68 End turn
+69 Healthy Competition: the Thought Leader outdoes the Junior Banker
+70 Healthy Competition: Motivational Speaker H outdoes Doug
+71 Mine Too on the Junior Banker
+72 End turn
+73 Overtime
+74 Take Quick Call
+75 Team Lead goes on your list
+76 Put on: Rubber Boots
+77 Go on
+78 Go to 7a, A bed
+79 Go over your list
+80 Underline Team Lead
+81 Go to 8a, Lunch with Dad
+82 Shrug
+83 Shrug
+84 Set down Biohacker at the front
+85 Press Bryce
+86 Set down Team Lead+ behind the Biohacker
+87 Healthy Competition: the Team Lead outdoes the Biohacker
+88 End turn
+89 Set down Thought Leader behind the Biohacker
+90 Promotion on the Thought Leader
+91 Quick Call on the Biohacker
+92 End turn
+93 Send Intern B home
+94 Set down Motivational Speaker behind the Biohacker
+95 Quick Call on the Biohacker
+96 End turn
+97 Take Relocation Package
+98 Bryce goes on your list
+99 Go on
+100 Go to 1a, The Night Desk
+101 Press Intern C
+102 Set down Motivational Speaker at the front
+103 Quick Call on the Motivational Speaker
+104 Mine Too+ on the Motivational Speaker
+105 Set down Bryce behind Doug
+106 All Hands
+107 End turn
+108 Shrug
+109 Healthy Competition: the Doctor in Training outdoes the Motivational Speaker
+110 Healthy Competition: Bryce outdoes the Motivational Speaker
+111 Doug sits down
+112 End turn
+113 Quick Call on the Motivational Speaker
+114 End turn
+115 Take Overqualified
+116 Doctor in Training goes on your list
+117 Put on: Fleece Vest
+118 Go on
+119 Go to 2a, Elevator Pitch
+120 Look out of the window
+121 Go on
+122 Go to 3a, Ride the Bus
+123 Put one in front of an office
+124 Go on
+125 Undo
+126 Undo
+127 Sit down on it
+128 Go on
+129 Go to 4a, The House at the Top of the Steps
+130 Set down Doctor in Training at the front
+131 Promotion on Doctor in Training I
+132 Set down Team Lead+ behind Doctor in Training I
+133 Quick Call on the Team Lead
+134 Send the Junior Banker home
+135 Quick Call on the Team Lead
+136 End turn
+137 Set down Motivational Speaker in place of Doctor in Training I
+138 Overqualified on the Interim Manager
+139 Move the Interim Manager behind the Motivational Speaker
+140 End turn
+141 Healthy Competition: the Doctor in Training outdoes the Interim Manager
+142 Overtime
+143 Take Everybody, Now
+144 Chief Efficiency Officer goes on your list
+145 Put on: Track Pants
+146 Go on
+147 Go to 5a, Closing-down sale
+148 Buy The Recycling
+149 Buy Team Olympics
+150 Cross a line off your list
+151 Cross off The Drawer Nobody Opens
+152 Go on
+153 Go to 6b, The Penthouse
+154 Press the Networker
+155 Set down Motivational Speaker behind Doug
+156 Set down Bryce behind the Motivational Speaker
+157 Relocation Package
+158 Move Bryce to the front
+159 Move Bryce behind the Motivational Speaker
+160 Move the Motivational Speaker to the front
+161 Move the Motivational Speaker behind Doug
+162 Quick Call on the Motivational Speaker
+163 The Recycling on the Intern
+164 End turn
+165 Press the Side Hustler
+166 Hot Desk+ on the Motivational Speaker
+167 Move the Motivational Speaker behind Doug
+168 Shrug
+169 The Garage on the Chief of Staff
+170 Overtime
+171 End turn
+172 Take Stand-Up
+173 Chief of Staff goes on your list
+174 Put on: Green Coat
+175 Go on
+176 Go to 7b, A bed
+177 Go over your list
+178 Underline Doctor in Training
+179 Go to 8a, The Thirteenth Car Wash
+180 Set down Doctor in Training+ behind Doug
+181 Promotion+ on Doctor in Training M
+182 Press King of the Car Washes K
+183 Set down Team Lead+ behind Doctor in Training M
+184 Press the Networker
+185 Hot Desk+ on the Team Lead
+186 All Hands
+187 End turn
+188 Send Intern C home
+189 Set down Motivational Speaker behind Doug
+190 Shrug
+191 Shrug
+192 End turn
+193 Quick Call on the Team Lead
+194 Take Cc Everybody
+195 Networker goes on your list
+196 Go on
+197 Look in the mirror
+198 Put on: Boat Shoes
+199 Go on
+200 Go to 1a, The Podcast Studio
+201 Cc Everybody
+202 Set down Motivational Speaker at the front
+203 Set down Bryce behind Doug
+204 Set down Chief of Staff behind Bryce
+205 Hot Desk+ on the Chief of Staff
+206 End turn
+207 End turn
+208 None of them
+209 Podcast Host goes on your list
+210 Go to 2a, Ride the Bus
+211 Look under the seats
+212 Go on
+213 Go to 3a, Marina Heights
+214 Set down Networker at the front
+215 Set down Podcast Host behind the Networker
+216 Set down Team Lead+ behind Podcast Host K
+217 Mine Too+ on the Team Lead
+218 Quick Call on the Team Lead
+219 Take The Seating Plan+
+220 Podcast Host goes on your list
+221 Put on: Work Gloves
+222 Go on
+223 Go to 4a, Ride the Bus
+224 Steer
+225 Go on
+226 Go to 5a, The House with the Gym
+227 Press the Motivational Speaker
+228 Set down Motivational Speaker at the front
+229 Set down Doctor in Training+ behind Doug
+230 Set down Chief of Staff behind the Doctor in Training
+231 Hot Desk+ on the Chief of Staff
+232 Quick Call on the Chief of Staff
+233 Everybody, Now
+234 End turn
+235 Set down Thought Leader in place of the Run Club Captain
+236 Promotion+ on the Chief of Staff
+237 Healthy Competition: the Doctor in Training outdoes Motivational Speaker I
+238 End turn
+239 Overqualified on the Chief of Staff
+240 Take Headcount
+241 Motivational Speaker goes on your list
+242 Put on: One Golf Glove
+243 Go on
+244 Go to 6a, Closing-down sale
+245 Buy Let Him Go+
+246 Buy Same Title+
+247 Buy Exit Interview
+248 Buy The Parking Space
+249 Cross a line off your list
+250 Cross off The Gutters
+251 Go on
+252 Go to 7b, Elevator Pitch
+253 Let him invest $25
+254 Go on
+255 Go to 8b, A bed
+256 Go over your list
+257 Underline Podcast Host
+258 Go to 9a, Nine Hundred Questions
+259 Answer: More to do: 3 cards
+260 Set down Networker behind Doug
+261 Set down Podcast Host behind Networker L
+262 Set down Team Lead+ behind Podcast Host M
+263 Hot Desk+ on the Team Lead
+264 Everybody, Now
+265 Answer: Now: 2
+266 Exit Interview
+267 Send the Team Lead home
+268 Answer: One on step five
+269 Answer: Slowly: 6 patience, every evening
+270 Answer: Strongly agree: everybody gets one
+271 Take Exit Interview
+272 Networker goes on your list
+273 Go on
+274 Go to 1b, The Letter
+275 Press the First-Year Lawyer
+276 Set down Networker behind Doug
+277 Set down Bryce behind the Networker
+278 Set down Motivational Speaker behind Bryce
+279 Set down Motivational Speaker behind the Motivational Speaker
+280 Mine Too on the Networker
+281 Shrug
+282 End turn
+283 Press the Recruiter
+284 Quick Call on Bryce
+285 Hot Desk+ on Bryce
+286 All Hands
+287 End turn
+288 Take Humblebrag
+289 Nobody
+290 Go to 2c, Elevator Pitch
+291 Wait it out
+292 Go to 3c, Elevator Pitch
+293 Wait it out
+294 Go to 4c, The Apartment With Somebody in Every Room
+295 Set down Networker behind Doug
+296 Set down Podcast Host behind the Networker
+297 Set down Team Lead+ behind the Podcast Host
+298 Set down Chief of Staff behind Team Lead K
+299 End turn
+300 None of them
+301 Team Lead goes on your list
+302 Go on
+303 Go to 5c, The Summit
+304 Set down Motivational Speaker at the front
+305 Set down Networker behind Doug
+306 Set down Podcast Host+ behind the Networker
+307 Set down Team Lead behind the Podcast Host
+308 Relocation Package+
+309 Move Motivational Speaker H behind the Podcast Host
+310 Move Doug behind Motivational Speaker H
+311 Move the Networker behind Doug
+312 Move the Podcast Host behind the Networker
+313 Humblebrag
+314 Hot Desk+ on Team Lead K
+315 Overqualified on the Podcast Host
+316 Exit Interview
+317 Send Team Lead K home
+318 Take Fast Track+
+319 Nobody
+320 Go to 6c, A bed
+321 Cross a line off
+322 Cross off Chief Efficiency Officer
+323 Go to 7c, Closing-down sale
+324 Buy Quick Call+
+325 Cross a line off your list
+326 Cross off Thought Leader
+327 Go on
+328 Go to 8c, A bed
+329 Cross a line off
+330 Cross off Biohacker
+331 Go to 9a, The Lobby on a Friday
+332 Set down Networker behind Doug
+333 Set down Podcast Host behind the Networker
+334 Set down Team Lead+ behind the Podcast Host
+335 Humblebrag
+336 Headcount
+337 Quick Call on the Podcast Host
+338 Shrug
+339 Shrug
+340 End turn
+341 Quick Call on the Podcast Host
