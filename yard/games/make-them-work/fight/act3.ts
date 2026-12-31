@@ -212,12 +212,12 @@ export const ACT3_BUILDINGS: Readonly<Record<string, Building>> = {
   heights: flat({ city: "austin", who: [["banker*2", "podcast", "remote*2"], ["hand*2", "morning*2", "lawyer*2", "hustles"]], top: ["passive", 1, 1920] }),
   questions: last({ city: "austin", who: [["podcast", "consultant", "intern*2"], ["recovery*2", "growth", "hand*2", "remote"], ["brand", "chief"]], top: ["survey", 2, 4200] }),
   // Boston: everything is planned, and the boat is full.
-  boathouse: office({ city: "boston", soft: true, who: [["coach", "runclub", "intern*2"], ["intern", "morning", "intern*2"]], top: ["vest", 2, 1540], first: 3, least: 6 }),
+  boathouse: office({ city: "boston", soft: true, who: [["coach", "runclub", "intern"], ["intern", "morning", "intern*2"]], top: ["vest", 2, 1540], first: 3, least: 6 }),
   places: office({ city: "boston", who: [["morning*2", "recovery", "hand"], ["valedictorian", "intern*2", "partner"]], top: ["kinder", 2, 1900] }),
   screens: office({ city: "boston", who: [["kinder", "banker*2", "intern"], ["banker*2", "lawyer", "valedictorian"]], top: ["night", 2, 2200] }),
   lecture: office({ city: "boston", who: [["review", "hand", "intern"], ["valedictorian", "coach", "hand"]], top: ["dean", 2, 1300] }),
   members: flat({ city: "boston", who: [["coach", "poster", "banker"], ["lawyer", "valedictorian", "intern*2"]], top: ["club", 2, 1900] }),
-  market: last({ city: "boston", who: [["banker*2", "lawyer", "intern*2"], ["valedictorian", "lawyer*2", "coach", "hand*2"], ["kinder", "night"]], top: ["fund", 1, 4400] }),
+  market: last({ city: "boston", who: [["banker*2", "lawyer", "intern*2"], ["valedictorian", "lawyer", "coach", "hand"], ["kinder", "night"]], top: ["fund", 1, 4400] }),
   // Washington: everything is a favor, and everything takes until tomorrow.
   corridor: office({ city: "washington", who: [["lobbyist", "press", "intern"], ["consultant", "hustles", "hand"]], top: ["chief", 2, 2300] }),
   glassfloor: office({ city: "washington", soft: true, who: [["banker", "lawyer", "press"], ["hand*2", "lawyer*2", "banker*2"]], top: ["night", 2, 1750] }),
@@ -227,7 +227,7 @@ export const ACT3_BUILDINGS: Readonly<Record<string, Building>> = {
   embassy: flat({ city: "washington", who: [["lobbyist", "poster", "banker*2"], ["growth", "partner", "press*2"]], top: ["philanthropist", 3, 1320] }),
   breakfast: last({ city: "washington", who: [["banker*2", "morning", "lawyer*2"], ["press*2", "lawyer*2", "recovery*2", "hand*2"], ["lobbyist", "night"]], top: ["angel", 1, 7000] }),
   // New York, until 30 December 2026 one of the two cities of act 4. Its rooms there keep their names for the runs that stand in them; `like`: whose painting this is.
-  scaffold: office({ like: "tower", city: "newyork", soft: true, who: [["consultant", "intern*2", "intern"], ["hustles", "consultant*2", "growth"]], top: ["chief", 2, 1700] }),
+  scaffold: office({ like: "tower", city: "newyork", soft: true, who: [["consultant", "intern", "intern"], ["hustles", "consultant*2", "growth"]], top: ["chief", 2, 1700] }),
   waitinglist: office({ like: "waiting", city: "newyork", who: [["morning", "recovery", "hand"], ["triathlon", "morning*2", "intern*3"]], top: ["efficiency", 2, 2000] }),
   overnight: office({ like: "plsfix", city: "newyork", who: [["banker", "hand", "consultant"], ["lawyer", "banker*2", "intern*2"]], top: ["mail", 2, 1700] }),
   interview: office({ like: "smalltable", city: "newyork", who: [["morning", "poster", "intern"], ["recovery", "morning*2", "intern*2"]], top: ["admissions", 2, 1100] }),
@@ -237,5 +237,5 @@ export const ACT3_BUILDINGS: Readonly<Record<string, Building>> = {
   finishline: office({ like: "gala", who: [["runclub*2", "poster", "growth"], ["poster", "intern*3", "partner"]], top: ["philanthropist", 3, 1300] }),
   stairs: office({ who: [["growth", "morning", "intern*2"], ["growth", "triathlon", "intern*3"]], top: ["brand", 2, 1700] }),
   wineladder: flat({ like: "winewall", who: [["lawyer", "hand", "banker"], ["partner", "lawyer", "intern*2"]], top: ["night", 2, 1900] }),
-  gym: flat({ who: [["runclub", "growth", "intern*2"], ["partner", "morning*2", "intern*3"]], top: ["vest", 2, 2110] }),
+  gym: flat({ who: [["runclub", "growth", "intern"], ["partner", "morning*2", "intern*3"]], top: ["vest", 2, 2110] }),
 };
