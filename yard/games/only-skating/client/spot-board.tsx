@@ -37,7 +37,6 @@ import { CHALK_PX, chalkedAt, useLyingOnChalk } from "./chalked.ts";
 import type { End, FightLayout, Landed, LineTurn, LineView, Paid, PlacePaid, Share, SkateObs } from "./shape.tsx";
 import { UNSURE } from "./num.tsx";
 import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
-import { drawn as setDrawn } from "./skin/sets.ts";
 import { COSTS } from "./skin/palette.ts";
 import { type Chalk, type Where, asked, chalk, play, run, strike } from "./spot-play.ts";
 import { signMeans } from "./spot-sign.tsx";
@@ -329,7 +328,7 @@ const BROUGHT_MS = 500;
 const ONE_LIT: ReadonlySet<string> = new Set(["a1-bells"]);
 
 /**
- * The rule's own numbers, in chalk on the place, once its set is drawn. `under`: what lies on the stage while a landing is
+ * The rule's own numbers, in chalk on the place. `under`: what lies on the stage while a landing is
  * pointed at, besides what says so itself (chalked.ts `useLiesOnChalk`); a number that would show from under one of those is not there for as long. `does`: how much of the trick would be done.
  * Regression (2026-12-25, somebody new to the Two Brothers): the 300 on the barrel stood in the middle of a large 1424, half
  * hidden and green, and was read as health given back to somebody.
@@ -359,9 +358,6 @@ export function SpotThing(props: { /** The thing and her line as the ride she po
   const trick = props.line.spot.trick, text = useTextFactor(), next = props.next ?? null;
   if (trick === null) return null;
   const { at: to, own } = thingAt(props.l, trick.key);
-  // The numbers stand on the thing, so they wait for the thing to be drawn.
-  const id = spotOfFight(trick.key);
-  const drawn = id !== null && setDrawn(id);
   const p = props.phone === true ? stripAt(props.l, to, props.line) : to;
   const end = props.turn?.ends.find((e) => e.kind === "thing");
   if (end !== undefined && props.price !== undefined && props.line.thing !== null && props.live && props.legal.has(end.key)) {
@@ -375,7 +371,6 @@ export function SpotThing(props: { /** The thing and her line as the ride she po
       </>
     );
   }
-  if (!drawn) return null;
   if (next !== null)
     return (
       <>

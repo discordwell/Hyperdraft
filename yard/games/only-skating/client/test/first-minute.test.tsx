@@ -1,5 +1,5 @@
 // A first visit on a slow line: what is asked for before what, and what a page waits for (first.ts, tune.ts, laid.tsx,
-// next.ts, under.ts); site.test.ts has the bodies the first fight waits for. That the story's pictures come before all of
+// next.ts, under.ts); site.test.ts has what a fight waits for. That the story's pictures come before all of
 // this is the shell's (packages/shell/src/main.tsx).
 // Regressions, all measured on lines of 75 to 130 KB a second, 2026-12-24, and one on the owner's Mac.
 
@@ -31,7 +31,7 @@ it("the first fight has the whole kerb before a foe, those before her cards, and
   vi.doMock("../../../../packages/shell/src/art/line.ts", () => ({ slowLine: () => true }));
   vi.doMock("../skin/city.ts", () => {
     const file = (kind: string) => async (id: string) => (ask(`${kind}${id}`), {});
-    return { drawn: () => true, fetchSet: file("set "), fetchBody: file("all of "), fetchFirstCopy: file(""), cameOver: (_: string, read: Promise<unknown>) => read, fetchHer: async () => file("her ")("pictures"), Theatre: () => null, CoverPicture: () => "she rides" };
+    return { fetchSet: file("set "), fetchPeople: file("people "), peopleHere: () => true, fetchHer: async () => file("her ")("pictures"), CoverPicture: () => "she rides" };
   });
   const { storyFrom } = await import("../newcomer.ts");
   await import("../first.ts");
@@ -47,7 +47,7 @@ it("the first fight has the whole kerb before a foe, those before her cards, and
   // Regression (2026-12-31): painted, she had no body to fetch any more, which the title waited for, so she stood still on it for ever.
   expect(at("her pictures")).toBeLessThan(at("card."));
   expect(renderToStaticMarkup(createElement((await import("../skin/site.tsx")).CoverPicture as ComponentType))).toContain("she rides");
-  for (const later of ["set nave", "all of "]) expect(at(later), later).toBe(Infinity);
+  expect(at("set nave")).toBe(Infinity);
 });
 
 // The whole track, 2.9 MB, was fetched beside the story and the first fight's bodies, a third of all that came before her first hand.

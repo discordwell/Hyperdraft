@@ -20,7 +20,7 @@ import { game } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { LIES_ON, looksLike } from "../content/keys.ts";
 import type { Look } from "./shape.tsx";
-import { ART, SEVEN_TWENTY, flatPlate, heroGodsOf } from "./shape.tsx";
+import { ART, PLATE, SEVEN_TWENTY, flatPlate, heroGodsOf } from "./shape.tsx";
 import { Theatre } from "./skin/site.tsx";
 import { SPANS } from "./spans.ts";
 import { cardMiddle } from "./middles.ts";
@@ -44,7 +44,7 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries([
 ].map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/(?<=^(?:scene|panel|felled)\..+)\.\d(?=\.webp$)/, "").replace(/\.webp$/, ""), url]),
 );
 
-/** Everybody cut out close and small, by name (`foe/trooper`, `person/mentor`; skin/render/wiki.ts): the map's, one who has no final among them; and each foe's head, for a sign (`sign/trooper`). */
+/** Everybody cut out close and small, by name (`foe/trooper`, `person/mentor`; art/painted/lay.py): the map's, one who has no final among them; and each foe's head, for a sign (`sign/trooper`). */
 const cutOuts = (files: Readonly<Record<string, string>>): Readonly<Record<string, string>> => Object.fromEntries(Object.entries(files).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, "").replace(".", "/"), url]));
 const CUT_OUT: Readonly<Record<string, string>> = {
   ...cutOuts(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/wiki/{foe,person,sign}.*.webp", { eager: true, query: "?url", import: "default" })),
@@ -119,7 +119,7 @@ export const art: ArtTable = {
   },
   // A page is wider than a story picture: what it cannot show is cut from the ground, never from their heads.
   // A card says where its own is (middles.ts).
-  middle: (key) => (/^(scene|panel|felled)\//.test(key) ? SCENE_MIDDLE : key.startsWith("card/") ? cardMiddle(key) : null),
+  middle: (key) => (key === PLATE.home ? [0.5, 1] : /^(scene|panel|felled)\//.test(key) ? SCENE_MIDDLE : key.startsWith("card/") ? cardMiddle(key) : null),
 };
 
 /**

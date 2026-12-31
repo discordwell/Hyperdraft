@@ -1,8 +1,7 @@
-// The title's picture: Scuff on her board, over the city, in 3D and alive. She rolls along the oldest rail and every
-// second or so does a trick, each one the fight's own (tricks.ts), its sparks and its swoosh with it.
+// The title's picture: Scuff on her board, alive before the painting of the page (../cover.tsx). She rolls along the oldest rail
+// and every second or so does a trick, each one the fight's own (tricks.ts), its sparks and its swoosh with it.
 
 import { useEffect, useRef, useState } from 'react';
-import { Group } from 'three';
 import { useDesignBox } from '../../../../packages/shell/src/app/box.ts';
 import { WAITS } from '../../../../packages/shell/src/app/turn.ts';
 import type { Clock } from '../../../../packages/shell/src/game.ts';
@@ -11,29 +10,18 @@ import { world, type Cinema } from '../../../../packages/shell/src/cinema/scene.
 import type { Act } from '../../../../packages/shell/src/stage/director.ts';
 import { graphicsOf } from '../../../../packages/shell/src/stage/graphics.ts';
 import { GOLDEN, TITLE_STILL } from '../shape.tsx';
-import { lampAt } from './lamp.ts';
+import { LAMP } from './lamp.ts';
 import { trickFor } from './plays.ts';
 import { vigil } from './theatre.tsx';
 
-/** The title's set: the look's, seen from a camera that sways a little, so the near stone slides over the far spires. */
+/** She alone, on nothing. */
 const set: Cinema = {
   ...vigil,
+  over: true,
   // The shell calls whoever rides here its hero: she is the one of the fights, in the body and the light she has there.
   makeCast: (key) => vigil.makeCast(key.replace(/^hero/, 'player')),
-  titleLit: lampAt('title'),
-  makeWorld(name, title) {
-    const { root, animate } = vigil.makeWorld(name, title);
-    return { root, animate(time) { root.position.x = -.9 * Math.sin(time * .16); animate(time); } };
-  },
+  titleLit: LAMP,
 };
-
-/** Her alone in the picture's first frame, on nothing: what stands on the page until the picture does (final/vigil/char.player.title, by render/page.ts). The city is built all the same, for the light and the bodies are of its time. */
-export function drawStill(canvas: HTMLCanvasElement): void {
-  const scene = world(canvas, { ...set, over: true, makeWorld: (...place) => { set.makeWorld(...place); return { root: new Group(), animate() {} }; } }, 'title', true), { high, x, wheels } = TITLE_STILL, tall = 5 / high;
-  scene.size();
-  scene.place('hero', 'hero', scene.camera.right * (2 * x - 1), 2.5 - 5 * wheels + tall * .5, tall, 0, 0, 0, 0, 1, 1, null);
-  scene.draw(0);
-}
 
 /** What she does on the title, in this order and round again, by the cards' names; between two she rolls. */
 export const SHOW = ['kickflip', 'long_rail', 'three_sixty', 'indy', 'laser_flip', 'darkslide', 'nine_hundred', 'handplant'] as const;

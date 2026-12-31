@@ -26,7 +26,8 @@ import { Given, givenOver } from "./given.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
 import { marginOf, underCorner } from "./margins.ts";
 import type { EndingKey, Model, Shape } from "./shape.tsx";
-import { pageObs, plateNow } from "./shape.tsx";
+import { heroArt, pageObs, plateNow } from "./shape.tsx";
+import { wantLast } from "./skin/site.tsx";
 import { usePageCame } from "./pointed.ts";
 import { endingScenes, pictureOf } from "./slice.tsx";
 import { StoryDots, StoryPage } from "./story-page.tsx";
@@ -153,7 +154,10 @@ export function SceneOver(props: Props) {
   usePageCame(n);
   // An ending is gone through page by page: what its later pages show is fetched while the first are read.
   useEffect(() => {
-    if (ending !== null) for (const p of pictures) if (p.picture !== null) for (const url of filesUnder(p.picture, m)) new Image().src = url;
+    if (ending === null) return;
+    for (const p of pictures) if (p.picture !== null) for (const url of filesUnder(p.picture, m)) new Image().src = url;
+    // And how she stands on the page after them.
+    wantLast(heroArt(godsOf(m), ending === "a4-free"));
   }, [ending]);
   if (picture === undefined) return null;
   const { seam, scenes } = roadPictures(m), level = levelOf(m.shell.settings.motion);

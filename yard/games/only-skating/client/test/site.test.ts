@@ -1,155 +1,77 @@
-// What a fight waits for before it stands there (client/skin/site.tsx): its place's set and the bodies of who is in it.
+// What a fight waits for before it stands there (client/skin/site.tsx): its place and everybody in it, painted.
 
 import { createElement, useState } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import type { StageProps } from "../../../../packages/shell/src/game.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 
-/** How the line is, whose bodies are asked for, what brings each, what has its file come over the line before that, who is here, and with whom a stage was built, each time one was. */
-const line = { slow: false }, asked: string[] = [], come = new Map<string, () => void>(), over = new Map<string, () => void>(), here = new Set<string>(), built: string[] = [];
-// What is held here is for whoever is not painted yet: nobody is.
-vi.mock("../painted-spans.ts", () => ({ PAINTED: {} }));
+/** What is asked for, by what brings it or has it fail; whose pictures are here; and how often a stage was built. */
+const come = new Map<string, { here(): void; not(): void }>(), here = new Set<string>(), built: string[] = [];
 vi.mock("../../../../packages/shell/src/cinema/available.ts", async (real) => ({ ...(await real<object>()), ownStage: () => true, unavailable: () => false }));
-vi.mock("../../../../packages/shell/src/art/line.ts", () => ({ slowLine: () => line.slow }));
-// The page's own drawing of a stage that is on its way.
-vi.mock("../../../../packages/shell/src/stage/fallback.tsx", async (real) => ({ ...(await real<object>()), StageUnder: () => null }));
-const fetchBody = (id: string) => {
-  asked.push(id);
-  return new Promise((r) => come.set(id, () => (here.add(id), r({}))));
-};
+vi.mock("../../../../packages/shell/src/stage/Stage.tsx", async (real) => ({ ...(await real<object>()), StageInPage: () => createElement("i", { "data-stage": "in the page" }) }));
+const ask = (name: string, is: readonly string[] = []) => new Promise((r, no) => come.set(name, { here: () => (is.forEach((k) => here.add(k)), r({})), not: () => no(new Error("a file that is not there")) }));
 vi.mock("../skin/city.ts", () => ({
-  drawn: () => true,
-  fetchSet: async () => ({}),
-  fetchBody,
-  fetchFirstCopy: (id: string) => fetchBody(`${id} first`),
-  cameOver: (id: string, read: Promise<unknown>) => Promise.race([read, new Promise((r) => over.set(id, r as () => void))]),
-  Theatre: () => (useState(() => built.push([...here].join(" "))), null),
+  fetchHer: async () => ({}),
+  fetchSet: (id: string | null) => ask(`place ${id}`),
+  fetchPeople: (keys: readonly string[]) => ask(keys.join(" "), keys),
+  peopleHere: (keys: readonly string[]) => keys.every((k) => here.has(k)),
+  Theatre: () => (useState(() => built.push([...here].sort().join(" "))), createElement("i", { "data-stage": "painted" })),
 }));
 
 beforeEach(() => {
   vi.resetModules();
-  line.slow = false;
-  asked.length = built.length = 0;
   come.clear();
-  over.clear();
   here.clear();
+  built.length = 0;
 });
-afterEach(() => void vi.useRealTimers());
+const comes = async (name: string, how: "here" | "not" = "here"): Promise<void> => {
+  await vi.waitFor(() => expect(come.has(name), name).toBe(true));
+  come.get(name)![how]();
+};
+const scene = (...art: string[]) => ({ scene: { backdrop: "nowhere", figures: art.map((a) => ({ art: a })), rect: { x: 0, y: 0, w: 1, h: 1 } }, motion: () => "off" }) as unknown as StageProps;
 
-it.each([
-  ["at a spot whose set is here already", "stair"],
-  ["in a place that is no spot", null],
-] as const)("waits for the bodies of who is in it, %s", async (_, spot) => {
-  // Regression: a run gone on with there had seen no map, which fetches them: nobody asked for them, and everyone stood as he is drawn in code to the end of the fight.
-  const { fightNeeds, Theatre, wantSets } = await import("../skin/site.tsx");
-  await Theatre.part.want();
-  if (spot !== null) await wantSets([spot]);
-  const foes = ["trooper", "bailiff_flip"], waits = fightNeeds(spot, foes);
-  expect(waits, "it does not stand there without them").not.toBeNull();
-  // One after another, hers first: side by side on a slow line, none would be here before the last is.
-  for (const id of ["scuff", "trooper", "bailiff"]) {
-    await vi.waitFor(() => expect(asked.at(-1)).toBe(id));
-    come.get(id)!();
-  }
-  await waits;
-  expect(fightNeeds(spot, foes), "and stands there with them").toBeNull();
-});
-
-it("stands a fight in the first copies on a slow line, all but one whose body is on its way already", async () => {
-  // Regression: at 75 KB a second the bodies of a new player's first fight, 1.7 MB, came a quarter of a minute after she stood in it.
-  line.slow = true;
-  const { fightNeeds, fetchBodies, Theatre } = await import("../skin/site.tsx");
-  await Theatre.part.want();
-  fetchBodies(["trooper"]);
-  await vi.waitFor(() => expect(asked).toEqual(["trooper"]));
-  const waits = fightNeeds(null, ["trooper", "bailiff_flip"]);
-  for (const id of ["scuff first", "trooper", "bailiff first"]) {
-    await vi.waitFor(() => expect(come.has(id), id).toBe(true));
-    come.get(id)!();
-  }
-  await waits;
-  expect(fightNeeds(null, ["trooper", "bailiff_flip"])).toBeNull();
-  // The map brings the rest.
-  fetchBodies(["scuff", "trooper", "bailiff"]);
-  await vi.waitFor(() => expect(asked).toEqual(["trooper", "scuff first", "bailiff first", "scuff"]));
-});
-
-it("asks for the next body as the last one's file has come, while that is unpacked, and waits for whom it is asked", async () => {
-  // Regression (130 KB a second and 350 ms away, 2026-12-24): between her body and the first foe's the line stood still for one to two seconds, and the first fight waits for both.
-  line.slow = true;
-  const { wantBodiesSoon } = await import("../skin/site.tsx");
-  let hers = false;
-  void wantBodiesSoon(["scuff"], () => void wantBodiesSoon(["trooper"])).then(() => (hers = true));
-  await vi.waitFor(() => expect(asked).toEqual(["scuff first"]));
-  over.get("scuff")!();
-  await vi.waitFor(() => expect(asked).toEqual(["scuff first", "trooper first"]));
-  expect(hers, "hers is not unpacked yet").toBe(false);
-  come.get("scuff first")!();
-  await vi.waitFor(() => expect(hers, "nobody waits for his").toBe(true));
-});
-
-it("waits for them behind the city, where the fight is pressed before that is here", async () => {
-  // Regression (90 KB a second, 2026-12-24): whoever read fast waited for the city alone, and the pictures of her cards and of the kerb, 170 KB, had the line before her body.
-  line.slow = true;
-  const { fightNeeds } = await import("../skin/site.tsx");
-  let over = false;
-  void fightNeeds(null, ["trooper"])!.then(() => (over = true));
-  for (const id of ["scuff first", "trooper first"]) {
-    await vi.waitFor(() => expect(come.has(id), id).toBe(true));
-    expect(over).toBe(false);
-    come.get(id)!();
-  }
-  await vi.waitFor(() => expect(over).toBe(true));
-});
-
-it("waits five seconds for them and no longer, from the press on, however long the stage has stood under the story", async () => {
-  // Regressions: a fight whose bodies were on the line did not wait for them at all, and a new player's first was played by the figures drawn in code;
-  // then that time went by while she read, and the first fight opened with nobody's body here (measured at 75 KB a second, 2026-12-24).
-  vi.useFakeTimers();
+// Regression: a run gone on with there had seen no map, which fetches them: nobody asked for them (2026-12-24).
+it.each([["at a spot", "stair"], ["in a place that is no spot", null]] as const)("a fight waits for its place and for everybody in it, %s", async (_, spot) => {
   const { fightNeeds, Theatre } = await import("../skin/site.tsx");
   await Theatre.part.want();
-  const { after } = await mounted(createElement(Theatre, { scene: { backdrop: "nowhere", figures: [{ art: "trooper" }], rect: { x: 0, y: 0, w: 1, h: 1 } }, motion: () => "off" } as unknown as StageProps));
-  await after(() => vi.advanceTimersByTimeAsync(9000));
-  expect(built, "it stands there in outlines").toEqual([""]);
-  let over = false;
-  void fightNeeds(null, ["trooper"])!.then(() => (over = true));
-  await vi.advanceTimersByTimeAsync(4500);
-  expect(over).toBe(false);
-  await vi.advanceTimersByTimeAsync(600);
-  expect([over, fightNeeds(null, ["trooper"])], "once a fight").toEqual([true, null]);
-});
-
-it("leaves the fight's stage standing as a body comes later, under the introduction or not", async () => {
-  // Whoever it is stands in it then by himself (skin/theatre.tsx `makeCast`), and nobody comes in a second time.
-  vi.useFakeTimers();
-  const { fightNeeds, Theatre } = await import("../skin/site.tsx");
-  await Theatre.part.want();
-  const waits = fightNeeds(null, ["trooper"]);
-  await vi.advanceTimersByTimeAsync(6000);
-  await waits;
-  let opens = (_: boolean): void => {};
-  const Page = () => {
-    const [under, set] = useState(true);
-    opens = set;
-    return createElement(Theatre, { scene: { backdrop: "nowhere", figures: [{ art: "trooper" }] }, under } as unknown as StageProps);
-  };
-  const { after } = await mounted(createElement(Page));
-  const comes = (id: string) => after(async () => (come.get(id)!(), await vi.advanceTimersByTimeAsync(0)));
-  expect(built).toEqual([""]);
-  await comes("scuff");
-  await after(() => opens(false));
-  await comes("trooper");
-  expect([...here]).toEqual(["scuff", "trooper"]);
-  expect(built).toEqual([""]);
-});
-
-it("waits for the painted people of a fight that is in no spot", async () => {
-  // Regression (2026-12-31): the Last Park is no spot, so nobody had asked for its people's pictures, and it stood there empty until they came.
-  const { fightNeeds, Theatre } = await import("../skin/site.tsx");
-  await Theatre.part.want();
-  const waits = fightNeeds(null, []);
+  const keys = ["player~spin", "enemy/trooper"], waits = fightNeeds(spot, keys);
   expect(waits).not.toBeNull();
-  for (const id of ["scuff"]) await vi.waitFor(() => come.get(id)?.());
+  await comes(`place ${spot}`);
+  expect(fightNeeds(spot, keys), "not without them").not.toBeNull();
+  await comes(keys.join(" "));
   await waits;
-  expect(fightNeeds(null, [])).toBeNull();
+  expect(fightNeeds(spot, keys)).toBeNull();
+});
+
+// Regression (the public page, 2026-12-31): after five seconds a fight stood there without whoever's picture was still on its
+// way, and YOU WON, opened by itself, with the old Last Park and without her.
+it("nobody is missing: a stage says that it is on its way until all of them are here, and stands from then on", async () => {
+  const { Theatre } = await import("../skin/site.tsx");
+  await Theatre.part.want();
+  let enters = (_: string): void => {};
+  const Page = () => {
+    const [more, set] = useState<readonly string[]>([]);
+    enters = (who) => set([who]);
+    return createElement(Theatre, scene("player", ...more));
+  };
+  const { after, of } = await mounted(createElement(Page)), stands = () => of("div").concat(of("i")).flatMap((e) => e["data-stage"] ?? []);
+  expect(stands()).toEqual(["coming"]);
+  await after(() => comes("place null"));
+  expect(stands()).toEqual(["coming"]);
+  await after(() => comes("player"));
+  await vi.waitFor(() => expect(stands()).toEqual(["painted"]));
+  // One who walks in later comes as his picture does (cutouts/fight.ts), and nobody goes for it.
+  await after(() => enters("enemy/bailiff_spin"));
+  expect([stands(), built]).toEqual([["painted"], ["player"]]);
+});
+
+it("what will not come is drawn by the page, everybody in his place", async () => {
+  vi.useFakeTimers();
+  const { Theatre } = await import("../skin/site.tsx");
+  await Theatre.part.want();
+  here.add("player");
+  const { after, of } = await mounted(createElement(Theatre, scene("player")));
+  for (const wait of [0, 500, 2000]) await after(async () => (await vi.advanceTimersByTimeAsync(wait), come.get("place null")!.not(), await vi.advanceTimersByTimeAsync(0)));
+  expect(of("i").map((e) => e["data-stage"])).toEqual(["in the page"]);
+  vi.useRealTimers();
 });

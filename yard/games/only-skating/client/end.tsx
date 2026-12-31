@@ -133,7 +133,7 @@ function Dark(props: { readonly at: Laid; readonly box: DesignBox; readonly now:
       came.current = far;
       const go = (a: number, b: number): number => a + (b - a) * far, x = go(was.x, part.x), y = go(was.y, part.y), k = w / go(was.w, part.w);
       const on = ({ feet, height }: Laid["her"], off = 0) => ({ feet: { x: (feet.x + off - x) * k, y: (feet.y - y) * k }, height: height * k });
-      const strays = him !== null && comes ? (store.stageApi?.drawnAt?.(FIG.foe(him.uid))?.strays ?? 0) : 0, her = on(at), his = him === null ? null : { ...on(him, strays), ...(him.tall === undefined ? {} : { tall: him.tall }) };
+      const strays = him !== null && comes ? (store.stageApi?.drawnAt?.(FIG.foe(him.uid))?.strays ?? 0) : 0, her = on(at), his = him === null ? null : on(him, strays);
       // Out from under them in this picture, and as near as he comes from here: the nearer it is, the wider he stands in it.
       if (him === null || [{ x, k }, { x: part.x, k: w / part.w }].every((p) => (roomTo(him) + strays - p.x) * p.k <= w * WORDS.lost.from + 1)) wordsCome();
       // As the one dark goes the other comes, and both together are as dark as either.

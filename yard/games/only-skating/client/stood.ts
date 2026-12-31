@@ -6,14 +6,13 @@ import type { DesignBox, Point, Rect, StageFigure, StageScene } from "../../../p
 import type { PageKind } from "../../../packages/shell/src/page.ts";
 import { foe as foeId } from "../content/keys.ts";
 import { LIFTS, look } from "./art.tsx";
-import { topOf, whoseBody } from "./bodies.ts";
 import { kerbH } from "./kerb.tsx";
 import type { LastPicture } from "./last.tsx";
 import { leftStanding } from "./last.tsx";
 import { overPictures } from "./over.tsx";
 import type { FightLayout, FightPlace, Model, SkateObs } from "./shape.tsx";
 import { FIG, PLATE, heroArt, pageObs, placeOfFight } from "./shape.tsx";
-import { godsHeld, groundOf, layoutLaid, sceneOf, spanOf, weightOf } from "./table.tsx";
+import { crestOf, godsHeld, groundOf, layoutLaid, sceneOf, spanOf, weightOf } from "./table.tsx";
 
 /** The part of a last page they stand in, in shares of the page: the middle of them across, how wide they may be together, and how high they may come. The rest is the words'. */
 type Stand = { readonly x: number; readonly wide: number; readonly tall: number; /** No nearer than so many times what the fight has them at: a phone's fight has them smaller. */ readonly most: { readonly desk: number; readonly phone: number } };
@@ -45,7 +44,7 @@ const BY_HIM = 0.06;
 /** With so much between them, in his own heights, he stayed across the place from her: on a phone everybody is smaller and the page is not. */
 const APART = 1;
 
-type Standing = { readonly feet: Point; readonly height: number; /** How many of his heights he is with whoever stands on him. */ readonly tall?: number };
+type Standing = { readonly feet: Point; readonly height: number };
 /** Everything the last page is laid out by: who is where in the fight's px, and the part of the fight's picture that fills the page. */
 export type Laid = {
   readonly l: FightLayout;
@@ -67,12 +66,12 @@ export function laidEnd(m: Pick<Model, "obs" | "shown" | "stood" | "ends">, endi
   const at = l.foes.find((f) => (seen?.him == null ? f.uid === stood?.by : FIG.foe(f.uid) === seen.him.who)), laid = stood?.foes.find((f) => f.uid === at?.uid), enemy = laid?.enemy;
   // Where the last blow threw her: how far, the stage says.
   const her: Standing = { feet: { x: hero.feet.x + (seen?.her.thrown ?? 0) * hero.height, y: hero.feet.y }, height: hero.height };
-  const him = at === undefined || enemy === undefined ? null : { uid: at.uid, enemy, ...(laid?.drawn === undefined ? {} : { drawn: laid.drawn }), height: at.height, ...(at.tall === undefined ? {} : { tall: at.tall }), ...cameTo(at, her, enemy, seen) };
+  const him = at === undefined || enemy === undefined ? null : { uid: at.uid, enemy, ...(laid?.drawn === undefined ? {} : { drawn: laid.drawn }), height: at.height, ...cameTo(at, her, enemy, seen) };
   const beside = him !== null && him.feet.x - her.feet.x > him.height * APART;
   const lies = ending === "lost", [back, fore] = TAKES[lies ? "lies" : "stands"], from = her.feet.x - back * her.height;
   const to = Math.max(her.feet.x + fore * her.height, him === null ? 0 : roomTo(him));
   // He may stand lower than she, on the floor before what she rode on.
-  const low = Math.max(her.feet.y, him?.feet.y ?? 0), top = Math.min(her.feet.y - her.height * (lies ? 0.6 : 1), him === null ? low : him.feet.y - him.height * (topOf(look.figureArt(him.enemy)) ?? 1));
+  const low = Math.max(her.feet.y, him?.feet.y ?? 0), top = Math.min(her.feet.y - her.height * (lies ? 0.6 : 1), him === null ? low : him.feet.y - him.height * crestOf(him.enemy));
   const { x, wide, tall, most } = STANDS[beside ? "beside" : ending], k = Math.max(1, Math.min(most[box.form ?? "desk"], (H * tall) / (low - top), (W * wide) / (to - from))), w = W / k, h = H / k;
   const foot = H - kerbH(box) - H * OVER_KERB;
   // Never past the picture's edge.

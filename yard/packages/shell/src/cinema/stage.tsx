@@ -26,6 +26,8 @@ const OWN_TIME = 3;
 const QUIET = {pace:.5, every:80};
 /** How long after a move of its own a figure in a quiet scene still has to come to stand, ms: longer than a model's own way home. */
 const SETTLES = 400;
+/** Whoever takes a picture of the stage waits so long for what those who stand there are still waiting for (scene.tsx `Cast.comes`), ms: a file that never comes does not hold it for ever. */
+const COMES_MS = 25_000;
 /** A cut (`StageScene.shot`) goes on coming nearer by this share of it, over so long, ms. */
 const NEARS = {by:.06, over:3600};
 
@@ -314,7 +316,7 @@ export function makeStage(style:Cinema): Theatre {
       end.ask();
     });
     update.current();
-    latest.current.onApi({ready:async () => { await Promise.all(scene.coming()); draw(); },probe:()=>{ end.settle(); return facts; },draw,travelled:()=>travelled,drawn:(does)=>{ after.add(does); return () => { after.delete(does); }; },endOf:(who)=>{ const at = scene.endOf(who), {w,h} = latest.current.scene.rect; return at && {x:w/2+at[0]*h/5,y:h/2-at[1]*h/5}; },drawnAt:(who)=>{ const f = facts.figures.find((x)=>x.id===who); const comes = director.comes(who); return f?.box ? {x:f.x,y:f.y,w:f.box.w,strays:director.strays(who,driver.time.now()),thrown:director.thrown(who),...(comes === null ? {} : {comes})} : null; }});
+    latest.current.onApi({ready:async () => { await Promise.race([Promise.all(scene.coming()),new Promise(on => setTimeout(on,COMES_MS))]); draw(); },probe:()=>{ end.settle(); return facts; },draw,travelled:()=>travelled,drawn:(does)=>{ after.add(does); return () => { after.delete(does); }; },endOf:(who)=>{ const at = scene.endOf(who), {w,h} = latest.current.scene.rect; return at && {x:w/2+at[0]*h/5,y:h/2-at[1]*h/5}; },drawnAt:(who)=>{ const f = facts.figures.find((x)=>x.id===who); const comes = director.comes(who); return f?.box ? {x:f.x,y:f.y,w:f.box.w,strays:director.strays(who,driver.time.now()),thrown:director.thrown(who),...(comes === null ? {} : {comes})} : null; }});
     clock.loop(() => {
       if (!active) return false;
       if (graphics.gone()) { fail(true); return false; }

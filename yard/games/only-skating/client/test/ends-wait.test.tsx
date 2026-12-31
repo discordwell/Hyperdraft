@@ -5,7 +5,7 @@
 // Deep End cost her before it fell (2026-12-23, 24); the page came as a Greedygut met the floor, at Fast while the Cook's lid
 // still ran (2026-12-24); it took the place's trick on her last ride for the fight's end (2026-12-23).
 
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import type { GameEvent, GameState, Observation, View } from "../../../../packages/core/src/index.ts";
 import { foldEvents, legalAction, legalActions, observe, playerEvents, playerView, statusTableOf, step } from "../../../../packages/core/src/index.ts";
 import type { Beat, Log, Speed } from "../../../../packages/shell/src/game.ts";
@@ -18,8 +18,6 @@ import { heldOf } from "../../mechanics/line/fit.ts";
 import { edit, fightOf, read } from "../../test/helpers/fight.ts";
 import { tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { cues, endingIn } from "../beats.tsx";
-import type { BodyId } from "../bodies.ts";
-import { BODIES, fallsFor, standsIn } from "../bodies.ts";
 import type { Shape, SkateObs } from "../shape.tsx";
 import { FIG, KINDS } from "../shape.tsx";
 import { godsOfRun } from "../turn.tsx";
@@ -45,10 +43,6 @@ function plays(s: GameState): GameState | undefined {
 }
 /** The fight on Hard, she with a debt and more health than any turn takes. */
 const opens = (key: string): GameState => unhurt(fightOf(game, fight(key), [...STARTER, ...STARTER], { difficulty: "hard", act: FIGHTS[key]!.act, debt: (d) => ({ ...d, owed: [{ id: 1, god: "flip", blessing: "edge", act: 1, from: "stash" }] }) }));
-
-// Everybody's body is here, so each falls as long as his own takes.
-beforeAll(() => standsIn(Object.keys(BODIES) as BodyId[]));
-afterAll(() => standsIn([]));
 
 it("shows every loss of hers as a blow with its number, and no number of nothing, on every place", () => {
   const out: string[] = [];
@@ -82,7 +76,7 @@ it("turns the page once whoever fell last lies there, on every place, at Normal 
       expect(cut, `${place}, ${speed}`).toHaveLength(1);
       // He goes over as his health runs out, and is off the board after that.
       for (const c of laid) for (const b of c.beats) if (b.beat === "defeat" && b.how !== "flee" && !falls.has(b.who)) falls.set(b.who, c.at);
-      for (const [who, at] of falls) if (kinds.has(who)) expect(cut[0]!.at - at, `${place}, ${speed}: ${kinds.get(who)!} falls`).toBeGreaterThanOrEqual(fallsFor(kinds.get(who)!) * factor);
+      for (const [who, at] of falls) if (kinds.has(who)) expect(cut[0]!.at - at, `${place}, ${speed}: ${kinds.get(who)!} falls`).toBeGreaterThanOrEqual(GOES_DOWN.fall * factor);
     }
   }
 });

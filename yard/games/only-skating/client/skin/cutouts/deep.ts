@@ -6,7 +6,6 @@ import * as T from 'three';
 import { downFrom } from '../../../mechanics/line/deep-pool.ts';
 import { SPOTS } from '../../spots.ts';
 import { SAND_CART } from '../../hung-at.ts';
-import { letters } from '../museum.ts';
 import { painted } from '../painted.ts';
 import { file } from './files.ts';
 import { pane } from './pane.ts';
@@ -34,7 +33,7 @@ function mark(): { readonly mesh: T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial>; 
     wrote = n;
     const c = canvas.getContext('2d'); if (c === null) return;
     c.clearRect(0, 0, 320, 224); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#8b98ab'; c.fillRect(6, 6, 308, 212);
-    letters(c, `×${n}`, 160, 122, 190, 280, '#3a4a66');
+    c.font = '190px "League Gothic", "Arial Narrow", Impact, sans-serif'; c.fillStyle = '#3a4a66'; c.fillText(`×${n}`, 160, 122, 280);
     // Laid in small tiles: joints over all of it, some of them another shade, a few gone.
     c.strokeStyle = 'rgba(214,208,198,.6)'; c.lineWidth = 2.4;
     for (let i = 0; i <= 14; i++) { c.beginPath(); c.moveTo(6+i*22, 6); c.lineTo(6+i*22, 218); c.stroke(); }

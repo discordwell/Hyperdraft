@@ -9,20 +9,21 @@ import { slowLine } from "../../../packages/shell/src/art/line.ts";
 import { preloadArt } from "../../../packages/shell/src/art/resolve.ts";
 import { later } from "../../../packages/shell/src/app/later.ts";
 import type { GameClient } from "../../../packages/shell/src/game.ts";
-import { FIGHTS } from "../content/keys.ts";
-import { bodiesAt, bodiesOf } from "./bodies.ts";
+import { BAILIFF_OF } from "../content/gods.ts";
+import { FIGHTS, looksLike } from "../content/keys.ts";
 import { pageNeeds } from "./laid.tsx";
 import { LESSON_FIGHTS, LESSON_FOES } from "./lesson.ts";
 import { lessonFirst, told } from "./newcomer.ts";
 import { drawnWith, firstPictures, headsOf, picturesOf } from "./next.ts";
 import type { Model, Shape } from "./shape.tsx";
-import { allCame, bodiesCame, comesFirst, fightNeeds, wantBodies, wantBodiesSoon, wantHer, wantSets } from "./skin/site.tsx";
+import { ART, heroArt } from "./shape.tsx";
+import { comesFirst, fetchAhead, fightNeeds, herCame, setsCame, wantHer, wantPeople, wantSets } from "./skin/site.tsx";
 import type { SpotId } from "./spots.ts";
 import { overNeeds } from "./over.tsx";
 import { SPOT_IDS, spotOfFight } from "./spots.ts";
 import { caseAt } from "./stop-figure.tsx";
 import { stoodFor } from "./standing.ts";
-import { encounterOf, placeIn } from "./table.tsx";
+import { encounterOf, godsHeld, placeIn } from "./table.tsx";
 
 const spotsOf = (fights: readonly string[]): readonly SpotId[] => [...new Set(fights.map(spotOfFight).filter((s) => s !== null))];
 
@@ -33,47 +34,42 @@ export const FIRST_SPOTS: readonly SpotId[] = spotsOf(
     .map(([key]) => key),
 );
 
-const HERS = bodiesOf(["player"]);
-/** What the first fights stand on and in, and what the tutorial does. */
-const FIGHT = { name: "the fight", spots: FIRST_SPOTS, bodies: FIRST_SPOTS.flatMap(bodiesAt) } as const;
-const TUTORIAL = { name: "the tutorial", spots: spotsOf(LESSON_FIGHTS), bodies: bodiesOf(LESSON_FOES) } as const;
+/** Where the first fights stand, and the tutorial does. */
+type Waited = { readonly name: string; readonly spots: readonly SpotId[]; /** Who stands there and is in no fight of that spot. */ readonly people: readonly string[] };
+const FIGHT: Waited = { name: "the fight", spots: FIRST_SPOTS, people: [] };
+const TUTORIAL: Waited = { name: "the tutorial", spots: spotsOf(LESSON_FIGHTS), people: LESSON_FOES.map((id) => ART.foe(looksLike(id))) };
 
 const missing = (list: readonly (string | null)[]): readonly string[] => list.filter((url): url is string => url !== null && !hasCome(url));
 /** Fetches those of these pictures that are not here, for a page further on: the one she goes to now does not wait for them. */
 const ahead = async (list: readonly (string | null)[]): Promise<void> => void (sparing() || (await preloadArt(missing(list), false)));
 
-/** Whether what a new player waits for herself is here, every picture of the story still before her and her body: her track has the line after them (tune.ts). */
-export const waitedForHere = (): boolean => missing(firstPictures().story).length === 0 && bodiesCame(HERS);
-/** Whoever she meets first as she stands now: she may have pressed REGULAR while her own body came. */
-const foesNext = (): void => void wantBodiesSoon((lessonFirst() ? TUTORIAL : FIGHT).bodies);
+/** Whether what a new player waits for herself is here, every picture of the story still before her and her own: her track has the line after them (tune.ts). */
+export const waitedForHere = (): boolean => missing(firstPictures().story).length === 0 && herCame();
 
 type Errand = { readonly name: string; readonly go: () => Promise<unknown> };
 /**
- * The first minute as she stands now, in errands, nearest first: the map; the place of her first fight with her body and the
- * kerb; those who stand there with her; her cards; and the tutorial's place and bodies, which come before the fight's as
- * long as TUTORIAL is the lit button. The bodies are most of what a slow line brings in that minute, and whoever reads the
- * story and goes on at once shall meet them. The fight waits for them and not for the kerb, which is a fifth of one of them:
- * it comes before the others' or it is a row of holes. Her cards are dealt two seconds after the fight has come, so they
- * wait for the bodies.
+ * The first minute as she stands now, in errands, nearest first: the map; her pictures with the kerb, the place of her first
+ * fight and those who stand there; her cards; and the tutorial's place, which comes before the fight's as long as TUTORIAL is
+ * the lit button. The place and its people are most of what a slow line brings in that minute, and no fight stands without
+ * them. Her cards are dealt two seconds after the fight has come, so they wait for them.
  */
 function firstMinute(): readonly Errand[] {
   const { map, kerb, cards } = firstPictures();
-  const errandsOf = (of: typeof FIGHT | typeof TUTORIAL): readonly Errand[] => [
-    { name: `the place of ${of.name}`, go: () => Promise.all([ahead(kerb), wantHer(), wantBodiesSoon(HERS, foesNext), wantSets(of.spots)]) },
-    { name: `who is in ${of.name}`, go: () => wantBodiesSoon(of.bodies).then(() => ahead(of === FIGHT ? cards : [])) },
+  const errandsOf = (of: Waited): readonly Errand[] => [
+    { name: `the place of ${of.name}`, go: () => Promise.all([ahead(kerb), wantHer(), wantSets(of.spots).then(() => wantPeople(of.people))]) },
+    ...(of === FIGHT ? [{ name: "her cards", go: () => ahead(cards) }] : []),
   ];
   const [now, then] = lessonFirst() ? [TUTORIAL, FIGHT] : [FIGHT, TUTORIAL];
-  // In a run on a slow line what comes after its first fight has the line: she has a first copy of herself, and whoever goes to the tutorial after all waits for it there.
+  // In a run on a slow line what comes after its first fight has the line.
   const inRun = slowLine() && told()?.getSnapshot().shell.screen === "game" && told()?.inTutorial() === null;
   return [
     { name: "the map", go: () => ahead(map) },
     ...errandsOf(now),
-    // A slow line has brought a first copy of her; the title stands her in the whole one.
-    ...(sparing() || inRun ? [] : [...errandsOf(then), { name: "all of her", go: () => wantBodies(HERS) }]),
+    ...(sparing() || inRun ? [] : errandsOf(then)),
   ];
 }
 
-/** Beside the bodies the story, picture by picture, for she may be past it before the next; one that does not come is left to the page that draws it. */
+/** Beside them the story, picture by picture, for she may be past it before the next; one that does not come is left to the page that draws it. */
 async function story(): Promise<void> {
   const asked = new Set<string>();
   for (;;) {
@@ -97,24 +93,21 @@ comesFirst(
     await beside;
     return true;
   }),
-  // Under the story the fight is not drawn before the bodies are here: its page would ask for its cards' pictures at once, beside them on a slow line.
+  // Under the story the fight is not drawn before its pictures are here: its page would ask for its cards' pictures at once, beside them on a slow line.
   () => {
     if (!slowLine()) return true;
     const shell = told()?.getSnapshot().shell;
-    return shell?.screen !== "game" || !shell.intro || allCame(FIGHT.spots, [...HERS, ...FIGHT.bodies]);
+    return shell?.screen !== "game" || !shell.intro || setsCame(FIGHT.spots);
   },
 );
 
-/** While a run's last page is read, what the next one opens with comes: its first fights' sets and bodies, its map and her first cards. */
+/** While a run's last page is read, what the next one opens with comes: its first fights' places and people, its map and her first cards. */
 export function useNextRun(): void {
   useEffect(() => {
     void (async () => {
       await wantSets(FIGHT.spots);
-      await wantBodiesSoon([...HERS, ...FIGHT.bodies]);
       const { map, kerb, cards } = firstPictures();
       await ahead([...map, ...kerb, ...cards]);
-      // The title he goes back to stands her in the whole copy.
-      await wantBodies(HERS);
     })();
   }, []);
 }
@@ -130,8 +123,10 @@ export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
   if (enc === null) return stoodFor(obs) ? script : [script, ...drawnWith(page, obs)];
   const place = placeIn(enc, obs.run.act);
   const fight = `${obs.run.act}:${obs.run.map?.at ?? ""}:${enc.case.id}`;
-  const parts = waited === fight ? null : fightNeeds(SPOT_IDS.find((id) => id === place) ?? null, enc.enemies.map((e) => e.enemy as string));
+  const parts = waited === fight ? null : fightNeeds(SPOT_IDS.find((id) => id === place) ?? null, [heroArt(godsHeld(obs.gods)), ...enc.enemies.map((e) => ART.foe(looksLike(e.enemy as string)))]);
   if (parts === null) waited = fight;
+  // Whoever comes for what she owes walks in when he likes.
+  if (parts === null && obs.gods.owed.length > 0) fetchAhead([], obs.gods.owed.map((d) => ART.foe(BAILIFF_OF[d.god])));
   const foes = [enc.enemies, ...(caseAt({ case: String(enc.case.id) })?.waves ?? []).map((w) => w.enemies)].flat().map((e) => String(e.enemy));
   const pictures = [...firstPictures().kerb, ...headsOf(foes), ...picturesOf(enc.hand)];
   return parts === null ? [script, ...pictures] : [script, parts.then(() => preloadArt(missing(pictures)))];

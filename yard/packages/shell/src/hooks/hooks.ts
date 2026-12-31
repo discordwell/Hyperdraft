@@ -160,8 +160,9 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       // seconds on a slow line): wait for it to say it draws, then for its drawings (`StageApi.ready`).
       // One the page draws itself (stage/fallback.tsx) has none to say so: until 2026-12-25 every fight opened with
       // `?nowebgl` was waited for to the end of this, 25 s.
-      const comes = () => document.querySelector("[data-region=stage], [data-loading-page]") !== null && document.querySelector('[data-stage="fallback"]') === null;
-      for (let i = 0; i < 2500 && pageKind() === "fight" && store.stageApi === null && comes(); i++) await sleep(10);
+      // On any other page that has a stage, one whose pictures are still on their way says so in its place (`data-stage="coming"`).
+      const comes = () => document.querySelector('[data-stage="coming"]') !== null || (pageKind() === "fight" && store.stageApi === null && document.querySelector("[data-region=stage], [data-loading-page]") !== null && document.querySelector('[data-stage="fallback"]') === null);
+      for (let i = 0; i < 2500 && comes(); i++) await sleep(10);
       for (let i = 0; i < 500 && ![...document.images].every((im) => im.complete); i++) await sleep(10);
       await store.stageApi?.ready();
       await frame();

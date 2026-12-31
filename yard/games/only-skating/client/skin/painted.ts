@@ -1,22 +1,33 @@
-// A picture somebody painted, stood in a spot's set as a pane. It is fetched with the set (sets.ts), so that it is there
-// when the world is built; one that has not come in time is put on its pane when it does.
+// The painted pictures a stage draws, by their addresses. They are fetched before the stage is built (sets.ts); one that
+// comes later is seen on its pane from then on.
 
 import * as T from 'three';
-import { sheet, type Clock, type Sheet } from './front-parts.ts';
-import type { Pt } from './materials.ts';
 
 const held = new Map<string, { value: T.Texture | null }>();
 /** A painting for a material of one's own: nothing until it is here, and it from then on. */
 export const painted = (url: string): T.IUniform<T.Texture | null> => held.get(url) ?? held.set(url, { value: null }).get(url)!;
 
-/** Fetches a painting, once however many ask for it. A stage waits this long for it at most, ms. */
-const WAITS = 5000, coming = new Map<string, Promise<void>>();
+const coming = new Map<string, Promise<void>>();
+/**
+ * Fetches a painting, once however many ask for it, and is done when it is here: whoever is not here stands in no fight. One that
+ * does not come throws, and is asked for again by the part that needs it (site.tsx). Regression (the public page, 2026-12-31):
+ * after five seconds it counted as here, and the Collector's fight was photographed without him and his men.
+ */
 export async function fetchPainted(url: string): Promise<void> {
   // Where nothing is drawn (the tests) no picture comes.
   if (painted(url).value !== null || typeof createImageBitmap !== 'function') return;
-  const comes = coming.get(url) ?? new T.TextureLoader().loadAsync(url).then((t) => { t.anisotropy = 4; painted(url).value = t; }, () => undefined).finally(() => coming.delete(url));
+  const comes = coming.get(url) ?? new T.TextureLoader().loadAsync(url).then((t) => { t.anisotropy = 4; painted(url).value = t; }).finally(() => coming.delete(url));
   coming.set(url, comes);
-  await Promise.race([comes, new Promise((done) => setTimeout(done, WAITS))]);
+  await comes;
+}
+/** Whether it is here. */
+export const isHere = (url: string): boolean => painted(url).value !== null || typeof createImageBitmap !== 'function';
+
+/** What the stage has to know of a figure drawn by these pictures (the shell's cinema/scene.tsx `Cast`): whoever takes a picture of it waits for them, and one who was built before they came is drawn again once they are here. */
+export function comesBy(urls: readonly string[]): { readonly comes?: Promise<unknown>; stale(): boolean } {
+  if (urls.every(isHere)) return { stale: () => false };
+  let told = false;
+  return { comes: Promise.all(urls.map(fetchPainted)).catch(() => undefined), stale: () => !told && urls.every(isHere) && (told = true) };
 }
 
 /** Some pictures are here in another hand as well, laid alike: each one's own, and the other. */
@@ -45,10 +56,3 @@ export function printsReady(): T.Object3D {
   return all;
 }
 
-/** Stands a painting in a set, `w` by `h` about `at`: lit as it was painted, and dimmed with a figure it is a part of (`light`). `where` moves what is seen at a place of it: GLSL on `p`, from 0 to 1 across and up; `seen`: how much of it is seen at `st`, the same places unmoved. */
-export function pane(on: T.Object3D, url: string, w: number, h: number, at: Pt, clock: Clock, where = '', seen = '1.'): Sheet {
-  const s = sheet(on, w, h, at, clock, false, `vec2 p=st; ${where} vec4 l=texture2D(picture,p); c=l.rgb*light; a=l.a*(${seen});`), m = s.material;
-  m.fragmentShader = `uniform sampler2D picture; uniform float light; ${m.fragmentShader}`;
-  m.uniforms['picture'] = painted(url); m.uniforms['light'] = { value: 1 };
-  return s;
-}

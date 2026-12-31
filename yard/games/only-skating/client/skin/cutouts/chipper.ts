@@ -88,7 +88,7 @@ export function withChipper<W extends { readonly root: T.Object3D; animate(time:
     world.animate(time, ...says);
     const { stands } = machine;
     if (stands === null) { if (it) it.root.visible = false; onStage.set(false); return; }
-    if (!asked) { asked = true; void fetchPainted(file('chipper')).then(() => { it = made(); world.root.add(it.root); }); }
+    if (!asked) { asked = true; void fetchPainted(file('chipper')).then(() => { it = made(); world.root.add(it.root); }, () => undefined); }
     if (it === null) return;
     const far = 5-Z;
     it.root.visible = true; it.root.scale.setScalar(stands.high*far); it.root.position.set((stands.foot.x-.5)*stands.wide*far, (.5-stands.foot.y)*far, Z); it.animate(time); onStage.set(true);

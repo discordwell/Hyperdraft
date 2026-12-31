@@ -62,7 +62,7 @@ import { LIFTS, art, look } from "./art.tsx";
 import { type SmallCard, faceTitle, smallCard } from "./card-plus.tsx";
 import { HELD, withOf, moveMood } from "./blows.ts";
 import { DARK, litBy } from "./boss-comes.ts";
-import { aboardOf, hangsInAir, topOf, whoseBody } from "./bodies.ts";
+import { hangsInAir } from "./people.ts";
 import { HITS, MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
 import type { MarkOn } from "./marks.tsx";
 import { notThingGlyph, thingGlyph } from "./place-marks.ts";
@@ -70,12 +70,10 @@ import type { Span } from "./spans.ts";
 import { NO_HIT } from "../mechanics/line/spots.ts";
 import type { SpotId } from "./spots.ts";
 import { SPOTS, spotOf } from "./spots.ts";
-import { SPANS } from "./spans.ts";
-import { REACHES } from "./reaches.ts";
 import { PAINTED } from "./painted-spans.ts";
 import { bareHead } from "./hammers.ts";
 import { HIGHEST, headOn, upOf } from "./plank.ts";
-import { headAt, uprightOf } from "./stands.ts";
+import { headAt } from "./stands.ts";
 import { figureId } from "./standins.tsx";
 import type { HandRules } from "./hand-row.ts";
 import { kerbFalls } from "./kerb.tsx";
@@ -191,7 +189,7 @@ const PARTY_SCALE: Readonly<Record<PartyId, number>> = {
 };
 /** A foe who is not as high as his party: as the cast has them (docs/yard/only-skating/cast.md), with what he holds over his head as he stands. */
 const FOE_SCALE: Readonly<Record<string, number>> = {
-  // With its colonel on it (bodies.ts `ABOARD`), under whom its signs hang no more, it is as high as a fight has room for.
+  // With its colonel on it, under whom its signs hang no more, it is as high as a fight has room for.
   pay_wagon: inScuffs(1.75),
   town_clock: inScuffs(2.1),
   giant: inScuffs(2.1),
@@ -256,7 +254,7 @@ export function placeIn(enc: Pick<EncounterView, "case">, act?: number): FightPl
 
 // ---- the layout ---------------------------------------------------------------------------------------------------------
 
-/** A figure's reach either side of its feet, as shares of its height: a drawing's (spans.ts, measured as the stage measures it), or what one with a body out of a file has of his (reaches.ts, bodies.ts). */
+/** A figure's reach either side of its feet, as shares of its height, as it is painted (painted-spans.ts). */
 type Reach = Pick<Span, "left" | "right">;
 const WIDEST: Reach = { left: 0.5, right: 0.5 };
 /**
@@ -268,27 +266,13 @@ const KEEPS: Readonly<Record<string, Reach>> = { brute: { left: 0.6, right: 0.45
   old_no: { left: 0.74, right: 0.35 }, ...Object.fromEntries(["no_spin", "no_grind", "no_hands", "no_flip"].map((k) => [k, { left: 0.2, right: 0.2 }])), };
 export function spanOf(art: string): Reach {
   const id = figureId(art) ?? "";
-  return KEEPS[id] ?? PAINTED[id] ?? whoseBody(art)?.reach ?? REACHES[id] ?? SPANS[id] ?? WIDEST;
+  return KEEPS[id] ?? PAINTED[id] ?? WIDEST;
 }
-/** How much higher than itself the picture is of one with somebody on it (bodies.ts `ABOARD`), or null: it reaches as far as it does without him, in fewer of its heights. */
-function drawnOver(art: string): number | null {
-  const own = KEEPS[figureId(art) ?? ""], painted = SPANS[figureId(art) ?? ""];
-  return PAINTED[figureId(art) ?? ""] !== undefined || aboardOf(art) === null || own === undefined || painted === undefined ? null : own.left / painted.left;
-}
-/** How many of its heights one is with whoever stands on it (bodies.ts `ABOARD`), or nothing where nobody does. */
-export function tallWith(enemy: string): { readonly tall?: number } {
-  const art = look.figureArt(enemy), tall = PAINTED[enemy] !== undefined || aboardOf(art) === null ? null : topOf(art);
-  return tall === null ? {} : { tall };
-}
-
-/** How high a foe stands as a share of its drawn height, what is over its head with it: its intent's row stands on that. One whose body is out of a file is as high as that is (bodies.ts `topOf`), in the height a figure is built in. */
+/** How high a foe stands as a share of its drawn height, what is over its head with it: its intent's row stands on that. */
 export function crestOf(enemy: string): number {
   // One of the Two Brothers with his end of the plank all the way up.
   if (enemy === "brother") return HIGHEST;
-  const painted = PAINTED[looksLike(enemy)] ?? PAINTED[enemy];
-  if (painted !== undefined) return painted.top;
-  const top = topOf(look.figureArt(enemy)) ?? uprightOf(looksLike(enemy));
-  return top === null ? 1 : top / DRAWN_SHARE;
+  return (PAINTED[looksLike(enemy)] ?? PAINTED[enemy])?.top ?? 1;
 }
 /** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him), or no part of what the place does to them. */
 const APART = 0.5;
@@ -299,9 +283,9 @@ export const roomOf = (f: Pick<LaidFoe, "enemy" | "apart">): Span => {
   const reach = spanOf(look.figureArt(f.enemy)), span = partyOf(f.enemy) === "swarm" ? { ...reach, left: Math.max(reach.right, reach.left - HEAPS) } : reach;
   return f.apart === true ? { ...span, left: span.left + APART } : span;
 };
-/** What of its room a foe covers as it stands: one whose body is out of a file may keep more ground than he has (`KEEPS`, bodies.ts `reach`). */
+/** What of its room a foe covers as it stands: he may keep more ground than he has (`KEEPS`). */
 const coversOf = (f: Pick<LaidFoe, "enemy" | "apart">): Reach => {
-  const room = roomOf(f), has = REACHES[figureId(look.figureArt(f.enemy)) ?? ""] ?? room;
+  const room = roomOf(f), has = PAINTED[figureId(look.figureArt(f.enemy)) ?? ""] ?? room;
   return { left: Math.min(room.left, has.left), right: Math.min(room.right, has.right) };
 };
 /** What a place has standing on a foe it sets apart from the others (mechanics/line/spots2.ts). */
@@ -420,8 +404,7 @@ export function apart(xs: readonly number[], d: number, most = Infinity, least =
 /** How far foes step after their healths, and, where more than four stand, how much of the narrower's room may come before the other by it. */
 const FOLLOWS = 0.7, BEFORE = 0.4;
 /**
- * What the last of them keeps before the page's edge, px, so that what he carries is on the page as he sways: he reaches further
- * then than as his body was read (reaches.ts). One drawn in code keeps none. Regression (2026-12-24, two owed for in the
+ * What the last of them keeps before the page's edge, px, so that what he carries is on the page as he sways. Regression (2026-12-24, two owed for in the
  * first fight): the flask on the last Bailiff's crook was cut in half.
  */
 const EDGE = 20;
@@ -541,7 +524,7 @@ function pinsOf(foes: readonly Pick<LaidFoe, "enemy" | "apart">[], place: FightP
  * Scuff stands on her set's rail and each foe on the floor or a perch (`SET`), each at its size of the composed screens
  * (`SCUFF_SHARE`, `scaleOf`): its feet the contact lowered by `FEET_DROP` of its drawn height and its height the drawn
  * height over `DRAWN_SHARE`, as the shell centres a figure over the point it is given. Each foe stands in a room as wide
- * as its drawing at its height (its span, spans.ts) and a gap, the rooms side by side across the foes' part, a perched
+ * as it is painted at its height (painted-spans.ts) and a gap, the rooms side by side across the foes' part, a perched
  * foe's room about the perch. A fight whose drawings are wider than the part, or taller than the stage leaves over the
  * contacts, draws every figure smaller by one share, Scuff too, so each still stands at its party's size of her: two
  * Greedyguts ran past the window's edge at 1440 by 900, and the Bailiff stood over the Pay Wagon's wheel (the T7
@@ -608,7 +591,7 @@ function deskLaid(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, l
   const theirs = theirsFrom(W, u, place), least = Math.min(COLUMN.tight * u, (to - theirs) / Math.max(1, foes.length));
   const mids = apart(rowX, least, to - least / 2, theirs + least / 2);
   const covers = foes.map(coversOf);
-  const feetX = stepped(rowX, rowX.map((x, i) => (placed.pins.some((p) => p.i === i) ? x : mids[i]!)), heights.map((h, i) => h * covers[i]!.left), heights.map((h, i) => h * covers[i]!.right), widths, W).map((x, i) => (placed.pins.some((p) => p.i === i) ? x : Math.min(x, W - (topOf(look.figureArt(foes[i]!.enemy)) === null ? 0 : EDGE) - heights[i]! * covers[i]!.right)));
+  const feetX = stepped(rowX, rowX.map((x, i) => (placed.pins.some((p) => p.i === i) ? x : mids[i]!)), heights.map((h, i) => h * covers[i]!.left), heights.map((h, i) => h * covers[i]!.right), widths, W).map((x, i) => (placed.pins.some((p) => p.i === i) ? x : Math.min(x, W - EDGE - heights[i]! * covers[i]!.right)));
   const bounds = mids.map((x, i) => ({ lo: i === 0 ? theirs : (mids[i - 1]! + x) / 2, hi: i === mids.length - 1 ? to : (x + mids[i + 1]!) / 2 }));
   const stoneY = kerb.y + kerb.iron;
   const heroDrawn = unit * k, stands = Math.round(LINES.stands * u);
@@ -644,7 +627,6 @@ function deskLaid(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, l
         land: { x: land, y: Math.round(Math.min(contact, kerb.y) - LAND_HALF) },
         ...(f.asks === true ? { asks: true as const } : {}),
         ...(bareHead(f.enemy) ? { holds: true as const } : {}),
-        ...tallWith(f.enemy),
       };
     }),
     line,
@@ -829,13 +811,13 @@ export const placeOf = (l: FightLayout, uid: number): FightLayout["foes"][number
   return f;
 };
 
-/** How high over his feet the words over a foe that fell stand, as shares of his height: over his middle, and at his knees where he gets up on legs of his own, for his face comes up through all that is higher while they stand. */
-const WORDS_UP = { over: 0.6, knees: 0.28 } as const;
+/** How high over his feet the words over a foe that fell stand, as a share of his height. */
+const WORDS_UP = 0.6;
 /** Where the middle of those words stands; he keeps his place, standing or not, until others have the ground (`laidFoes`): null from then on. `over`: on a phone, how high over his plate the words' own foot has to stay, for his signs stand there. */
 export const overFallen = (l: FightLayout, fallen: Fallen | null, over?: { readonly signs: number; readonly size: number }): { readonly x: number; readonly y: number } | null => {
   const f = l.foes.find((x) => x.uid === fallen?.uid);
   if (f === undefined) return null;
-  const y = f.feet.y - (fallen?.ms === undefined ? WORDS_UP.over : WORDS_UP.knees) * f.height;
+  const y = f.feet.y - WORDS_UP * f.height;
   return { x: f.feet.x, y: over === undefined ? y : Math.min(y, f.plate.y - over.signs - over.size) };
 };
 
@@ -909,7 +891,6 @@ export const sceneOf: SceneOf = (m, box) => {
   // What lies on her bar would end the fight, and LAND says so (land.tsx).
   const ending = o.turn?.ends.some((e) => e.wins) === true;
   const lifts = (art: string) => (LIFTS[art] === undefined ? {} : { lifts: LIFTS[art] });
-  const drawn = (art: string) => { const over = drawnOver(art); return over === null ? {} : { drawn: over }; };
   // As her plate has her health by now; and she stands as one who has that little left (skin/theatre.tsx), and goes up in a trick as far as there is `room` for her.
   const mood = { low: (m.view?.hp ?? o.run.hp) * 4 < o.run.maxHp ? 1 : 0 };
   const hero: StageFigure = { id: FIG.hero, mood: { ...mood, rounds: mechOf(o)?.line.wheel?.rounds ?? 0, ...ringOn(l), room: (l.hero.feet.y - l.stage.y) / l.hero.height }, art: heroArt(godsHeld(o.gods)), faces: "right", feet: local(l.hero.feet), height: l.hero.height, weight: "small", kind: "fighter", dark: false, ...lifts(ART.hero) };
@@ -926,7 +907,7 @@ export const sceneOf: SceneOf = (m, box) => {
         const figure = look.figureArt(drawnAs(e)), coming = onHisWay(e, m);
         const held = heldNow(e, m.view), ready = held ? HELD : (m.view?.encounter?.turn ?? 0) > enc.turn ? undefined : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
         const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(!held && (m.view?.encounter?.turn ?? 0) <= enc.turn && showsMove(e, enc) ? { [moveMood(e.intent!.name)]: 1 } : {}), ...(e.enemy === "bedtime" ? { late: turnsWaited(now?.statuses ?? e.statuses) } : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
-        return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(held ? { staysReady: true as const } : {}), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...(waits.includes(e) ? { value: litBy(e.enemy as string)!.dark } : coming ? { value: ON_HIS_WAY.value } : {}), ...lifts(figure), ...drawn(figure) };
+        return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(held ? { staysReady: true as const } : {}), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...(waits.includes(e) ? { value: litBy(e.enemy as string)!.dark } : coming ? { value: ON_HIS_WAY.value } : {}), ...lifts(figure) };
       }),
       ...freed(m, enc, there, local),
     ],

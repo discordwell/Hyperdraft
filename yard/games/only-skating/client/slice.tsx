@@ -28,7 +28,6 @@ import { DEBT, DEBT_EV, LINE, LINE_EV } from "../mechanics/types.ts";
 import { NEW_DIARY, beatenOf } from "./diary.ts";
 import { fallOf } from "./fall.tsx";
 import { cardLanding, landedIn, landedOn } from "./playback.ts";
-import { risesFor } from "./bodies.ts";
 import type { Draws, Fallen, Framed, Landed, Lifted, Local, Model, NextComes, Paid, Rounded, Said, SeamPicture, Shape, SkateObs, Taken, Wiped } from "./shape.tsx";
 import { FIG, foeOfFigure, mechOf } from "./shape.tsx";
 import { nextLine } from "./next-in.tsx";
@@ -123,8 +122,7 @@ function fallenAt(d: Pick<Delivered<GameEvent>, "cue" | "beats" | "replay" | "at
   if (d.cue.t !== "event") return fallen;
   const e = d.cue.event;
   if (e.e === "arrived" && d.beats.some((b) => b.beat === "arrive" && b.from === "floor")) {
-    const mine = risesFor(e.def as string);
-    return { uid: e.enemy as number, up: e.hp, ...(mine === null ? {} : { ms: mine.ms }), replay: d.replay, at: d.at };
+    return { uid: e.enemy as number, up: e.hp, replay: d.replay, at: d.at };
   }
   if (e.e === "mech" && e.by === LINE && e.ev === FOE_EV.staysDown && e.about?.foe !== undefined) return { uid: e.about.foe as number, up: null, replay: d.replay, at: d.at };
   return fallen;

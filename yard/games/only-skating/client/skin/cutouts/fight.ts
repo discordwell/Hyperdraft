@@ -1,16 +1,17 @@
-// Everybody who fights is a painted figure, she and her foes (who.ts), and every fight stands in a painting whose place has its
-// pictures (places.ts); in one that has none yet they stand in the place as it was built before.
+// Everybody who fights is a painted figure, she and her foes (who.ts), and every fight stands in a painting (places.ts).
 
+import { BAILIFF_OF } from '../../../content/gods.ts';
 import { game } from '../../../content/index.ts';
+import { treadOf, walkIn } from '../../people.ts';
 import { KINDS, heroGodsOf, onGolden } from '../../shape.tsx';
 import { SPOTS, type SpotId } from '../../spots.ts';
-import { fetchPainted, fetchPrints, inPrint, printsReady } from '../painted.ts';
-import type { Paints } from '../spot.ts';
+import { comesBy, fetchPainted, fetchPrints, inPrint, isHere, printsReady } from '../painted.ts';
 import { deepPlace } from './deep.ts';
 import { file, inHand, printsOf } from './files.ts';
 import { hungPlace } from './hung.ts';
 import { paintedFoe } from './foes.ts';
 import { pairOf } from './pair.ts';
+import type { Paints } from './paints.ts';
 import { picturesOf, placeOf, type PlaceId } from './places.ts';
 import { poolPlace } from './pool.ts';
 import { paintedScuff } from './scuff.ts';
@@ -22,6 +23,8 @@ type Case = { readonly enemies: readonly Stands[]; readonly waves?: readonly { r
 const CASES = game.content.cases as unknown as Readonly<Record<string, Case>>;
 /** Everybody who stands in a spot's fights, or steps into them. */
 const peopleIn = (id: SpotId): readonly string[] => [...new Set(SPOTS[id].fights.flatMap((f) => { const c = CASES[f.replaceAll('-', '_')]; return c === undefined ? [] : [...c.enemies, ...(c.waves ?? []).flatMap((w) => w.enemies)].map((e) => (typeof e === 'string' ? e : e.enemy)); }))];
+/** Who hands her a paper that has a Bailiff walk in, whichever god's she signs. */
+const SIGNS_HER = 'oathless';
 /** Who comes up in a place by its own rule, and stands in no list. */
 const COMES_UP: Readonly<Partial<Record<SpotId, readonly string[]>>> = { no: ['no_spin', 'no_grind', 'no_hands', 'no_flip'] };
 
@@ -34,32 +37,43 @@ const PRINTED = ['scuff', 'board', 'receiver', 'place.last-park-far', 'place.las
 /** Her sheet and her board's, with the board she has: the wooden one or the golden. */
 const hers = (golden: boolean): readonly string[] => ['scuff', 'board'].map((name) => (golden ? inHand('gold', name) : null) ?? file(name));
 export const fetchHer = async (golden: boolean): Promise<void> => void (await Promise.all(hers(golden).map(fetchPainted)));
+/** What the gods whose blessings she holds have made of her, each a picture over hers. */
+const marksOn = (key: string) => (heroGodsOf(key) ?? []).flatMap((god) => (MARKS[god] === undefined ? [] : [{ god, url: file(`scuff-${god}`), sheet: MARKS[god] }]));
+/** All the pictures somebody is drawn by, by his art key: she with her blessings, and with the golden board to hold up; a foe by his sheet. */
+const picturesBy = (key: string): readonly string[] => {
+  if (heroGodsOf(key) !== null) return [...hers(onGolden(key)), ...marksOn(key).map((m) => m.url), ...(onGolden(key) ? [file('golden')] : [])];
+  const who = paintedAs(nameOf(key));
+  return who === null ? [] : [file(who.sheet)];
+};
+const nameOf = (key: string): string => key.slice(key.lastIndexOf('/')+1).split('~')[0]!;
+export const fetchPeople = async (keys: readonly string[]): Promise<object> => (await Promise.all(keys.flatMap(picturesBy).map(fetchPainted)), {});
+export const peopleHere = (keys: readonly string[]): boolean => keys.flatMap(picturesBy).every(isHere);
 
 /** How a spot's fight is painted, or the Last Park's; and where there is no fight (null: the title), how she is. */
 export function paintsOf(id: PlaceId | null): Paints {
   const own: Own | null = id === 'pool' ? poolPlace : id === 'hung' ? hungPlace : id === 'deep' ? deepPlace : null, pictures = own?.pictures ?? (id === null ? null : picturesOf(id));
   const as = (foe: string): Person | null => own?.who?.[foe] ?? paintedAs(foe), people = id === null ? [] : id === 'last-park' ? ['velvet', 'receiver', 'rails_bailiff'] : [...peopleIn(id), ...(COMES_UP[id] ?? [])].filter((foe) => as(foe) !== null);
   /** How many of each stand there: no two of them move as one. */
-  const second = new Map<string, number>();
+  const second = new Map<string, number>(), here = new Set<string>();
   let pair: ReturnType<typeof pairOf> | null = null;
   return {
-    fetch: async () => { await Promise.all([...new Set([...(pictures ?? []), ...people.map((foe) => file(as(foe)!.sheet)), file('scuff'), file('board')])].map(fetchPainted)); if (id === 'last-park') await fetchPrints(printsOf(PRINTED)); },
+    fetch: async () => { await Promise.all([...new Set([...(pictures ?? []), ...people.map((foe) => file(as(foe)!.sheet)), file('scuff'), file('board')])].map(fetchPainted)); if (id === 'last-park') await fetchPrints(printsOf(PRINTED));
+      // Nobody waits for the one who may walk in later.
+      if (people.includes(SIGNS_HER)) void fetchPeople(Object.values(BAILIFF_OF)).catch(() => undefined); },
     world: pictures === null || id === null ? null : () => { const place = own?.world() ?? placeOf(id); if (id === 'last-park') place.root.add(printsReady()); return place; },
-    begins() { second.clear(); pair = null; inPrint(false); },
+    begins() { second.clear(); here.clear(); walkIn(here); pair = null; inPrint(false); },
     cast(key) {
-      const who = heroGodsOf(key) === null ? as(key.slice(key.lastIndexOf('/')+1).split('~')[0]!) : null;
-      if (who === null) return null;
-      const n = second.get(who.sheet) ?? 0;
+      const name = nameOf(key), who = as(name);
+      if (who === null) throw new Error(`nobody has painted ${key}`);
+      const n = second.get(who.sheet) ?? 0, url = file(who.sheet), sheet = sheetOf(who.sheet)!;
       second.set(who.sheet, n+1);
-      // Whoever walks in from elsewhere (a Bailiff) brings his own picture.
-      void fetchPainted(file(who.sheet));
-      if (who.pair) return (pair ??= pairOf(file(who.sheet), sheetOf(who.sheet)!))(key);
-      return paintedFoe(key, file(who.sheet), sheetOf(who.sheet)!, who.acts, n);
+      if (!who.pair && !who.acts.rooted && treadOf(name) !== null) { here.add(name); walkIn(here); }
+      return { ...(who.pair ? (pair ??= pairOf(url, sheet))(key) : paintedFoe(key, url, sheet, who.acts, n)), ...comesBy([url]) };
     },
     ...(own?.cart ? { cart: own.cart } : {}),
-    her: (key) => { const [body, board] = hers(onGolden(key)) as [string, string]; void fetchHer(onGolden(key)); const marks = (heroGodsOf(key) ?? []).flatMap((god) => (MARKS[god] === undefined ? [] : [{ god, url: file(`scuff-${god}`), sheet: MARKS[god] }]));
-      for (const { url } of marks) void fetchPainted(url);
-      if (onGolden(key)) void fetchPainted(file('golden'));
-      return paintedScuff(key, body, SHEETS.scuff, { url: board, sheet: SHEETS.board }, marks, onGolden(key) ? { url: file('golden'), sheet: SHEETS.golden } : null); },
+    her: (key) => {
+      const [body, board] = hers(onGolden(key)) as [string, string];
+      return Object.assign(paintedScuff(key, body, SHEETS.scuff, { url: board, sheet: SHEETS.board }, marksOn(key), onGolden(key) ? { url: file('golden'), sheet: SHEETS.golden } : null), comesBy(picturesBy(key)));
+    },
   };
 }

@@ -15,7 +15,7 @@
 //
 // Pure: the same box, foes and place give the same layout.
 
-import { raisesOf, topOf } from "../bodies.ts";
+import { raisesOf } from "../people.ts";
 import type { DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import type { HandRules } from "../hand-row.ts";
@@ -26,7 +26,7 @@ import { cornerSizes } from "../margins.ts";
 import type { FightLayout, FightPlace, LaidFoe, LayoutOf, Share } from "../shape.tsx";
 import { DRAWN_SHARE, FEET_DROP, SET } from "../shape.tsx";
 import { unitOf } from "../unit.ts";
-import { SLOT, crestOf, roomOf, scaleOf, tallWith } from "../table.tsx";
+import { SLOT, crestOf, roomOf, scaleOf } from "../table.tsx";
 import { bareHead } from "../hammers.ts";
 
 // ---- sizes, in design px (a CSS px on a phone) ----------------------------------------------------------------------------
@@ -301,7 +301,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   // Scuff's drawn height: under what hangs from the top, and every foe with room over his head for what he will do. She is
   // never drawn under the least, nor any of up to three: what he will do stands beside his head there, or on it.
   const hang = Math.max(1, hero.y - TOP.foot), whole = Math.min(hang, least(all, (s) => s.over));
-  const few = Math.max(LEAST_HERO, n > PERCHED_MOST ? 0 : LEAST_FOE / Math.max(...foes.map((f) => scale.get(f.uid)! * Math.max(1, topOf(f.enemy) ?? 1)))) * H + 1;
+  const few = Math.max(LEAST_HERO, n > PERCHED_MOST ? 0 : LEAST_FOE / Math.max(...foes.map((f) => scale.get(f.uid)! * Math.max(1, crestOf(f.enemy))))) * H + 1;
   // And she is as large as his face asks whose face is the fight, where the others are whole beside him.
   const facing = Math.min(Math.max(0, ...all.map((s) => (s.face?.high ?? 0) / s.scale)) * H, least(all.filter((s) => s.face === undefined), (s) => s.over));
   // As large as leaves every drawing its room beside the next one's; a crowd at the least size stands closer than that.
@@ -346,7 +346,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
     hero: { feet: feetOf(hero.x, hero.y, hers), height: heightOf(hers), plate: { x: 0, y: stoneY, w: line.x, h: kerb.stone } },
     foes: all.map((s, i) => {
       const x = xs[i]!, drawn = drawnAt(s, u);
-      return { uid: s.uid, feet: feetOf(x, s.contact, drawn), height: heightOf(drawn), plate: places[i]!, head: headAt(s, x, drawn), intent: intentAt(s, x, drawn), land: { x, y: Math.round(Math.min(s.contact, kerb.y) - LAND_HALF) }, ...(bareHead(foes[i]!.enemy) ? { holds: true as const } : {}), ...tallWith(foes[i]!.enemy) };
+      return { uid: s.uid, feet: feetOf(x, s.contact, drawn), height: heightOf(drawn), plate: places[i]!, head: headAt(s, x, drawn), intent: intentAt(s, x, drawn), land: { x, y: Math.round(Math.min(s.contact, kerb.y) - LAND_HALF) }, ...(bareHead(foes[i]!.enemy) ? { holds: true as const } : {}) };
     }),
     line,
     hand: { x: handX, y: bandTop + Math.round(LINES.hand * k), w: handTo - handX, h: card.h },

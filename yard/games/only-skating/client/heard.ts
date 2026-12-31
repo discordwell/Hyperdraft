@@ -8,7 +8,7 @@
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, Cue, CueTable, Settings, SoundAsk, Weight } from "../../../packages/shell/src/game.ts";
 import { TURNS_BY } from "../../../packages/shell/src/stage/fx/fx.ts";
-import { CROSSES, STAMP } from "../../../packages/shell/src/stage/timing.ts";
+import { CROSSES, GOES_DOWN, STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { ACT_LEAD, windowPause } from "../../../packages/shell/src/stage/weight.ts";
 import { NOTE_HZ, SWINGS } from "../audio/patches.ts";
 import type { SkateSound } from "../audio/patches.ts";
@@ -19,7 +19,8 @@ import { FOE_EV } from "../mechanics/line/foes.ts";
 import type { GlyphName, Kind, Shape, SkateObs } from "./shape.tsx";
 import { FIG, ZONE, foeAt, mechOf } from "./shape.tsx";
 import { FIVES, isFive, type Trick } from "./skin/tricks.ts";
-import { fallsFor, hasLegs, treadOf, wornBy } from "./bodies.ts";
+import type { Lies } from "./people.ts";
+import { treadOf, walksHimself, wornBy } from "./people.ts";
 import { litBy } from "./boss-comes.ts";
 import { PACE } from "./pace.ts";
 import { DEALT_AFTER, HOLDS } from "./turns.ts";
@@ -238,27 +239,19 @@ const CLAPS: Readonly<Record<string, readonly Ask[]>> = {
   cueRiding: [{ sound: "foe.press", rate: 0.74, gain: 3 }, { sound: "foe.press", rate: 0.92, after: 24 }, { sound: "foe.press", rate: 0.8, gain: -11, after: 190 }],
 };
 
-/** The feet of one who comes, from `after` on: two steps of steel, or his boots. */
-function stepsAsks(who: string | undefined, size: 1 | 2 | 3 | 4, after = 0, gain = 0): readonly Ask[] {
-  const tread = who === undefined ? null : treadOf(who);
-  if (tread?.sound !== "foe.step.iron") return [{ sound: `foe.comes.${size}`, ...(after > 0 ? { after } : {}), ...(gain === 0 ? {} : { gain }) }];
-  const rate = (tread.rate ?? 1) * [1.12, 1, 0.88, 0.76][size - 1]!;
-  return [{ sound: "foe.step.iron", rate, ...(after > 0 ? { after } : {}), gain: gain - 3 }, { sound: "foe.step.iron", rate: rate * 0.94, after: after + 115, gain }];
-}
-
 /** One comes for her: his boots, and what he swings, at its loudest as it lands; or he shoots, and it is heard as it leaves. */
 function comesAsks(b: BeatOf<"attack">, cue: Cue<GameEvent>, at: At): readonly Ask[] {
   if (b.swing === "shot" && b.hits > 0) return shotAsks(b, at);
   const size = SIZE[b.weight];
+  // Where the picture tells his feet he is heard at each he sets down (skin/goes.ts), and not twice.
+  const who = foeAt(at, b.who), goes = at.level !== "off" && walksHimself(who ?? "");
   // One who does not strike only moves.
-  if (b.hits === 0) return stepsAsks(foeAt(at, b.who), size, 0, -3);
-  // His boots as he sets out, and none where he stands beside her since the blow before, or never leaves his place for it, nor
-  // where he goes on legs of his own: then he is heard at each foot he sets down, by the picture (skin/figures.ts).
-  const walks = b.there === true || (b.with === BOOT && b.swing === "sweep") || (at.level !== "off" && hasLegs(foeAt(at, b.who) ?? ""));
-  const who = foeAt(at, b.who), own: readonly Ask[] = who === "framer" ? [{ sound: "foe.scrap", gain: -2 }] : who === "bedtime" ? [{ sound: "foe.creaks" }] : [];
+  if (b.hits === 0) return goes ? [] : [{ sound: `foe.comes.${size}`, gain: -3 }];
+  // His boots as he sets out, and none where he stands beside her since the blow before, or never leaves his place for it.
+  const walks = goes || b.there === true || (b.with === BOOT && b.swing === "sweep"), own: readonly Ask[] = who === "framer" ? [{ sound: "foe.scrap", gain: -2 }] : who === "bedtime" ? [{ sound: "foe.creaks" }] : [];
   // Who blows at her is heard, two reeds that do not agree, as low as he is wide.
   if (b.sends === "blare" && at.level !== "off") return [{ sound: "mark.whistled", rate: 0.42, gain: 5, after: 170 }];
-  return [...(walks ? [] : stepsAsks(foeAt(at, b.who), size, b.raises ?? 0)), ...(at.level === "off" ? [] : [...own, swingAsk(size)])];
+  return [...(walks ? [] : [{ sound: `foe.comes.${size}`, ...((b.raises ?? 0) > 0 ? { after: b.raises! } : {}) } satisfies Ask]), ...(at.level === "off" ? [] : [...own, swingAsk(size)])];
 }
 
 type EventCue = Extract<Cue<GameEvent>, { readonly t: "event" }>;
@@ -341,7 +334,7 @@ function liesAlready(base: CueTable<Shape>, cue: EventCue, who: string, at: At):
 /** When in each fall his body meets them (audio/patches.ts); and what he wears shuts so much later. */
 const BODY = { falls: 245, last: 310, worn: 190 } as const;
 /** How far into the sound of what is heard last of a boss that is: his lid goes over on the stones, his rod breaks; the gun comes down across him 260 after he has, and a hammer out of an open hand 250. */
-const LAST_OF: Readonly<Record<NonNullable<ReturnType<typeof wornBy>["lies"]>, number>> = { "foe.door": BODY.worn, "foe.heap": BODY.worn, "foe.lid": 380, "foe.rod": 10, "foe.gun": BODY.worn, "foe.hammer": BODY.worn };
+const LAST_OF: Readonly<Record<Lies, number>> = { "foe.door": BODY.worn, "foe.heap": BODY.worn, "foe.lid": 380, "foe.rod": 10, "foe.gun": BODY.worn, "foe.hammer": BODY.worn };
 
 function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats: readonly Beat[]): readonly Ask[] {
   // Her own is heard with the blow that ends her (`hitAsks`).
@@ -350,13 +343,13 @@ function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEve
   // One that goes over to lie there and get up again is the cue table's own (`case.floor`).
   if (b.how === "down" && hit === undefined) return [];
   // A Bailiff who is paid walks: his boots, one for each step he goes (skin/theatre.tsx `GOES`).
-  if (b.how === "flee") return at.level !== "off" && b.by?.pose === LEAVES ? (hasLegs(foeAt(at, b.who) ?? "") ? [] : [{ sound: "foe.runs", after: Math.round(b.by.ms * 0.18), rate: 0.7 }]) : [b.by === undefined ? { sound: "foe.runs" } : { sound: "foe.runs", rate: 1.3, gain: -3 }];
+  if (b.how === "flee") return at.level !== "off" && b.by?.pose === LEAVES ? (walksHimself(foeAt(at, b.who) ?? "") ? [] : [{ sound: "foe.runs", after: Math.round(b.by.ms * 0.18), rate: 0.7 }]) : [b.by === undefined ? { sound: "foe.runs" } : { sound: "foe.runs", rate: 1.3, gain: -3 }];
   if (hit === undefined && liesAlready(base, cue, b.who, at)) return [];
   const uid = cue.event.e === "defeated" ? cue.event.enemy : cue.event.e === "hit" && cue.event.target.unit === "enemy" ? cue.event.target.uid : null;
   const last = uid !== null && fellsLast(cue, uid, at);
   // In the blow's own cue he goes over once its stop is done, slower where the replay goes slower; else he falls here and now.
   const slow = beats.findLast((x): x is BeatOf<"pace"> => x.beat === "pace")?.rate ?? 1;
-  const lies = (body: number): number => (hit === undefined ? 0 : Math.max(0, Math.round(((hit.after ?? 0) + windowPause(hit.amount, hit.by, hit.force) + fallsFor(foeAt(at, b.who) ?? "")) / slow - body)));
+  const lies = (body: number): number => (hit === undefined ? 0 : Math.max(0, Math.round(((hit.after ?? 0) + windowPause(hit.amount, hit.by, hit.force) + GOES_DOWN.fall) / slow - body)));
   // What goes over where it stands is down by now, and was heard (`poseAsks`).
   if (b.weight === "boss" && at.level !== "off" && goesOver(foeAt(at, b.who))) return [];
   const worn = wornBy(foeAt(at, b.who) ?? "").lies;
@@ -549,6 +542,9 @@ function hersHits(children: Extract<Cue<GameEvent>, { readonly t: "block" }>["bl
   return (his < 0 ? children : children.slice(0, his)).some((e) => "e" in e && e.e === "hit");
 }
 
+/** Whether whoever comes in here is heard by his own feet. */
+const walksIn = (cue: Cue<GameEvent>): boolean => cue.t === "event" && cue.event.e === "arrived" && treadOf(String(cue.event.def)) !== null;
+
 /** Every sound of a cue, from the beats it was given. */
 export function asksOf(base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats: readonly Beat[]): readonly Ask[] {
   const strikes = cue.t !== "block" || hersHits(cue.block.children);
@@ -576,8 +572,8 @@ export function asksOf(base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats
       case "arrive":
         // What lights a boss is heard as it does, however soon a press has brought it on.
         if (b.drops !== undefined && cue.t === "event" && cue.event.e === "arrived") out.push({ ...litBy(String(cue.event.def))!.land, dip: 9 });
-        // A boss's coming in is the fight's beginning (`bossIn`).
-        if (b.from !== "floor" && !(at.before?.screen.view !== "encounter" && at.obs?.screen.view === "encounter" && isBoss(at.obs.screen.case.id))) out.push(...stepsAsks(cue.t === "event" && cue.event.e === "arrived" ? String(cue.event.def) : undefined, 2, 0, -2));
+        // A boss's coming in is the fight's beginning (`bossIn`); one on his own feet is heard by them, as they come down (skin/goes.ts).
+        if (b.from !== "floor" && !(at.before?.screen.view !== "encounter" && at.obs?.screen.view === "encounter" && isBoss(at.obs.screen.case.id)) && (at.level === "off" || !walksIn(cue))) out.push({ sound: "foe.comes.2", gain: -2 });
         break;
       case "card":
         out.push(...cardAsks(b, cue));

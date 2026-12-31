@@ -8,14 +8,12 @@ import { KINDS, type Kind } from '../../../mechanics/types.ts';
 import { ASIDE, FALL, HAUL, HAULS_MS, PIECES, SWINGS_ON, TALL, overHer, overScale, pieceIs, type PieceIs } from '../../hung-at.ts';
 import type { Share } from '../../shape.tsx';
 import { spotOf } from '../../spots.ts';
-import { follows, kit, type Kit, type Move } from '../spot.ts';
 import { file } from './files.ts';
 import { pane } from './pane.ts';
 import type { paintedPlace } from './place.ts';
 import { poolPictures, poolWorld } from './pool.ts';
 import { SHEETS } from './sheets.ts';
 
-type Group = ReturnType<Kit['pin']>;
 type Place = ReturnType<typeof paintedPlace>;
 
 const ON = 'moves-act3-b', OFF = 'moves-act3-c', DUST = 'moves-act3-a';
@@ -45,10 +43,39 @@ const wall = (x: number): number => Math.sqrt(1-Math.min(1, Math.max(0, (TOE-x)/
 /** How fast the four make room, or have it again: the whole way in so much of a second. */
 const MAKES_ROOM = 2;
 
-/** The four as they hang there and fall: `k` stands them on the stage, in thousandths of its height. */
-function collection(k: Kit) {
+/** One thing's move: draws it `t` of the way along. */
+type Move = (t: number) => void;
+
+/** Stands things at a share of the stage and a depth, never stretched: a pin's own zero is that point, its unit a thousandth of the stage's height. */
+function pins(root: T.Group) {
+  const all: { readonly g: T.Group; at: Share; readonly z: number }[] = [];
+  let aspect = 2;
+  const seat = (p: (typeof all)[number]): void => void p.g.position.set((p.at.x-.5)*aspect*(5-p.z), (.5-p.at.y)*(5-p.z), p.z);
+  return {
+    hero: spotOf('hung').hero,
+    pin(x: number, y: number, z: number): T.Group { const g = new T.Group(), p = { g, at: { x, y }, z }; g.scale.setScalar((5-z)*.001); root.add(g); all.push(p); seat(p); return g; },
+    move(g: T.Group, at: Share): void { const p = all.find((q) => q.g === g)!; p.at = at; seat(p); },
+    fit(a: number): void { aspect = a; for (const p of all) seat(p); },
+  };
+}
+
+/** Goes after where it is asked to be, `speed` of its way a second, and is there at once on a stage that stands still. */
+function follows(speed: number, show: (at: number) => void): { to(goal: number): void; idle(time: number): void } {
+  const now = { at: 0, goal: 0, time: 0 };
+  show(0);
+  return {
+    to(goal) { now.goal = goal; if (now.time === 0 && now.at !== goal) show(now.at = goal); },
+    idle(time) {
+      const step = time === 0 ? 1 : Math.max(0, time-now.time)*speed; now.time = time;
+      if (now.at !== now.goal) show(now.at = Math.abs(now.goal-now.at) <= step ? now.goal : now.at+Math.sign(now.goal-now.at)*step);
+    },
+  };
+}
+
+/** The four as they hang there and fall: `k` stands them on the stage. */
+function collection(k: ReturnType<typeof pins>) {
   const hung = KINDS.map((kind, i) => {
-    const at = PIECES[kind], pin = k.pin(at.hangs.x, at.hangs.y, 3.3), chain = k.pin(at.hangs.x, at.hangs.y, 3.28), body = k.part(pin);
+    const at = PIECES[kind], pin = k.pin(at.hangs.x, at.hangs.y, 3.3), chain = k.pin(at.hangs.x, at.hangs.y, 3.28), body = new T.Group(); pin.add(body);
     const { as, wide, chains } = PAINTED[kind], whole = (SHEETS[ON].cuts as Readonly<Record<string, readonly number[]>>)[as]!, size = wide/whole[2]!;
     const held = pane(file(ON), SHEETS[ON]), free = pane(file(OFF), SHEETS[OFF]);
     for (const [p, order] of [[held, 31], [free, 30]] as const) { p.uniforms.grounded.value = 0; p.show(as); p.mesh.scale.setScalar(size); p.mesh.position.y = -TALL*1000; p.mesh.renderOrder = order; body.add(p.mesh); }
@@ -153,9 +180,9 @@ function collection(k: Kit) {
 export const hungPlace = {
   pictures: [...poolPictures, ...[ON, OFF, DUST].map(file)],
   world(): Place {
-    const on = new T.Group(), { k, fit } = kit(on, 'hung', spotOf('hung'), 836), all = collection(k), was = new Map<string, number>();
+    const on = new T.Group(), k = pins(on), all = collection(k), was = new Map<string, number>();
     const place: Place = poolWorld(false, (root) => (root.add(on), {
-      fit(a) { fit(a); all.fit(a); },
+      fit(a) { k.fit(a); all.fit(a); },
       animate(time) {
         all.idle(time);
         for (const [name, move] of Object.entries(all.play)) { const t = place.done(name); if (was.get(name) !== t) { was.set(name, t); (move as Move)(t); } }
