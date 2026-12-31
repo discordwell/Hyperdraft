@@ -10,8 +10,12 @@ import numpy as np
 from PIL import Image
 
 
+# A touch cooler than the wall over it, so that it keeps apart from the grip tape of her board under it.
+COOL = np.array([.9, .985, 1.16])
+
+
 def toned(im, mean, most):
-    a = np.asarray(im.convert("RGB")).astype(float); y = a @ np.array([.2126, .7152, .0722]); want = mean + np.clip((y - y.mean()) * 1.15, -most, most)
+    a = np.asarray(im.convert("RGB")).astype(float) * COOL; y = a @ np.array([.2126, .7152, .0722]); want = mean + np.clip((y - y.mean()) * 1.15, -most, most)
     return Image.fromarray(np.clip(a * (want / np.maximum(y, 1))[..., None], 0, 255).astype("uint8"))
 
 
