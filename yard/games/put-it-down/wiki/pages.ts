@@ -89,7 +89,7 @@ export function rulePages(): readonly RulePage[] {
     { id: "key", name: "What a key costs", pic: "c:seesaw", asks: ["card", "cards", "cost", "energy", "mana", "black"], lines: [
       `Your cards are the piano's own keys. The black keys on one are what it costs: his at its left, hers at its right. Each of the two has ${BREATH[0]} to spend every turn, and neither can pay for the other.`,
       "One that can't be played now lies pressed down, and says why where you point at it."] },
-    { id: "carry", name: "What the end of a turn costs", pic: "how/turn", asks: ["damage", "lose health", "lift", "squares and dots"], lines: [
+    { id: "carry", name: "What the end of a turn costs", pic: "how/floor", asks: ["damage", "lose health", "lift", "squares and dots"], lines: [
       `He holds the left end, in red, and can carry ${his}. She holds the right one, in blue, and can carry ${hers}. Three things weigh on an end: whoever is nearer to it than to the other, the piano itself with ${OWN}, and how low the end hangs, 1 for each rung of the ladder beside it.`,
       "Every weight too many breaks a rung, and a broken rung is health you have lost. What he has to spare is no help to her. END TURN says before you press it how many rungs will be left.",
       `The piano grows heavier: every ${TIRE} turns it weighs 1 more at each end, until the fight is over. From floor ${UPPER + 1} on it begins with ${tiredOn(UPPER, false, false)} more.`] },
