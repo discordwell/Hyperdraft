@@ -1,14 +1,14 @@
 {
- "commit": "eec694ef0268029dc8773294948dba25b2d5d7ba",
+ "commit": "ad1b7e0274d03dcca9c21c4cd46c454091fea812",
  "art": "art-runs/yard-only-skating/final/vigil",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I still want to play it. I want to play the latest builds of all of the games.",
   "at": "2026-12-20T00:00:00Z"
  },
- "moved": "2026-12-31T10:36:31Z",
+ "moved": "2026-12-31T17:33:19Z",
  "news": {
-  "said": "The last fight is one boss with one health bar now. When it is empty, you've won.",
-  "at": "2026-12-31T10:36:31Z"
+  "said": "Every cutscene is a painted miniature now, and Lord Alabaster has a new body",
+  "at": "2026-12-31T17:33:19Z"
  }
 }
