@@ -2,9 +2,10 @@
 // words, four panels, showing her ship swooping through some absolutely ridiculous incoming fire, just barely getting through but
 // completely untouched"; and the Emperor "is all skeletal on the golden throne but he's still doing the little fist-bump wiggle".
 //
-// The four panels are four pictures (`strip/never-1` to `-4`) on one page, each cut aslant and each with its word; they come
-// one after another, and the page is whole without a press. A hand that wiggles is painted twice more over its picture
-// (`wiggle/<picture>/open` and `/again`, clear but for the hands), and the second comes and goes over the first.
+// The four panels are four pictures (`strip/never-1` to `-4`), each with its word on it. Each comes down over the whole page, so
+// that it is seen large, and the last then draws back into its corner: the four stand side by side, cut aslant, as a page of a
+// comic. Nothing waits for a press. A hand that wiggles is painted twice more over its picture (`wiggle/<picture>/open` and
+// `/again`, clear but for the hands), and the second comes and goes over the first.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect } from "react";
@@ -17,15 +18,20 @@ import { scenePictureKey } from "./slice.tsx";
 
 type Size = { readonly w: number; readonly h: number };
 type Corner = readonly [number, number];
-type Panel = { readonly word: string; readonly is: readonly [Corner, Corner, Corner, Corner]; readonly at: Corner; readonly high: number; readonly comes: number };
+type Panel = { readonly word: string; readonly is: readonly [Corner, Corner, Corner, Corner]; readonly high: number; readonly left: number; readonly foot: number; readonly from: number; readonly at: string };
 
-/** Each panel's corners, its word's left edge and foot and how high its letters are, in shares of the page, and when it comes, in ms: NEVER stands alone for a moment before the last. */
+/**
+ * Each panel's corners on the finished page, in shares of it; how high its word is, how far from its left edge and its foot, in
+ * shares of the panel; when it comes, in ms (NEVER stands longest); and which of its picture it shows where it cannot show all.
+ */
 const NEVER: readonly Panel[] = [
-  { word: "And", is: [[0, 0], [0.43, 0], [0.385, 0.47], [0, 0.505]], at: [0.025, 0.455], high: 0.15, comes: 150 },
-  { word: "I", is: [[0.437, 0], [1, 0], [1, 0.415], [0.392, 0.4695]], at: [0.445, 0.425], high: 0.15, comes: 700 },
-  { word: "NEVER", is: [[0, 0.52], [0.622, 0.4635], [0.672, 1], [0, 1]], at: [0.025, 0.965], high: 0.3, comes: 1250 },
-  { word: "fall.", is: [[0.629, 0.4629], [1, 0.4295], [1, 1], [0.679, 1]], at: [0.7, 0.68], high: 0.17, comes: 2350 },
+  { word: "And", is: [[0, 0], [0.46, 0], [0.425, 0.455], [0, 0.49]], high: 0.3, left: 0.05, foot: 0.12, from: 150, at: "50% 40%" },
+  { word: "I", is: [[0.467, 0], [1, 0], [1, 0.41], [0.432, 0.4545]], high: 0.3, left: 0.09, foot: 0.13, from: 850, at: "50% 50%" },
+  { word: "NEVER", is: [[0, 0.505], [0.6, 0.458], [0.64, 1], [0, 1]], high: 0.42, left: 0.04, foot: 0.05, from: 1550, at: "50% 25%" },
+  { word: "fall.", is: [[0.607, 0.4575], [1, 0.4265], [1, 1], [0.647, 1]], high: 0.27, left: 0.14, foot: 0.08, from: 2950, at: "50% 20%" },
 ];
+/** How long the last has the whole page to itself, and how long it takes to draw back. */
+const ALONE = 1200, BACK = 380, DOWN = 150, WHOLE_PAGE = "polygon(0% 0%,100% 0%,100% 100%,0% 100%)";
 const STRIP = scenePictureKey("a4-free", 5);
 /** The pictures whose hands wiggle, and when they begin: at the throne once the two fists have met, in the hall behind her at once. */
 const HANDS: Readonly<Record<string, number>> = { [scenePictureKey("a4-free", 6)]: 1200, [scenePictureKey("a4-free", 7)]: 500 };
@@ -38,32 +44,34 @@ export const isStrip = (picture: string | null): boolean => picture === STRIP;
 export const AHEAD: readonly string[] = [...NEVER.map((_, i) => `strip/never-${i + 1}`), ...Object.keys(HANDS).flatMap((p) => [handKey(p, "open"), handKey(p, "again")])];
 
 const pc = (share: number): string => `${(share * 100).toFixed(2)}%`;
-/** The box round a panel, and its corners in shares of that box. */
-function cutOf(p: Panel): { readonly box: CSSProperties; readonly path: string; readonly wide: number; readonly tall: number } {
+/** Where a panel stands on the finished page: the box round it, and its corners in shares of that box. */
+function placeOf(p: Panel): { readonly at: string; readonly wide: number; readonly tall: number } {
   const xs = p.is.map((c) => c[0]), ys = p.is.map((c) => c[1]), x = Math.min(...xs), y = Math.min(...ys), wide = Math.max(...xs) - x, tall = Math.max(...ys) - y;
-  return { box: { left: pc(x), top: pc(y), width: pc(wide), height: pc(tall) }, path: `polygon(${p.is.map(([u, v]) => `${pc((u - x) / wide)} ${pc((v - y) / tall)}`).join(",")})`, wide, tall };
+  return { wide, tall, at: `left:${pc(x)};top:${pc(y)};width:${pc(wide)};height:${pc(tall)};clip-path:polygon(${p.is.map(([u, v]) => `${pc((u - x) / wide)} ${pc((v - y) / tall)}`).join(",")})` };
 }
+const ALL = `left:0%;top:0%;width:100%;height:100%;clip-path:${WHOLE_PAGE}`;
+/** From the first panel's coming to the finished page, in ms, and each panel's way through it. */
+const LASTS = NEVER.at(-1)!.from + ALONE + BACK;
+const STYLE = NEVER.map((p, i) => {
+  const at = (ms: number): string => pc(ms / LASTS), next = NEVER[i + 1], place = placeOf(p).at, leaves = next === undefined ? LASTS - BACK : next.from + DOWN;
+  const came = `${at(p.from)}{opacity:0;transform:scale(1.16);${ALL};animation-timing-function:${CURVE.fall}}${at(p.from + 1)}{opacity:1;transform:scale(1.16);${ALL};animation-timing-function:${CURVE.fall}}${at(p.from + DOWN)}{opacity:1;transform:none;${ALL}}`;
+  // One that another has come down over is in its place at once; the last is seen to go there.
+  return `@keyframes strip-${i}{0%{opacity:0;transform:scale(1.16);${ALL}}${came}${at(leaves)}{transform:none;${ALL};animation-timing-function:${next === undefined ? CURVE.ride : "step-start"}}100%{transform:none;${place}}}[data-panel="${i}"]{${place}}`;
+}).join("");
 
 function Strip(props: { readonly size: Size; readonly moves: boolean }): ReactNode {
-  const { size, moves } = props, all: CSSProperties = { position: "absolute", inset: 0, pointerEvents: "none" };
+  const { size, moves } = props;
   return (
-    <span data-region="strip" style={{ ...all, overflow: "hidden", background: COSTS.ink, containerType: "size" }}>
-      {NEVER.map((p, i) => {
-        const cut = cutOf(p), late = `${p.comes}ms`;
-        return (
-          <span key={p.word} style={{ ...all, ...(moves ? { animation: `strip-panel 170ms ${CURVE.fall} ${late} both` } : {}) }}>
-            <span aria-hidden="true" style={{ position: "absolute", ...cut.box, clipPath: cut.path }}>
-              <span style={{ ...all, ...(moves ? { animation: `strip-drift 5200ms ${CURVE.ride} ${late} both` } : {}) }}>
-                <Art artKey={`strip/never-${i + 1}`} w={size.w * cut.wide} h={size.h * cut.tall} fit="cover" />
-              </span>
-            </span>
-            <span className="display" data-words="story" style={{ position: "absolute", left: pc(p.at[0]), bottom: pc(1 - p.at[1]), rotate: "-3deg", transformOrigin: "0 100%", fontSize: `${p.high * 100}cqh`, lineHeight: 0.9, whiteSpace: "nowrap", color: COSTS.bone, WebkitTextStroke: `${p.high * 13}cqh ${COSTS.outline}`, paintOrder: "stroke fill", ...(moves ? { animation: `strip-word 190ms ${CURVE.fall} ${p.comes + 90}ms both` } : {}) }}>
-              {p.word}
-            </span>
+    <span data-region="strip" style={{ position: "absolute", inset: 0, pointerEvents: "none", overflow: "hidden", background: COSTS.ink }}>
+      <style>{STYLE}</style>
+      {NEVER.map((p, i) => (
+        <span key={p.word} data-panel={i} style={{ position: "absolute", overflow: "hidden", containerType: "size", background: COSTS.ink, ...(moves ? { animation: `strip-${i} ${LASTS}ms linear both` } : {}) }}>
+          <Art artKey={`strip/never-${i + 1}`} w={size.w} h={size.h} fit="cover" style={{ objectPosition: p.at }} />
+          <span className="display" data-words="story" style={{ position: "absolute", left: pc(p.left), bottom: pc(p.foot), rotate: "-3deg", transformOrigin: "0 100%", fontSize: `${p.high * 100}cqh`, lineHeight: 0.82, whiteSpace: "nowrap", color: COSTS.bone, WebkitTextStroke: `${(p.high * 9).toFixed(2)}cqh ${COSTS.outline}`, paintOrder: "stroke fill" }}>
+            {p.word}
           </span>
-        );
-      })}
-      {moves && <style>{"@keyframes strip-panel{from{opacity:0;transform:scale(1.14)}}@keyframes strip-word{from{opacity:0;scale:1.7}}@keyframes strip-drift{from{transform:scale(1.12)}to{transform:scale(1.02)}}"}</style>}
+        </span>
+      ))}
     </span>
   );
 }
