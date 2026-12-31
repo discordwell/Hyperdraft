@@ -299,9 +299,9 @@ function OnCall({ l, side, dot }: { readonly l: Lay; readonly side: Side; readon
 }
 
 /** The three days on The One-Thing Man: what he does on each, as a sign, and how much of it. */
-const Things = ({ f, m, l, short = l.phone }: { readonly f: Fight; readonly m: Man; readonly l: Lay; readonly short?: boolean }) => thingsOf(f, m).map((x, i) => (
+const Things = ({ f, m, l, short = l.phone, door = false }: { readonly f: Fight; readonly m: Man; readonly l: Lay; readonly short?: boolean; /** On his door there is less room: "today" had lost its t. */ readonly door?: boolean }) => thingsOf(f, m).map((x, i) => (
   <span key={i} data-thing={x.word} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontWeight: i === 0 ? 700 : 400, whiteSpace: "nowrap", ...(i === 0 ? { background: "var(--ink)", color: "var(--focus)", borderRadius: 2, padding: "1px 4px" } : {}) }}>
-    {!short && <span style={{ fontWeight: 400 }}>{x.when}</span>}{x.word}{x.word !== "NO" ? <><Glyph name={x.sign} size={l.text.tag} />{x.much}</> : short ? <Glyph name={x.sign} size={l.text.tag} /> : <span style={{ fontWeight: 400 }}>{x.much}</span>}
+    {!short && <span style={{ fontWeight: 400 }}>{x.when}</span>}{x.word}{x.word !== "NO" ? <><Glyph name={x.sign} size={l.text.tag} />{x.much}</> : short ? <Glyph name={x.sign} size={l.text.tag} /> : <span style={{ fontWeight: 400 }}>{door ? "to your best" : x.much}</span>}
   </span>
 ));
 
@@ -338,7 +338,7 @@ function Glass({ m, s, l, h, w = 200, word, door = false }: { readonly m: Man | 
         </span>
       )}
       {m !== null && manyOf(m) > 1 && <span className="display" style={{ position: "absolute", right: phone ? 2 : 6, top: phone ? 1 : 4, fontSize: phone ? 13 : 24, lineHeight: 1, color: "var(--focus)", textShadow: EDGE, zIndex: 2, pointerEvents: "none" }}>×{manyOf(m)}</span>}
-      {door && m !== null && PEOPLE[m.who]!.does === "onething" && !s.playing && <span style={{ ...tag(l, "var(--focus)", "var(--ink)"), flexDirection: "column", alignItems: "flex-end", position: "absolute", right: phone ? 2 : 6, bottom: plate + (phone ? 2 : 6), zIndex: 2, pointerEvents: "none" }}><Things f={s.f} m={m} l={l} /></span>}
+      {door && m !== null && PEOPLE[m.who]!.does === "onething" && !s.playing && <span style={{ ...tag(l, "var(--focus)", "var(--ink)"), flexDirection: "column", alignItems: "flex-end", position: "absolute", right: phone ? 2 : 6, bottom: plate + (phone ? 2 : 6), zIndex: 2, pointerEvents: "none" }}><Things f={s.f} m={m} l={l} door /></span>}
       {at_it && m.step > 1 && <span style={{ ...tag(l, "var(--ink)", "var(--focus)"), position: "absolute", right: "12%", bottom: plate + (phone ? 4 : 10), zIndex: 1, pointerEvents: "none" }}><Glyph name="step" size={l.text.tag} />{m.step}</span>}
       {at_it && says.length > 0 && <span className="display" data-does="" style={{ position: "absolute", left: 0, right: 0, top: door ? (phone ? 4 : 12) : 0, display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 4, fontSize: large, lineHeight: 1, whiteSpace: "nowrap", color: hours > 0 ? HURTS : "var(--paper)", textShadow: EDGE, zIndex: 1, pointerEvents: "none" }}><Bits of={says} size={large} /></span>}
       {m !== null && !s.playing && <span style={{ position: "absolute", left: 0, bottom: plate + (phone ? 22 : 90), width: "100%" }}><Later f={s.then ?? s.f} m={m} side={1} l={l} right /></span>}
