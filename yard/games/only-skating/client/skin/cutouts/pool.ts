@@ -69,7 +69,9 @@ function tracks(): T.Mesh<T.BufferGeometry, T.ShaderMaterial> {
   return m;
 }
 
-function world() {
+type More = { fit(wide: number): void; animate(time: number): void };
+/** The pool; `sand`: with the cart that never stops tipping and what he has had filled in. `also`: what else is in it. */
+export function poolWorld(sand: boolean, also?: (root: T.Group) => More): ReturnType<typeof paintedPlace> {
   let place: ReturnType<typeof paintedPlace> | null = null;
   const clock = { value: 0 };
   place = paintedPlace(LAYERS, (root) => {
@@ -83,9 +85,12 @@ function world() {
     pours.renderOrder = 9; pours.frustumCulled = false; root.add(pours);
     const loads = [['heap', .63], ['mound', .8]] as const, lain = loads.map(([pose]) => put(pose, 2.4, 11));
     const sizes = { cart: .00092, heap: .0009, load: [.00135, .00125] } as const;
+    if (!sand) for (const o of [cart.g, heap.g, pours, ...lain.map(({ g }) => g)]) o.removeFromParent();
+    const others = also?.(root) ?? null;
     const stand = (g: T.Group, u: number, v: number, size: number, a: number): void => { const near = 5-g.position.z; g.position.x = (u-.5)*a*near; g.position.y = (.5-v)*near; g.scale.setScalar(size*near); };
     return {
       fit(a) {
+        others?.fit(a);
         on.position.set(0, 0, -1.38); on.scale.set(6.38*a/2.56, 6.38, 1);
         // The block ends where her part of the stage does, on every stage, and goes on to the left mirrored; the floor runs under all of it.
         const px = (floor-hero.y)/SHALLOW.step, x = BLOCK*a-SHALLOW.ends*px, top = hero.y-SHALLOW.top*px, w = SHALLOW.wide*px, h = SHALLOW.high*px;
@@ -98,21 +103,22 @@ function world() {
         lain.forEach(({ g }, i) => stand(g, loads[i]![1], floor+.002, sizes.load[i]!, a));
       },
       animate(time) {
-        clock.value = time;
+        clock.value = time; others?.animate(time);
         cart.p.show('tipped', { turn: time > 0 ? .012*Math.sin(time*.7) : 0, about: [0, 260] });
         marks.geometry.setDrawRange(0, Math.round(place!.done('marks')*STROKES.length)*PIECES*12);
         ['sand1', 'sand2'].forEach((name, i) => { const t = place!.done(name), { p, g } = lain[i]!; g.visible = t > .02; p.show(loads[i]![0], { high: Math.max(.02, t), wide: Math.max(.3, t) }); });
       },
     };
   });
-  standing = place;
+  if (sand) standing = place;
   return place;
 }
+export const poolPictures = [...LAYERS.map((l) => l.url), ...['pool-shallow', 'pool-floor', 'pool-step', 'pool-sand'].map(file)];
 
 /** The lord's floor: its own pictures, him as nobody else has him, and the cart he has over her. */
 export const poolPlace = {
-  pictures: [...LAYERS.map((l) => l.url), ...['pool-shallow', 'pool-floor', 'pool-step', 'pool-sand'].map(file)],
-  world,
+  pictures: poolPictures,
+  world: () => poolWorld(true),
   who: { lord: { sheet: 'lord', acts: HERE } } as Readonly<Record<string, Person>>,
   cart(): PaintedCart {
     const root = new T.Group(), full = pane(file('pool-sand'), SHEETS['pool-sand']), over = pane(file('pool-sand'), SHEETS['pool-sand']);

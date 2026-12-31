@@ -149,8 +149,9 @@ export function paintedScuff(key: string, url: string, sheet: Sheet, deck: { rea
     her.mesh.position.z = (s.near ?? 0)/TALL;
     // Seen from behind she has no eyes: a pose where a mark is not seen has none of it.
     left.forEach((m, i) => {
-      m.mesh.visible = m.has(now);
-      if (m.mesh.visible) { m.show(now, so); m.uniforms.time.value = time; m.uniforms.grounded.value = her.uniforms.grounded.value; m.mesh.position.z = her.mesh.position.z+.0005*(i+1); }
+      const of = m.has(up(now)) ? up(now) : now;
+      m.mesh.visible = m.has(of);
+      if (m.mesh.visible) { m.show(of, so); m.uniforms.time.value = time; m.uniforms.grounded.value = her.uniforms.grounded.value; m.mesh.position.z = her.mesh.position.z+.0005*(i+1); }
     });
     board.mesh.visible = b !== null && her.has('over');
     if (b && board.mesh.visible) { board.show(b.pose, { at: b.at, turn: b.turn, flip: b.flip }); board.mesh.position.z = her.mesh.position.z-.002; }
