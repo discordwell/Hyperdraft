@@ -292,6 +292,7 @@ What a game adds, each only where its data cannot say it:
 | `plan.ts`, a fold's `who` | Those behind the press by id and chance: the page gives each once, with a way to its page |
 | `index.ts`, `flagActs` | The act of a flag that gives away somebody met later, where the flag's own words name nobody |
 | `index.ts`, `readings` | For each sentence that says when a foe's own rule puts a move in, whether it says that move comes now, read from its words alone: the check plays fights and holds the two against each other. `"made"` where the foe has made that move already in the player's own turn |
+| `index.ts`, `letters` | The game's own letter files with their licences, for its pages on the site: `{ from, files, licences, faces }` (`packages/wiki/src/site/letters.ts`; `games/delve/wiki/letters.ts`). With them, or with a `look`, no page asks another site for letters. Say `faces` where the game has no `look`, and a `size` for a face wider than League Gothic, which the site's headings were set for |
 | the game's look, `sheet` | Rules of the game's own at the very end of the built pages' stylesheet (`WikiLook`, `src/site/look.ts`): its faces, what its page is made of, a frame |
 | `index.ts`, `lines.called` | When a foe makes a move only the fight sets: "While the fall is empty: ". One text, or a function of the foe and its move |
 

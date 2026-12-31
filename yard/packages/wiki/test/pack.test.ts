@@ -2,6 +2,7 @@
 // game's own words and of nothing of the first game's, and hold back what is still a surprise. On the contract's fixture,
 // given three acts. Each game's own wiki in the game is entries/*.test.ts's.
 
+import { existsSync, readFileSync } from "node:fs";
 import { Script } from "node:vm";
 import { expect, it } from "vitest";
 import type { ActNo, CaseDef, EnemyDef, ExampleSetup, FlagDef, Game, ModuleExample } from "@yard/core";
@@ -179,4 +180,16 @@ it("is built from the pack for a game that names no wiki of its own", async () =
   const got = await wikiFrom(readManifest("stub"), "a test");
   expect([got.from, got.game.source().wiki.title]).toEqual(["pack", readManifest("stub").title]);
   expect(got.game.source().own).not.toBe(noirOwn);
+});
+
+// 2026-12-31: the wikis of three games had every page ask Google for its letters, and a fourth named League Gothic, which no phone has, and brought none.
+it("is set in the game's own letters where it names them: each file and its licence goes along, and no page asks another site for any", async () => {
+  for (const id of ["beast", "delve", "last-train", "only-skating"]) {
+    const { letters } = (await import(`../../../games/${id}/wiki/letters.ts`)) as { readonly letters: NonNullable<PackWikiData["letters"]> };
+    const b = build({ letters }), css = html(b, "assets/site.css"), names = [...letters.files.map((f) => f.file), ...letters.licences];
+    expect(names.filter((name) => !existsSync(b.art.get(`assets/fonts/${name}`) ?? "")), id).toEqual([]);
+    expect(letters.licences.filter((name) => !/SIL OPEN FONT LICENSE/.test(readFileSync(b.art.get(`assets/fonts/${name}`)!, "utf8"))), id).toEqual([]);
+    expect(letters.files.filter((f) => !css.includes(`url("fonts/${f.file}")`)), id).toEqual([]);
+    expect(naming(b, /fonts\.(?:googleapis|gstatic)\.com/), id).toEqual([]);
+  }
 });

@@ -21,6 +21,7 @@ import type { WikiGame } from "./build.ts";
 import type { WikiOwn } from "./own.ts";
 import { noirOwn } from "./noir/own.ts";
 import type { ComesBack } from "./pack.ts";
+import type { Letters } from "./site/letters.ts";
 import type { WikiLook } from "./site/look.ts";
 import { entriesOf, glossaryOf } from "./pack.ts";
 import { BASELINE_PATH } from "./checks.ts";
@@ -70,6 +71,8 @@ export type Source = {
   readonly comesBack?: ComesBack;
   /** The game's own look (site/look.ts); absent, the site's own. */
   readonly look?: WikiLook;
+  /** The game's own letter files, which its pages are set in (site/letters.ts); absent, the web's, or for a game with a look what the device has. */
+  readonly letters?: Letters;
 };
 
 const busted = new Set<string>([...PEOPLE, ...SPEAKERS, ...Object.keys(BUST_OF)]);

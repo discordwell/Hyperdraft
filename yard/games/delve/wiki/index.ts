@@ -59,6 +59,7 @@ import { exampleStyle, exampleWords } from "./examples.ts";
 import { called } from "./called.ts";
 import { roomsOf } from "./foes.ts";
 import { turnsOf } from "./king.ts";
+import { letters } from "./letters.ts";
 import { READINGS, STRONG_DECK } from "./readings.ts";
 import { BOSS_HEALS, FIGHT_HEALS, ON_EVERY_PATH, STOPS, listed, pct, said } from "./run.ts";
 
@@ -384,6 +385,7 @@ const WAS: Was = {
 
 /** The game's wiki data, built on its pack (packages/wiki/bin/which-game.ts). */
 export const wikiData: PackWikiData = {
+  letters,
   differ: {
     // W1 r1 p1 (looker-first-timer F9): no line that the rest is familiar; nine ways it is not follow.
     lede: "Delve! is a roguelike deckbuilder. You play Wren, and you lay your cards on a row of blocks, which activates from left to right when you end your turn.",

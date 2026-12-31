@@ -86,6 +86,7 @@ Of any game: `pack.test.ts`
 - Whose work a game takes from is credited, with the licence at every foot (SCP's, B5.26)
 - A foe's and a relic's own old name finds it in the site's search, and stands on no page (2026-12-24)
 - A word's explanation can be opened, held, and the word inside it opened
+- A game that names its letters is set in them on the site, with their licences, and asks no other site for any (2026-12-31, three wikis asked Google and a fourth brought none)
 
 Pictures: `pictures.test.ts`
 - No frame stands empty where the game draws a picture itself (2026-12-21, 22, 23: four games)

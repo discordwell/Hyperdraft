@@ -24,6 +24,7 @@ import type { OwnLines, WikiOwn } from "./own.ts";
 import type { GameTerms, Question } from "./registry.ts";
 import type { Rule, RuleBook } from "./rules.ts";
 import { unmetRows } from "./said.ts";
+import type { Letters } from "./site/letters.ts";
 import type { WikiLook } from "./site/look.ts";
 import type { BasedOn } from "./site/pages.ts";
 
@@ -132,6 +133,8 @@ export type PackWikiData = {
   readonly sheet?: string;
   /** Its own colours and faces, in place of the first game's the site wears (site/look.ts); its pages then fetch no web font. */
   readonly look?: WikiLook;
+  /** Its own letter files, carried beside its pages with their licences, for a game with a look and for one without (site/letters.ts). */
+  readonly letters?: Letters;
 };
 
 /** `PackWikiData.comesBack`: by a foe's id, the foes it comes back as. */
@@ -323,6 +326,7 @@ export function packSource(g: PackGame, data: PackWikiData = {}, terms?: GameTer
     ...(data.foldsFrom === undefined ? {} : { foldsFrom: data.foldsFrom }),
     ...(data.comesBack === undefined ? {} : { comesBack: data.comesBack }),
     ...(data.look === undefined ? {} : { look: data.look }),
+    ...(data.letters === undefined ? {} : { letters: data.letters }),
   };
 }
 
