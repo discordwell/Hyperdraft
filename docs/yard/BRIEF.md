@@ -7092,3 +7092,11 @@ And of the lord's line after his fight, for which we had offered "That was a sur
 - **Nobody stands on a base**, in the fights, on the map or in the wiki, but whoever is an exhibit: he has his base under him in the glass case, and still has it when he gets loose.
 - **When the last enemy of a run falls** the picture turns for a moment into the skateboard graphic, one of the six hands they had seen, and back.
 - "I liked that body." is their line, kept to the letter.
+
+### 5.264 A warning that shows itself needs no word (Only Skating, 2026-12-31)
+
+About 16:47 UTC, of the word that was scrawled over each gift of the dark gods where they are offered:
+
+> Okay I don't think that saying "don't" on the gifts of the dark gods is necessary. Just when you hover over them having the little spikes pop up is a fair warning
+
+The word is gone from the gifts. What a gift will cost shows itself when it is pointed at, as before. On the map in the opening, where Wheels warns of Velvet, it stays: that is the story.
