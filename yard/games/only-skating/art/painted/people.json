@@ -1238,11 +1238,11 @@
   "stands": "He sits on a short piece of iron rail on two posts, without a base"
  },
  "velvet": {
-  "who": "a tall slender woman in her thirties, and one sees at a glance that she is a woman: a long neck, high cheekbones, a narrow face with dark lips and old tired eyes, black hair cut to a sharp line at her chin; a long black velvet coat with a plum lining, closed at the waist, over a dark dress to the knee and high boots, all of it perfectly clean, the only clean person in this war; an old, beautifully kept wooden skateboard with four pale wheels hangs a finger's width above the ground under her; one palm open with four small black signs on it",
+  "who": "a tall slender woman in her thirties, and one sees at a glance that she is a woman: a long neck, high cheekbones, a narrow face with dark lips and old tired eyes, black hair cut to a sharp line at her chin; a long black velvet coat with a plum lining, closed at the waist, over a dark dress to the knee and high boots, all of it perfectly clean, the only clean person in this war; an old, beautifully kept wooden skateboard with four pale wheels hangs in the air under her, high above any ground, all four wheels free; one palm open with four small black signs on it",
   "boss": true,
   "called": "Velvet",
   "sheet": "velvet-1",
-  "stands": "Nothing touches the ground, she has no base",
+  "stands": "She stands on her board and it hangs in the air: nothing under its four wheels, no base, no ground",
   "sheets": [
    {
     "poses": {

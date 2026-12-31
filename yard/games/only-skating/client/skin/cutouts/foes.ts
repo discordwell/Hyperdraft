@@ -39,7 +39,7 @@ export type Acts = {
   readonly cracks?: { readonly count: () => number; readonly off: Readonly<Record<string, readonly [number, number]>> };
   /** How he stands by something the page says of him (`Told.mood`): the last of these he has come to. */
   readonly fills?: { readonly by: string; readonly poses: readonly (readonly [from: number, pose: string])[] };
-  /** He has bodies to spare: one that is beaten stays lying there, and he comes back in the next. How many of them lie there by now. */
+  /** He never comes in person: a surrogate that is beaten stays lying there, and he comes back in the next. How many of them lie there by now. */
   readonly spare?: () => number;
   /** One who is a boss goes down by a move of his own. */
   readonly boss?: true;
@@ -48,7 +48,7 @@ export type Acts = {
 const soft = (n: number) => { const u = Math.min(1, Math.max(0, n)); return u*u*(3-2*u); };
 /** Where his soles are, up from the middle the stage has him by (theatre.tsx `fightCast`). */
 const GROUND = FEET_DROP-.53/DRAWN_SHARE;
-/** One with bodies to spare: how long the next takes to come in, ms, from how far off, and where the ones he has left are pushed to, in his heights. */
+/** One who sends surrogates: how long the next takes to come in, ms, from how far off, and where the ones he has left are pushed to, in his heights. */
 const NEXT = { ms: 1250, from: 1.5, aside: [.42, -.5] } as const;
 /** How long a crack shakes him, s. */
 const JOLT = .42;

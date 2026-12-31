@@ -144,7 +144,7 @@ The owner, 31 December 2026: "make Alabaster the clear Trazyn reference he is!" 
 - **On the other** lies a small dark cube with green lines. What he takes goes into it: a stair, a street, a battle.
 - He is courteous, vain and amused. He bends down to her with his head on one side, like a collector who has just seen a thing that he must have.
 
-**He collects everything,** and battles too: they stand in tall green glass cases, stopped dead in the middle, with every soldier in them. **He has spare bodies of his own.** When one of them is beaten he leaves it lying and comes back in the next: "That was my best body. Luckily, I collect them."
+**He collects everything,** and battles too: they stand in tall green glass cases, stopped dead in the middle, with every soldier in them. **He never comes in person.** What she fights is a surrogate, a body he sends and looks out of. When one of them is beaten he leaves it lying and comes back in the next: "That was a surrogate. I never come in person."
 
 **He and his floor are one stone.** The hood on him is cut out of the edge of the Deep End. A scratch in his floor is a crack in him: the same line, at the same moment, with a bang. That is why he can't bear a mark, and how one sees what to do to him.
 
@@ -156,7 +156,7 @@ The owner, 31 December 2026: "make Alabaster the clear Trazyn reference he is!" 
 
 His moves: *Call an Attendant:* one finger goes up, and somebody steps out of the wall. *Off the Floor, Please:* he comes down onto the floor himself, the staff level, its gold horns first. *Please Don't Touch:* he holds the cube up and looks up at what hangs there. *Tip a Cart In:* the foot of the staff is under the cart.
 
-**Beaten,** the body sits in the pool like a puppet that somebody dropped, its lamps out, the hood in pieces round it. He himself stands on the rim in another.
+**Beaten,** the body sits in the pool like a puppet that somebody dropped, its lamps out, the hood in pieces round it. He looks down at it from the rim, out of the next one.
 
 ### His dead
 
@@ -224,7 +224,7 @@ What stands over them as they open. Three Locks, Play Dead, The Proving Ground, 
 |---|---|---|---|
 | **Scuff** | works, but looks sixteen | The smallest thing in the picture and the only one having fun: a wiry woman in her middle twenties, low on her board, in a dark teal parka far too big for her. A nose that was broken once, lines at the eyes, bandaged hands, goggles pushed up, a dented helmet strapped to her bag. The parka was a dead man's: one hole in the front and one in the back, both darned. | |
 | **Wheels** | works | An old woman in a mustard shawl on two iron pipes, with a pair of skate wheels under each, so that she never quite stands still. One hand is on her cart, a gunner's ammunition cart full of decks. The shawl is a plague flag, and that is why nobody robs her. | |
-| **Velvet** (1.15) | half a toy: purple, horns on the collar | A tall woman in a long black velvet coat with a plum lining, perfectly clean, with a finger's width of nothing under her wheels. One hand held out, palm up, the gods' four signs burnt black into it. Horns on her shadow and nowhere else. | *Make an Offer:* the hand is out. *Shove:* both hands are flat. At 1 health she hangs by the collar, head down, and something holds the collar. |
+| **Velvet** (1.15) | half a toy: purple, horns on the collar | A tall woman in a long black velvet coat with a plum lining, perfectly clean, who can't touch the ground: her wheels hang as high as a stair step over whatever is under them, clear air between, her shadow on the ground. One hand held out, palm up, the gods' four signs burnt black into it. Horns on her shadow and nowhere else. | *Make an Offer:* the hand is out. *Shove:* both hands are flat. At 1 health she hangs by the collar, head down, and something holds the collar. |
 | **The dark gods** | work | Four shapes in a dark doorway: one all edges, one a heavy crust, one all open eyes, one all hands. They never come nearer. | What they do to Scuff is black as well: cracks up one arm, a crust over elbow and knee, eyes with no white left, fingers a joint too long. |
 | **The golden hand** | works | A statue's hand out of the clouds, as big as a house, the gold leaf half worn off the iron. It is dented, because it has done this before. | It gives her a high five. |
 | **The Bailiffs** (1.45) | toy: a friendly faun with a beard | Ram's horns grown round until they point back at his own face, a hairless grey goat's head, and where the mouth should be a slot with a worn brass edge, like a collecting box. A long coat, hooves, a hooked pole with his god's sign cut through the blade. The Carver's man has his coat in ribbons, the Scab's is crusted stiff, the Catch's has four sleeves with a hand in each, the Kick's never has both hooves on the ground. | The pole is in lengths. For each turn he stands there he screws on another, and his hit doubles. The two on the rails sit, with one length across their knees. |

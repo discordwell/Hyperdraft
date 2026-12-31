@@ -355,7 +355,7 @@ const PEOPLE: OwnEntries["pages"] = [
   },
   {
     id: "alabaster", name: "Lord Alabaster", under: MEET, pic: "e:lord", looks: ALABASTER, asks: ["the villain", "the bad guy", "the last boss", "who is the lord", "the collector", "the skeleton king"],
-    text: ["He collects everything: the best places to skate, streets, stairs, and whole battles, stopped in the middle with the soldiers still in them. It all stands in his dome behind red ropes, and nobody may touch it. The Deep End is in there.", "He collects bodies for himself, too. Beat one, and he can come back in the next.", "On the map his men come behind you: every place you've skated is roped off and shut.", "You fight him at the end of Act 3, in one of three ways: [[e:lord|The Clean Floor]], [[e:lord_collection|The Collection]] or [[e:lord_deep|The Deep End]]. The map shows which. The last fight comes after him."],
+    text: ["He collects everything: the best places to skate, streets, stairs, and whole battles, stopped in the middle with the soldiers still in them. It all stands in his dome behind red ropes, and nobody may touch it. The Deep End is in there.", "He never comes in person. What you fight is a surrogate, and when one is beaten he can send the next.", "On the map his men come behind you: every place you've skated is roped off and shut.", "You fight him at the end of Act 3, in one of three ways: [[e:lord|The Clean Floor]], [[e:lord_collection|The Collection]] or [[e:lord_deep|The Deep End]]. The map shows which. The last fight comes after him."],
   },
 ];
 /** The sign a word has on the game's pages, where the word does not name it itself. */

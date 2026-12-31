@@ -58,16 +58,14 @@
   "3b": [
    "plaza",
    "dial",
-   "ditch"
+   "frame"
   ],
   "3c": [
-   "frame",
-   "post",
-   "queue"
+   "queue",
+   "buffet",
+   "sword"
   ],
   "3d": [
-   "buffet",
-   "sword",
    "empty",
    "old-stairs"
   ],
@@ -527,23 +525,21 @@
   },
   "plinths": {
    "act": 3,
-   "is": "a hall of the dome like a museum: skate spots cut out whole and set on stone plinths, a set of steps, a kerb, a bench, each with a thick red rope on brass posts and a blank paper label; one plinth has a rope round nothing; three storeys of niches in the far wall, a steel skeleton with a blade in each.",
+   "is": "the great avenue of a museum: along it skate spots cut out of the world whole and set on white plinths, a set of steps, a kerb with its street lamp, a round bench, each with a thick red rope on brass posts and a blank brass label; one low plinth, as long as a skateboard, has a rope round nothing; far back tall dull green glass cases, and three storeys of niches in the wall.",
    "eye": "at the height of the plinths, down a long aisle.",
    "shape": "a row of low white blocks.",
-   "light": "white morning through the glass, thin and cold.",
+   "light": "flat white noon from a sky that is painted on the inside of a glass dome.",
    "ledge": "a step of white polished stone",
    "below": "dark stone vaults and a rusted girder",
    "near": "the nearest two plinths",
    "rides": "the tops of three plinths pushed together",
-   "ends": "at a corner with a brass plate"
-  },
-  "plinths-far": {
-   "of": "plinths",
-   "now": "the lights are off, all is dark blue; one single lamp far at the end of the aisle hangs over an old canvas bag on a plinth."
+   "ends": "at a corner with a brass plate",
+   "room": true,
+   "peopled": true
   },
   "cart": {
    "act": 3,
-   "is": "the inner door of the dome: round, of steel, as high as a house, open by a hand's width, and on it three locks as big as cartwheels, bolts as thick as trees.",
+   "is": "the inner door of a museum: round, of steel, as high as a house, open by a hand's width, and on it three locks as big as cartwheels, bolts as thick as trees; niches with steel guards on both sides of it.",
    "eye": "straight at the door, from below.",
    "shape": "one great steel disc with three smaller ones on it.",
    "light": "lamps in iron shades left and right, warm on cold steel.",
@@ -551,7 +547,9 @@
    "below": "dark stone vaults and a rusted girder",
    "near": "the frame of the door",
    "rides": "the door's own sill, which runs up like a ramp",
-   "ends": "at a bolt hole"
+   "ends": "at a bolt hole",
+   "room": true,
+   "peopled": true
   },
   "cart-again": {
    "of": "cart",
@@ -559,7 +557,7 @@
   },
   "stalls": {
    "act": 3,
-   "is": "a proving ground for guns: down a long hall steel plates stand one behind the other, each twice as thick as the one before, all full of old dents and holes, behind each a small heap of coins.",
+   "is": "the museum's hall of guns, where he tries them out: down a long hall steel plates stand one behind the other, each twice as thick as the one before, all full of old dents and holes; along the wall on plinths a row of famous old cannons, each with its rope and its blank brass label.",
    "eye": "from the firing end, along the plates.",
    "shape": "upright slabs one behind the other, growing thicker.",
    "light": "one row of dusty skylights at the right.",
@@ -567,11 +565,13 @@
    "below": "dark stone vaults and a rusted girder",
    "near": "the first two plates",
    "rides": "the rail a big gun ran back on",
-   "ends": "at a buffer block"
+   "ends": "at a buffer block",
+   "room": true,
+   "peopled": true
   },
   "plaza": {
    "act": 3,
-   "is": "a white plaza inside the dome, a hundred stone ledges in rows, all of different heights, and not a scratch on them; far off the ribs of the dome.",
+   "is": "a white court of the museum: a hundred stone ledges in rows, all of different heights, and not a scratch on them, roped off; far off the ribs of the glass dome and the storeys of niches.",
    "eye": "from a little above the ledges.",
    "shape": "many level white bars.",
    "light": "hard noon straight down, short black shadows.",
@@ -579,7 +579,9 @@
    "below": "dark stone vaults and a rusted girder",
    "near": "the nearest rows of ledges",
    "rides": "the nearest ledge, white stone",
-   "ends": "at a mitred corner"
+   "ends": "at a mitred corner",
+   "room": true,
+   "peopled": true
   },
   "plaza-roped": {
    "of": "plaza",
@@ -587,7 +589,7 @@
   },
   "dial": {
    "act": 3,
-   "is": "a sundial as large as a square laid flat and tipped up a little, its bronze blade as high as a house, and on it the long shadow of a tall thin man with a high helm who is not there.",
+   "is": "a round court of the museum: a sundial as large as a square laid flat and tipped up a little, its bronze blade as high as a house, and on it the long shadow of a tall thin man with a high helm who is not there; a red rope runs round it.",
    "eye": "from the edge of the disc, across it.",
    "shape": "one slanting blade over a circle.",
    "light": "the last sun, deep orange along the ground.",
@@ -595,23 +597,13 @@
    "below": "dark stone vaults and a rusted girder",
    "near": "the blade of the dial",
    "rides": "the foot of the bronze blade",
-   "ends": "at its point"
-  },
-  "ditch": {
-   "act": 3,
-   "is": "a storm drain cut out of the ground whole, a concrete channel with a round tunnel mouth, set on a plinth in a dark hall, dry leaves still in it, a rope round it.",
-   "eye": "at the height of the plinth, into the tunnel mouth.",
-   "shape": "a round black mouth in a trough.",
-   "light": "one gallery lamp from above, the rest dark green-grey.",
-   "ledge": "a step of dark slate",
-   "below": "dark stone vaults and a rusted girder",
-   "near": "the channel and the tunnel mouth",
-   "rides": "the channel's own concrete lip",
-   "ends": "at the clean saw cut"
+   "ends": "at its point",
+   "room": true,
+   "peopled": true
   },
   "frame": {
    "act": 3,
-   "is": "a wall of black iron four storeys high that pulls: everything steel that ever came near it hangs flat against it, helmets, breastplates, half a tram, skateboards by their trucks, a bell.",
+   "is": "the museum's store of iron: a wall of black iron four storeys high that pulls, everything steel that ever came near it hangs flat against it, helmets, breastplates, half a tram, skateboards by their trucks, a bell; before it a red rope on brass posts.",
    "eye": "from the floor, up along the wall.",
    "shape": "one black cliff covered with things.",
    "light": "three brass lamps low down, dark above.",
@@ -619,27 +611,17 @@
    "below": "dark stone vaults and a rusted girder",
    "near": "the lowest row of things on the wall",
    "rides": "a tram rail the wall has torn up, standing out from it",
-   "ends": "where it is twisted off"
+   "ends": "where it is twisted off",
+   "room": true,
+   "peopled": true
   },
   "frame-sold": {
    "of": "frame",
    "now": "the same wall stripped: what hung on it lies in two high heaps left and right, between them the floor is bare; only pale outlines of the things are left on the iron."
   },
-  "post": {
-   "act": 3,
-   "is": "a sorting hall for soldiers' letters that were never delivered: a wall of pigeonholes ten metres high, every one stuffed, letters in drifts on the floor like snow, one ladder.",
-   "eye": "from the sorting bench, up at the wall.",
-   "shape": "a grid of a thousand small dark squares.",
-   "light": "a dirty roof window, grey.",
-   "ledge": "a step of worn boards",
-   "below": "dark stone vaults and a rusted girder",
-   "near": "the lowest pigeonholes and the ladder",
-   "rides": "a long sorting bench, oak",
-   "ends": "at a drawer pulled out"
-  },
   "queue": {
    "act": 3,
-   "is": "a passage between two walls of black polished stone, so narrow that one man fills it, and at the far end a stone door open by a hand's width with light behind it.",
+   "is": "a passage behind the museum's halls between two walls of black polished stone, so narrow that one man fills it, and at the far end a stone door open by a hand's width with light behind it.",
    "eye": "from the mouth of the passage, straight in.",
    "shape": "two dark walls with one bright slit.",
    "light": "the light comes only from the slit at the far end.",
@@ -647,11 +629,13 @@
    "below": "dark stone vaults and a rusted girder",
    "near": "the mouth of the passage",
    "rides": "a brass handrail that curls into a bowl at its end",
-   "ends": "in the bowl of its curl"
+   "ends": "in the bowl of its curl",
+   "room": true,
+   "peopled": true
   },
   "buffet": {
    "act": 3,
-   "is": "the lowest cellar: the whole dome rests on one slab of stone that hangs low over the room from edge to edge, cracks in it, dust running out; stumps of older props, a cellar full of army crates never unpacked.",
+   "is": "the museum's lowest cellar: the whole building rests on one slab of stone that hangs low over the room from edge to edge, cracks in it, dust running out; stumps of older props, and crates of every size that were never unpacked, a stone foot sticking out of one, a wheel out of another.",
    "eye": "low, the slab pressing down from above.",
    "shape": "one enormous level slab overhead.",
    "light": "a row of storm lanterns on the floor.",
@@ -659,11 +643,13 @@
    "below": "dark stone vaults and a rusted girder",
    "near": "the nearest props and crates",
    "rides": "a piece of the slab that has come down and leans like a ramp",
-   "ends": "at its broken edge"
+   "ends": "at its broken edge",
+   "room": true,
+   "peopled": true
   },
   "sword": {
    "act": 3,
-   "is": "a stone hand as big as a bus, open, that has let go of a stone sword as long as a street; one crack runs through the palm; a round hall, columns.",
+   "is": "a round hall of the museum with columns: a stone hand as big as a bus, open, that has let go of a stone sword as long as a street; one crack runs through the palm; red ropes round it.",
    "eye": "from the sword's point along the blade to the hand.",
    "shape": "one open hand, fingers up.",
    "light": "a cold lamp behind the hand, its edge light, its palm dark.",
@@ -671,11 +657,13 @@
    "below": "dark stone vaults and a rusted girder",
    "near": "the hand",
    "rides": "the sword, lying flat, its fuller worn",
-   "ends": "at the point"
+   "ends": "at the point",
+   "room": true,
+   "peopled": true
   },
   "empty": {
    "act": 3,
-   "is": "a room where everything has been taken: pale shapes on the walls where things hung, nails, one bare radiator under a tall window with a board over it.",
+   "is": "a room of the museum from which everything has been taken: pale shapes on the walls where things hung, nails, empty brass label holders, one bare radiator under a tall window with a board over it.",
    "eye": "straight on, from the middle of the room.",
    "shape": "an empty wall with pale rectangles.",
    "light": "one bare bulb on a wire.",
@@ -683,11 +671,13 @@
    "below": "dark stone vaults and a rusted girder",
    "near": "the wall with the pale shapes",
    "rides": "the last radiator, iron, long and low",
-   "ends": "at its valve"
+   "ends": "at its valve",
+   "room": true,
+   "peopled": true
   },
   "old-stairs": {
    "act": 3,
-   "is": "twelve famous old concrete steps under a glass case as large as a house, a worn handrail down the middle, chips and black marks on every edge; camera stands without cameras round it.",
+   "is": "the most famous thing in the museum: twelve old concrete steps under a dull green glass case as large as a house, a worn handrail down the middle, chips and black marks on every edge; a red rope round it, and benches to sit and look at it.",
    "eye": "from below, straight up the steps.",
    "shape": "twelve level lines under a glass box.",
    "light": "dark hall, the case lit from inside by its own lamps.",
@@ -695,7 +685,9 @@
    "below": "dark stone vaults and a rusted girder",
    "near": "the glass case",
    "rides": "the low wall down the side of the steps",
-   "ends": "at its foot, rounded by wheels"
+   "ends": "at its foot, rounded by wheels",
+   "room": true,
+   "peopled": true
   },
   "hung": {
    "of": "pool",
