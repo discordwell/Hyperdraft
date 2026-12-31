@@ -82,7 +82,7 @@ export function rulePages(): readonly RulePage[] {
       `You have ${PATIENCE.hard} patience, and ${PATIENCE.regular} on Regular. UNDO goes less far back. In the first act everybody up there has a shorter week, by ${-longer(1)}%, and in the second nothing else is different.`,
       `From the third act on everybody up there has a longer week: ${longer(3)}% more hours in that act, and ${longer(4)}% in the last.`,
       "Most bosses begin a step higher from then on, or hand you more hours besides, and in most rooms one more of their people is there on the first morning, but not in the first room of the last act nor in the last one.",
-      `A ${PEOPLE["press"]!.name} puts things off from upstairs already, before she comes down.`,
+      "Whoever up there puts off until tomorrow what you hand over does it from upstairs already, before they come down.",
       "Everybody of yours who sat down in a fight has the day off in the next one, and not only those who started it."] },
     { id: "gear", name: "What you wear", pic: "r:robe", asks: ["clothes", "bag", "mirror", "equip"], lines: [
       `You can wear one thing in each of five places: ${Object.values(SLOT_NAMES).map((s) => s.toLowerCase()).join(", ").replace(/, ([^,]+)$/, " and $1")}. Each does one small thing while you wear it.`,
