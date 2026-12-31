@@ -65,6 +65,20 @@ it("nobody is missing: a stage says that it is on its way until all of them are 
   expect([stands(), built]).toEqual([["painted"], ["player"]]);
 });
 
+// Regression (130 KB a second, 2026-12-31): it waited for all of them however long that took, and the first fight had no whole page within a minute.
+it("a fight waits six seconds after the press and no longer, and stands then with whoever is here", async () => {
+  vi.useFakeTimers();
+  const { fightNeeds, Theatre } = await import("../skin/site.tsx");
+  await Theatre.part.want();
+  let over = false;
+  void fightNeeds("stair", ["player"])!.then(() => (over = true));
+  await vi.advanceTimersByTimeAsync(5900);
+  expect(over).toBe(false);
+  await vi.advanceTimersByTimeAsync(200);
+  expect([over, fightNeeds("stair", ["player"])], "once a fight").toEqual([true, null]);
+  vi.useRealTimers();
+});
+
 it("what will not come is drawn by the page, everybody in his place", async () => {
   vi.useFakeTimers();
   const { Theatre } = await import("../skin/site.tsx");

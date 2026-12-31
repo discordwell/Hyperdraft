@@ -46,7 +46,9 @@ const picturesBy = (key: string): readonly string[] => {
   return who === null ? [] : [file(who.sheet)];
 };
 const nameOf = (key: string): string => key.slice(key.lastIndexOf('/')+1).split('~')[0]!;
-export const fetchPeople = async (keys: readonly string[]): Promise<object> => (await Promise.all(keys.flatMap(picturesBy).map(fetchPainted)), {});
+/** One after another, she first: side by side on a slow line none would be here before the last is. */
+const oneByOne = async (urls: readonly string[]): Promise<void> => { for (const url of new Set(urls)) await fetchPainted(url); };
+export const fetchPeople = async (keys: readonly string[]): Promise<object> => (await oneByOne([...keys].sort((a, b) => Number(heroGodsOf(b) !== null)-Number(heroGodsOf(a) !== null)).flatMap(picturesBy)), {});
 export const peopleHere = (keys: readonly string[]): boolean => keys.flatMap(picturesBy).every(isHere);
 
 /** How a spot's fight is painted, or the Last Park's; and where there is no fight (null: the title), how she is. */
@@ -57,7 +59,10 @@ export function paintsOf(id: PlaceId | null): Paints {
   const second = new Map<string, number>(), here = new Set<string>();
   let pair: ReturnType<typeof pairOf> | null = null;
   return {
-    fetch: async () => { await Promise.all([...new Set([...(pictures ?? []), ...people.map((foe) => file(as(foe)!.sheet)), file('scuff'), file('board')])].map(fetchPainted)); if (id === 'last-park') await fetchPrints(printsOf(PRINTED));
+    fetch: async () => { await oneByOne([...hers(false), ...(pictures ?? [])]);
+      // Those who stand there as a fight begins are asked for by it (`fetchPeople`); everybody else in his turn, and nobody waits for him.
+      void oneByOne(people.map((foe) => file(as(foe)!.sheet))).catch(() => undefined);
+      if (id === 'last-park') await fetchPrints(printsOf(PRINTED));
       // Nobody waits for the one who may walk in later.
       if (people.includes(SIGNS_HER)) void fetchPeople(Object.values(BAILIFF_OF)).catch(() => undefined); },
     world: pictures === null || id === null ? null : () => { const place = own?.world() ?? placeOf(id); if (id === 'last-park') place.root.add(printsReady()); return place; },
@@ -73,7 +78,7 @@ export function paintsOf(id: PlaceId | null): Paints {
     ...(own?.cart ? { cart: own.cart } : {}),
     her: (key) => {
       const [body, board] = hers(onGolden(key)) as [string, string];
-      return Object.assign(paintedScuff(key, body, SHEETS.scuff, { url: board, sheet: SHEETS.board }, marksOn(key), onGolden(key) ? { url: file('golden'), sheet: SHEETS.golden } : null), comesBy(picturesBy(key)));
+      return Object.assign(paintedScuff(key, body, SHEETS.scuff, { url: board, sheet: SHEETS.board }, marksOn(key), onGolden(key) ? { url: file('golden'), sheet: SHEETS.golden } : null), comesBy([...picturesBy(key), ...(pictures ?? [])]));
     },
   };
 }

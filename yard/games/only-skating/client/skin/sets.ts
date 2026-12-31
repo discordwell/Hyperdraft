@@ -1,5 +1,5 @@
 // The fights as they are painted (cutouts/), by the spot each stands in: fetched as the map offers a road to it
-// (sets-ahead.ts) and kept once it is here. The stage is built in one go, so its pictures are here before it is.
+// (sets-ahead.ts) and kept once it is here.
 
 import type { SpotId } from '../spots.ts';
 import { fetchHer as hers, fetchPeople, paintsOf, peopleHere } from './cutouts/fight.ts';
@@ -15,13 +15,13 @@ export const fetchHer = async (golden: boolean): Promise<object> => (await hers(
 /** Fetches a spot's place with everybody who fights there; the Last Park is no spot (null). */
 export async function fetchSet(id: SpotId | null): Promise<object> {
   if (id === null) return await paintsOf('last-park').fetch(), {};
-  if (!here.has(id)) {
-    const paints = paintsOf(id);
-    await paints.fetch();
-    here.set(id, paints);
-  }
+  await paintsHere(id).fetch();
   return {};
 }
 
-/** How a spot's fight is painted, once its pictures are here. */
-export const paintsHere = (id: SpotId): Paints | null => here.get(id) ?? null;
+/** How a spot's fight is painted: what of it is not here yet is seen as it comes. */
+export function paintsHere(id: SpotId): Paints {
+  const paints = here.get(id) ?? paintsOf(id);
+  here.set(id, paints);
+  return paints;
+}
