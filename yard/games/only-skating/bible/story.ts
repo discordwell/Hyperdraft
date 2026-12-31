@@ -418,8 +418,8 @@ const act3: Scene[] = [
     key: "a3-close", act: 3, day: 13, slot: "cutscene", title: "One Session", fight: false,
     names: { people: ["boss-3"] }, states: ["end.ridden"],
     lines: [
-      // He is never there himself (the owner, 31 December 2026, BRIEF 5.262).
-      say("boss-3", "That was a surrogate. I never come in person.", { when: "Scuff carving the Deep End under the painted noon; what she has left of the lord lies at the bottom of the pool with its lamps out, and on the rim over it he stands in another body, the same to the last scale" }),
+      // 2026-12-31, the owner's exact words, kept: "I liked that body" (BRIEF 5.263).
+      say("boss-3", "I liked that body.", { when: "Scuff carving the Deep End under the painted noon; what she has left of the lord lies at the bottom of the pool with its lamps out, and on the rim over it he stands in another body, the same to the last scale" }),
       say("boss-3", "Don't clean that off. It's in my collection now.", { when: "he holds back the blade an Attendant is about to scrape her line off the wall with, and ties a label to the end of it" }),
     ],
   },

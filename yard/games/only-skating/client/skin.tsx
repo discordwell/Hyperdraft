@@ -43,7 +43,7 @@ export const FIGURE_INKS = {
   key: "#0e1016",
   keyDeep: "#080a0e",
   pencil: "#3e4250",
-  // bone-white chalk: the only lettering in a picture (DON'T over a blot)
+  // bone-white chalk
   chalk: "#dcd5b6",
   // the gods'
   uv: "#b476ff",
