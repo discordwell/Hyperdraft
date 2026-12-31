@@ -17,7 +17,7 @@ function linesOf(x: AnyEntry, e: Entries): readonly string[] {
     case "c": return [...x.it.tiers.map((t) => `${t.name}: ${t.cost === undefined ? "" : `costs ${t.cost}, ${x.it.kind.toLowerCase()}. `}${t.text.map((side) => side.text).join(" ")}`), ...(x.it.exact ?? [])];
     case "e": return [x.it.rule, ...(x.it.exact ?? [])];
     case "r": return [x.it.text, e.say.relicHow![x.it.rarity!]!];
-    case "t": return [...(x.it.plain === undefined ? [] : [x.it.plain]), x.it.short, ...(x.it.exact ?? [])];
+    case "t": return [x.it.short, ...(x.it.plain === undefined ? [] : [x.it.plain]), ...(x.it.exact ?? [])];
     case "v": return [...(x.it.says === undefined ? [] : [x.it.says.text]), ...(x.it.text === undefined ? [] : [x.it.text]), ...(x.it.ways ?? []).map((w) => `${w.name}: ${w.asks === undefined ? "" : `${w.asks}. `}${w.gives}`), ...(x.it.note === undefined ? [] : [x.it.note])];
     case "s": case "d": return [x.it.line, ...(x.it.text ?? [])];
     case "u": return x.it.text;

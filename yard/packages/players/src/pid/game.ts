@@ -91,12 +91,11 @@ export type Pid = {
     /** The slope from which he slides by himself, on these stairs. */ gripOf(f: Fight, w: Body): number; bitsOf(f: Fight): number; isRound(f: Fight): boolean; /** How high the two ends hang while nobody pulls. */ rest(f: Fight): Two;
     heavierBy(f: Fight): number; own(f: Fight): number; risesOf(f: Fight): number; breaksOf(f: Fight, short: number): number; comesNow(f: Fight): boolean; comesOut(f: Fight): { readonly id: string; readonly in: number } | null;
   };
-  readonly foes: { readonly KINDS: Readonly<Record<string, Kind>>; readonly CAGE: { readonly squares: number }; readonly CORNER: { readonly mark: number }; readonly TRIPS: readonly unknown[]; everySo(turns: number): string };
+  readonly foes: { readonly KINDS: Readonly<Record<string, Kind>>; readonly CAGE: { readonly squares: number }; readonly CORNER: { readonly mark: number }; readonly TRIPS: readonly unknown[]; /** What one stands before in an act's last fight, by its group. */ readonly LASTS: Readonly<Record<string, string>>; everySo(turns: number): string };
   readonly means: { willOf(f: Fight, uid: string): string; slidesAt(f: Fight, w: Body): { readonly at: number } | null; /** The sign over his head, and what he does as the turn ends where that is another; null for whoever does nothing. */ meansOf(f: Fight, uid: string): { readonly glyph: string; readonly ends?: string } | null };
   readonly outcomes: { stuckIn(f: Fight, now: Fight): readonly Stuck[]; outcomesOf(f: Fight): { /** Who would slide that way at some rung and at each of them has somebody in his way. */ readonly blocked: readonly Stuck[] } };
   readonly counts: { countedIn(f: Fight): readonly Said[]; heldIn(f: Fight): readonly Said[] };
   readonly behind: { saysOf(f: Fight): Said };
-  readonly play: readonly string[];
   readonly pages: readonly AskPage[];
   undoSpan(keys: readonly string[]): { readonly steps: number; readonly named: number };
 };
@@ -105,12 +104,12 @@ const HOME = new URL(`../../../../games/${GAME}/`, import.meta.url);
 
 export async function openPid(): Promise<Pid> {
   const at = (file: string): Promise<any> => import(new URL(file, HOME).href);
-  const [content, client, words, says, events, door, beam, foes, means, outcomes, counts, behind, hints, wiki, run, house] = await Promise.all(["content/index.ts", "client/engine.ts", "content/words.ts", "content/says.ts", "content/events.ts", "fight/door.ts", "fight/beam.ts", "fight/foes.ts", "fight/means.ts", "fight/outcomes.ts", "fight/counts.ts", "fight/behind.ts", "wiki/hints.ts", "wiki/pages.ts", "../../packages/run/src/index.ts", "content/house.ts"].map(at));
-  return { run: content.game.rules, book: content.book, turnMinutes: content.TURN_MINUTES, acts: house.ACTS, client, words, says, events: events.EVENTS, door, beam, foes, means, outcomes, counts, behind, play: hints.hints.play, pages: wiki.ask.pages, undoSpan: run.undoSpan };
+  const [content, client, words, says, events, door, beam, foes, means, outcomes, counts, behind, wiki, run, house] = await Promise.all(["content/index.ts", "client/engine.ts", "content/words.ts", "content/says.ts", "content/events.ts", "fight/door.ts", "fight/beam.ts", "fight/foes.ts", "fight/means.ts", "fight/outcomes.ts", "fight/counts.ts", "fight/behind.ts", "wiki/ask.ts", "../../packages/run/src/index.ts", "content/house.ts"].map(at));
+  return { run: content.game.rules, book: content.book, turnMinutes: content.TURN_MINUTES, acts: house.ACTS, client, words, says, events: events.EVENTS, door, beam, foes, means, outcomes, counts, behind, pages: [...wiki.ask.pages, ...wiki.ask.later, ...wiki.ask.met], undoSpan: run.undoSpan };
 }
 
 /** The game's own wiki, as its page has it. Every fight is played for it, so it is made only where it is asked for. */
-export const openWiki = async (): Promise<Entries> => ((await import(new URL("wiki/book.ts", HOME).href)) as { readonly entries: Entries }).entries;
+export const openWiki = async (): Promise<Entries> => ((await import(new URL("wiki/book.ts", HOME).href)) as { readonly entries: () => Entries }).entries();
 
 export const newRun = (p: Pid, o: { readonly seed: number; readonly difficulty: Difficulty }): RunState => p.client.engine.newRun(o, FIRST_RUN);
 /** The fight as the page has it, without the order of the pile; null where a question or another place is the page. */

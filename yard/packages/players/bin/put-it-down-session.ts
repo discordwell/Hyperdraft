@@ -135,12 +135,12 @@ async function cmdWeigh(a: Args, p: Pid): Promise<void> {
   for (const l of (await weigh(p, way, knows)).lines) out(l);
 }
 
-/** `wiki`: what the game's own wiki says of a thing. Nothing in it waits until somebody has been met. */
+/** `wiki`: what the game's own wiki says of a thing. What waits in it until one has stood there opens by the fights this run has come to. */
 async function cmdWiki(a: Args, p: Pid): Promise<void> {
-  const asked = a.rest.join(" ").trim(), { meta, way } = load(p, a.dir), { act, place } = stateOf(way);
+  const asked = a.rest.join(" ").trim(), { meta, way } = load(p, a.dir), { act, place, shown } = stateOf(way);
   if (asked === "") throw new UsageError('wiki needs a name or a question, as in wiki --dir D "The boy"');
   if (meta.knows === "page") throw new UsageError("this run knows only what its own pages have shown, and not the wiki");
-  const answer = wikiOf(await openWiki(), asked, { hard: meta.difficulty === "hard", fight: place.at === "fight" ? place.group : undefined, reached: { act, met: new Set() } });
+  const answer = wikiOf(await openWiki(), asked, { hard: meta.difficulty === "hard", fight: place.at === "fight" ? place.group : undefined, reached: { act, met: new Set([...shown.groups, ...(place.at === "fight" ? [place.group] : [])].flatMap((group) => p.foes.LASTS[group] ?? [])) } });
   out(a.flags.has("--json") ? laidOut(answer) : tellWiki(answer));
 }
 
