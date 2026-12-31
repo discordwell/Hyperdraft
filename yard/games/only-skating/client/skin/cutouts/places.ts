@@ -15,12 +15,19 @@ import { sheetOf } from './who.ts';
 /**
  * Something that moves, out of the place's sheet of things (`moves-<sheet>`). `at`: where on the stage its foot is, in shares;
  * `size`: how high one px of it is, in heights of the stage. `part`: in which part of the move it is its turn. `does`:
- * `drops` it tips, falls and is gone; `grows` it was not there and is; `goes` it is carried over `to`; `shows` it is there from
- * then on, and `hides` until then.
+ * `drops` it tips, falls and is gone; `grows` it was not there and is; `goes` it is carried over `to`; `passes` the same, and is
+ * there only on its way; `falls` it comes down where the trick names somebody, else on the floor under it, and stays; `topples` it
+ * goes over to the left and lies; `shows` it is there from then on, and `hides` until then; `stays` it only moves as `rings` says.
  */
 type Thing = {
   readonly cut: string; readonly at: readonly [across: number, down: number]; readonly size: number;
-  readonly does: 'drops' | 'grows' | 'goes' | 'shows' | 'hides'; readonly to?: readonly [number, number];
+  readonly does: 'drops' | 'grows' | 'goes' | 'passes' | 'falls' | 'topples' | 'shows' | 'hides' | 'stays'; readonly to?: readonly [across: number, down: number, larger?: number];
+  /** It isn't there before its move begins. */
+  readonly late?: true;
+  /** How often it turns over on its way; and the move at which it swings from where it hangs. */
+  readonly rolls?: number; readonly rings?: string;
+  /** It lies behind whoever stands there: in the shade, a little out of focus, all the time. */
+  readonly far?: true;
   readonly part?: readonly [from: number, to: number]; readonly z?: number; readonly flip?: true;
   /** It hangs behind the lane she rides: in the shade and out of focus, until it moves. */
   readonly back?: true;
@@ -58,7 +65,8 @@ export function picturesOf(id: SpotId): readonly string[] | null {
   const key = setOf(id), row = ROWS[id] ?? {}, far = fileOf(`place.${key}-far`), ground = fileOf(`place.${key}-ground`);
   if (far === null || ground === null || GROUNDS[key] === undefined) return null;
   // What moves there is the place's own trick: without it nobody sees that he has done it.
-  if (SPOTS[id].moves.some((m) => row.moves?.[m] === undefined && row.stirs?.some((s) => s.move === m) !== true) || (row.sheet !== undefined && sheetOf(`moves-${row.sheet}`) === null)) return null;
+  const told = (m: string): boolean => row.moves?.[m] !== undefined || row.stirs?.some((s) => s.move === m) === true || Object.values(row.moves ?? {}).some((all) => all.some((x) => x.rings === m));
+  if (!SPOTS[id].moves.every(told) || (row.sheet !== undefined && sheetOf(`moves-${row.sheet}`) === null)) return null;
   return [far, ground, ...(row.sheet === undefined ? [] : [file(`moves-${row.sheet}`)])];
 }
 
@@ -95,12 +103,19 @@ export function placeOf(id: SpotId): ReturnType<typeof paintedPlace> {
       },
       animate(time) {
         mark?.animate(time);
-        for (const { move, thing: { cut, at: [u, v], to, size, does, part = [0, 1], flip, back }, p, at, near } of things) {
-          const t = Math.min(1, Math.max(0, (place!.done(move)-part[0])/(part[1]-part[0]))), k = does === 'goes' ? soft(t) : 0;
-          const across = u+((to?.[0] ?? u)-u)*k, down = v+((to?.[1] ?? v)-v)*k, fall = does === 'drops' ? Math.max(0, (t-.24)/.76) : 0;
-          at.position.x = (across-.5)*wide*near; at.position.y = (.5-down)*near-1.5*fall*fall*near; at.scale.setScalar(size*near);
-          at.rotation.z = does === 'drops' ? -.34*Math.min(1, t*3)**2-.5*fall : 0;
-          at.visible = does === 'drops' ? t < 1 : does === 'grows' || does === 'shows' ? t > .02 : does === 'hides' ? t < .98 : true;
+        for (const { move, thing: { cut, at: [u, v], to, size, does, part = [0, 1], flip, back, far, rolls, rings, late }, p, at, near } of things) {
+          const t = Math.min(1, Math.max(0, (place!.done(move)-part[0])/(part[1]-part[0]))), on = t > 0 && t < 1;
+          const k = does === 'goes' || does === 'passes' ? soft(t) : 0, fall = does === 'drops' ? Math.max(0, (t-.24)/.76) : 0;
+          // Down in the first half, faster as it comes; one hop, and it lies.
+          const down = does === 'falls' ? Math.min(1, t/.5)**2 : 0, hop = does === 'falls' && t > .5 ? .026*Math.abs(Math.sin((t-.5)*4*Math.PI))*Math.max(0, 1-(t-.5)*2.4) : 0;
+          const end = does === 'falls' ? place!.where(move) ?? [u, floor] as const : to ?? [u, v], way = k+down;
+          const over = does === 'topples' ? Math.min(1, Math.max(0, (t-.25)/.55))**2 : 0, knock = does === 'topples' && t > .8 ? .05*Math.sin((t-.8)*31)*(1-t)*5 : 0;
+          const swing = rings === undefined ? 0 : ((q) => q <= 0 || q >= 1 ? 0 : .3*Math.sin(q*19)*(1-q)*(1-q))(place!.done(rings));
+          const jolt = rolls !== undefined && on ? .006*Math.abs(Math.sin(t*23))*(1-t) : 0;
+          at.position.x = (u+(end[0]-u)*way-.5)*wide*near; at.position.y = (.5-(v+(end[1]-v)*way-hop-jolt))*near-1.5*fall*fall*near; at.scale.setScalar(size*(1+((to?.[2] ?? 1)-1)*way)*near);
+          at.rotation.z = (does === 'drops' ? -.34*Math.min(1, t*3)**2-.5*fall : 0)+1.5*over-knock+swing+(rolls ?? 0)*Math.PI*2*k+(time > 0 && rings !== undefined && t <= 0 ? .014*Math.sin(time*.9+u*9) : 0);
+          at.visible = late && t <= 0 ? false : does === 'drops' ? t < 1 : does === 'passes' ? on : does === 'grows' || does === 'shows' ? t > .02 : does === 'hides' ? t < .98 : true;
+          if (far) { p.uniforms.soft.value = 1.6; p.uniforms.tone.value.setScalar(.62); }
           if (back) { const clear = soft(t*6); p.uniforms.soft.value = 3.2*(1-clear); p.uniforms.tone.value.setScalar(.3+.7*clear); }
           p.show(cut, { ...(does === 'grows' ? { high: Math.max(.02, t), wide: Math.max(.3, t) } : {}), ...(flip ? { flip: true } : {}) });
         }

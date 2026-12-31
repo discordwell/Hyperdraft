@@ -4,7 +4,7 @@
   python3 orders.py HAND.json CAST.json --into DIR [--kinds figures,places,story,changed,cards,parts,things,maps,cover] [--only KEY,KEY] [--list]
 
 HAND.json     {"id", "hand": one paragraph on the material, the light and the lens, "stage": a finished picture of a fight from the side,
-              "scene": a finished picture in the round, "base": what a figure stands on ("" for nothing), "cloth": how a plain
+              "scene": a finished picture in the round, "base": how it is said that a figure stands on nothing, "plinth": what whoever is out of the lord's glass cases stands on (people.json "exhibit"), "cloth": how a plain
               coloured ground looks in this hand, "far": how what lies behind looks}
 CAST.json     what the cast's table says (cast/cast.md): {"people": {key: who, for a painter}, "swaps": [[words of the older orders, what stands
               there now]], "cards" | "story" | "parts" | "places": {key: the whole subject, where the table changes it},
@@ -28,7 +28,7 @@ load = lambda p: json.loads(Path(p).read_text())
 
 # What the older orders say of the way it is painted, sentence by sentence: that was another hand.
 OLD_HAND = re.compile(r"cut out of paper|like cut paper|The place behind|Warm light from|Strong warm light|The light |bright edge|glow|The thing itself stands between|is only ground|only ground|tones of one|Paint it the way|searchlight", re.I)
-SMALL = {"men": "THREE", 2: "TWO", 3: "THREE", 4: "FOUR", 5: "FIVE", 6: "SIX"}
+SMALL = {"men": "THREE", 2: "TWO", 3: "THREE", 4: "FOUR", 5: "FIVE", 6: "SIX", 8: "EIGHT"}
 END = " No letters, no numbers, no frame, no signature."
 NUMBER = " No letters anywhere and no number but the one burnt into the armour plate, no frame, no signature."
 # The one light that burns in this hand: painted, as a painter of miniatures does it.
@@ -73,7 +73,7 @@ class Orders:
             for n, s in enumerate(sheets):
                 name = f"{key}-{n+1}"; two = len(s["poses"]) > 3
                 facing = s.get("facing", p.get("facing", "facing left"))
-                stands = p.get("stands", self.h["base"])
+                stands = p.get("stands", self.h["plinth"] if p.get("exhibit") else self.h["base"])
                 laid = f"laid out in two rows of {len(s['poses'])//2}, wide clear empty space round each" if two else "side by side in one row, all standing on one and the same level line, clear empty space between them"
                 order = ["FIRST", "SECOND", "THIRD", "FOURTH", "FIFTH", "SIXTH"]
                 poses = " ".join(f"{order[i]}, {t}" for i, t in enumerate(s["poses"].values()))
@@ -104,7 +104,7 @@ class Orders:
             self.add(2, "places", f"moves-{name}", self.sheet_of(things["things"], things.get("rows")), [self.raw(p) for p in things["at"]][:3] or self.model("stage"), clear=True)
 
     def sheet_of(self, things, rows=None):
-        rows = rows or ("two rows of two" if len(things) == 4 else "two rows of three" if len(things) == 6 else "one row")
+        rows = rows or ("two rows of two" if len(things) == 4 else "two rows of three" if len(things) == 6 else "two rows of four" if len(things) == 8 else "one row")
         return (f"The pictures you are given are the model for the hand: {self.h['hand']} Paint a SHEET OF {SMALL[len(things)]} PHOTOGRAPHS OF THINGS off the same terrain board, cut out on a fully transparent background, laid out in {rows}, wide clear empty space round each, seen exactly from the side, everything sharp. " + " ".join(f"{i+1}: {t}" for i, t in enumerate(things)) + " Nobody is in it, no ground, no cast shadow." + END)
 
     def subject(self, kind, key, what):

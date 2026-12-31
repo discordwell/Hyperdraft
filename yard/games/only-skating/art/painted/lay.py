@@ -8,7 +8,7 @@ RAW holds what orders.py ordered, by its names: KEY-1.png, KEY-2.png ... of a fi
 PLACE.png of a place and rides-GROUP.png of what she rides in three of them, moves-GROUP.png of the things that move there (places.json).
 
 Written: one picture a figure, the places' pictures, the figure small for the map and his head for a sign (all in
-art-runs/yard-only-skating/final/vigil/cutouts), and client/skin/cutouts/sheets.ts, which says where everything lies.
+art-runs/yard-only-skating/final/vigil/cutouts), client/skin/cutouts/sheets.ts, which says where everything lies, and client/painted-spans.ts.
 plan.json has the few that were laid by hand, by the same rules as cut.py's plans.
 
 Of a figure people.json may say: "self" how much of the height of its first pose is himself, where he holds something over
@@ -28,6 +28,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[4]
 OUT = ROOT / "art-runs/yard-only-skating/final/vigil/cutouts"
 TS = ROOT / "yard/games/only-skating/client/skin/cutouts/sheets.ts"
+SPANS = ROOT / "yard/games/only-skating/client/painted-spans.ts"
 
 
 def saved(im, name, q=86):
@@ -96,7 +97,7 @@ def together(raw, places, key):
 def main():
     raw = Path(sys.argv[1]).resolve(); look = sys.argv[sys.argv.index("--look") + 1] if "--look" in sys.argv else None
     people, places, plan = (json.loads((HERE / f"{n}.json").read_text()) for n in ("people", "places", "plan"))
-    figures = {}
+    figures = {}; feet = json.loads((HERE / "feet.json").read_text()) if (HERE / "feet.json").exists() else {}
     for name, fig in plan["figures"].items():
         # The sheets that are not here any more are in the game already: those stay as sheets.ts has them.
         figures[name] = {**fig, "sheets": [{**s, "file": str(raw / Path(s["file"]).name if (raw / Path(s["file"]).name).exists() else raw.parent.parent / s["file"])} for s in fig["sheets"]]}
@@ -144,12 +145,22 @@ def main():
         a = np.asarray(Image.open(f).convert("RGBA")).copy(); a[..., 3] = np.where(mask, a[..., 3], 0); one = Image.fromarray(bleed(a[y0:y1, x0:x1])); h = one.height
         x, y, side = p.get("head", (max(0, (one.width / h - .5) / 2), 0, .5)); head = Image.new("RGBA", (round(side * h),) * 2); head.paste(one, (-round(x * h), -round(y * h)))
         one.thumbnail((480, 480), Image.LANCZOS); saved(one, f"small/foe.{key}", 84); saved(head.resize((160, 160), Image.LANCZOS), f"small/sign.{key}", 84)
+    # Whose base was taken away stands where its middle was (feet.json: across the sheet, px).
+    for fig in figures.values():
+        for s in fig["sheets"]:
+            at = feet.get(Path(s["file"]).stem)
+            if at: s["foot"] = {**s.get("foot", {}), **{q: [(at[q] - c[0]) / (c[2] - c[0]), 1] for q, c in zip(s["poses"], cuts(Image.open(s["file"]).convert("RGBA"), len(s["poses"]), s.get("rows", 1))) if q in at}}
     job = HERE / ".laying.json"; job.write_text(json.dumps({**{k: v for k, v in plan.items() if k == "quality"}, "out": str(OUT), "ts": str(TS), "figures": figures}))
     try: subprocess.run([sys.executable, str(HERE / "cut.py"), str(job), *(["--look", look] if look else [])], check=True)
     finally: job.unlink()
     rows = [f"  {json.dumps(k)}: {{ {', '.join(f'{n}: {v}' for n, v in g.items())} }}," for k, g in grounds.items()]
     with TS.open("a") as t:
         t.write("\n/** The painted places: how large each one's ground is, px, and where in it the ledge she rides and the floor before it lie, where the ledge ends and where the floor begins. */\nexport type Ground = { readonly wide: number; readonly high: number; readonly ledge: number; readonly floor: number; readonly ends: number; readonly toe: number };\nexport const GROUNDS: Readonly<Record<string, Ground>> = {\n" + "\n".join(rows) + "\n};\n")
+    # What ground each foe takes as he stands painted, for the page, which lays them out before the stage is there.
+    import re
+    laid = {k: [float(v) for v in c.split(",")] + [float(u)] for k, u, c in re.findall(r'"([\w-]+)": \{ wide: \d+, high: \d+, unit: ([\d.]+), cuts: \{.*?"stands": \[([^\]]*)\]', TS.read_text())}; foes = {k for k, *_ in small} | {"brother"}
+    span = lambda c: f"{{ left: {c[4] / c[-1] * .92:.2f}, right: {(c[2] - c[4]) / c[-1] * .92:.2f}, top: {c[5] / c[-1]:.2f} }}"
+    SPANS.write_text("// Written by art/painted/lay.py: do not edit. How far each painted foe reaches to both sides of his feet, in shares of the height a\n// figure is built in, and how high he is as he stands, what he holds over his head with him, in his own heights.\nexport const PAINTED: Readonly<Partial<Record<string, { readonly left: number; readonly right: number; readonly top: number }>>> = {\n" + "".join(f"  {k}: {span(c)},\n" for k, c in laid.items() if k in foes) + "};\n")
     print("\n".join(finds))
     print("places:", ", ".join(grounds) or "none", "| people:", ", ".join(k for k, *_ in small) or "none")
 

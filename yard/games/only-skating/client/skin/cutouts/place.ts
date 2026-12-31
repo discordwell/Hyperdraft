@@ -127,8 +127,10 @@ export function paintedPlace(layers: readonly Layer[], more?: (root: T.Group) =>
       does[n]!.w = 1+((s.light ?? 1)-1)*whole; sorts[n]!.y = (s.lit ?? 0)*Math.min(1, t*3);
     });
   }
+  /** Where on the stage the trick has it done, as shares, or null where it names nobody. */
+  const where = (name: string): readonly [number, number] | null => ((w) => (w === undefined ? null : [w.x, w.y] as const))(asked.get(name)?.where);
   return {
-    root, done,
+    root, done, where,
     animate(now: number): void { time.value = now; stirs(); own?.animate(now); },
   };
 }

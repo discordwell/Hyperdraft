@@ -369,7 +369,7 @@
   },
   "bitten-more": {
    "of": "bitten",
-   "now": "later: six steps are left, a thick red museum rope on brass posts runs round them, a paper label hangs on it; the dusk is nearly night."
+   "now": "later: the last of the stair is gone, a thick red museum rope on brass posts runs round the empty place, a blank paper label hangs on it; the dusk is nearly night."
   },
   "trench": {
    "act": 2,
@@ -385,13 +385,13 @@
   },
   "trench-tolls": {
    "of": "trench",
-   "now": "the flares have gone out, grey early light; a toll booth of ammunition boxes stands on each side with a striped pole down between them."
+   "now": "the flares have gone out, grey early light; a toll booth of ammunition boxes stands on each side."
   },
   "toll": {
    "act": 2,
-   "is": "a licence office in the open field: a counter of riveted iron, towers of paper bundles behind it as high as houses, and over them a rubber stamp as tall as a house hanging from the jib of a crane.",
-   "eye": "from before the counter, up at the stamp.",
-   "shape": "one huge block hanging on a crane.",
+   "is": "a licence office in the open field: a counter of riveted iron, towers of paper bundles behind it as high as houses, and over them the jib of a tall crane with an empty hook.",
+   "eye": "from before the counter, up at the crane.",
+   "shape": "the long arm of a crane over towers of paper.",
    "light": "a sunless noon, all shadows gone.",
    "ledge": "a kerb of paper bundles, stone hard",
    "below": "packed clay with old bones, a boot and a road's broken tar in it",
@@ -401,7 +401,7 @@
   },
   "toll-more": {
    "of": "toll",
-   "now": "evening: a second storey of paper bundles stands on the first, and the stamp has come down and stands in the field in its own dent."
+   "now": "evening: a second storey of paper bundles stands on the first, and a deep square dent is in the field before them."
   },
   "crater": {
    "act": 2,
@@ -437,7 +437,7 @@
   },
   "engine": {
    "act": 2,
-   "is": "the end of a railway: a black field kitchen engine with a cauldron for a boiler, steam from its lid, six wagons of bones, buffers, coal.",
+   "is": "the end of a railway: a black field kitchen engine with an open cauldron for a boiler, no lid on it, six wagons of bones, buffers, coal.",
    "eye": "from the end of the rail, the engine nearly from the front.",
    "shape": "one round boiler front.",
    "light": "railhead at night: furnace light from the engine's open door.",
@@ -461,9 +461,9 @@
   },
   "pots": {
    "act": 2,
-   "is": "an army's washing-up: iron pots, pans and cauldrons stacked as high as a house beside a stone sink as large as a room, grey suds, ladles as long as oars.",
-   "eye": "from the sink's edge, up at the stack.",
-   "shape": "a crooked tower of round bowls.",
+   "is": "an army's washing-up: a stone sink as large as a room, grey suds, ladles as long as oars, wet racks, and behind them a black heap of sooty iron.",
+   "eye": "from the sink's edge, up at the racks.",
+   "shape": "the long level rim of one huge sink.",
    "light": "steam lamps, yellow in white steam.",
    "ledge": "the wet edge of a stone sink",
    "below": "packed clay with old bones, a boot and a road's broken tar in it",
@@ -473,13 +473,13 @@
   },
   "flyover": {
    "act": 2,
-   "is": "a motorway on tall concrete legs that ends in the air, a lorry hangs over the broken edge by its back wheels; far below burning fields; across the gap the other half of the road.",
+   "is": "a motorway on tall concrete legs that ends in the air, bent steel rods stand out of the broken edge; far below burning fields; across the gap the other half of the road.",
    "eye": "from the road itself, the horizon low, a gap in the middle.",
    "shape": "a level line broken in the middle.",
    "light": "before dawn in high wind, fire light from far below.",
    "ledge": "the edge of the roadway, broken concrete and rods",
    "below": "packed clay with old bones, a boot and a road's broken tar in it",
-   "near": "the lorry and the far half of the road",
+   "near": "the far half of the road",
    "rides": "a crash barrier, dented steel",
    "ends": "where it is torn and bent down"
   },
@@ -509,9 +509,9 @@
   },
   "camp": {
    "act": 2,
-   "is": "the brutes' camp on an old eight-lane highway: a pot that covers four lanes, black iron, a ladder on it, steam; signs of petrol stations as roofs, forty fires to the horizon.",
-   "eye": "from the middle rail, straight at the pot.",
-   "shape": "one giant cauldron.",
+   "is": "the brutes' camp on an old eight-lane highway: in the middle, over four lanes, a bed of embers as wide as a square, on which a giant pot has its place; signs of petrol stations as roofs, forty fires to the horizon.",
+   "eye": "from the middle rail, straight at the embers.",
+   "shape": "one broad low bed of embers with roofs behind.",
    "light": "cook fires, orange from below, a brown sky.",
    "ledge": "the edge of the roadway, tar and soot",
    "below": "packed clay with old bones, a boot and a road's broken tar in it",
@@ -521,7 +521,7 @@
   },
   "camp-plank": {
    "of": "camp",
-   "now": "another day, grey light: the pot stands empty and tipped at the back, the fires are out, the road is swept bare and scarred as if something heavy had been dragged to and fro on it."
+   "now": "another day, grey light: the fires are out, the embers are cold black, the road is swept bare and scarred as if something heavy had been dragged to and fro on it."
   },
   "plinths": {
    "act": 3,
@@ -735,36 +735,6 @@
   }
  },
  "moves": {
-  "act2-a": {
-   "at": [
-    "toll",
-    "trench",
-    "wood"
-   ],
-   "things": [
-    "a wooden rubber stamp as tall as a house, its under side black with ink.",
-    "a striped barrier pole on its post, down.",
-    "the same, up.",
-    "a searchlight on its tripod.",
-    "a bundle of forms tied with string as large as a cart.",
-    "an ammunition box."
-   ]
-  },
-  "act2-b": {
-   "at": [
-    "pots",
-    "engine",
-    "flyover"
-   ],
-   "things": [
-    "an iron cauldron with a lid.",
-    "its lid alone, steam under it.",
-    "three stacked frying pans.",
-    "a military lorry without its cab, seen from the side.",
-    "a hanging steel hook on a chain.",
-    "a boxing ring's corner post with chains."
-   ]
-  },
   "act3-a": {
    "at": [
     "cart",
@@ -853,7 +823,9 @@
     "handbell",
     "bell",
     "statue",
-    "poster"
+    "poster",
+    "stopper",
+    "wheel"
    ],
    "cut": 2,
    "at": [
@@ -867,7 +839,9 @@
     "a brass handbell with a wooden handle, hanging from an iron crook.",
     "a bronze bell as high as a man, hanging from the frayed end of a rope as long as itself.",
     "a bronze statue of a bearded man in a long robe with one hand raised, green with age, on a low square stone plinth.",
-    "one large torn sheet of an old poster, stiff with paste and rain, curling over at the top, faded print on it that can't be made out."
+    "one large torn sheet of an old poster, stiff with paste and rain, curling over at the top, faded print on it that can't be made out.",
+    "a thick brass stopper as large as a fist, a screw thread at its lower end.",
+    "an iron-bound wooden cart wheel with ten spokes, seen exactly from in front, so that it is a perfect circle."
    ]
   },
   "act1-b": {
@@ -907,6 +881,73 @@
     "one square brick pillar, whole, twice as high as a man.",
     "that pillar as it falls: a column of tumbling bricks and red dust.",
     "a great tangle of dry rubbish that was stuck together in a pipe: cart wheels, helmets, long bones, sticks, a boot, as wide as it is high."
+   ]
+  },
+  "act2-a": {
+   "names": [
+    "hole",
+    "fallen",
+    "step",
+    "pole",
+    "stamp",
+    "bundle"
+   ],
+   "cut": 2,
+   "at": [
+    "bitten",
+    "trench",
+    "toll"
+   ],
+   "things": [
+    "the mouth of a burrow seen exactly from the side at the height of the ground: a low ring of thrown-up clay and broken road, black inside.",
+    "the same burrow fallen in: a low heap of clay and slabs, no hole any more.",
+    "one long worn concrete step, a low level block with a bitten edge.",
+    "a barrier pole, striped red and white, exactly level, an iron weight at its right end.",
+    "a wooden rubber stamp as large as a tower, a turned knob on top, its under side black and wet with ink.",
+    "a bale of yellowed paper forms tied with string, as large as a cart."
+   ]
+  },
+  "act2-b": {
+   "names": [
+    "lid",
+    "steam",
+    "pots",
+    "lorry",
+    "chain",
+    "lamp"
+   ],
+   "cut": 2,
+   "at": [
+    "engine",
+    "pots",
+    "flyover"
+   ],
+   "things": [
+    "the round iron lid of a cauldron, a thick handle on top, seen exactly from the side.",
+    "a thick cloud of white steam, modelled as cotton wool.",
+    "a tall leaning stack of black iron pots, pans and cauldrons, one in the other.",
+    "an old military lorry with its canvas torn, seen exactly from the side, its front to the left.",
+    "one long straight taut iron chain, hanging, as high as the picture's row.",
+    "an iron lamp with a tin shade on a short bracket, its bulb lit."
+   ]
+  },
+  "act2-c": {
+   "names": [
+    "pot",
+    "tipped",
+    "gush",
+    "furrow"
+   ],
+   "cut": 2,
+   "at": [
+    "camp",
+    "lander"
+   ],
+   "things": [
+    "a giant black iron cooking pot on three short feet, as high as a house, a ladder leaning on it, steam over its rim.",
+    "the same giant pot gone over to the right, lying on its rim, thick brown gravy running out of it.",
+    "a gush of thick brown gravy coming down, splashing below.",
+    "a long low furrow of torn-up wet clay, as when something heavy was dragged along the ground, three times as long as it is high."
    ]
   }
  }

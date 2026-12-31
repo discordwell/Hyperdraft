@@ -80,7 +80,7 @@ def main():
                 if pose is None: continue
                 part = px[y0:y1, x0:x1].copy(); part[..., 3] = np.where(mask[y0:y1, x0:x1] & (part[..., 3] > FLOOR), part[..., 3], 0)
                 h, w = part.shape[:2]
-                low = part[-max(4, h // 40):, :, 3] > 128; xs = np.where(low.any(0))[0]
+                low = part[-max(4, h // 14):, :, 3] > 128; xs = np.where(low.any(0))[0]
                 foot = [(xs.min() + xs.max() + 1) / 2 if len(xs) else w / 2, float(h)]
                 # What it reaches out with: how far down its furthest point to the left is; and half of what it stands on.
                 tip = float(np.where((part[:, :max(2, w // 60), 3] > 128).any(1))[0].mean() / h) if (part[:, :max(2, w // 60), 3] > 128).any() else .5; half = (xs.max() - xs.min() + 1) / 2 if len(xs) else w / 2

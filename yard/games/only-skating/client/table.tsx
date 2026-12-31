@@ -72,6 +72,7 @@ import type { SpotId } from "./spots.ts";
 import { SPOTS, spotOf } from "./spots.ts";
 import { SPANS } from "./spans.ts";
 import { REACHES } from "./reaches.ts";
+import { PAINTED } from "./painted-spans.ts";
 import { bareHead } from "./hammers.ts";
 import { HIGHEST, headOn, upOf } from "./plank.ts";
 import { headAt, uprightOf } from "./stands.ts";
@@ -260,7 +261,7 @@ const KEEPS: Readonly<Record<string, Reach>> = { brute: { left: 0.834, right: 0.
   pay_wagon: { left: 0.734, right: 0.546 } };
 export function spanOf(art: string): Reach {
   const id = figureId(art) ?? "";
-  return whoseBody(art)?.reach ?? KEEPS[id] ?? REACHES[id] ?? SPANS[id] ?? WIDEST;
+  return KEEPS[id] ?? PAINTED[id] ?? whoseBody(art)?.reach ?? REACHES[id] ?? SPANS[id] ?? WIDEST;
 }
 /** How much higher than itself the picture is of one with somebody on it (bodies.ts `ABOARD`), or null: it reaches as far as it does without him, in fewer of its heights. */
 function drawnOver(art: string): number | null {
@@ -277,6 +278,8 @@ export function tallWith(enemy: string): { readonly tall?: number } {
 export function crestOf(enemy: string): number {
   // One of the Two Brothers with his end of the plank all the way up.
   if (enemy === "brother") return HIGHEST;
+  const painted = PAINTED[looksLike(enemy)] ?? PAINTED[enemy];
+  if (painted !== undefined) return painted.top;
   const top = topOf(look.figureArt(enemy)) ?? uprightOf(looksLike(enemy));
   return top === null ? 1 : top / DRAWN_SHARE;
 }
