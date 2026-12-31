@@ -20,6 +20,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { art, SCENE_MIDDLE } from "./art.tsx";
 import { ENDING_ID, readDone, writeDone } from "./done.ts";
+import { EndingMoves, isStrip, movesOver, shapeOf } from "./ending-pages.tsx";
 import { drawnAs, fallPicture, whoFell } from "./fall.tsx";
 import { Given, givenOver } from "./given.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
@@ -27,7 +28,7 @@ import { marginOf, underCorner } from "./margins.ts";
 import type { EndingKey, Model, Shape } from "./shape.tsx";
 import { pageObs, plateNow } from "./shape.tsx";
 import { usePageCame } from "./pointed.ts";
-import { bibleScene, pictureOf, scenePictureKey } from "./slice.tsx";
+import { endingScenes, pictureOf, scenePictureKey } from "./slice.tsx";
 import { COSTS } from "./skin/palette.ts";
 import { StoryDots, StoryPage } from "./story-page.tsx";
 import { godsHeld } from "./table.tsx";
@@ -75,11 +76,21 @@ export function overPictures(m: Told & Pick<Model, "ending">): readonly ScenePic
  * `GameClient.needs`, with what her gods have made of her in it (given.tsx): it is on the page before its words. It is the only picture there: who speaks is a name on a slip.
  */
 export function overNeeds(page: string, m: Parameters<typeof overPictures>[0]): readonly string[] {
-  const [, kind, n] = page.split(":"), key = kind === SCENE_OVER ? overPictures(m)[Number(n) - 1]?.picture : null;
-  if (key == null) return [];
+  const key = storyOn(m, page.slice(page.indexOf(":") + 1));
+  return key === null ? [] : filesUnder(key, m);
+}
+
+/** The files of one picture of the story and of what lies over it. */
+function filesUnder(key: string, m: Told): readonly string[] {
   const who = whoFell({ picture: key }), fell = who === null ? null : fallPicture(art, who);
   // One cut out lies on the ground of his place.
-  return [...(fell?.as === "cut" ? filesOf(art, plateNow(pageObs(m))) : []), ...[fell?.key ?? key, ...givenOver(fell?.key ?? key, godsOf(m))].flatMap((k) => filesOf(art, k))];
+  return [...(fell?.as === "cut" ? filesOf(art, plateNow(pageObs(m))) : []), ...[fell?.key ?? key, ...givenOver(fell?.key ?? key, godsOf(m)), ...movesOver(key)].flatMap((k) => filesOf(art, k))];
+}
+
+/** Which picture of the story lies over the page under this name ("scene:2"), by its art key; null where none does. */
+export function storyOn(m: Parameters<typeof overPictures>[0], over: string): string | null {
+  const [kind, n] = over.split(":");
+  return kind === SCENE_OVER ? (overPictures(m)[Number(n) - 1]?.picture ?? null) : null;
 }
 
 /** The gods whose blessings she holds as the page stands. */
@@ -108,12 +119,12 @@ function roadPictures(m: Told): { readonly seam: readonly ScenePicture[]; readon
 
 /**
  * A run won in the Last Park: the story's ending its last step chose (slice.tsx `endingOf`: the secret one for Skate with
- * her, LN622; else Down at Last), then the zine's last page, over the ending page: core's over
+ * her, LN622; else Down at Last and the zine's last page), over the ending page: core's over
  * view carries neither (T7 r5 p1, looker-rules 4, looker-screen 2: "YOU WON" alone).
  */
 function storyEnding(o: Observation | null, ending: EndingKey | null): readonly ScenePicture[] {
   if (ending === null || o?.screen.view !== "over" || o.screen.result !== "won") return [];
-  return [...bibleScene(ending), ...bibleScene("a4-page")];
+  return endingScenes(ending);
 }
 
 /** Those he has seen as its pictures came up; this one is put among them. */
@@ -158,10 +169,14 @@ export function SceneOver(props: Props) {
   const go = useRef<HTMLButtonElement>(null);
   useEffect(() => go.current?.focus({ preventScroll: true }), [n]);
   usePageCame(n);
+  // An ending is gone through page by page: what its later pages show is fetched while the first are read.
+  useEffect(() => {
+    if (ending !== null) for (const p of pictures) if (p.picture !== null) for (const url of filesUnder(p.picture, m)) new Image().src = url;
+  }, [ending]);
   if (picture === undefined) return null;
   const { seam, scenes } = roadPictures(m), level = levelOf(m.shell.settings.motion);
   const drawn = drawnAs(picture, plateNow(pageObs(m)), art), size = props.box.size;
-  const front = <><Given picture={drawn.picture} gods={godsOf(m)} w={size.w} h={size.h} />{burns && picture.picture === scenePictureKey("a4-down", 2) && <Mark moves={level !== "off" && !store.clock.frozen()} />}{drawn.front}</>;
+  const front = <><Given picture={drawn.picture} gods={godsOf(m)} w={size.w} h={size.h} />{burns && picture.picture === scenePictureKey("a4-down", 2) && <Mark moves={level !== "off" && !store.clock.frozen()} />}{ending === "a4-free" && <EndingMoves picture={picture.picture} size={size} level={level} still={store.clock.frozen()} />}{drawn.front}</>;
   const onGo = (): void => {
     props.send({ kind: "local", msg: { t: "scene", seam: seam.length } });
     // A seam or a scene gone through to its end is told: while it plays its pictures stand as they are counted.
@@ -170,7 +185,7 @@ export function SceneOver(props: Props) {
   };
   return (
     <div data-region="scene-over" onClick={(e) => inWindow(e.target) && onGo()} style={{ position: "absolute", inset: 0 }}>
-      <StoryPage box={props.box} picture={{ ...drawn, front }} n={n} level={level} region="scene-picture" kerb={pageObs(m)?.screen.view === "encounter"}>
+      <StoryPage box={props.box} picture={{ ...drawn, front, ...(isStrip(picture.picture) ? { lines: [] } : {}), ...shapeOf(picture.picture, props.box.form === "phone") }} n={n} level={level} region="scene-picture" kerb={pageObs(m)?.screen.view === "encounter"}>
         <Tail over={<StoryDots n={n} of={pictures.length} />}>
           <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: n < pictures.length - 1 ? "On to the next picture." : "Back to the game." }} data-control="scene-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), onGo())}>
             <OnTail word="Continue" />

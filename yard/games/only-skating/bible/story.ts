@@ -17,7 +17,7 @@
 // - Two endings (LN622): *Down at Last*, and the secret one, *Free and Clear*. Act 3's old ending is its closing.
 //
 // Every key here names a role, never the title, the hook or a person's name, so a name changes in one place: people
-// are roles (`player`, `mentor`, `villain`, `tagalong`, `chaser`, `boss-1`, `sellers`, `holder`), facts are the part
+// are roles (`player`, `mentor`, `villain`, `chaser`, `boss-1`, `sellers`, `holder`), facts are the part
 // they play (`hook.goal`, `want.loot`, `price.later`, `turn.cost`), scenes are act and slot, parties are their tropes
 // (`conscripts`, `brutes`, `keepers`), and the gods are their kinds of trick (`spin`, `grind`, `flip`, `hands`).
 // `test/story.test.ts` reads the title from the manifest and fails on any key that carries one of its words or a word
@@ -92,13 +92,12 @@ const cast: Bible["cast"] = [
   { id: "mentor", name: "Wheels", role: "ally", want: "to see somebody skate the Deep End", fear: "Scuff taking what she took", voice: ["It never ends well."] },
   // The dark gods' saleswoman (LN629: a woman). She sells to whoever is in Scuff's way, and is fought in Act 4.
   { id: "villain", name: "Velvet", role: "villain", want: "to come down and land, once", fear: "the dark gods losing interest in her", voice: ["I can make it so you never fall again, if you want."] },
-  { id: "tagalong", name: "Nibs", role: "ally", want: "a go on a board", fear: "the Cook's pot", voice: ["I'm not going to eat you."] },
   // A sergeant of the Levy. He never jokes and never catches her. She knows his kind from the fights, so he is called what his plate says there.
   { id: "chaser", name: "Sergeant", role: "recurring", want: "to hand in one full sack, once", fear: "going home empty-handed again", voice: ["She can keep her rucksack, lads. Put it down as lost booty."] },
   { id: "boss-1", name: "Colonel Grimshaw", role: "boss", gone: "a1-close", want: "his men paid before they turn on him", fear: "his own men", voice: ["Bring it to me and you'll all be paid in full!"] },
   // Renamed from "Gristle the Cook" at T7 (LN282; the T2 referee's finding 7: a 2016 animated film's King Gristle leads
   // a kind that eats the small heroes). Both names are searched and judged in the research's names/searched.json.
-  { id: "boss-2", name: "Suet the Cook", role: "boss", gone: "a2-close", want: "dinner in the pot before the camp eats the cook", fear: "an empty pot", voice: ["Hand her over and you can eat first."] },
+  { id: "boss-2", name: "Suet the Cook", role: "boss", gone: "a2-close", want: "dinner in the pot before the camp eats the cook", fear: "an empty pot", voice: ["Dinner's just rolled in."] },
   // Act 2's other boss. He is there to be fought, and says nothing.
   { id: "fighter", name: "the Prizefighter", role: "boss", want: "the purse", fear: "going down" },
   // The third: two men and one boss. They stand in the road and say nothing either.
@@ -118,7 +117,7 @@ const cast: Bible["cast"] = [
   { id: "marshal", name: "the Provost", role: "minor" },
   { id: "deputy", name: "a Provost's man", role: "minor" },
   { id: "plated", name: "one of the Unbending", role: "minor" },
-  { id: "scout", name: "a brute", role: "minor" },
+  { id: "scout", name: "a Greedygut", role: "minor" },
   { id: "raider", name: "a Licensed privateer", role: "minor" },
   { id: "floater", name: "the floating man", role: "minor" },
   // Renamed from "one of the Owing" in round 2: a roguelike about debt, announced on Steam, is titled The Owing
@@ -129,6 +128,8 @@ const cast: Bible["cast"] = [
   { id: "turncoat", name: "an Oathless knight", role: "minor" },
   { id: "seer", name: "one of the Forewarned", role: "minor" },
   { id: "taker", name: "a Bailiff", role: "minor" },
+  // The Emperor's own: one of the two who run after her in the good ending. The Emperor himself has not spoken for ten thousand years.
+  { id: "guard", name: "a golden guard", role: "minor" },
   // Two more of Lord Alabaster's steel dead (docs/yard/only-skating/cast.md, 3): the one at his guns, and the one who fetches his iron home.
   { id: "reviewer", name: "a Gunner", role: "minor" },
   { id: "hanger", name: "a Magnet", role: "minor" },
@@ -167,7 +168,6 @@ const facts: Bible["facts"] = [
   { id: "boss-1.why", says: "The Colonel has told his unpaid men that her loot is their back pay, and has parked the Pay Wagon in the only gate out of the city." },
   { id: "boss-1.tie", says: "The Pay Wagon runs on the gods' power, which Velvet sold the Colonel.", tie: { from: "boss-1", to: "villain", how: "staked by" } },
   { id: "boss-2.why", says: "Suet the Cook has promised his whole camp that she is dinner, and the camp sits across the only road to the dome." },
-  { id: "boss-2.harm", says: "The Cook has carried Nibs off to the pot for refusing to bring her in.", harm: { by: "boss-2", to: "tagalong" } },
   { id: "boss-2.tie", says: "Velvet sold the Cook his cleaver.", tie: { from: "boss-2", to: "villain", how: "staked by" } },
   { id: "boss-3.harm", says: "Lord Alabaster will have the Deep End filled with sand sooner than see it skated.", harm: { by: "boss-3", to: "player" } },
   { id: "boss-3.tie", says: "At the pool's edge the lord buys the gods' power from Velvet to keep her off his floor.", tie: { from: "boss-3", to: "villain", how: "staked by" } },
@@ -289,14 +289,14 @@ act1.push(
 // ---- 7.2 Act 2, No Man's Land ---------------------------------------------------------------------------------------
 
 const act2: Scene[] = [
-  // The opening: who the brute beside her is, and what Lord Alabaster has taken from him. The lifted crater crosses the sky.
-  // He keeps behind her, and says so: he is in no fight, and not beside her at the dome's door.
+  // The opening: who wants to eat her here, and why they are this hungry. The lifted crater crosses the sky with their pots on it. Nobody
+  // comes along with her (the owner, 31 December 2026, BRIEF 5.266: "I don't think we need an ork buddy. Orks are for Act 2").
   {
-    key: "a2-open", act: 2, day: 0, slot: "cutscene", title: "Nibs", fight: false,
-    meets: meet(["tagalong", "tagalong"]), names: { people: ["boss-3"] }, states: ["want.meal"],
+    key: "a2-open", act: 2, day: 0, slot: "cutscene", title: "Meals on Wheels", fight: false,
+    meets: meet(["scout", "scout"]), names: { people: ["boss-3"] }, states: ["want.meal"],
     lines: [
-      say("tagalong", "I'm Nibs. I'm not going to eat you.", { when: "a young brute, twice her size, climbing out of a trench; a whole crater hangs in the sky on chains, and drop ships go over in the flare light" }),
-      say("tagalong", "Lord Alabaster's got our crater. You go first. I'm right behind you."),
+      say("scout", "Lord Alabaster's nicked our crater, with the dinner in it.", { when: "a camp of starving brutes round a cold fire at the edge of a clean round hole; the crater that was there goes up into the sky on chains, with their pots still on it; over the rim behind them Scuff has just rolled in" }),
+      say("scout", "Hang on, lads. Meals on wheels."),
     ],
   },
   { key: "a2-first-scouts", act: 2, day: 1, slot: "cold-open", group: "a2-first", title: "Scouts", fight: true, meets: meet(["scout", "scout"]) },
@@ -305,7 +305,7 @@ const act2: Scene[] = [
   {
     key: "a2-home", act: 2, day: 1.5, slot: "office", title: "The Bunker", fight: false,
     lines: [
-      say("tagalong", "What happened to your legs?", { when: "a bunker on the front; Nibs has stood on a board off Wheels's cart and snapped it in two, and is eating the half in his hand; Wheels stands on two pegs with a pair of wheels on each" }),
+      say("player", "You never told me what happened to your legs.", { when: "a bunker on the front, by one lantern: Wheels oils the wheels under her two iron pipes, and Scuff sits across from her with her board on her knees" }),
       say("mentor", "I asked the dark gods to make me fast. They took my legs for it."),
     ],
   },
@@ -323,13 +323,11 @@ const act2: Scene[] = [
     title: "Velvet", meets: [], names: { people: ["villain"] }, states: ["boss-4.harm"],
     opening: shown("From the lip of a trench she watches Velvet drift past a fire; in its light Velvet's shadow on the trench wall has horns."),
   }),
-  // The harm, before the fight: the Cook takes Nibs for refusing him. The picture has the Cook's hand on him, the pot and
-  // the table laid across the road.
+  // His reason, before the fight: they are so hungry that they look at the cook.
   ...his("a2-boss", {
     key: "a2-late", act: 2, day: 10, slot: "late", title: "The Old Road", fight: false,
-    names: { people: ["boss-2"] }, states: ["boss-2.why", "boss-2.harm"],
-    opening: say("boss-2", "Nibs! Hand her over and you can eat first.", { when: "on the old highway in front of his camp, which sits across the only road to the dome; two of his brutes have brought Nibs in and stand him beside the Cook, who has him by the arm; his other arm he holds out before Scuff, who stands behind him" }),
-    lines: [say("tagalong", "No.")],
+    names: { people: ["boss-2"] }, states: ["boss-2.why"],
+    opening: say("boss-2", "Don't look at me like that, lads. Dinner's just rolled in.", { when: "on the old highway in front of his camp, which sits across the only road to the dome: his pot, as big as a house, lies on its side and is empty, his whole camp stands round him with their forks and looks at him, and over their heads he points at Scuff, who has just come round the bend" }),
   }),
   { key: "a2-boss", act: 2, day: 12, slot: "boss", title: "Suet the Cook", fight: true, meets: meet(["boss-2", "boss-2"]) },
   // He fights whoever comes along the road, for the purse the Levy's front line puts up. He has nothing to say.
@@ -341,11 +339,11 @@ const act2: Scene[] = [
     key: "a2-close", act: 2, day: 13, slot: "cutscene", title: "The Dome", fight: false,
     names: { people: ["boss-2", "boss-3"] },
     lines: [
-      say("mentor", "The Deep End's in there, with everything else Lord Alabaster has taken.", { when: "at the end of the old highway: a dome as big as a city with a blue sky inside it, and lifted squares and craters going in on their chains; the camp wanders off across the craters, and Nibs has come along, with a door on four wheels of his own" }),
+      say("mentor", "The Deep End's in there, with everything else Lord Alabaster has taken.", { when: "at the end of the old highway: a dome as big as a city with a blue sky inside it, and lifted squares and craters going in on their chains; the camp wanders off across the craters" }),
     ],
   }, {
     names: { people: ["boss-3"] },
-    lines: [say("mentor", "The Deep End's in there, with everything else Lord Alabaster has taken.", { when: "at the end of the old highway: a dome as big as a city with a blue sky inside it, and lifted squares and craters going in on their chains; Nibs has come along, with a door on four wheels of his own" })],
+    lines: [say("mentor", "The Deep End's in there, with everything else Lord Alabaster has taken.", { when: "at the end of the old highway: a dome as big as a city with a blue sky inside it, and lifted squares and craters going in on their chains" })],
   }),
 
   // ---- the pool (11) ----
@@ -476,8 +474,8 @@ const act4: Scene[] = [
   },
   // The last fight, in three parts of one fight (LN614, LN620, LN621; the rules are T3's). Velvet has so little health
   // that she falls in a turn. Beaten, she stands at 1 health, because she cannot fall. Hit again, the thing that holds
-  // her up comes out, and it is the true last boss. Scuff says for Velvet what she said for Nibs, in new words (a refrain
-  // is said once a speaker), so the last fight is a rescue. Bailiffs sit along the rails, and no line or note says whom
+  // her up comes out, and it is the true last boss. So the last fight is a rescue.
+  // Bailiffs sit along the rails, and no line or note says whom
   // they collect for, since that is the rules' fork (LN633; mechanic synthesis 2.10, DEBT_TUNING.park.bailiffs): as T3
   // decided, two sit there on every run on Velvet's account, beside any that come for Scuff's own debts; under the
   // other arm only hers come, and a run that owes nothing finds Velvet alone (T7 r5, ask T3-park-bailiffs declined).
@@ -508,6 +506,11 @@ const act4: Scene[] = [
   // owner's example, built first as given: in the second picture Velvet does tricks and never lands one. 2026-12-19,
   // LN622: the kiss, the naval officer's coat, the drop ship and the knights. Velvet's shadow, which stands up as the
   // Receiver on the plain run, ends here at her own size as the signs go out (7.5).
+  // 2026-12-31, the owner's own ending, kept (BRIEF 5.266): she never touches the ground here either, "she simply turns it into an
+  // upside"; the shadows of the two who kiss are "just two girls, no horns"; she flies a squad of yellow marines and says "get ready to
+  // jump, boys, 'cause I don't do landings", and then, "four words, four panels", "And I NEVER fall", through ridiculous fire and
+  // untouched (client/strips.tsx); and Scuff has got into the Emperor's palace, bumped his fist, left her board at his feet, and
+  // is chased out on a golden one with a two-headed eagle on it.
   {
     key: "a4-free", act: 4, day: 3, slot: "ending", group: "a4-end", title: "Free and Clear", fight: false,
     names: { people: ["villain"] },
@@ -518,16 +521,18 @@ const act4: Scene[] = [
       say("player", "So don't land."),
       say("sellers", "fine. keep her."),
       shown("The second picture: Velvet skates the air over the park, a flip, a spin, a grab and a grind along nothing at all, and never touches down. Scuff skates under her."),
-      shown("The third picture: at the top of the ramp Velvet floats down to Scuff's height, and they kiss."),
-      say("villain", "Hold on to something, lads. I don't do landings.", { when: "the fourth picture: over the front at dawn, Velvet in a naval officer's long coat at the controls of a drop ship, with a row of the Unbending behind her, as still as pillars" }),
-      shown("The fifth picture: the ship hangs a finger's width above the mud, and the knights step off it one by one."),
+      shown("The third picture: Velvet floats down to Scuff's height, and they kiss; on the wall behind them their two shadows, and neither has horns."),
+      say("villain", "Get ready to jump, boys, 'cause I don't do landings.", { when: "the fourth picture: Velvet in a naval officer's jacket at the controls of a drop ship, and behind her a squad of giants in yellow armour with black and white checks, who hold on to the straps" }),
+      say("villain", "And I NEVER fall.", { when: "the fifth picture, in four panels with a word on each: her ship dives, slips and rolls through all the fire there is in the world, and there is not a scratch on it" }),
+      say("narrator", "Nobody knows how she got in.", { when: "the sixth picture: a golden throne as high as a cathedral, on it an emperor who has been a skeleton for ten thousand years, and before him on tiptoe on her board Scuff; their fists meet" }),
+      say("guard", "Ten thousand years we've stood here! The Emperor never did that with us!", { when: "the seventh picture: down a golden hall Scuff comes straight at us on a golden board with a two-headed eagle on it, two golden giants with spears after her; far behind them the emperor on his throne still wiggles his fingers, and her old board stands at his feet" }),
     ],
   },
-  // The zine's one blank page, drawn at last. On a run that ended free and clear there are two lines on it.
+  // The zine's one blank page, drawn at last, on the run that ended with her down on the ground.
   {
     key: "a4-page", act: 4, day: 3.5, slot: "ending", title: "The Last Page", fight: false,
     lines: [
-      shown("The zine's last page, blank until now: the Last Park in her pen, her line round it, her name, and room left under it; Nibs at the edge with his door."),
+      shown("The zine's last page, blank until now: the Last Park in her pen, her line round it, her name, and room left under it; Velvet, old now, bends over it from the other side and has her finger on the place where she wants to go next."),
     ],
   },
 ];
@@ -650,7 +655,7 @@ export const parties = {
   // The glance is the trope's free parts (research grimdark.md, the armoured knights' row: a giant in plate with the face
   // hidden, a squad that moves as one) and none of LN281's cues (the T2 referee's finding 4). Broad, for the trope's
   // weight (LN519, LN553). They fight in Act 1 only, and ride in Velvet's drop ship in the secret ending.
-  knights: { name: "the Unbending", trope: "the armoured knights of a fanatic empire", acts: [1], want: "her standing still: nothing in the city moves without orders", glance: "giants as broad as a church door in black plate, under smooth closed helms, candle wax down their shoulders from people who took them for statues, with square-headed hammers as long as a man; they move as one and turn slowly" },
+  knights: { name: "the Unbending", trope: "the armoured knights of a fanatic empire", acts: [1], want: "her standing still: nothing in the city moves without orders", glance: "giants as broad as a church door in black powered armour: shoulder plates larger than their helmets with the white tower of their order on them, candle wax run down over both from people who took them for statues, a power pack with two round vents, a huge square gun, and a hammer as long as a man with pale arcs round its head; they move as one and turn slowly" },
   // LN520: a long straight blade on a steel pole. It scrapes a mark off stone, or a skater off a floor, so the joke of their
   // polish stays and what they hold is a weapon. Stoppers and rope are what they fit to a spot, never what they fight with.
   // Nothing on them is lit: the research's row xenos-29 gives green-lit machines to the theme's metal dead.
@@ -665,7 +670,7 @@ export const parties = {
   troupe: { name: "Lord Alabaster's Guard", trope: "the skeletal metal undead, built for one job each", acts: [3], want: "her off his ground", glance: "squat steel skeletons whose arms are the two plates of a press, and others on one knee behind a gun longer than they are" },
   // Whoever was in a battle when Lord Alabaster took it: he stopped them, and put them behind glass with it.
   preserved: { name: "the Preserved", trope: "the exhibits: battles stopped dead in glass cases", acts: [3], want: "nothing of hers: they go on with what they were stopped in, and she is what stands before them", glance: "a brass museum label on the chest, dust all over, and splinters of glass on helmet and shoulders" },
-  turncoats: { name: "the Oathless", trope: "the traitor knights", acts: [3], want: "her signed up to the gods, as they are", glance: "plate split down the front and riveted back crooked, a sword gone black along the edge and run through a stack of papers, and a pen" },
+  turncoats: { name: "the Oathless", trope: "the traitor knights", acts: [3], want: "her signed up to the gods, as they are", glance: "the same powered armour gone bad: split down the front and riveted back crooked, the tower scratched out of the shoulder plate, spikes on every rim, a sword with teeth run through a stack of papers, and a pen" },
   seers: { name: "the Forewarned", trope: "the space elves", acts: [3], want: "her turned back, from an end they have already seen", glance: "tall and narrow, in ash-blue plates under closed helms of horn without eyeholes, with long thin glaives and a clean bandage where she is going to hit them" },
   // The undercity's (the owner's "cosmic horror shit from the 80s", above `a1-under-robe`): the Teeming too, the old ones
   // that have lived under the city for longer than anybody knows. Every NO SKATING sign in the city is theirs.

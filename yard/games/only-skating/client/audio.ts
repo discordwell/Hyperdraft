@@ -13,10 +13,12 @@ import { MIX } from "../audio/mix.ts";
 import type { SkateSound } from "../audio/patches.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { FIGHTS } from "../content/keys.ts";
+import { endingSounds } from "./ending-pages.tsx";
 import { waitedForHere } from "./first.ts";
 import { goesAt, rodeThere } from "./heard.ts";
 import { onSmall, thingAt } from "./life.ts";
 import type { Seen, SmallThing } from "./life.ts";
+import { storyOn } from "./over.tsx";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { isUnder, mechOf } from "./shape.tsx";
 import { OWN_SOUNDS, droppedSound, offeredSound } from "./sounds.ts";
@@ -43,9 +45,10 @@ function turned(from: PageKind, to: PageKind, o: SkateObs | null): SoundAsk | re
 }
 
 /** What lies over the page turns: a picture of the introduction or of a scene as a page of the zine; past the last of them she pushes off, and the page goes by with her. */
-function overTurned(from: string | null, to: string | null, o: SkateObs | null): SoundAsk | null {
+function overTurned(from: string | null, to: string | null, o: SkateObs | null, m: ModelOf<Shape> | null = null): SoundAsk | readonly SoundAsk[] | null {
   const offered = offeredSound(from, to, o);
-  if (offered !== null || to !== null) return offered ?? { sound: "page.turn" };
+  if (offered !== null) return offered;
+  if (to !== null) return [{ sound: "page.turn" }, ...(m === null ? [] : endingSounds(storyOn(m, to)))];
   return from !== null && (from.startsWith("intro:") || from.startsWith(SCENE_OVER)) ? { sound: "board.push" } : null;
 }
 

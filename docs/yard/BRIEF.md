@@ -7109,3 +7109,29 @@ About 16:50 UTC, of the page on which Wheels finds her name again:
 > then underneath, faded, but barely legible, is "Velvet"
 
 The eight small signs that say how Velvet can be freed stand beside her faded name, as faded as it.
+
+### 5.266 Everybody looks like what he is, and how it ends well (Only Skating, 2026-12-31)
+
+About 17:20 UTC, having met two of the old figures again in fights whose painted ones were not in yet:
+
+> so the two Left and Right tweedledee and tweedledum strongmen on the seesaw it's like, okay, what is this why is this in a 40K fangame?
+>
+> same for the shrek ork. Dude does not need to look like shrek!
+
+About 19:25 UTC, once every fight had its painted figures:
+
+> okay so more only skating: I don't think we need an ork buddy. Orks are for Act 2. Also, even in the redeemed ending Velvet never touches the ground; she simply turns it into an upside.
+>
+> space marines need to look more like space marines, though I do think the candle pauldrons are funny. Maybe carrying bolters and power weapons and with some chapter heraldry on their armor? I think she should be transporting a squad of Lamenter lookalikes.
+>
+> One last scene is Velvet saying "get ready to jump, boys, 'cause I don't do landings (one panel). And I NEVER fall (four words, four panels, showing her ship swooping through some absolutely ridiculous incoming fire, just barely getting through but completely untouched.
+>
+> I love the demon horns on velvet's silhouette but she should be wearing her collar so it's actually plausible that a light source could cast that shadow. In the redeemed ending when they make you you see their shadows and it's just two girls, no horns.
+>
+> also the good ending for Scruff is her being chased two custodes, after somehow breaking into the Imperial Palace and fist-bumping the emperor (he's all skeletal on the golden throne but he's still doing the little fist-bump wiggle). She has left her skateboard by his feet and is riding on a golden one with a double aquila.
+
+- **Whoever has a new figure has it in every fight at once**, his place painted or not. The figures had gone in fight by fight with their places, and so an old one could still be met.
+- **Nobody comes along with her.** The orcs are Act 2's enemies and nothing else: Nibs is gone from the story, the pictures and the wiki. What he was there to say, the hungry ones around the Cook say themselves.
+- **The armoured knights** are at a glance what they are a joke on: shoulder plates larger than the head, a power pack, a square gun, a hammer with lightning on it, the sign of an order. The candle wax on the shoulders stays. The signs are the game's own.
+- **Velvet's horns are her collar's**: two tall points that throw them in any light. In the good ending the collar is folded down, and the two who kiss have two plain shadows.
+- **The good ending**, after the kiss: her line at the controls; "And I NEVER fall", a panel to a word; Scuff's fist on the Emperor's, and his hand that opens and wiggles; Scuff down the golden hall with two guards behind her, her old board at his feet. It ends there. The zine's last page is drawn in the other ending only.
