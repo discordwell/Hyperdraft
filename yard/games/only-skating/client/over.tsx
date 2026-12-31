@@ -85,10 +85,10 @@ const godsOf = (m: Told): ReturnType<typeof godsHeld> => { const o = pageObs(m);
 
 /**
  * Whether one of them lies over the page now: the page under it is out of reach. The step that wins a fight brings its
- * picture with it, and nothing lies over a fight that is still seen. Regression (a film, 2026-12-31): the picture of Lord
+ * picture with it, and that waits as long as the fight is still seen to end. Regression (a film, 2026-12-31): the picture of Lord
  * Alabaster's end came down over him as she pressed, and he fell for good behind it.
  */
-export const pictureStands = (m: Parameters<typeof overPictures>[0] & Pick<Model, "scene">): boolean => pageObs(m)?.screen.view !== "encounter" && m.scene < overPictures(m).length;
+export const pictureStands = (m: Parameters<typeof overPictures>[0] & Pick<Model, "scene">): boolean => !(m.shown?.screen.view === "encounter" && m.obs?.screen.view !== "encounter") && m.scene < overPictures(m).length;
 
 type Told = Pick<Model, "obs" | "shown" | "seam"> & { readonly shell?: Pick<Model["shell"], "told"> };
 
