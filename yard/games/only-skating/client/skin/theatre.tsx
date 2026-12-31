@@ -28,14 +28,18 @@ import { bodied, comes, manned } from './figures.ts';
 import { outlineOf } from './outline.ts';
 import { DARK } from '../boss-comes.ts';
 import { dustUnder, type Shaken } from './dust.ts';
+import { setHere } from './sets.ts';
+import { spotOfPlate } from '../spots.ts';
+import type { Paints } from './spot.ts';
+import type { PaintedScuff } from './cutouts/scuff.ts';
 
 export { step, type Step };
 
 /** Where her board is as she holds it up against a blow (tricks.ts `guards`), before her middle and up from it, in her heights. */
 const HER_BOARD = [.3, -.02] as const;
 
-function fightCast(key: string, mode: Step, rank: number) {
-  const rig = makeCast(key, rank, mode);
+function fightCast(key: string, mode: Step, rank: number, painted?: PaintedScuff) {
+  const rig = painted === undefined ? makeCast(key, rank, mode) : (painted as unknown as ReturnType<typeof makeCast>);
   // The rig starts in its resting pose. Measure the actual vertices once,
   // including the weapon, so a trick or a recoil keeps its full travel.
   const idle = 'rest' in rig ? rig.rest : new Box3().setFromObject(rig.root, true);
@@ -226,6 +230,8 @@ function cinema(mode: Step): Cinema & { step: Step } {
   const ranks = new Map<string, number>();
   // The title keeps the light of the still that stands before it.
   let light: 'picture' | 'lamp' = 'lamp';
+  // Where the fight stands in a painting, whoever is painted stands in it so.
+  let paints: Paints | null = null;
   return {
     step: mode,
     makeCast(key) {
@@ -234,6 +240,9 @@ function cinema(mode: Step): Cinema & { step: Step } {
         if (isParty(key.split('/').pop()!)) ranks.set(key, rank + 1);
         return fightCast(key, mode, rank);
       });
+      const painting = paints?.cast(key) ?? null;
+      if (painting !== null) return painting;
+      if (paints !== null && heroGodsOf(key) !== null) return fightCast(key, mode, 0, paints.her(key));
       if (key.split('/').pop()!.startsWith('lord')) readies(key.endsWith('deep') ? 'spill' : 'load');
       const waits = comes(key);
       if (waits !== null) return outlineOf(key, waits, heroGodsOf(key) ? drawn() : null);
@@ -245,8 +254,10 @@ function cinema(mode: Step): Cinema & { step: Step } {
     makeWorld(name, title) {
       ranks.clear();
       light = title ? 'picture' : 'lamp';
+      const spot = title ? null : spotOfPlate(name);
+      paints = spot === null ? null : (setHere(spot)?.paints ?? null);
       return paintedFor(light, () => {
-        const world = makeWorld(name, title, mode);
+        const world = paints === null ? makeWorld(name, title, mode) : paints.world();
         return title ? world : withStreet(withMachine(world, name, mode));
       });
     },

@@ -16,7 +16,9 @@
 // thicker the deeper and the lower they stand.
 
 import * as T from 'three';
+import type { Cast } from '../../../../packages/shell/src/cinema/scene.tsx';
 import type { SetLevels, Share } from '../shape.tsx';
+import type { PaintedScuff } from './cutouts/scuff.ts';
 import { asked, rest, type Where } from '../spot-play.ts';
 import { signOf, spotOf, type Country, type SpotId } from '../spots.ts';
 import { batches } from './batches.ts';
@@ -39,6 +41,15 @@ export type Made = {
   readonly fit?: (wide: number) => void;
 };
 
+/** A fight whose place is one painting in a few panes and whose people are painted poses (cutouts/): `cast` answers null for one who is not painted yet, and he stands there as he always did. */
+export type Paints = {
+  fetch(): Promise<void>;
+  world(): { readonly root: T.Group; animate(time: number): void };
+  cast(key: string): Cast | null;
+  /** Her figure, to be posed by her tricks (theatre.tsx `skating`). */
+  her(key: string): PaintedScuff;
+};
+
 export type SpotSet = {
   /** The act's far skyline from here: moved across and up, in thousandths of the picture's height, and its parts not seen from here by name. */
   readonly skyline?: {
@@ -48,6 +59,8 @@ export type SpotSet = {
   };
   /** What lies below the horizon behind the set: the act's own street, mud or water; a sea of smoke far below; or nothing, where the set fills it. */
   readonly ground: 'street' | 'smoke' | 'none';
+  /** It is a painting, and so are those who stand in it: what is built then is not drawn in a fight. */
+  readonly paints?: Paints;
   /** Fetches what a spot of it needs beside this file: a painting (painted.ts). */
   fetch?(id: SpotId): Promise<void>;
   build(k: Kit): Made;

@@ -1,0 +1,102 @@
+import * as T from 'three';
+import type { Cast } from '../../../../../packages/shell/src/cinema/scene.tsx';
+import type { Told } from '../../../../../packages/shell/src/stage/director.ts';
+import { GOES_DOWN } from '../../../../../packages/shell/src/stage/timing.ts';
+import { DRAWN_SHARE, FEET_DROP } from '../../shape.tsx';
+import { blowAt, goes, wayOf } from '../goes.ts';
+import { BOSS_GOES } from '../plays.ts';
+import { pane, type Held, type Pane } from './pane.ts';
+import type { Sheet } from './sheets.ts';
+
+/**
+ * A foe as a painted miniature: a pose for whatever he does, and between two poses what a hand does that moves such a
+ * figure for a film, picture by picture: he leans into the next, gives, and stops. He goes and strikes when the stage has
+ * him (../goes.ts): his steps, his weapon's end and his weight are told from here.
+ */
+type Blow = { readonly drawn: string; readonly lands: string; /** Where in the picture of it the end of what he strikes with is, in shares of its cut from the upper left. */ readonly tip: readonly [number, number] };
+export type Acts = {
+  readonly stands: string;
+  /** What he does once in a while as he stands there, for how long and how often, s. */
+  readonly idles?: { readonly pose: string; readonly every: number; readonly for: number };
+  /** How he stands while he shows a blow, by what it is done with (../../blows.ts `withOf`): one that is told by nothing is not here. */
+  readonly shows: Readonly<Record<string, string>>;
+  readonly walks: readonly [string, string];
+  readonly blows: Readonly<Record<string, Blow>> & { readonly any: Blow };
+  readonly hit: string; readonly kneels: string; readonly lies: string;
+  /** Half of what he stands on, in his heights. */
+  readonly wide: number;
+  /** One who is a boss goes down by a move of his own. */
+  readonly boss?: true;
+};
+
+const soft = (n: number) => { const u = Math.min(1, Math.max(0, n)); return u*u*(3-2*u); };
+/** Where his soles are, up from the middle the stage has him by (theatre.tsx `fightCast`). */
+const GROUND = FEET_DROP-.53/DRAWN_SHARE;
+/** How long he settles in a pose he has just been put into, s, and how far he goes over it. */
+const SETTLES = { in: .16, over: .05 } as const;
+/** When of his fall he is on his knees and when he lies, ms from the end of the blow. */
+const FALLS = { knees: 110, lies: GOES_DOWN.fall } as const;
+
+export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts): Cast {
+  const root = new T.Group(), base = new T.Group(), him = pane(url, sheet);
+  root.name = key; base.scale.setScalar(1/DRAWN_SHARE); base.position.y = GROUND; root.add(base); base.add(him.mesh);
+  // The end of what he strikes with, for the stage's light and for how far he goes (goes.ts reads it by this name).
+  const weapon = new T.Group(), end = new T.Mesh(new T.BufferGeometry().setFromPoints([new T.Vector3(0, .001, 0)]));
+  weapon.name = 'weapon'; weapon.visible = false; weapon.add(end); base.add(weapon);
+
+  const boss = acts.boss === true, blowOf = (using: string | undefined): Blow => (using === undefined ? undefined : acts.blows[using]) ?? acts.blows.any;
+  let put = '', since = -9, over = false;
+  function show(wants: string, time: number, held: Held = {}): void {
+    const pose = him.has(wants) ? wants : acts.stands;
+    if (pose !== put) { put = pose; since = time; }
+    // A figure that has just been set down rocks once.
+    const t = time > 0 ? Math.min(1, Math.max(0, (time-since)/SETTLES.in)) : 1, rocks = SETTLES.over*(1-t)*Math.sin(t*Math.PI*1.5);
+    him.show(pose, { ...held, over: (held.over ?? 0)+rocks, high: (held.high ?? 1)*(1-.03*(1-t)), wide: (held.wide ?? 1)*(1+.02*(1-t)) });
+  }
+  function down(ms: number, knees: number, lies: number, time: number): void {
+    him.uniforms.grounded.value = 1;
+    if (ms < knees) show(acts.hit, time, { over: .1*soft(ms/knees), turn: -.09*soft(ms/knees), about: [acts.wide*.8, 0] });
+    else if (ms < lies) show(acts.kneels, time, { gives: .1*soft((ms-knees)/(lies-knees)), over: -.05*soft((ms-knees)/(lies-knees)) });
+    else { const knock = Math.max(0, 1-(ms-lies)/140); show(acts.lies, time, { high: 1+.1*knock*Math.sin(knock*9), wide: 1+.03*knock }); }
+  }
+  const inner: Cast['animate'] = (time, attack, hit, act, told) => {
+    const swing = told?.swing, steps = told?.steps, felled = told?.felled ?? null;
+    if (act?.name === 'defeat') { over = true; down(act.at*BOSS_GOES.ms, BOSS_GOES.knocks[0], BOSS_GOES.knocks[1], time); return; }
+    if (over) { down(9999, 1, 2, time); return; }
+    if (felled) { const up = felled.up ?? 0; down(up > 0 ? FALLS.lies*(1-up) : felled.ms, FALLS.knees, FALLS.lies, time); return; }
+    him.uniforms.grounded.value = 1;
+    if (swing) {
+      const { drawn, lands, tip } = blowOf(swing.with), a = blowAt(swing), far = swing.at >= .8 || (swing.at > .5 && swing.held !== undefined);
+      if (swing.at <= .5) show(-a > .12 ? drawn : resting(told), time, { over: .05*soft(swing.at*2), gives: .02*soft(swing.at*2) });
+      else if (!far) show(drawn, time, { over: -.16*((swing.at-.5)/.3) });
+      else {
+        // The blow itself: all of him goes a little further than he is painted, and comes back into it.
+        const on = Math.min(1, (swing.at-.8)/.2), k = swing.left < .35 ? 0 : 1;
+        show(k ? lands : resting(told), time, k ? { over: -.05*Math.sin(on*Math.PI), wide: 1+.04*Math.sin(on*Math.PI) } : {});
+        const [x, y] = him.point(tip); weapon.position.set(k ? x : 0, k ? y : .5, 0);
+      }
+      return;
+    }
+    if (hit > .12 && !steps) { show(acts.hit, time, { over: .1*hit, turn: -.05*hit, about: [acts.wide*.8, 0] }); return; }
+    if (steps) { const n = Math.floor(steps.at), up = Math.sin(Math.PI*(steps.at%1)); show(acts.walks[n%2]!, time, { over: -.03*steps.way*up*-1 }); return; }
+    const own = acts.idles, idle = own && time > 0 && (time+key.length)%own.every < own.for && told?.ready === undefined ? own.pose : null;
+    // He is of iron and does not breathe: what moves in him is that he is old, and gives a little.
+    const creaks = time > 0 ? Math.sin(time*.9+key.length) : 0;
+    show(idle ?? resting(told), time, { over: .008*creaks, gives: .004*creaks });
+  };
+  const resting = (told: Told | null | undefined): string => (told?.ready === undefined ? undefined : acts.shows[told.ready]) ?? acts.stands;
+  const way = wayOf(key);
+  inner(0, 0, 0, null, null);
+  const walking = way ? goes(way, key, root, inner) : { animate: inner };
+  const half = acts.wide/DRAWN_SHARE;
+  return {
+    root, ...walking, trails: false, planted: true,
+    // Struck with his own body: the stage bends nobody who is of one piece.
+    strikes: true, answers: true,
+    footing: { low: GROUND, feet: [[-half, half]] },
+    ...(boss ? { plays: (name: string) => name === 'defeat' } : {}),
+    falls: { knocks: [{ at: FALLS.knees, hard: .4 }, { at: FALLS.lies-20, hard: 1 }] },
+    lies: () => 0,
+  };
+}
+export type { Pane };
