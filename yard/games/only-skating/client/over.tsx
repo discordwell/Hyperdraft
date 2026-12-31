@@ -18,7 +18,7 @@ import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { inWindow } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { art, sceneMiddle } from "./art.tsx";
+import { art, SCENE_MIDDLE } from "./art.tsx";
 import { drawnAs, fallPicture, whoFell } from "./fall.tsx";
 import { Given, givenOver } from "./given.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
@@ -27,6 +27,7 @@ import type { EndingKey, Model, Shape } from "./shape.tsx";
 import { pageObs, plateNow } from "./shape.tsx";
 import { usePageCame } from "./pointed.ts";
 import { bibleScene, pictureOf, scenePictureKey } from "./slice.tsx";
+import { COSTS } from "./skin/palette.ts";
 import { StoryDots, StoryPage } from "./story-page.tsx";
 import { godsHeld } from "./table.tsx";
 import { TakeBack } from "./take-back.tsx";
@@ -143,19 +144,19 @@ function useSeenEndings(ending: EndingKey | null): readonly string[] {
   return seen;
 }
 
-/** Whether the gods' mark still burns in the last picture of this ending, until he has seen the run where the signs go out. It is all that says there is another. */
+/** Whether the gods' mark is still at work in the last picture of this ending, until he has seen the run where the signs go out: the black round it swells and shrinks. It is all that says there is another. */
 export const markBurns = (ending: EndingKey | null, seen: readonly string[]): boolean => ending === "a4-down" && !seen.includes(ENDING_ID["a4-free"]);
 
 /** The mark's middle and its width, in shares of that picture's width and height: the Hands on the concrete. */
-const BURNS = { x: 0.935, y: 0.505, wide: 0.13 } as const;
+const BURNS = { x: 0.905, y: 0.498, wide: 0.24 } as const;
 /** How wide the whole picture is in a window that cuts it (Art.tsx `cover`), and where its left and its top edge lie: the mark stays on its sign however much is cut. */
-const WHOLE = "max(100cqw, 100cqh * 16 / 9)", [ACROSS, DOWN] = sceneMiddle("scene/a4-down-2"), LEFT = `(100cqw - ${WHOLE}) * ${ACROSS}`, TOP = `(100cqh - ${WHOLE} * 9 / 16) * ${DOWN}`;
+const WHOLE = "max(100cqw, 100cqh * 16 / 9)", [ACROSS, DOWN] = SCENE_MIDDLE, LEFT = `(100cqw - ${WHOLE}) * ${ACROSS}`, TOP = `(100cqh - ${WHOLE} * 9 / 16) * ${DOWN}`;
 function Mark(props: { readonly moves: boolean }) {
   const { x, y, wide } = BURNS;
   return (
     <span aria-hidden="true" style={{ position: "absolute", inset: 0, containerType: "size", overflow: "hidden", pointerEvents: "none" }}>
-      <span data-mark-burns="" style={{ position: "absolute", left: `calc(${LEFT} + ${WHOLE} * ${x - wide / 2})`, top: `calc(${TOP} + ${WHOLE} * ${((y * 9) / 16 - wide / 2).toFixed(4)})`, width: `calc(${WHOLE} * ${wide})`, aspectRatio: "1", background: "radial-gradient(closest-side, var(--game-uv), transparent)", opacity: 0.7, ...(props.moves ? { animation: "end-mark 1.9s ease-in-out infinite alternate" } : {}) }} />
-      {props.moves && <style>{"@keyframes end-mark { from { opacity: .12; } to { opacity: .95; } }"}</style>}
+      <span data-mark-burns="" style={{ position: "absolute", left: `calc(${LEFT} + ${WHOLE} * ${x - wide / 2})`, top: `calc(${TOP} + ${WHOLE} * ${((y * 9) / 16 - wide / 2).toFixed(4)})`, width: `calc(${WHOLE} * ${wide})`, aspectRatio: "1", background: `radial-gradient(closest-side, ${COSTS.ink}, transparent)`, opacity: 0.6, ...(props.moves ? { animation: "end-mark 1.9s ease-in-out infinite alternate" } : {}) }} />
+      {props.moves && <style>{"@keyframes end-mark { from { opacity: .05; transform: scale(.8); } to { opacity: .9; transform: scale(1.08); } }"}</style>}
     </span>
   );
 }

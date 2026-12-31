@@ -55,7 +55,7 @@
 // 2026-12-19, LN622, the owner's instruction, kept: Velvet is redeemed in place of the last hit, the two kiss, and she
 // is last seen in a naval officer's coat flying a drop ship that carries the armoured knights to battle (`a4-free`).
 //
-// 2026-12-13, LN259, the owner's word, kept: "booty". The Levy say it in earnest and mean her loot (`a3-close`).
+// 2026-12-13, LN259, the owner's word, kept: "booty". The Levy say it in earnest and mean her loot (`a1-close`).
 // 2026-12-13, LN262, the owner's words, kept: "never ends well". Wheels says them in the intro's third picture.
 // 2026-12-13, LN258, the owner's words, kept: "only Skating". They are the title, and Scuff says them once, in the intro's
 // second picture.
@@ -240,8 +240,13 @@ const act1: Scene[] = [
   // 8.2: the closing, through the gate. Where the Pay Wagon stood in it, it lies on its side.
   ...his("a1-boss", {
     key: "a1-close", act: 1, day: 13, slot: "cutscene", title: "Through the Gate", fight: false,
-    names: { people: ["boss-1"] },
-    lines: throughTheGate("past the Pay Wagon on its side, with the Colonel sitting on it, and through the gate: trenches, craters and a broken flyover, to the horizon"),
+    meets: meet(["chaser", "chaser"]), names: { people: ["boss-1"] }, states: ["want.loot"],
+    lines: [
+      ...throughTheGate("past the Pay Wagon on its side, with the Colonel sitting on it and his men folding up their empty sacks, and through the gate: trenches, craters and a broken flyover, to the horizon"),
+      // 2026-12-13, LN259, the owner's word, kept: "booty", in a sergeant's mouth, in earnest. Here the chase for her bag ends (the
+      // owner, 31 December 2026, BRIEF 5.262: "That was an Act 1 thing. No IG randos follow Scruff to the deep end").
+      say("chaser", "She can keep her rucksack, lads. Put it down as lost booty.", { when: "to his men, beside the empty Pay Wagon; he is the oldest of them, bareheaded, with the three stripes" }),
+    ],
   }, { lines: throughTheGate("through the gate: trenches, craters and a broken flyover, to the horizon") }),
 
   // ---- the pool (14): every piece is a fight at a spot ----
@@ -374,12 +379,13 @@ const act3: Scene[] = [
   },
   { key: "a3-first-brooms", act: 3, day: 1, slot: "cold-open", group: "a3-first", title: "Attendants", fight: true },
   { key: "a3-first-play", act: 3, day: 1, slot: "cold-open", group: "a3-first", title: "Three Locks", fight: true, meets: meet(["clown", "clown"]) },
-  // Home, a picture: who else got this far. Beside the top name somebody has scratched the four kinds' signs twice over:
-  // the 8x4, for whoever looks, and no line points at it.
+  // Home, a picture: who else got this far. 2026-12-31, the owner's own picture, kept: "a big spraypaint of 'wheels was here' with
+  // kind of a kilroy skater picture / then underneath, faded, but barely legible, is 'Velvet'" (BRIEF 5.265). Beside the faded name
+  // stand the four kinds' signs twice over: the 8x4, for whoever looks, and no line points at it.
   {
     key: "a3-home", act: 3, day: 1.5, slot: "office", title: "The Wall", fight: false,
     names: { people: ["villain"] },
-    opening: shown("Wheels runs her hand along a wall inside the door, where every skater who got this far scratched a name. Hers is halfway up. Velvet's is at the very top, and beside it the four kinds' signs are scratched twice over, in two rows."),
+    opening: shown("Wheels beside the words she once sprayed across a wall inside the door, WHEELS WAS HERE, with a little bald man who looks over the edge of a skateboard. Under them, so faded that one hardly finds it, stands Velvet's name, and beside it the four kinds' signs twice over, in two rows. Scuff has found it."),
   },
   // The last hint, drawn, with its cover in the Attendant's mouth.
   {
@@ -413,11 +419,11 @@ const act3: Scene[] = [
   // beats the lord: she skates the Deep End. No trick is landed for the player.
   {
     key: "a3-close", act: 3, day: 13, slot: "cutscene", title: "One Session", fight: false,
-    meets: meet(["chaser", "chaser"]), names: { people: ["boss-3"] }, states: ["want.loot", "end.ridden"],
+    names: { people: ["boss-3"] }, states: ["end.ridden"],
     lines: [
-      say("boss-3", "Don't clean that off. It's in my collection now.", { when: "Scuff carving the Deep End under the painted noon; over her the lord holds an Attendant's blade back by its edge, and with the other hand hangs a paper label on her line" }),
-      // 2026-12-13, LN259, the owner's word, kept: "booty", in a sergeant's mouth, in earnest.
-      say("chaser", "She can keep her rucksack, lads. Put it down as lost booty.", { when: "on the edge of the pool, barefoot, his sacks folded beside him; he is sixty and bareheaded, with the three stripes, and far behind him his men climb out through a hole in the glass, going home" }),
+      // 2026-12-31, the owner's exact words, kept: "I liked that body" (BRIEF 5.263).
+      say("boss-3", "I liked that body.", { when: "Scuff carving the Deep End under the painted noon; what she has left of the lord lies at the bottom of the pool with its lamps out, and on the rim over it he stands in another body, the same to the last scale" }),
+      say("boss-3", "Don't clean that off. It's in my collection now.", { when: "he holds back the blade an Attendant is about to scrape her line off the wall with, and ties a label to the end of it" }),
     ],
   },
 
@@ -545,7 +551,7 @@ export const story: Bible = {
       // The villain is the last act's boss: she has sold to everybody in Scuff's way, and now she has sold Scuff.
       { act: 4, boss: "villain", scene: "a4-boss", why: ["boss-4.harm", "turn.cost", "boss-4.why"] },
     ],
-    must: ["hook.goal", "want.loot", "want.ground", "want.meal", "price.later", "turn.cost", "end.ridden", "boss-3.price"],
+    must: ["hook.goal", "want.ground", "want.meal", "price.later", "turn.cost", "end.ridden", "boss-3.price"],
     // 7.5: one turn, of tone. For two acts the saleswoman who never falls is the coolest skater alive. At the pool she
     // fell in, it turns out she cannot come down. It is teased once in Act 1, twice in Act 2 and twice more in Act 3,
     // each time with its plain reading in the scene. Act 4 shows what it costs her and what holds her up.
