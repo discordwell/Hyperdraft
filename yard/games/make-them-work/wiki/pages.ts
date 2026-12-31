@@ -79,7 +79,7 @@ export function rulePages(): readonly RulePage[] {
       "What you are only offered is off if you say nothing."] },
     { id: "late", name: "If it takes long", pic: "glyph:step", asks: ["too long", "slow", "day 10"], lines: [`From day ${LATE} on everybody in the room goes up a step every morning, past step ${TOP} too, and whoever only helped the others until then hands you an hour for each step as well.`] },
     { id: "hard", name: "What Hard adds", pic: "glyph:boss", asks: ["difficulty", "hard mode", "regular"], lines: [
-      `You have ${PATIENCE.hard} patience, and ${PATIENCE.regular} on Regular. UNDO goes less far back. In the first two acts nothing else is different.`,
+      `You have ${PATIENCE.hard} patience, and ${PATIENCE.regular} on Regular. UNDO goes less far back. In the first act everybody up there has a shorter week, by ${-longer(1)}%, and in the second nothing else is different.`,
       `From the third act on everybody up there has a longer week: ${longer(3)}% more hours in that act, and ${longer(4)}% in the last.`,
       "Most bosses begin a step higher from then on, or hand you more hours besides, and in most rooms one more of their people is there on the first morning, but not in the first room of the last act nor in the last one.",
       "Everybody of yours who sat down in a fight has the day off in the next one, and not only those who started it."] },

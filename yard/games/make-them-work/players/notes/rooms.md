@@ -59,4 +59,5 @@ Nine earlier runs through act 4 read with `played`, 25 rooms:
 | Yes-Man (Careful) | an hour for every 60 of his best one's, 15 at the most | |
 
 In his own row all of them do what they did. Each of them stands in the first group of the rooms of their place, for a room lasts two or three days.
-Act 1 gives back: an Intern less in four apartments, a Chief Efficiency Officer and not a Team Lead beside Bryce (he had him work three times: "tomorrow −44"), and weeks a seventh shorter.
+Act 1 gives back on Hard: weeks shorter by three tenths (`TUNE.hard.size`), an Intern less in four apartments, a Chief Efficiency Officer and not a Team Lead beside Bryce (he had him work three times: "tomorrow −44"), and in The Slides nobody who lives on the Networker's calls. A first try, bosses a
+seventh shorter, had done nothing: round 3 paid 63, 41 and 53 there, 37 of it in The Slides on the way to the first apartment. With the first list the simulated reader now pays 14.5 a room there and not 21.
