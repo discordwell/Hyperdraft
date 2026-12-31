@@ -70,3 +70,6 @@ char.pay_wagon.hit.webp -filter -diff -merge
 # What each god has done to Scuff, drawn over the pictures of the story (given.<picture>.<god>).
 given.*.webp -filter -diff -merge
 thing.worms.webp -filter -diff -merge
+# The good ending's four panels, and the hands that wiggle in it (client/ending-pages.tsx).
+strip.*.webp -filter -diff -merge
+wiggle.*.webp -filter -diff -merge
