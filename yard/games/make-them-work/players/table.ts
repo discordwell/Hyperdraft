@@ -25,7 +25,7 @@ export const SAVES: Readonly<Record<string, readonly [plain: number, better: num
   everyone: [1.2, 2], headcount: [1.1, 1.3], micro: [1.1, 2.7], trophy: [1.1, 1.4], urgent: [1.1, 4.3], hedge: [1, 2.8], recycling: [1, 3.4], snooze: [1, 2.4], openbar: [1, 1], alarm: [0.9, 2],
   exit: [0.9, 2.1], sleepwalk: [0.9, 0.9], bookcase: [0.8, 2.9], hotdesk: [0.8, 1.1], swap: [0.8, 1.4], wedding: [0.8, 1.9], letgo: [0.8, 1.3], thread: [0.7, 1.4], noclocks: [0.7, 2.6],
   promotion: [0.7, 4.6], openplan: [0.7, 2.4], allhands: [0.6, 1.9], overqualified: [0.6, 1.2], cake: [0.5, 2.7], unsubscribe: [0.5, 2.4], dayoff: [0.4, 2.2], offer: [0.4, 1.4], options: [0.4, 1.7],
-  sametitle: [0.4, 1.1], seating: [0.2, 1.2], carpool: [0.2, 0.4], tomorrow: [0.2, 0.7], referral: [0.2, 0.2], you: [0.1, 0.9], fomo: [-0, 1], lawn: [0, 0.5], gutters: [0, 0.5], garage: [0, 0.5],
+  sametitle: [0.4, 1.1], seating: [0.4, 2.8], carpool: [0.2, 0.4], tomorrow: [0.2, 0.7], referral: [0.2, 0.2], you: [0.1, 0.9], fomo: [-0, 1], lawn: [0, 0.5], gutters: [0, 0.5], garage: [0, 0.5],
   drawer: [0, 0.5], firstday: [-0.2, 1.1], parachute: [-0.2, 0.1], returns: [-0.2, 1], friends: [-0.3, 2],
 };
 
@@ -36,7 +36,7 @@ export const WAYS: Readonly<Record<"emails" | "outdoing", Readonly<Record<string
     hold: [0.7, 1.6], copier: [0.5, 2], passwords: [0.2, 1], unsubscribe: [0, 1], conference: [-0.6, 1],
   },
   outdoing: {
-    meeting: [1.3, 2.2], trophy: [1, 1], openplan: [0.9, 2.1], olympics: [0.8, 2.9], package: [0.8, 1.9], parking: [0.7, 0.7], groupchat: [0.5, 1.1], seating: [0.5, 1.2], gossip: [0.4, 0.5],
+    meeting: [1.3, 2.2], trophy: [1, 1], openplan: [0.9, 2.1], olympics: [0.8, 2.9], package: [0.8, 1.9], seating: [0.8, 1.6], parking: [0.7, 0.7], groupchat: [0.5, 1.1], gossip: [0.4, 0.5],
     carpool: [0.1, 0.5], team: [0.1, 0.2], fomo: [-0.7, 0],
   },
 };
