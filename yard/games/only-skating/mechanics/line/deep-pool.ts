@@ -31,7 +31,7 @@ const himOf = ({ es }: Pick<SpotAt, "es">): EnemyUid | null => (kindOf(es, "lord
 /** Whether he holds the first cart back because she landed (`on`): it is hers again if she rides after all. */
 const HELD = 1;
 
-/** How far down the pool's wall has her, for the stage: 0 at the top, nearer 1 with every step and never there; and the steps down it stands for (client/skin/spots/deep.ts). */
+/** How far down the pool's wall has her, for the stage: 0 at the top, nearer 1 with every step and never there; and the steps down it stands for (client/skin/cutouts/deep.ts). */
 export const depthAt = (down: number): number => down / (down + 1);
 export const downFrom = (at: number): number => at / (1 - at);
 

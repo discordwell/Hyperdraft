@@ -32,7 +32,7 @@ export const GUN = 2;
 export const GUNS_SAY = `It has a gun for each trick in your line, and as your turn ends each of them hits you for ${GUN}. Land the line, and they have nothing to shoot at.`;
 /** The guns it has run out: one for each trick in her line. */
 const guns = ({ s }: Pick<SpotAt, "s">): number => tricksOf(s).length;
-/** The most guns its side has room for on the stage (client/skin/cast.ts). */
+/** The most guns its side has room for on the stage (client/skin/cutouts/who.ts). */
 export const GUNS_SHOWN = 10;
 
 /** The plate one of them tears off, by its name on the stage. */
@@ -131,7 +131,7 @@ function fillsIn(at: SpotAt): void {
   now.n = 0;
   moved(es, FILLS - filled(at), 1, () => SAND_COMES, undefined, `sand${filled(at)}`);
 }
-/** How many marks the floor has on the stage at the most (client/skin/spots/pool.ts). */
+/** How many marks the floor has on the stage at the most (client/skin/cutouts/pool.ts). */
 const FLOOR_HOLDS = 24;
 const covers = (n: number): number => Math.min(1, n / FLOOR_HOLDS);
 /** His fight in a sentence, with what a mark costs on the floor he has now. */
@@ -253,7 +253,7 @@ export const piecePast = (hard: boolean): number => COLLECTION.past[hard ? "hard
 export const PAST = "past";
 /** Each kind's piece (`on`, in the order of `KINDS`): it hangs; it has come loose over her; he lets it go as he makes his move; it stands in the pool. */
 export const [UP, LOOSE, DOWN, FALLS] = [0, 1, 2, 3] as const;
-/** What moves as he has what stood in the pool hauled back up (client/skin/spots/hung.ts). */
+/** What moves as he has what stood in the pool hauled back up (client/skin/cutouts/hung.ts). */
 export const HAULS = "hauls";
 const HAULED = "What stood in the pool goes back up.";
 const pieceOf = ({ now }: { readonly now: Pick<SpotAt["now"], "on"> }, k: Kind): number => now.on[KINDS.indexOf(k)] ?? UP;

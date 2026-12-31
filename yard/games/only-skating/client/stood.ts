@@ -5,7 +5,7 @@
 import type { DesignBox, Point, Rect, StageFigure, StageScene } from "../../../packages/shell/src/game.ts";
 import type { PageKind } from "../../../packages/shell/src/page.ts";
 import { foe as foeId } from "../content/keys.ts";
-import { LIFTS, look } from "./art.tsx";
+import { look } from "./art.tsx";
 import { kerbH } from "./kerb.tsx";
 import type { LastPicture } from "./last.tsx";
 import { leftStanding } from "./last.tsx";
@@ -106,7 +106,7 @@ export function endScene(m: Model, box: DesignBox): StageScene | null {
   const local = (p: Point): Point => ({ x: p.x - stage.x, y: p.y - stage.y });
   const lost = ending === "lost", art = heroArt(godsHeld(o.gods), !lost && m.ending === "a4-free"), playing = m.scene < overPictures(m).length;
   // Where she went on from the fight's last picture she keeps her place: the blow that threw her off it is the stage's own.
-  const her: StageFigure = { id: lost ? FIG.hero : FIG.last, art, faces: "right", feet: local(last === null ? at.feet : l.hero.feet), height: at.height, weight: "small", kind: "fighter", dark: false, mood: lost ? { down: 1 } : { glad: 1 }, ...(LIFTS[art] === undefined ? {} : { lifts: LIFTS[art] }) };
+  const her: StageFigure = { id: lost ? FIG.hero : FIG.last, art, faces: "right", feet: local(last === null ? at.feet : l.hero.feet), height: at.height, weight: "small", kind: "fighter", dark: false, mood: lost ? { down: 1 } : { glad: 1 } };
   const his = him === null ? null : ({ id: FIG.foe(him.uid), art: look.figureArt(him.drawn ?? him.enemy), faces: "left", feet: local(him.feet), height: him.height, weight: weightOf(him.enemy), kind: "fighter", dark: false, ...(him.over ? { over: true } : {}), ...(him.enemy === VELVET ? { mood: { cold: 1 } } : {}) } satisfies StageFigure);
   const figures = playing ? [] : his === null ? [her] : [her, his];
   return {

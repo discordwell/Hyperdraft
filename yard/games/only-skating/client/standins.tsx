@@ -155,7 +155,7 @@ function cardPicture(id: string): string {
   return pictureSvg(w, h, sky + mark);
 }
 
-/** A part whose picture has not come: its name's first letters on a round sticker. Each has its own (skin/partshots.ts). */
+/** A part whose picture has not come: its name's first letters on a round sticker. Each has its own. */
 function partPicture(id: string): string {
   const letters = id.split("_").map((w) => w.charAt(0).toUpperCase()).join("").slice(0, 3);
   return pictureSvg(100, 100, circle(50, 50, 40, P.concrete) + `<text x="50" y="62" text-anchor="middle" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" font-size="34" fill="${P.chalk}">${letters}</text>`);

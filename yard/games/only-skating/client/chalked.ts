@@ -30,7 +30,7 @@ const CHALKED: Readonly<Record<string, readonly (Share & { /** And on a phone. *
 export const CHALK_PX = { desk: 40, phone: 17 } as const;
 
 /**
- * A bell comes down on its own man wherever he stands (skin/spots/bells.ts `falling`), so its number hangs over him, on
+ * A bell comes down on its own man wherever he stands (skin/cutouts/places.ts), so its number hangs over him, on
  * every form. On a phone a bell's lip is hardly over him, and the signs at the page's corner lie over the third: there the
  * three hang under the lips, and what he will do begins under them. So many of the row have one over them, and so far down
  * the page they come. Regression (2026-12-24, somebody new, by thumb): the third bell's number was behind the map's sign.
@@ -47,7 +47,7 @@ const under = (foes: Laid["foes"], i: number): Laid["foes"][number] | undefined 
 export function chalkedAt(key: string, i: number, l: Laid, phone: boolean): Point | null {
   const { stage, foes } = l;
   if (key === "a2-plank") {
-    // On the barrel the Two Brothers' plank lies over, which stands midway between them wherever they stand (skin/spots/camp.ts `seesaw`).
+    // On the barrel the Two Brothers' plank lies over, which stands midway between them wherever they stand (skin/cutouts/places.ts).
     const [left, right] = foes;
     return i > 0 || left === undefined || right === undefined ? null : { x: (left.feet.x + right.feet.x) / 2, y: Math.round(left.feet.y - (FEET_DROP + 0.03) * DRAWN_SHARE * left.height) };
   }

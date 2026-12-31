@@ -256,16 +256,15 @@ export const art: GameArt = {
 };
 
 /**
- * The styles drawn in code (LN526, 2026-12-19): every figure, place, card, board part and story picture of such a
- * style is rendered from `client/skin/` (`client/skin/render/render.ts`), so nothing of it is asked of the image tool
- * and the art plan counts no picture to paint.
+ * The styles whose pictures the art plan does not count: this one was drawn in code until 31 December 2026 (LN526), and is
+ * painted since, by orders of its own (art/painted/).
  */
-const IN_CODE = "drawn in three.js by the style's own code (yard/games/only-skating/client/skin) and rendered by client/skin/render/render.ts; no picture is painted (LN526, LN527)";
+const IN_CODE = "painted by orders of its own (yard/games/only-skating/art/painted), not by the art plan";
 export const DRAWN_IN_CODE: Readonly<Record<string, NonNullable<GameArt["drawn"]>>> = {
   vigil: { figure: IN_CODE, face: IN_CODE, card: IN_CODE, relic: IN_CODE, place: IN_CODE, panel: IN_CODE },
 };
 
-/** The data's tables; a style drawn in code says so, and the plan counts no picture of it to paint. */
+/** The data's tables; a style painted outside the plan says so, and the plan counts no picture of it to paint. */
 export function artTables(ctx: TableCtx): ArtTables {
   const drawn = DRAWN_IN_CODE[ctx.style];
   return tablesFromData(ctx, drawn === undefined ? art : { ...art, drawn });

@@ -3,8 +3,8 @@
 // layout (table.tsx, phone/table.ts) reads it through shape.tsx `SET`, the stage by the fight's backdrop, and the page
 // fetches a spot's set ahead of the fight by it (sets-ahead.ts). A fight with no line stands in its act's own place.
 //
-// A spot's set is `skin/spots/<its id>.ts`, found by that name (skin/sets.ts): a new spot is one line here and one file
-// there, or one line that names another's set (`set`) for the same place at another hour. A line whose file is not written yet stands in its country's near set, at the line's own levels.
+// A spot's place is painted (skin/cutouts/places.ts has a row for it by its id, art/painted/places.json what it is painted
+// from): a new spot is one line here and its picture there, or one line that names another's (`set`) for the same place.
 
 import { likeOf } from "../content/keys.ts";
 import type { SetLevels, Share } from "./shape.tsx";
@@ -24,7 +24,7 @@ export type Spot = SetLevels & {
   readonly set?: string;
   /** The thing under her wheels. No two sets of an act have her ride the same. */
   readonly rides: string;
-  /** The hour, weather and light, by its name in skin/hours.ts. */
+  /** The hour, weather and light, as it is painted. */
   readonly hour: string;
   /** How far across the foes of its fights stand, for the light behind each (up to three): three men's places where it does not say. */
   readonly lit?: readonly number[];

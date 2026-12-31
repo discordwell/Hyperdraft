@@ -1,4 +1,4 @@
-// Suet's pots going over (the Camp): how long each takes, for the stage that draws them (skin/spots/camp.ts), the blows
+// Suet's pots going over (the Camp): how long each takes, for the stage that draws them (skin/cutouts/places.ts), the blows
 // that come out of them (beats.tsx) and the page (spot-board.tsx), so that what comes down is seen to come as it counts.
 
 /**

@@ -1,5 +1,5 @@
 // A Rest on the map (map kind `rest`): a dry drain under the road, a pipe across its mouth and one lamp on the pipe
-// (skin/hide.ts), and what a Rest offers hanging from it on either side of the lamp, one or the other: half an oil drum
+// (art/painted/pages.py), and what a Rest offers hanging from it on either side of the lamp, one or the other: half an oil drum
 // with a fire in it and a tin of dressings open beside it, with the health that gives back, and a box of tools on a plank, for a card to fix. The pump room, the last of them, is
 // its own scene, with who is in it: there they hang from the pipes over her head, and once she has patched herself up or fixed, the
 // hatch she drops in by. The fire, which would be over with one press, is first brought up close (closer.tsx); the tools
@@ -22,7 +22,6 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { CloseUp, RestUp } from "./closer.tsx";
 import { WithCloser } from "./closer.tsx";
 import type { Placed, Room } from "./placed.tsx";
-import { PageLife } from "./living-page.tsx";
 import { usePageCovered } from "./over-page.ts";
 import { PlacePicture, PlacedThing, ThingPicture, placeIn, wordSize } from "./placed.tsx";
 import { HOME_PEOPLE, Person } from "./sellers.tsx";
@@ -102,8 +101,8 @@ export function restClose(things: readonly RestThing[], key: string, px: number,
   };
 }
 
-/** How large each hangs on a desk's page and how far its picture stands over the pipe, so that its rings are on it (skin/hideshots.ts); the drain's, and the pump room's, over her head. */
-const HUNG: Readonly<Record<RestThing["name"], { readonly px: number; readonly over: number; readonly pump: number }>> = { rest: { px: 590, over: 0.065, pump: 268 }, upgrade: { px: 420, over: 0.085, pump: 214 } };
+/** How large each hangs on a desk's page and how far its picture stands over the pipe, so that its loops are on it; the drain's, and the pump room's, over her head. */
+const HUNG: Readonly<Record<RestThing["name"], { readonly px: number; readonly over: number; readonly pump: number }>> = { rest: { px: 590, over: 0.035, pump: 250 }, upgrade: { px: 480, over: 0.045, pump: 240 } };
 /** Between the lamp's middle and what hangs beside it, on a desk's page. */
 const LAMP = 42;
 const WORD = { under: 64, least: 30 } as const;
@@ -147,7 +146,7 @@ export function RestPlace(props: { readonly things: readonly RestThing[]; readon
       page={(look, up) => (
         <div data-region="rest" style={{ position: "absolute", left: 0, top: 0, width: room.w, height: room.h, overflow: "hidden" }}>
           <div data-region="rest-picture">
-            <PlacePicture art={pump ? scenePictureKey("a4-rest", 1) : "thing/rest"} frame={frame} at={at}>{pump && <Given picture={scenePictureKey("a4-rest", 1)} gods={props.gods ?? []} w={frame.w * at.k} h={frame.h * at.k} fit="fill" />}{!pump && <PageLife on="rest" lamp={<Art artKey="thing/rest" w={Math.round(frame.w * at.k)} h={Math.round(frame.h * at.k)} fit="fill" />} />}</PlacePicture>
+            <PlacePicture art={pump ? scenePictureKey("a4-rest", 1) : "thing/rest"} frame={frame} at={at}>{pump && <Given picture={scenePictureKey("a4-rest", 1)} gods={props.gods ?? []} w={frame.w * at.k} h={frame.h * at.k} fit="fill" />}</PlacePicture>
           </div>
           {velvet && <Person who={{ ...HOME_PEOPLE.velvet, shadow: false }} x={room.w * 0.765} feet={room.h + 6} h={Math.round(340 * at.k)} />}
           {props.children}
@@ -166,4 +165,4 @@ export function RestPlace(props: { readonly things: readonly RestThing[]; readon
   );
 }
 /** The share of each picture's height at which the thing in it ends. */
-const HANGS: Readonly<Record<RestThing["name"], number>> = { rest: 0.75, upgrade: 0.99 };
+const HANGS: Readonly<Record<RestThing["name"], number>> = { rest: 0.875, upgrade: 1 };

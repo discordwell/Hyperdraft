@@ -1,5 +1,5 @@
 // The places by the road where she takes something that is there: a Stash's hole in the wall (stash.tsx) and a Rest's dry
-// drain (rest.tsx). The place is one picture over the whole page (skin/hide.ts), one lamp burning in it, and what it
+// drain (rest.tsx). The place is one picture over the whole page (art/painted/pages.py), one lamp burning in it, and what it
 // offers stands on its ledge or hangs from its pipe: one large thing for each choice, its few words under it, the whole
 // of it the control. What is under the pointer or the keys is lit as the lamp lights; nothing else changes, so what is
 // not looked at is as easy to read as before.

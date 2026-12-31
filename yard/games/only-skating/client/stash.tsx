@@ -1,5 +1,5 @@
 // A Stash on the map: a hole in a wall by the road, its plate lifted off, where skaters leave things for each other
-// (skin/hide.ts; nobody says so). What lies in it stands on its floor, three things unlike one another (content/map.ts
+// (nobody says so). What lies in it stands on its floor, three things unlike one another (content/map.ts
 // `STASH`), each the control that takes it, its few words on the sill under it: tools for work on her deck, two boards
 // tied together for another of a card, a drum with a fire in it for what goes, a drum of coin, and a card is the card.
 // Work on the deck goes on to the deck itself (`WORK`, views.tsx `Fix`), which has a way back; a card and coin, which
@@ -33,7 +33,7 @@ export const WORK: Readonly<Record<DeckWork, { readonly act: "upgrade" | "remove
 };
 const cards = (n: number): string => (n === 1 ? "card" : "cards");
 
-/** What each thing of a Stash is seen as (skin/hideshots.ts), by the work it does, and how tall it stands on a desk's page; coin is a drum of it. */
+/** What each thing of a Stash is seen as (art/painted/pages.py), by the work it does, and how tall it stands on a desk's page; coin is a drum of it. */
 const SEEN: Readonly<Record<DeckWork | "gold", { readonly art: string; readonly px: number }>> = {
   upgrade: { art: "thing/hide_upgrade", px: 336 },
   copy: { art: "thing/hide_copy", px: 356 },

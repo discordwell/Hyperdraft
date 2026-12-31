@@ -57,7 +57,7 @@ function oneKind(s: LineState): Kind | null {
   const tricks = tricksOf(s);
   return tricks.length < 2 ? null : (KINDS.find((k) => tricks.every((c) => c.put[k] > 0 && KINDS.every((o) => o === k || c.put[o] === 0))) ?? null);
 }
-/** The Larder's shelves, in the order they come down (client/skin/spots/larder.ts): her own last. */
+/** The Larder's shelves, in the order they come down (client/skin/cutouts/places.ts): her own last. */
 const SHELVES = [3, 2, 0, 1] as const;
 
 /** The Teeming's three holes, and a Crawler's two moves: a bite, and one that calls another up. */

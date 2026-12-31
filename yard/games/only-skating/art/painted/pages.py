@@ -5,6 +5,8 @@ Wheels at her cart (client/wheels-stands.tsx `CANVAS`: she looks to the left the
 over the gifts (client/sellers.tsx: she can't touch the ground, so she hangs a stair step over her shadow), Scuff on the map and
 on the title. Each is written under the name its picture always had, into cutouts/small, and is taken before it (client/art.tsx).
 """
+import json
+import re
 import sys
 from pathlib import Path
 import numpy as np
@@ -50,6 +52,17 @@ def main():
     k = 270 / 383; all_ = [f.resize((round(f.width * k), round(f.height * k)), Image.LANCZOS) for f in figures(raw, "chipper-1", 4)]
     for f, foot, name in ((all_[0], .57, "thing.chipper"), (all_[3], .545, "thing.chipper_fed")):
         page = Image.new("RGBA", (420, 375)); under(page, 205, 368, 330, 14); page.alpha_composite(f, (round(210 - f.width * foot), 371 - f.height)); saved(page, name)
+    # The places by the road and what hangs or stands in them (client/skin/hole.ts, rest.tsx, stash.tsx), each thing 480 px wide.
+    # The Stash is a little lower than it was painted, so that what is sprayed over the hole is on a desk's page with it.
+    for big, name, foot, high in (("rest-room", "rest", 1024, 1024), ("hide-hole", "hide", 904, 840)): Image.open(raw / f"{big}.png").convert("RGB").crop((0, 0, 1536, foot)).resize((1536, high), Image.LANCZOS).save(OUT.parent / f"thing.{name}.webp", quality=86, method=6)
+    for sheet, names in (("hang-1", ("hang_rest", "hang_upgrade")), ("things-road-1", ("hide_upgrade", "hang_roped"))):
+        if not (raw / f"{sheet}.png").exists(): continue
+        for f, name in zip(figures(raw, sheet, 2), names): f = f.resize((480, round(f.height * 480 / f.width)), Image.LANCZOS); f.save(OUT.parent / f"thing.{name}.webp", quality=88, method=6, alpha_quality=95); print(name, f.size, f"ends at {f.height / 480:.3f}")
+    # She on the map as she rides over it (client/ride.tsx) and on a stage the page draws itself, by her poses there: her wheels' middle .46 from the left and .942 down.
+    text = (OUT.parents[4] / "yard/games/only-skating/client/skin/cutouts/sheets.ts").read_text(); at = json.loads(re.search(r'"scuff": \{.*?cuts: (\{.*?\}) \}', text).group(1)); sheet = Image.open(OUT / "scuff.webp").convert("RGBA")
+    for pose, name in (("rides", "idle"), ("fifty", "grind"), ("struck", "hit"), ("down", "defeat")):
+        x, y, w, h, fx, fy = (round(v) for v in at[pose][:6]); page = Image.new("RGBA", (520, 600)); f = sheet.crop((x, y, x + w, y + h)); k = 350 / at["rides"][3]; f = f.resize((round(w * k), round(h * k)), Image.LANCZOS)
+        page.alpha_composite(f, (max(0, min(520 - f.width, round(520 * .46 - fx * k))), round(600 * .942 - fy * k))); page.save(OUT.parent / f"char.player.{name}.webp", quality=90, method=6)
     # On the title; and there on the golden board, once this browser has seen the good ending.
     for big, name in (("title-scuff", "title"), ("title-gold", "gold")):
         if not (raw / f"{big}.png").exists(): continue

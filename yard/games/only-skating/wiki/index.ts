@@ -1,7 +1,7 @@
 // The wiki's data for Only Skating, on what the game declares (packages/wiki/src/pack.ts `packWiki`).
 //
 // - `drawn`, `pictures`: the signs are the client's (client/glyphs.tsx); each fight's place and each foe is a picture drawn
-//   for the wiki alone (client/skin/render/wiki.ts), and the cards' and parts' are the art run's finals, as in the game.
+//   for the wiki alone (art/painted/lay.py), and the cards' and parts' are the art run's finals, as in the game.
 // - `glyphs`, `partGlyphs`, `mechChips`, `hitGlyph`: a foe's move as the fight draws it, and what each sign means (./signs.ts).
 // - `look`: the game's own colours and letters (./look.ts).
 // - `own.cardType`: what kind of card one is, as its face says it.
@@ -122,7 +122,7 @@ function cardType(id: string): string {
   return (cardLineOf(game, def)?.kind ?? null) === null ? "Plain card" : "Trick";
 }
 
-/** Whose figure a foe is drawn with, where it is another's by name (client/skin/render/wiki.ts): every Bailiff's, and Velvet's by the story's name for her. */
+/** Whose figure a foe is drawn with, where it is another's by name (art/painted/lay.py): every Bailiff's, and Velvet's by the story's name for her. */
 const figure = (foe: string): string => (foe.includes("bailiff") ? "bailiff" : foe === "velvet" ? "villain" : foe);
 const PICTURES: Readonly<Record<string, string>> = {
   ...Object.fromEntries(Object.keys(game.content.enemies).map((id) => [`char/${id}/idle`, `foe/${figure(id)}`])),

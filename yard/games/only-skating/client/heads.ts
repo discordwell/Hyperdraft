@@ -1,5 +1,5 @@
 // Where the head is on a foe's cut-out (final/vigil/wiki/foe.<foe>.webp, 480 px on its longer side): the square his sign
-// is cut from (skin/render/wiki.ts writes sign.<foe>.webp, stop-figure.tsx `FoeSign` shows it), in px of the cut-out. Of
+// is cut from (art/painted/lay.py writes sign.<foe>.webp, stop-figure.tsx `FoeSign` shows it), in px of the cut-out. Of
 // one with no row here it is the top of him, as broad as he is.
 
 export type HeadBox = { readonly x: number; readonly y: number; readonly side: number };

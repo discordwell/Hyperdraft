@@ -16,8 +16,7 @@ import { FIGHTS } from "../content/keys.ts";
 import { endingSounds } from "./ending-pages.tsx";
 import { waitedForHere } from "./first.ts";
 import { goesAt, rodeThere } from "./heard.ts";
-import { onSmall, thingAt } from "./life.ts";
-import type { Seen, SmallThing } from "./life.ts";
+import { onSmall } from "./life.ts";
 import { storyOn } from "./over.tsx";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { isUnder, mechOf } from "./shape.tsx";
@@ -99,10 +98,8 @@ const HAND = ["ui.press", "ui.no", "page.turn", "card.over", "card.lift", "card.
 const UNDER = 16;
 const sounds = { ...drawn, ...Object.fromEntries(HAND.map((id): [string, AudioSound] => [id, { ...drawn[id], bus: "ui", level: drawn[id].level + UNDER }])), ...OWN_SOUNDS };
 
-/** Each small thing of the city as it is heard (life.ts). */
-const SMALL: Readonly<Record<SmallThing, SoundAsk>> = { light: { sound: "city.light" }, tail: { sound: "board.down", gain: -13, rate: 1.12 }, lamp: { sound: "city.lamp" } };
-/** What of it goes on over a page; undefined for none. */
-const seenOn = (page: PageKind): Seen | undefined => (page === "fight" || page === "rest" || page === "reward" ? page : undefined);
+/** She taps her tail down (life.ts). */
+const TAIL: SoundAsk = { sound: "board.down", gain: -13, rate: 1.12 };
 
 /** Out on the road, at a Shop, a Stash or a Rest the song comes out of a small radio somebody has standing there. */
 const RADIO: HeardAs = { from: 300, to: 2500, gain: -2 };
@@ -131,9 +128,9 @@ export const audio: GameAudio<Shape> = {
   soon: () => ["drum.gate"],
   heard: (page, at) => (at.boss || OPEN.includes(page) ? null : RADIO),
   mix: MIX,
-  byItself: (play, now) => void onSmall((n) => {
-    const { page, busy } = now(), seen = seenOn(page);
-    if (!busy && seen !== undefined) play(SMALL[thingAt(n, seen)]);
+  byItself: (play, now) => void onSmall(() => {
+    const { page, busy } = now();
+    if (!busy && page === "fight") play(TAIL);
   }),
   page: turned,
   over: overTurned,
