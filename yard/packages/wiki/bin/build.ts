@@ -35,7 +35,7 @@ for (const [path, body] of result.files) {
   writeFileSync(file, body);
 }
 // The art run's finals the pages show (src/pictures.ts), copied beside them, a list's small; four copies are made at once.
-const [toCarry, cache] = [[...result.art], picturesCache(fileURLToPath(new URL("../../shell", import.meta.url)))];
+const [toCarry, cache] = [[...result.art], picturesCache()];
 await Promise.all(
   [1, 2, 3, 4].map(async () => {
     for (let next = toCarry.pop(); next !== undefined; next = toCarry.pop()) {
