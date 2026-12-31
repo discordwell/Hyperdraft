@@ -27,6 +27,8 @@ type Thing = {
 };
 type Row = {
   readonly fires?: Layer['fires'];
+  /** What moves, turns, comes on or goes out where it is painted (place.ts). */
+  readonly stirs?: Layer['stirs'];
   /** Only what lies under this line of the far picture is near: it moves before the rest as she rides. */
   readonly near?: NonNullable<Layer['under']>;
   /** How far across the stage what she rides ends. */
@@ -56,13 +58,13 @@ export function picturesOf(id: SpotId): readonly string[] | null {
   const key = setOf(id), row = ROWS[id] ?? {}, far = fileOf(`place.${key}-far`), ground = fileOf(`place.${key}-ground`);
   if (far === null || ground === null || GROUNDS[key] === undefined) return null;
   // What moves there is the place's own trick: without it nobody sees that he has done it.
-  if (SPOTS[id].moves.some((m) => row.moves?.[m] === undefined) || (row.sheet !== undefined && sheetOf(`moves-${row.sheet}`) === null)) return null;
+  if (SPOTS[id].moves.some((m) => row.moves?.[m] === undefined && row.stirs?.some((s) => s.move === m) !== true) || (row.sheet !== undefined && sheetOf(`moves-${row.sheet}`) === null)) return null;
   return [far, ground, ...(row.sheet === undefined ? [] : [file(`moves-${row.sheet}`)])];
 }
 
 export function placeOf(id: SpotId): ReturnType<typeof paintedPlace> {
   const key = setOf(id), row = ROWS[id] ?? {}, { hero, floor, perches } = spotOf(id), g = GROUNDS[key]!, url = file(`place.${key}-ground`), far = file(`place.${key}-far`);
-  const layer: Layer = { url: far, ...FAR, z: -2.4, on: [.5, .5], at: [.5, floor+.004], ...(row.fires ? { fires: row.fires } : {}) };
+  const layer: Layer = { url: far, ...FAR, z: -2.4, on: [.5, .5], at: [.5, floor+.004], ...(row.fires ? { fires: row.fires } : {}), ...(row.stirs ? { stirs: row.stirs } : {}) };
   let place: ReturnType<typeof paintedPlace> | null = null;
   place = paintedPlace(row.near === undefined ? [layer] : [{ ...layer, z: -9 }, { ...layer, z: -1.4, under: row.near }], (root) => {
     // The chalk needs something to lie on: the wall that is painted there.

@@ -202,7 +202,7 @@ const RULES: Readonly<Record<string, string>> = {
   bailiff_hands: `He comes for a debt you owe the Catch. If he hurts you it costs you a Grip. ${doubling("hands")}`,
   bailiff_flip: `He comes for a debt you owe the Kick. If he hurts you, your flips save nothing that turn. ${doubling("flip")}`,
 };
-const SWEEPER = "steel skeleton long blade red rope", BAILIFF = "goat head horns slot hook coat", SOLDIER = "soldier helmet long coat rifle bayonet sack", SIGN = "round red road sign", ALABASTER = "steel skeleton white stone labels blade";
+const SWEEPER = "steel skeleton long blade red rope", BAILIFF = "goat head horns slot hook coat", SOLDIER = "soldier helmet long coat rifle bayonet sack", SIGN = "round red road sign", ALABASTER = "skeleton king steel gold green eyes white hood cloak staff cube museum";
 const LOOKS: Readonly<Record<string, string>> = {
   trooper: SOLDIER, front_trooper: SOLDIER, deep_trooper: SOLDIER, unpaid: SOLDIER, sergeant: SOLDIER,
   provost: "policeman officer black coat peaked cap pistol", marshal: "policeman officer cape black coat peaked cap pistol",
@@ -354,8 +354,8 @@ const PEOPLE: OwnEntries["pages"] = [
     text: ["A young brute who comes along with you from Act 2 on. Lord Alabaster took the crater he lived in.", "He doesn't fight, and he won't eat you."],
   },
   {
-    id: "alabaster", name: "Lord Alabaster", under: MEET, pic: "e:lord", looks: ALABASTER, asks: ["the villain", "the bad guy", "the last boss", "who is the lord"],
-    text: ["He takes the best places to skate out of the world and keeps them in his dome, so that nobody ever touches them. The Deep End is in there.", "On the map his men come behind you: every place you've skated is roped off and shut.", "You fight him at the end of Act 3, in one of three ways: [[e:lord|The Clean Floor]], [[e:lord_collection|The Collection]] or [[e:lord_deep|The Deep End]]. The map shows which. The last fight comes after him."],
+    id: "alabaster", name: "Lord Alabaster", under: MEET, pic: "e:lord", looks: ALABASTER, asks: ["the villain", "the bad guy", "the last boss", "who is the lord", "the collector", "the skeleton king"],
+    text: ["He collects everything: the best places to skate, streets, stairs, and whole battles, stopped in the middle with the soldiers still in them. It all stands in his dome behind red ropes, and nobody may touch it. The Deep End is in there.", "He collects bodies for himself, too. Beat one, and he can come back in the next.", "On the map his men come behind you: every place you've skated is roped off and shut.", "You fight him at the end of Act 3, in one of three ways: [[e:lord|The Clean Floor]], [[e:lord_collection|The Collection]] or [[e:lord_deep|The Deep End]]. The map shows which. The last fight comes after him."],
   },
 ];
 /** The sign a word has on the game's pages, where the word does not name it itself. */

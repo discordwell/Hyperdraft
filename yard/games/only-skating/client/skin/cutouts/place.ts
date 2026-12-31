@@ -23,15 +23,28 @@ export type Layer = {
   readonly under?: readonly (readonly [number, number])[];
   readonly tone?: readonly [number, number, number];
   readonly order?: number;
+  /** What moves in the painting itself as the place's trick is done. */
+  readonly stirs?: readonly Stir[];
+};
+
+/**
+ * A part of a painting that moves where it is painted. `at` and `r`: its middle and how far it reaches to each side, in shares of
+ * the picture (a round part, or with `box` a square one). `sways`: how far it swings, in radians, about the point it hangs from, dying
+ * away; `turns`: how far it has turned when it is done. `light`: how light it is then, of what it was; `lit`: lamps have come on in it.
+ */
+export type Stir = {
+  readonly move: string; readonly part?: readonly [from: number, to: number];
+  readonly at: readonly [number, number]; readonly r: readonly [number, number]; readonly box?: true; readonly about?: readonly [number, number];
+  readonly sways?: number; readonly turns?: number; readonly light?: number; readonly lit?: number;
 };
 
 const vertexShader = 'varying vec2 st; void main(){ st=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }';
-const MOST_FIRES = 6;
+const MOST_FIRES = 6, MOST_STIRS = 6;
 const fragmentShader = `
   uniform sampler2D map, edge; uniform float time, cut; uniform vec3 tone; uniform vec3 fires[${MOST_FIRES}]; uniform float ratio;
   varying vec2 st;
   float flick(float n){ return .5+.28*sin(time*11.+n*7.)+.16*sin(time*23.7+n*3.)+.12*sin(time*5.3+n*11.); }
-  uniform float spread;
+  uniform float spread; uniform vec4 parts[${MOST_STIRS}], does[${MOST_STIRS}]; uniform vec2 sorts[${MOST_STIRS}];
   void main(){
     // A stage wider than the picture shows its sides once more, the other way round.
     vec2 at=vec2(1.-abs(1.-mod(.5+(st.x-.5)*spread,2.)),st.y), p=at; float glow=0.;
@@ -42,7 +55,16 @@ const fragmentShader = `
       p.x+=hot*f.z*.10*sin(time*9.+st.y*160./(f.z*24.+1.)+float(i))*max(0.,-d.y+.4);
       glow+=exp(-dot(d,d)*.35)*(flick(float(i))-.5)*.34;
     }
+    float light=1., warm=0.;
+    for(int i=0;i<${MOST_STIRS};i++){
+      vec4 c=parts[i]; if(c.z<=0.) continue;
+      vec2 q=(vec2(at.x,1.-at.y)-c.xy)/c.zw; float far=mix(length(q),max(abs(q.x),abs(q.y)),sorts[i].x), on=1.-smoothstep(sorts[i].x>.5?.93:.86,1.,far);
+      vec2 from=vec2(p.x,(1.-p.y))-does[i].xy; from.y*=ratio; float turn=does[i].z*on, s=sin(turn), k=cos(turn);
+      from=vec2(k*from.x+s*from.y,-s*from.x+k*from.y); from.y/=ratio; from+=does[i].xy; p=vec2(from.x,1.-from.y);
+      light*=mix(1.,does[i].w,on); warm+=sorts[i].y*on;
+    }
     vec4 l=texture2D(map,vec2(clamp(p.x,.001,.999),p.y));
+    l.rgb=mix(l.rgb*light,vec3(.98,.72,.36)*(.55+l.rgb),min(.85,warm));
     float a=l.a;
     if(cut>.5) a*=1.-smoothstep(-.006,.004,at.y-(1.-texture2D(edge,vec2(at.x,.5)).r));
     gl_FragColor=vec4(l.rgb*tone*(1.+glow),a);
@@ -63,12 +85,14 @@ export function paintedPlace(layers: readonly Layer[], more?: (root: T.Group) =>
   let wide = 0;
   const panes = layers.map((l, i) => {
     const fires = Array.from({ length: MOST_FIRES }, (_, n) => new T.Vector3(...(l.fires?.[n] ?? [0, 0, 0])));
+    const parts = Array.from({ length: MOST_STIRS }, (_, n) => { const s = l.stirs?.[n]; return new T.Vector4(...(s === undefined ? [0, 0, 0, 0] as const : [...s.at, ...s.r] as const)); });
+    const does = parts.map((_, n) => { const s = l.stirs?.[n]; return new T.Vector4(...(s?.about ?? s?.at ?? [0, 0]), 0, 1); }), sorts = parts.map((_, n) => new T.Vector2(l.stirs?.[n]?.box ? 1 : 0, 0));
     const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({
       transparent: true, depthWrite: false, vertexShader, fragmentShader,
-      uniforms: { map: painted(l.url), edge: { value: edgeOf(l.under) }, cut: { value: l.under ? 1 : 0 }, time, spread: { value: 1 }, tone: { value: new T.Vector3(...(l.tone ?? [1, 1, 1])) }, fires: { value: fires }, ratio: { value: l.high/l.wide } },
+      uniforms: { map: painted(l.url), edge: { value: edgeOf(l.under) }, cut: { value: l.under ? 1 : 0 }, time, spread: { value: 1 }, tone: { value: new T.Vector3(...(l.tone ?? [1, 1, 1])) }, fires: { value: fires }, ratio: { value: l.high/l.wide }, parts: { value: parts }, does: { value: does }, sorts: { value: sorts } },
     }));
     m.frustumCulled = false; m.renderOrder = l.order ?? i; root.add(m);
-    return { l, m };
+    return { l, m, does, sorts };
   });
   const own = more?.(root) ?? null;
   const fit = (a: number): void => {
@@ -87,18 +111,25 @@ export function paintedPlace(layers: readonly Layer[], more?: (root: T.Group) =>
   root.traverse((o) => { if (o instanceof T.Mesh) o.onBeforeRender = look; });
   fit(2.56); wide = 2.56;
   const began = new Map<string, { readonly of: object; readonly at: number }>();
+  /** How far along something asked of the place is just now, 0 to 1 (../../spot-play.ts). */
+  function done(name: string): number {
+    const a = asked.get(name);
+    if (a === undefined) return 0;
+    if ('at' in a) return a.at;
+    let b = began.get(name);
+    if (b?.of !== a) began.set(name, b = { of: a, at: time.value-Math.max(0, a.since?.() ?? 0)/1000 });
+    return a.from+(a.to-a.from)*(time.value === 0 ? 1 : Math.min(1, Math.max(0, (time.value-b.at)/a.seconds)));
+  }
+  function stirs(): void {
+    for (const { l, does, sorts } of panes) l.stirs?.forEach((s, n) => {
+      const [from, to] = s.part ?? [0, 1], t = Math.min(1, Math.max(0, (done(s.move)-from)/(to-from))), whole = t*t*(3-2*t);
+      does[n]!.z = (s.sways === undefined || t <= 0 || t >= 1 ? 0 : s.sways*Math.sin(t*19)*(1-t)**1.4)+(s.turns ?? 0)*whole;
+      does[n]!.w = 1+((s.light ?? 1)-1)*whole; sorts[n]!.y = (s.lit ?? 0)*Math.min(1, t*3);
+    });
+  }
   return {
-    root,
-    /** How far along something asked of the place is just now, 0 to 1 (../../spot-play.ts). */
-    done(name: string): number {
-      const a = asked.get(name);
-      if (a === undefined) return 0;
-      if ('at' in a) return a.at;
-      let b = began.get(name);
-      if (b?.of !== a) began.set(name, b = { of: a, at: time.value-Math.max(0, a.since?.() ?? 0)/1000 });
-      return a.from+(a.to-a.from)*(time.value === 0 ? 1 : Math.min(1, Math.max(0, (time.value-b.at)/a.seconds)));
-    },
-    animate(now: number): void { time.value = now; own?.animate(now); },
+    root, done,
+    animate(now: number): void { time.value = now; stirs(); own?.animate(now); },
   };
 }
 

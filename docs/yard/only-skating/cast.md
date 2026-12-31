@@ -4,7 +4,7 @@ What the game is built and painted from. Names in `code` are the keys in the che
 
 ## For every picture
 
-- **Light** is the day, a lamp or a fire that stands in the picture. Nothing glows: no eye, no blade, no sign, no crack. What is the dark gods' is **black**, blacker than the dark round it, like a hole in the picture.
+- **Light** is the day, a lamp or a fire that stands in the picture. Nothing glows: no eye, no blade, no sign, no crack. The one exception is Lord Alabaster's green (his eyes, his stone, his glass cases, and the eyes of his dead): painted enamel, no beam and no haze. What is the dark gods' is **black**, blacker than the dark round it, like a hole in the picture.
 - **Everybody is grown up.** Scuff is the smallest in every picture and the only one having fun: she grins on every trick, unless it is one about hurting herself. Nobody else sees what is funny.
 - **Nobody carries a thing he doesn't use.**
 - **In a fight everybody is seen from the side, facing her.** Whoever has the thing that matters on his front stands turned half towards us, as the Lapse, the Great No, the Privateer and the Receiver do.
@@ -18,7 +18,7 @@ What the game is built and painted from. Names in `code` are the keys in the che
 | The Unbending (armoured knights) | Candle wax down their shoulders. They stand so still that people pray to them |
 | The Greedyguts (brutes) | Iron jaws, no two alike, each as wide as the chest under it, and more iron on them than skin. Their own teeth are long gone |
 | The Teeming (the swarm) | Pale ringed shell, no eyes, and dust: whatever they have been at is old |
-| Lord Alabaster and his dead | Dark steel, built like machines. Only he has white stone on him |
+| Lord Alabaster and his dead | Dark steel, built like machines, two small green lamps for eyes. Only he has gold, white stone and a cloak |
 | The Forewarned (star people) | A clean bandage, already tied where she is going to hit them |
 | Whoever deals with the gods | That black |
 | Velvet | She is clean. Nobody else in the war is |
@@ -133,34 +133,34 @@ One of them a run, as now (`client/trace.tsx`):
 
 ### Lord Alabaster (`lord`, `lord_collection`, `lord_deep`; 2.2)
 
-He is painted already (the first pictures of the new hand, 31 December). That is him.
+The owner, 31 December 2026: "make Alabaster the clear Trazyn reference he is!" So he is one, and his picture is `lord-a` (first model for each of his sheets, `art/painted/people.json`). No name, badge or slogan out of anybody's catalogue.
 
-**At one look:** an ancient machine in the shape of a skeleton, more than twice her height, dark steel, with broken slabs of white stone clamped on it.
+**At one look:** a skeleton king of dark steel and gold, more than twice her height, a white hood round his skull like a cobra's, a cloak of brass scales, green lamps for eyes, and in his hand a staff with a green glass ball.
 
-- **Steel:** a smooth narrow skull with a grille of upright slots where a mouth would be and two black lenses set deep. A neck of cables, a spine of turned discs as thick as a man, flat ribs with nothing behind them, piston rods along the arms and shins, fingers jointed like cranes, three-toed claws.
-- **White stone:** two great slabs as shoulders, one standing up as a collar behind the head, one on the back of each hand, all held on by iron brackets. That white on the dark is what one knows him by.
-- **Old:** no two of his bolts are alike. He has been mending himself for all that time, and the steel of his fingers is worn thin where they hold the staff.
-- **At his ribs** a few dozen small paper labels on wires, one for each place he has taken.
-- **In one hand** a steel staff taller than he is, with a long, straight, heavy blade. He cuts places out of the ground with it, and it is what he hits her with.
-- **The other hand** is held out to her, flat: please don't.
-- His voice comes out of the grille. He is perfectly polite, and every line he says stays.
-- Never: cloth, a cloak, a crown, a jewel, anything the colour of bone, a light in the skull.
+- **Steel and gold:** bones of dark silver steel inlaid with old gold, a narrow polished skull with a small fixed smile of steel teeth, two green lamps deep in it, fingers much too long. Between his bare ribs it is green too.
+- **The hood** is white alabaster, carved in ribs and edged with gold, as wide as his shoulders. That white is what one knows him by, and it is what cracks and comes off him.
+- **On his chest** a broad collar of gold and blue enamel. From his shoulders a long heavy cloak of small brass plates, like the scales of a fish, each engraved like the label of a thing in a museum. It trails on the ground.
+- **In one hand** a black staff taller than he is, two gold horns at its top and a ball of green glass between them. It is what he hits her with.
+- **On the other** lies a small dark cube with green lines. What he takes goes into it: a stair, a street, a battle.
+- He is courteous, vain and amused. He bends down to her with his head on one side, like a collector who has just seen a thing that he must have.
 
-**He and his floor are one stone.** The slabs on him are sawn off the edge of the Deep End. A scratch in his floor is a crack in him: the same line, at the same moment, with a bang. That is why he can't bear a mark, and how one sees what to do to him.
+**He collects everything,** and battles too: they stand in tall green glass cases, stopped dead in the middle, with every soldier in them. **He has spare bodies of his own.** When one of them is beaten he leaves it lying and comes back in the next: "That was my best body. Luckily, I collect them."
+
+**He and his floor are one stone.** The hood on him is cut out of the edge of the Deep End. A scratch in his floor is a crack in him: the same line, at the same moment, with a bang. That is why he can't bear a mark, and how one sees what to do to him.
 
 | His way | What one sees |
 |---|---|
-| **The Clean Floor** `a3-boss` | Her very first trick draws a black line over the white floor, and the same line cracks through his shoulder. As her turn ends every crack costs him a piece of stone, and her a little. Each mark an Attendant scrapes out closes one. He won't set a claw on a clean floor, so he waits at its edge until there are marks enough. When he falls the sand goes over the floor and he gets up beside a clean one, each time with less white on him. |
-| **The Collection** `a3-collection` | Four chains run from the fingers of his free hand up over the ribs of the dome, and on them hang the bowl, the rail, the stairs and the halfpipe, over her head. Her first trick of a kind, and that finger opens: as the turn ends the piece comes down on her. From then on it stands in the pool, she can skate it, and that kind counts double. When he falls he gets up once and hauls them back up. |
+| **The Clean Floor** `a3-boss` | Her very first trick draws a black line over the white floor, and the same line cracks through his hood. As her turn ends every crack costs him a piece of stone, and her a little. Each mark an Attendant scrapes out closes one. He won't set a claw on a clean floor, so he waits at its edge until there are marks enough. When he falls the sand goes over the floor, that body stays lying in it, and he comes back in the next one, whole, beside a clean floor. |
+| **The Collection** `a3-collection` | The bowl, the rail, the stairs and the halfpipe hang on chains from the ribs of the dome, over her head, and he holds his cube up under them. Her first trick of a kind, and he lets that one go: as the turn ends the piece comes down on her. From then on it stands in the pool, she can skate it, and that kind counts double. When he falls he gets up once and hauls them back up. |
 | **The Deep End** `a3-deep` | The pool goes down in steps. Each ride takes her one further down, and he follows along the edge above her with the sand cart. The deeper she is, the more her landing counts and the further the cart falls. He stays down only if she fells him from the third step or deeper. |
 
-His moves: *Call an Attendant:* one finger goes up, and somebody steps out of the wall. *Off the Floor, Please:* he comes down onto the floor himself, the blade level. *Please Don't Touch:* the flat of the blade shoves her off. *Tip a Cart In:* the blade is hooked under the cart.
+His moves: *Call an Attendant:* one finger goes up, and somebody steps out of the wall. *Off the Floor, Please:* he comes down onto the floor himself, the staff level, its gold horns first. *Please Don't Touch:* he holds the cube up and looks up at what hangs there. *Tip a Cart In:* the foot of the staff is under the cart.
 
-**Beaten,** the last of the white has come off him, and he stands in the pool as bare dark steel, a head smaller.
+**Beaten,** the body sits in the pool like a puppet that somebody dropped, its lamps out, the hood in pieces round it. He himself stands on the rim in another.
 
 ### His dead
 
-All of them are machines like him, smaller and plainer: dark steel, bolts at every joint, cables for a neck, one dark slit in a blank steel skull. No cloth, no white stone. Each was built for one job, and one sees the job first.
+All of them are machines like him, smaller and plainer: dark steel, bolts at every joint, cables for a neck, one dark slit in a blank steel skull and in it two small green lamps, which go out when he falls. No cloth, no white stone, no gold. Each was built for one job, and one sees the job first.
 
 | Key | Name | Body | What he does | His moves, and how each looks |
 |---|---|---|---|---|
@@ -294,7 +294,7 @@ Suet the Cook and Nibs are in section 5, the Crater Attendant in section 3.
 | Picture | What changes |
 |---|---|
 | `intro_city` | The Levy marches over the bridge, as now. The Unbending on the wall have wax on their shoulders |
-| `intro_lift` | Lord Alabaster of steel, twice her size and more, one flat hand towards her, in the other the blade he has just cut the square of street out with. An Attendant kneels at the hole |
+| `intro_lift` | Lord Alabaster, twice her size and more, bent down to her, a small blank label between two long fingers. An Attendant kneels at the hole |
 | `a1-home`, `a2-mid` | No light in Velvet's hand. In the second she gives the Cook the cleaver, handle first |
 | `a1-late` | The new Colonel, and every trooper with his sack open |
 | `a1-close` | The new Colonel sits on the Wagon, which lies on its side |
@@ -426,7 +426,7 @@ Nightmare Flip is a trick's own name and stays, and so do Night Wheels and Long 
 | party `knights`, `brutes`, `debtors`, `privateers`, `hunter` | "bell-headed war hammers"; "bibs"; "eyes that catch the dark light"; "a cutlass"; "in a hood, with a long gun" | as sections 4 and 5 have them |
 | what the gods do to her (`gods`) | "with dark light in them"; "her eyes catch the dark light" | black cracks; no white left in her eyes |
 
-**Search words** (`LOOKS`): Tangle "wheel full of worms"; Hungry Tick "tick bug flat round legs"; Limpet "big shell fingers"; the Lapse "tall thin mouth fingers"; Picker "long arms ribs bags cards"; the Great No "big mouth nails hammers signs"; Attendants "steel skeleton long blade red rope"; Crusher "steel skeleton two plates press door"; Gunner "steel skeleton kneeling long gun"; Magnet "steel skeleton magnet crane junk"; Lord Alabaster "steel skeleton white stone labels blade"; Forewarned Spear "tall thin blue closed helmet spear bandage"; Bailiffs "goat head horns slot hook coat"; Privateer "paper seal pistol"; Huntsman "coat of wheels net knife"; Bought Skater "floating skater sandbags".
+**Search words** (`LOOKS`): Tangle "wheel full of worms"; Hungry Tick "tick bug flat round legs"; Limpet "big shell fingers"; the Lapse "tall thin mouth fingers"; Picker "long arms ribs bags cards"; the Great No "big mouth nails hammers signs"; Attendants "steel skeleton long blade red rope"; Crusher "steel skeleton two plates press door"; Gunner "steel skeleton kneeling long gun"; Magnet "steel skeleton magnet crane junk"; Lord Alabaster "skeleton king steel gold green eyes white hood cloak staff cube museum"; Forewarned Spear "tall thin blue closed helmet spear bandage"; Bailiffs "goat head horns slot hook coat"; Privateer "paper seal pistol"; Huntsman "coat of wheels net knife"; Bought Skater "floating skater sandbags".
 
 **Hints that change:** the Tick: "Don't ride here, and land on the Tick before the Limpet." The Great No: "Do another kind of trick each turn, because the next sign is against what you did most. Land on the sign furthest left, so the hit goes through all of them and then him." The Crusher: "Land on the turn he stands open. When he is shut he doesn't hit, and that is the turn to ride." The Spear: "Start each turn with your poorest trick. Its symbols still go on the bar." The Gunner: "Play your best six and stop. Cards with no symbol don't load him." The Magnet: "He takes the Block you have left after Strip the Armour, so don't play more than you need. If your best trick sticks to him, land on him."
 
@@ -547,7 +547,7 @@ Crash Test, Take the Hit and Curl Up show Scuff's own dented helmet, with the de
 | `seer` | Forewarned Spear | 1.5 | Tall and narrow in ash-blue plates, a high horn helm with no eyeholes, a long thin glaive, a clean bandage where she'll hit him (4) | **new:** her first trick each turn scores nothing, though its symbols count; his next move is never hidden any more |
 | `deep_trooper` | Footsore Trooper | 1.0 | The trooper grey with dust, barefoot, boots round his neck, sack open (4) | stays |
 | `oathless` | Oathless Knight | 1.75 | An Unbending split open and riveted back crooked, wax burnt black, his sword run through a stack of her unpaid papers (4) | stays |
-| `lord`, `lord_collection`, `lord_deep` | Lord Alabaster | 2.2 | An ancient steel machine in the shape of a skeleton, slabs of broken white stone for shoulders and collar, paper labels at the ribs, a staff with a long straight blade, one hand held out: please don't (3) | stays |
+| `lord`, `lord_collection`, `lord_deep` | Lord Alabaster | 2.2 | A skeleton king of dark steel and gold, green lamps for eyes, a white alabaster hood like a cobra's, a trailing cloak of brass scales, a black staff with a green glass ball, a small dark cube on his palm (3) | stays |
 | **Whoever is owed** | | | | |
 | `bailiff_spin`, `bailiff_grind`, `bailiff_hands`, `bailiff_flip` | The Carver's, the Scab's, the Catch's, the Kick's Bailiff | 1.45 | A grey goat's head with horns grown round and a collecting slot for a mouth, a long coat, a hooked pole that is longer each turn (4) | stays |
 | `rails_bailiff` | Bailiff on the Rails | 1.45 | The same, sitting, one length of pole across his knees (4) | stays |

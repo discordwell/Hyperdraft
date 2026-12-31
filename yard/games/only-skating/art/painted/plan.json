@@ -2,64 +2,6 @@
  "out": "../stage/art-runs/yard-only-skating/final/vigil/cutouts",
  "ts": "../stage/yard/games/only-skating/client/skin/cutouts/sheets.ts",
  "figures": {
-  "lord": {
-   "unit": 616,
-   "sheets": [
-    {
-     "file": "raw/lord-1.png",
-     "poses": [
-      "stands",
-      "shoves"
-     ]
-    },
-    {
-     "file": "raw/lord-2.png",
-     "size": 1.03,
-     "poses": [
-      "calls",
-      "reads"
-     ],
-     "foot": {
-      "calls": [
-       0.58,
-       1
-      ]
-     }
-    },
-    {
-     "file": "raw/lord-3.png",
-     "size": 1.2,
-     "poses": [
-      "hit",
-      "kneels"
-     ],
-     "foot": {
-      "kneels": [
-       0.53,
-       1
-      ]
-     }
-    },
-    {
-     "file": "raw/lord-4.png",
-     "size": 1.32,
-     "poses": [
-      "draws",
-      "lies"
-     ],
-     "foot": {
-      "draws": [
-       0.33,
-       1
-      ],
-      "lies": [
-       0.72,
-       1
-      ]
-     }
-    }
-   ]
-  },
   "scuff": {
    "unit": 345,
    "sheets": [
@@ -349,9 +291,6 @@
   "velvet"
  ],
  "small": {
-  "lord": "lord",
-  "attendant": "attendant",
-  "crater_attendant": "attendant",
-  "deep_attendant": "attendant"
+  "attendant": "attendant"
  }
 }

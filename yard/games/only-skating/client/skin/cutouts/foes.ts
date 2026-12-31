@@ -39,6 +39,8 @@ export type Acts = {
   readonly cracks?: { readonly count: () => number; readonly off: Readonly<Record<string, readonly [number, number]>> };
   /** How he stands by something the page says of him (`Told.mood`): the last of these he has come to. */
   readonly fills?: { readonly by: string; readonly poses: readonly (readonly [from: number, pose: string])[] };
+  /** He has bodies to spare: one that is beaten stays lying there, and he comes back in the next. How many of them lie there by now. */
+  readonly spare?: () => number;
   /** One who is a boss goes down by a move of his own. */
   readonly boss?: true;
 };
@@ -46,6 +48,8 @@ export type Acts = {
 const soft = (n: number) => { const u = Math.min(1, Math.max(0, n)); return u*u*(3-2*u); };
 /** Where his soles are, up from the middle the stage has him by (theatre.tsx `fightCast`). */
 const GROUND = FEET_DROP-.53/DRAWN_SHARE;
+/** One with bodies to spare: how long the next takes to come in, ms, from how far off, and where the ones he has left are pushed to, in his heights. */
+const NEXT = { ms: 1250, from: 1.5, aside: [.42, -.5] } as const;
 /** How long a crack shakes him, s. */
 const JOLT = .42;
 /** How long he settles in a pose he has just been put into, s, and how far he goes over it. */
@@ -68,6 +72,7 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
   weapon.name = 'weapon'; weapon.visible = false; weapon.add(end); base.add(weapon);
 
   const boss = acts.boss === true, blowOf = (using: string | undefined): Blow => (using === undefined ? undefined : acts.blows[using]) ?? acts.blows.any;
+  const left = acts.spare === undefined ? [] : NEXT.aside.map((_, i) => { const old = pane(url, sheet, acts.tone); old.mesh.visible = false; old.mesh.renderOrder = -1-i; base.add(old.mesh); return old; });
   const split = acts.cracks === undefined ? null : cracks();
   if (split !== null) { him.uniforms.cracks.value = split.texture; him.uniforms.cracked.value = 1; }
   const moves = Object.entries(acts.moves).map(([name, blow]) => [moveMood(name), blow] as const);
@@ -116,6 +121,19 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
     if (act?.name === STRIKES && !over) {
       const u = act.at, drawn = u < STRIKES_AT-.1, k = Math.min(1, u/(STRIKES_AT-.1));
       if (drawn) show(acts.stands, time, { over: .1*soft(k), gives: .03*soft(k) }); else show(u < .8 ? acts.strikes ?? acts.blows.any.lands : acts.stands, time, { over: -.05*Math.max(0, 1-(u-STRIKES_AT)/.2) });
+      return;
+    }
+    const lain = acts.spare?.() ?? 0, coming = felled?.up;
+    left.forEach((old, i) => {
+      // The last one lies where he fell until the next comes in, and is pushed out of its way.
+      const last = i === lain-1, away = last && felled && coming === undefined ? 0 : last && coming !== undefined ? soft(coming*2.2) : 1;
+      old.mesh.visible = i < lain;
+      if (old.mesh.visible) { old.uniforms.grounded.value = 1; old.uniforms.time.value = time; old.show(acts.lies, { flip: NEXT.aside[i]! < 0 && away >= 1 }); old.mesh.position.x += NEXT.aside[i]!*away; }
+    });
+    if (acts.spare !== undefined && coming !== undefined) {
+      // He himself walks in, whole.
+      over = false; const u = soft(coming), step = Math.abs(Math.sin(coming*Math.PI*3));
+      show(u < 1 ? acts.walks[Math.floor(coming*3)%2]! : acts.stands, time, { over: -.03*step }); him.mesh.position.x += NEXT.from*(1-u);
       return;
     }
     if (act?.name === 'defeat') { over = true; down(act.at*BOSS_GOES.ms, BOSS_GOES.knocks[0], BOSS_GOES.knocks[1], time); return; }
@@ -172,6 +190,7 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
     ...(boss || below ? { plays: (name: string) => boss ? name === 'defeat' : name === DIE || name === RISE || name === STRIKES } : {}),
     falls: { knocks: [{ at: FALLS.knees, hard: .4 }, { at: FALLS.lies-20, hard: 1 }] },
     lies: () => 0,
+    ...(acts.spare === undefined ? {} : { rises: NEXT.ms }),
   };
 }
 export type { Pane };

@@ -1,14 +1,92 @@
 {
+ "rides": {
+  "1a": [
+   "stair",
+   "foot",
+   "shrine"
+  ],
+  "1b": [
+   "wanted",
+   "bells",
+   "square"
+  ],
+  "1c": [
+   "scales",
+   "tram",
+   "nave"
+  ],
+  "1d": [
+   "statue",
+   "bridge",
+   "organ"
+  ],
+  "1e": [
+   "parade",
+   "gate",
+   "gate-clock"
+  ],
+  "1f": [
+   "drain",
+   "safety",
+   "reading"
+  ],
+  "2a": [
+   "lander",
+   "bitten",
+   "trench"
+  ],
+  "2b": [
+   "toll",
+   "crater",
+   "gun"
+  ],
+  "2c": [
+   "engine",
+   "pots",
+   "flyover"
+  ],
+  "2d": [
+   "girder",
+   "wood",
+   "camp"
+  ],
+  "3a": [
+   "plinths",
+   "cart",
+   "stalls"
+  ],
+  "3b": [
+   "plaza",
+   "dial",
+   "ditch"
+  ],
+  "3c": [
+   "frame",
+   "post",
+   "queue"
+  ],
+  "3d": [
+   "buffet",
+   "sword",
+   "empty",
+   "old-stairs"
+  ],
+  "4a": [
+   "last-park",
+   "pump",
+   "home"
+  ]
+ },
  "places": {
   "stair": {
    "act": 1,
-   "is": "the foot of the longest stair of a cathedral city, a thousand steps straight up, worn hollow in the middle; statues of saints without faces on both sides, a priest's barrow heaped with cart wheels left on the lowest steps; on a wall, where no ladder reaches, a crooked round NO SKATING sign.",
+   "is": "the foot of the longest stair of a cathedral city, a thousand steps straight up, worn hollow in the middle; statues of saints without faces on both sides, the lowest steps empty; on a wall, where no ladder reaches, a crooked round NO SKATING sign.",
    "eye": "low, at the foot of the first step, so that the stair goes up out of the picture.",
    "shape": "one steep dark triangle of steps.",
    "light": "cold rain before daybreak, blue-green, two far lanterns.",
    "ledge": "a kerb of black wet paving stones",
    "below": "dark foundation stone with one iron pipe in it",
-   "near": "the lowest steps with the barrow",
+   "near": "the lowest steps",
    "rides": "two planks laid up the first steps for the wheels of barrows",
    "ends": "where they break off over the kerb"
   },
@@ -665,49 +743,6 @@
   }
  },
  "moves": {
-  "act1-a": {
-   "at": [
-    "stair",
-    "bells"
-   ],
-   "things": [
-    "a priest's two-wheeled barrow heaped with old cart wheels.",
-    "a brass handbell.",
-    "a great cracked bronze bell with its beam.",
-    "a smaller bronze bell.",
-    "a heap of dented steel helmets.",
-    "an iron-bound cart wheel as high as a man."
-   ]
-  },
-  "act1-b": {
-   "at": [
-    "scales",
-    "tram"
-   ],
-   "things": [
-    "a flat iron pan of a pair of scales heaped with boots, on three chains.",
-    "the same pan empty.",
-    "one half of a tram's iron folding doors, shut.",
-    "the same half open, folded.",
-    "a brass post with a hook and a length of thick red rope.",
-    "a bronze horse's rider without a head, toppled on his side."
-   ]
-  },
-  "under": {
-   "at": [
-    "safety",
-    "reading",
-    "no"
-   ],
-   "things": [
-    "a row of three dust people in good coats on a bench.",
-    "the same row fallen in on itself, coats on the bench, dust.",
-    "a brick pillar.",
-    "a cloud of brick dust in the shape of that pillar.",
-    "a round enamel sign with a red ring and bar over a black skateboard, nailed crooked.",
-    "a small clear bag of skin with nothing in it."
-   ]
-  },
   "act2-a": {
    "at": [
     "toll",
@@ -817,6 +852,69 @@
     "a second such shelf, the same length; under its edge hang four hams on hooks, on it six dented tins without labels.",
     "a third such shelf, the same length; on it a green iron cash box with a padlock, a heap of coins beside it, and three tins.",
     "a fourth such shelf, the same length; on it five pairs of soldiers' boots tied by their laces."
+   ]
+  },
+  "act1-a": {
+   "names": [
+    "barrow",
+    "helmet",
+    "handbell",
+    "bell",
+    "statue",
+    "poster"
+   ],
+   "cut": 2,
+   "at": [
+    "stair",
+    "bells",
+    "statue"
+   ],
+   "things": [
+    "a priest's two-wheeled wooden barrow heaped with old iron-bound cart wheels, seen from the side.",
+    "one dented steel soldier's helmet lying on its side.",
+    "a brass handbell with a wooden handle, hanging from an iron crook.",
+    "a bronze bell as high as a man, hanging from the frayed end of a rope as long as itself.",
+    "a bronze statue of a bearded man in a long robe with one hand raised, green with age, on a low square stone plinth.",
+    "one large torn sheet of an old poster, stiff with paste and rain, curling over at the top, faded print on it that can't be made out."
+   ]
+  },
+  "act1-b": {
+   "names": [
+    "tram",
+    "stones"
+   ],
+   "cut": 2,
+   "at": [
+    "tram",
+    "bridge"
+   ],
+   "rows": "two rows, one under the other, each as wide as the picture",
+   "things": [
+    "an army tram, exactly from the side, its front at the right with one round yellow lamp and a cow catcher, iron shutters over all its windows, riveted, dark red gone brown; it fills the row from edge to edge.",
+    "five loose blocks of a broken stone parapet, flying apart, dust between them."
+   ]
+  },
+  "under": {
+   "names": [
+    "guests",
+    "dust",
+    "pillar",
+    "cloud",
+    "plug"
+   ],
+   "cut": 2,
+   "at": [
+    "safety",
+    "reading",
+    "drain"
+   ],
+   "rows": "two rows, three in the upper one and two in the lower one",
+   "things": [
+    "a wooden bench with three people of grey dust in good old coats sitting upright on it side by side, seen from the side in front.",
+    "the same bench, the three have fallen in on themselves: empty coats on the seat, three heaps of dust.",
+    "one square brick pillar, whole, twice as high as a man.",
+    "that pillar as it falls: a column of tumbling bricks and red dust.",
+    "a great tangle of dry rubbish that was stuck together in a pipe: cart wheels, helmets, long bones, sticks, a boot, as wide as it is high."
    ]
   }
  }

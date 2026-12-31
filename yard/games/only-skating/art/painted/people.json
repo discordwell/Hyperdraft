@@ -463,13 +463,7 @@
    },
    {
     "poses": {
-     "rests": "half its plates are off, one sees shelves and empty sacks inside; the officer shouts down behind him.",
-     "hit": "it is hit: one side lifted off the ground, the officer on his knees holding on."
-    }
-   },
-   {
-    "poses": {
-     "kneels": "all plates are off on one side, one sees the empty shelves inside; the officer looks in.",
+     "hit": "it is hit: one side lifted off the ground, the officer on his knees holding on.",
      "lies": "it lies on its side, tracks off, and the officer sits on it, trumpet on his knees."
     }
    }
@@ -497,13 +491,7 @@
    },
    {
     "poses": {
-     "rests": "the dial stands open like a door, one sees the great wheels.",
-     "hit": "it is hit: glass out of the dial, the smith turned round in his niche."
-    }
-   },
-   {
-    "poses": {
-     "kneels": "the tower leans, the smith holds on to the dial.",
+     "hit": "it is hit: glass out of the dial, the smith turned round in his niche.",
      "lies": "it has fallen to the left and broken in three, the smith lies on top with his hammer."
     }
    }
@@ -530,13 +518,7 @@
    },
    {
     "poses": {
-     "rests": "both hammers before its face, closed like a gate.",
-     "hit": "it is hit: stones fly out of its shoulder, a chimney tips."
-    }
-   },
-   {
-    "poses": {
-     "kneels": "it goes down on its propped knee, timbers breaking.",
+     "hit": "it is hit: stones fly out of its shoulder, a chimney tips.",
      "lies": "it is a heap of blocks with the guardroom on top, slit to us, a hammer leaning on it."
     }
    }
@@ -891,13 +873,7 @@
    },
    {
     "poses": {
-     "rests": "he wipes his nose with the back of one bandage.",
-     "hit": "he is hit: head thrown round, sweat and dust off it."
-    }
-   },
-   {
-    "poses": {
-     "kneels": "on one knee, one fist on the ground.",
+     "hit": "he is hit: head thrown round, sweat and dust off it.",
      "lies": "flat on his back, arms wide, smiling a little."
     }
    }
@@ -958,13 +934,7 @@
    },
    {
     "poses": {
-     "rests": "he licks one finger and looks to the right, worried, at people behind him we do not see.",
-     "hit": "he is hit: hot fat flies off the apron, he steps back."
-    }
-   },
-   {
-    "poses": {
-     "kneels": "on one knee, leaning on the cleaver.",
+     "hit": "he is hit: hot fat flies off the apron, he steps back.",
      "lies": "he sits on the ground with the lid on his head."
     }
    }
@@ -984,10 +954,11 @@
      "lies": "a heap of steel bones in a ring of dried clay, skull on top."
     }
    }
-  ]
+  ],
+  "lamps": true
  },
  "attendant": {
-  "who": "like the guards in the pictures: a machine in the shape of a skeleton, dark worn gunmetal, bolts at every joint, cables for a neck, one dark slit in a blank steel skull, no cloth, no white stone, three-toed steel claws for feet, thin as a railing; a long straight blade on a steel pole; over one shoulder a coil of thick red museum rope with brass hooks, the only colour on him, and a small blank paper label on a wire round his neck",
+  "who": "like the guards in the pictures: a machine in the shape of a skeleton, dark worn gunmetal, bolts at every joint, cables for a neck, one dark slit in a blank steel skull and in that slit two small green lamps, side by side, no cloth, no white stone, three-toed steel claws for feet, thin as a railing; a long straight blade on a steel pole; over one shoulder a coil of thick red museum rope with brass hooks, the only colour on him, and a small blank paper label on a wire round his neck",
   "called": "Attendant|steel skeleton|steel guards?",
   "sheet": "attendant-1",
   "sheets": [
@@ -1017,7 +988,8 @@
    0.05,
    0.2,
    0.26
-  ]
+  ],
+  "lamps": true
  },
  "deep_attendant": {
   "like": "attendant",
@@ -1030,10 +1002,11 @@
      "lies": "a neat heap of clean steel bones, skull on top, red rope over it."
     }
    }
-  ]
+  ],
+  "lamps": true
  },
  "mummer": {
-  "who": "a machine built to hold a doorway: like the guards in the pictures: a machine in the shape of a skeleton, dark worn gunmetal, bolts at every joint, cables for a neck, one dark slit in a blank steel skull, no cloth, no white stone; squat, as wide as he is high, on short thick legs, and in place of hands his two arms carry the two plates of a press, each as big as a door and as thick as a kerbstone, black iron, their faces worn bright",
+  "who": "a machine built to hold a doorway: like the guards in the pictures: a machine in the shape of a skeleton, dark worn gunmetal, bolts at every joint, cables for a neck, one dark slit in a blank steel skull and in that slit two small green lamps, side by side, no cloth, no white stone; squat, as wide as he is high, on short thick legs, and in place of hands his two arms carry the two plates of a press, each as big as a door and as thick as a kerbstone, black iron, their faces worn bright",
   "sheets": [
    {
     "poses": {
@@ -1049,10 +1022,11 @@
      "lies": "both plates lie flat on the ground, a few steel bones between them."
     }
    }
-  ]
+  ],
+  "lamps": true
  },
  "critic": {
-  "who": "like the guards in the pictures: a machine in the shape of a skeleton, dark worn gunmetal, bolts at every joint, cables for a neck, one dark slit in a blank steel skull, no cloth, no white stone; he kneels on one knee behind a riveted iron field gun without wheels, twice as long as he is, its breech against his shoulder, and along its back stand six empty iron cradles in a row, each as big as a bucket",
+  "who": "like the guards in the pictures: a machine in the shape of a skeleton, dark worn gunmetal, bolts at every joint, cables for a neck, one dark slit in a blank steel skull and in that slit two small green lamps, side by side, no cloth, no white stone; he kneels on one knee behind a riveted iron field gun without wheels, twice as long as he is, its breech against his shoulder, and along its back stand six empty iron cradles in a row, each as big as a bucket",
   "sheets": [
    {
     "poses": {
@@ -1068,10 +1042,11 @@
      "lies": "he lies over his gun, arms hanging, shells on the ground."
     }
    }
-  ]
+  ],
+  "lamps": true
  },
  "framer": {
-  "who": "like the guards in the pictures: a machine in the shape of a skeleton, dark worn gunmetal, bolts at every joint, cables for a neck, one dark slit in a blank steel skull, no cloth, no white stone, but one hardly sees him for the iron that sticks to him from head to foot: breastplates, dented helmets, a tram bell, skateboards hanging by their trucks; one of his arms is the arm of a crane, and on its cable hangs a flat round lifting magnet as wide as a cartwheel, a skateboard and two helmets stuck to it",
+  "who": "like the guards in the pictures: a machine in the shape of a skeleton, dark worn gunmetal, bolts at every joint, cables for a neck, one dark slit in a blank steel skull and in that slit two small green lamps, side by side, no cloth, no white stone, but one hardly sees him for the iron that sticks to him from head to foot: breastplates, dented helmets, a tram bell, skateboards hanging by their trucks; one of his arms is the arm of a crane, and on its cable hangs a flat round lifting magnet as wide as a cartwheel, a skateboard and two helmets stuck to it",
   "sheets": [
    {
     "poses": {
@@ -1087,50 +1062,52 @@
      "lies": "a hill of scrap with one steel hand and the magnet on top."
     }
    }
-  ]
+  ],
+  "lamps": true
  },
  "lord": {
-  "who": "the lord of the metal dead as in the pictures: a machine of dark worn gunmetal in the shape of a skeleton, smooth narrow steel skull with an upright grille for a mouth and two black lenses, neck of cables, spine of thick turned steel discs, hollow chest of flat curved bars, broken slabs of cracked white alabaster clamped on as shoulders and as a high collar and one on the back of each hand, small blank paper labels on wires from his ribs, three-toed steel claws, a steel staff taller than himself with a long straight broad blade",
   "boss": true,
-  "called": "Lord Alabaster|lord of the metal dead",
   "sheet": "lord-1",
+  "head": [
+   0.19,
+   0.02,
+   0.34
+  ],
+  "portrait": "lord-a",
+  "lamps": true,
+  "called": "Lord Alabaster|lord of the metal dead|skeleton king",
+  "who": "a king who died before there were people and had himself built again as a machine: a tall stooping skeleton of dark silver steel inlaid with old gold, a narrow smooth steel skull with a fixed small smile of steel teeth and two small green lamps deep in its sockets, round the skull a great hood like a cobra's of white alabaster carved in ribs and edged with gold, a broad collar of gold and blue enamel, green between his bare ribs, a long heavy cloak of small overlapping engraved brass plates that trails on the ground behind him, steel fingers much too long, a staff of black metal taller than he is with a ball of green glass between two gold horns at its top, and a small dark cube with green lines in which he puts away what he takes",
   "sheets": [
    {
     "poses": {
-     "stands": "at rest, a little stooped, the staff upright in his far hand, his free hand stretched out palm forward: please don't.",
-     "shoves": "he leans far forward and thrusts the staff out level before him in both hands, the flat of the blade pushed at somebody."
+     "stands": "at rest, stooping a little, his head on one side: the staff upright in his far hand, the cube on the open palm of the near one, held out to the left as a jeweller shows a ring.",
+     "shoves": "he leans far forward and thrusts the staff out level before him in both hands, its gold horns and green ball first, low, at something no higher than his hip; the cloak swings out behind."
     }
    },
    {
     "poses": {
-     "calls": "upright to his whole height, the staff lifted high in one hand, the other arm stretched out with a pointing finger.",
-     "reads": "he bends over himself and reads one of the paper labels on his ribs, holding it between two fingers."
+     "calls": "upright to his whole height, the staff lifted high in his far hand, the near arm stretched out to the left with one long pointing finger.",
+     "reads": "he holds the cube close to one eye between two finger tips and looks into it like a jeweller, bent over it, the staff in the crook of his arm."
     }
    },
    {
     "poses": {
-     "hit": "rocked back, his free arm flung up, a piece of the white stone breaking off his shoulder.",
-     "kneels": "down on one knee, bent far over, both hands on the staff."
+     "hit": "rocked back, his near arm flung up, one white rib of the alabaster hood breaking off in pieces.",
+     "kneels": "down on one knee, bent far over, both hands on the upright staff, a third of the hood broken away."
     }
    },
    {
     "poses": {
-     "draws": "he draws back for a blow, the staff level in both hands far back beside his hip.",
-     "lies": "he sits collapsed on the base, skull on his chest, the white slabs broken off and lying about him, the staff flat to the left."
+     "draws": "he draws back for a blow, the staff level in both hands far back beside his hip, the green ball behind him.",
+     "lies": "the body has been given up: it sits slumped on the base like a puppet that somebody dropped, skull on its chest, the two lamps in it OUT and dark, the hood burst and its white pieces lying round it, the cloak spread out flat, the staff fallen flat to the left with its ball dark."
     }
    },
    {
     "poses": {
-     "chains": "upright, his free hand held up over his head with the fingers spread, and from each of the four fingers a taut steel chain runs straight up to the upper edge of the picture.",
-     "carts": "he bends down, the long blade of his staff hooked under the edge of something heavy before him to tip it.",
-     "bare": "beaten: every slab of the white stone is gone from him, bare dark steel, a head smaller, both arms hanging, the skull bent."
+     "chains": "the near arm stretched straight up over his head, the cube on the tips of its long fingers, and he looks up at it, the staff upright in the other hand.",
+     "carts": "he bends down and with the foot of his staff in both hands pries up something heavy before him to tip it over."
     }
    }
-  ],
-  "head": [
-   0.19,
-   0.06,
-   0.3
   ]
  },
  "seer": {

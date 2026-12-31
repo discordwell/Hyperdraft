@@ -21,26 +21,24 @@ function person(sheet: string, looks: Looks = {}, more: Partial<Acts> = {}): Per
 }
 const BLOW = ['draws', 'lands'] as const;
 
-const TROOPER = person('trooper', { Bayonet: BLOW, 'Snatch the Bag': 'stands', 'Rifle Butt': 'second', 'Take His Pay': 'second' });
-const KNIGHT = person('knight', { Hammer: BLOW, 'Great Hammer': BLOW, 'Plate Wall': 'stands', 'Turning Round': 'second' });
-const PROVOST = person('provost', { Pistol: BLOW, Whistle: 'second', 'Call the Watch': 'stands' });
-const BAILIFF = person('bailiff', { Hook: BLOW });
+/** The four Bailiffs, each with his god's sign: `special` is what each of those who are like another has as his own (art/painted/people.json `like`). */
+const bailiff = (sheet: string): Person => person(sheet, { Hook: ['draws', 'special'] });
 const BROTHERS: Person = { ...person('brother', {}, { boss: true }), pair: true };
 /** A sign stands where he nailed it up, and the hand that holds its post whips it down at her. */
 const sign = (sheet: string): Person => person(sheet, {}, { rooted: true, strikes: 'hits' });
 const ROPES = { drawn: 'walks', lands: 'ropes', tip: [.01, .28] } as const, CUTS = { drawn: 'draws', lands: 'thrusts', tip: [.02, .06] } as const;
-const ATTENDANT = person('attendant', {}, { walks: ['walks', 'stands'], wide: .16, tone: STEEL, blows: { any: CUTS }, moves: { Polish: { ...CUTS, drawn: 'threatens' }, Sweep: CUTS, 'Rope Off': ROPES, 'Rope It Off': ROPES } });
+const attendant = (sheet: string, moves: Partial<Acts['moves']> = {}): Person => person(sheet, {}, { walks: ['walks', 'stands'], wide: .16, tone: STEEL, blows: { any: CUTS }, moves: { Polish: { ...CUTS, drawn: 'threatens' }, Sweep: CUTS, 'Rope Off': ROPES, 'Rope It Off': ROPES, ...moves } });
 
 const WHO: Readonly<Record<string, Person>> = {
   // ---- the city ----
-  trooper: TROOPER, unpaid: TROOPER, front_trooper: TROOPER, deep_trooper: TROOPER,
+  trooper: person('trooper', { Bayonet: BLOW, 'Snatch the Bag': 'stands', 'Rifle Butt': 'second' }), unpaid: person('unpaid', { 'Take His Pay': 'special' }),
   sergeant: person('sergeant', { Shakedown: 'draws', 'Fall In': 'second', 'Rifle Butt': ['stands', 'lands'] }),
-  provost: PROVOST, marshal: PROVOST,
+  provost: person('provost', { Pistol: BLOW, Whistle: 'second' }), marshal: person('marshal', { Pistol: ['draws', 'special'], Whistle: 'second', 'Call the Watch': 'stands' }),
   sister: person('sister', { Penance: BLOW, 'Door Shields': 'stands', 'Hand Bell': 'second' }),
   wright: person('wright', { Seize: BLOW, 'Grab at the Wheels': BLOW, 'Bless the Wheels': 'stands', Censer: 'second' }),
-  knight: KNIGHT, knight_captain: KNIGHT,
+  knight: person('knight', { Hammer: BLOW, 'Plate Wall': 'stands', 'Turning Round': 'second' }), knight_captain: person('knight_captain', { 'Great Hammer': BLOW, 'Plate Wall': 'special', 'Turning Round': 'second' }),
   shrine_walker: person('shrine_walker', { 'Organ Blast': BLOW, 'Stained Glass': 'stands', Seize: 'second' }),
-  attendant: ATTENDANT, crater_attendant: ATTENDANT, deep_attendant: ATTENDANT,
+  attendant: attendant('attendant'), crater_attendant: attendant('crater_attendant', { Polish: { drawn: 'special', lands: 'special' } }), deep_attendant: attendant('deep_attendant', { Sweep: { drawn: 'special', lands: 'special' } }),
   // ---- under it ----
   many: person('many', { 'Laying On of Hands': BLOW, 'A Long Sermon': ['stands', 'lands'], 'Warm Embrace': 'second' }),
   // It drinks each turn she lets go by: flat, then a barrel, then a drum whose legs miss the floor.
@@ -53,6 +51,7 @@ const WHO: Readonly<Record<string, Person>> = {
   old_no: person('old_no', { 'No.': 'stands' }, { rooted: true, strikes: 'raises' }),
   no_spin: sign('no_spin'), no_grind: sign('no_grind'), no_hands: sign('no_hands'), no_flip: sign('no_flip'),
   // ---- the front ----
+  front_trooper: person('front_trooper', { Bayonet: ['draws', 'special'], 'Snatch the Bag': 'stands' }),
   brute: person('brute', { Grab: BLOW, 'Take a Bite': 'bites', 'Plate Up': 'second' }, { walks: ['walks', 'stands'] }),
   crawler: person('crawler', { Chew: BLOW, 'More Come': 'second' }), swarm_mother: person('swarm_mother', { Gnaw: BLOW, Brood: 'second' }),
   bought: person('bought', { 'Lash Out': BLOW, 'Pass It On': 'second' }),
@@ -62,13 +61,14 @@ const WHO: Readonly<Record<string, Person>> = {
   brother: BROTHERS, brother_right: BROTHERS,
   prizefighter: person('prizefighter', { Punch: ['draws', 'second'] }, { boss: true }),
   // ---- the dome ----
+  deep_trooper: person('deep_trooper', { Bayonet: BLOW, 'Snatch the Bag': ['stands', 'special'] }),
   mummer: person('mummer', { 'Stand Open': BLOW, Shut: 'lands', Slam: ['stands', 'second'] }, { tone: STEEL }),
   critic: person('critic', { 'Out of Her Hand': ['stands', 'lands'], 'Two Rounds': BLOW, 'Behind the Gun': 'second' }, { tone: STEEL }),
   framer: person('framer', { 'Drop the Load': BLOW, 'Pull at the Board': 'stands', 'Strip the Armour': 'second' }, { tone: STEEL }),
   seer: person('seer', { Foreseen: BLOW, 'Turn Back': 'second' }),
   oathless: person('oathless', { 'Great Swing': BLOW, Backswing: BLOW, 'Offer the Pen': 'second' }),
   // ---- whoever is owed, and the last ----
-  bailiff_spin: BAILIFF, bailiff_grind: BAILIFF, bailiff_hands: BAILIFF, bailiff_flip: BAILIFF,
+  bailiff_spin: bailiff('bailiff_spin'), bailiff_grind: bailiff('bailiff_grind'), bailiff_hands: bailiff('bailiff_hands'), bailiff_flip: bailiff('bailiff_flip'),
   velvet: person('velvet', { 'Make an Offer': 'stands', Shove: BLOW, 'Reach Out of Her': 'hangs' }, { boss: true }),
   // Every second turn its hook goes into her guard and tears it off her, and it shows that the turn before.
   receiver: person('receiver', { Reach: 'second', Hooks: BLOW, 'Take It All': 'takes' }, { boss: true }),

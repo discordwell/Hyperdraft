@@ -28,9 +28,11 @@ load = lambda p: json.loads(Path(p).read_text())
 
 # What the older orders say of the way it is painted, sentence by sentence: that was another hand.
 OLD_HAND = re.compile(r"cut out of paper|like cut paper|The place behind|Warm light from|Strong warm light|The light |bright edge|glow|The thing itself stands between|is only ground|only ground|tones of one|Paint it the way|searchlight", re.I)
-SMALL = {"men": "THREE", 2: "TWO", 3: "THREE", 4: "FOUR", 6: "SIX"}
+SMALL = {"men": "THREE", 2: "TWO", 3: "THREE", 4: "FOUR", 5: "FIVE", 6: "SIX"}
 END = " No letters, no numbers, no frame, no signature."
 NUMBER = " No letters anywhere and no number but the one burnt into the armour plate, no frame, no signature."
+# The one light that burns in this hand: painted, as a painter of miniatures does it.
+LAMPS = " The green in his eyes and in whatever else is green on him is bright green enamel, as a painter of miniatures does a lamp: nearly white green in the middle, deeper green towards the rim, a little green brushed on the metal right beside it. No beam, no halo, no haze."
 OWN = " Everybody is an adult. Every design is new and belongs to no existing game, film or book."
 
 
@@ -50,9 +52,10 @@ class Orders:
     def who(self, key):
         p = self.people[key]; own = self.c["people"].get(key) or p["who"]
         return f"{self.who(p['like'])}. This one is another: {own}" if "like" in p else own
-    def add(self, wave, kind, key, prompt, refs, clear=False, square=False):
+    def add(self, wave, kind, key, prompt, refs, clear=False, square=False, lamps=False):
         job = {"key_": key, "out": self.raw(key), "prompt": prompt + (" SQUARE 1:1." if square else " WIDE 3:2."), "refs": refs, "key": False, "same": "One hand on purpose; each has a subject, an eye and a light of its own."}
         if clear: job["transparent"] = True
+        if lamps: job["about_light"] = True
         self.waves[wave][kind].append(job)
     def now(self, text):
         """An older order's subject with today's people in it and none of its old hand."""
@@ -74,11 +77,11 @@ class Orders:
                 laid = f"laid out in two rows of {len(s['poses'])//2}, wide clear empty space round each" if two else "side by side in one row, all standing on one and the same level line, clear empty space between them"
                 order = ["FIRST", "SECOND", "THIRD", "FOURTH", "FIFTH", "SIXTH"]
                 poses = " ".join(f"{order[i]}, {t}" for i, t in enumerate(s["poses"].values()))
-                prompt = (f"The pictures you are given are the model for the hand{' and, the first of them, for who this is' if n or like else ' and, the first of them, for his people, of whom he is another one' if p.get('kin') else ''}: {self.h['hand']} Everything is in focus from head to foot. "
-                          f"Paint a SHEET OF {SMALL[len(s['poses'])]} PHOTOGRAPHS OF ONE AND THE SAME FIGURE: {self.who(key)}{'. ' + stands if stands else ''}. Cut out on a fully transparent background, {laid}, all in exactly the same scale, seen exactly from the side at the height of the hips, {facing}, each whole from top to bottom; nothing touches or overlaps. The same figure to the last detail in each, only the pose is another{'; two arms and two legs and no more' if p.get('man') else ''}. {'From the first picture comes only who this is; HERE ARE OTHER POSES THAN THERE: ' if n or like else ''}{poses} "
-                          f"{'' if re.search('label|tag|document', self.who(key)) else 'No paper label and no tag hangs on anything: those in the model belong to somebody else. '}No ground, no scenery, no cast shadow on the ground.{OWN}")
-                first = f"{key}-1" if n else f"{like}-1" if like else p.get("kin")   # himself, whoever he is but in other clothes, or one of his people
-                self.add(2 if first else 1, "figures", name, prompt + (NUMBER if p.get("number") else END), ([self.raw(first)] if first else []) + self.model("stage", "scene"), clear=True)
+                prompt = (f"The pictures you are given are the model for the hand{' and, the first of them, for who this is' if n or like or 'portrait' in p else ' and, the first of them, for his people, of whom he is another one' if p.get('kin') else ''}: {self.h['hand']} Everything is in focus from head to foot. "
+                          f"Paint a SHEET OF {SMALL[len(s['poses'])]} PHOTOGRAPHS OF ONE AND THE SAME FIGURE: {self.who(key)}{'. ' + stands if stands else ''}. Cut out on a fully transparent background, {laid}, all in exactly the same scale, seen exactly from the side at the height of the hips, {facing}, each whole from top to bottom; nothing touches or overlaps. The same figure to the last detail in each, only the pose is another{'; two arms and two legs and no more' if p.get('man') else ''}. {'From the first picture comes only who this is; HERE ARE OTHER POSES THAN THERE: ' if n or like or 'portrait' in p else ''}{poses} "
+                          f"{'' if re.search('label|tag|document', self.who(key)) else 'No paper label and no tag hangs on anything: those in the model belong to somebody else. '}No ground, no scenery, no cast shadow on the ground.{LAMPS if p.get('lamps') else ''}{OWN}")
+                first = f"{key}-1" if n else p["portrait"] if "portrait" in p else f"{like}-1" if like else p.get("kin")   # himself, whoever he is but in other clothes, or one of his people
+                self.add(2 if first else 1, "figures", name, prompt + (NUMBER if p.get("number") else END), ([self.raw(first)] if first else []) + (([self.raw(p["portrait"])] if n else []) if "portrait" in p else self.model("stage", "scene")), clear=True, lamps=bool(p.get("lamps")))
 
     def spots(self):
         for key, p in self.places["places"].items():
@@ -91,8 +94,10 @@ class Orders:
                       f"THE EYE: {p['eye']} THE GREAT SHAPE one knows it by from far away: {p['shape']} THE LIGHT: {p['light']} "
                       f"ALONG THE WHOLE WIDTH, at exactly half the height of the picture, runs {p['ledge']}, dead level, seen from its front edge and sharp; below it only {p['below']}, plain and dark. Everything behind that edge lies further off: {self.h['far']} THE WHOLE LEFT HALF ABOVE THAT EDGE IS WHERE A SMALL FIGURE IN BROWN AND GREEN WILL RIDE AND JUMP, AND SHE HAS TO BE SEEN THERE AT ONCE: up to the picture's upper edge it lies far off, well out of focus and in shade, clearly darker than a lit figure, in one calm tone, with NOTHING THERE AS SMALL AS SHE IS, no tins, no windows, no rows of little things, and nothing that shines; what the place is known by stands in the right half and in the middle. {'Nobody living is in the picture.' if p.get('peopled') else 'NOBODY is in the picture, no person, no body, no face.'}")
             self.add(1, "places", key, prompt + END, self.model("stage"))
-            self.add(2, "places", f"{key}-far", f"The FIRST picture stays exactly as it is, in the same hand, colours, light, camera and soft focus, with one change: {p['near']}, the ledge and everything below it are GONE. What was behind them is painted in and goes on down to the lower edge of the picture, darker and hazier the lower. The left half stays out of focus, dark and calm. Nobody is in the picture." + END, [self.raw(key)])
-            self.add(2, "places", f"{key}-ground", f"The picture you are given is the model for the hand, the material, the colours and the light. Paint ONLY THE GROUND of that stage, cut out on a fully transparent background, seen exactly from the side, everything sharp. FROM THE LEFT EDGE TO THE MIDDLE, one step higher than the rest, stands what a skateboard rolls along: {p['rides']}. Its UPPER EDGE is one dead level line at four tenths of the picture's height from above, worn bright by wheels, and nothing stands on it or sticks up over it. JUST RIGHT OF THE MIDDLE it {p.get('ends', 'ends in a worn, broken edge')} down to THE LOWER GROUND, which runs dead level to the right edge at almost six tenths of the picture's height: {p['ledge']}. Below, only {p['below']}, plain and dark, to the lower edge. ABOVE there is nothing at all, fully transparent. Nobody is in it." + END, [self.raw(key)], clear=True)
+        # One picture is the whole place (lay.py `together`): what is far and the floor are cut out of it, and what she rides in three of them is one sheet.
+        for name, all_ in self.places["rides"].items():
+            P = self.places["places"]; pieces = " ".join(f"{('FIRST', 'SECOND', 'THIRD', 'FOURTH')[i]}, for the {('first', 'second', 'third', 'fourth')[i]} picture: {P[k]['rides']}; its right end: {P[k].get('ends', 'ends in a worn, broken edge')}." for i, k in enumerate(all_))
+            self.add(2, "places", f"rides-{name}", f"The pictures you are given are {SMALL[len(all_)].lower()} stages of one game, and the model for the hand, the material, the colours and the light. Paint a SHEET OF {SMALL[len(all_)]} long low PIECES OF GROUND, one for each of them, cut out on a fully transparent background, in {SMALL[len(all_)].lower()} rows one under the other, each as wide as the picture and about seven times as long as it is high, wide clear empty space between them, seen EXACTLY from the side with no top surface to be seen, everything sharp. Each is what a skateboard rolls along: solid from its upper to its lower edge, its UPPER EDGE one dead level line worn bright by wheels, nothing stands on it or sticks up over it, its lower edge level too and flat on the ground; at the left it is simply cut off. {pieces} Nothing else: no floor under them, no wall behind them, no cast shadow. Nobody is in it." + END, [self.raw(k) for k in all_], clear=True)
         for name, things in self.places["moves"].items():
             self.add(2, "places", f"moves-{name}", self.sheet_of(things["things"], things.get("rows")), [self.raw(p) for p in things["at"]][:3] or self.model("stage"), clear=True)
 
