@@ -23,6 +23,8 @@ export const num = (id: string, v: string, of = "n", level = 0): number => there
 export const lidNum = (id: keyof typeof ARTIFACTS): number => there((ARTIFACTS[id] as { readonly always?: readonly { readonly n?: number }[] }).always?.[0]?.n, `the number of ${id}`);
 /** What an offer on the stairs takes. */
 export const takes = (event: string, choice: string): number => Math.abs(there((EVENTS[event]!.choices.find((c) => c.id === choice)?.price[0] as { readonly n?: number } | undefined)?.n, `what ${choice} takes at ${event}`));
+/** How many minutes a key takes to be tuned where nobody is home. */
+export const tuning = (): number => there(book.rest?.find((r) => r.id === "tune")?.does.find((u) => u.v === "pay")?.["n"], "what tuning takes");
 /** What he and she can carry, every turn. */
 export const strengths = (): readonly [his: number, hers: number] => [there(book.numbers.rules?.["his"], "his strength"), there(book.numbers.rules?.["hers"], "her strength")];
 

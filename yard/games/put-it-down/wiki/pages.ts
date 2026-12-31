@@ -18,17 +18,17 @@ export const DOES: Readonly<Record<Exclude<Way, "lift" | "none">, readonly [stri
   settle: ["Sits, and weighs 1 more each turn, twice.", "Fallen off, he is as light as he came."],
   put: ["Puts a crate on at the other end each time a turn ends, also when she fell off and gets on again."],
   play: [`Plays each time a turn ends that finds her on it: everybody else on the floor wants it ${PLAYS} more.`, "Throw her off and she does not."],
-  jump: ["Jumps as the piano tips: the first throw of a turn passes under him, as long as somebody who is no boy sits on it too.", "When a turn ends he runs to the other end, and in the next he jumps there: 2 more weight that turn.", "Whoever runs into him takes him along.", "Fallen off, he runs round and gets on at the other end."],
+  jump: ["Jumps as the piano tips: the first throw of a turn passes under him, as long as somebody who is no boy sits on it too.", "At the end of one turn he runs to the other end. At the end of the next he hops on the spot there, and weighs 2 more for that turn. Then he runs again.", "Whoever runs into him takes him along.", "Fallen off, he runs round and gets on at the other end."],
   tug: ["Hangs from the end he is nearer to when the turn ends, and pulls: 1 more than he weighs.", "Pull the other end down and he is pulled up onto the lid, or throw somebody off where he hangs: he is hit.", "Alone he gets on like everybody."],
   rope: [`Has a rope round him: where it slopes more than ${CLINGS} he holds on by it, and only somebody or a crate that runs into him takes him along.`, "When the turn ends he does nothing."],
   sleep: ["Is asleep: no slide of his takes anything off him, nor does a push. What runs into him does, and so do music and every key that takes it off him itself.", "When a turn ends he goes 3 places towards the middle seat, and lies there.", "Whoever runs into him stops, and he does not wake. On the middle seat he weighs on neither end.", "With nobody else left he wakes, and a slide takes it off him like anybody."],
 };
 /** From which slope somebody slides. */
 export const slidesOf = (k: Kind): string => `Slides ${k.way === "rope" ? `where it slopes ${k.grip} to ${CLINGS}` : `from a slope of ${k.grip} on`}.`;
-/** The one question each of them puts to whoever carries it. */
+/** What one of the two says of each: it points at a door, and does not walk through it. */
 export const ASKS: Readonly<Record<string, string>> = {
-  sitter: "Now, or when he hits harder?", aunt: "Whom does it roll through?", boy: "Who runs into him, or do you throw twice?", widow: "Is she off by then?", keeper: "Which end pulls him up again?",
-  sailor: "Is a deep pull worth it without him?", night: "Who runs into him?", lift: "Who goes, and who stays?", cage: "This stop, or the next one?",
+  sitter: "Better now than when he has eaten up.", aunt: "Look whom her crate will roll through.", boy: "Somebody has to run into him, or we throw twice.", widow: "She has to be off before she plays.", keeper: "Pull the other end, and up he comes.",
+  sailor: "Not too deep, or he holds on by his rope.", night: "He feels nothing. Send somebody into him.", lift: "Not one too many, and not one too few.", cage: "We need not take every stop.",
 };
 
 // ---- what is still ahead ---------------------------------------------------------------------------------------------
@@ -83,16 +83,16 @@ export function rulePages(): readonly RulePage[] {
     { id: "fight", name: "A turn", pic: "how/pull", asks: ["round", "order", "sequence"], lines: [
       "A turn begins with the piano level. Your keys put people and crates where you want them: along the lid, onto the middle seat, a crate behind them.",
       `Then you pull one end down, up to ${START - 1} rungs. Whoever can't hold on slides, and each place takes as much off him as the piano slopes. The numbers show what will be left before you let go.`,
-      "One pull a turn moves somebody or a crate. As long as nothing moves pulling is free, and you can pull on or put the end back.",
+      "A pull that moves somebody or a crate is a throw, and you have one a turn. As long as nothing moves pulling is free, and you can pull on or put the end back.",
       "Press END TURN, and everybody does what the sign over his head says. Whoever fell gets on again. Then the two lift the piano level, and what they can't carry breaks rungs.",
       `The keys left in your hand go on the discard pile, and you draw ${BOOK.draws} new ones.`] },
     { id: "key", name: "What a key costs", pic: "c:seesaw", asks: ["card", "cards", "cost", "energy", "mana", "black"], lines: [
       `Your cards are the piano's own keys. The black keys on one are what it costs: his at its left, hers at its right. Each of the two has ${BREATH[0]} to spend every turn, and neither can pay for the other.`,
       "One that can't be played now lies pressed down, and says why where you point at it."] },
     { id: "carry", name: "What the end of a turn costs", pic: "how/turn", asks: ["damage", "lose health", "lift", "squares and dots"], lines: [
-      `He can carry ${his} at his end and she ${hers} at hers. Everybody weighs on the end he is nearer to, the piano weighs ${OWN} on each, and every rung an end hangs low counts 1 more.`,
-      "Each one too many breaks a rung. What he has to spare is no help to her. END TURN says how many rungs it will cost before you press it.",
-      `Every ${TIRE} turns the piano weighs 1 more at each end, until the fight is over. From floor ${UPPER + 1} on it does so from the first turn.`] },
+      `He holds the left end, in red, and can carry ${his}. She holds the right one, in blue, and can carry ${hers}. Three things weigh on an end: whoever is nearer to it than to the other, the piano itself with ${OWN}, and how low the end hangs, 1 for each rung of the ladder beside it.`,
+      "Every weight too many breaks a rung, and a broken rung is health you have lost. What he has to spare is no help to her. END TURN says before you press it how many rungs will be left.",
+      `The piano grows heavier: every ${TIRE} turns it weighs 1 more at each end, until the fight is over. From floor ${UPPER + 1} on it begins with ${tiredOn(UPPER, false, false)} more.`] },
     { id: "doors", name: "Behind the doors", pic: "glyph:door", asks: ["reinforcements", "waiting", "more enemies", "next one"], lines: [
       "From the second floor on others hear it through the wall, and wait behind their doors. They are the small figures under the bar at the top.",
       "When somebody goes home, the next one comes out and gets on as the turn ends. So as many as began are on it until nobody is left behind the doors.",
@@ -118,4 +118,3 @@ export function rulePages(): readonly RulePage[] {
 
 /** How much he wants it on the first floor of an act and on the last one with people on it. */
 export const wantsIn = (who: string, act: 1 | 2, on: "regular" | "hard"): readonly [number, number] => [0, BOOK.last - 1].map((row) => wanted(who, (act - 1) * TO_AN_ACT + row + 1, on)) as unknown as readonly [number, number];
-export const weighs = (who: string): number => KINDS[who]!.weight;

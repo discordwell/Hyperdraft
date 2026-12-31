@@ -99,7 +99,7 @@ describe("the search", () => {
   test("gives players what they want first", () => {
     const wanted: Readonly<Record<string, string>> = {
       "how do I heal": "rungs-between", "why did a new one get on": "a-new-one-comes", "how do I get rid of a stuck key": "stuck-out", "can I undo end turn": "undo-turn", "does the boy jump every time": "only-the-boy-jumped",
-      "the boy": "e:boy", "old lady": "e:widow", janitor: "e:keeper", shove: "c:shove", "mind your heads": "c:longway", "oil tin": "r:oil", hp: "t:rung", upgrade: "t:tune", crate: "t:crate", "the dentist": "v:dentist", "floor 1": "v:floor-1",
+      "upgrade a card": "how-tune", "why does the boy not fall": "only-the-boy-jumped", "the boy": "e:boy", "old lady": "e:widow", janitor: "e:keeper", shove: "c:shove", "mind your heads": "c:longway", "oil tin": "r:oil", hp: "t:rung", upgrade: "t:tune", crate: "t:crate", "the dentist": "v:dentist", "floor 1": "v:floor-1",
     };
     expect(Object.fromEntries(Object.keys(wanted).map((line) => [line, first(line)]))).toEqual(wanted);
   });
@@ -121,7 +121,7 @@ describe("what is written by hand is as the rules have it", () => {
     }
     const told = (id: string): string => bare(e.events.find((v) => v.id === id)!.text!), floors = (kind: string): readonly number[] => [...on.get(kind)!].sort((a, b) => a - b);
     expect([floors("shop 1"), floors("rest 1"), Math.min(...floors("hard 1")), floors("shop 2"), floors("rest 2")]).toEqual([[5], [8, 12], 6, [18], [21, 25]]);
-    expect([told("floor-2"), told("floor-6"), told("floor-9"), told("floor-14"), told("floor-21")]).toEqual([expect.stringContaining("On floor 5 one of them stands open"), expect.stringMatching(/from here on a whole floor.*On floor 8 nobody is home/), expect.stringContaining("On floor 12 nobody is home"), expect.stringContaining("On floor 18 a door stands open"), expect.stringContaining("On floors 21 and 25 nobody is home")]);
+    expect([told("floor-2"), told("floor-6"), told("floor-9"), told("floor-14"), told("floor-21")]).toEqual([expect.stringContaining("On floor 5 one of them stands open"), expect.stringMatching(/a harder fight against a whole floor.*On floor 8 nobody is home/), expect.stringContaining("On floor 12 nobody is home"), expect.stringContaining("On floor 18 a door stands open"), expect.stringContaining("On floors 21 and 25 nobody is home")]);
     expect(e.events.filter((v) => v.kind === "floor").map((v) => v.name)).toEqual(["Floor 1", "Floors 2 to 5", "Floors 6 to 8", "Floors 9 to 12", `Floor ${TO_AN_ACT}: the lift`, "Floors 14 to 20", "Floors 21 to 25", `Floor ${2 * TO_AN_ACT}: the corner`]);
   });
 });

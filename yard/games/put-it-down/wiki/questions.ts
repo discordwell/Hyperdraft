@@ -12,12 +12,12 @@ import type { Question } from "../../../packages/wiki/src/registry.ts";
 import { ARTIFACTS } from "../content/artifacts.ts";
 import { BOOK } from "../content/house.ts";
 import { FLOORS, TO_AN_ACT } from "../content/says.ts";
-import { GROUP_NAMES, STOPS, words } from "../content/words.ts";
+import { STOPS, words } from "../content/words.ts";
 import { BOX, BUMP, CLINGS, type Count, MID, OWN, PLACES, PLAYS, TIRE } from "../fight/beam.ts";
 import { KEPT } from "../fight/cards.ts";
 import { BREATH, comesTo, makes, wants } from "../fight/door.ts";
 import { CAGE, CORNER, KINDS, MOST, RISES, TAKES, TRIPS, UPPER, WET } from "../fight/foes.ts";
-import { lidNum, loudest, num, takes } from "./numbers.ts";
+import { lidNum, loudest, num, takes, tuning } from "./numbers.ts";
 
 /** The most keys a hand holds: ../fight/door.ts `drawCards`, which gives it no name. */
 const HAND = 9;
@@ -139,6 +139,7 @@ export function questions(): Readonly<Partial<Record<Address, readonly Question[
       { id: "tune-whole-deck", q: `Does a key have to be in my hand to count for ${name("tune")}?`, a: `No. ${listed(DECK.map(name))} count your whole deck, also the keys you haven't drawn yet and those you have played.`, also: ["do cards still in the draw pile count for To and Fro", "does Mind Your Heads count cards I haven't drawn", "do played cards still count for Already Scratched"] },
     ],
     "t:tune": [
+      { id: "how-tune", q: "How do I make a key better?", a: `Have it tuned. Where nobody is home it takes ${tuning()} minutes, and some people on the stairs do it too. Now and then a key you are offered is tuned already.`, also: ["how do I upgrade a card", "upgrade a card", "where can I tune a key"] },
       { id: "the-fork", q: "What is the little fork behind the name of a key?", a: `The fork and the + say that the key is tuned: it is better, for the rest of the run. ${name("shove")} takes ${SHOVE.each} off for each place, and ${name("shove")}+ takes ${SHOVE.tuned}.`, also: ["what does the red sign on the card mean", "what does the + on a card mean", "is a card with a fork better"] },
       { id: "copy-keeps-plus", q: "If I copy a tuned key, is the copy tuned too?", a: "Yes. The copy is just like the key you choose, with the + behind its name.", also: ["does the copy keep the plus", "does copying a + card give me a + card", "should I tune first and copy after", "does The Echo copy a tuned key"] },
     ],
@@ -255,7 +256,7 @@ export function questions(): Readonly<Partial<Record<Address, readonly Question[
       { id: "aunt-stopped", q: "How do I stop the aunt from bringing more crates?", a: `Send her home. Until then ${name("quiet")} stops her for one turn while she is on the piano. So does throwing her off and getting her on again in the same turn, with a key like ${name("geton")}. If she is still on the floor when the turn ends, she brings a crate up with her.`, also: ["does throwing the aunt off stop her crates", "why did she put on another box after I threw her off", "can I keep her from putting a crate on"] },
     ],
     "e:boy": [
-      { id: "only-the-boy-jumped", q: "The boy jumped and nobody moved. Is my throw gone?", a: "No. You can pull on, and he jumps again each time. Only a pull that moves somebody else or a crate is your throw, and the next throw of that turn takes him.", also: ["does the boy jump every time I tilt", "I tilted, the boy hopped, can I tilt again", "how do I throw the boy", "does a little pull use up the boy's jump", "can I make the boy jump first with a small pull"] },
+      { id: "only-the-boy-jumped", q: "The boy jumped and nobody moved. Is my throw gone?", a: "No. A pull that only makes the boy jump is free, and you can pull on. Your throw is the pull that moves somebody else or a crate, and the one after it takes him too.", also: ["why does the boy not fall", "why does the boy not slide", "does the boy jump every time I tilt", "I tilted, the boy hopped, can I tilt again", "how do I throw the boy", "does a little pull use up the boy's jump", "can I make the boy jump first with a small pull"] },
     ],
     "e:widow": [
       { id: "numbers-went-up", q: "Why did their numbers go up?", a: `The widow has played. Each time a turn ends with her on the piano, everybody else wants it ${PLAYS} more. The sign over her head says how much.`, also: ["why did he get health back", "do they heal", "why does everybody want it 12 more"] },

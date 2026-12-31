@@ -18,11 +18,12 @@ import { BOOK } from "../content/house.ts";
 import { MORNING, TURN_MINUTES, WEDDING, book } from "../content/index.ts";
 import { RESTS, TELLS, TO_AN_ACT } from "../content/says.ts";
 import { GROUP_NAMES, NAMES, STOPS, WAY, words } from "../content/words.ts";
-import { type Count, type Fight, START, TIRE, isThing } from "../fight/beam.ts";
+import { type Count, type Fight, TIRE, isThing } from "../fight/beam.ts";
 import { type By, CARDS, KEPT, type Per } from "../fight/cards.ts";
-import { door, makes } from "../fight/door.ts";
+import { BREATH, door, makes } from "../fight/door.ts";
 import { GROUPS, KINDS, LASTS, LATER, NAPS, NOON, UPPER, WET, behind, everySo, laterOn, tiredOn } from "../fight/foes.ts";
 import { meansOf, willOf } from "../fight/means.ts";
+import manifest from "../game.json" with { type: "json" };
 import { floors } from "./floors.ts";
 import { type OurHints, hints } from "./hints.ts";
 import { type Difficulty, num, wanted } from "./numbers.ts";
@@ -31,7 +32,6 @@ import { AMONG, plains } from "./plain.ts";
 import { questions } from "./questions.ts";
 import { TITLE, terms } from "./terms.ts";
 
-const HOOK = "Two movers carry a grand piano up the stairs because the lift is broken, and on every floor somebody wants it put down.";
 /** What each act is called before and after one has been there. */
 const ACTS = [{ name: `Floors 1 to ${TO_AN_ACT}`, ground: "bg/fight" }, { name: `Floors ${TO_AN_ACT + 1} to ${2 * TO_AN_ACT}`, ground: "bg/fight/siesta" }] as const;
 
@@ -184,28 +184,28 @@ const further = (who: string): string => ((n) => `${n(1, "regular")} on the firs
 /** How a turn goes, in the order one does it, and what a run is made of. The first steps' pictures are moments of the game (../art/how.*.webp), and the numbers that are read off them are written here by hand. */
 function how({ mark }: Marker): NonNullable<Entries["how"]> {
   const seen = (head: string, text: string, scene: string): Step => ({ head, text: mark(text), scene }), step = (head: string, text: string, ...shows: readonly string[]): Step => ({ head, text: mark(text), shows });
-  const [far, each] = [num("shove", "push"), num("shove", "push", "push")];
+  const [far, each] = [num("shove", "push"), num("shove", "push", "push")], { hers, his } = { his: BREATH[0], hers: BREATH[1] };
   return {
     line: "Two movers, one piano, and people on it. Six steps, and you can start.",
     turn: [
-      seen("Read the numbers", "On every floor somebody gets on the piano and wants it put down. The number over a head says how much. At 0 he goes home. Send all of them home, and you carry it on up.", "how/floor"),
-      seen("Play your keys", `Your cards are the piano's own keys, and they put people where you want them. ${nameOf("shove")} pushes one of them ${far} places towards the middle and takes ${each} off for each: ${far * each}, so 40 becomes ${40 - far * each}. The black key on it is its price.`, "how/keys"),
-      seen("Pull one end down", "Drag one end of the piano down. Whoever can't hold on slides, and for every place he goes he loses as much as the piano slopes. Here he slides 4 places and it slopes 3: that is 12, he had 8, and he goes home.", "how/pull"),
-      seen("Look what it costs", `The deeper you pull, the more they lose, and the more the two have to lift. What they can't carry breaks rungs of their ladders, and those are your health: ${BOOK.rungs} for the whole run. END TURN says it beforehand, here 5.`, "how/turn"),
-      step("END TURN, and they move", "Now everybody does what the sign over his head says. The aunt puts a crate on, the boy runs to the other end. Whoever fell off gets on again.", "e:aunt", "e:boy"),
+      seen("Read the numbers", "On every floor people get on the piano and want it put down. The number over a head says how much. Take it down to 0, and he goes home. Throwing him off is not enough: whoever fell gets on again.", "how/first"),
+      seen("Play your keys", `Your cards are the piano's own keys, ${BOOK.draws} a turn. The black keys on one are its price: he, in red, has ${his} to spend a turn, and she, in blue, ${hers}. This one is ${nameOf("shove")}: it pushes somebody ${far} places towards the middle and takes ${each} off for each, so 40 becomes ${40 - far * each}.`, "how/keys"),
+      seen("Pull one end down", "Drag one end down. The dots over a head say from which slope on he slides, here 2. For every place he slides he loses as much as it slopes: 4 places at a slope of 3 are 12, he had 8, and he goes home. A pull that moves somebody is a throw, and you have one a turn.", "how/pull"),
+      seen("Look what it costs", `The deeper you pull, the more they lose, and the more the two have to lift when the turn ends. What is too much breaks rungs of their ladders. Those are your health, ${BOOK.rungs} for the whole run, and with the last one you have lost. END TURN says beforehand how many are left, here 11 of 16.`, "how/turn"),
+      step("END TURN, and they move", "Now everybody does what the sign over his head says. The aunt puts a crate on, the boy runs to the other end. Whoever fell off gets on again, most of them where they fell, and has to be carried too.", "e:aunt", "e:boy"),
       seen("Go on up", "When nobody is left on it and nobody waits behind the doors, you have won the floor. Take one new key of three, and choose the next door.", "bg/offer"),
     ],
     hard: [
       step("Somebody hears it", `Behind the doors others wait for a place on it: ${from(1) === 2 ? "one" : "more"} from floor ${from(1)} on, two from floor ${from(2)}, three from floor ${from(3)}. When somebody goes home, the next one gets on.`, "glyph:door"),
       step("Each has his trick", "The boy jumps over the first throw of a turn. The sailor holds on by a rope where it is steep. The man off the night shift sleeps, and a slide takes nothing off him.", "glyph:jumps"),
       step("Further up", `Each floor everybody wants it more. ${KINDS["sitter"]!.name} wants it ${further("sitter")}.`, "glyph:up"),
-      step("Their arms tire", `${everySo(TIRE)} the piano weighs 1 more at each end. From floor ${UPPER + 1} on it weighs ${tiredOn(UPPER, false, false)} more from the first turn on.`, "glyph:down"),
-      step("Noon", `The morning has ${MORNING / 60} hours, and a turn takes ${TURN_MINUTES} minutes of it. After noon people are home, and each floor has one more of them.`, "glyph:gold"),
+      step("Their arms tire", `${everySo(TIRE)} the piano weighs 1 more at each end. From floor ${UPPER + 1} on it begins with ${tiredOn(UPPER, false, false)} more.`, "glyph:down"),
+      step("Noon", `The morning has ${MORNING / 60} hours, and a turn takes ${TURN_MINUTES} minutes of it. From noon on one more of them is on the piano as each fight begins.`, "glyph:gold"),
     ],
     run: [
-      seen("Door after door", "The stairs part and meet again. A sign on each door says what is behind it: somebody, a whole floor, an open door where you can buy, or nobody at all.", "bg/house"),
+      seen("Door after door", "The stairs part and meet again. A sign on each door says what is behind it: a fight, a harder one against a whole floor, an open door where you can buy, or a floor where nobody is home.", "bg/house"),
       seen("Rungs and minutes", "Rungs are your health for the whole run, and minutes are your money. Where nobody is home you put the piano down and mend, or have a key tuned, and either takes some of your minutes.", "how/rungs"),
-      seen("The lift", `On floor ${TO_AN_ACT} waits the lift. It is out of order, and it opens all the same. Behind it the second half begins, and on floor ${2 * TO_AN_ACT} the run is won.`, "bg/fight/lift"),
+      seen("The lift", `The hardest fight of the first half waits on floor ${TO_AN_ACT}: the lift. It is out of order, and it opens all the same. On floor ${2 * TO_AN_ACT} the run is won.`, "bg/fight/lift"),
     ],
   };
 }
@@ -235,7 +235,7 @@ export const entries = (): Entries => (made ??= make());
 function make(): Entries {
   const m = markers(), { mark } = m, { ways, mistakes, helps } = hints, fights = Object.keys(GROUPS).map((id) => fightOf(id, m)), builds = [...new Set(ways.map((w) => w.build))];
   return {
-    ...noEntries({ id: terms.game, title: TITLE, hook: HOOK }),
+    ...noEntries({ id: terms.game, title: TITLE, hook: manifest.hook }),
     say: {
       relic: ["thing on the lid", "things on the lid"], upgraded: "Tuned", money: "minutes", over: "Over a head", acts: ACTS,
       rarities: { starter: "The first ten", special: "In your way", plain: "On the way up", event: "From somebody on the stairs" },

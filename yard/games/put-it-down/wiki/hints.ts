@@ -51,7 +51,7 @@ export const hints: OurHints = {
   helps: {
     sitter: "Throw him off early. He grows heavier each turn he sits, and is as light as he came once he has fallen.",
     aunt: "She brings a crate each time a turn ends. Roll it through her and the others before the next one comes.",
-    boy: "The first throw of a turn passes under him. Throw twice, shove him, or have somebody or a crate run into him. Left with nobody but boys he slides at any slope.",
+    boy: "The first throw of a turn passes under him. Throw twice, shove him, or have somebody or a crate run into him. When only boys are left on it he does not jump any more.",
     widow: `Have her off the lid when the turn ends, or everybody else wants it ${PLAYS} more. A slope of 3 takes her.`,
     keeper: "While he hangs from an end, pull the other one down: that pulls him onto the lid, and he slides with the rest.",
     sailor: `Pull 3 or ${CLINGS} rungs and no more: where it is steeper he holds on by his rope. Or let somebody run into him.`,

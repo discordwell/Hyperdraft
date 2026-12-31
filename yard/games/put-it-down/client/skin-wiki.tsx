@@ -18,6 +18,8 @@ const CSS = `
   --w-head-weight: 700; --w-head-space: .02em; --w-r: 4px;
 }
 .wk-root :is(h1, h2) { font-family: ${MAKER}; font-weight: 900; letter-spacing: .01em; text-transform: none; color: ${INK.lamp}; }
+/* What was found lies on paper, where gold can't be read. */
+.wk-root :is(.wk-shown, .wk-peek) :is(h1, h2) { color: ${INK.lacquer}; }
 .wk-root .wk-tabs { justify-content: stretch; gap: 2px; padding: 2px 0; }
 .wk-root .wk-tab { flex: 1 1 0; margin: 0 6px 0 0; padding-bottom: 5px; border-radius: 0 7px 7px 0; background: ${IVORY}; box-shadow: inset 0 -3px 0 #b9ac93; color: ${INK.lacquer}; }
 .wk-root .wk-tab b { font-size: 15px; letter-spacing: 0; }
