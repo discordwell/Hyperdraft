@@ -80,7 +80,8 @@ const set: SpotSet = {
       clock.value = time; push(glow, 1); push(breath, 1); if (time === 0) { next = 2.2; shut = -1; }
       if (time>next) { shut = next; next = time+3.4+(Math.sin(time*7.3)+1)*2.4; }
       const since = time-shut, down = shut<0 ? 0 : since<.14 ? since/.14 : since<.3 ? 1 : Math.max(0, 1-(since-.3)/.2);
-      eyes.forEach((e) => push(e, Math.max(down, .5)));
+      // Nothing looks up out of the pit any more (docs/yard/only-skating/cast.md).
+      face.visible = false; eyes.forEach((e) => (e.visible = false));
       crowd.forEach((g, i) => { g.visible = time === 0 || Math.sin(time*(.7+i*.13)+i*2.1)<.94; });
     } };
   },

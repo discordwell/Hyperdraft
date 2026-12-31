@@ -7020,7 +7020,7 @@ This takes back a line of ours, not of theirs: 5.254 says "never explicitly stat
 
 ### 5.260 Only Skating: the pictures, the bedtime theme, The Great No, the last fight (2026-12-31)
 
-About 05:35 UTC, after playing it to the end:
+About 05:35 UTC:
 
 > okay good. some thoughts on Only Skating:
 >
@@ -7042,3 +7042,96 @@ What was found under it, all of it ours:
 "Time eating aliens" was dictated. It is read as the devouring swarm of such worlds, whose name sounds like it when said fast; the game has its own since the first day, the Teeming.
 
 The limit of 5.39 stands: every figure is known at a glance as its kind and is the game's own design.
+
+### 5.261 Painted miniatures, the cutscenes first, and who Lord Alabaster is (Only Skating, 2026-12-31)
+
+About 15:50 UTC, after the pages with six hands and the new cast:
+
+> it's the cutscene pics that looked dumb, mostly.
+>
+> I like painted miniatures
+> stop being a little bitch and make Alabaster the clear Trazyn reference he is!
+
+This is the fourth time it is said. On 13 December, asked for the first time, it was "it's pretty obvious what a Necron looks like, okay?" and "You don't have to say, 'This is a copyrighted character'"; since then every version of him was made to look like less than that, out of a line of ours in 5.39. For him the line reads now: he is a clear reference, known at a glance, in a drawing and under a name of the game's own. What makes him one is what he does as much as how he looks: a skeleton king of metal who collects everything there is, battles too, stopped dead in glass cases; polite, vain, and with bodies of his own to spare.
+
+The pictures of the story are painted first, the fights after them, act by act.
+
+### 5.262 Nobody turns up in a later act only because he was in an earlier one (Only Skating, 2026-12-31)
+
+About 16:30 UTC, looking at the new pictures of the story as they came (the names on that page are the scenes'):
+
+> in The Deep End remember that Velvet can't touch the ground!
+>
+> One Session 1 the problem is that there are
+>
+> yes agreed on the museum!
+>
+> in One Session 2 I don't see the point in having the soldiers chase her bag. That was an Act 1 thing. No IG randos follow Scruff to the deep end. They end up just being references to characters who are kinda there.
+>
+> Trazyn doesn't collect his own bodies, but the reference is good
+
+The second line breaks off there. An hour before, version A of Lord Alabaster was picked out of three.
+
+- **Velvet** hangs clearly over the ground in every picture, as high as a stair step, with her shadow under her: it is what the last act rests on.
+- **The soldiers** want her bag in Act 1 and nowhere else. The sergeant's "lost booty" now ends that act, on the page after the Pay Wagon. Act 3 had three fights and a last picture with soldiers who had walked after her: nobody does any more. Whoever stands there guards the museum or is in it, and an exhibit that gets loose goes on with what it was stopped in.
+- **The lord** is never there himself; what he says of it: 5.263.
+
+### 5.263 Who has a model base, and the last blow (Only Skating, 2026-12-31)
+
+About 16:37 UTC:
+
+> I don't think any of the characters should have model bases, though I do like them printed like painted models
+>
+> you know what would be cool? if the charcters in Trazyn's colleciton did have bases!
+> and when you beat the last enemy, if the whole style transitioned briefly to the skate graphic colorful version!
+
+And of the lord's line after his fight, for which we had offered "That was a surrogate. I never come in person.":
+
+> he doesn't need a line. he can be like "I liked that body"
+
+- **Nobody stands on a base**, in the fights, on the map or in the wiki, but whoever is an exhibit: he has his base under him in the glass case, and still has it when he gets loose.
+- **When the last enemy of a run falls** the picture turns for a moment into the skateboard graphic, one of the six hands they had seen, and back.
+- "I liked that body." is their line, kept to the letter.
+
+### 5.264 A warning that shows itself needs no word (Only Skating, 2026-12-31)
+
+About 16:47 UTC, of the word that was scrawled over each gift of the dark gods where they are offered:
+
+> Okay I don't think that saying "don't" on the gifts of the dark gods is necessary. Just when you hover over them having the little spikes pop up is a fair warning
+
+The word is gone from the gifts. What a gift will cost shows itself when it is pointed at, as before. On the map in the opening, where Wheels warns of Velvet, it stays: that is the story.
+
+### 5.265 What stands on The Wall (Only Skating, 2026-12-31)
+
+About 16:50 UTC, of the page on which Wheels finds her name again:
+
+> at The Wall, I like the idea of a big spraypaint of "wheels was here" with kind of a kilroy skater picture
+> then underneath, faded, but barely legible, is "Velvet"
+
+The eight small signs that say how Velvet can be freed stand beside her faded name, as faded as it.
+
+### 5.266 Everybody looks like what he is, and how it ends well (Only Skating, 2026-12-31)
+
+About 17:20 UTC, having met two of the old figures again in fights whose painted ones were not in yet:
+
+> so the two Left and Right tweedledee and tweedledum strongmen on the seesaw it's like, okay, what is this why is this in a 40K fangame?
+>
+> same for the shrek ork. Dude does not need to look like shrek!
+
+About 19:25 UTC, once every fight had its painted figures:
+
+> okay so more only skating: I don't think we need an ork buddy. Orks are for Act 2. Also, even in the redeemed ending Velvet never touches the ground; she simply turns it into an upside.
+>
+> space marines need to look more like space marines, though I do think the candle pauldrons are funny. Maybe carrying bolters and power weapons and with some chapter heraldry on their armor? I think she should be transporting a squad of Lamenter lookalikes.
+>
+> One last scene is Velvet saying "get ready to jump, boys, 'cause I don't do landings (one panel). And I NEVER fall (four words, four panels, showing her ship swooping through some absolutely ridiculous incoming fire, just barely getting through but completely untouched.
+>
+> I love the demon horns on velvet's silhouette but she should be wearing her collar so it's actually plausible that a light source could cast that shadow. In the redeemed ending when they make you you see their shadows and it's just two girls, no horns.
+>
+> also the good ending for Scruff is her being chased two custodes, after somehow breaking into the Imperial Palace and fist-bumping the emperor (he's all skeletal on the golden throne but he's still doing the little fist-bump wiggle). She has left her skateboard by his feet and is riding on a golden one with a double aquila.
+
+- **Whoever has a new figure has it in every fight at once**, his place painted or not. The figures had gone in fight by fight with their places, and so an old one could still be met.
+- **Nobody comes along with her.** The orcs are Act 2's enemies and nothing else: Nibs is gone from the story, the pictures and the wiki. What he was there to say, the hungry ones around the Cook say themselves.
+- **The armoured knights** are at a glance what they are a joke on: shoulder plates larger than the head, a power pack, a square gun, a hammer with lightning on it, the sign of an order. The candle wax on the shoulders stays. The signs are the game's own.
+- **Velvet's horns are her collar's**: two tall points that throw them in any light. In the good ending the collar is folded down, and the two who kiss have two plain shadows.
+- **The good ending**, after the kiss: her line at the controls; "And I NEVER fall", a panel to a word; Scuff's fist on the Emperor's, and his hand that opens and wiggles; Scuff down the golden hall with two guards behind her, her old board at his feet. It ends there. The zine's last page is drawn in the other ending only.

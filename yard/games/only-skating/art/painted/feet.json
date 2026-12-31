@@ -156,5 +156,34 @@
   "stands": 169,
   "draws": 585,
   "lands": 1234
+ },
+ "oathless-1": {
+  "stands": 193,
+  "draws": 626,
+  "lands": 1285
+ },
+ "receiver-1": {
+  "stands": 454,
+  "draws": 1080
+ },
+ "bailiff_spin-1": {
+  "stands": 202,
+  "special": 679,
+  "lies": 1282
+ },
+ "bailiff_grind-1": {
+  "stands": 229,
+  "special": 702,
+  "lies": 1245
+ },
+ "bailiff_hands-1": {
+  "stands": 233,
+  "special": 692,
+  "lies": 1241
+ },
+ "bailiff_flip-1": {
+  "stands": 210,
+  "special": 697,
+  "lies": 1249
  }
 }

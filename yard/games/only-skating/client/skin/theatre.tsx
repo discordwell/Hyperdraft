@@ -1,7 +1,7 @@
 import { Box3, Group, type Object3D } from 'three';
 import type { Cast, Cinema } from '../../../../packages/shell/src/cinema/scene.tsx';
 import { makeStage } from '../../../../packages/shell/src/cinema/stage.tsx';
-import { DRAWN_SHARE, FEET_DROP, heroGodsOf } from '../shape.tsx';
+import { DRAWN_SHARE, FEET_DROP, PLATE, heroGodsOf } from '../shape.tsx';
 import { isParty } from './parties.ts';
 import { posed } from './burns.ts';
 import { makeCast } from './cast.ts';
@@ -38,7 +38,7 @@ import type { PaintedScuff } from './cutouts/scuff.ts';
 export { step, type Step };
 
 /** A fight in no spot of its own: its people alone are painted. */
-const NOWHERE = paintsOf(null);
+const NOWHERE = paintsOf(null), PARK = paintsOf('last-park');
 /** Where her board is as she holds it up against a blow (tricks.ts `guards`), before her middle and up from it, in her heights. */
 const HER_BOARD = [.3, -.02] as const;
 
@@ -259,7 +259,7 @@ function cinema(mode: Step): Cinema & { step: Step } {
       ranks.clear();
       light = title ? 'picture' : 'lamp';
       const spot = title ? null : spotOfPlate(name);
-      paints = (spot === null ? null : paintsHere(spot)) ?? NOWHERE;
+      paints = (spot === null ? (!title && name === PLATE['last-park'] ? PARK : null) : paintsHere(spot)) ?? NOWHERE;
       paints.begins(); cartIs(paints.cart ?? null);
       return paintedFor(light, () => {
         const world = paints.world?.() ?? makeWorld(name, title, mode);

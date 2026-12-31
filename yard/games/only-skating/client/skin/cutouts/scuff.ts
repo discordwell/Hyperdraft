@@ -121,12 +121,16 @@ const HERS = [.93, .91, .89] as const;
 /** Forms that are shown by the picture of another. */
 const SHOWN_BY: Readonly<Record<string, string>> = { flies: 'tucks', stomps: 'lands', coasts: 'pushes', punches: 'reaches', held: 'met', foot: 'tail' };
 
-export function paintedScuff(key: string, url: string, sheet: Sheet, deck: { readonly url: string; readonly sheet: Sheet }) {
+/** What a god leaves on her: a picture of that alone, in every pose it is seen in, which lies over hers. */
+export type Mark = { readonly god: string; readonly url: string; readonly sheet: Sheet };
+
+export function paintedScuff(key: string, url: string, sheet: Sheet, deck: { readonly url: string; readonly sheet: Sheet }, marks: readonly Mark[] = []) {
   const root = new T.Group(), base = new T.Group();
   root.name = key; base.name = 'stance'; base.position.y = -.5; base.scale.setScalar(1/TALL); root.add(base);
-  const her = pane(url, sheet, HERS), board = pane(deck.url, deck.sheet, HERS), own = new T.Group();
+  const her = pane(url, sheet, HERS), board = pane(deck.url, deck.sheet, HERS), own = new T.Group(), left = marks.map((m) => pane(m.url, m.sheet, HERS));
   // In heights of hers, as she is painted; the marks of a trick are in the rig's own units beside her (marks.ts).
-  own.scale.setScalar(TALL); own.position.y = -1.4; base.add(own); own.add(board.mesh, her.mesh);
+  own.scale.setScalar(TALL); own.position.y = -1.4; base.add(own); own.add(board.mesh, her.mesh, ...left.map((m) => m.mesh));
+  left.forEach((m, i) => { m.mesh.name = `change:${marks[i]!.god}`; });
   board.uniforms.grounded.value = 0; board.mesh.position.z = -.002;
   // Where a fire that stays on her burns (burns.ts).
   const hips = [-1, 1].map((s) => { const g = new T.Object3D(); g.name = `leg${s}`; own.add(g); return g; });
@@ -137,10 +141,16 @@ export function paintedScuff(key: string, url: string, sheet: Sheet, deck: { rea
     last = p; her.uniforms.time.value = board.uniforms.time.value = time;
     // Between two tricks she breathes, and the board runs on under her.
     const breath = stance === null && time > 0 ? Math.sin(time*2.6) : 0;
-    her.show(shown(p), breath === 0 ? held : { ...held, gives: (held.gives ?? 0)+.008*breath, over: (held.over ?? 0)+.006*Math.sin(time*1.7) });
+    const now = shown(p), so = breath === 0 ? held : { ...held, gives: (held.gives ?? 0)+.008*breath, over: (held.over ?? 0)+.006*Math.sin(time*1.7) };
+    her.show(now, so);
     const off = Math.min(1, Math.max(0, (held.at?.[1] ?? 0)*4));
     her.uniforms.grounded.value = p === 'plants' || BARE.has(p) && p !== 'over' ? .6 : 1-off;
     her.mesh.position.z = (s.near ?? 0)/TALL;
+    // Seen from behind she has no eyes: a pose where a mark is not seen has none of it.
+    left.forEach((m, i) => {
+      m.mesh.visible = m.has(now);
+      if (m.mesh.visible) { m.show(now, so); m.uniforms.time.value = time; m.uniforms.grounded.value = her.uniforms.grounded.value; m.mesh.position.z = her.mesh.position.z+.0005*(i+1); }
+    });
     board.mesh.visible = b !== null && her.has('over');
     if (b && board.mesh.visible) { board.show(b.pose, { at: b.at, turn: b.turn, flip: b.flip }); board.mesh.position.z = her.mesh.position.z-.002; }
     for (const h of hips) h.position.set(held.at?.[0] ?? 0, (held.at?.[1] ?? 0)+.42*(p === 'down' ? .3 : 1), her.mesh.position.z);
