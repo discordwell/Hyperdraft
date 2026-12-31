@@ -1179,7 +1179,8 @@
      "second": "he holds out a pen in one hand and a sheet of paper in the other.",
      "hit": "he is hit: a plate springs open at his chest.",
      "lies": "he sits on the ground against his own sword, helm in his lap, papers round him."
-    }
+    },
+    "size": 1.24
    }
   ]
  },
@@ -1287,19 +1288,22 @@
     "poses": {
      "lands": "she shoves forward with both flat hands, coat flying behind her.",
      "sits": "she sits on the edge of her board in the air as on a wall, legs hanging."
-    }
+    },
+    "size": 1.14
    },
    {
     "poses": {
      "hit": "she is hit: coat and hair thrown forward round her, board tilted.",
      "hangs": "she hangs in the air as if somebody held her by the collar, head down, arms loose, toes over the board."
-    }
+    },
+    "size": 1.0
    },
    {
     "poses": {
      "lies": "she lies on the ground on her back, board beside her, for once touching it, and laughs.",
      "rides": "she rides, low, knees bent, wheels on the ground, arms out, delighted."
-    }
+    },
+    "size": 1.0
    }
   ],
   "man": true
@@ -1318,19 +1322,22 @@
     "poses": {
      "lands": "the blade has come round before it, low and hooked.",
      "second": "it bows forward, the hollow wide open like a door."
-    }
+    },
+    "size": 1.14
    },
    {
     "poses": {
      "takes": "it has reached far out to the left with the hooked blade, and the hook has caught behind the edge of a heavy steel shield that nobody holds any more and tears it away towards itself.",
      "hit": "it is hit: plates and pads burst off it."
-    }
+    },
+    "size": 1.0
    },
    {
     "poses": {
      "kneels": "down on one knee, one hand on the ground, horns forward.",
      "lies": "it has fallen in on itself, an empty hide with horns, plates round it."
-    }
+    },
+    "size": 1.14
    }
   ]
  },

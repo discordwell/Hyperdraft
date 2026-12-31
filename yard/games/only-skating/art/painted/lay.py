@@ -38,7 +38,7 @@ def saved(im, name, q=86):
     im.save(OUT / f"{name}.webp", quality=q, method=5, alpha_quality=95, exact=im.mode == "RGBA")
 
 
-def ground(im, key):
+def ground(im, key, known=None):
     """The ground of a place, cut to what is in it, and where in it the ledge she rides and the floor below it lie, px."""
     a = np.asarray(im.convert("RGBA")).copy(); a[..., 3] = np.where(a[..., 3] < 24, 0, a[..., 3])
     solid = a[..., 3] > 128; h, w = solid.shape
@@ -46,6 +46,7 @@ def ground(im, key):
     top = np.where(solid.any(0), solid.argmax(0), h)
     mode = lambda part: int(np.bincount(part[part < h]).argmax())
     ledge, floor = mode(top[int(w * .04):int(w * .4)]), mode(top[int(w * .68):int(w * .97)])
+    if known: ledge, floor = known
     mid = (ledge + floor) / 2
     near = lambda line: np.where(np.abs(top - line) <= max(5, h * .009))[0]
     on, off = near(ledge), near(floor)
@@ -84,7 +85,7 @@ def together(raw, places, key):
         # What she rides is not painted yet, or was painted sloping: a block of the same ground, one step higher.
         high = FLOOR - STEP; long = int(w * .52); out[high:FLOOR + 6, :long, :3] = im[at:at + STEP + 6, :long]; out[high:FLOOR + 6, :long, 3] = 255
         side = np.linspace(1, .35, 26)[None, :, None]; out[high:FLOOR + 6, long - 26:long, :3] = (out[high:FLOOR + 6, long - 26:long, :3] * side).astype("uint8")
-        return Image.fromarray(far), Image.fromarray(out)
+        return Image.fromarray(far), Image.fromarray(out), (high, FLOOR)
     row = cuts(Image.open(sheet).convert("RGBA"), len(places["rides"][group]), len(places["rides"][group]))[places["rides"][group].index(base)]
     x0, y0, x1, y1, mask = row; piece = np.asarray(Image.open(sheet).convert("RGBA")).copy(); piece[..., 3] = np.where(mask, piece[..., 3], 0); piece = piece[y0:y1, x0 + round((x1 - x0) * places["places"][base].get("from", 0)):x1]
     # Its level upper edge is what she rides; what is below the floor's edge is behind it.
@@ -95,10 +96,11 @@ def together(raw, places, key):
         light = np.clip(mean(raw / f"{key}.png") / mean(raw / f"{base}.png"), .3, 1.6); b = np.asarray(small).astype(float); b[..., :3] = np.clip(b[..., :3] * light, 0, 255); small = Image.fromarray(b.astype("uint8"))
     # Under it the floor is in its shade.
     shade = np.linspace(.45, 1, 26)[:, None, None]; end = min(w, size[0]); out[FLOOR:FLOOR + 26, :end, :3] = (out[FLOOR:FLOOR + 26, :end, :3] * shade).astype("uint8")
-    canvas = Image.fromarray(out); cut = round(size[0] * .02); canvas.alpha_composite(small.crop((cut, 0, min(size[0], cut + w), size[1])), (0, max(0, FLOOR + 8 - size[1])))
+    # Of a long one the end is what counts: the floor begins well before the picture ends.
+    canvas = Image.fromarray(out); cut = max(round(size[0] * .02), size[0] - round(w * .72)); canvas.alpha_composite(small.crop((cut, 0, min(size[0], cut + w), size[1])), (0, (up := max(0, FLOOR + 8 - size[1]))))
     # The floor's own edge stands before the foot of it.
     lip = out[FLOOR + 5:FLOOR + 40]; canvas.paste(Image.fromarray(lip), (0, FLOOR + 5))
-    return Image.fromarray(far), canvas
+    return Image.fromarray(far), canvas, (up + round(level * k), FLOOR)
 
 
 def main():
@@ -143,11 +145,11 @@ def main():
         # The first ones have a picture of what is far and one of their ground; all others are put together out of the one.
         two = (Image.open(far), Image.open(near)) if far.exists() and near.exists() else together(raw, places, key)
         if two is None: continue
-        if near.exists(): two = (two[0], Image.open(near))
+        if near.exists(): two = (two[0], Image.open(near))  # and where its lines lie is read off it
         im = two[0].convert("RGB"); hero, floor = lane.levels(key); tone = places["places"][key].get("tone")
         if tone: im = Image.fromarray((np.asarray(im) * np.array(tone)).astype("uint8"))
         im = lane.calms(im, hero, floor, she); finds.append(lane.told(key, lane.seen(im, hero, floor, she))[1])
-        saved(im, f"place.{key}-far", 84); grounds[key] = ground(two[1], key)
+        saved(im, f"place.{key}-far", 84); grounds[key] = ground(two[1], key, *two[2:])
     # Those of the plan as well, by whose names they go; one in another's clothes has that one's.
     for key, name in plan["small"].items():
         s = figures[name]["sheets"][0]; f = Path(s["file"]); small.append((key, people.get(name, {}), f, cuts(Image.open(f).convert("RGBA"), len(s["poses"]), s.get("rows", 1))[0]))
@@ -169,8 +171,14 @@ def main():
         t.write("\n/** The painted places: how large each one's ground is, px, and where in it the ledge she rides and the floor before it lie, where the ledge ends and where the floor begins. */\nexport type Ground = { readonly wide: number; readonly high: number; readonly ledge: number; readonly floor: number; readonly ends: number; readonly toe: number };\nexport const GROUNDS: Readonly<Record<string, Ground>> = {\n" + "\n".join(rows) + "\n};\n")
     import marks
     with TS.open("a") as t: t.write(marks.main(raw, OUT))
-    # What ground each foe takes as he stands painted, for the page, which lays them out before the stage is there.
+    # A thing with a joint is two of its own cut ("parts" in places.json): of each, its box within the thing's and the point it turns about, px.
     import re
+    for group, m in places["moves"].items():
+        for name, parts in m.get("parts", {}).items():
+            def split(got):
+                x, y, *_ = (float(v) for v in got[2].split(",")); return got[0] + ", ".join([got[1]] + [f'"{q}": [{x + b[0]:g}, {y + b[1]:g}, {b[2]}, {b[3]}, {b[4]}, {b[5]}, 0, 0]' for q, b in parts.items()])
+            TS.write_text(re.sub(rf'(  "moves-{group}": .*?)("{name}": \[([^\]]*)\])', lambda g: split((g[1], g[2], g[3])), TS.read_text()))
+    # What ground each foe takes as he stands painted, for the page, which lays them out before the stage is there.
     laid = {k: [float(v) for v in c.split(",")] + [float(u)] for k, u, c in re.findall(r'"([\w-]+)": \{ wide: \d+, high: \d+, unit: ([\d.]+), cuts: \{.*?"stands": \[([^\]]*)\]', TS.read_text())}; foes = {k for k, *_ in small} | {"brother"}
     span = lambda c, k: f"{{ left: {c[4] / c[-1] / .92:.2f}, right: {(c[2] - c[4]) / c[-1] / .92:.2f}, top: {max(people.get(k, {}).get('top', 0), c[5] / c[-1]) / .92:.2f} }}"
     SPANS.write_text("// Written by art/painted/lay.py: do not edit. How far each painted foe reaches to both sides of his feet, in shares of the height a\n// figure is built in, and how high he is as he stands, what he holds over his head with him, in the same.\nexport const PAINTED: Readonly<Partial<Record<string, { readonly left: number; readonly right: number; readonly top: number }>>> = {\n" + "".join(f"  {k}: {span(c, k)},\n" for k, c in laid.items() if k in foes) + "  // She herself.\n  player: { left: 0.5, right: 0.5, top: 1 },\n};\n")

@@ -6,6 +6,7 @@
 import * as T from 'three';
 import { chalkOn } from '../chalk.ts';
 import { SPOTS, spotOf, type SpotId } from '../../spots.ts';
+import { TIPPED, TIPS, tipsFor } from '../../tips.ts';
 import { file, fileOf } from './files.ts';
 import { pane } from './pane.ts';
 import { paintedPlace, stone, type Layer } from './place.ts';
@@ -17,11 +18,12 @@ import { sheetOf } from './who.ts';
  * `size`: how high one px of it is, in heights of the stage. `part`: in which part of the move it is its turn. `does`:
  * `drops` it tips, falls and is gone; `grows` it was not there and is; `goes` it is carried over `to`; `passes` the same, and is
  * there only on its way; `falls` it comes down where the trick names somebody, else on the floor under it, and stays; `topples` it
- * goes over to the left and lies; `shows` it is there from then on, and `hides` until then; `stays` it only moves as `rings` says.
+ * goes over to the left (`flip`: to the right) and lies; `shows` it is there from then on, and `hides` until then; `stays` it only
+ * moves as `rings` says; `visits` it comes down hard on whom the trick names, else on `to`, stands there and goes back where it was.
  */
 type Thing = {
   readonly cut: string; readonly at: readonly [across: number, down: number]; readonly size: number;
-  readonly does: 'drops' | 'grows' | 'goes' | 'passes' | 'falls' | 'topples' | 'shows' | 'hides' | 'stays'; readonly to?: readonly [across: number, down: number, larger?: number];
+  readonly does: 'drops' | 'grows' | 'goes' | 'passes' | 'falls' | 'topples' | 'shows' | 'hides' | 'stays' | 'visits'; readonly to?: readonly [across: number, down: number, larger?: number];
   /** It isn't there before its move begins. */
   readonly late?: true;
   /** How often it turns over on its way; and the move at which it swings from where it hangs. */
@@ -29,6 +31,10 @@ type Thing = {
   /** It lies behind whoever stands there: in the shade, a little out of focus, all the time. */
   readonly far?: true;
   readonly part?: readonly [from: number, to: number]; readonly z?: number; readonly flip?: true;
+  /** One of several alike, of which only the one goes that stands nearest to whom the trick names, and stays gone; where it names nobody, they go one after another. */
+  readonly each?: true;
+  /** It is out of the picture while one of these is under way, and there again after it. */
+  readonly out?: readonly string[];
   /** It hangs behind the lane she rides: in the shade and out of focus, until it moves. */
   readonly back?: true;
 };
@@ -82,12 +88,33 @@ const ROWS: Readonly<Partial<Record<SpotId, Row>>> = {
   // ---- the front ----
   // A trick whose thing is not painted yet has nothing under its name: the chalk is struck through all the same.
   trench: { sign: [.56, .5, .5], stirs: [{ move: 'daylight', at: [.56, .46], r: [.09, .17], light: 2.4 }] },
-  lander: { moves: { furrow: [] } }, bitten: { sign: [.52, .6, .6], moves: { holes: [] } }, 'bitten-more': { moves: { steps: [] } }, 'trench-tolls': { moves: { poles: [] } },
-  toll: { moves: { stamp: [] } }, 'toll-more': { moves: { forms: [] } }, crater: { moves: { chains: [] } }, 'crater-ring': { moves: { chains: [], fists: [] } },
-  gun: { moves: { floater: [] } }, 'gun-embers': { moves: { letters: [] } }, pots: { moves: { pots: [] } }, flyover: { moves: { gap: [], lorry: [] } },
-  // At the eighth card the fire under it roars.
-  engine: { sign: [.87, .38, .6], stirs: [{ move: 'lid', at: [.823, .3], r: [.07, .09], light: 1.9 }], fires: [[.823, .3, .03]] },
-  camp: { moves: Object.fromEntries(SPOTS.camp.moves.map((m) => [m, []])), fires: [[.55, .36, .05], [.75, .4, .05], [.4, .33, .03], [.92, .33, .03]] },
+  'trench-tolls': { sheet: 'act2-a', moves: { poles: [.44, .7].flatMap((u) => [{ cut: 'weight', at: [u, .735] as const, size: .0011, does: 'stays' as const, z: 1.5 }, { cut: 'bar', at: [u, .575] as const, size: .0011, does: 'goes' as const, rolls: -.22, z: 1.6 }]) } },
+  // He is dragged along behind her by his hold.
+  lander: { sheet: 'act2-c', moves: { furrow: [{ cut: 'furrow', at: [.5, .76], size: .00075, does: 'grows', z: 2.9 }] } },
+  // Three holes and three men; the one she stops in caves in.
+  bitten: { sign: [.52, .6, .6], sheet: 'act2-a', moves: { holes: [.5, .68, .86].flatMap((u) => [{ cut: 'hole', at: [u, .75] as const, size: .0011, does: 'hides' as const, each: true as const, z: 1.5 }, { cut: 'fallen', at: [u, .75] as const, size: .0011, does: 'grows' as const, each: true as const, z: 1.5 }]) } },
+  // What is left of the stair is eaten a step at a time, from the top.
+'bitten-more': { sheet: 'act2-a', moves: { steps: Array.from({ length: 6 }, (_, i) => ({ cut: 'step', at: [.74-.05*i, .36+.065*i] as const, size: .0009, does: 'hides' as const, part: [i/6, (i+1)/6] as const, z: 1.4+i*.01 })) } },
+  // It comes down on whoever has given her his licence, and goes up again.
+  toll: { sheet: 'act2-a', moves: { stamp: [{ cut: 'stamp', at: [.47, .3], to: [.52, .735], size: .0011, does: 'visits', z: 2.6 }] } },
+  'toll-more': { sheet: 'act2-a', moves: { forms: [[.47, .735, .5, 1], [.465, .535, 0, .5]].map(([u, v, from, to]) => ({ cut: 'bundle', at: [u!, v!] as const, size: .00085, does: 'drops' as const, part: [from!, to!] as const, z: 1.5 })) } },
+  crater: { stirs: [{ move: 'chains', at: [.71, .22], r: [.3, .3], about: [.71, -.2], sways: .07 }] },
+  // The harder he is going to hit, the brighter the lamp over the ring.
+  'crater-ring': { stirs: [{ move: 'fists', at: [.72, .13], r: [.05, .05], light: 1.6 }, { move: 'fists', at: [.55, .42], r: [.3, .12], light: 1.35 }, { move: 'chains', at: [.54, .3], r: [.16, .1], about: [.54, .1], sways: .05 }] },
+  gun: { stirs: [{ move: 'floater', at: [.8, .1], r: [.05, .16], about: [.785, -.04], sways: .25 }] },
+  // Each match of his fans the embers it stands in.
+  'gun-embers': { stirs: [{ move: 'letters', at: [.78, .4], r: [.2, .11], light: 2.1 }] },
+  // They stand in front of him, and go over on the others.
+  pots: { sheet: 'act2-b', moves: { pots: [{ cut: 'pots', at: [.44, .745], size: .00115, does: 'topples', flip: true, z: 2.2 }] } },
+  // It has hung over the edge for years.
+  flyover: { sheet: 'act2-b', moves: { gap: [], lorry: [{ cut: 'lorry', at: [.875, .468], size: .0005, does: 'drops', z: 1.2 }] } },
+  // At the eighth card the fire under it roars, and it boils over.
+  engine: { sign: [.87, .38, .6], stirs: [{ move: 'lid', at: [.823, .3], r: [.07, .09], light: 1.9 }], fires: [[.823, .3, .03]], sheet: 'act2-b',
+    moves: { lid: [[.78, .5], [.83, .58], [.74, .66]].map(([u, from]) => ({ cut: 'steam', at: [u!, .42] as const, to: [u!+.05, .2, 1.8] as const, size: .0007, does: 'passes' as const, part: [from!, 1] as const, z: 1.4 })) } },
+  // The pot goes over to the right and rolls out over them, as many as there is heat for, one after another; or he brings it to her.
+  camp: { sheet: 'act2-c', fires: [[.55, .36, .05], [.75, .4, .05], [.4, .33, .03], [.92, .33, .03]], stirs: [{ move: 'heat', at: [.7, .42], r: [.32, .1], light: 1.6 }], moves: {
+    ...Object.fromEntries(Object.entries(TIPPED).map(([name, pots]) => [name, Array.from({ length: pots }, (_, i) => ({ cut: 'tipped', at: [.44, .735] as const, to: [1.35, .735] as const, size: .0011, does: 'passes' as const, flip: true as const, z: 2.6+i*.1, part: [(TIPS.apart*i+90)/tipsFor(pots), (TIPS.apart*i+TIPS.down+TIPS.out)/tipsFor(pots)] as const }))])),
+    dips: [{ cut: 'pot', at: [.42, .735], to: [.22, .36], size: .0011, does: 'visits', out: Object.keys(TIPPED), z: 1.6 }, { cut: 'gush', at: [.165, .61], size: .0011, does: 'passes', part: [.26, .62], z: 3.6 }] } },
   // What moves there is in the Brothers' own hands (pair.ts).
   'camp-plank': { moves: { plank: [], plank2: [] } },
   larder: { sign: [.336, .525, .9], ends: .33, fires: [[.85, .275, .03]], sheet: 'larder', moves: { shelves: SHELVES } },
@@ -129,8 +156,22 @@ export function placeOf(id: SpotId): ReturnType<typeof paintedPlace> {
     const things = Object.entries(row.moves ?? {}).flatMap(([move, all]) => all.map((thing, i) => {
       const p = pane(file(`moves-${row.sheet}`), sheetOf(`moves-${row.sheet}`)!), at = new T.Group();
       p.uniforms.grounded.value = 0; p.mesh.renderOrder = 9+i; at.position.z = thing.z ?? 2; at.add(p.mesh); root.add(at);
-      return { move, thing, p, at, near: 5-(thing.z ?? 2) };
+      const alike = all.filter((x) => x.each && x.cut === thing.cut);
+      return { move, thing, p, at, near: 5-(thing.z ?? 2), nth: alike.indexOf(thing), alike };
     }));
+    /** Which of those alike have gone, by their move. */
+    const gone = new Map<string, Set<number>>();
+    /** How far along one of several alike is. */
+    const ofEach = (move: string, nth: number, alike: readonly Thing[]): number => {
+      const far = place!.done(move), whom = place!.where(move), went = gone.get(move) ?? gone.set(move, new Set()).get(move)!;
+      if (whom === null) {
+        if (went.size !== Math.round(far*alike.length)) { went.clear(); alike.forEach((_, i) => { if (far*alike.length >= i+1) went.add(i); }); }
+        return went.has(nth) ? 1 : Math.min(1, Math.max(0, far*alike.length-went.size-alike.slice(0, nth).filter((_, i) => !went.has(i)).length));
+      }
+      const off = (i: number): number => Math.abs(alike[i]!.at[0]-whom[0]), his = alike.reduce((best, _, i) => (off(i) < off(best) ? i : best), 0);
+      if (far >= 1) went.add(his);
+      return went.has(nth) ? 1 : nth === his ? far : 0;
+    };
     let wide = 2.56;
     return {
       fit(a) {
@@ -145,18 +186,20 @@ export function placeOf(id: SpotId): ReturnType<typeof paintedPlace> {
       },
       animate(time) {
         mark?.animate(time);
-        for (const { move, thing: { cut, at: [u, v], to, size, does, part = [0, 1], flip, back, far, rolls, rings, late }, p, at, near } of things) {
-          const t = Math.min(1, Math.max(0, (place!.done(move)-part[0])/(part[1]-part[0]))), on = t > 0 && t < 1;
+        for (const { move, thing: { cut, at: [u, v], to, size, does, part = [0, 1], flip, back, far, rolls, rings, late, each, out }, p, at, near, nth, alike } of things) {
+          const t = Math.min(1, Math.max(0, ((each ? ofEach(move, nth, alike) : place!.done(move))-part[0])/(part[1]-part[0]))), on = t > 0 && t < 1;
           const k = does === 'goes' || does === 'passes' ? soft(t) : 0, fall = does === 'drops' ? Math.max(0, (t-.24)/.76) : 0;
           // Down in the first half, faster as it comes; one hop, and it lies.
           const down = does === 'falls' ? Math.min(1, t/.5)**2 : 0, hop = does === 'falls' && t > .5 ? .026*Math.abs(Math.sin((t-.5)*4*Math.PI))*Math.max(0, 1-(t-.5)*2.4) : 0;
-          const end = does === 'falls' ? place!.where(move) ?? [u, floor] as const : to ?? [u, v], way = k+down;
+          const press = does === 'visits' ? (t < .28 ? (t/.28)**2 : t < .5 ? 1 : 1-soft((t-.5)/.5)) : 0;
+          const end = does === 'falls' ? place!.where(move) ?? [u, floor] as const : does === 'visits' ? place!.where(move) ?? to ?? [u, floor] as const : to ?? [u, v], way = k+down+press;
           const over = does === 'topples' ? Math.min(1, Math.max(0, (t-.25)/.55))**2 : 0, knock = does === 'topples' && t > .8 ? .05*Math.sin((t-.8)*31)*(1-t)*5 : 0;
           const swing = rings === undefined ? 0 : ((q) => q <= 0 || q >= 1 ? 0 : .3*Math.sin(q*19)*(1-q)*(1-q))(place!.done(rings));
           const jolt = rolls !== undefined && on ? .006*Math.abs(Math.sin(t*23))*(1-t) : 0;
           at.position.x = (u+(end[0]-u)*way-.5)*wide*near; at.position.y = (.5-(v+(end[1]-v)*way-hop-jolt))*near-1.5*fall*fall*near; at.scale.setScalar(size*(1+((to?.[2] ?? 1)-1)*way)*near);
-          at.rotation.z = (does === 'drops' ? -.34*Math.min(1, t*3)**2-.5*fall : 0)+1.5*over-knock+swing+(rolls ?? 0)*Math.PI*2*k+(time > 0 && rings !== undefined && t <= 0 ? .014*Math.sin(time*.9+u*9) : 0);
+          at.rotation.z = (does === 'drops' ? -.34*Math.min(1, t*3)**2-.5*fall : 0)+(flip ? -1 : 1)*(1.5*over-knock)+swing+(rolls ?? 0)*Math.PI*2*k+(time > 0 && rings !== undefined && t <= 0 ? .014*Math.sin(time*.9+u*9) : 0);
           at.visible = late && t <= 0 ? false : does === 'drops' ? t < 1 : does === 'passes' ? on : does === 'grows' || does === 'shows' ? t > .02 : does === 'hides' ? t < .98 : true;
+          if (out?.some((name) => ((q) => q > .1 && q < 1)(place!.done(name)))) at.visible = false;
           if (far) { p.uniforms.soft.value = 1.6; p.uniforms.tone.value.setScalar(.62); }
           if (back) { const clear = soft(t*6); p.uniforms.soft.value = 3.2*(1-clear); p.uniforms.tone.value.setScalar(.3+.7*clear); }
           p.show(cut, { ...(does === 'grows' ? { high: Math.max(.02, t), wide: Math.max(.3, t) } : {}), ...(flip ? { flip: true } : {}) });

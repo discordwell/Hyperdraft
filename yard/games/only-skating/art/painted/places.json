@@ -485,7 +485,8 @@
    "below": "packed clay with old bones, a boot and a road's broken tar in it",
    "near": "the far half of the road",
    "rides": "a crash barrier, dented steel",
-   "ends": "where it is torn and bent down"
+   "ends": "where it is torn and bent down",
+   "edge": 0.6535
   },
   "girder": {
    "act": 2,
@@ -548,6 +549,21 @@
    "ends": "at a corner with a brass plate",
    "room": true,
    "peopled": true
+  },
+  "plinths-far": {
+   "act": 3,
+   "ledge": "a step of white polished stone",
+   "below": "dark stone vaults and a rusted girder",
+   "room": true,
+   "peopled": true,
+   "is": "the hall of the glass cases at night, its lights off: one case of dull green glass on a low black foot, as long as a street, runs away from us at the right, and its front pane has a jagged hole in it as large as a door; splinters of green glass lie before it on the floor; behind it, dim, stand two more such cases, whole, and in them dark ranks of stopped soldiers with long bayonets, only their outlines; a brass post with a thick red rope is knocked over.",
+   "eye": "from the floor, along the front of the broken case.",
+   "shape": "one long glass box with a black jagged hole.",
+   "light": "one brass lamp left on, low, over the broken pane; all else dark blue-green.",
+   "near": "the broken case and the splinters",
+   "rides": "the tops of three plinths pushed together",
+   "ends": "at a corner with a brass plate",
+   "plain": true
   },
   "cart": {
    "act": 3,
@@ -613,6 +629,20 @@
    "room": true,
    "peopled": true
   },
+  "ditch": {
+   "act": 3,
+   "is": "a piece of a battlefield in a hall of the museum: a concrete storm drain, a wide channel with a round black tunnel mouth, cut out of the ground whole with the clay and the dead grass still on it, and set on a long white plinth with a blank brass label; the glass that stood round it is broken, jagged green teeth of it stand along the lip; a thick red rope on brass posts before it.",
+   "eye": "at the height of the plinth, into the tunnel mouth.",
+   "shape": "a round black mouth in a trough.",
+   "light": "one gallery lamp from above, the rest dark green-grey.",
+   "ledge": "the drain's own lip, worn grey concrete",
+   "below": "dark stone vaults and a rusted girder",
+   "near": "the channel and the tunnel mouth",
+   "rides": "the channel's own concrete lip",
+   "ends": "at the clean saw cut",
+   "room": true,
+   "plain": true
+  },
   "frame": {
    "act": 3,
    "is": "the museum's store of iron: a wall of black iron four storeys high that pulls, everything steel that ever came near it hangs flat against it, helmets, breastplates, half a tram, skateboards by their trucks, a bell; before it a red rope on brass posts.",
@@ -630,6 +660,20 @@
   "frame-sold": {
    "of": "frame",
    "now": "the same wall stripped: what hung on it lies in two high heaps left and right, between them the floor is bare; only pale outlines of the things are left on the iron."
+  },
+  "post": {
+   "act": 3,
+   "is": "his stamp collection: a hall of the museum with one wall ten metres high made of small dark oak pigeonholes, in each a bundle of old unopened envelopes, a few of them drawn half out; before it a tall ladder on rails and at the right one glass case with a single envelope standing in it; thick red ropes on brass posts.",
+   "eye": "from the sorting bench, up at the wall.",
+   "shape": "a grid of a thousand small dark squares.",
+   "light": "a skylight, grey, from the right.",
+   "ledge": "a step of worn boards",
+   "below": "dark stone vaults and a rusted girder",
+   "near": "the lowest pigeonholes, the ladder and the case",
+   "rides": "a long sorting bench, oak",
+   "ends": "at a drawer pulled out",
+   "room": true,
+   "plain": true
   },
   "queue": {
    "act": 3,
@@ -879,7 +923,27 @@
     "a barrier pole, striped red and white, exactly level, an iron weight at its right end.",
     "a wooden rubber stamp as large as a tower, a turned knob on top, its under side black and wet with ink.",
     "a bale of yellowed paper forms tied with string, as large as a cart."
-   ]
+   ],
+   "parts": {
+    "pole": {
+     "weight": [
+      360,
+      0,
+      135,
+      187,
+      70,
+      187
+     ],
+     "bar": [
+      0,
+      15,
+      402,
+      40,
+      443,
+      19
+     ]
+    }
+   }
   },
   "act2-b": {
    "names": [
