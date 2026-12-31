@@ -136,10 +136,10 @@ He loses in act 1 or not at all. So Regular stays as it was.
 |---|---|---|---|---|
 | a mixed list | 41 (120 runs) | 45 (120) | 93 (60) | 95 (60) |
 | round emails | 10 (60); with today's people 17 (60) | 43 (120) | 83 (60) | 90 (60) |
-| round outdoing | 23 (60); with today's people 21 (58) | 44 (120) | 84 (56) | 95 (60) |
+| round outdoing | 23 (60); with today's people 22 (60) | 44 (120) | 84 (56) | 95 (60) |
 | no card taken at all | 12 (60) | 18 (60) | not counted | 88 (60) |
 | a first-time player | | | 30 (120) | 53 (120) |
 
 60 runs are known to ±12, 120 to ±9. Of 100 won fights of act 4 on Hard 5, 6 and 7 end on the first day (mixed, emails, outdoing; 5 before) and 30, 31 and 26 on the second (20 before).
 
-**Relocating:** in 24 outdoing runs on Hard somebody is relocated 1.2 times a fight with Relocation Package on the list and 0.6 times without it. The player by hand who had it called it the best puzzle of the run; the two who had not moved somebody in their own row once in 19 fights.
+**Relocating:** in 24 outdoing runs on Hard somebody is relocated 1.2 times a fight with Relocation Package on the list and 0.6 times without it. The player by hand who had it called it the best puzzle of the run; the two who did not have it moved somebody in their own row a single time in 18 fights.
