@@ -301,18 +301,28 @@
   "number": true
  },
  "deep_trooper": {
-  "like": "trooper",
-  "who": "the same thin tired conscript, grey with dust, no helmet any more, barefoot, his boots hanging round his neck by the laces, the sack still open",
+  "kin": "trooper-1",
+  "exhibit": true,
+  "number": false,
+  "called": "Preserved Trooper",
+  "sheet": "deep_trooper-1",
+  "who": "a thin soldier of an army nobody remembers, preserved in a museum for three hundred years in the middle of a bayonet charge: grey with dust from helmet to boot, a dented pot helmet of worn ceramic, a long torn coat, a brass museum label as big as a hand, blank, screwed to his chest, splinters of green glass lying on his helmet and on both shoulders, boots laced to the knee with iron toecaps, a rifle as long as he is with a cable and a bayonet as long as his arm; no sack, no bag",
   "sheets": [
    {
     "poses": {
-     "stands": "he stands on sore bare feet and holds the empty sack open before him in both hands.",
-     "special": "he hops forward on one foot and snatches with his free hand, sack in the other.",
-     "lies": "he lies on his side and holds his foot."
+     "stands": "he charges: he is running to the left, one foot off the ground, the bayonet level at his hip, his mouth wide open.",
+     "draws": "the rifle is drawn back to his shoulder for the thrust, his weight on his back foot.",
+     "lands": "he thrusts: both arms straight, the bayonet far out to the left, all his weight behind it."
+    }
+   },
+   {
+    "poses": {
+     "second": "he has let the rifle sink and looks round over his shoulder to the right, as if everybody else had gone.",
+     "hit": "he is hit: rocked back, the dust flying off him in one cloud.",
+     "lies": "he sits on the ground, his helmet in his lap, and reads the label on his chest."
     }
    }
-  ],
-  "number": true
+  ]
  },
  "provost": {
   "who": "an officer whose only work is to shoot men of his own side who turn back, ten thousand years into a war of the far future, and nothing on him is of any army there has ever been: tall and narrow, a coat of black rubber that hangs dead straight to the ground, one plate of armour over it with a long number burnt in, no cap: a smooth tall steel helmet, flat on top and straight at the sides like an upturned bucket, whose whole front down to the tip of his nose is one curved pane of black smoked glass, under it only his mouth and chin to be seen,, grey, shaven, disappointed, a brass whistle in his teeth, a breathing tank on his back with its ribbed hose hanging loose, a heavy pistol with cooling fins on a thick cable from the battery at his belt",
@@ -1423,6 +1433,29 @@
    0,
    0.09,
    0.36
+  ]
+ },
+ "deep_brute": {
+  "kin": "brute-1",
+  "exhibit": true,
+  "called": "Preserved Greedygut",
+  "sheet": "deep_brute-1",
+  "who": "an orc as heavy as a small truck, preserved in a museum in the middle of a blow: moss green under a thick coat of grey dust, more iron on him than skin, plates beaten out of road signs and boiler doors, an old iron ploughshare for a lower jaw, a blank brass museum label riveted to his breastplate, splinters of green glass on his shoulders, dry clay up to his knees, a cobweb from one ear to his axe; the axe is the round hatch of a tank ground to an edge on a length of rail, no hook",
+  "sheets": [
+   {
+    "poses": {
+     "raises": "up on his toes, the axe straight over his head in both hands.",
+     "lands": "the axe has come down before him and sticks in the ground up to its shaft, he bent over it.",
+     "pulls": "one boot set against the ground before him, both hands on the shaft of the stuck axe, he leans back to the right with all his weight to pull it out."
+    }
+   },
+   {
+    "poses": {
+     "stands": "he stands heavily, the axe held low before him in both hands.",
+     "swings": "he swings the axe out sideways to the left at the height of his hip, both arms stretched.",
+     "lies": "he sits on the ground, legs apart, dust coming off him, the axe across his knees."
+    }
+   }
   ]
  }
 }

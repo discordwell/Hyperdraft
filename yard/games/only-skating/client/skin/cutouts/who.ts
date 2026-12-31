@@ -73,7 +73,9 @@ const WHO: Readonly<Record<string, Person>> = {
   brother: BROTHERS, brother_right: BROTHERS,
   prizefighter: person('prizefighter', { Punch: ['draws', 'second'] }, { boss: true }),
   // ---- the dome ----
-  deep_trooper: person('deep_trooper', { Bayonet: BLOW, Charge: ['stands', 'special'] }),
+  // Out of the lord's glass cases, on their model bases.
+  deep_trooper: person('deep_trooper', { Bayonet: BLOW, Charge: ['stands', 'lands'] }),
+  deep_brute: person('deep_brute', { 'Finish the Swing': ['raises', 'lands'], 'Pull It Out': 'pulls', Axe: ['stands', 'swings'] }),
   mummer: person('mummer', { 'Stand Open': BLOW, Shut: 'lands', Slam: ['stands', 'second'] }, { tone: STEEL }),
   critic: person('critic', { 'Out of Her Hand': ['stands', 'lands'], 'Two Rounds': BLOW, 'Behind the Gun': 'second' }, { tone: STEEL }),
   framer: person('framer', { 'Drop the Load': BLOW, 'Pull at the Board': 'stands', 'Strip the Armour': 'second' }, { tone: STEEL }),
