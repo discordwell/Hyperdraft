@@ -461,6 +461,20 @@
      "special": "it kneels and drives the hammer's shaft into the ground before it like a post.",
      "lies": "it has fallen on its knees and stands there, head forward, still holding the hammer upright."
     }
+   },
+   {
+    "poses": {
+     "draws": "he raises the hammer over his head with both arms.",
+     "lands": "the hammer has come down in front of him, his whole weight behind it."
+    },
+    "size": 1.0
+   },
+   {
+    "poses": {
+     "second": "he turns with one arm out like a gate.",
+     "hit": "he is hit: tipped back on his heels in one piece."
+    },
+    "size": 1.13
    }
   ]
  },

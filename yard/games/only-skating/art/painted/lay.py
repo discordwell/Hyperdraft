@@ -117,8 +117,10 @@ def main():
         theirs = [dict(s) for s in figures[p["like"]]["sheets"]] if hand else [{"file": str(raw / f"{p['like']}-{n + 1}.png"), "poses": list(s["poses"]), "rows": 2 if len(s["poses"]) > 3 else 1, **{q: s[q] for q in ("size", "foot") if q in s}} for n, s in enumerate(base["sheets"])]; theirs = [s for s in theirs if Path(s["file"]).exists()]
         if not own.exists() or not theirs: return
         mine = {**p["sheets"][0], "poses": [q for q in p["sheets"][0]["poses"]]}; drop = p.get("drop", []); had = set(mine["poses"]) - set(drop); k = p.get("as_tall", 1) * tall_of(theirs[0]["file"], theirs[0]) / tall_of(own, mine)
+        # Whatever else is painted of himself.
+        more = [{"file": str(raw / f"{key}-{n}.png"), "rows": 1, **{q: s[q] for q in ("poses", "size", "foot") if q in s}} for n, s in enumerate(p["sheets"][1:], 2) if (raw / f"{key}-{n}.png").exists()]; had |= {q for s in more for q in s["poses"]}
         for s in theirs: s["size"] = s.get("size", 1) * k; s["poses"] = [None if q in had else q for q in s["poses"]]; s["foot"] = {q: v for q, v in s.get("foot", {}).items() if q not in had}
-        figures[key] = {"unit": round(tall_of(own, mine) * p.get("self", 1)), "sheets": [{"file": str(own), "poses": [None if q in drop else q for q in mine["poses"]], "rows": 1, **({"foot": mine["foot"]} if "foot" in mine else {})}, *[s for s in theirs if any(s["poses"])]]}
+        figures[key] = {"unit": round(tall_of(own, mine) * p.get("self", 1)), "sheets": [{"file": str(own), "poses": [None if q in drop else q for q in mine["poses"]], "rows": 1, **({"foot": mine["foot"]} if "foot" in mine else {})}, *more, *[s for s in theirs if any(s["poses"])]]}
         small.append((key, p, own, cuts(Image.open(own).convert("RGBA"), len(mine["poses"]), 1)[0]))
     for key, p in people.items():
         if "like" in p and key not in plan["not"]: another(key, p); continue
