@@ -124,7 +124,7 @@ const SHOWN_BY: Readonly<Record<string, string>> = { flies: 'tucks', stomps: 'la
 /** What a god leaves on her: a picture of that alone, in every pose it is seen in, which lies over hers. */
 export type Mark = { readonly god: string; readonly url: string; readonly sheet: Sheet };
 
-export function paintedScuff(key: string, url: string, sheet: Sheet, deck: { readonly url: string; readonly sheet: Sheet }, marks: readonly Mark[] = []) {
+export function paintedScuff(key: string, url: string, sheet: Sheet, deck: { readonly url: string; readonly sheet: Sheet }, marks: readonly Mark[] = [], golden = false) {
   const root = new T.Group(), base = new T.Group();
   root.name = key; base.name = 'stance'; base.position.y = -.5; base.scale.setScalar(1/TALL); root.add(base);
   const her = pane(url, sheet, HERS), board = pane(deck.url, deck.sheet, HERS), own = new T.Group(), left = marks.map((m) => pane(m.url, m.sheet, HERS));
@@ -134,7 +134,8 @@ export function paintedScuff(key: string, url: string, sheet: Sheet, deck: { rea
   board.uniforms.grounded.value = 0; board.mesh.position.z = -.002;
   // Where a fire that stays on her burns (burns.ts).
   const hips = [-1, 1].map((s) => { const g = new T.Object3D(); g.name = `leg${s}`; own.add(g); return g; });
-  const shown = (pose: string): string => (her.has(pose) ? pose : (SHOWN_BY[pose] ?? 'rides'));
+  // The golden one she holds up with its eagle to us; what is on her is where it is with the other.
+  const shown = (pose: string): string => (her.has(pose) ? pose : (SHOWN_BY[pose] ?? 'rides')), up = (pose: string): string => (golden && pose === 'raises' && her.has('golden') ? 'golden' : pose);
   let last = 'rides';
   function pose(_move: Move, time: number, _attack: number, _hit: number, stance: Stance | null): void {
     const s = stance ?? { ...REST, ride: FORMS.roll }, { pose: p, held, board: b } = lookOf(s, last, her.has);
@@ -142,7 +143,7 @@ export function paintedScuff(key: string, url: string, sheet: Sheet, deck: { rea
     // Between two tricks she breathes, and the board runs on under her.
     const breath = stance === null && time > 0 ? Math.sin(time*2.6) : 0;
     const now = shown(p), so = breath === 0 ? held : { ...held, gives: (held.gives ?? 0)+.008*breath, over: (held.over ?? 0)+.006*Math.sin(time*1.7) };
-    her.show(now, so);
+    her.show(up(now), so);
     const off = Math.min(1, Math.max(0, (held.at?.[1] ?? 0)*4));
     her.uniforms.grounded.value = p === 'plants' || BARE.has(p) && p !== 'over' ? .6 : 1-off;
     her.mesh.position.z = (s.near ?? 0)/TALL;

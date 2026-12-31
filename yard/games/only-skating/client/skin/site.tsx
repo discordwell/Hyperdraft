@@ -17,6 +17,7 @@ import { laterPicture, laterTheatre } from "../../../../packages/shell/src/cinem
 import type { StageProps } from "../../../../packages/shell/src/game.ts";
 import type { BodyId } from "../bodies.ts";
 import { bodiesAt, bodiesOf } from "../bodies.ts";
+import { hasBeenFree } from "../done.ts";
 import type { SpotId } from "../spots.ts";
 import { spotOfPlate } from "../spots.ts";
 
@@ -213,8 +214,9 @@ function Standing(props: StageProps) {
 
 export const Theatre = Object.assign(Standing, { part: STAGE, ahead: Here.ahead! });
 
-/** The title's picture: the city, and her in the body she has in the fights, which comes next behind it (first.ts). Until both are here, and where her body will not come, the still of her stands. */
-const HER = bodyOf("scuff");
+/** The title's picture: the city, and her as she is painted in the fights, which comes next behind it (first.ts). Until both are here, and where her pictures will not come, the still of her stands. */
+const HER = bodyPart((city) => city.fetchHer(hasBeenFree()));
+export const wantHer = (): Promise<boolean> => HER.want();
 const TITLE: Later<City> = {
   now: () => (HER.now().it === null ? COMING : CITY.now()),
   want: () => CITY.want(),

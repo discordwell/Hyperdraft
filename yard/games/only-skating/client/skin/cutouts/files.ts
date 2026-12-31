@@ -3,6 +3,11 @@
 
 const FILES = import.meta.glob<string>('../../../../../../art-runs/yard-only-skating/final/vigil/cutouts/*.webp', { query: '?url', import: 'default', eager: true });
 
+/** The same pictures in another hand, laid alike (art/painted/prints.py): printed as a skateboard's graphic, for the last blow of the game, and she on the golden board. */
+const HANDS = import.meta.glob<string>('../../../../../../art-runs/yard-only-skating/final/vigil/cutouts/{print,gold}/*.webp', { query: '?url', import: 'default', eager: true });
+export const inHand = (hand: 'print' | 'gold', name: string): string | null => HANDS[`../../../../../../art-runs/yard-only-skating/final/vigil/cutouts/${hand}/${name}.webp`] ?? null;
+export const printsOf = (names: readonly string[]): readonly (readonly [url: string, print: string])[] => names.flatMap((name) => { const print = inHand('print', name), url = fileOf(name); return print === null || url === null ? [] : [[url, print] as const]; });
+
 export const fileOf = (name: string): string | null => FILES[`../../../../../../art-runs/yard-only-skating/final/vigil/cutouts/${name}.webp`] ?? null;
 /** One that is there. */
 export function file(name: string): string {

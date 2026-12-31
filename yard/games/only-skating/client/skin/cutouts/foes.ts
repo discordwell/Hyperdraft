@@ -6,6 +6,7 @@ import { DRAWN_SHARE, FEET_DROP } from '../../shape.tsx';
 import { blowAt, goes, wayOf } from '../goes.ts';
 import { OVER_HIM, cracks } from './cracks.ts';
 import { BOSS_GOES } from '../plays.ts';
+import { inPrint } from '../painted.ts';
 import { BOOT, DIE, RISE, STRIKES, STRIKES_AT, isBelow } from '../below/names.ts';
 import { moveMood } from '../../blows.ts';
 import { pane, type Held, type Pane } from './pane.ts';
@@ -41,8 +42,12 @@ export type Acts = {
   readonly fills?: { readonly by: string; readonly poses: readonly (readonly [from: number, pose: string])[] };
   /** He never comes in person: a surrogate that is beaten stays lying there, and he comes back in the next. How many of them lie there by now. */
   readonly spare?: () => number;
+  /** One whose shadow is on the wall behind: how far beside and over her it is, and how much larger, in her heights. */
+  readonly shadow?: readonly [across: number, up: number, larger: number];
   /** One who is a boss goes down by a move of his own. */
   readonly boss?: true;
+  /** The last enemy of the game: from the blow until he lies the whole picture is a skateboard's graphic (../painted.ts `inPrint`). The owner's words, 31 December 2026: "when you beat the last enemy, if the whole style transitioned briefly to the skate graphic colorful version!" */
+  readonly last?: true;
 };
 
 const soft = (n: number) => { const u = Math.min(1, Math.max(0, n)); return u*u*(3-2*u); };
@@ -50,6 +55,8 @@ const soft = (n: number) => { const u = Math.min(1, Math.max(0, n)); return u*u*
 const GROUND = FEET_DROP-.53/DRAWN_SHARE;
 /** One who sends surrogates: how long the next takes to come in, ms, from how far off, and where the ones he has left are pushed to, in his heights. */
 const NEXT = { ms: 1250, from: 1.5, aside: [.42, -.5] } as const;
+/** How long the last blow stays a graphic, ms from the hit: he is on his knees at 700 and lies at 1100 (../plays.ts `BOSS_GOES`). */
+const GRAPHIC = 1300;
 /** How long a crack shakes him, s. */
 const JOLT = .42;
 /** How long he settles in a pose he has just been put into, s, and how far he goes over it. */
@@ -111,8 +118,20 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
     else if (ms < lies) show(acts.kneels, time, { gives: .1*soft((ms-knees)/(lies-knees)), over: -.05*soft((ms-knees)/(lies-knees)) });
     else { const knock = Math.max(0, 1-(ms-lies)/140); show(acts.lies, time, { high: 1+.1*knock*Math.sin(knock*9), wide: 1+.03*knock }); }
   }
+  let wall: T.Mesh | null = null;
+  /** Her own outline as she is just now, black and out of focus. It is hung up as she first moves: the stage has measured her by then. */
+  function shades([across, up, larger]: readonly [number, number, number]): T.Mesh {
+    const own = him.mesh.material as T.ShaderMaterial, m = own.clone(), seen = { value: 0 };
+    Object.assign(m.uniforms, him.uniforms, { tone: { value: new T.Vector3(0, 0, 0) }, px: { value: new T.Vector2(0, 0) }, soft: { value: 2.1 }, grounded: { value: 0 }, seen });
+    const mesh = new T.Mesh(him.mesh.geometry, m); mesh.frustumCulled = false; mesh.renderOrder = -2; mesh.position.set(across, up, -.02); mesh.scale.set(larger, larger*1.05, 1);
+    mesh.onBeforeRender = () => { seen.value = .56*own.opacity; };
+    him.mesh.add(mesh);
+    return mesh;
+  }
   const inner: Cast['animate'] = (time, attack, hit, act, told) => {
+    if (acts.shadow !== undefined && time > 0) wall ??= shades(acts.shadow);
     const swing = told?.swing, steps = told?.steps, felled = told?.felled ?? null;
+    if (acts.last) inPrint(act?.name === 'defeat' && act.at*BOSS_GOES.ms < GRAPHIC);
     // The move he showed last is the one he makes: as he sets out for it nothing is shown any more.
     move = moves.find(([key]) => told?.mood?.[key] === 1)?.[1] ?? move;
     if (act?.name === DIE) { over = true; down(act.at*ENDS.of, ENDS.knees, ENDS.lies, time); return; }

@@ -120,6 +120,14 @@
        1
       ]
      }
+    },
+    {
+     "file": "raw/raises-gold.png",
+     "rows": 1,
+     "size": 1.953,
+     "poses": [
+      "golden"
+     ]
     }
    ]
   },

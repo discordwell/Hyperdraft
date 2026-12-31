@@ -17,6 +17,9 @@ const fileOf = (id: SpotId) => EMPTIED.has(id) ? undefined : FILES[`./spots/${sp
 /** Whether a spot's set is drawn at all: a fight in one that is not waits for nothing. */
 export const drawn = (id: SpotId): boolean => EMPTIED.has(id) || fileOf(id) !== undefined;
 
+/** Fetches her pictures alone, for the title. */
+export const fetchHer = async (golden: boolean): Promise<object> => (await (await import('./cutouts/fight.ts')).fetchHer(golden), {});
+
 /** Fetches a spot's set. A spot whose file is not written yet has none, and stands in its country's. */
 export async function fetchSet(id: SpotId | null): Promise<{ readonly set: SpotSet | null }> {
   // The Last Park is no spot.
