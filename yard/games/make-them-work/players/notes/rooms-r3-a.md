@@ -68,3 +68,22 @@ I won on Hard at 45 of 60 patience, on day 3 of the last boss. I lost no fight a
 - The moment I would tell a friend: the Parking Lot, act 2. I noticed "Send home: now +200 h", sent my whole row out of the door one after the other, and the boss signed as the last one left.
 
 My notes are in `r3/a/notes.md`.
+
+**Asked afterwards which rooms they still remember, and what somebody up there did to their row:**
+
+**Rooms I remember**
+- **The Parking Lot at the Lift:** I sent my row home one after the other, and the last one out filled the boss.
+- **The Letter:** every signature brought more Assistants. I sat Doug down so that he would hand over two hours less, because I was trying not to sign people.
+- **Consulting, Second Floor:** −32 on the button in my second fight, then a pile of phones ringing for days until somebody finally picked up.
+- **The Lobby on a Friday:** the count of names under the boss, and the screen telling me I was dead one step before I won.
+
+**What somebody up there did to my row**
+- Very little, and only one thing changed how I played. In the Lobby my own row counted as names for the boss, so on the second day I sent the Assistants and the Intern home, and on the third everybody.
+- In The Letter the Assistants followed my Networker around, so she would have done nothing that evening. I won during that day, so it never cost me anything.
+- The Press Secretary put off my hours for a day in the Red Telephone. I noticed it, but went on with the same plan.
+- Nobody ever took one of mine away. I had avoided both rooms with the Philanthropist, who does that, and the Copy Shop, so part of this is my own choice of way. The Lobbyist never got to ask for anybody, because I filled him on the first day.
+- What did change my evenings was what they did to me, or to each other: the Networker feeding the Side Hustler, or the Chief of Staff having an Intern work three times. That decided whom I filled first.
+
+**Hardest and easiest act**
+- **Hardest: act 1.** I had no engine yet, I went down to 23, and I had to count shrugs. Act 4 had the two evenings I was most afraid of, but it cost me much less patience.
+- **Easiest: act 3.** One room fell before I had ended a single turn, and its boss, with the longest week of the run, did not cost me one patience. The Red Telephone was the only room there that made me think.

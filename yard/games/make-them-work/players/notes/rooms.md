@@ -97,4 +97,5 @@ What the players said that changed something:
 - The rooms of act 4 cost a player who reads 2.4 each before and 7 of 9 cost nothing (0 to 2); over the three rounds they cost 9.0, and in rounds 2 and 3 it was 6 of 18.
 - **A strong list still walks through act 3:** two of three in round 3 paid 16 and 10 for all of it, and called it the easiest act. A weaker one pays 59. What is asked there is asked in the evening, and they win by day.
 - **Three of six whole runs were carried by Exit Interview** (with a Chief of Staff, with a Team Lead, or with Please Hold, a Networker and a Side Hustler): the row is sent home by day, for 1,000 to 10,000 hours, and END TURN is never pressed. No room can do anything about it. It is the card.
-- Act 1 was the hardest act for three of the five who were asked, and act 3 for the two others. What it is with its shorter weeks no player has tried; the simulated reader pays two thirds of what it did.
+- Act by act on average, whole runs: 37, 20, 59 and 42 before, 52, 26, 28 and 45 in round 3. So acts 2 to 4 stand in the order that was asked for, and act 1 did not yet.
+- Act 1 was the hardest act for three of the six who were asked, act 3 for two, act 4 for one. What it is with its shorter weeks no player has tried; the simulated reader pays two thirds of what it did.

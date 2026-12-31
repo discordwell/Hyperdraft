@@ -68,3 +68,25 @@ At the interface (`packages/players/bin/make-them-work-session.ts`), from the fi
 - Bored: act 3 from the second fight on, and 4.2 and 4.3. I had won before the boss came down, often with a second winning card still in hand.
 - Work: reading 20 to 30 lines of "set down X in place of Y", and choosing cards after a fight when I wanted none.
 - The moment: the Penthouse, day 2. Their Networker, now mine, had let the phones ring all night. My Senior Partner sat down, picked them all up, and the 1,150-hour boss was full before I had ended the turn.
+
+**Asked afterwards which rooms they still remember, and what somebody up there did to their row:**
+
+**Rooms I remember**
+- **The Penthouse** (act 2): the phones my Networker left ringing overnight, and the Senior Partner who sat down and filled the boss with them.
+- **The Law Office** (act 2): the only place I thought I might lose. The Senior Partner grew by 4 a day from upstairs while my Coach had the day off, and moving Doug in the row won it.
+- **The House with the Home Office** (act 1): the Thought Leader, whom their Brand Coach made work again and again. I used the horn for him and left the Junior Bankers alone so the Coach would waste his steps on them.
+- **The Tree** (act 4): the question every morning, and the newcomers who start work the same evening you fill a week.
+
+The other rooms run together. I remember what I played there, not the room.
+
+**What somebody up there did to my row**
+Almost nothing that changed an evening.
+- The Philanthropist took my Networker back once. I saw it announced, thought about giving him somebody else, and played a Shrug instead, because the calls were already on the table.
+- The Lobbyist asked for my Banker, and I won without answering him.
+- The Rule Keeper is the one exception. In the first room of act 4 I spent a card on putting him to sleep, so that his count of five didn't run, and filled him first the next day. He would only have cost me a few patience.
+
+What did make me play differently was what they did to my patience: their Brand Coach in act 1, the growing Senior Partner in act 2, and the Worried Builder's newcomers.
+
+**Hardest and easiest act**
+- **Hardest:** act 1 for the thinking, because every hour and every shrug counted. The single hardest fight was the first of act 2.
+- **Easiest:** act 3. I lost 10 patience in five fights, all of it in the Embassy. Act 4 was nearly as easy until its last boss.

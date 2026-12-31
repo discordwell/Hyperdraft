@@ -63,3 +63,23 @@ At the interface (`packages/players/bin/make-them-work-session.ts`), from the fi
 - Bored: from the Law Office on, whenever Exit Interview came early. In most fights of acts 2 to 4 the danger was gone after day 1 or 2 and the rest was carrying it out.
 - Work: sorting out in which order to send nine people home, and adding up two Thought Leaders by hand for the NO. Also reading the same long notes on everybody each turn.
 - The moment: Fund Manager, 3,347 hours to go, 29 patience. Same Title puts the Rowing Coach on step 5, a free Overqualified on him has everybody work about 25 times, and he is full from that one card.
+
+**Asked afterwards which rooms they still remember, and what somebody up there did to their row:**
+
+**Rooms I remember**
+- **The House of the Man Who Finished the Board Game:** the two Departments. One energy to move the Newsletter Editor out from between them, and −41 on the button became −7.
+- **The Law Office:** I walked in and it was over the same day, five people and the boss. I remember it as the moment the danger went out of act 2.
+- **The Trading Floor:** the Fund Manager doubling every morning and falling back each time a day of his week filled. Then the Rowing Coach on step 5 emptying the last 3,347 hours with one card.
+- **Hundred Zeros:** 51 announced against my 54, and the NO jumping from one Thought Leader to the other.
+
+The rest run together. I remember most of them by the boss's job and not by the room.
+
+**What somebody up there did to my row**
+- Only the One-Thing Man really changed an evening. His NO made my best one worth nothing, so I gave day 1 to setting up. On day 4 I played for two who hand over about the same.
+- The Rowing Coach on the Trading Floor changed one thing: I filled him on the day he came down, so my row never turned round.
+- In the Cold Plunge I moved my Thought Leader away from the Team Lead for one evening, to hand over less. That was because of who would come down next, not because of anything done to my row.
+- Otherwise nobody touched my row. The Assistants never got to follow anybody around, because I filled them on the first day. Nobody was ever taken out of it. What the others did was cost me patience, or stop hours on the way.
+
+**Hardest and easiest**
+- **Hardest:** act 4, but only because of its last boss; its three other rooms were not hard. The one other time I felt close to losing was Bryce at the end of act 1, with 24 left.
+- **Easiest:** act 2, clearly. I was never below 45, and one fight cost nothing at all.
