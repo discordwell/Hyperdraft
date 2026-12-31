@@ -1,14 +1,14 @@
 {
- "commit": "6005785044cf741688f750b591e41e9c931e91f7",
+ "commit": "23d89671793a3a87de2c3a12856c580e931f3913",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "Yeah go ahead and do that.",
   "at": "2026-12-29T20:08:00Z"
  },
- "moved": "2026-12-31T04:43:33Z",
+ "moved": "2026-12-31T07:55:41Z",
  "news": {
-  "said": "On a phone, the line that explains calls keeps its first letter.",
-  "at": "2026-12-31T04:43:33Z"
+  "said": "Exit Interview and Quick Call no longer win a building before anybody in it has moved.",
+  "at": "2026-12-31T07:55:41Z"
  }
 }
