@@ -1,6 +1,6 @@
 # Two ways to win that were not there: emails, and outdoing
 
-A diary, 30 December 2026. What was tried, what it came to, what was dropped. The order: a run built round emails won 10 of 100 on Hard, one built round outdoing 23, a mixed list 41, no card at all 12; both should come to 35 to 45, and
+A diary, 30 and 31 December 2026. What was tried, what it came to, what was dropped. The order: a run built round emails won 10 of 100 on Hard, one built round outdoing 23, a mixed list 41, no card at all 12; both should come to 35 to 45, and
 whatever wins today stays as it is.
 
 All counts on Hard, the same seeds 1 to 60 (±12 of 100), whoever knows the game (`players/run.ts`), unless it says otherwise.
@@ -143,3 +143,5 @@ He loses in act 1 or not at all. So Regular stays as it was.
 60 runs are known to ±12, 120 to ±9. Of 100 won fights of act 4 on Hard 5, 6 and 7 end on the first day (mixed, emails, outdoing; 5 before) and 30, 31 and 26 on the second (20 before).
 
 **Relocating:** in 24 outdoing runs on Hard somebody is relocated 1.2 times a fight with Relocation Package on the list and 0.6 times without it. The player by hand who had it called it the best puzzle of the run; the two who did not have it moved somebody in their own row a single time in 18 fights.
+
+**Golden Parachute was no empty card.** The count of cards gives him 400 patience, so he never runs out and the card never comes to anything there. In the same 88 last fights on Hard, with the patience he really has, he wins 69 with it on the list and 59 with a plain line in its place (underlined 34 and 30 of 46). It stays as it is.
