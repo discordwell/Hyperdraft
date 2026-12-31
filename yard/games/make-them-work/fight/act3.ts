@@ -150,7 +150,7 @@ export const ACT3_JOBS: Readonly<Record<DoesInAct3, Job>> = {
     brief: ({ n }) => `Puts off ${hours(n)} of theirs until tomorrow.`,
     signs: ({ n, side }) => [g("hours"), side === 1 ? o("> ½ week") : t(n), o("› tomorrow")],
     notes: (f, _m, side) => (side === 1 ? [`Half of his week is ${hours(halfWeek(f))}.`] : []),
-    now: (f, m, side) => (side === 1 ? [g("hours"), t(`> ${halfWeek(f).toLocaleString("en-US")}`), o("later")] : [o("later"), t(ACT3_PEOPLE["press"]!.yours! * m.step)]),
+    now: (f, m, side) => (side === 1 ? [g("hours"), t(`> ${halfWeek(f).toLocaleString("en-US")}`), o("› later")] : [o("later"), t(ACT3_PEOPLE["press"]!.yours! * m.step)]),
   },
   lunch: {
     hands: true,

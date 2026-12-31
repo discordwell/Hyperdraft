@@ -522,3 +522,16 @@ test("with Exit Interview out somebody works before they go as often as their no
   expect([came, second! > 0, third! > second!, often(at(3, { farewell: 3 }, 3))]).toEqual([0, true, true, 0]);
   expect(often(at(1, { exit: 5 }))).toBe(5);
 });
+
+/** 31 December 2026: what one person does past half of the boss's week comes a day later, and nothing of it is lost, also where whoever did it has gone home by then. */
+test("what a Press Secretary puts off is there tomorrow evening, all of it", () => {
+  const f = start({ seed: 5, group: "corridor", deck: [], rules: { ...RULES, foeHits: 2 }, patience: 9000, most: 9000, people: true }), doug = f.crew[0]!, half = f.lift.find((m) => m.top === true)!.week / 2;
+  // Nobody signs in it, so that the fight goes on.
+  for (const m of [...f.room, ...f.lift]) m.free = m.week = 99_999;
+  f.crew = [doug, { ...doug, id: 80, who: "night", step: 5, since: 1 }];
+  f.sits = true;
+  f.desk[0].calls = 400;
+  const came = (x: Fight): number => [...x.room, ...x.lift].reduce((n, m) => n + m.week - m.free, 0), first = step(f, "end").state, due = (first.later ?? []).reduce((n, d) => n + d.n, 0);
+  expect([came(first) <= half, due > half]).toEqual([true, true]);
+  expect(came(step(apply(clone(first), "seat:80:home"), "end").state)).toBe(came(first) + due);
+});

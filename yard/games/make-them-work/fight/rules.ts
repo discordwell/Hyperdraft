@@ -237,7 +237,7 @@ export type Ev =
   /** So many hours of somebody, or of a card (`by` 0), do not count before tomorrow. */
   | { readonly t: "off"; readonly side: Side; readonly by: number; readonly n: number; /** It is what one person did past the mark (`mostOfOne`). */ readonly past?: true }
   /** He has answered a question, or the gnome has. */
-  | { readonly t: "answer"; readonly id: number; readonly q: string; readonly a: 0 | 1; readonly gnome?: true }
+  | { readonly t: "answer"; readonly id: number; readonly q: string; /** How far it goes: the numbers in its words. */ readonly k: number; readonly a: 0 | 1; readonly gnome?: true }
   /** His patience was gone, and somebody goes home in his place: what he is left with. */
   | { readonly t: "chute"; readonly id: number; readonly left: number }
   /** Somebody comes into the room, down from upstairs or, with `man`, from outside. */
@@ -968,7 +968,7 @@ function answers(f: Fight, asked: Asked, a: 0 | 1, ev: Log, gnome = false): void
   const m = [...f.crew, ...f.room, ...f.lift].find((q) => q.id === asked.by);
   f.asks = (f.asks ?? []).filter((x) => x !== asked);
   if (m === undefined) return;
-  ev?.push({ t: "answer", id: m.id, q: asked.q, a, ...(gnome ? { gnome: true as const } : {}) });
+  ev?.push({ t: "answer", id: m.id, q: asked.q, k: asked.k, a, ...(gnome ? { gnome: true as const } : {}) });
   const from = ev?.length ?? 0;
   questionOf(asked.q).answers[a].does(handsFor(f, f.crew.includes(m) ? 0 : 1, m, ev), asked.k);
   // What he pays for the gnome's answer is told apart from what whoever asked does to him.
