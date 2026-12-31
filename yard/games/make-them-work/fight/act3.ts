@@ -160,11 +160,11 @@ export const ACT3_JOBS: Readonly<Record<DoesInAct3, Job>> = {
   },
   loans: {
     dawn({ side, m, k, ask, cards, energy }) {
-      if (side === 1) ask({ by: m.id, q: "loan", k });
+      if (side === 1) ask({ by: m.id, q: "loan", k, silent: 1 });
       else (energy(k), cards(k + 1));
     },
     run() {},
-    says: ({ k, side }) => (side === 1 ? "Offers you a loan every morning. You can say no." : `Every morning ${k > 1 ? `${k} energy and ${k + 1} cards` : "an energy and 2 cards"} for you.`),
+    says: ({ k, side }) => (side === 1 ? "Offers you a loan every morning. If you say no he lends it to the others up there, and each of them goes up a step." : `Every morning ${k > 1 ? `${k} energy and ${k + 1} cards` : "an energy and 2 cards"} for you.`),
     brief: ({ k }) => `Every morning ${k > 1 ? `${k} energy and ${k + 1} cards` : "an energy and 2 cards"} more.`,
     signs: ({ side, k }) => (side === 1 ? [o("$")] : [o("+"), t(k + 1), g("draw")]),
     now: (_f, _m, side) => (side === 1 ? [o("$")] : [g("draw"), t("+2")]),
@@ -235,7 +235,7 @@ export const ACT3_BUILDINGS: Readonly<Record<string, Building>> = {
   fatherslawn: last({ like: "rooflawn", city: "newyork", who: [["banker*2", "lawyer", "intern*2"], ["lawyer*2", "banker*2", "partner", "poster"], ["vest", "night"]], top: ["father", 2, 3400], again: 1 }),
   // Any of the four: with four of each city's own, these are as many as it takes that hardly one way in a thousand passes one building twice.
   finishline: office({ like: "gala", who: [["runclub*2", "poster", "growth"], ["poster", "intern*3", "partner"]], top: ["philanthropist", 3, 1300] }),
-  stairs: office({ who: [["growth", "morning", "intern*2"], ["growth", "triathlon", "intern*3"]], top: ["brand", 2, 1700] }),
-  wineladder: flat({ like: "winewall", who: [["lawyer", "hand", "banker"], ["partner", "lawyer", "intern*2"]], top: ["night", 2, 1900] }),
-  gym: flat({ who: [["runclub", "growth", "intern"], ["partner", "morning*2", "intern*3"]], top: ["vest", 2, 2110] }),
+  stairs: office({ who: [["valedictorian", "growth", "morning"], ["growth", "triathlon", "intern*3"]], top: ["brand", 2, 1700] }),
+  wineladder: flat({ like: "winewall", who: [["lobbyist", "lawyer", "banker"], ["partner", "hand", "lawyer", "intern*2"]], top: ["night", 2, 1900] }),
+  gym: flat({ who: [["coach", "runclub", "growth"], ["partner", "morning*2", "intern*3"]], top: ["vest", 2, 2110] }),
 };

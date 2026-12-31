@@ -222,5 +222,6 @@ export const ACT4_BUILDINGS: Readonly<Record<string, Building>> = {
   powerplant: office({ city: "grandtotal", who: [["newsletter", "intern*2", "morning*2"], ["consultant", "rocket"]], top: ["chief", 2, 2200] }),
   finishedgame: flat({ city: "grandtotal", who: [["department", "newsletter", "otherdept"], ["hand*2", "morning*2"]], top: ["headofno", 2, 2300] }),
   keepposted: flat({ city: "grandtotal", who: [["newsletter", "morning*2", "poster"], ["banker*2", "recovery*2"]], top: ["investor", 1, 5500] }),
-  hundredzeros: last({ city: "grandtotal", who: [["department", "morning*2", "otherdept"], ["headofno", "newsletter", "lawyer"], ["rocket", "banker*2", "intern*2"]], top: ["onething", 2, 2800], hardWeek: 3200, again: 1, brings: [["lawyer", "rocket*2"]] }),
+  // Whoever costs him what no shrug helps against comes after the second evening here, on which The One-Thing Man takes 51 of that kind himself: on one evening they were the end of 7 of 13 runs of whoever knows the game (31 December 2026).
+  hundredzeros: last({ city: "grandtotal", who: [["department", "morning*2", "otherdept"], ["rocket", "lawyer", "banker*2"], ["headofno", "newsletter", "intern*2"]], top: ["onething", 2, 2800], hardWeek: 3200, again: 1, brings: [["lawyer", "rocket"]] }),
 };

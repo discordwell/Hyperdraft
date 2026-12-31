@@ -64,8 +64,11 @@ export const grown = (higher: Higher, what: "again" | "raises" | "cans", k: numb
 export const EMAILS = { every: 3 };
 /** And so many shrugs, for whoever works with those: they keep him from being hit besides. */
 export const SHRUGS = { every: 2 };
-/** What a boss hands over himself for each step, act by act, where his job only helps the others. */
-export const BOSS_HANDS: readonly number[] = [2, 3, 4, 5];
+/**
+ * What a boss hands over himself for each step, act by act, where his job only helps the others. No more in the last act than in the third (5 until 31 December 2026): whoever reads shrugs it off, and it took from the program what it
+ * needs for the last boss, since the rooms there cost by what is done in them.
+ */
+export const BOSS_HANDS: readonly number[] = [2, 3, 4, 4];
 
 const is = (rung: Rung) => (name: string, week: number, does: Does, n: number, at: string, job: string, odd?: Odd): Person => ({ name, rung, at, job, week, does, n, ...(odd === undefined ? {} : { odd }) });
 const white = is("white"), exec = is("executive"), owner = is("owner");

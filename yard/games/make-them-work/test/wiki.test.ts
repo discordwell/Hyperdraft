@@ -123,8 +123,9 @@ describe("what is written by hand is as the rules have it", () => {
     expect(text("v:saltlake")).toContain("three days, and then half of his week");
     expect(text("v:austin")).toContain("five questions");
     expect(jobOf("survey", 1, 1)).toContain("Has 5 questions");
-    const { word } = OFFERS["loan"]!.answers[0];
-    expect((word as (x: unknown) => string)({ k: 1 })).toMatch(/^Sure: 3 energy and 2 cards now, .* back every evening from tomorrow on$/);
+    // What his line says of the loan is what it does: energy and cards today, and hours on every evening from the next one on.
+    const f = start({ seed: 3, group: "breakfast", deck: Array.from({ length: 12 }, (_, i) => ({ uid: `c${i}`, id: "lawn", level: 0 })), rules: PLAIN_RULES, patience: 1e4, most: 1e4, people: true }), { by } = f.asks!.find((x) => x.q === "loan")!, took = step(f, `answer:${by}:0`).state;
+    expect([took.energy - f.energy, took.hand.length - f.hand.length, took.later!.filter((d) => d.by === by && d.side === 1).map((d) => [d.day, d.on])]).toEqual([3, 2, [[f.day + 1, true]]]);
   });
 
   /** The first room of the game, with nothing in the hand but what is given. */

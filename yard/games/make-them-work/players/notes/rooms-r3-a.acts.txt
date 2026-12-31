@@ -1,0 +1,362 @@
+1 Take the Bathrobe
+2 Go to 1c, Two Lawns
+3 The Lawn on Intern B
+4 The Garage on Intern B
+5 Mine Too on Intern B
+6 End turn
+7 Promotion on Intern B
+8 The Gutters on the Accountability Partner
+9 The Drawer Nobody Opens on the Accountability Partner
+10 End turn
+11 The Lawn on the Accountability Partner
+12 The Garage on the Accountability Partner
+13 The Gutters on the Accountability Partner
+14 Overtime
+15 Take Fast Track
+16 Accountability Partner goes on your list
+17 Go to 2b, Consulting, Second Floor
+18 Press the Networker
+19 Set down Accountability Partner behind Doug
+20 The Lawn on the Networker
+21 The Garage on the Networker
+22 Shrug
+23 End turn
+24 Press the Side Hustler
+25 Fast Track
+26 The Gutters on the Side Hustler
+27 Move the Networker behind Doug
+28 End turn
+29 Shrug
+30 Shrug
+31 The Gutters on the Side Hustler
+32 End turn
+33 The Lawn on the Side Hustler
+34 The Drawer Nobody Opens on the Side Hustler
+35 Mine Too on the Accountability Partner
+36 Overtime
+37 The Garage on the Intern
+38 Shrug
+39 Doug sits down
+40 End turn
+41 Take Micromanager
+42 Side Hustler goes on your list
+43 Go to 3b, Ride the Bus
+44 Ask for lunch
+45 Go on
+46 Go to 4b, The House with the Three Phones
+47 Set down Side Hustler behind Doug
+48 Set down Accountability Partner behind Side Hustler H
+49 The Drawer Nobody Opens on Intern B
+50 Fast Track
+51 Shrug
+52 End turn
+53 Micromanager
+54 Mine Too on the Networker
+55 Move the Networker to the front
+56 End turn
+57 Fast Track
+58 Promotion on the Networker
+59 Overtime
+60 Take Please Hold
+61 Networker goes on your list
+62 Put on: One Golf Glove
+63 Go on
+64 Go to 5c, Closing-down sale
+65 Buy Headcount
+66 Cross a line off your list
+67 Cross off The Lawn
+68 Go on
+69 Go to 6b, Elevator Pitch
+70 Say that it is you
+71 Go on
+72 Go to 7b, A bed
+73 Go over your list
+74 Underline Side Hustler
+75 Go to 8a, Lunch with Dad
+76 Set down Networker at the front
+77 Set down Side Hustler+ behind Doug
+78 Micromanager
+79 Mine Too on the Networker
+80 The Gutters on Intern E
+81 End turn
+82 Headcount
+83 Please Hold
+84 Mine Too on the Networker
+85 Fast Track
+86 Set down Accountability Partner in place of Intern B
+87 The Drawer Nobody Opens on Bryce
+88 End turn
+89 Take Exit Interview
+90 Bryce goes on your list
+91 Go on
+92 Go to 1a, The Parking Lot at the Lift
+93 Press the Early Bird
+94 Set down Bryce behind Doug
+95 Set down Accountability Partner behind Bryce
+96 Micromanager
+97 Fast Track
+98 Promotion on Bryce
+99 Press the Intern
+100 End turn
+101 Press the Interim Manager
+102 Exit Interview
+103 Set down Side Hustler+ behind the Intern
+104 Mine Too on the Accountability Partner
+105 Send the Accountability Partner home
+106 Send the Side Hustler home
+107 Send Bryce home
+108 Send the Early Bird home
+109 Send the Interim Manager home
+110 Take Healthy Competition+
+111 Nobody
+112 Go to 2a, Ride the Bus
+113 Walk everybody across
+114 Go on
+115 Go to 3a, Ride the Bus
+116 Don't move
+117 Go on
+118 Go to 4a, The Retirement Villa
+119 Set down Networker at the front
+120 Set down Side Hustler+ behind Doug
+121 The Gutters on the Junior Banker
+122 Headcount
+123 Healthy Competition+: the Networker outdoes Doug
+124 Shrug
+125 The Garage on the Early Bird
+126 End turn
+127 Press the Senior Partner
+128 Please Hold
+129 Exit Interview
+130 Promotion on the Networker
+131 Send the Networker home
+132 Send the Side Hustler home
+133 None of them
+134 Nobody
+135 Put on: Track Pants
+136 Go on
+137 Go to 5a, Closing-down sale
+138 Cross a line off your list
+139 Cross off Accountability Partner
+140 Go on
+141 Go to 6b, The Penthouse
+142 Set down Bryce behind Doug
+143 Set down Team Lead behind Bryce
+144 Exit Interview
+145 Mine Too on the Team Lead
+146 Mine Too on the Team Lead
+147 End turn
+148 Set down Side Hustler+ in place of the Intern
+149 Promotion on the Networker
+150 Headcount
+151 Fast Track
+152 The Garage on the Chief of Staff
+153 End turn
+154 Please Hold
+155 Send the Networker home
+156 Send Side Hustler K home
+157 Take Humblebrag+
+158 Nobody
+159 Go on
+160 Go to 7b, A bed
+161 Go over your list
+162 Underline Networker
+163 Go to 8a, The Writing Retreat
+164 Set down Networker+ at the front
+165 Set down Side Hustler+ behind Doug
+166 Promotion+ on the Side Hustler
+167 Mine Too on the Networker
+168 Shrug
+169 End turn
+170 Healthy Competition+: the Networker outdoes Doug
+171 Humblebrag+
+172 Please Hold
+173 Press the Intern
+174 Shrug
+175 End turn
+176 Exit Interview
+177 Overtime
+178 None of them
+179 Nobody
+180 Go on
+181 Go to 1b, The Red Telephone
+182 Set down Bryce+ behind Doug
+183 Set down Team Lead behind Bryce
+184 Humblebrag+
+185 Mine Too on the Team Lead
+186 Press Side Hustler D
+187 Shrug
+188 Shrug
+189 End turn
+190 Set down Networker+ at the front
+191 Please Hold
+192 Mine Too on the Team Lead
+193 End turn
+194 Press the Chief Efficiency Officer
+195 Exit Interview
+196 Send Networker B home
+197 Set down Side Hustler+ behind the Team Lead
+198 Send Side Hustler L home
+199 None of them
+200 Nobody
+201 Go to 2c, Ride the Bus
+202 Get in
+203 Underline Exit Interview
+204 Go on
+205 Go to 3a, The Briefing Room
+206 Set down Networker+ at the front
+207 Please Hold
+208 Exit Interview+
+209 Promotion+ on Networker J
+210 Send Networker J home
+211 Set down Side Hustler+ behind Doug
+212 Send Side Hustler K home
+213 None of them
+214 Nobody
+215 Go to 4a, Closing-down sale
+216 Cross a line off your list
+217 Cross off Team Lead
+218 Go on
+219 Go to 5a, Elevator Pitch
+220 Say: "Let's circle back."
+221 Write again Exit Interview+
+222 Go on
+223 Go to 6b, Elevator Pitch
+224 Let her think so
+225 Go on
+226 Go to 7b, The House with the Gym
+227 Set down Networker+ at the front
+228 Set down Side Hustler+ behind Doug
+229 Exit Interview+
+230 Promotion+ on the Side Hustler
+231 Headcount
+232 Send the Networker home
+233 The Garage on the Run Club Captain
+234 The Drawer Nobody Opens on the Run Club Captain
+235 End turn
+236 Humblebrag+
+237 Please Hold
+238 Set down Bryce+ in place of the Motivational Speaker
+239 End turn
+240 Set down Networker+ in place of the Accountability Partner
+241 Send the Side Hustler home
+242 None of them
+243 Nobody
+244 Put on: Old Bike Helmet
+245 Go on
+246 Go to 8b, A bed
+247 Go over your list
+248 Underline Please Hold
+249 Go to 9a, Second Breakfast
+250 Answer: No, thanks
+251 Please Hold+
+252 Set down Networker+ at the front
+253 Set down Side Hustler+ behind Doug
+254 The Drawer Nobody Opens on First-Year Lawyer B
+255 Headcount+
+256 Mine Too on the Networker
+257 End turn
+258 Press the Angel Investor
+259 Exit Interview+
+260 Healthy Competition+: the Side Hustler outdoes the Networker
+261 Mine Too+ on the Networker
+262 Send the Networker home
+263 Send the Side Hustler home
+264 None of them
+265 Nobody
+266 Go on
+267 Go to 1b, The Letter
+268 Set down Networker+ at the front
+269 Set down Side Hustler+ behind Doug
+270 Healthy Competition+: the Side Hustler outdoes the Networker
+271 Exit Interview+
+272 Shrug
+273 Press the Intern
+274 Doug sits down
+275 End turn
+276 Press the Recruiter
+277 Please Hold+
+278 Mine Too+ on the Networker
+279 Mine Too on the Networker
+280 Send the Networker home
+281 Take One More Thing+
+282 Nobody
+283 Go to 2c, Elevator Pitch
+284 Wait it out
+285 Go to 3c, Closing-down sale
+286 Cross a line off your list
+287 Cross off The Gutters
+288 Go on
+289 Go to 4c, Roll Call
+290 Set down Networker+ at the front
+291 Set down Side Hustler+ behind Doug
+292 Humblebrag+
+293 Headcount+
+294 Please Hold+
+295 Micromanager
+296 Fast Track
+297 Shrug
+298 Move Networker C to the front
+299 End turn
+300 Press the Chief of Staff
+301 One More Thing+ on Networker H
+302 Promotion+ on the Side Hustler
+303 Mine Too on the Side Hustler
+304 The Garage on the Chief of Staff
+305 End turn
+306 Take Bring a Friend+
+307 Nobody
+308 Go to 5a, Ride the Bus
+309 Sit with her
+310 Underline Micromanager
+311 Go on
+312 Go to 6a, A bed
+313 Go over your list
+314 Underline Mine Too
+315 Go to 7c, The Summit
+316 Set down Networker+ at the front
+317 Set down Side Hustler+ behind Doug
+318 Exit Interview+
+319 Promotion+ on the Side Hustler
+320 Fast Track
+321 End turn
+322 Press the Team Lead
+323 One More Thing+ on the Networker
+324 Please Hold+
+325 Send the Networker home
+326 Send the Side Hustler home
+327 None of them
+328 Nobody
+329 Go to 8b, A bed
+330 Go over your list
+331 Underline Fast Track
+332 Go to 9a, The Lobby on a Friday
+333 Bring a Friend+
+334 One More Thing+ on Doug
+335 Humblebrag+
+336 Set down Networker+ at the front
+337 Set down Side Hustler+ behind Doug
+338 Promotion+ on the Side Hustler
+339 Mine Too+ on the Networker
+340 Shrug
+341 End turn
+342 Send the Assistant home
+343 Undo
+344 Headcount+
+345 Please Hold+
+346 Exit Interview+
+347 Shrug
+348 Shrug
+349 Set down Bryce+ behind the Junior Banker
+350 Send the Networker home
+351 Send the Assistant home
+352 Send the Intern home
+353 Press the Recruiter
+354 End turn
+355 Send the Recruiter home
+356 Send the Thought Leader home
+357 Send the Junior Banker home
+358 Send the First-Year Lawyer home
+359 Send Bryce home
+360 Send the Side Hustler home
+361 Send the Working Group home
+362 Send the Copy Shop Owner home

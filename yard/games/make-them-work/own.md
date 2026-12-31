@@ -51,7 +51,7 @@ week is full sits down in his row and does for him, at once, what they did to hi
 - **Whoever is highest is one person,** for every card (`foremost`): the first from the left, Doug only when nobody else is there. Where that one goes up a step and is on step 5 already, the next one does, and the card's note names both (`highestSays` in `fight/held.ts`).
 - **The boss is met, and not only filled** (30 December 2026). Whoever sits at the top does his job from upstairs, from the first day on, as the last in the room, and what it
   comes to stands on his door (`isAtIt`). From act 2 on he begins on step 1 and goes up one every morning, as Bryce has always done (`climbs`), but for those who have a clock of
-  their own: a loan, a second week, another shift, whoever takes from the row. One whose job only helps the others hands him 2, 3, 4 or 5 hours a step besides, by act (`besides`).
+  their own: a loan, a second week, another shift, whoever takes from the row. One whose job only helps the others hands him 2, 3 or 4 hours a step besides, by act (`besides`).
 - **A night is as long as the most cans of anybody who works in it, when it begins.** What is handed out in it is for the next one. Before that a Chief Efficiency Officer and one card, or none,
   made twelve rounds of the first day, and a quarter of the fights of acts 3 and 4 were won on it.
 - From act 2 on three are in the room on the first morning and more come each day, so that what it asks grows with the days and does not fall on the first.

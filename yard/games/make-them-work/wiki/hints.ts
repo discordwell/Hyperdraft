@@ -70,7 +70,7 @@ export function hints(): OurHints {
       carwash: "All of them have to be full on the same day. Bring them down evenly, and fill none of them alone.",
       survey: "Answer her yourself. The gnome stands beside the answer that hurts more, and in OVERTIME he answers at once.",
       fund: "He begins again on each day on which one of the seven days of his week gets full. The next one has a red edge, and his note says how many hours it still takes.",
-      angel: "Three energy and two cards are a lot for one day, and he wants his hours back every evening from the next one on. Take it on a day that ends the fight, or not at all.",
+      angel: "Three energy and two cards are a lot for one day, and he wants his hours back every evening from the next one on. Take it on a day that ends the fight. A no is dearer the more people stand around him, for all of them go up a step: send some of them down to you first.",
       father: "He is one step higher every morning, and he has two weeks. Don't spend every can on the first.",
       // players/notes/open-range-hard.md: "I had not expected each single Assistant of mine to count as a name", and one was sent home to save a name. Whoever
       // came from his list does not come back with him (rules.ts `remembers`).

@@ -98,10 +98,11 @@ export const GOOD: Readonly<Record<string, Question>> = {
 };
 /** What a Lobbyist's lunch costs him if he says no: patience, by the step the Lobbyist is on. While a no was free nobody ever said yes, and nobody noticed him. */
 const OFFENDED = (k: number): number => 2 + k;
-/** What he is only offered, by whoever would like something for it: he may say no, and saying nothing is no. */
-const NO: Answer = { word: "No, thanks", does: () => {} };
+/** What he is only offered, by whoever would like something for it: he may say no, and saying nothing is no. Neither is for nothing. */
 export const OFFERS: Readonly<Record<string, Question>> = {
-  loan: { asks: "Take it. We're friends.", answers: [{ word: ({ k }) => `Sure: 3 energy and 2 cards now, ${WORK(k)} hours back every evening from tomorrow on`, does: (h, k) => (h.energy(3), h.cards(2), h.books({ day: h.f.day + 1, side: 1, n: WORK(k), on: true })) }, NO] },
+  loan: { asks: "Take it. We're friends.", answers: [{ word: ({ k }) => `Sure: 3 energy, 2 cards, then ${WORK(k)} h an evening`, does: (h, k) => (h.energy(3), h.cards(2), h.books({ day: h.f.day + 1, side: 1, n: WORK(k), on: true })) },
+    // Every player who met him said no every morning, for it cost nothing, and he took nothing from any of the five (31 December 2026).
+    { word: "No: he lends it to them, all go up a step", does: ({ f, up }) => f.room.slice().forEach((m) => m.top !== true && up(m, 1)) }] },
   lunch: { asks: ({ f, name }) => `May I take ${name(best(f))} out to lunch?`, can: (f) => best(f) !== null, answers: [{ word: ({ f, name }) => "Sure: 2 energy, and they do nothing today", does: (h) => (h.energy(2), ((m) => m !== null && h.sleeps(m))(best(h.f))) }, { word: ({ k }) => `No: he takes it personally, ${OFFENDED(k)} patience`, does: (h, k) => h.hurts(OFFENDED(k)) }] },
 };
 export const questionOf = (q: string): Question => QUESTIONS[q] ?? GOOD[q] ?? OFFERS[q] ?? BUILDS[q]!;

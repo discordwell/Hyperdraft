@@ -293,7 +293,7 @@ who is at the end of which city.
   (hours for each of the next three evenings, off if she signs), Rowing Coach (when the boat is full), Valedictorian (on the step of the highest), Owner of the Members' Club (introduces two: outdoing, in the room too).
 - **New York** left act 4 on 30 December: Bryce's Father, Vivian, the Admissions Lady. Its rooms have names of their own there and `like` says whose painting each shows, so that a run that stood in act 4 before
   goes on in the old ones.
-- **Washington:** the Angel Investor's loan may be refused every morning. Press Secretary (puts hours off until tomorrow), Lobbyist (may she take your highest out to lunch).
+- **Washington:** the Angel Investor's loan may be refused every morning, and then he lends it to the others up there, who go up a step. Press Secretary (puts hours off until tomorrow), Lobbyist (may she take your highest out to lunch).
 - **What is due later** is `f.later`: a day, a side, by whom, how many hours. It stands on whoever it comes from (`Later` in `fight/board.tsx`), lands as the evening of that day begins, and is off
   once they leave. So END TURN shows it on the day it falls due, for the turn is played ahead.
 - **What somebody asks** is `f.asks`, answered by `answer:ID:0` or `:1`; the form lies where the windows upstairs are (`fight/asked.tsx`) and covers nobody. With the pointer on an answer the whole board shows it.
