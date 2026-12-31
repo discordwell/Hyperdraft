@@ -1,7 +1,7 @@
 {
  "player": {
   "who": "a small wiry woman of twenty-five with a nose that was broken once and first lines at her eyes, messy black hair, goggles pushed up on her forehead, a dead man's dark teal parka far too big for her with one darned hole in the front, bandaged hands, grey trousers torn at the knee, heavy brown boots, a brown canvas bag across her back with a dented steel helmet strapped to it, on a worn wooden skateboard with small pale yellow wheels. Her board's wheels stand on the line, and she has no base",
-  "called": "Scuff|skater|messy black hair",
+  "called": "Scuff|skater\\b|messy black hair|bandaged (hand|thumb|finger)",
   "sheet": "player-1",
   "stands": "",
   "facing": "riding to the right",
@@ -214,7 +214,7 @@
   "sheets": [
    {
     "poses": {
-     "stands": "he stands, bent forward but on his feet, both hands on top of his own head, and does up the buckle there himself, looking down at something small before him.",
+     "stands": "he stands, bent forward but on his feet, both his arms raised, both hands on top of his own head, and does up the buckle there himself, looking down at something small before him; these are his only two arms, none hangs down.",
      "holds": "he holds half a skateboard between two fingers close before his eyes and looks at it as one looks at a bird; the belt has slipped back off his head and hangs loose over one shoulder, his mouth a little open."
     }
    },
@@ -244,7 +244,7 @@
     }
    }
   ],
-  "called": "soldier|trooper",
+  "called": "soldiers?",
   "sheet": "trooper-1"
  },
  "unpaid": {
@@ -354,7 +354,9 @@
      "lies": "she sits against her door, which has fallen, headdress in her lap, out of breath."
     }
    }
-  ]
+  ],
+  "called": "white headdress|Sister",
+  "sheet": "sister-1"
  },
  "wright": {
   "who": "a priest of the turning wheel: a soot-black hood with two round glass lenses, an iron body under a black robe, bent under a spoked cartwheel strapped to his back, brass hands with a finger worn off each, cutters as long as a man, a smoking censer on a chain",
@@ -373,7 +375,9 @@
      "lies": "he lies on the wheel on his back like a beetle, arms and legs in the air."
     }
    }
-  ]
+  ],
+  "called": "round glass lenses",
+  "sheet": "wright-1"
  },
  "shrine_walker": {
   "who": "a black stone chapel with a steep roof that walks on thirty bare human legs, the organ pipes in its front are gun barrels, its door is bricked up, a small open belfry",
@@ -412,7 +416,9 @@
      "lies": "it lies on its back as straight as it stood, the hammer on its chest like a knight on a tomb."
     }
    }
-  ]
+  ],
+  "called": "giant knights?|statues of knights|knights? in black plate|closed black helm",
+  "sheet": "knight-1"
  },
  "knight_captain": {
   "like": "knight",
@@ -456,7 +462,9 @@
     }
    }
   ],
-  "stands": "It stands on its tracks, without a base"
+  "stands": "It stands on its tracks, without a base",
+  "called": "strongbox",
+  "sheet": "pay_wagon-1"
  },
  "town_clock": {
   "who": "a black iron clock tower with a pale round dial as wide as a man is tall, a shell hole through it, two hands like sword blades, and under the dial an iron man as big as a real one with a sledgehammer, who looks to the left",
@@ -487,7 +495,9 @@
     }
    }
   ],
-  "stands": "It stands on its own stone foot, without a base"
+  "stands": "It stands on its own stone foot, without a base",
+  "called": "clock tower",
+  "sheet": "town_clock-1"
  },
  "giant": {
   "who": "a worn stone soldier ten metres high who sits, his face weathered quite smooth, moss and a bird's nest on him, two iron siege hammers",
@@ -518,7 +528,9 @@
     }
    }
   ],
-  "stands": "It has no base"
+  "stands": "It has no base",
+  "called": "stone soldier",
+  "sheet": "giant-1"
  },
  "many": {
   "who": "a tall robe sewn together from soldiers' greatcoats, hood up, and nobody in it: pale worms as long as an arm stand up inside in the shape of a man and hold a face together in the hood, two holes and a mouth; hundreds of small name tags on the cord round his waist; low in the robe two lumps",
@@ -706,7 +718,7 @@
   ]
  },
  "brute": {
-  "who": "a brute of the Greedyguts, as heavy as a small truck and black-green like an old boot, scars and no stitches; the head hangs in front of the shoulders and lower than they are, like a bull's, no neck, black bristles down the back, ragged ears flat to the skull, a torn nose, small dark eyes far under one ridge of bone; an iron lower jaw beaten out of a mantrap, a meat hook on a chain in one fist, a manhole cover on another chain round his neck",
+  "who": "a brute of the Greedyguts, as heavy as a small truck and black-green like an old boot, scars and no stitches; the head hangs in front of the shoulders and lower than they are, like a bull's, no neck, black bristles down the back, ragged ears flat to the skull, a torn nose, small dark eyes far under one ridge of bone; an iron lower jaw beaten out of a mantrap, a meat hook on a chain in one fist, a manhole cover he eats off hung at his hip from his belt, nothing round his neck",
   "sheets": [
    {
     "poses": {
@@ -723,7 +735,7 @@
     }
    }
   ],
-  "called": "Greedygut",
+  "called": "Greedygut|black-green brute|huge brute",
   "sheet": "brute-1"
  },
  "crawler": {
@@ -803,7 +815,9 @@
      "lies": "he sits on the ground and looks for a tear in it."
     }
    }
-  ]
+  ],
+  "called": "sheet of parchment",
+  "sheet": "privateer-1"
  },
  "huntsman": {
   "who": "a tall bareheaded man with a weathered face in a long coat of mail, and the mail is skate wheels, thousands of small worn ones, one gap in it over the heart, a net with a small iron sign at each corner over one arm, a long knife",
@@ -852,7 +866,9 @@
      "lies": "flat on his back, arms wide, smiling a little."
     }
    }
-  ]
+  ],
+  "called": "huge old man",
+  "sheet": "prizefighter-1"
  },
  "brother": {
   "who": "two huge brutes of the Greedyguts, as heavy as a small truck and black-green like an old boot, scars and no stitches; the head hangs in front of the shoulders and lower than they are, like a bull's, no neck, black bristles down the back, ragged ears flat to the skull, a torn nose, small dark eyes far under one ridge of bone; each has one half of the same mantrap for a jaw, the left one ragged leather straps, the right one a coat of tyre rubber; between them one riveted bridge girder four metres long that both pull at like two dogs with one bone",
@@ -884,7 +900,9 @@
      "lies": "both lie on their backs, the girder across them."
     }
    }
-  ]
+  ],
+  "called": "Two huge black-green|two huge black-green",
+  "sheet": "brother-1"
  },
  "cook": {
   "who": "the biggest brute of the Greedyguts, starving: as heavy as a small truck and black-green like an old boot, scars and no stitches; the head hangs in front of the shoulders and lower than they are, like a bull's, no neck, black bristles down the back, ragged ears flat to the skull, a torn nose, small dark eyes far under one ridge of bone, the skin hanging on him in folds, arms burnt black to the elbow, a stove door for a lower jaw, a black leather apron as stiff as a door with fat running down it, an aircraft's propeller blade ground to an edge as a cleaver, longer than a woman is tall, with one plain shape cut through it, an iron manhole cover as a pot lid in the other hand",
@@ -914,7 +932,9 @@
      "lies": "he sits on the ground with the lid on his head."
     }
    }
-  ]
+  ],
+  "called": "biggest brute of all",
+  "sheet": "cook-1"
  },
  "crater_attendant": {
   "like": "attendant",
@@ -931,7 +951,7 @@
  },
  "attendant": {
   "who": "like the guards in the pictures: a machine in the shape of a skeleton, dark worn gunmetal, bolts at every joint, cables for a neck, one dark slit in a blank steel skull, no cloth, no white stone, three-toed steel claws for feet, thin as a railing; a long straight blade on a steel pole; over one shoulder a coil of thick red museum rope with brass hooks, the only colour on him, and a small blank paper label on a wire round his neck",
-  "called": "Attendant|guard",
+  "called": "Attendant|steel skeleton|steel guards?",
   "sheet": "attendant-1",
   "sheets": [
    {
@@ -1076,7 +1096,9 @@
      "lies": "he sits on his heels, head down, the glaive laid before him."
     }
    }
-  ]
+  ],
+  "called": "ash-blue plates",
+  "sheet": "seer-1"
  },
  "oathless": {
   "who": "one of the Unbending gone bad: a giant in black plate split down the front and riveted back crooked, candle wax on his shoulders burnt black, a grey face in the split of the helm, a two-handed sword gone black along its edge, run through a thick stack of papers up to the hilt",
@@ -1099,7 +1121,7 @@
  },
  "bailiff": {
   "who": "a collector in a long dark coat: ram's horns grown round until they point back at his own face, a hairless grey goat's head, and where the mouth should be a coin slot with a worn brass edge, like a collecting box; hooves, a long pole with a hooked blade at its end, a leather satchel",
-  "called": "Bailiff",
+  "called": "horned collectors?|goat's head|Bailiff",
   "sheet": "bailiff-1",
   "sheets": [
    {

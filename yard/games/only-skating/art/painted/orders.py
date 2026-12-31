@@ -59,7 +59,7 @@ class Orders:
         return t
     def seen(self, text):
         """Who of the cast is in a subject, by the names the table gives: their first sheet goes along, so that they are the same person everywhere."""
-        return [self.raw(p["sheet"]) for k, p in self.people.items() if p.get("called") and re.search(p["called"], text)][:3]
+        return [self.raw(p["sheet"]) for p in self.people.values() if p.get("called") and re.search(p["called"], text)][:4]
 
     # ---- the kinds ----
     def figures(self):
@@ -73,7 +73,7 @@ class Orders:
                 order = ["FIRST", "SECOND", "THIRD", "FOURTH", "FIFTH", "SIXTH"]
                 poses = " ".join(f"{order[i]}, {t}" for i, t in enumerate(s["poses"].values()))
                 prompt = (f"The pictures you are given are the model for the hand{' and, the first of them, for who this is' if n or like else ''}: {self.h['hand']} Everything is in focus from head to foot. "
-                          f"Paint a SHEET OF {SMALL[len(s['poses'])]} PHOTOGRAPHS OF ONE AND THE SAME FIGURE: {self.who(key)}{'. ' + stands if stands else ''}. Cut out on a fully transparent background, {laid}, all in exactly the same scale, seen exactly from the side at the height of the hips, {facing}, each whole from top to bottom; nothing touches or overlaps. The same figure to the last strap in each, only the pose is another. {poses} "
+                          f"Paint a SHEET OF {SMALL[len(s['poses'])]} PHOTOGRAPHS OF ONE AND THE SAME FIGURE: {self.who(key)}{'. ' + stands if stands else ''}. Cut out on a fully transparent background, {laid}, all in exactly the same scale, seen exactly from the side at the height of the hips, {facing}, each whole from top to bottom; nothing touches or overlaps. The same figure to the last strap in each, only the pose is another; two arms and two legs and no more, but where the words give it others. {poses} "
                           f"No ground, no scenery, no cast shadow on the ground.{OWN}")
                 self.add(2 if n or like else 1, "figures", name, prompt + END, ([self.raw(f"{key if n else like}-1")] if n or like else []) + self.model("stage", "scene"), clear=True)
 
@@ -89,7 +89,7 @@ class Orders:
                       f"ALONG THE WHOLE WIDTH, at exactly half the height of the picture, runs {p['ledge']}, dead level, seen from its front edge and sharp; below it only {p['below']}, plain and dark. Everything behind that edge lies further off: {self.h['far']} The upper left and the middle are kept calm, for people will stand and jump there. {'Nobody living is in the picture.' if p.get('peopled') else 'NOBODY is in the picture, no person, no body, no face.'}")
             self.add(1, "places", key, prompt + END, self.model("stage"))
             self.add(2, "places", f"{key}-far", f"The FIRST picture stays exactly as it is, in the same hand, colours, light, camera and soft focus, with one change: {p['near']}, the ledge and everything below it are GONE. What was behind them is painted in and goes on down to the lower edge of the picture, darker and hazier the lower. Nobody is in the picture." + END, [self.raw(key)])
-            self.add(2, "places", f"{key}-ground", f"The picture you are given is the model for the hand, the material, the colours and the light. Paint ONLY THE GROUND of that stage, cut out on a fully transparent background, seen exactly from the side, everything sharp. FROM THE LEFT EDGE TO THE MIDDLE a raised part: {p['rides']}; its top is dead level and lies at four tenths of the picture's height from above. JUST RIGHT OF THE MIDDLE it {p.get('ends', 'ends in a worn, broken edge')} down to THE LOWER GROUND, which runs dead level to the right edge at almost six tenths of the picture's height: {p['ledge']}. Below, only {p['below']}, plain and dark, to the lower edge. ABOVE there is nothing at all, fully transparent. Nobody is in it." + END, [self.raw(key)], clear=True)
+            self.add(2, "places", f"{key}-ground", f"The picture you are given is the model for the hand, the material, the colours and the light. Paint ONLY THE GROUND of that stage, cut out on a fully transparent background, seen exactly from the side, everything sharp. FROM THE LEFT EDGE TO THE MIDDLE, one step higher than the rest, stands what a skateboard rolls along: {p['rides']}. Its UPPER EDGE is one dead level line at four tenths of the picture's height from above, worn bright by wheels, and nothing stands on it or sticks up over it. JUST RIGHT OF THE MIDDLE it {p.get('ends', 'ends in a worn, broken edge')} down to THE LOWER GROUND, which runs dead level to the right edge at almost six tenths of the picture's height: {p['ledge']}. Below, only {p['below']}, plain and dark, to the lower edge. ABOVE there is nothing at all, fully transparent. Nobody is in it." + END, [self.raw(key)], clear=True)
         for name, things in self.places["moves"].items():
             self.add(2, "places", f"moves-{name}", self.sheet_of(things["things"]), [self.raw(p) for p in things["at"]][:3] or self.model("stage"), clear=True)
 
@@ -120,7 +120,7 @@ class Orders:
         for key, s in {**{k: {"what": v["what"], "ground": v["ground"]} for k, v in self.cards.items()}, **old}.items():
             what = self.subject("cards", key, s["what"]); ground = s.get("ground") or "magenta pink"
             prompt = (f"The pictures you are given are the model for the hand{' and for who she is, not for how she stands' if self.seen(what) else ''}: {self.h['hand']} Now ONE SMALL PICTURE FOR A PLAYING CARD in that hand, one thing, large and close, that says at the size of a thumb what happens: {what} "
-                      f"BEHIND IT nothing but {self.h['cloth'].format(colour=ground)}. Everything that matters stands in the middle half of the picture's height, for its upper and lower quarter are cut off. Nobody else is in the picture.{OWN}")
+                      f"BEHIND IT nothing but {self.h['cloth'].format(colour=ground)}. THE PICTURE WILL BE CUT TO TWICE AS WIDE AS HIGH: leave the upper sixth and the lower sixth of it quite empty, nothing there but that ground, no hair, no wheel; whoever is seen has his whole head under that upper line. Nobody else is in the picture.{OWN}")
             self.add(2, "cards", key, prompt + END, self.model("scene") + self.seen(what))
 
     def parts(self):
