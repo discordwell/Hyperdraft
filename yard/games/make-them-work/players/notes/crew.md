@@ -67,9 +67,10 @@ The same seeds from 2001 on, `players/bite.ts`:
 
 | | Before | Now |
 |---|---|---|
-| Hard, whoever knows the game | 25 of 57 | 22 of the same 57; 44 of 100 in all (40 the night before) |
+| Hard, whoever knows the game | 32 of 72 | 31 of the same 72; 44 of 100 in all (40 the night before) |
+| The same, who takes the first three and then nobody | 6 of 25 | 4 of the same 25 |
 | Regular, a first-time player | 46 of 105 (44 of 100) | 50 of 105 (48 of 100) |
-| Hard, patience lost act by act, of those who came to it (57 runs) | 18, 43, 68, 83 | 19, 43, 67, 84 |
+| Hard, patience lost act by act, of those who came to it (72 runs) | 17, 42, 68, 81 | 18, 42, 65, 80 |
 
 ## Dish Gloves
 
