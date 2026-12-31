@@ -64,8 +64,11 @@ export const grown = (higher: Higher, what: "again" | "raises" | "cans", k: numb
 export const EMAILS = { every: 3 };
 /** And so many shrugs, for whoever works with those: they keep him from being hit besides. */
 export const SHRUGS = { every: 2 };
-/** What a boss hands over himself for each step, act by act, where his job only helps the others. */
-export const BOSS_HANDS: readonly number[] = [2, 3, 4, 5];
+/**
+ * What a boss hands over himself for each step, act by act, where his job only helps the others. No more in the last act than in the third (5 until 31 December 2026): whoever reads shrugs it off, and it took from the program what it
+ * needs for the last boss, since the rooms there cost by what is done in them.
+ */
+export const BOSS_HANDS: readonly number[] = [2, 3, 4, 4];
 
 const is = (rung: Rung) => (name: string, week: number, does: Does, n: number, at: string, job: string, odd?: Odd): Person => ({ name, rung, at, job, week, does, n, ...(odd === undefined ? {} : { odd }) });
 const white = is("white"), exec = is("executive"), owner = is("owner");
@@ -102,7 +105,8 @@ export const BOSS_SAYS: Readonly<Record<string, { readonly comes?: string; reado
 export const PEOPLE: Readonly<Record<string, Person>> = {
   [ME]: white(HERO, 0, "strike", 2, "Standing there.", "Lies in bed"),
   intern: white("Intern", 8, "strike", 3, "Carrying nine coffees.", "Brings you the tenth"),
-  banker: white("Junior Banker", 13, "emails", 3, "Having dinner at the desk, at eleven at night.", "Does your taxes"),
+  // In his row five: with three, ten emails were worth less than a point of patience, and a run round emails had no beginning (players/notes/ways.md, 30 December 2026).
+  banker: { ...white("Junior Banker", 13, "emails", 3, "Having dinner at the desk, at eleven at night.", "Does your taxes"), yours: 5 },
   consultant: white("Networker", 13, "calls", 3, "First in line at the gate, on a Monday.", "Puts the chairs in a row"),
   lawyer: white("First-Year Lawyer", 22, "perEmail", 3, "Charging somebody for this minute.", "Reads the terms and conditions"),
   hustles: white("Side Hustler", 20, "perCall", 4, "Driving, selling, typing, eating, and on a call.", "Delivers lunch"),
@@ -196,29 +200,29 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   lawn: office1({ soft: true, who: [["intern"], ["intern", "banker"]], top: ["partner", 1, 70], first: 1, mows: true }),
   recoveryroom: office1({ soft: true, who: [["intern"], ["morning", "intern"]], top: ["recovery", 1, 70], first: 1 }),
   smoothie: office1({ soft: true, who: [["intern"], ["intern", "banker"]], top: ["morning", 1, 60], first: 1 }),
-  slides: office1({ who: [["consultant", "intern"], ["hustles", "covers"]], top: ["growth", 0, 125] }),
+  slides: office1({ who: [["banker", "intern"], ["hustles", "covers"]], top: ["growth", 0, 125] }),
   kitchen: office1({ who: [["morning", "intern"], ["poster", "banker"]], top: ["growth", 0, 125] }),
   study: office1({ who: [["banker", "intern"], ["hand", "lawyer"]], top: ["lawyer*2", 0, 125] }),
   errands: office1({ who: [["runclub", "morning"], ["partner", "banker"]], top: ["poster", 0, 100] }),
-  golfhouse: flat1({ who: [["banker", "lawyer"], ["intern*2", "hand", "intern"]], top: ["night", 0, 210] }),
-  homeoffice: flat1({ who: [["intern", "banker"], ["poster", "intern*2", "banker"]], top: ["brand", 0, 210] }),
+  golfhouse: flat1({ who: [["banker", "lawyer"], ["intern", "hand", "intern"]], top: ["night", 0, 210] }),
+  homeoffice: flat1({ who: [["intern", "banker"], ["poster", "intern", "banker"]], top: ["brand", 0, 210] }),
   sauna: flat1({ who: [["morning", "intern"], ["recovery", "triathlon", "intern*2"]], top: ["efficiency", 0, 210] }),
   // All five who are higher up can be met in the first act: whoever finds one early may build the whole run on them.
-  phones: flat1({ who: [["consultant", "intern"], ["hustles", "intern*2", "hand"]], top: ["chief", 0, 210], first: 2 }),
-  boxes: flat1({ who: [["runclub", "intern"], ["growth", "intern*2", "partner"]], top: ["vest", 0, 190] }),
-  lunch: last1({ who: [["intern", "banker", "intern"], ["lawyer", "banker*2", "partner", "intern*2"], ["vest"]], top: ["rival", 1, 1050] }),
+  phones: flat1({ who: [["consultant", "intern"], ["hustles", "intern", "hand"]], top: ["chief", 0, 210], first: 2 }),
+  boxes: flat1({ who: [["runclub", "intern"], ["growth", "banker", "partner"]], top: ["vest", 0, 190] }),
+  lunch: last1({ who: [["intern", "banker", "intern"], ["lawyer", "banker*2", "partner", "intern"], ["efficiency"]], top: ["rival", 1, 1050] }),
   // Act 4, New York or San Francisco.
   // These five stand all over The Frontier, and there the many and the one enormous thing are in one room; half the act was old offices without one of its people (a player at a desk, 2026-12-30).
-  quiet: office4({ soft: true, who: [["assistant x8", "working x3", "banker*2"], ["lawyer*2", "hand*2"]], top: ["night", 2, 1800] }),
+  quiet: office4({ soft: true, who: [["assistant x6", "working x2", "banker"], ["lawyer*2", "hand*2"]], top: ["night", 2, 1800] }),
   tower: office4({ past: true, soft: true, who: [["consultant", "intern*2", "intern*2"], ["hustles", "consultant*2", "growth*2"]], top: ["chief", 2, 1800] }),
   gala: office4({ past: true, soft: true, who: [["runclub*2", "poster", "growth"], ["poster*2", "intern*3", "partner"]], top: ["philanthropist", 3, 1440] }),
   // The Speaker comes with the second group: with ten Assistants beside him on the first morning the first evening took 97, at the worst 157, and that is the one number nobody can see a day before (30 December 2026). In no room is it more than 50 now.
-  summit: office4({ who: [["poster", "assistant x5", "banker*2"], ["growth", "working x4"]], top: ["vest", 2, 2500] }),
+  summit: office4({ who: [["poster", "assistant x5", "banker"], ["growth", "working x4"]], top: ["vest", 2, 2500] }),
   waiting: office4({ past: true, who: [["morning*2", "recovery*2", "hand*2"], ["triathlon*2", "morning*2", "intern*3"]], top: ["efficiency", 2, 2300] }),
-  helpline: office4({ who: [["consultant", "assistant x6", "intern*2"], ["hustles", "covers*2", "rocket"]], top: ["chief", 2, 2300] }),
-  plunge: office4({ who: [["assistant x4", "morning*2", "intern*2"], ["poster", "lawyer"]], top: ["brand", 2, 2000] }),
+  helpline: office4({ who: [["consultant", "assistant x5", "intern"], ["hustles", "covers*2", "rocket"]], top: ["chief", 2, 2300] }),
+  plunge: office4({ who: [["assistant x4", "morning*2", "intern"], ["poster", "lawyer"]], top: ["brand", 2, 2000] }),
   winewall: flat4({ past: true, who: [["lawyer*2", "hand*2", "banker*2"], ["partner", "lawyer*2", "intern*3"]], top: ["night", 2, 2400] }),
-  pool: flat4({ who: [["newsletter", "lawyer*2", "consultant"], ["working x4", "hand*2", "rocket"]], top: ["passive", 1, 2400], first: 3 }),
+  pool: flat4({ who: [["newsletter", "lawyer", "consultant"], ["working x4", "hand*2", "rocket"]], top: ["passive", 1, 2400], first: 3 }),
   garden: flat4({ past: true, who: [["poster", "growth", "runclub*2"], ["vest", "intern*3", "partner"]], top: ["philanthropist", 3, 2200] }),
   rooflawn: last4({ past: true, who: [["banker*2", "lawyer*2", "intern*2"], ["lawyer*2", "banker*2", "partner", "poster"], ["vest", "night"]], top: ["father", 2, 4300], again: 1 }),
   plsfix: last4({ past: true, who: [["banker", "hand", "consultant"], ["lawyer*2", "banker*2", "intern*3"], ["night", "chief"]], top: ["mail", 2, 5400], again: 1 }),

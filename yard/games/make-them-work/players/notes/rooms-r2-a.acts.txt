@@ -1,0 +1,266 @@
+1 Go to 1c, The Red Telephone
+2 Set down Morning Person+ behind Doug
+3 Set down Chief of Staff+ behind the Morning Person
+4 Promotion+ on the Chief of Staff
+5 Mine Too on the Chief of Staff
+6 The Treadmill+ on the Networker
+7 End turn
+8 Reply All
+9 One More Thing on the Chief of Staff
+10 Set down Peer Reviewer behind Doug
+11 The Drawer Nobody Opens on the Networker
+12 End turn
+13 Please Hold
+14 The Treadmill+ on the Networker
+15 End turn
+16 End turn
+17 Take A Day Off+
+18 Networker goes on your list
+19 Go to 2c, Ride the Bus
+20 Look under the seats
+21 Go on
+22 Go to 3c, The Corridor
+23 Press the Intern
+24 Set down Networker behind Doug
+25 Set down Bryce+ behind Networker I
+26 A Day Off+ on Bryce
+27 The Attic+
+28 Set down Biohacker behind Bryce
+29 The Drawer Nobody Opens on the Press Secretary
+30 The Treadmill+ on the Press Secretary
+31 End turn
+32 Press the Press Secretary
+33 Set down Accountability Partner behind Bryce
+34 Promotion+ on the Accountability Partner
+35 Mine Too on Bryce
+36 End turn
+37 The Attic
+38 The Treadmill+ on the Press Secretary
+39 One More Thing on the Accountability Partner
+40 Mine Too+ on the Accountability Partner
+41 Press Networker F
+42 End turn
+43 Press the Side Hustler
+44 Send the Press Secretary home
+45 Please Hold
+46 Shrug
+47 Shrug
+48 End turn
+49 One More Thing on Networker I
+50 End turn
+51 Take Demotion
+52 Side Hustler goes on your list
+53 Go to 4c, Closing-down sale
+54 Buy Cc Everybody
+55 Buy Crate of Cans
+56 Cross a line off your list
+57 Cross off The Garage
+58 Go on
+59 Go to 5c, Elevator Pitch
+60 Let her think so
+61 Go on
+62 Go to 6c, The Briefing Room
+63 Set down Peer Reviewer behind Doug
+64 Set down Morning Person+ behind the Peer Reviewer
+65 Set down Chief of Staff+ behind the Morning Person
+66 Crate of Cans
+67 The Treadmill+ on the Thought Leader
+68 One More Thing on the Chief of Staff
+69 Mine Too on the Chief of Staff
+70 End turn
+71 Demotion on the Morning Person
+72 Undo
+73 Answer: Sure: 2 energy, and the Morning Person does nothing today
+74 Demotion on the Morning Person
+75 The Drawer Nobody Opens on the Networker
+76 Press the Networker
+77 Press Press Secretary D
+78 Move Press Secretary F to the front
+79 Reply All
+80 The Attic+
+81 Shrug
+82 Shrug
+83 The Attic
+84 End turn
+85 Send Press Secretary D home
+86 The Treadmill+ on the Networker
+87 Set down First-Year Lawyer in place of the Morning Person
+88 Mine Too+ on the Chief of Staff
+89 Send the Press Secretary home
+90 Send the Peer Reviewer home
+91 Press the Lobbyist
+92 End turn
+93 Cc Everybody
+94 One More Thing on the Chief of Staff
+95 None of them
+96 Networker goes on your list
+97 Go to 7b, Elevator Pitch
+98 Ask him what it does
+99 Cross off The Drawer Nobody Opens
+100 Go on
+101 Go to 8c, A bed
+102 Go over your list
+103 Underline Networker
+104 Go to 9a, Second Breakfast
+105 Set down Bryce+ behind Doug
+106 A Day Off+ on Bryce
+107 The Attic
+108 Shrug
+109 Set down Biohacker behind Bryce
+110 One More Thing on Doug
+111 Set down Accountability Partner behind Biohacker M
+112 Cc Everybody
+113 Answer: No, thanks
+114 End turn
+115 Set down Chief of Staff+ behind Doug
+116 Crate of Cans
+117 Undo
+118 Promotion+ on the Chief of Staff
+119 Undo
+120 The Attic+
+121 Undo
+122 The Treadmill+ on the Angel Investor
+123 Undo
+124 The Attic+
+125 Answer: No, thanks
+126 Press the Angel Investor
+127 Press the Press Secretary
+128 Press the Angel Investor
+129 End turn
+130 Crate of Cans
+131 Reply All
+132 Please Hold
+133 Overtime
+134 Take Folding Chairs
+135 Angel Investor goes on your list
+136 Go on
+137 Go to 1d, The Bridge
+138 Set down Angel Investor at the front
+139 Set down Networker+ behind the Angel Investor
+140 Set down Side Hustler behind Doug
+141 Demotion on Networker K
+142 Crate of Cans
+143 The Treadmill+ on Man With the Bridge B
+144 The Treadmill+ on Networker D
+145 Cc Everybody
+146 Move Networker D behind Networker K
+147 End turn
+148 Press Side Hustler F
+149 A Day Off+ on the Angel Investor
+150 Promotion+ on Side Hustler L
+151 Please Hold
+152 One More Thing on Networker K
+153 Mine Too on Networker K
+154 The Attic
+155 End turn
+156 Reply All
+157 Overtime
+158 None of them
+159 Side Hustler goes on your list
+160 Go to 2c, Ride the Bus
+161 Say that something on your list is done
+162 Cross off Shrug
+163 Go on
+164 Go to 3d, Elevator Pitch
+165 Buy one and sell it back
+166 That's enough
+167 Go to 4c, Closing-down sale
+168 Buy Let Him Go
+169 Buy Welcome Pack
+170 Buy Golden Parachute
+171 Cross a line off your list
+172 Cross off Shrug
+173 Go on
+174 Go to 5b, The Apartment with the Pool
+175 Reply All
+176 Set down Networker behind Doug
+177 Set down First-Year Lawyer behind Networker I
+178 Set down Accountability Partner behind First-Year Lawyer J
+179 Set down Peer Reviewer behind the Accountability Partner
+180 Move the Newsletter Editor to the front
+181 Press First-Year Lawyer D
+182 Welcome Pack
+183 Mine Too+ on Networker I
+184 A Day Off+ on Networker I
+185 End turn
+186 One More Thing on Networker I
+187 The Attic+
+188 Shrug
+189 Set down Biohacker behind First-Year Lawyer J
+190 Demotion on Networker I
+191 Promotion+ on the Biohacker
+192 The Treadmill+ on First-Year Lawyer D
+193 End turn
+194 Let Him Go on the Peer Reviewer
+195 Cc Everybody
+196 Crate of Cans
+197 Mine Too on First-Year Lawyer D
+198 Undo
+199 Press the Passive Income Man
+200 Undo
+201 Undo
+202 Folding Chairs
+203 Set down Chief of Staff+ behind Networker I
+204 End turn
+205 Take Sleep In+
+206 Newsletter Editor goes on your list
+207 Go on
+208 Go to 6d, A bed
+209 Go over your list
+210 Underline Networker
+211 Go to 7c, The Cold Plunge
+212 Please Hold
+213 Set down Networker+ behind Doug
+214 Press the Assistant
+215 Set down Side Hustler+ behind the Networker
+216 Set down Bryce+ behind the Side Hustler
+217 Set down Morning Person+ behind Bryce
+218 Demotion on Bryce
+219 Sleep In+ on Morning Person D
+220 The Attic
+221 Golden Parachute
+222 End turn
+223 One More Thing on the Networker
+224 Mine Too+ on the Networker
+225 Press the Thought Leader
+226 Mine Too on the Networker
+227 The Attic+
+228 End turn
+229 Press the First-Year Lawyer
+230 End turn
+231 None of them
+232 Nobody
+233 Go to 8b, A bed
+234 Go over your list
+235 Underline First-Year Lawyer
+236 Go to 9a, The Tree
+237 Set down Morning Person behind Doug
+238 Set down Chief of Staff+ behind the Morning Person
+239 Set down Angel Investor at the front
+240 The Attic+
+241 Set down Biohacker behind the Morning Person
+242 Crate of Cans
+243 The Treadmill+ on the Thought Leader
+244 Answer: Yes: nothing grows today
+245 Press the Intern
+246 End turn
+247 Press the Worried Builder
+248 Demotion on the Intern
+249 Reply All+
+250 Cc Everybody
+251 Set down Networker+ in place of the Intern
+252 Please Hold
+253 A Day Off+ on the Angel Investor
+254 Shrug
+255 Answer: Yes: nothing grows today
+256 One More Thing on Chief of Staff M
+257 Doug sits down
+258 Welcome Pack
+259 Promotion+ on the Networker
+260 End turn
+261 Press the Rule Keeper
+262 Sleep In+ on the Worried Builder
+263 Golden Parachute
+264 The Attic
+265 End turn
+266 End turn

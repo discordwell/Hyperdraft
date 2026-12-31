@@ -1,0 +1,329 @@
+1 Take the Dish Gloves
+2 Go to 1a, The House with the Blender
+3 The Garage on Intern B
+4 The Drawer Nobody Opens on Intern B
+5 Shrug
+6 End turn
+7 Promotion on Intern B
+8 The Lawn on the Junior Banker
+9 The Gutters on the Junior Banker
+10 Press the Junior Banker
+11 End turn
+12 Promotion on Intern B
+13 The Lawn on the Junior Banker
+14 The Garage on the Junior Banker
+15 End turn
+16 Overtime
+17 Take The Hedge
+18 Intern goes on your list
+19 Go to 2a, Ride the Bus
+20 Sit with her
+21 Underline Promotion
+22 Go on
+23 Go to 3b, Ride the Bus
+24 Take two of them
+25 Go on
+26 Go to 4c, Closing-down sale
+27 Buy Nepotism
+28 Go on
+29 Go to 5c, The Study Room
+30 Set down Intern behind Doug
+31 Promotion+ on Intern G
+32 Mine Too on Intern G
+33 The Drawer Nobody Opens on the Junior Banker
+34 End turn
+35 Press First-Year Lawyer E
+36 Unpaid Internship
+37 The Hedge on First-Year Lawyer E
+38 Shrug
+39 End turn
+40 Press First-Year Lawyer F
+41 Nepotism
+42 Mine Too on Intern G
+43 Shrug
+44 End turn
+45 Overtime
+46 Take The Seating Plan
+47 First-Year Lawyer goes on your list
+48 Go to 6b, The House with the Home Office
+49 Press Intern C
+50 Set down Intern behind Doug
+51 Set down First-Year Lawyer behind Doug
+52 Unpaid Internship
+53 The Lawn on Intern C
+54 Press the Thought Leader
+55 The Garage on the Thought Leader
+56 Lean on the horn
+57 End turn
+58 Nepotism
+59 The Hedge on the Thought Leader
+60 The Gutters on Intern E
+61 End turn
+62 The Seating Plan
+63 Overtime
+64 None of them
+65 Brand Coach goes on your list
+66 Put on: Rubber Boots
+67 Go on
+68 Go to 7b, A bed
+69 Go over your list
+70 Underline Brand Coach
+71 Go to 8a, Lunch with Dad
+72 Doug sits down
+73 Set down First-Year Lawyer behind Doug
+74 Unpaid Internship
+75 Set down Brand Coach+ at the front
+76 The Hedge on Junior Banker E
+77 The Gutters on Junior Banker E
+78 End turn
+79 Promotion+ on the Brand Coach
+80 Mine Too on the Brand Coach
+81 The Lawn on Bryce
+82 End turn
+83 Press the Chief Efficiency Officer
+84 Overtime
+85 Take 4,000 Unread+
+86 Junior Banker goes on your list
+87 Go on
+88 Go to 1b, The Law Office
+89 Set down Intern behind Doug
+90 Set down Junior Banker behind Doug
+91 The Hedge on Junior Banker B
+92 The Lawn on Junior Banker B
+93 The Gutters on Junior Banker B
+94 End turn
+95 Press the Interim Manager
+96 Set down First-Year Lawyer behind Doug
+97 Nepotism+
+98 The Seating Plan+
+99 End turn
+100 4,000 Unread+
+101 Promotion+ on First-Year Lawyer J
+102 Press the Middleman
+103 Move Doug behind the Intern
+104 Overtime
+105 Take Fast Track
+106 Senior Partner goes on your list
+107 Go to 2c, Ride the Bus
+108 Sleep to the last stop and back
+109 Go on
+110 Go to 3b, Ride the Bus
+111 Take the flag along
+112 Go on
+113 Go to 4b, Closing-down sale
+114 Buy Folding Chairs
+115 Cross a line off your list
+116 Cross off Intern
+117 Go on
+118 Go to 5a, The Garage
+119 Doug sits down
+120 Set down Senior Partner behind Doug
+121 Set down First-Year Lawyer behind Doug
+122 Folding Chairs
+123 Set down Junior Banker behind Doug
+124 Set down Brand Coach+ at the front
+125 The Seating Plan+
+126 End turn
+127 Take Up at Five
+128 Team Lead goes on your list
+129 Go to 6a, The Penthouse
+130 Doug sits down
+131 Set down Junior Banker behind Doug
+132 Unpaid Internship
+133 Set down Brand Coach+ at the front
+134 The Gutters on Intern B
+135 4,000 Unread+
+136 End turn
+137 Mine Too on the Brand Coach
+138 Folding Chairs
+139 Set down Senior Partner behind the Networker
+140 Take Sleep In+
+141 Networker goes on your list
+142 Put on: Flat Cap
+143 Go on
+144 Go to 7a, A bed
+145 Go over your list
+146 Underline Senior Partner
+147 Go to 8a, The Writing Retreat
+148 Doug sits down
+149 Set down Networker behind Doug
+150 Set down Senior Partner+ behind the Networker
+151 Nepotism+
+152 Mine Too on the Networker
+153 The Seating Plan+
+154 Up at Five
+155 End turn
+156 Send the Run Club Captain home
+157 Send Door-to-Door Guy D home
+158 Set down Team Lead+ behind the Senior Partner
+159 Overtime
+160 Take Stock Options+
+161 Nobody
+162 Go on
+163 Go to 1b, The Office on the Stairs
+164 Doug sits down
+165 Set down Junior Banker behind Doug
+166 Folding Chairs
+167 Stock Options+
+168 Set down Networker behind the Junior Banker
+169 Set down Senior Partner+ behind the Networker
+170 Set down Brand Coach+ at the front
+171 End turn
+172 Take Everybody, Now
+173 Brand Coach goes on your list
+174 Go on
+175 Go to 2c, Ride the Bus
+176 Get in
+177 Underline Folding Chairs
+178 Go on
+179 Go to 3c, Ride the Bus
+180 Get off
+181 Go to 4b, The Embassy
+182 Doug sits down
+183 Folding Chairs+
+184 Set down Junior Banker behind Doug
+185 Set down Networker behind Junior Banker I
+186 Promotion+ on Junior Banker I
+187 Set down Brand Coach at the front
+188 Set down Team Lead+ behind the Networker
+189 Shrug
+190 End turn
+191 Set down Senior Partner+ behind the Team Lead
+192 None of them
+193 Junior Banker goes on your list
+194 Put on: Track Pants
+195 Go on
+196 Go to 5c, The Red Telephone
+197 Press Side Hustler C
+198 Doug sits down
+199 Set down First-Year Lawyer behind Doug
+200 Stock Options+
+201 Set down Brand Coach+ at the front
+202 Promotion+ on the First-Year Lawyer
+203 Press the Networker
+204 End turn
+205 Overtime
+206 Take Crate of Cans
+207 Side Hustler goes on your list
+208 Go to 6c, Closing-down sale
+209 Buy Quick Call+
+210 Buy Forty Voicemails+
+211 Cross a line off your list
+212 Cross off The Lawn
+213 Go on
+214 Go to 7b, The House with the Gym
+215 Doug sits down
+216 Set down Side Hustler behind Doug
+217 Nepotism+
+218 Set down Networker behind Doug
+219 Set down Team Lead+ behind the Side Hustler
+220 The Hedge on the Run Club Captain
+221 Shrug
+222 Send the Motivational Speaker home
+223 Send the Run Club Captain home
+224 Send Intern B home
+225 End turn
+226 Set down Brand Coach+ in place of the Intern
+227 Overtime
+228 None of them
+229 Nobody
+230 Undo
+231 Team Lead goes on your list
+232 Put on: Pressed Chinos
+233 Go on
+234 Go to 8c, A bed
+235 Go over your list
+236 Underline Networker
+237 Go to 9a, Second Breakfast
+238 Press the Junior Banker
+239 Doug sits down
+240 Set down Junior Banker behind Doug
+241 Set down Senior Partner+ at the front
+242 Undo
+243 Set down Senior Partner+ behind Junior Banker L
+244 Nepotism+
+245 Promotion+ on Junior Banker L
+246 Set down Team Lead behind Senior Partner M
+247 Press First-Year Lawyer E
+248 End turn
+249 Quick Call+ on the Team Lead
+250 End turn
+251 Take FOMO+
+252 Angel Investor goes on your list
+253 Go on
+254 Go to 1a, Off the Chart
+255 Doug sits down
+256 Set down Junior Banker behind Doug
+257 4,000 Unread+
+258 Set down First-Year Lawyer behind Doug
+259 Nepotism+
+260 Set down Team Lead+ behind Junior Banker I
+261 Sleep In+ on the Rule Keeper
+262 End turn
+263 Everybody, Now
+264 End turn
+265 Overtime
+266 Take One More Thing
+267 Junior Banker goes on your list
+268 Go to 2a, Elevator Pitch
+269 Buy one and sell it back
+270 That's enough
+271 Go to 3b, Elevator Pitch
+272 Hold up your list
+273 Write again Senior Partner+
+274 Go on
+275 Go to 4b, Ride the Bus
+276 Say that something on your list is done
+277 Cross off The Drawer Nobody Opens
+278 Go on
+279 Go to 5c, The Help Line
+280 Doug sits down
+281 Set down Networker+ behind Doug
+282 Set down Junior Banker behind Networker I
+283 4,000 Unread+
+284 Set down Senior Partner+ behind the Junior Banker
+285 Send the Intern home
+286 Send the Assistant home
+287 Set down Brand Coach+ at the front
+288 Nepotism+
+289 End turn
+290 Take Overqualified
+291 Networker goes on your list
+292 Go to 6c, Closing-down sale
+293 Cross a line off your list
+294 Cross off The Gutters
+295 Go on
+296 Go to 7c, The Apartment with the Pool
+297 Doug sits down
+298 Press the Newsletter Editor
+299 Set down Networker behind Doug
+300 Set down Senior Partner+ behind Networker I
+301 Set down Team Lead+ behind the Senior Partner
+302 Set down Brand Coach at the front
+303 End turn
+304 Take Sleep In
+305 Newsletter Editor goes on your list
+306 Put on: Track Pants
+307 Put on: Fleece Vest
+308 Go on
+309 Go to 8c, A bed
+310 Go over your list
+311 Underline Newsletter Editor
+312 Go to 9a, The Tree
+313 Answer: No: everything is larger today, yours too
+314 Doug sits down
+315 Set down Junior Banker behind Doug
+316 Set down Senior Partner+ behind Junior Banker L
+317 Nepotism+
+318 Set down Brand Coach+ behind Junior Banker L
+319 Set down Team Lead behind the Senior Partner
+320 Mine Too on Junior Banker L
+321 Shrug
+322 End turn
+323 Answer: Yes: nothing grows today
+324 One More Thing on the Junior Banker
+325 Quick Call+ on the Team Lead
+326 Shrug
+327 Crate of Cans
+328 End turn
+329 End turn

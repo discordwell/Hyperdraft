@@ -145,7 +145,7 @@ function told(e: PageEvent): string | null {
 const stillThere = (saved: unknown): unknown => ((s) => (s.place?.at === "event" ? { ...s, place: { at: "encounter", id: s.place.id, drawn: {}, times: 0, done: null } } : s))(saved as { readonly place?: { readonly at?: string; readonly id?: string } });
 /** On Hard a run had 45 patience until 30 December 2026, and the rooms it will meet now ask for more: what a new one has more it gets too. On Regular it was 145, and that will do. */
 const HAD = 45;
-type Saved = { readonly difficulty?: string; readonly health?: number; readonly healthMax?: number; readonly own?: Partial<Mine["own"]>; readonly place?: { readonly at?: string; readonly fight?: Partial<Fight> | null } };
+type Saved = { readonly difficulty?: string; readonly act?: number; readonly health?: number; readonly healthMax?: number; readonly own?: Partial<Mine["own"]>; readonly place?: { readonly at?: string; readonly fight?: Partial<Fight> | null } };
 function asHard(saved: unknown): unknown {
   const s = saved as Saved, { own, place, health = 0, healthMax = 0 } = s;
   if (own === undefined || own.harder === true || s.difficulty !== "hard") return saved;
@@ -154,15 +154,22 @@ function asHard(saved: unknown): unknown {
 }
 /** Until 30 December 2026 three of his people sat on chairs, and nothing in a run said so. */
 const onChairs = (saved: unknown): unknown => ((s) => (s.own === undefined || s.own.people !== undefined ? s : { ...s, own: { ...s.own, people: "chairs" } }))(saved as Saved);
+/** What is only offered: since 31 December 2026 the question itself says that no answer is a no. */
+const OFFERED: ReadonlySet<string> = new Set(["loan", "lunch"]);
 /**
  * What a fight with his people as cards says from its first day on and did not say when it was saved, or it would begin again. Before he chose who starts he has nobody more to set down for nothing than those whose cards say so;
  * The One-Thing Man has said no on no day yet; nobody has asked him anything on the first morning, as the Worried Builder does now; and whoever stands up there without a number is one (all 30 December 2026).
  */
 function chosen(saved: unknown): unknown {
   const s = saved as Saved, { place } = s, f = place?.fight, one = (row: Fight["room"] = []): Fight["room"] => row.map((m) => ({ many: 1, ...m }));
-  if (place?.at !== "fight" || f == null || f.rules?.["people"] === undefined) return saved;
-  return { ...s, place: { ...place, fight: { gratis: 0, no: 0, asks: [], asked: [], ...f, room: one(f.room), lift: one(f.lift) } } };
+  if (place?.at !== "fight" || f == null) return saved;
+  // Three of his people on chairs, a run from before 30 December 2026: from act 3 on somebody may ask on the first morning since the 31st (the Lobbyist in The Corridor), and such a fight there began again.
+  if (f.rules?.["people"] === undefined) return (s.act ?? 1) < 3 ? saved : { ...s, place: { ...place, fight: { asks: [], asked: [], ...f } } };
+  return { ...s, place: { ...place, fight: { gratis: 0, no: 0, asked: [], ...f, asks: (f.asks ?? []).map((x) => (OFFERED.has(x.q) ? { silent: 1 as const, ...x } : x)), room: one(f.room), lift: one(f.lift) } } };
 }
+/** The Boat Shoes and the One Golf Glove bend a number since the evening of 30 December 2026 that no fight before it had: in one that was saved with them on it is 0, or it would begin again. */
+const BENDS: Readonly<Record<string, string>> = { boat: "mail", golf: "tees" };
+const wore = (saved: unknown): unknown => ((s) => ((f) => (f == null ? s : { ...s, place: { ...s.place, fight: { ...f, rules: { ...Object.fromEntries((s.artifacts ?? []).flatMap(({ id }) => (BENDS[id] === undefined ? [] : [[BENDS[id], 0]]))), ...f.rules } } } }))(s.place?.fight))(saved as Saved & { readonly artifacts?: readonly { readonly id: string }[] });
 /** The encounters met by now: this run's last of all. */
 const met = (p: Shape["profile"], s: RunState<Mine>): readonly string[] => [...p.met.filter((id) => !s.shown.events.includes(id)), ...new Set(s.shown.events)];
 
@@ -171,7 +178,7 @@ export const engine: Engine<Shape> = {
   // A run with three chairs, begun before 30 December 2026, is kept without a name.
   contentHash: (variant) => (variant === null || variant === VARIANT ? CONTENT : null),
   // A run that an earlier build saved goes on here. Not where a card or a foe it holds is gone.
-  migrateSave: (saved) => carried(book, run, chosen(onChairs(asHard(stillThere(saved))))),
+  migrateSave: (saved) => carried(book, run, chosen(wore(onChairs(asHard(stillThere(saved)))))),
   variants: [{ name: VARIANT, title: "Your people are cards", isDefault: true }],
   starts: { [GREAT]: greatTurn },
   variantOf: (s) => (s.own.people === "cards" ? VARIANT : null),

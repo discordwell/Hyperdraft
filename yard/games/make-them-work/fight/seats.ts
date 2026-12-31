@@ -19,7 +19,7 @@ export const alsoHas = (who: string, has: number): string => ((seats) => [...(se
 /** Who is not among them, and why. */
 const rests = (f: Fight): string => ((who) => (who.length === 0 ? "" : `${who.map((w, i) => (i === 0 ? inSentence(w) : amid(w))).join(" and ")} ${allRest(f) ? "worked in" : "started"} the last fight, and ${who.length === 1 ? "has" : "have"} the day off. `))((f.resting ?? []).flatMap((uid) => whoOf(f.cards.find((c) => c.uid === uid)?.id ?? "") ?? []));
 /** How many he still chooses of those who came up: no more than there are in his hand. */
-const chooses = (f: Fight): number => Math.min(f.gratis ?? 0, f.hand.filter((uid) => whoOf(f.cards.find((c) => c.uid === uid)?.id ?? "") !== null).length);
+export const chooses = (f: Fight): number => Math.min(f.gratis ?? 0, f.hand.filter((uid) => whoOf(f.cards.find((c) => c.uid === uid)?.id ?? "") !== null).length);
 /** How many seats are free, whoever is on their way home counted out, and how many of his people he still sets down for nothing. */
 export const seatsNow = (f: Fight): { readonly free: number; readonly some: number } => ({ free: Math.max(0, freeSeats({ ...f, crew: f.crew.filter((m) => m.going !== true) })), some: freeSeats(f) > 0 ? chooses(f) : 0 });
 export const seatsWord = (f: Fight): string => (({ free, some }) => (some > 0 ? `CHOOSE ${some === 1 ? "WHO STARTS" : `${some} WHO START`}` : free === 0 ? "NO SEAT FREE" : `${free} ${free === 1 ? "SEAT" : "SEATS"} FREE`))(seatsNow(f));

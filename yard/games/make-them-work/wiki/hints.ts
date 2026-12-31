@@ -10,6 +10,7 @@ import type { Hints } from "../../../packages/wiki/src/hints.ts";
 import { HERO, PARTNER } from "../content/who.ts";
 import { STOPS } from "../content/words.ts";
 import { TUNE, inWords } from "../fight/joins.ts";
+import { FOLLOW } from "../fight/act4.ts";
 import { MONEY_LASTS, PEOPLE } from "../fight/people.ts";
 import { LETTER } from "../fight/rules.ts";
 import { numbers } from "./numbers.ts";
@@ -29,6 +30,8 @@ export function hints(): OurHints {
       { name: "One who is higher up than all the others", lines: ["On step 3 somebody does their whole job three times over. Give your steps to one of yours who does a lot already, and not a step to each."], cards: ["fasttrack", "month"], people: [] },
       // players/table.ts: whoever has others work is worth most in a row.
       { name: "Have the best one work again", lines: ["An Accountability Partner makes whoever sits right before him work once more. So put your best one there, and mind who sits down after them."], cards: ["hotdesk"], people: ["partner"] },
+      // players/notes/ways.md: a run built round it wins as often as a mixed one since 30 December 2026.
+      { name: "People who outdo each other", lines: ["Whoever outdoes somebody works each time the other one does, in every round of OVERTIME too. Link whoever does most to whoever works most often, and do it on the first day."], cards: ["groupchat", "seating"], people: [] },
       // next.md: 98 of 100 fights end with a night.
       { name: "Save up for one OVERTIME", lines: ["Press END TURN while the room costs you little, and let the cans add up. Then press OVERTIME once: what the room would have done the day after no longer matters if the boss is full."], cards: ["nightshift", "treadmill"], people: [] },
     ],
@@ -69,7 +72,7 @@ export function hints(): OurHints {
       carwash: "All of them have to be full on the same day. Bring them down evenly, and fill none of them alone.",
       survey: "Answer her yourself. The gnome stands beside the answer that hurts more, and in OVERTIME he answers at once.",
       fund: "He begins again on each day on which one of the seven days of his week gets full. The next one has a red edge, and his note says how many hours it still takes.",
-      angel: "Three energy and two cards are a lot for one day, and he wants his hours back every evening from the next one on. Take it on a day that ends the fight, or not at all.",
+      angel: "Three energy and two cards are a lot for one day, and he wants his hours back every evening from the next one on. Take it on a day that ends the fight. A no is dearer the more people stand around him, for all of them go up a step: send some of them down to you first.",
       father: "He is one step higher every morning, and he has two weeks. Don't spend every can on the first.",
       // players/notes/open-range-hard.md: "I had not expected each single Assistant of mine to count as a name", and one was sent home to save a name. Whoever
       // came from his list does not come back with him (rules.ts `remembers`).
@@ -79,9 +82,22 @@ export function hints(): OurHints {
       // players/notes/careful-hard.md, and next.md: he works also on a day on which his week is full.
       worried: "Everything gets larger on your side too, so say no when it wins you a day, and yes when it only makes his worry larger. Before you fill a week of his look at what END TURN says: the people for the next one come that same evening. Keep your shrugs for it, or leave the week open for a day.",
       // players/notes/careful-hard.md: the one fight in which somebody was afraid.
-      rulekeeper: "Each rule takes something off everything you hand over, every single time. One who hands over a lot at once loses little by it, and many who hand over a little lose nearly all. Put him to sleep, and none of his rules counts that day.",
-      // next.md: they double every morning.
-      assistant: "Every one that is left has another one in the morning. Fill more than half of them today, and there are fewer tomorrow than there were.",
+      // Players of 31 December 2026 (players/notes/rooms.md): the one room that cost every one of four lists something.
+      rulekeeper: "He counts how often each of yours works, and nobody else is as dear as one whom others have work again and again. Let two or three do it in place of one, or fill his week before your great turn: then nobody counts.",
+      // next.md: they double every morning. And players/notes/rooms.md: whoever pressed them first was never followed.
+      assistant: `Every one that is left has another one in the morning. Fill more than half of them today, and there are fewer tomorrow than there were. With fewer than ${FOLLOW} by the evening nobody of yours is followed around.`,
+      // players/notes/rooms-r1-b.md: "I put a Promotion on the Brand Coach so the Host would sign that same evening", and calls piled up for whoever slept.
+      podcast: "Fill him on the day he comes down, and he has no guest. If you can't, let somebody else hand over the most that day, or let your best one sleep and pile up emails and calls until they wake.",
+      // players/notes/rooms-r1-c.md: one energy put Bryce back in front of the Team Lead.
+      coach: "Your row will sit the other way round tomorrow. So leave it tonight as it should not be, and in the morning it is right.",
+      // players/notes/rooms.md, round 2.
+      lobbyist: "He asks for whoever is highest. Give somebody who does little today a step more, and let him take that one: you get the energy for it.",
+      kinder: "What she has planned comes whatever you shrug off, and it adds up. Once she signs all of it is off, so fill her on one of the first two days.",
+      headofno: `He stops the first ${PEOPLE["headofno"]!.n} hours of each day, and they come back to you. Either hand over next to nothing that day, or so much that they don't matter.`,
+      // players/notes/act4-hard.md, and round 1: she was filled last, or not at all.
+      recruiter: "Everybody who signs while she is there brings you more Assistants. Fill her first, or fill nobody but the boss.",
+      // players/notes/rooms-r1-c.md.
+      copyowner: "What he copies is whoever is highest in your row as the morning begins. The copy has a week like anybody up there, and once it is full it works for you.",
       passive: `He hands you ${n("passive")} hours for everybody in your row, and ${HERO} counts. Whoever does nothing for you today can be sent home before you end the turn.`,
       philanthropist: `He takes back whoever is highest in your row, and of several the one furthest to the right. He can't take ${HERO}.`,
       admissions: `She takes whoever is highest in your row, and of several the one furthest to the right. She can't take ${HERO}.`,

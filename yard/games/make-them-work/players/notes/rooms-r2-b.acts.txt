@@ -1,0 +1,113 @@
+1 Go to 1c, The Bridge
+2 Doug sits down
+3 Set down Networker behind Doug
+4 Set down Brand Coach behind Networker J
+5 Same Time Tomorrow
+6 So What
+7 Everybody, Now
+8 Quick Call+ on Networker J
+9 End turn
+10 Set down Thought Leader behind the Brand Coach
+11 Press the Side Hustler
+12 Quick Call+ on the Thought Leader
+13 Take Quick Call+
+14 Networker goes on your list
+15 Go to 2c, Sold at a Loss
+16 Doug sits down
+17 Same Time Tomorrow
+18 Press the Intern
+19 Set down Side Hustler+ behind Doug
+20 Set down Brand Coach+ behind the Side Hustler
+21 Everybody, Now+
+22 Mine Too on the Side Hustler
+23 The Drawer Nobody Opens on the Rule Keeper
+24 Everybody, Now
+25 End turn
+26 Everybody, Now c28
+27 Quick Call+ on the Side Hustler
+28 Undo
+29 Everybody, Now
+30 Everybody, Now
+31 Press Brand Coach H
+32 Quick Call+ on the Side Hustler
+33 End turn
+34 Set down Networker behind Doug
+35 Everybody, Now
+36 Quick Call+ on the Networker
+37 End turn
+38 Take Somebody's Wedding
+39 Rule Keeper goes on your list
+40 Put on: Work Jacket
+41 Go on
+42 Go to 3c, Elevator Pitch
+43 Wait it out
+44 Go to 4b, Elevator Pitch
+45 Ask what comes after this
+46 Go on
+47 Go to 5d, The House Around the House
+48 Doug sits down
+49 Press the Intern
+50 Set down Rule Keeper behind Doug
+51 Set down Brand Coach behind Rule Keeper I
+52 Everybody, Now
+53 The Recycling on the Intern
+54 Mine Too on the Intern
+55 End turn
+56 Nepotism
+57 Sleep In on the Podcast Host
+58 The Drawer Nobody Opens on the Podcast Host
+59 Undo
+60 Undo
+61 Shrug
+62 The Drawer Nobody Opens on the Podcast Host
+63 End turn
+64 Lean on the horn
+65 Demotion on Rule Keeper I
+66 Move the Intern behind Doug
+67 Micromanager
+68 Set down Networker behind Rule Keeper I
+69 The Garage on the Podcast Host
+70 Everybody, Now
+71 Press Rule Keeper H
+72 Quick Call+ on the Podcast Host
+73 None of them
+74 Podcast Host goes on your list
+75 Put on: Driving Gloves
+76 Go on
+77 Go to 6c, A bed
+78 Lie down
+79 Go to 7c, Closing-down sale
+80 Buy Quick Call
+81 Cross a line off your list
+82 Cross off Thought Leader
+83 Go on
+84 Go to 8d, A bed
+85 Go over your list
+86 Underline Podcast Host
+87 Look in the mirror
+88 Put on: Work Gloves
+89 Go on
+90 Go to 9a, The Tree
+91 Doug sits down
+92 Press Yes-Man C
+93 Answer: No: everything is larger today, yours too
+94 Set down Podcast Host+ behind Doug
+95 Set down Brand Coach+ behind the Podcast Host
+96 Quick Call+ on the Podcast Host
+97 Send the Intern home
+98 Send the Thought Leader home
+99 Sleep In on the Worried Builder
+100 Mine Too on the Brand Coach
+101 End turn
+102 Answer: Yes: nothing grows today
+103 Press the Chief of Staff
+104 Demotion on the Junior Banker
+105 Exit Interview
+106 Send the Junior Banker home
+107 Move Yes-Man G behind Yes-Man C
+108 Everybody, Now
+109 Press the Rule Keeper
+110 Promotion on the Chief of Staff
+111 Quick Call on the Brand Coach
+112 End turn
+113 End turn

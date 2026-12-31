@@ -21,7 +21,7 @@ import type { Drawn, Kind, Told, Uses } from "../content/story.ts";
 import { HERO, PARTNER, RIVAL } from "../content/who.ts";
 import { GOES, GROUP_NAMES, ONE_LINE, RARITIES, RESTS, REST_SAYS, SLOT_NAMES, STOPS, WAY, words } from "../content/words.ts";
 import { CARDS, STARTER, dropOn } from "../fight/cards.ts";
-import { PERSONS, TUNE, inWords, whoOf } from "../fight/joins.ts";
+import { PERSONS, TUNE, inWords, longAs, whoOf } from "../fight/joins.ts";
 import { noteOf } from "../fight/notes.ts";
 import { JOBS } from "../fight/jobs.ts";
 import { BUILDINGS, ME, PEOPLE, amid, bossWeek, inSentence, readWho } from "../fight/people.ts";
@@ -90,19 +90,19 @@ function thingOf(id: string, { mark, words: used }: Marker): RelicEntry {
 const count = (n: number): string => n.toLocaleString("en-US");
 type Difficulty = "regular" | "hard";
 
-/** How many times as long a week of this act is as its table says, on either difficulty. */
-const sizeIn = (act: number, on: Difficulty): number => TUNE.size[act - 1]! * (on === "hard" ? TUNE.hard.size[act - 1]! : 1);
 /** The hours in somebody's week in the rooms of the act they are first met in, from the least to the most: as `start` of fight/rules.ts reckons them, and test/wiki.test.ts holds them to it. */
 function weeksOf(who: string, on: Difficulty): string {
-  const size = (act: number): number => sizeIn(act, on), rooms = ROOMS.map((r) => BUILDINGS[r]!).filter((b) => b.act === actOf(who));
-  const plain = rooms.flatMap((b) => b.who.flatMap((group, i) => (group.some((x) => x.split(/[* ]/)[0] === who) ? [Math.round(PEOPLE[who]!.week * (b.weeks[i] ?? 1) * size(b.act))] : [])));
-  const top = rooms.flatMap((b) => (b.top[0].split("*")[0] === who ? [Math.round(bossWeek(b, on === "hard") * size(b.act))] : [])), all = plain.length > 0 ? plain : top;
+  const size = (b: (typeof BUILDINGS)[string]): number => longAs(b, on === "hard"), rooms = ROOMS.map((r) => BUILDINGS[r]!).filter((b) => b.act === actOf(who));
+  const plain = rooms.flatMap((b) => b.who.flatMap((group, i) => (group.some((x) => x.split(/[* ]/)[0] === who) ? [Math.round(PEOPLE[who]!.week * (b.weeks[i] ?? 1) * size(b))] : [])));
+  const top = rooms.flatMap((b) => (b.top[0].split("*")[0] === who ? [Math.round(bossWeek(b, on === "hard") * size(b))] : [])), all = plain.length > 0 ? plain : top;
   const [least, most] = [Math.min(...all), Math.max(...all)].map(count);
   return least === most ? least! : `${least} to ${most}`;
 }
+/** The hours in the week of whoever sits at the top of a building. */
+const weekOf = (b: (typeof BUILDINGS)[string], on: Difficulty): string => count(Math.round(bossWeek(b, on === "hard") * longAs(b, on === "hard")));
 /** What a room is, for whoever goes in: who has to be filled there and when he comes down. */
 const bossIn = (room: string): string => ((b) => {
-  const [regular, hard] = (["regular", "hard"] as const).map((on) => count(Math.round(bossWeek(b, on === "hard") * sizeIn(b.act, on))));
+  const [regular, hard] = (["regular", "hard"] as const).map((on) => weekOf(b, on));
   return `${cap(called(topOf(room)))} ${comesDown(room)}, with ${regular} hours in ${b.again === undefined ? "the week" : ((n) => (JOBS[PEOPLE[readWho(b.top[0])[0]]!.does]?.doubles === true ? `the first of ${n} weeks` : `each of ${n} weeks`))(b.again === 1 ? "two" : "three")}${hard === regular ? "" : `, and ${hard} on Hard`}${JOBS[PEOPLE[readWho(b.top[0])[0]]!.does]?.doubles === true ? ". Each of his weeks is twice as long as the one before" : ""}.`;
 })(BUILDINGS[room]!);
 const ROLES = { white: "plain", executive: "hard", owner: "hard" } as const;
@@ -113,7 +113,7 @@ function personOf(who: string, { mark, words: used }: Marker): FoeEntry {
   return {
     id: who, name: p.name, act: actOf(who), role: boss ? "boss" : ROLES[p.rung], health: { regular, ...(hard === regular ? {} : { hard }) }, rule: says, ...held(heldOf(who)),
     ...(help === undefined ? {} : { hint: told(help) }), looks: p.at.replace(/\.$/, ""),
-    exact: [...forOthers(who), ...moreOf(who), ...(hard === regular ? [] : [`A week of ${regular} hours on Regular has ${hard} on Hard.`]), having(who), where(who), ...(boss || led.length === 0 ? [] : [`The boss of ${listed(led.map((r) => GROUP_NAMES[r]!))}.`])].map(told),
+    exact: [...forOthers(who), ...moreOf(who), ...(hard === regular ? [] : [`A week of ${regular} hours on Regular has ${hard} on Hard.`]), having(who), where(who), ...(boss || led.length === 0 ? [] : [`The boss of ${listed(led.map((r) => GROUP_NAMES[r]!))}, and with a longer week there: ${((all) => all.join(", or "))([...new Set(led.map((r) => ((b) => `${weekOf(b, "regular")} hours, ${weekOf(b, "hard")} on Hard`)(BUILDINGS[r]!)))])}.`])].map(told),
     fights: boss ? [who] : [], ...(boss ? {} : { alone: { regular: { turns: [] } } }), words: used(says),
   };
 }

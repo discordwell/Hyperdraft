@@ -23,10 +23,11 @@ export const GEAR: Readonly<Record<string, Piece>> = {
   chinos: { slot: "pants", tier: "event", when: [{ on: "fightWon", does: [{ v: "gold", n: 6 }] }] },
   track: { slot: "pants", tier: "opening", always: [{ v: "comfy", n: 1 }] },
   overalls: { slot: "pants", tier: "event", always: [{ v: "ready", n: 10 }] },
-  boat: { slot: "feet", tier: "event", when: [{ on: "fightWon", does: [{ v: "gold", n: 5 }] }] },
+  // Two weaker copies of the chinos and the beret until 30 December 2026: now each is where a way of winning can begin before any card of it has come.
+  boat: { slot: "feet", tier: "event", always: [{ v: "mail", n: 8 }] },
   runners: { slot: "feet", tier: "event", always: [{ v: "early", n: 2 }] },
   boots: { slot: "feet", tier: "opening", always: [{ v: "thicker", n: 2 }] },
-  golf: { slot: "gloves", tier: "event", always: [{ v: "louder", n: 2 }] },
+  golf: { slot: "gloves", tier: "event", always: [{ v: "tees", n: 1 }] },
   driving: { slot: "gloves", tier: "event", always: [{ v: "rests", by: 0.2 }] },
   work: { slot: "gloves", tier: "event", always: [{ v: "carries", n: 1 }] },
   dish: { slot: "gloves", tier: "opening", always: [{ v: "cooler", n: 1 }] },

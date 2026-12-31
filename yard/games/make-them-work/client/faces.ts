@@ -16,16 +16,17 @@ export const key = (k: string): ActionKey => k as ActionKey;
 /** The shell's parts tell cards apart by a number; the run's are "c12". */
 export const uidOf = (uid: string): number => Number(uid.slice(1));
 
-/** What the things he wears add to a card's own number. */
+/** What the things he wears add to a card's own number, and what the run has added to the one long thread. */
 const PLAIN: Rules = { offer: 0, mends: 0, price: 1, rest: 1, foeHits: 1, louder: 0, thicker: 0 };
-const ADDS: Readonly<Record<string, "louder" | "thicker">> = { hand: "louder", hands: "louder", perEmail: "louder", handCans: "louder", handSteps: "louder", allhands: "louder", rivalsHand: "louder", shrug: "thicker", shrugEmails: "thicker", shrugSteps: "thicker", shrugSleep: "thicker" };
+const LOUDER = ["louder"], THICKER = ["thicker"];
+const ADDS: Readonly<Record<string, readonly string[]>> = { thread: ["thread", "louder"], hand: LOUDER, hands: LOUDER, perEmail: LOUDER, handCans: LOUDER, handSteps: LOUDER, allhands: LOUDER, shrug: THICKER, outOfOffice: THICKER, shrugSteps: THICKER, shrugRivals: THICKER, shrugSleep: THICKER };
 /** The same for the run on the page. */
-export const addsOf = (obs: Model["obs"]): Rules => (obs === null ? PLAIN : words.rules(PLAIN, obs.artifacts.map((x) => x.id)));
+export const addsOf = (obs: Model["obs"]): Rules => (obs === null ? PLAIN : { ...words.rules(PLAIN, obs.artifacts.map((x) => x.id)), thread: obs.own.thread ?? 0 });
 
 /** A card as it is played now: it says the number that will count, with whatever he wears in it. */
 export function faceOf(id: string, level: number, uid = 0, adds: Rules = PLAIN): CardFace {
-  const said = words.card(id, level), counts = words.face(id, level).does.map((u) => ((by) => (by === undefined ? u : { ...u, n: Number((u as { readonly n?: number }).n) + (adds[by] ?? 0) }))(ADDS[u.v]));
-  const c = { ...said, text: (adds["louder"] ?? 0) + (adds["thicker"] ?? 0) > 0 && said.cost !== null ? words.words(counts) : said.text };
+  const said = words.card(id, level), counts = words.face(id, level).does.map((u) => ((by) => (by === undefined ? u : { ...u, n: by.reduce((n, k) => n + (adds[k] ?? 0), Number((u as { readonly n?: number }).n)) }))(ADDS[u.v]));
+  const c = { ...said, text: ["louder", "thicker", "thread"].some((by) => (adds[by] ?? 0) > 0) && said.cost !== null ? words.words(counts) : said.text };
   const kind = GOES[dropOn(id)], who = whoOf(id);
   return { uid, id, tier: level, title: c.name, text: c.text, kind, rarity: who !== null ? ({ white: "common", executive: "uncommon", owner: "rare" } as const)[PEOPLE[who]!.rung] : c.rarity === "curse" ? "special" : c.rarity, art: `card/${id}`, glyph: null, cost: c.cost, upgraded: level > 0, marks: cardSigns(counts) };
 }

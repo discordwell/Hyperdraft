@@ -1,0 +1,428 @@
+1 Take the Old Bike Helmet
+2 Go to 1b, Two Lawns
+3 The Gutters on Intern B
+4 The Garage on Intern B
+5 Promotion on Intern B
+6 End turn
+7 Press Intern C
+8 The Drawer Nobody Opens on Intern C
+9 The Lawn on Intern C
+10 Mine Too on Intern B
+11 End turn
+12 The Gutters on the Accountability Partner
+13 The Lawn on the Accountability Partner
+14 The Garage on the Accountability Partner
+15 Overtime
+16 Take The Recycling
+17 Accountability Partner goes on your list
+18 Go to 2b, Elevator Pitch
+19 Let him invest $25
+20 Go on
+21 Go to 3a, Ride the Bus
+22 Put $20 on the bus
+23 Go on
+24 Go to 4a, The House with the Home Office
+25 Press Intern C
+26 Set down Accountability Partner behind Doug
+27 The Gutters on Intern C
+28 Mine Too on Doug
+29 Promotion on the Accountability Partner
+30 End turn
+31 Lean on the horn
+32 The Recycling on Intern D
+33 Press the Thought Leader
+34 Move the Accountability Partner behind Intern D
+35 The Lawn on the Thought Leader
+36 End turn
+37 Promotion on the Accountability Partner
+38 Mine Too on the Accountability Partner
+39 The Recycling on the Brand Coach
+40 End turn
+41 Press the Brand Coach
+42 Move the Thought Leader behind Intern D
+43 The Garage on the Brand Coach
+44 The Drawer Nobody Opens on the Brand Coach
+45 End turn
+46 Overtime
+47 Take Everybody, Now
+48 Brand Coach goes on your list
+49 Put on: Driving Gloves
+50 Go on
+51 Go to 5b, The Run Club's Office
+52 The Gutters on the Run Club Captain
+53 The Garage on the Run Club Captain
+54 Set down Brand Coach behind Doug
+55 The Lawn on the Run Club Captain
+56 Set down Accountability Partner behind the Run Club Captain
+57 Doug sits down
+58 End turn
+59 Press the Thought Leader
+60 Send the Run Club Captain home
+61 Move Accountability Partner H behind the Intern
+62 The Recycling on the Thought Leader
+63 Overtime
+64 Take Quick Call
+65 Thought Leader goes on your list
+66 Go to 6a, Closing-down sale
+67 Buy The Bookcase
+68 Buy Everybody, Now
+69 Cross a line off your list
+70 Cross off The Lawn
+71 Go on
+72 Go to 7a, A bed
+73 Go over your list
+74 Underline Brand Coach
+75 Go to 8a, Lunch with Dad
+76 Doug sits down
+77 Press Intern E
+78 Set down Thought Leader behind Doug
+79 Set down Brand Coach+ behind the Thought Leader
+80 Press Bryce
+81 The Bookcase on Bryce
+82 The Recycling on Bryce
+83 The Drawer Nobody Opens on Bryce
+84 Send Intern B home
+85 End turn
+86 Press the First-Year Lawyer
+87 Set down Accountability Partner behind the Thought Leader
+88 Everybody, Now
+89 Everybody, Now
+90 Press Accountability Partner G
+91 End turn
+92 Press the Team Lead
+93 Quick Call on the Thought Leader
+94 Mine Too on the Thought Leader
+95 Send the Brand Coach home
+96 Shrug
+97 End turn
+98 Overtime
+99 Take Same Time Tomorrow
+100 Nobody
+101 Go on
+102 Go to 1b, The Law Office
+103 Doug sits down
+104 Press First-Year Lawyer D
+105 Set down Thought Leader behind Doug
+106 Set down Brand Coach+ behind the Thought Leader
+107 Everybody, Now
+108 Mine Too on the Brand Coach
+109 The Bookcase on the Middleman
+110 End turn
+111 Overtime
+112 Take Everybody, Now
+113 Nobody
+114 Put on: Work Gloves
+115 Go on
+116 Go to 2b, The Front Door
+117 Doug sits down
+118 Same Time Tomorrow
+119 Press the Middleman
+120 Set down Thought Leader behind Doug
+121 Set down Brand Coach+ behind the Thought Leader
+122 The Bookcase on Door-to-Door Guy B
+123 Move the Middleman to the front
+124 The Drawer Nobody Opens on Door-to-Door Guy D
+125 Everybody, Now
+126 End turn
+127 Everybody, Now
+128 Overtime
+129 Take So What
+130 Nobody
+131 Go to 3c, Ride the Bus
+132 Look under the seats
+133 Go on
+134 Go to 4b, Elevator Pitch
+135 Jump
+136 Go on
+137 Go on
+138 Go to 5b, The Penthouse
+139 Doug sits down
+140 Press the Networker
+141 Set down Thought Leader behind Doug
+142 Set down Brand Coach+ behind Thought Leader I
+143 Everybody, Now
+144 Quick Call on Thought Leader I
+145 Take Everybody, Now
+146 Networker goes on your list
+147 Put on: Pressed Chinos
+148 Go on
+149 Go to 6b, Closing-down sale
+150 Cross a line off your list
+151 Cross off Accountability Partner
+152 Go on
+153 Go to 7b, A bed
+154 Go over your list
+155 Underline Quick Call
+156 Go to 8a, The Writing Retreat
+157 Doug sits down
+158 Press the Thought Leader
+159 Set down Thought Leader behind Doug
+160 Set down Brand Coach+ behind Thought Leader L
+161 Everybody, Now
+162 Quick Call+ on Brand Coach M
+163 Send Brand Coach M home
+164 Everybody, Now
+165 Move the Accountability Partner behind Thought Leader C
+166 End turn
+167 Set down Networker in place of the Run Club Captain
+168 Mine Too on Thought Leader C
+169 The Bookcase on the Serial Founder
+170 End turn
+171 Same Time Tomorrow
+172 Press the First-Year Lawyer
+173 So What
+174 Everybody, Now
+175 Promotion on the Accountability Partner
+176 Press Door-to-Door Guy AP
+177 End turn
+178 Promotion on the Accountability Partner
+179 Overtime
+180 Take Exit Interview
+181 Nobody
+182 Go on
+183 Go to 1b, The Office on the Stairs
+184 Doug sits down
+185 Set down Thought Leader behind Doug
+186 Set down Brand Coach+ behind the Thought Leader
+187 The Recycling on Motivational Speaker B
+188 Move Motivational Speaker B to the front
+189 Mine Too on Brand Coach J
+190 Promotion on Brand Coach J
+191 End turn
+192 Same Time Tomorrow
+193 Exit Interview
+194 The Drawer Nobody Opens on Intern G
+195 Everybody, Now
+196 Press Intern G
+197 End turn
+198 Set down Networker in place of Brand Coach J
+199 Quick Call+ on the Thought Leader
+200 None of them
+201 Nobody
+202 Put on: Boat Shoes
+203 Go on
+204 Go to 2b, Ride the Bus
+205 Steer
+206 Go on
+207 Go to 3a, The Coworking Space
+208 Doug sits down
+209 Press the Side Hustler
+210 Set down Thought Leader behind Doug
+211 Set down Brand Coach+ behind the Thought Leader
+212 The Recycling on the Side Hustler
+213 Everybody, Now
+214 Everybody, Now
+215 Move the Middleman to the front
+216 End turn
+217 Same Time Tomorrow
+218 Set down Networker behind the Brand Coach
+219 Send the Remote Worker home
+220 The Drawer Nobody Opens on the Podcast Host
+221 Mine Too on the Brand Coach
+222 Press the Podcast Host
+223 Send the Middleman home
+224 End turn
+225 End turn
+226 Take Micromanager
+227 Side Hustler goes on your list
+228 Put on: Laced Boots
+229 Go on
+230 Go to 4c, Closing-down sale
+231 Buy Let Him Go
+232 Buy Everybody, Now
+233 Cross a line off your list
+234 Cross off The Gutters
+235 Go on
+236 Go to 5c, The Food Truck
+237 Doug sits down
+238 Press the Thought Leader
+239 Set down Thought Leader behind Doug
+240 Set down Brand Coach+ behind Thought Leader I
+241 Quick Call+ on Thought Leader I
+242 The Drawer Nobody Opens on Thought Leader E
+243 Press Intern D
+244 Mine Too on the Brand Coach
+245 End turn
+246 Set down Networker in place of the Run Club Captain
+247 Everybody, Now
+248 Mine Too on the Rowing Coach
+249 Press Intern F
+250 End turn
+251 Same Time Tomorrow
+252 Everybody, Now
+253 Send the Intern home
+254 Set down Side Hustler behind the Networker
+255 Everybody, Now
+256 End turn
+257 Take Demotion
+258 Nobody
+259 Go to 6c, Elevator Pitch
+260 Press STOP
+261 Go on
+262 Go to 7c, Marina Heights
+263 Doug sits down
+264 Set down Thought Leader behind Doug
+265 Set down Brand Coach+ behind the Thought Leader
+266 Micromanager
+267 Press the Remote Worker
+268 Mine Too on the Brand Coach
+269 The Garage on the Remote Worker
+270 End turn
+271 Send the Junior Banker home
+272 Move the Networker behind Doug
+273 Set down Side Hustler behind the Remote Worker
+274 Everybody, Now
+275 Everybody, Now
+276 Press the Morning Person
+277 Send the Brand Coach home
+278 Send the Remote Worker home
+279 Press the Passive Income Man
+280 End turn
+281 Take Sleep In
+282 Nobody
+283 Put on: Driving Gloves
+284 Go on
+285 Go to 8c, A bed
+286 Lie down
+287 Look in the mirror
+288 Put on: Work Gloves
+289 Go on
+290 Go to 9a, Nine Hundred Questions
+291 Doug sits down
+292 Answer: More to do: 3 cards
+293 Press the Networker
+294 Set down Side Hustler+ behind Doug
+295 Set down Brand Coach+ behind Doug
+296 Move the Networker behind Brand Coach M
+297 Mine Too on Brand Coach M
+298 Everybody, Now
+299 Mine Too on the Networker
+300 End turn
+301 Move the Networker behind Doug
+302 Micromanager
+303 Send the Remote Worker home
+304 Send the Biohacker home
+305 Promotion on the Motivational Speaker
+306 Everybody, Now
+307 Everybody, Now+
+308 Answer: My sleep: 14 patience
+309 Overtime
+310 Take Nepotism
+311 Brand Coach goes on your list
+312 Go on
+313 Go to 1c, The Bridge
+314 Doug sits down
+315 Same Time Tomorrow
+316 Set down Thought Leader behind Doug
+317 Set down Brand Coach behind the Thought Leader
+318 So What
+319 Shrug
+320 Quick Call+ on the Brand Coach
+321 Press the Intern
+322 End turn
+323 Everybody, Now
+324 Press the Chief of Staff
+325 Quick Call+ on the Thought Leader
+326 Take Quick Call+
+327 Networker goes on your list
+328 Go to 2c, Sold at a Loss
+329 Doug sits down
+330 Same Time Tomorrow
+331 Press the Intern
+332 Set down Side Hustler+ behind Doug
+333 Set down Brand Coach+ behind Doug
+334 Everybody, Now+
+335 Everybody, Now
+336 Mine Too on the Side Hustler
+337 Undo
+338 End turn
+339 Move the First-Year Lawyer behind the Junior Banker
+340 Everybody, Now c28
+341 Everybody, Now
+342 Everybody, Now
+343 Press the Gardener
+344 Quick Call+ on the First-Year Lawyer
+345 End turn
+346 Move the Gardener behind the Junior Banker
+347 Everybody, Now
+348 Quick Call+ on the First-Year Lawyer
+349 Press the Yes-Man
+350 The Bookcase on the Yes-Man
+351 Overtime
+352 None of them
+353 Yes-Man goes on your list
+354 Put on: Work Jacket
+355 Go on
+356 Go to 3c, Elevator Pitch
+357 Wait it out
+358 Go to 4b, Elevator Pitch
+359 Take one along
+360 Go on
+361 Go to 5d, The House Around the House
+362 Doug sits down
+363 Press the Intern
+364 Set down Thought Leader behind Doug
+365 Set down Brand Coach behind the Thought Leader
+366 Everybody, Now
+367 Move the Gardener behind the First-Year Lawyer
+368 Mine Too on the Thought Leader
+369 Shrug
+370 End turn
+371 Press the Yes-Man
+372 Sleep In on the Rule Keeper
+373 Move the Podcast Host behind Doug
+374 Let Him Go on the Intern
+375 Micromanager
+376 Everybody, Now
+377 The Drawer Nobody Opens on the First-Year Lawyer
+378 End turn
+379 Demotion on the First-Year Lawyer
+380 Send the First-Year Lawyer home
+381 Move the Yes-Man behind the Thought Leader
+382 So What
+383 Quick Call+ on the Brand Coach
+384 Overtime
+385 None of them
+386 Podcast Host goes on your list
+387 Go on
+388 Go to 6c, A bed
+389 Go over your list
+390 Underline Podcast Host
+391 Go to 7c, Closing-down sale
+392 Buy Quick Call
+393 Cross a line off your list
+394 Cross off The Garage
+395 Go on
+396 Go to 8d, A bed
+397 Go over your list
+398 Underline Yes-Man
+399 Look in the mirror
+400 Go on
+401 Go to 9a, The Tree
+402 Answer: No: everything is larger today, yours too
+403 Doug sits down
+404 Press the Thought Leader
+405 Set down Podcast Host+ behind Doug
+406 Set down Brand Coach+ behind the Podcast Host
+407 Micromanager
+408 Mine Too on the Podcast Host
+409 Move Yes-Man C behind the Podcast Host
+410 Let Him Go on the Intern
+411 Send the Thought Leader home
+412 Sleep In on the Worried Builder
+413 The Drawer Nobody Opens on the Worried Builder
+414 End turn
+415 Answer: Yes: nothing grows today
+416 Same Time Tomorrow
+417 Demotion on the Junior Banker
+418 Press First-Year Lawyer F
+419 Exit Interview
+420 Press Yes-Man G
+421 Send the Junior Banker home
+422 Mine Too on the Podcast Host
+423 Quick Call+ on Yes-Man C
+424 Set down Thought Leader behind Yes-Man C
+425 End turn
+426 Answer: No: everything is larger today, yours too
+427 Everybody, Now
+428 Quick Call+ on Yes-Man C

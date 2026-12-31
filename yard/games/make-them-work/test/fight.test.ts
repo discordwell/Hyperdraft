@@ -9,7 +9,7 @@ import { CARDS } from "../fight/cards.ts";
 import { tipOf } from "../fight/board-says.ts";
 import { door } from "../fight/door.ts";
 import { comesTo } from "../fight/ends.ts";
-import { highestSays } from "../fight/held.ts";
+import { highestSays, textNow } from "../fight/held.ts";
 import { BUILDINGS, PEOPLE, canCome, isOwner } from "../fight/people.ts";
 import { ahead, tomorrow, type Turn, withIt, withPerson } from "../fight/read.ts";
 import { cardOfWho } from "../fight/joins.ts";
@@ -50,6 +50,15 @@ test("on a day of the horn nobody up there costs him anything, whoever signs", (
   f.aim = [71, 70, 72];
   expect(step(f, "play:c1:71").state.patience).toBeLessThan(100);
   expect(step(step(f, "horn").state, "play:c1:71").state.patience).toBe(100);
+});
+/** 2026-12-31, a player on Hard: the horn sounded, and the Rule Keeper took 25 for how often his Networker had worked. Nobody up there keeps one of his from working either. */
+test("on a day of the horn nobody fines his row, and nobody keeps one of it from working", () => {
+  const f = start({ seed: 1, group: "longlist", deck: [], rules: RULES, patience: 100, most: 100, people: true, horn: true }), busy = { ...f.crew[0]!, id: 90, who: "intern", step: 2 }, handed = (x: Fight): boolean => step(x, "end").events.some((e) => e.t === "strike" && e.by === busy.id);
+  const up = (who: string, many = 1): Fight => ({ ...f, sits: true, crew: [...f.crew, busy], tally: { [busy.id]: [0, 50] }, lift: [], room: [{ ...f.room[0]!, id: 70, who, step: 1, free: 5000, week: 5000, rivals: [], ...(many > 1 ? { many } : {}) }], aim: [70] });
+  for (const now of [up("rulekeeper"), up("bridge"), up("assistant", 50)]) {
+    expect(step(now, "end").state.patience < 100 || !handed(now)).toBe(true);
+    expect([step(step(now, "horn").state, "end").state.patience, handed(step(now, "horn").state)]).toEqual([100, true]);
+  }
 });
 
 /** The page says so after every fight (30 December 2026), and the run has to remember it from one fight to the next. */
@@ -117,20 +126,6 @@ test("a card that wins the fight as it is let go is seen to win it while it is h
   f.crew = f.crew.map((m) => ({ ...m, step: 0 }));
   const held = withIt(f, "play:c1:1")!;
   expect([ahead(f)!.end.end.over, held.end.end.over, held.night.end.over, held.end.hours]).toEqual(["lost", "won", "won", 2]);
-});
-
-/** 2026-12-29, read off the cards: "Whenever somebody drinks a can, he also writes an email", and nobody wrote one for the cans that a card has him drink. */
-test("with Open Bar out every can that is drunk is an email, whichever card hands it out", () => {
-  const drunk = Object.keys(CARDS).filter((id) => id !== "openbar" && /\bdrinks\b/.test(words.card(id, 0).text));
-  expect(drunk.length).toBeGreaterThan(0);
-  for (const id of drunk) for (const level of [0, 1]) {
-    const f = start({ seed: 1, group: "study", deck: [{ uid: "c1", id, level }], rules: RULES, patience: 45, most: 45, along: ["intern"], bears: false, horn: false }), cans = (x: Fight): number => x.crew.reduce((n, m) => n + m.cans, 0);
-    f.stands.bar = 1;
-    f.crew[1]!.cans = 3;
-    const { state } = step(f, legal(f).find((a) => a.key.startsWith("play:c1"))!.key);
-    expect(cans(f) - cans(state), id).toBeGreaterThan(0);
-    expect(state.desk[0].emails, id).toBe(cans(f) - cans(state));
-  }
 });
 
 /** 2026-12-27, two players by hand: with ten in the row END TURN counted 3 h less for every Intern who went home, for whoever came after somebody who signed was passed over. */
@@ -278,7 +273,7 @@ test("whatever is played: what the page says before a press is what happens, no 
     for (const [n, level] of [0, 1, 0, 1].entries()) {
       // His people are cards of the list in every second one, and share the seats with theirs.
       const people = (i + n) % 2 === 1, chance = dice(i * 4 + n + 5), deck = [...ids.filter((id, j) => (j + i) % 3 === 0 || j < 8 || (i > 20 && !played.has(`${id}+${level}`))), ...(people ? [...CROWD, ...OWNERS].map(cardOfWho) : [])].map((id, j) => ({ uid: `c${j + 1}`, id, level }));
-      let f: Fight = start({ seed: i * 4 + n + 1, group, deck, rules: { ...RULES, size: i % 4 === 0 ? 1 : 0.2, ...(i % 2 === 0 ? {} : { "keeps-energy": 1, "keeps-cards": 1, "keeps-shrugs": 1, empty: 1, opens: 1 }) }, patience: i % 4 === 0 ? 90 : 400, most: 400, people, along: people ? [] : [...CROWD.slice(i % 5), ...CROWD].slice(0, i % 2 === 0 ? 3 : 9) });
+      let f: Fight = start({ seed: i * 4 + n + 1, group, deck, rules: { ...RULES, size: i % 4 === 0 ? 1 : 0.2, ...(i % 2 === 0 ? {} : { "keeps-energy": 1, "keeps-cards": 1, "keeps-shrugs": 1, empty: 1, opens: 1, mail: 8, tees: 1, thread: 3 }) }, patience: i % 4 === 0 ? 90 : 400, most: 400, people, along: people ? [] : [...CROWD.slice(i % 5), ...CROWD].slice(0, i % 2 === 0 ? 3 : 9) });
       // Two of them outdo each other already, for some cards can't be played where nobody does.
       if (!people) f.crew[1]!.rivals = [f.crew[2]!.id];
       const first = structuredClone(f), keys: string[] = [];
@@ -343,10 +338,19 @@ test("a fight of the last act that the site saved on Hard goes on where it was",
   const run = game.rules;
   for (const [group, seed, evenings] of [["hundredzeros", 3, 2], ["theletter", 7, 2], ["bigtree", 3, 0]] as const) {
     const at = run.newRun({ seed, difficulty: "hard" }), f = Array.from({ length: evenings }).reduce<Fight>((x) => step(x, "end").state, start({ seed, group, deck: at.deck, rules: RULES, patience: 500, most: 500, people: true }));
-    const { no: _, asks: _a, asked: _b, ...rest } = f, { top: __, many: ___, ...alone } = f.room[0]!, saved = { ...at, act: 4, asks: [], place: { at: "fight", rank: "boss", group, then: [], fight: { ...rest, energy: 1, lift: [alone] } } };
+    const { no: _, asks: _a, asked: _b, ...rest } = f, { top: __, many: ___, ...alone } = f.room[0]!, saved = { ...at, act: 4, asks: [], /* What they do had no number in a fight before that evening. */ artifacts: ["boat", "golf"].map((id) => ({ id, counts: {} })), place: { at: "fight", rank: "boss", group, then: [], fight: { ...rest, energy: 1, lift: [alone] } } };
     const on = (engine.migrateSave!(JSON.parse(JSON.stringify(saved)), "", "") as typeof at).place as { fight: Fight };
     expect([group, on.fight.day, on.fight.energy, on.fight.patience, on.fight.hand]).toEqual([group, evenings + 1, 1, f.patience, f.hand]);
   }
+});
+
+/** 2026-12-31: a run from before 30 December, with three chairs, that the site had saved in The Corridor began that fight again, day 2 as day 1: the Lobbyist asks one of his row to lunch on the first morning now, and the saved fight knew of no question. */
+test("a fight with three chairs in The Corridor goes on where it was", () => {
+  const run = game.rules, at = withChairs(run.newRun({ seed: 3, difficulty: "regular" })), { people: _, harder: __, ...own } = { ...at.own, along: ["poster", "lawyer", "night"] };
+  const { asks: _a, asked: _b, ...f } = step(start({ seed: 3, group: "corridor", deck: at.deck, rules: RULES, patience: 500, most: 500, along: own.along, bears: true }), "end").state;
+  const saved = JSON.parse(JSON.stringify({ ...at, own, act: 3, asks: [], place: { at: "fight", rank: "fight", group: "corridor", then: [], fight: f } }));
+  const on = (engine.migrateSave!(saved, "", "") as typeof at).place as { fight: Fight };
+  expect([on.fight.day, on.fight.patience, on.fight.hand]).toEqual([2, f.patience, f.hand]);
 });
 
 /** main, 2026-12-27: "whoever signs comes along"; and an owner beside Bryce has a building of his own. */
@@ -478,4 +482,28 @@ test("nothing one does oneself ends the run: with the last of his patience he do
     for (const a of legal(at)) if (a.kind !== "end" && a.kind !== "overtime" && step(at, a.key).state.over === "lost") ends.push(`${id} ${a.key}`);
   }
   expect(ends).toEqual([]);
+});
+
+/** The only card whose number lasts from one fight to the next (30 December 2026): it has to come out of a fight and go into the next one, stand on the card, and be missing in no run that was saved without it. */
+test("The Long Thread gets longer with each time it is played, for the rest of the run, and says how long it is", () => {
+  const begin = (own: object, deck = [{ uid: "c1", id: "thread", level: 0 }]): Fight => door.start({ seed: 3, group: "lawn", deck, health: 100, healthMax: 100, rules: RULES, own: { people: "cards", ...own } } as unknown as Parameters<typeof door.start>[0]);
+  const wrote = (f: Fight): readonly [says: number, wrote: number, after: Fight] => {
+    const { state } = step({ ...f, hand: ["c1"], draw: [], energy: 3 }, "play:c1");
+    return [Number(/\d+/.exec(textNow(f, "c1", faceOf("thread", 0, 0, f.rules).text, false))![0]), state.desk[0].emails - f.desk[0].emails, state];
+  };
+  const [says, first, once] = wrote(begin({})), [saysMore, second, twice] = wrote(once), { thread } = door.result(twice).own as { thread: number }, [saysNext, next] = wrote(begin({ thread }));
+  expect([says, saysMore, saysNext]).toEqual([first, second, next]);
+  const { more } = CARDS["thread"]!.does[0] as unknown as { readonly more: number };
+  expect([second - first, next - second]).toEqual([more, more]);
+  expect(begin({}).rules["thread"]).toBeUndefined();
+});
+
+/** 30 December 2026: a Networker and a Chief of Staff, both on step 2, had made 462 jobs of his in one night, for each of his calls sent him to work and he made three more. */
+test("calls send nobody to work who makes them, so a night is so many days and does not feed itself", () => {
+  const jobs = (key: string): number => {
+    const f = start({ seed: 1, group: "study", deck: [], rules: RULES, patience: 900, most: 900, people: true }), [doug] = f.crew, up = (id: number, who: string, at: number): Man => ({ ...doug!, id, who, step: at, cans: 2, rivals: [] });
+    const at: Fight = { ...f, sits: true, lift: [], room: f.room.slice(0, 1).map((m) => ({ ...m, free: 1e9, week: 1e9 })), crew: [doug!, up(80, "consultant", 2), up(81, "chief", 2), up(82, "hustles", 1)] };
+    return step(at, key).events.filter((e) => e.t === "work" && e.id === 80).length;
+  };
+  expect(jobs("ot")).toBe(3 * jobs("end"));
 });

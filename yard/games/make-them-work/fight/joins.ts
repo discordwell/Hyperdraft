@@ -10,7 +10,7 @@ import type { Card, Rules } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import type { PageRules } from "../../../packages/run/src/index.ts";
 import { CARDS } from "./cards.ts";
-import { HIGHER_THERE, HIGHER_TODAY, type Higher, PEOPLE, isSeveral, type Rung, canCome } from "./people.ts";
+import { type Building, HIGHER_THERE, HIGHER_TODAY, type Higher, PEOPLE, isSeveral, type Rung, canCome } from "./people.ts";
 
 /** The name by which the shell keeps such runs. It is the game itself since 30 December 2026 (main, on the owner's "I think one in a bigger crew would actually be nice"), and the three chairs (along.ts) are only for a run that was begun with them. */
 export const VARIANT = "people";
@@ -35,14 +35,16 @@ export const TUNE = {
    */
   size: [1, 1, 1.05, 1.1] as readonly number[],
   /**
-   * What Hard adds, act by act; Regular has nothing of it. A little of everything, and nothing by patience: `boss`, so many steps higher whoever sits at the top is from the first day on (whoever makes the whole room more
+   * What Hard adds, act by act; Regular has nothing of it. In the first act it takes something away: with 60 patience and the first ten cards that act cost six players who read 32 to 63, as much as the dearest act after it (31 December
+   * 2026), and nothing they had built was asked for in it. A little of everything, and nothing by patience: `boss`, so many steps higher whoever sits at the top is from the first day on (whoever makes the whole room more
    * hands over as much more himself); `first`, so many more of them are down on the first morning; `size`, how many times as long their weeks are; `rest`, whoever was set down in a fight at all has the day off in the next one,
    * and not only those who started it. The first two acts are easy for whoever knows them, and the danger is in the last two.
    * Counted on Hard, whoever knows the game, 60 runs each (±12): without any of it 75 of 100 won, with 50 patience in place of 60 still 67; the boss higher 67, whoever worked rests 65, both 63; the boss higher and one more
    * of them 70, with rest 63; those two and weeks of 1.26 and 1.44 times the table 50, and all four 45. As it stands, with the last bosses of that evening, 41 over 120 runs. A step more for everybody is no such thing: a boss who has others work makes several of each, and the first evening of The Help Line took
    * 241 from somebody with 60 patience (30 December 2026).
+   * The weeks were 1.2 and 1.3 until the evening of that day, when emails and outdoing became ways to win and the mixed list got better by their cards too: it won 51 of 100 (120 runs). With 1.3 and 1.5 it was 35 where it had been 53 (40 runs), with these 42 where it had been 45 (60).
    */
-  hard: { boss: [0, 0, 1, 1], first: [0, 0, 1, 1], size: [1, 1, 1.2, 1.3], rest: [0, 0, 1, 1] } as Readonly<Record<"boss" | "first" | "size" | "rest", readonly number[]>>,
+  hard: { boss: [0, 0, 1, 1], first: [0, 0, 1, 1], size: [0.7, 1, 1.15, 1.3], rest: [0, 0, 1, 1] } as Readonly<Record<"boss" | "first" | "size" | "rest", readonly number[]>>,
   /**
    * How many come up every morning after that, besides the cards of the day; 0: they lie among his cards and are drawn like them. So it was until 30 December 2026, and then
    * no other card was worth taking, for each kept his people in the pile: with good cards he won 80 of 100, with none 70, and now 62 and 27.
@@ -83,7 +85,9 @@ export const ALL: Readonly<Record<string, Card>> = { ...CARDS, ...PERSONS };
 export const hisPeople = (s: { readonly deck: readonly { readonly id: string }[]; readonly own?: unknown }): readonly string[] => ((own) => (own?.people === "cards" ? s.deck.flatMap((c) => whoOf(c.id) ?? []) : (own?.along ?? [])))(s.own as Partial<Mine["own"]> | undefined);
 
 /** What Hard adds in this act (content/index.ts `foeHits` says which strength it is); a run on three chairs goes on without. */
-export const hardBy = (rules: Rules, act: number): { /** So many steps higher whoever sits at the top is, from the first day on. */ readonly boss: number; /** So many more of them are down on the first morning. */ readonly first: number; /** How many times as long their weeks are. */ readonly size: number; /** Whoever was set down in a fight at all has the day off in the next, and not only those who started it. */ readonly rest: boolean } => ((on) => ({ boss: on * TUNE.hard.boss[act - 1]!, first: on * TUNE.hard.first[act - 1]!, size: on > 0 ? TUNE.hard.size[act - 1]! : 1, rest: on * TUNE.hard.rest[act - 1]! > 0 }))((rules["foeHits"] ?? 1) > 1 && rules["people"] !== undefined ? 1 : 0);
+export const hardBy = (rules: Rules, act: number): { /** So many steps higher whoever sits at the top is, from the first day on. */ readonly boss: number; /** So many more of them are down on the first morning. */ readonly first: number; /** Whoever was set down in a fight at all has the day off in the next, and not only those who started it. */ readonly rest: boolean } => ((on) => ({ boss: on * TUNE.hard.boss[act - 1]!, first: on * TUNE.hard.first[act - 1]!, rest: on * TUNE.hard.rest[act - 1]! > 0 }))((rules["foeHits"] ?? 1) > 1 && rules["people"] !== undefined ? 1 : 0);
+/** How many times as long the weeks of a building are as its table says. */
+export const longAs = (b: Pick<Building, "act">, hard: boolean): number => TUNE.size[b.act - 1]! * (hard ? TUNE.hard.size[b.act - 1]! : 1);
 /** What the fight's rules hold more in such a run. */
 export const joinRules = (rules: Rules, act: number): Rules => ({ ...rules, people: 1, seats: TUNE.seats[act - 1]!, certain: TUNE.certain });
 type Ruled = { readonly rules: Rules };
