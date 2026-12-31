@@ -247,7 +247,7 @@ export function topOf(key: string): number | null {
 }
 
 /** Who is a painted figure in every fight (skin/cutouts/): no body of his is fetched or waited for, and what is said of it here is only how he is heard. */
-const isPainted = (name: string): boolean => name === "player" || PAINTED[name] !== undefined;
+const isPainted = (name: string): boolean => PAINTED[name] !== undefined;
 
 /** The bodies of all these and of who stands on them, by their keys, each once: of those who are not painted. */
 export const bodiesOf = (keys: Iterable<string>): readonly BodyId[] => [...new Set([...keys].filter((key) => !isPainted(nameOf(key))).flatMap((key) => (whoseBody(key) ?? aboardOf(key))?.body ?? []))];

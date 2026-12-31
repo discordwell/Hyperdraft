@@ -13,7 +13,9 @@ const fileOf = (id: SpotId) => FILES[`./spots/${spotOf(id).set ?? id}.ts`];
 export const drawn = (id: SpotId): boolean => fileOf(id) !== undefined;
 
 /** Fetches a spot's set. A spot whose file is not written yet has none, and stands in its country's. */
-export async function fetchSet(id: SpotId): Promise<{ readonly set: SpotSet | null }> {
+export async function fetchSet(id: SpotId | null): Promise<{ readonly set: SpotSet | null }> {
+  // The Last Park is no spot: only its people have pictures to come.
+  if (id === null) return (await (await import('./cutouts/fight.ts')).paintsOf(null).fetch(), { set: null });
   const file = fileOf(id);
   if (file !== undefined && !here.has(id)) {
     const [{ default: set }, { paintsOf }] = await Promise.all([file(), import('./cutouts/fight.ts')]), paints = paintsOf(id);

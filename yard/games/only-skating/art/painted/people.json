@@ -320,8 +320,14 @@
      "second": "he has let the rifle sink and looks round over his shoulder to the right, as if everybody else had gone.",
      "hit": "he is hit: rocked back, the dust flying off him in one cloud.",
      "lies": "he sits on the ground, his helmet in his lap, and reads the label on his chest."
-    }
+    },
+    "size": 1.27
    }
+  ],
+  "head": [
+   0.12,
+   0,
+   0.42
   ]
  },
  "provost": {
@@ -1454,8 +1460,15 @@
      "stands": "he stands heavily, the axe held low before him in both hands.",
      "swings": "he swings the axe out sideways to the left at the height of his hip, both arms stretched.",
      "lies": "he sits on the ground, legs apart, dust coming off him, the axe across his knees."
-    }
+    },
+    "size": 1.05
    }
+  ],
+  "self": 0.69,
+  "head": [
+   0.02,
+   0.27,
+   0.36
   ]
  }
 }

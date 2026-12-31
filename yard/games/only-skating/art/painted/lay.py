@@ -170,7 +170,7 @@ def main():
     import re
     laid = {k: [float(v) for v in c.split(",")] + [float(u)] for k, u, c in re.findall(r'"([\w-]+)": \{ wide: \d+, high: \d+, unit: ([\d.]+), cuts: \{.*?"stands": \[([^\]]*)\]', TS.read_text())}; foes = {k for k, *_ in small} | {"brother"}
     span = lambda c: f"{{ left: {c[4] / c[-1] / .92:.2f}, right: {(c[2] - c[4]) / c[-1] / .92:.2f}, top: {c[5] / c[-1] / .92:.2f} }}"
-    SPANS.write_text("// Written by art/painted/lay.py: do not edit. How far each painted foe reaches to both sides of his feet, in shares of the height a\n// figure is built in, and how high he is as he stands, what he holds over his head with him, in the same.\nexport const PAINTED: Readonly<Partial<Record<string, { readonly left: number; readonly right: number; readonly top: number }>>> = {\n" + "".join(f"  {k}: {span(c)},\n" for k, c in laid.items() if k in foes) + "};\n")
+    SPANS.write_text("// Written by art/painted/lay.py: do not edit. How far each painted foe reaches to both sides of his feet, in shares of the height a\n// figure is built in, and how high he is as he stands, what he holds over his head with him, in the same.\nexport const PAINTED: Readonly<Partial<Record<string, { readonly left: number; readonly right: number; readonly top: number }>>> = {\n" + "".join(f"  {k}: {span(c)},\n" for k, c in laid.items() if k in foes) + "  // She herself.\n  player: { left: 0.5, right: 0.5, top: 1 },\n};\n")
     print("\n".join(finds))
     print("places:", ", ".join(grounds) or "none", "| people:", ", ".join(k for k, *_ in small) or "none")
 

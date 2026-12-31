@@ -26,7 +26,7 @@ const COMES_UP: Readonly<Partial<Record<SpotId, readonly string[]>>> = { no: ['n
 /** How a spot's fight is painted, or one that stands in no spot (null: the last park, the title). */
 export function paintsOf(id: SpotId | null): Paints {
   const own = id === 'pool' ? poolPlace : null, pictures = own?.pictures ?? (id === null ? null : picturesOf(id));
-  const as = (foe: string): Person | null => own?.who[foe] ?? paintedAs(foe), people = id === null ? [] : [...peopleIn(id), ...(COMES_UP[id] ?? [])].filter((foe) => as(foe) !== null);
+  const as = (foe: string): Person | null => own?.who[foe] ?? paintedAs(foe), people = id === null ? ['velvet', 'receiver', 'rails_bailiff'] : [...peopleIn(id), ...(COMES_UP[id] ?? [])].filter((foe) => as(foe) !== null);
   /** How many of each stand there: no two of them move as one. */
   const second = new Map<string, number>();
   let pair: ReturnType<typeof pairOf> | null = null;

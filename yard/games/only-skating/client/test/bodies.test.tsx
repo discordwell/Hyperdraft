@@ -3,7 +3,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { costsOf, overBudget } from "../../../../packages/shell/node/figures.ts";
 import { firstCopy } from "../../../../packages/shell/node/first-copy.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
@@ -14,6 +14,9 @@ import type { Body, BodyId } from "../bodies.ts";
 import { BODIES, WHOSE, bodiesIn, bodiesOf, whoseBody } from "../bodies.ts";
 import { LESSON_FOES, fightIn, lesson, steps } from "../lesson.ts";
 import { bodiesAhead } from "../sets-ahead.ts";
+
+// What is held here is for whoever is not painted yet: nobody is.
+vi.mock("../painted-spans.ts", () => ({ PAINTED: {} }));
 
 const fileOf = (id: string): Buffer => readFileSync(join(import.meta.dirname, `../skin/figures/${id}.glb`));
 const IDS = Object.keys(BODIES) as BodyId[];

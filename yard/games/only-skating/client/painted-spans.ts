@@ -6,7 +6,7 @@ export const PAINTED: Readonly<Partial<Record<string, { readonly left: number; r
   unpaid: { left: 0.35, right: 0.32, top: 1.09 },
   sergeant: { left: 0.27, right: 0.29, top: 1.09 },
   front_trooper: { left: 0.42, right: 0.36, top: 1.09 },
-  deep_trooper: { left: 0.36, right: 0.26, top: 1.09 },
+  deep_trooper: { left: 0.56, right: 0.36, top: 1.09 },
   provost: { left: 0.11, right: 0.22, top: 1.09 },
   marshal: { left: 0.36, right: 0.22, top: 1.09 },
   sister: { left: 0.21, right: 0.25, top: 1.09 },
@@ -53,4 +53,7 @@ export const PAINTED: Readonly<Partial<Record<string, { readonly left: number; r
   no_spin: { left: 0.22, right: 0.18, top: 1.09 },
   no_grind: { left: 0.20, right: 0.18, top: 1.09 },
   no_hands: { left: 0.21, right: 0.18, top: 1.09 },
+  deep_brute: { left: 0.39, right: 0.36, top: 0.96 },
+  // She herself.
+  player: { left: 0.5, right: 0.5, top: 1 },
 };
