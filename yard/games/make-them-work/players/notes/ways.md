@@ -120,7 +120,7 @@ as 0; all 79 go on now.
 
 **The third player** (`ways-emails-hard-2.md`) had the very run of the first, on the trimmed rules: won, afraid twice (20 patience left in act 3), two to six days a fight, none of them on the first day.
 
-**Regular cannot be brought under 90 without the newcomer.** The new cards help most whoever plays for the first time: 53 of 120 won there in place of 30, for they do something on the day they are drawn, alone. The one who knows the game wins 95. Tried on the same 60 seeds, the newcomer first (57 there):
+**Regular cannot be brought under 90 without the newcomer.** The new cards help most whoever plays for the first time: they win 53 of 100 there in place of 30 (120 runs each), for these cards do something on the day they are drawn, alone. The one who knows the game wins 95. Tried on the same 60 seeds, the newcomer first (57 there):
 | Regular | a first-time player | who knows the game |
 |---|---|---|
 | as it is | 57 | 95 |

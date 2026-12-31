@@ -108,6 +108,18 @@ What a card saves him in a fight, more than a plain line in its place, is `SAVES
 ### Three ways to win, and not one (the evening of 30 December 2026)
 
 Runs built round emails won 10 of 100 on Hard and round outdoing 23, where a mixed list won 41, and some twenty cards did nothing even in their own list. The whole way there, with what was dropped, is `players/notes/ways.md`. What whoever changes a card has to know:
+
+| Won of 100, whoever knows the game | Hard, before | Hard, now | Regular, before | Regular, now |
+|---|---|---|---|---|
+| a mixed list | 41 (120 runs) | 45 (120) | 93 (60) | 95 (60) |
+| round emails | 10 (60) | 43 (120) | 83 (60) | 90 (60) |
+| round outdoing | 23 (60) | 44 (120) | 84 (56) | 95 (60) |
+| no card taken at all | 12 (60) | 18 (60) | | 88 (60) |
+| a first-time player | | | 30 (120) | 53 (120) |
+
+Hard's weeks in acts 3 and 4 are a little longer for it (`TUNE.hard.size`). Of 100 won fights of act 4 on Hard 5 to 7 end on the first day, as before, and 26 to 31 on the second (20). Regular could not be brought under 90: whoever knows the game loses there in act 1 or not at all, and longer
+weeks or less patience only take the first-time player down (the diary has the counts). Three played by hand from act 3 on, two with a list round emails and one round outdoing, and all won (`players/notes/ways-emails-hard.md`, `ways-emails-hard-2.md`, `ways-outdoing-hard.md`): act 4 is still easier for somebody who reads than its numbers say.
+
 - **A card comes up once in a fight,** on day 1 or 2, beside four others and for 3 energy. What only counts emails or pairs is not played then, and does not come again. So every card of a way does a starter's worth alone.
 - **Ten emails on day 1 had been worth less than a point of patience.** Whoever lives on them is one person or two, who rest every second fight on Hard. So there are payoffs that need nobody: Read Receipts, Per My Last Email, Inbox Zero, Forty Voicemails, Cc Everybody.
 - **Outdoing adds and does not multiply:** a link at most doubles one person, and a step makes a job of 5 one of 10. So what pays in that way is steps (Stand-Up, Trophy Shelf, Team Olympics), links that come by many at once (Open Plan, The Seating Plan, The Group Chat), and free relocating.
