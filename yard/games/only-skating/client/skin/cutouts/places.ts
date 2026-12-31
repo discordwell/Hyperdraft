@@ -34,6 +34,8 @@ type Thing = {
   readonly part?: readonly [from: number, to: number]; readonly z?: number; readonly flip?: true;
   /** One of several alike, of which only the one goes that stands nearest to whom the trick names, and stays gone; where it names nobody, they go one after another. */
   readonly each?: true;
+  /** Its place is its own, whomever the trick names. */
+  readonly own?: true;
   /** It is out of the picture while one of these is under way, and there again after it. */
   readonly out?: readonly string[];
   /** It hangs behind the lane she rides: in the shade and out of focus, until it moves. */
@@ -47,6 +49,8 @@ type Row = {
   readonly near?: NonNullable<Layer['under']>;
   /** Where the chalk is on the thing the place's trick is done to, on the stage, and how large; a place with none of its own there is not chalked. */
   readonly sign?: readonly [across: number, down: number, size?: number];
+  /** Water before the floor, as high as `level` says, and `floods` of it over whoever stands there. */
+  readonly water?: { readonly level: string; readonly floods: string };
   /** How far across the stage what she rides ends. */
   readonly ends?: number;
   /** The sheet of what moves, and what it does by the names the spot gives (../../spots.ts `moves`). */
@@ -122,23 +126,65 @@ const ROWS: Readonly<Partial<Record<SpotId, Row>>> = {
   'camp-plank': { moves: { plank: [], plank2: [] } },
   larder: { sign: [.336, .525, .9], ends: .33, fires: [[.85, .275, .03]], sheet: 'larder', moves: { shelves: SHELVES } },
   // ---- the museum ----
-  plinths: { moves: { case: [], kept: [] } }, 'plinths-far': { moves: {} },
+// What she keeps in her hand lies under glass from the end of her turn to the start of her next, one board on the other.
+  plinths: { sheet: 'act3-a', moves: { case: [{ cut: 'case', at: [.44, -.08], size: .00118, does: 'falls', own: true, z: 2.3 }], kept: Array.from({ length: 6 }, (_, i) => ({ cut: 'board', at: [.44, .7-.066*i] as const, size: .00055, does: 'shows' as const, part: [i/10, (i+1)/10] as const, z: 2.34 })) } },
   // Each lock turns as she has another kind of trick on her bar, and with three turned there is light in the gap of the door.
   cart: { stirs: [...([[.583, .277], [.647, .062], [.767, .247]] as const).map(([u, v], i) => ({ move: `sun-${i+1}`, at: [u, v] as const, r: [.056, .085] as const, turns: 2.1 })), { move: 'sea', at: [.672, .25], r: [.013, .3], box: true, light: 3.4 }] },
-  'cart-again': { moves: { curtain: [] } },
-  stalls: { moves: { stars: [] } },
+  // The two step back into the wall, and it is dark in the new niche.
+  'cart-again': { stirs: [{ move: 'curtain', at: [.24, .3], r: [.05, .16], light: .35 }, { move: 'curtain', at: [.67, .22], r: [.2, .3], light: .55 }] },
+  // A hole through a plate for each it goes through, at the least; the last says so of all that come after it.
+  stalls: { sheet: 'act3-a', moves: { stars: ([[.352, .46], [.398, .585], [.365, .6], [.402, .465], [.376, .53]] as const).map(([u, v], i) => ({ cut: 'hole', at: [u, v+.03] as const, size: .0003, does: 'shows' as const, part: [i/5, (i+1)/5] as const, z: -1.2 })) } },
   // One ledge after another is lit, a trick each.
   plaza: { stirs: [.44, .53, .62, .71, .8, .9].map((u, i) => ({ move: 'ledges', at: [u, .445] as const, r: [.04, .05] as const, box: true as const, light: 1.28, part: [i/6, (i+1)/6] as const })) },
-  'plaza-roped': { moves: { rope: [], rope2: [] } },
+  // A rope for each who is about to take one of her tricks.
+  'plaza-roped': { sheet: 'act3-a', moves: { rope: [{ cut: 'rope', at: [.5, .765], size: .00095, does: 'shows', z: 3.3 }], rope2: [{ cut: 'rope', at: [.76, .765], size: .00095, does: 'shows', z: 3.3 }] } },
   // The third trick of a turn stands in his shadow.
   dial: { stirs: [{ move: 'shadow', at: [.31, .446], r: [.24, .055], about: [.56, .42], turns: .05, light: .62 }] },
   // Everything steel on the wall shakes as it lets go of her trick.
   frame: { stirs: [{ move: 'frame', at: [.762, .313], r: [.06, .13], about: [.762, .19], sways: .3 }, { move: 'frame', at: [.905, .255], r: [.07, .14], about: [.905, .13], sways: .34 }, { move: 'frame', at: [.63, .19], r: [.05, .09], about: [.63, .11], sways: .26 }] },
-  'frame-sold': { moves: { paddle: [] } },
-  buffet: { moves: { cloth: [] } }, sword: { moves: { hand: [], fist: [] } },
+  // The one she has not landed on goes, and what he carried is flung on the heap.
+  'frame-sold': { stirs: [{ move: 'paddle', at: [.88, .33], r: [.16, .12], about: [.88, .5], sways: .09 }, { move: 'paddle', at: [.1, .31], r: [.14, .12], about: [.1, .5], sways: .07 }] },
+  // While the line she has would clear the room the ceiling sags, and what holds it together runs out of its cracks.
+  buffet: { sheet: 'act3-a', moves: { cloth: [{ cut: 'slab', at: [.62, -.03], to: [.62, .26], size: .0019, does: 'goes', z: 1.2 }, { cut: 'dust', at: [.5, .745], size: .0009, does: 'grows', z: 1.5 }, { cut: 'dust', at: [.7, .745], size: .0011, does: 'grows', part: [.3, 1], z: 1.4 }] } },
+  // A finger is in the dark for each trick on her bar; the fist comes down on her.
+  sword: { sheet: 'act3-a', stirs: [[.685, .175], [.752, .07], [.806, .045], [.845, .075], [.877, .125]].map(([u, v], i) => ({ move: 'hand', at: [u!, v!] as const, r: [.03, .08] as const, light: .5, part: [i/5, (i+1)/5] as const })),
+    moves: { fist: [{ cut: 'fist', at: [.17, -.05], to: [.17, .6], size: .0012, does: 'visits', own: true, z: 3.7 }] } },
+  // The ditch he was taken with fills with what runs off into it.
+  ditch: { water: { level: 'level', floods: 'water' } },
+  // One bundle comes out of the wall and down to him.
+  post: { sheet: 'act2-a', moves: { letter: [{ cut: 'bundle', at: [.52, .36], size: .00034, does: 'falls', late: true, z: 2.6 }] } },
+  // Where things hung the wall is a shade lighter as soon as he has nothing to do.
+  empty: { stirs: ([[.567, .174, .075, .11], [.449, .125, .03, .045], [.449, .235, .035, .05], [.674, .1, .03, .045], [.674, .21, .03, .045]] as const).map(([u, v, a, b]) => ({ move: 'shapes', at: [u, v] as const, r: [a, b] as const, box: true as const, light: 1.45 })) },
+  // The lamps in the case go up for a new number.
+  'old-stairs': { stirs: [{ move: 'wall', at: [.673, .2], r: [.155, .22], box: true, light: 1.35 }] },
   // The door at the end stands open a little further for each who has gone.
   queue: { stirs: [[.5125, .007], [.505, .015], [.497, .023]].map(([u, r], i) => ({ move: 'number', at: [u!, .256] as const, r: [r!, .135] as const, box: true as const, lit: .75, part: [i/3, (i+1)/3] as const })) },
 };
+
+/** Brown water in front of everybody's feet, painted as such things are: flat, a pale line along its edge and strokes of the brush in it. */
+function pond() {
+  const u = { time: { value: 0 }, wide: { value: 2.56 }, full: { value: 0 } };
+  const mesh = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u,
+    vertexShader: 'varying vec2 st; void main(){ st=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: `uniform float time, wide, full; varying vec2 st;
+      float h(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fract(p.x*p.y); }
+      float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y); }
+      void main(){
+        vec2 p=vec2(st.x*wide,st.y*full); float deep=full-p.y, wave=.006*sin(p.x*21.+time*1.7)+.004*sin(p.x*47.-time*2.3), top=deep-.012-wave;
+        if(top<0.) discard;
+        float strokes=n(vec2(p.x*7.-time*.12,deep*70.))*.6+n(vec2(p.x*22.+time*.2,deep*150.))*.4;
+        vec3 c=mix(vec3(.2,.17,.12),vec3(.07,.065,.055),smoothstep(0.,.2,deep)); c+=vec3(.2,.18,.13)*smoothstep(.62,.8,strokes)*(1.-smoothstep(.0,.16,deep));
+        c=mix(c,vec3(.72,.68,.56),(1.-smoothstep(.0,.009,top))*(.5+.5*n(vec2(p.x*40.,1.))));
+        gl_FragColor=vec4(c,mix(.86,.97,smoothstep(0.,.1,deep)));
+      }` }));
+  mesh.frustumCulled = false; mesh.renderOrder = 60;
+  return { mesh, stands(time: number, aspect: number, floor: number, level: number, flood: number): void {
+    // As it fills it comes up over everybody's boots; the flood goes on up over whoever stands there, and falls again.
+    const up = flood > 0 && flood < 1 ? Math.sin(Math.PI*flood)**.7 : 0, top = floor+.03-.1*Math.min(1, level)-.34*up, z = 3.6, near = 5-z, high = Math.max(.002, 1.02-top);
+    mesh.visible = level > .02 || (flood > 0 && flood < 1); u.time.value = time; u.wide.value = aspect; u.full.value = high;
+    mesh.scale.set(aspect*1.1*near, high*near, 1); mesh.position.set(0, (.5-(top+high/2))*near, z);
+  } };
+}
 
 /** How large a far picture stands: its middle line, where the ledge in it was, lies on the floor's own. */
 const FAR = { wide: 1536, high: 1024, size: 2.5, covers: 1.1, fills: 1.02 } as const;
@@ -158,7 +204,7 @@ export function picturesOf(id: PlaceId): readonly string[] | null {
   const key = setOf(id), row = rowOf(id), far = fileOf(`place.${key}-far`), ground = fileOf(`place.${key}-ground`);
   if (far === null || ground === null || GROUNDS[key] === undefined) return null;
   // What moves there is the place's own trick: without it nobody sees that he has done it.
-  const told = (m: string): boolean => row.moves?.[m] !== undefined || row.stirs?.some((s) => s.move === m) === true || Object.values(row.moves ?? {}).some((all) => all.some((x) => x.rings === m));
+  const told = (m: string): boolean => row.moves?.[m] !== undefined || row.stirs?.some((s) => s.move === m) === true || row.water?.level === m || row.water?.floods === m || Object.values(row.moves ?? {}).some((all) => all.some((x) => x.rings === m));
   if (!levelsOf(id).moves.every(told) || (row.sheet !== undefined && sheetOf(`moves-${row.sheet}`) === null)) return null;
   return [far, ground, ...(row.sheet === undefined ? [] : [file(`moves-${row.sheet}`)])];
 }
@@ -196,6 +242,7 @@ export function placeOf(id: PlaceId): ReturnType<typeof paintedPlace> {
       if (far >= 1) went.add(his);
       return went.has(nth) ? 1 : nth === his ? far : 0;
     };
+    const water = row.water === undefined ? null : pond(); if (water !== null) root.add(water.mesh);
     let wide = 2.56;
     return {
       fit(a) {
@@ -210,13 +257,14 @@ export function placeOf(id: PlaceId): ReturnType<typeof paintedPlace> {
       },
       animate(time) {
         mark?.animate(time);
-        for (const { move, thing: { cut, at: [u, v], to, size, does, part = [0, 1], flip, back, far, rolls, rings, late, each, out }, p, at, near, nth, alike } of things) {
+        if (water !== null) water.stands(time, wide, floor, place!.done(row.water!.level), place!.done(row.water!.floods));
+        for (const { move, thing: { cut, at: [u, v], to, size, does, part = [0, 1], flip, back, far, rolls, rings, late, each, own: his, out }, p, at, near, nth, alike } of things) {
           const t = Math.min(1, Math.max(0, ((each ? ofEach(move, nth, alike) : place!.done(move))-part[0])/(part[1]-part[0]))), on = t > 0 && t < 1;
           const k = does === 'goes' || does === 'passes' ? soft(t) : 0, fall = does === 'drops' ? Math.max(0, (t-.24)/.76) : 0;
           // Down in the first half, faster as it comes; one hop, and it lies.
           const down = does === 'falls' ? Math.min(1, t/.5)**2 : 0, hop = does === 'falls' && t > .5 ? .026*Math.abs(Math.sin((t-.5)*4*Math.PI))*Math.max(0, 1-(t-.5)*2.4) : 0;
           const press = does === 'visits' ? (t < .28 ? (t/.28)**2 : t < .5 ? 1 : 1-soft((t-.5)/.5)) : 0;
-          const end = does === 'falls' ? place!.where(move) ?? [u, floor] as const : does === 'visits' ? place!.where(move) ?? to ?? [u, floor] as const : to ?? [u, v], way = k+down+press;
+          const whom = his ? null : place!.where(move), end = does === 'falls' ? whom ?? [u, floor] as const : does === 'visits' ? whom ?? to ?? [u, floor] as const : to ?? [u, v], way = k+down+press;
           const over = does === 'topples' ? Math.min(1, Math.max(0, (t-.25)/.55))**2 : 0, knock = does === 'topples' && t > .8 ? .05*Math.sin((t-.8)*31)*(1-t)*5 : 0;
           const swing = rings === undefined ? 0 : ((q) => q <= 0 || q >= 1 ? 0 : .3*Math.sin(q*19)*(1-q)*(1-q))(place!.done(rings));
           const jolt = rolls !== undefined && on ? .006*Math.abs(Math.sin(t*23))*(1-t) : 0;

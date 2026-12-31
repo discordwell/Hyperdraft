@@ -81,6 +81,9 @@ def main(raw, out, look=None):
                 ys, xs = np.where(ndimage.binary_dilation(on, iterations=3)); X0, Y0, X1, Y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
                 soft = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(on, iterations=1).astype(float), .9) * 1.25, 0, 1) * np.minimum(1, b[..., 3] / 200); px = np.dstack([b[..., :3], soft * 255])[Y0:Y1, X0:X1]; im = Image.fromarray(bleed(px.clip(0, 255).astype("uint8")))
                 whole.alpha_composite(im, (int(X0), int(Y0))); size = (max(1, round(im.width * k)), max(1, round(im.height * k))); drawn[kind].append((pose, im.resize(size, Image.LANCZOS), ((x0 + foot[0] - X0) * k, (y0 + foot[1] - Y0) * k)))
+                # The golden board is over her wide side to us: of this one only the hand goes over it, and nothing of the wooden one's wheels.
+                if (kind, pose) == ("hands", "raises"):
+                    _, one, (fx, fy) = drawn[kind][-1]; box = tuple(round(v * s) for v, s in zip((0, .056, .29, .245), one.size * 2)); drawn[kind].append(("golden", one.crop(box), (fx - box[0], fy - box[1])))
         seen.append(whole.convert("RGB"))
     rows = []
     for kind, poses in drawn.items():

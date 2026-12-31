@@ -9,9 +9,8 @@
 //   each figure's vigil final in each pose it was rendered in, or the one picture he is cut out in for the map.
 // - `art`: every final of `art-runs/yard-only-skating/final/vigil`, by the name the art run gives it, through the shell's
 //   rule (packages/shell/src/art/names.ts `callOf`). Scuff is drawn as `hero`, `player` and `player~<gods>` alike (the
-//   2D stage draws her unblessed finals; the Theatre her changes, shape.tsx `heroArt`). A figure the pack names by an id
-//   of its own is drawn by the finals of the figure it is (Velvet by `villain`'s, every Bailiff by `bailiff`'s); no final
-//   is lent to another figure (the T6 r5 referee: the Sentry is now the knight's own).
+//   2D stage draws her unblessed finals; the Theatre her changes, shape.tsx `heroArt`). Everybody else is drawn there as
+//   he is cut out for the map, painted; whoever the story names otherwise than the pack is under the pack's name.
 // - `look`: the art key of each foe, fight and card (shape.tsx `Look`); a fight's backdrop is its place's plate.
 //
 // Every ink is the skin's; nothing here is a literal colour (the colour lint).
@@ -64,28 +63,14 @@ export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
 /** The art run's id of Scuff's figure: her finals are `char.player.<pose>` (LN331). */
 export const HERO_ART = ART.hero;
 
-/**
- * A figure the pack names by an id of its own, drawn by the finals of the figure it is: Velvet (the pack's boss
- * `velvet`, the story's `villain`), every Bailiff (one a god and the rails' ones, the look's one Bailiff with his god's
- * sign on the 3D stage), the Pay Wagon's men by the Trooper's, the Receiver by the story's `holder`, Wheels by `wheels`.
- */
-const SAME_FIGURE: Readonly<Record<string, string>> = {
-  velvet: "villain",
-  unpaid: "trooper",
-  bailiff_spin: "bailiff",
-  bailiff_grind: "bailiff",
-  bailiff_hands: "bailiff",
-  bailiff_flip: "bailiff",
-  rails_bailiff: "bailiff",
-  holder: "receiver",
-  wheels: "mentor",
-};
+/** Whoever the story names otherwise than the pack: the picture of him is under the pack's name. */
+const SAME_FIGURE: Readonly<Record<string, string>> = { villain: "velvet", holder: "receiver", wheels: "mentor", unpaid: "trooper" };
 
-/** The art run's id a figure key is drawn by (`char.<id>.<pose>`): Scuff's keys `player`, a foe its own or `SAME_FIGURE`'s; null for no figure. */
+/** The art run's id a figure key is drawn by: Scuff's keys `player`, a foe its own; null for no figure. */
 function finalIdOf(key: string): string | null {
   if (heroGodsOf(key) !== null) return HERO_ART;
   const id = figureId(looksLike(key));
-  return id === null ? null : (SAME_FIGURE[id] ?? looksLike(id));
+  return id === null ? null : looksLike(id);
 }
 
 /** The poses the art run rendered a figure in, idle first (its `char.<id>.<pose>` finals). */
@@ -93,12 +78,6 @@ function paintedPoses(id: string): readonly string[] {
   const poses = FINAL_NAMES.filter((n) => n.startsWith(`char.${id}.`)).map((n) => n.slice(`char.${id}.`.length));
   return poses.includes("idle") ? ["idle", ...poses.filter((p) => p !== "idle").sort()] : [];
 }
-
-/** A painted figure's canvas in its own file's pixels (every pose of it the same: the look renders one window a figure), or null. */
-export const canvasOf = (id: string): readonly [number, number] | null => {
-  const fid = finalIdOf(id) ?? id;
-  return SPANS[fid]?.canvas ?? null;
-};
 
 /** Her poses beside her finals' own: the 720 is her spin (the beats' `seven_twenty`, LN331). */
 const HERO_MORE: Readonly<Record<string, string>> = { [SEVEN_TWENTY]: "spin" };
@@ -121,7 +100,7 @@ const sized = (svg: string, size: Size): string => svg.replace("<svg ", `<svg wi
 function figureUrl(key: string, pose: string): string | null {
   const id = finalIdOf(key);
   if (id === null) return null;
-  return FINALS[`char.${id}.${id === HERO_ART ? (HERO_MORE[pose] ?? pose) : pose}`] ?? (pose === "idle" ? (CUT_OUT[`foe/${id}`] ?? CUT_OUT[`person/${id}`] ?? null) : null);
+  return FINALS[`char.${id}.${id === HERO_ART ? (HERO_MORE[pose] ?? pose) : pose}`] ?? (pose === "idle" ? (CUT_OUT[`foe/${id}`] ?? CUT_OUT[`foe/${SAME_FIGURE[id] ?? id}`] ?? CUT_OUT[`person/${SAME_FIGURE[id] ?? id}`] ?? null) : null);
 }
 
 /** Which of a story picture a page shows that cannot show all of it, in shares of what it leaves out: all from its upper edge down. Each is cut so that what it tells lies there (a page is about twice as wide as high); on a phone the signs at the page's corner lie over what is highest, and the words over its foot. */

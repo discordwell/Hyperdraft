@@ -578,6 +578,7 @@
    "ends": "at a bolt hole",
    "room": true,
    "peopled": true,
+   "plain": true,
    "tone": [
     0.62,
     0.62,
@@ -652,6 +653,7 @@
    "near": "the channel and the tunnel mouth",
    "rides": "the channel's own concrete lip",
    "ends": "at the clean saw cut",
+   "edge": 0.5475,
    "room": true,
    "plain": true
   },
@@ -726,6 +728,7 @@
    "ends": "at its broken edge",
    "room": true,
    "peopled": true,
+   "plain": true,
    "tone": [
     0.72,
     0.72,
@@ -1070,6 +1073,26 @@
     "an iron handrail on its long concrete slab hanging on two taut chains.",
     "a set of six concrete steps hanging on four taut chains.",
     "a small concrete halfpipe hanging on four taut chains."
+   ]
+  },
+  "act3-c": {
+   "names": [
+    "bowl",
+    "chain",
+    "rail",
+    "steps",
+    "halfpipe"
+   ],
+   "cut": 2,
+   "at": [
+    "pool"
+   ],
+   "things": [
+    "the bowl without its chains.",
+    "a length of chain.",
+    "the rail without its chains.",
+    "the steps without their chains.",
+    "the halfpipe without its chains."
    ]
   }
  }

@@ -124,7 +124,7 @@ const SHOWN_BY: Readonly<Record<string, string>> = { flies: 'tucks', stomps: 'la
 /** What a god leaves on her: a picture of that alone, in every pose it is seen in, which lies over hers. */
 export type Mark = { readonly god: string; readonly url: string; readonly sheet: Sheet };
 
-export function paintedScuff(key: string, url: string, sheet: Sheet, deck: { readonly url: string; readonly sheet: Sheet }, marks: readonly Mark[] = [], golden = false) {
+export function paintedScuff(key: string, url: string, sheet: Sheet, deck: { readonly url: string; readonly sheet: Sheet }, marks: readonly Mark[] = [], golden: { readonly url: string; readonly sheet: Sheet } | null = null) {
   const root = new T.Group(), base = new T.Group();
   root.name = key; base.name = 'stance'; base.position.y = -.5; base.scale.setScalar(1/TALL); root.add(base);
   const her = pane(url, sheet, HERS), board = pane(deck.url, deck.sheet, HERS), own = new T.Group(), left = marks.map((m) => pane(m.url, m.sheet, HERS));
@@ -134,8 +134,9 @@ export function paintedScuff(key: string, url: string, sheet: Sheet, deck: { rea
   board.uniforms.grounded.value = 0; board.mesh.position.z = -.002;
   // Where a fire that stays on her burns (burns.ts).
   const hips = [-1, 1].map((s) => { const g = new T.Object3D(); g.name = `leg${s}`; own.add(g); return g; });
-  // The golden one she holds up with its eagle to us; what is on her is where it is with the other.
-  const shown = (pose: string): string => (her.has(pose) ? pose : (SHOWN_BY[pose] ?? 'rides')), up = (pose: string): string => (golden && pose === 'raises' && her.has('golden') ? 'golden' : pose);
+  // The golden one she holds up with its eagle and what is stuck on it to us, large enough to be read, on a picture of its own; what is on her is where it is with the other.
+  const shown = (pose: string): string => (her.has(pose) ? pose : (SHOWN_BY[pose] ?? 'rides')), high = golden === null ? null : pane(golden.url, golden.sheet, HERS), up = (pose: string): string => (high !== null && pose === 'raises' ? 'golden' : pose);
+  if (high !== null) { high.mesh.visible = false; own.add(high.mesh); }
   let last = 'rides';
   function pose(_move: Move, time: number, _attack: number, _hit: number, stance: Stance | null): void {
     const s = stance ?? { ...REST, ride: FORMS.roll }, { pose: p, held, board: b } = lookOf(s, last, her.has);
@@ -143,14 +144,18 @@ export function paintedScuff(key: string, url: string, sheet: Sheet, deck: { rea
     // Between two tricks she breathes, and the board runs on under her.
     const breath = stance === null && time > 0 ? Math.sin(time*2.6) : 0;
     const now = shown(p), so = breath === 0 ? held : { ...held, gives: (held.gives ?? 0)+.008*breath, over: (held.over ?? 0)+.006*Math.sin(time*1.7) };
-    her.show(up(now), so);
+    her.show(now, so); her.mesh.visible = up(now) === now;
+    if (high !== null) { high.mesh.visible = up(now) !== now; if (high.mesh.visible) { high.show('golden', so); high.uniforms.time.value = time; high.uniforms.grounded.value = her.uniforms.grounded.value; high.mesh.position.z = her.mesh.position.z; } }
     const off = Math.min(1, Math.max(0, (held.at?.[1] ?? 0)*4));
     her.uniforms.grounded.value = p === 'plants' || BARE.has(p) && p !== 'over' ? .6 : 1-off;
     her.mesh.position.z = (s.near ?? 0)/TALL;
     // Seen from behind she has no eyes: a pose where a mark is not seen has none of it.
     left.forEach((m, i) => {
-      m.mesh.visible = m.has(now);
-      if (m.mesh.visible) { m.show(now, so); m.uniforms.time.value = time; m.uniforms.grounded.value = her.uniforms.grounded.value; m.mesh.position.z = her.mesh.position.z+.0005*(i+1); }
+      const of = m.has(up(now)) ? up(now) : now;
+      m.mesh.visible = m.has(of);
+      // Her long fingers go behind the golden board: what is stuck on it is to be read.
+      m.mesh.renderOrder = of === 'golden' ? -1 : 0;
+      if (m.mesh.visible) { m.show(of, so); m.uniforms.time.value = time; m.uniforms.grounded.value = her.uniforms.grounded.value; m.mesh.position.z = her.mesh.position.z+.0005*(i+1); }
     });
     board.mesh.visible = b !== null && her.has('over');
     if (b && board.mesh.visible) { board.show(b.pose, { at: b.at, turn: b.turn, flip: b.flip }); board.mesh.position.z = her.mesh.position.z-.002; }
