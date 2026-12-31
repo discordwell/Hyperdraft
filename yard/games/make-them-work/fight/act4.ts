@@ -218,7 +218,7 @@ export const ACT4_BUILDINGS: Readonly<Record<string, Building>> = {
   graveyard: office({ city: "grandtotal", who: [["lawyer", "newsletter", "poster"], ["rocket", "intern*2"]], top: ["headofno", 2, 1800] }),
   twodoors: office({ city: "grandtotal", who: [["department", "banker*2", "otherdept"], ["recovery*2", "intern*2"]], top: ["vest", 2, 2200] }),
   // And here each call has somebody count down once more.
-  powerplant: office({ city: "grandtotal", who: [["rocket", "intern*2", "morning*2"], ["consultant", "newsletter"]], top: ["chief", 2, 2200] }),
+  powerplant: office({ city: "grandtotal", who: [["newsletter", "intern*2", "morning*2"], ["consultant", "rocket"]], top: ["chief", 2, 2200] }),
   finishedgame: flat({ city: "grandtotal", who: [["department", "lawyer*2", "otherdept"], ["newsletter", "hand*2", "morning*2"]], top: ["headofno", 2, 2300] }),
   keepposted: flat({ city: "grandtotal", who: [["banker*2", "morning*2", "lawyer*2"], ["newsletter", "recovery*2"]], top: ["investor", 1, 5500] }),
   hundredzeros: last({ city: "grandtotal", who: [["department", "morning*2", "otherdept"], ["headofno", "newsletter", "lawyer"], ["rocket", "banker*2", "intern*2"]], top: ["onething", 2, 2800], hardWeek: 3200, again: 1, brings: [["lawyer", "rocket*2"]] }),

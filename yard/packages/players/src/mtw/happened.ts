@@ -108,6 +108,9 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
       case "horn": what("HOOOONK"); break;
       case "draw": what(`you draw ${card(e.uid)}`); break;
       case "stays": what(`${card(e.uid)} stays`); break;
+      case "turned": what(`your row turns round: ${list(e.row.map(name))}`); break;
+      case "kept": what(`${name(e.id)} is kept busy by ${name(e.by)}, and does nothing this evening`); break;
+      case "guest": what(`${name(e.id)} is ${name(e.by)}'s guest all night, and sleeps tomorrow`); break;
       case "seat": case "aim": case "sits": case "card": case "gift": case "pay": break;
     }
   }

@@ -63,8 +63,10 @@ export type Hands = {
   sleeps(m: Man): void;
   /** His row turns round, whoever sat last sits first: once a morning, however many up there want it. */
   turns(): void;
-  /** Whoever of his has handed over the most today, and may be kept up all night; null where nobody has, or where nobody sleeps tomorrow. */
-  guest(): Man | null;
+  /** Whoever of his has handed over the most today is kept up all night, and sleeps tomorrow: nobody, where nobody has, or where nobody sleeps tomorrow. */
+  guest(): void;
+  /** The hours of whoever of his has handed over the most today. */
+  best(): number;
   /** So many hours for each in the room, and for him, if it is not said that he has none. */
   everybody(n: number, him?: boolean): void;
 };

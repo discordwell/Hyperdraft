@@ -2,7 +2,7 @@
 // command line reads it (packages/players/src/work), so that both are told the same.
 
 import { RARITIES } from "../content/words.ts";
-import { sizeOf, thingOn } from "./act4.ts";
+import { FOLLOW, sizeOf, thingOn } from "./act4.ts";
 import { bridged, larger } from "./act4b.ts";
 import { JOBS } from "./jobs.ts";
 import { higherIn, inWords } from "./joins.ts";
@@ -97,6 +97,7 @@ export function tipOf(s: Told, m: Man, side: Side | "up"): Note {
     const takes = turn?.poached.has(m.id) === true ? [...f.room, ...f.lift].find((q) => PEOPLE[q.who]!.does === "poach") : undefined;
     if (takes !== undefined) lines.push(`${inSentence(takes.who)} takes this one back today: whoever is on the highest step in your row, and of those the last.`);
     if (turn?.goes.has(m.id) === true) lines.push("Goes home this turn: every seat is taken, and somebody who signs needs this one.");
+    ((k) => k !== null && lines.push(k.line))(keptBy(f, turn, m));
     if (hours > 0 && COUNTS.has(who.does)) lines.push("The number is for this one's turn: it counts what the others do before.");
     if (wentHome(m)) lines.push("Has done enough for today, and takes nothing more. The next week begins in the morning.");
     else if (m.asleep && who.does !== "double") lines.push(m.cans > 0 ? "Sleeps today." : "Sleeps today: no can was left after the night.");
@@ -140,6 +141,12 @@ export function byHand(f: Fight, m: Man, side: Side | "up"): readonly string[] {
   else if (side === 1 && m.top === true && pullsAt(f, 1)) lines.push(BOSS_STAYS);
   if (side === 0 && canGoHome(f, m)) lines.push((f.stands.exit ?? 0) > 0 ? `Drag them onto your cards, and they work ${f.stands.exit} times and go home.` : "Drag them onto your cards, and they go home. It costs nothing, and a seat is free.");
   return lines;
+}
+/** What is done to somebody of his by whoever is up there, this evening or all night: on a tag, and as their note says it. Null where nobody does anything. */
+export function keptBy(f: Fight, turn: Turn | null, m: Man): { readonly tag: string; readonly line: string } | null {
+  const who = (id: number | undefined): Man | undefined => (id === undefined ? undefined : f.room.find((q) => q.id === id)), by = who(turn?.kept.get(m.id)), host = who(turn?.guest.get(m.id));
+  if (by !== undefined) return PEOPLE[by.who]!.does === "assists" ? { tag: "followed around", line: `The ${manyOf(by)} Assistants follow this one around, and nothing gets done this evening. With fewer than ${FOLLOW} of them up there, or with somebody else highest in your row, this one works.` } : { tag: "hears about the bridge", line: "Has to hear all about the bridge this evening, and does nothing else. Only once: tomorrow it is somebody else, if he is still up there." };
+  return host === undefined ? null : { tag: "guest tonight", line: `Hands over the most today, and is ${amid(host.who).replace(/^the /, "the ")}'s guest until morning: sleeps tomorrow.` };
 }
 /** Whom The One-Thing Man says no to: whom the turn as it stands would make it, and without one whoever it is so far. */
 export const refusedNow = (f: Fight, turn: Turn | null): Turn["no"] => (turn !== null ? turn.no : ((id) => (id === null ? null : { id, n: f.heaps![id]! }))(refused(f)));

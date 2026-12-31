@@ -97,7 +97,7 @@ export const GOOD: Readonly<Record<string, Question>> = {
   },
 };
 /** What a Lobbyist's lunch costs him if he says no: patience, by the step the Lobbyist is on. While a no was free nobody ever said yes, and nobody noticed him. */
-const OFFENDED = (k: number): number => 2 + 2 * k;
+const OFFENDED = (k: number): number => 2 + k;
 /** What he is only offered, by whoever would like something for it: he may say no, and saying nothing is no. */
 const NO: Answer = { word: "No, thanks", does: () => {} };
 export const OFFERS: Readonly<Record<string, Question>> = {

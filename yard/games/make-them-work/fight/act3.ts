@@ -108,12 +108,13 @@ export const ACT3_JOBS: Readonly<Record<DoesInAct3, Job>> = {
   },
   levels: {
     hands: true,
-    run({ m, n, row, hand, up }) {
-      const top = Math.max(...row.map((q) => q.step));
+    run({ f, side, m, n, row, hand, up }) {
+      // Up there she compares herself with his best one too: his own rise is what makes her rise.
+      const top = Math.max(...[...row, ...(side === 1 ? f.crew : [])].map((q) => q.step));
       if (top > m.step) up(m, top - m.step);
       hand(n * m.step);
     },
-    says: ({ one, side, hand }) => `Is always on the same step as whoever is highest ${side === 1 ? "in the room" : "in your row"}. ${hand} ${hours(one)} for each step.`,
+    says: ({ one, side, hand }) => `Is always on the same step as whoever is highest ${side === 1 ? "in the room or in your row" : "in your row"}. ${hand} ${hours(one)} for each step.`,
     brief: ({ one }) => `Always on the step of your highest. ${hours(one)} for each step.`,
     signs: ({ one }) => [g("hours"), t(one), o("×"), g("step")],
   },
@@ -123,7 +124,7 @@ export const ACT3_JOBS: Readonly<Record<DoesInAct3, Job>> = {
       m.grown = (m.grown ?? 0) + 1;
       hand(n * k * m.grown);
     },
-    evening: ({ side, guest, sleeps }) => ((q) => side === 1 && q !== null && sleeps(q))(guest()),
+    evening: ({ side, guest }) => void (side === 1 && guest()),
     says: ({ n, hand, side }) => `Every episode is longer than the last: ${hand.toLowerCase()} ${hours(n)}, then ${2 * n}, then ${3 * n}, and so on, each time he works.${side === 1 ? " Every night he has a guest: whoever in your row handed over the most that day talks until morning, and sleeps the next day." : ""}`,
     brief: ({ n }) => `Every episode is longer: ${hours(n)}, then ${2 * n}, then ${3 * n}, each time he works.`,
     signs: ({ n }) => [g("hours"), t(n), o("+"), t(n), o("+ …")],
@@ -189,7 +190,7 @@ export const ACT3_PEOPLE: Readonly<Record<string, Person>> = {
   podcast: at("Podcast Host", "white", 20, "episodes", 2, "Recording episode four hundred. It is about his morning.", "Interviews the tomatoes"),
   remote: at("Remote Worker", "white", 18, "remote", 4, "On a call, in a shirt and swimming trunks.", "Mows your lawn from another country", { seats: 0 }),
   press: at("Press Secretary", "white", 22, "defers", 60, "Not answering a question. It takes her nine minutes.", "Tells the neighbors that you are aware of the noise", { yours: 12 }),
-  lobbyist: at("Lobbyist", "executive", 42, "lunch", 8, "Paying for somebody's lunch.", "Gets your fence moved by a foot"),
+  lobbyist: at("Lobbyist", "executive", 42, "lunch", 5, "Paying for somebody's lunch.", "Gets your fence moved by a foot", { yours: 8 }),
   angel: at("Angel Investor", "owner", 1, "loans", 1, "At his second breakfast.", "Makes your second breakfast", HIRED),
   club: at("Owner of the Members' Club", "owner", 1, "introduces", 1, "Looking over your shoulder for somebody better.", "Decides who may walk on the lawn", HIRED),
   survey: at("Surveygirl", "owner", 1, "survey", 1, "Asking a garden gnome how he feels about hats.", "Asks the lawn whether it wants to be mown", HIRED),
@@ -202,26 +203,26 @@ const last = (lay: Lay): Building => ({ act: 3, rank: "boss", weeks: [3.4, 6.1, 
 export const ACT3_BUILDINGS: Readonly<Record<string, Building>> = {
   // Austin: they ask, they record, they work from home.
   studio: office({ city: "austin", soft: true, who: [["podcast", "reception", "intern"], ["intern*2", "podcast", "banker"]], top: ["brand", 2, 1200] }),
-  sleeplab: office({ city: "austin", who: [["doctor", "recovery", "morning"], ["doctor", "recovery*2", "remote"]], top: ["efficiency", 2, 1700] }),
-  coworking: office({ city: "austin", who: [["middleman", "hustles", "intern"], ["remote", "podcast", "intern*2"]], top: ["chief", 2, 1400] }),
+  sleeplab: office({ city: "austin", who: [["doctor", "recovery", "podcast"], ["doctor", "morning*2", "remote"]], top: ["efficiency", 2, 1700] }),
+  coworking: office({ city: "austin", who: [["podcast", "remote", "intern"], ["middleman", "hustles", "intern*2"]], top: ["chief", 2, 1400] }),
   // Nine people and no food: it is full before one has looked round, and then the coach shouts.
   foodtruck: office({ city: "austin", who: [["coach", "runclub", "intern*2"], ["poster", "banker*2", "intern*2"]], top: ["night", 2, 1700] }),
-  heights: flat({ city: "austin", who: [["banker*2", "consultant", "remote*2"], ["hand*2", "morning*2", "lawyer*2", "hustles"]], top: ["passive", 1, 1920] }),
+  heights: flat({ city: "austin", who: [["banker*2", "podcast", "remote*2"], ["hand*2", "morning*2", "lawyer*2", "hustles"]], top: ["passive", 1, 1920] }),
   questions: last({ city: "austin", who: [["podcast", "consultant", "intern*2"], ["recovery*2", "growth", "hand*2", "remote"], ["brand", "chief"]], top: ["survey", 2, 4200] }),
   // Boston: everything is planned, and the boat is full.
   boathouse: office({ city: "boston", soft: true, who: [["coach", "runclub", "intern*2"], ["intern", "morning", "intern*2"]], top: ["vest", 2, 1540], first: 3, least: 6 }),
   places: office({ city: "boston", who: [["morning*2", "recovery", "hand"], ["valedictorian", "intern*2", "partner"]], top: ["kinder", 2, 1900] }),
-  screens: office({ city: "boston", who: [["banker*2", "lawyer", "intern"], ["banker*2", "kinder", "valedictorian"]], top: ["night", 2, 2200] }),
-  lecture: office({ city: "boston", who: [["hand", "consultant", "intern"], ["review", "valedictorian", "hand"]], top: ["dean", 2, 1300] }),
-  members: flat({ city: "boston", who: [["poster", "growth", "banker*2"], ["lawyer", "valedictorian", "intern*3"]], top: ["club", 2, 1900] }),
+  screens: office({ city: "boston", who: [["kinder", "banker*2", "intern"], ["banker*2", "lawyer", "valedictorian"]], top: ["night", 2, 2200] }),
+  lecture: office({ city: "boston", who: [["review", "hand", "intern"], ["valedictorian", "coach", "hand"]], top: ["dean", 2, 1300] }),
+  members: flat({ city: "boston", who: [["coach", "poster", "banker"], ["lawyer", "valedictorian", "intern*2"]], top: ["club", 2, 1900] }),
   market: last({ city: "boston", who: [["banker*2", "lawyer", "intern*2"], ["valedictorian", "lawyer*2", "coach", "hand*2"], ["kinder", "night"]], top: ["fund", 1, 4400] }),
   // Washington: everything is a favor, and everything takes until tomorrow.
-  corridor: office({ city: "washington", who: [["consultant", "press", "partner"], ["hustles", "hand", "lobbyist"]], top: ["chief", 2, 2300] }),
+  corridor: office({ city: "washington", who: [["lobbyist", "press", "intern"], ["consultant", "hustles", "hand"]], top: ["chief", 2, 2300] }),
   glassfloor: office({ city: "washington", soft: true, who: [["banker", "lawyer", "press"], ["hand*2", "lawyer*2", "banker*2"]], top: ["night", 2, 1750] }),
   briefing: office({ city: "washington", who: [["press", "poster", "intern*2"], ["press*2", "consultant", "hustles", "intern*3"]], top: ["lobbyist", 2, 1750] }),
   // One of them has the telephone, and everybody else lives on it.
-  redphone: office({ city: "washington", who: [["consultant", "hustles", "hustles"], ["press", "partner", "hustles*2"]], top: ["efficiency", 2, 1900] }),
-  embassy: flat({ city: "washington", who: [["poster", "growth", "banker*2"], ["lobbyist", "partner", "press*2"]], top: ["philanthropist", 3, 1320] }),
+  redphone: office({ city: "washington", who: [["consultant", "press", "hustles"], ["hustles", "partner", "hustles*2"]], top: ["efficiency", 2, 1900] }),
+  embassy: flat({ city: "washington", who: [["lobbyist", "poster", "banker*2"], ["growth", "partner", "press*2"]], top: ["philanthropist", 3, 1320] }),
   breakfast: last({ city: "washington", who: [["banker*2", "morning", "lawyer*2"], ["press*2", "lawyer*2", "recovery*2", "hand*2"], ["lobbyist", "night"]], top: ["angel", 1, 7000] }),
   // New York, until 30 December 2026 one of the two cities of act 4. Its rooms there keep their names for the runs that stand in them; `like`: whose painting this is.
   scaffold: office({ like: "tower", city: "newyork", soft: true, who: [["consultant", "intern*2", "intern"], ["hustles", "consultant*2", "growth"]], top: ["chief", 2, 1700] }),
@@ -233,6 +234,6 @@ export const ACT3_BUILDINGS: Readonly<Record<string, Building>> = {
   // Any of the four: with four of each city's own, these are as many as it takes that hardly one way in a thousand passes one building twice.
   finishline: office({ like: "gala", who: [["runclub*2", "poster", "growth"], ["poster", "intern*3", "partner"]], top: ["philanthropist", 3, 1300] }),
   stairs: office({ who: [["growth", "morning", "intern*2"], ["growth", "triathlon", "intern*3"]], top: ["brand", 2, 1700] }),
-  wineladder: flat({ like: "winewall", who: [["lawyer", "hand*2", "banker*2"], ["partner", "lawyer*2", "intern*3"]], top: ["night", 2, 1900] }),
-  gym: flat({ who: [["runclub*2", "growth", "intern*2"], ["partner", "morning*2", "intern*3"]], top: ["vest", 2, 2110] }),
+  wineladder: flat({ like: "winewall", who: [["lawyer", "hand", "banker"], ["partner", "lawyer", "intern*2"]], top: ["night", 2, 1900] }),
+  gym: flat({ who: [["runclub", "growth", "intern*2"], ["partner", "morning*2", "intern*3"]], top: ["vest", 2, 2110] }),
 };

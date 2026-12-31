@@ -23,7 +23,7 @@ import { higherIn, seatsOf } from "./joins.ts";
 import { ME, PEOPLE, amid, inSentence } from "./people.ts";
 import { affords, canSeat, pullsAt } from "./moving.ts";
 import { highestTag } from "./held.ts";
-import { comesDown, count, doesNow, doorSays, fornobody, laterOf, letterSays, moneySays, muchDue, nextOne, nthOf, oftenOf, refusedNow, sets, signsAs, standsFor, standsIn, tableOf, thingsOf, timesOf, tipOf, upstairsSays, whenDue, writes } from "./board-says.ts";
+import { comesDown, count, doesNow, doorSays, fornobody, keptBy, laterOf, letterSays, moneySays, muchDue, nextOne, nthOf, oftenOf, refusedNow, sets, signsAs, standsFor, standsIn, tableOf, thingsOf, timesOf, tipOf, upstairsSays, whenDue, writes } from "./board-says.ts";
 import { BODY, Floor, type Plays, worthSays } from "./floor.tsx";
 import type { Calls } from "./lying.ts";
 import { Fee, LIFTS, type Lifted, Seats, type Takes } from "./seat.tsx";
@@ -227,6 +227,7 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, takes, ghost = f
       {/* Every number is that of the turn with them here, and nothing had said so (a player at a desk, 2026-12-30). */}
       {ghost && <span style={{ ...tag(l, "var(--paper)", "var(--ink)"), position: "absolute", left: "50%", top: l.number, transform: "translateX(-50%)", zIndex: 2, pointerEvents: "none" }}>if they sat here</span>}
       {side === 0 && !ghost && !s.playing && standsFor(f, m).map((says, i) => <span key={says} style={{ ...tag(l, "var(--game-plum)"), position: "absolute", left: "50%", top: l.number + l.figure - (l.phone ? 13 : 24) * (i + 1), transform: "translateX(-50%)", zIndex: 1, pointerEvents: "none" }}>{says}</span>)}
+      {side === 0 && !ghost && !s.playing && ((k) => k !== null && <span data-region="kept" style={{ ...tag(l, THEIRS), position: "absolute", left: "50%", top: l.number + l.figure * 0.3, transform: "translateX(-50%)", zIndex: 5, pointerEvents: "none", whiteSpace: "nowrap" }}>{k.tag}</span>)(keptBy(f, turn, m))}
       {!s.playing && !ghost && <Later f={s.then ?? f} m={m} side={side} l={l} />}
       {held !== null && <Fee l={l} n={feeTo(f, held.to)} pays={affords(f, held.to)} />}
       {side === 0 && (turn?.poached.has(m.id) === true || turn?.goes.has(m.id) === true) && <span style={{ ...tag(l, turn.poached.has(m.id) ? THEIRS : "var(--game-kerb)"), position: "absolute", left: "50%", top: l.number, transform: "translateX(-50%)", zIndex: 2, pointerEvents: "none" }}>{turn.poached.has(m.id) ? "taken back" : "goes home"}</span>}

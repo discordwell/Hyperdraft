@@ -12,6 +12,9 @@ export type DoesInAct4B = "agrees" | "bridge" | "rulesheet" | "waters" | "builds
 
 const hours = (n: number): string => `${n} hour${n === 1 ? "" : "s"}`;
 const g = (sign: Extract<Bit, { sign: string }>["sign"]): Bit => ({ sign }), t = (n: number | string): Bit => ({ n: String(n) }), o = (mark: string): Bit => ({ mark });
+/** For so many hours of whoever did the most a Yes-Man up there hands over one. */
+const PRAISE = 40;
+const agreedWith = (most: number, k: number): number => k * Math.floor(most / PRAISE);
 /** What a factor looks like: ×1.5, ×2.3, ×3. */
 export const factor = (x: number): string => `×${Math.round(x * 10) / 10}`;
 
@@ -39,21 +42,23 @@ const worry = (f: Fight, m: Man, n: number): number => Math.round(n * (m.times ?
 export const ACT4B_JOBS: Readonly<Record<DoesInAct4B, Job>> = {
   // Two of them add up and do not multiply, as with those who have others work (rules.ts `repeats`): on step 5 each made five times as much of what the other had made of it, and a night came to 25,000 hours (30 December 2026).
   agrees: {
-    hands: true,
-    run: ({ m, k, row, same }) => same(k * row.slice(0, row.indexOf(m)).filter((q) => q.who !== m.who).slice(-2).reduce((n, q) => n + (q.gave ?? 0), 0)),
-    says: ({ hand, k }) => `"You're absolutely right." ${hand} as much as the two before this one together have just handed over${k > 1 ? `, ${k} times` : ""}. Never agrees with another Yes-Man.`,
+    hands: true, counts: true,
+    // Up there he agrees with whoever does the most in the other row: what one person alone carries comes back, and a row of several is hardly told anything. With the two before him he had agreed about hours that were shrugged off anyway.
+    run: ({ side, m, k, row, same, hand, best }) => side === 1 ? hand(agreedWith(best(), k)) : same(k * row.slice(0, row.indexOf(m)).filter((q) => q.who !== m.who).slice(-2).reduce((n, q) => n + (q.gave ?? 0), 0)),
+    says: ({ hand, k, side }) => side === 1 ? `"You're absolutely right." Agrees with whoever in your row hands over the most: hands you ${hours(k)} for every ${PRAISE} of that one's that day.` : `"You're absolutely right." ${hand} as much as the two before this one together have just handed over${k > 1 ? `, ${k} times` : ""}. Never agrees with another Yes-Man.`,
     brief: ({ k }) => `As much as the two before together${k > 1 ? `, ${k} times` : ""}.`,
-    signs: ({ k }) => [g("hours"), o("= the 2 before"), ...(k > 1 ? [o(`×${k}`)] : [])],
+    signs: ({ k, side }) => (side === 1 ? [g("hours"), t(k), o(`per ${PRAISE} of your best`)] : [g("hours"), o("= the 2 before"), ...(k > 1 ? [o(`×${k}`)] : [])]),
   },
   // Whoever stands beside somebody who talks about it does so too from the next morning on, besides what they do anyway (rules.ts `once`): one, three, five of them.
   bridge: {
     hands: true,
     run: ({ n, k, row, hand }) => hand(bridged(row, n, k)),
-    morning({ f, m, row }) {
+    morning({ f, m, row, side }) {
+      if (side === 1) return;
       const i = row.indexOf(m);
       if ((m.talks ?? 0) < f.day) for (const q of [row[i - 1], row[i + 1]]) if (q !== undefined && q.top !== true && q.id !== 1 && q.who !== "bridge") q.talks ??= f.day;
     },
-    says: ({ n, side, row, hand }) => `Can only talk about one bridge. ${hand} ${hours(n)} for everybody in ${row} who talks about it. By the next morning whoever ${side === 1 ? "stands" : "sits"} beside this one talks about it too, besides their own job.`,
+    says: ({ n, side, row, hand }) => `Can only talk about one bridge. ${hand} ${hours(n)} for everybody in ${row} who talks about it. ${side === 1 ? "Every evening he tells whoever is highest in your row, and that one does nothing but listen. Nobody has to hear it twice." : "By the next morning whoever sits beside this one talks about it too, besides their own job."}`,
     brief: ({ n }) => `${hours(n)} for everybody who talks about the bridge. By morning the two beside this one do too, besides their own job.`,
     signs: ({ n }) => [g("hours"), t(`${n}×`), g("person"), o("bridge")],
     notes: (f, m, side) => ((all) => (all > 1 ? [`${all} of them talk about it now.`] : []))(talking(side === 0 ? f.crew : f.room).length),

@@ -1,10 +1,11 @@
 // One room by itself, from its door on, with lists that came as far as its act: what it costs evening by evening, who did the work, and what everybody up there got to do before they signed.
 //   node games/make-them-work/players/rooms.ts play SAVED.json [...] [--room all|ID,ID] [--luck 1,2] [--who reads|knows|looks] [--part 1/7] [--rule act3.first=4,coach.n=2]
-//       each list, saved on the map before its act (before4.ts save [--act 3]), against each room of that act where it stands; a line of JSON for each fight
+//       each list, saved on the map before its act (before4.ts save [--act 3]), against each room of that act where it stands; a line of JSON for each fight. --each 5: with rooms by name, so many of the lists for each
+//   node games/make-them-work/players/rooms.ts door RUN ACT OUT.json     somebody's run as it stood on the map before that act, to be played on by somebody else
 //   node games/make-them-work/players/rooms.ts played RUN [...]     the same lines for every fight of a run somebody played at the interface: RUN is its folder, with log.jsonl
 //   node games/make-them-work/players/rooms.ts tell FILE [...] [--people] [--fights] [--act]     what such lines come to, room by room; everybody up there, by what they got to do; fight by fight; or act by act
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { keptOf } from "../../../packages/players/src/kept.ts";
@@ -107,8 +108,8 @@ export function room(file: string, s: S, id: string, luck: number, who: string):
     }
   return book.room;
 }
-/** Every fight of a run that was played at the interface; what was taken back is not in it. */
-function played(dir: string): readonly Room[] {
+/** A run that was played at the interface, state by state and key by key; what was taken back is not in it. */
+function walked(dir: string): { readonly ways: readonly S[]; readonly keys: readonly string[] } {
   const { seed, difficulty, start } = JSON.parse(readFileSync(join(keptOf(dir, "session.json"), "session.json"), "utf8")) as { readonly seed: number; readonly difficulty: "hard" | "regular"; readonly start?: S };
   const ways: S[] = [start ?? game.rules.newRun({ seed, difficulty })], keys: string[] = [];
   for (const { key } of readFileSync(join(dir, "log.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { readonly key?: string })) {
@@ -119,7 +120,11 @@ function played(dir: string): readonly Room[] {
     ways.push(r.state);
     keys.push(key);
   }
-  const all: Room[] = [];
+  return { ways, keys };
+}
+/** Every fight of it. */
+function played(dir: string): readonly Room[] {
+  const { ways, keys } = walked(dir), all: Room[] = [];
   let book: Book | null = null;
   keys.forEach((key, i) => {
     const s = ways[i]!;
@@ -160,19 +165,25 @@ function tell(all: readonly Room[], how: { readonly people?: boolean; readonly f
 }
 
 if (process.argv[1] === import.meta.filename) {
-  const { values: v, positionals: [what, ...files] } = parseArgs({ allowPositionals: true, options: { room: { type: "string", default: "all" }, luck: { type: "string", default: "1" }, who: { type: "string", default: "reads" }, part: { type: "string", default: "1/1" }, rule: { type: "string", default: "" }, people: { type: "boolean" }, fights: { type: "boolean" }, act: { type: "boolean" } } });
+  const { values: v, positionals: [what, ...files] } = parseArgs({ allowPositionals: true, options: { room: { type: "string", default: "all" }, luck: { type: "string", default: "1" }, who: { type: "string", default: "reads" }, part: { type: "string", default: "1/1" }, rule: { type: "string", default: "" }, each: { type: "string", default: "1000" }, people: { type: "boolean" }, fights: { type: "boolean" }, act: { type: "boolean" } } });
   turned(v.rule);
   const say = (x: unknown): void => console.log(JSON.stringify(x));
-  if (what === "played") for (const dir of files) played(dir).forEach(say);
+  if (what === "door") {
+    const [dir, act, out] = files as [string, string, string], s = walked(dir).ways.find((x) => x.act === Number(act) && x.place.at === "chart" && x.asks.length === 0);
+    if (s === undefined) throw new Error(`${dir} never stood on the map of act ${act}`);
+    writeFileSync(out, `${JSON.stringify(s)}\n`);
+    say({ out, city: cityOf(s.chart), patience: s.health, of: s.healthMax, money: s.gold, list: s.deck.map((c) => c.id + "+".repeat(c.level)) });
+  } else if (what === "played") for (const dir of files) played(dir).forEach(say);
   else if (what === "tell") tell(files.flatMap((f) => readFileSync(f, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Room)), v);
   else if (what === "play") {
     const [part, parts] = v.part.split("/").map(Number) as [number, number], some = v.room.split(",");
     let i = 0;
-    for (const file of files.filter((x) => existsSync(x))) {
+    const lists = files.filter((x) => existsSync(x));
+    for (const [n, file] of lists.entries()) {
       const s = JSON.parse(readFileSync(file, "utf8")) as S;
       for (const id of Object.keys(BUILDINGS)) for (const luck of v.luck.split(",").map(Number)) {
         const b = BUILDINGS[id]!;
-        if (b.act !== s.act || b.past === true || (v.room === "all" ? b.rank === "boss" || !standsIn(id, cityOf(s.chart)) : !some.includes(id))) continue;
+        if (b.act !== s.act || b.past === true || (v.room === "all" ? b.rank === "boss" || !standsIn(id, cityOf(s.chart)) : !some.includes(id) || (n + 3 * some.indexOf(id)) % lists.length >= Number(v.each))) continue;
         if (i++ % parts === part - 1) say(room(basename(file, ".json"), s, id, luck, v.who));
       }
     }

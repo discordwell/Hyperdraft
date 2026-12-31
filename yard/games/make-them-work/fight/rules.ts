@@ -77,6 +77,8 @@ export type Man = {
   times?: number; gave?: number;
   /** What `times` was yesterday, on a morning on which it has grown: the page crosses the old number out. */
   before?: number;
+  /** They have heard all about the bridge, from the one up there who can talk about nothing else (act4b.ts). */
+  heard?: true;
   /** Since this day they talk about one bridge, besides what they do (act4b.ts). */
   talks?: number;
 };
@@ -213,6 +215,8 @@ export type Ev =
   | { readonly t: "seat"; readonly id: number; readonly to: number }
   /** His whole row sits the other way round: who sits where now, from the left. */
   | { readonly t: "turned"; readonly row: readonly number[] }
+  /** Somebody of his does nothing this evening, because `by` keeps them: a crowd that follows them around, or whoever talks about a bridge. And whoever is up all night as a guest, and sleeps tomorrow. */
+  | { readonly t: "kept" | "guest"; readonly id: number; readonly by: number }
   | { readonly t: "horn" }
   /** So many hours of somebody, or of a card (`by` 0), do not count before tomorrow. */
   | { readonly t: "off"; readonly side: Side; readonly by: number; readonly n: number }
@@ -829,7 +833,13 @@ function handsFor(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, n = PEO
       introduces(f.crew);
       ev?.push({ t: "turned", row: row.reverse() });
     },
-    guest: () => (f.alarm ? null : busiest(f)),
+    guest() {
+      const q = f.alarm ? null : busiest(f);
+      if (q === null || q.asleep) return;
+      q.asleep = true;
+      ev?.push({ t: "guest", id: q.id, by: m.id });
+    },
+    best: () => Math.max(0, ...Object.values(f.tally ?? {}).map(([n]) => n)),
     ask(what) {
       f.asks = [...(f.asks ?? []), what];
       f.asked = [...(f.asked ?? []), what.q];
@@ -1343,8 +1353,11 @@ const doesAsBoss = (f: Pick<Fight, "left">, m: Man): Does => PEOPLE[jobIn([m], m
 /** From up there he counts as the last in the room, and as the first where what he does is for whoever comes after him. */
 export const worksFirst = (f: Pick<Fight, "left">, m: Man): boolean => doesAsBoss(f, m) === "push" || JOBS[doesAsBoss(f, m)]?.first === true;
 const isWon = (f: Pick<Fight, "over">): boolean => f.over === "won";
-/** Whom a crowd up there follows around this evening, as things are: whoever is highest in his row does nothing then. Null where there are too few of them. */
-export const followed = (f: Pick<Fight, "crew" | "room">): Man | null => (f.room.some((m) => PEOPLE[m.who]!.does === "assists" && !m.full && manyOf(m) >= FOLLOW) ? highestOf({ crew: f.crew.filter((m) => m.who !== ME && !m.asleep) }) : null);
+/** Whether a crowd up there follows somebody of his around, and whether somebody up there has to tell them about a bridge (act4b.ts). */
+const crowds = (f: Pick<Fight, "room">): boolean => f.room.some((m) => PEOPLE[m.who]!.does === "assists" && !m.full && manyOf(m) >= FOLLOW);
+const listens = (f: Pick<Fight, "room">): boolean => !crowds(f) && f.room.some((m) => PEOPLE[m.who]!.does === "bridge" && !m.full && !m.asleep);
+/** Who of his does nothing this evening, as things are, because somebody up there keeps them: whoever is highest, and with the bridge whoever is highest of those who have not heard about it. Null where nobody does. */
+export const followed = (f: Pick<Fight, "crew" | "room">): Man | null => (crowds(f) || listens(f) ? highestOf({ crew: f.crew.filter((m) => m.who !== ME && !m.asleep && (crowds(f) || m.heard !== true)) }) : null);
 /** So many Assistants come back with him at the most: they double in his row too, and 124 of them had gone home there (30 December 2026). */
 const BACK_WITH_HIM = 12;
 /**
@@ -1380,7 +1393,11 @@ function finish(f: Fight, late: boolean, ev: Log): void {
   if (f.asks !== undefined) f.asks = [];
   if (f.over !== null) return;
   const night = late && f.tonight !== 0, had = f.patience, led = followed(f);
-  if (led !== null) f.shown = led.id;
+  if (led !== null) {
+    f.shown = led.id;
+    if (listens(f)) led.heard = true;
+    ev?.push({ t: "kept", id: led.id, by: f.room.find((m) => PEOPLE[m.who]!.does === (crowds(f) ? "assists" : "bridge"))!.id });
+  }
   f.bare = 0;
   const long = bites(f) ? roundsOf(f) : NIGHT;
   arrives(f, 0, ev);

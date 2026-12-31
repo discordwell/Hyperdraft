@@ -200,13 +200,13 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   kitchen: office1({ who: [["morning", "intern"], ["poster", "banker"]], top: ["growth", 0, 125] }),
   study: office1({ who: [["banker", "intern"], ["hand", "lawyer"]], top: ["lawyer*2", 0, 125] }),
   errands: office1({ who: [["runclub", "morning"], ["partner", "banker"]], top: ["poster", 0, 100] }),
-  golfhouse: flat1({ who: [["banker", "lawyer"], ["intern*2", "hand", "intern"]], top: ["night", 0, 210] }),
-  homeoffice: flat1({ who: [["intern", "banker"], ["poster", "intern*2", "banker"]], top: ["brand", 0, 210] }),
+  golfhouse: flat1({ who: [["banker", "lawyer"], ["intern", "hand", "intern"]], top: ["night", 0, 210] }),
+  homeoffice: flat1({ who: [["intern", "banker"], ["poster", "intern", "banker"]], top: ["brand", 0, 210] }),
   sauna: flat1({ who: [["morning", "intern"], ["recovery", "triathlon", "intern*2"]], top: ["efficiency", 0, 210] }),
   // All five who are higher up can be met in the first act: whoever finds one early may build the whole run on them.
-  phones: flat1({ who: [["consultant", "intern"], ["hustles", "intern*2", "hand"]], top: ["chief", 0, 210], first: 2 }),
-  boxes: flat1({ who: [["runclub", "intern"], ["growth", "intern*2", "partner"]], top: ["vest", 0, 190] }),
-  lunch: last1({ who: [["intern", "banker", "intern"], ["lawyer", "banker*2", "partner", "intern*2"], ["vest"]], top: ["rival", 1, 1050] }),
+  phones: flat1({ who: [["consultant", "intern"], ["hustles", "intern", "hand"]], top: ["chief", 0, 210], first: 2 }),
+  boxes: flat1({ who: [["runclub", "intern"], ["growth", "banker", "partner"]], top: ["vest", 0, 190] }),
+  lunch: last1({ who: [["intern", "banker", "intern"], ["lawyer", "banker*2", "partner", "intern"], ["efficiency"]], top: ["rival", 1, 1050] }),
   // Act 4, New York or San Francisco.
   // These five stand all over The Frontier, and there the many and the one enormous thing are in one room; half the act was old offices without one of its people (a player at a desk, 2026-12-30).
   quiet: office4({ soft: true, who: [["assistant x8", "working x3", "banker*2"], ["lawyer*2", "hand*2"]], top: ["night", 2, 1800] }),

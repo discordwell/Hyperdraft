@@ -42,6 +42,7 @@ export function someone(g: Mtw, f: Fight, m: Man, side: Side | "up", turn: Turn 
   else if (own && turn?.goes.has(m.id) === true) put("goes home");
   if (side !== "up") put(g.jobs.JOBS[who.does]?.aside?.(f, m, at));
   if (own) n.standsFor(f, m).forEach(put);
+  if (own) put(n.keptBy(f, turn, m)?.tag);
   if (own) ((no) => no?.id === m.id && put(`NO: ${n.count(no.n)} h don't count`))(n.refusedNow(f, turn));
   if (m.asleep) put("z z, asleep today");
   else if (own && turn?.sleeps.has(m.id) === true && end.over === null) put("z z tomorrow");
