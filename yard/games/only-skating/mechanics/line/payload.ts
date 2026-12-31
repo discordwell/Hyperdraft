@@ -597,7 +597,6 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   s.whistled = false;
   s.roped = false;
   delete s.ropedOff;
-  delete s.hushed;
   s.heckled = false;
   s.lifted = [];
 }

@@ -1,5 +1,5 @@
 // The parties on the line (synthesis 2.12, 2.13, 4.3; promises 39, 42): each foe's word to the line (`LineFoeEv`), its
-// hit words (`HitFlag`), the Forewarned's hidden intent, and what the foes need of the game. Unit `line-foes` (T4 round
+// hit words (`HitFlag`), and what the foes need of the game. Unit `line-foes` (T4 round
 // 4, 2026-12-20). Round 2's table is refit to a line that is never lost (LN501): no word of a foe bails the line.
 //
 // As built:
@@ -96,9 +96,6 @@ const SAID_BY: Readonly<Partial<Record<LineFoeEv | HitFlag, readonly PartyId[]>>
   "due-flip": ["collectors"],
 };
 
-/** The party whose intents a riding line cannot read (2.13, promise 42: the Forewarned). */
-const HIDDEN_PARTY: PartyId = "seers";
-
 // ---- the line's events for what a foe did to it -----------------------------------------------------------------------------
 
 /** Each worded where it is emitted (the narration's line). */
@@ -121,8 +118,6 @@ export const FOE_EV = {
   marked: "marked",
   /** Heckled: a trick like the last one scores nothing next turn; n: 1. */
   heckled: "heckled",
-  /** The first trick of her next turn scores nothing; n: 1. */
-  hushed: "hushed",
   /** A trick of the line stuck to somebody; n: its card's uid. */
   framed: "framed",
   /** A fee or loot took coin; n: coin taken. */
@@ -304,18 +299,6 @@ export function lineHitWords(game: Game, flag: string, at?: { readonly es: EncSi
   }
 }
 
-// ---- what is hidden (2.13) -----------------------------------------------------------------------------------------------
-
-/**
- * The Forewarned's intent is hidden while her line rides (promise 42): she has not landed since her last turn's end and
- * the line holds a card. Landing shows it at her next turn. Nothing else is hidden.
- */
-export function lineIntentHidden(es: EncSim, s: LineState, enemy: EnemyUid): boolean {
-  if (s.closing <= 0 || s.cards.length === 0) return false;
-  const e = es.enc.enemies.find((x) => x.uid === enemy);
-  return e !== undefined && foeLineOf(es.game, e.enemy)?.party === HIDDEN_PARTY;
-}
-
 // ---- the foes' rules at the turn's edges ---------------------------------------------------------------------------------
 
 /**
@@ -444,12 +427,6 @@ export function rope(es: EncSim, s: LineState, by: EnemyUid | null, kind: Kind):
   s.roped = true;
   s.ropedOff = kind;
   emitMech(es, LINE, FOE_EV.roped, 1, () => `${foeName(es, by)} ropes you off: no ${KIND_WORD[kind].many} next turn.`, by === null ? undefined : { foe: by });
-}
-
-/** The first trick of her next turn scores nothing. */
-export function hush(es: EncSim, s: LineState, by: EnemyUid): void {
-  s.hushed = true;
-  emitMech(es, LINE, FOE_EV.hushed, 1, () => `${foeName(es, by)} has seen your next trick: the first of your next turn scores nothing.`, { foe: by });
 }
 
 /** One trick of hers out of her piles, on the wall until he falls. A copy that is gone by then can't be hung. */

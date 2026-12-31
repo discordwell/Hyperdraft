@@ -12,7 +12,7 @@ import { KINDS } from "../types.ts";
 import { lineOf } from "../state.ts";
 import { mostOn } from "./bar.ts";
 import { cardName } from "./card-name.ts";
-import { charges, hang, hush, lineEnemyOp, paysFor, rope } from "./foes.ts";
+import { charges, hang, lineEnemyOp, paysFor, rope } from "./foes.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 
 const cardsWord = (n: number): string => (n === 1 ? "a card" : `${numberWord(n)} cards`);
@@ -52,9 +52,6 @@ export function takesCoin(es: EncSim, each: number, come: number): SpotArrival {
   const costs = `you lose ${health} health for ${cantPay(short)}`;
   return { ...fee, mark: coin > 0 ? { does: "coin", n: `${coin}` } : { does: "costs", n: `\u2212${health}` }, asks: `Each of them takes ${each} coin, and ${costs}.`, says: coin > 0 ? `Those who step in take ${coin} coin, and ${costs}.` : `Those who step in want ${each} coin each: ${costs}.` };
 }
-
-/** The first trick of her next turn, for nothing. */
-export const sawIt = (): SpotArrival => ({ does: "hush", n: 1, asks: "He has seen your next trick: the first of your next turn scores nothing.", says: "Who steps in has seen it coming: your next turn's first trick scores nothing." });
 
 /** The crowd's word for a trick like the last one, for her next turn. */
 export const seenBefore = (): SpotArrival => ({ does: "heckle", n: 1, asks: "He has seen it all before: next turn a trick of the same kind as the one before it scores nothing.", says: "Who steps in has seen it before: next turn, two of a kind in a row, and the second scores nothing." });
@@ -96,8 +93,6 @@ export function arrives(es: EncSim, s: LineState, uid: number, a: SpotArrival): 
       return a.card === undefined ? undefined : hang(es, s, a.card, by);
     case "fee":
       return charges(es, s, a.n, by);
-    case "hush":
-      return hush(es, s, by);
     case "grab":
       return lineEnemyOp.apply(es, s, "grab", 1, by);
     case "heckle":

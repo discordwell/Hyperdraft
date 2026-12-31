@@ -241,7 +241,7 @@ export type TollView = { readonly asks: readonly (TollPrice & { readonly key: st
  * It is no move, so no turn of its cycle is without it:
  * - `worms` (a Tangle): in her bearings, `n` spins of each landing count for nothing;
  * - `upLate` (the Hungry Tick): its hits are `n` more for each turn she rides on, until she lands on it;
- * - `hush` (the Lapse): her `n`th trick of each turn scores nothing;
+ * - `hush` (the Lapse her third, a Forewarned Spear her first): her `n`th trick of each turn scores nothing;
  * - `unimpressed` (the Limpet): a landing under `n` does nothing to it;
  * - `keeps` (the Picker): it takes the last card left in her hand as her turn ends, `n` at most, until it falls;
  * - `bans` (The Great No's signs): each trick of its `kind` hits her for `n`;
@@ -384,7 +384,7 @@ export type SpotSign = { readonly foe: number; readonly does: "plate"; readonly 
  * a sentence each. `mark`: its picture and number beside a landing that brings it. `paid`: the
  * landing that let them in is paid for with it, once for all of them together (its button has the picture too), and one who comes in by no landing asks nothing.
  */
-export type SpotArrival = { readonly does: "lift" | "rope" | "collect" | "frame" | "fee" | "hush" | "heckle" | "grab"; readonly n: number; readonly kind?: Kind; readonly card?: number; readonly mark?: SpotMark; readonly paid?: true; readonly asks: string; readonly says: string };
+export type SpotArrival = { readonly does: "lift" | "rope" | "collect" | "frame" | "fee" | "heckle" | "grab"; readonly n: number; readonly kind?: Kind; readonly card?: number; readonly mark?: SpotMark; readonly paid?: true; readonly asks: string; readonly says: string };
 
 /**
  * The cards of hers that one of those shuts out of her next turn (`line/shuts.ts`), by uid: those of her hand that stay in
@@ -518,8 +518,6 @@ export type LineState = {
   whistled: boolean;
   sand: number;
   marked: boolean;
-  /** For her next turn: its first trick scores nothing. */
-  hushed?: boolean;
   /** Those who have stepped in this turn, and what each does once the others have had theirs (`line/arrives.ts`). */
   arrivals?: { readonly who: number; readonly what: SpotArrival }[];
   /** For her next turn: a trick of the same kind as the one before it scores nothing (`cardop.ts` `staleKind`). */

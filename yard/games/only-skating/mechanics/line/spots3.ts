@@ -9,7 +9,7 @@ import { letGo } from "../debt/fight.ts";
 import { debtOf, debtsOwed } from "../state.ts";
 import type { Kind, Landing, LineCard, LineState, SpotPay } from "../types.ts";
 import { KINDS, LINE_EV } from "../types.ts";
-import { alikes, cuts, hangsBest, ropesOff, sawIt, seenBefore, takesBlock, takesCoin } from "./arrives.ts";
+import { alikes, cuts, hangsBest, ropesOff, seenBefore, takesBlock, takesCoin } from "./arrives.ts";
 import { barCounted, rideTrickOf, tricksHeld } from "./bar.ts";
 import { FOE_EV, foeName, inHealth, polish } from "./foes.ts";
 import { wouldHit } from "./grows.ts";
@@ -260,8 +260,8 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   },
   "a3-masks": {
     says: (h) => `A turn's third trick costs ${third(h)} health. Play a fourth and it counts double.`,
-    rule: (h) => `The place does this by itself, all fight. The third trick of a turn costs you ${third(h)} health and scores no points, though its symbols count. Play a fourth trick in the same turn, and the third's points count twice. Plain cards don't count. A Mask who steps in has seen your next trick: the first of your next turn scores nothing.`,
-    more: "It's the third's points that count double, and without a fourth it scores none. When a Mask steps in, the first trick of your next turn scores nothing.",
+    rule: (h) => `The place does this by itself, all fight. The third trick of a turn costs you ${third(h)} health and scores no points, though its symbols count. Play a fourth trick in the same turn, and the third's points count twice. Plain cards don't count.`,
+    more: "It's the third's points that count double, and without a fourth it scores none.",
     name: "Past the third",
     thing: "shadow",
     sign: (h, at) => {
@@ -280,7 +280,6 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       if (now.n === THIRD + 1) moved(es, now.n, 1, () => "Past the third trick: it counts twice.");
     },
     turnStarts: ({ now }) => void (now.n = 0),
-    arrives: sawIt,
     at: ({ now }) => (now.n > THIRD ? 1 : now.n === THIRD ? 0.45 : 0),
     good: ({ now }) => now.n > THIRD,
     note: ({ es, now }) => (now.n === THIRD - 1 ? bad(`next one costs you ${third(isHard(es))} health`) : now.n === THIRD ? "one more doubles it" : null),

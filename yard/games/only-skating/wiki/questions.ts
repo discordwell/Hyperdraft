@@ -233,12 +233,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       ],
     },
     {
-      id: "hidden-move",
-      q: "Why can't I see what he does next?",
-      a: "Some of them hide it for as long as you ride on with a line. Land, and your next turn shows it.",
-      also: ["Why can't I see his next move?", "Why is his move hidden?", "Why is his next move hidden?", "Why is there a question mark over him?", "What does the question mark over a foe mean?", "How do I see what he does next?", "Can a foe hide what it does?"],
-    },
-    {
       id: "close-the-game",
       q: "Can I close the game in the middle of a fight?",
       a: "Yes. The game saves after everything you do, and you come back to the same turn with the same hand.",
@@ -1230,8 +1224,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "what-is-coming",
       q: `What does ${card("duck")} count as coming at me?`,
-      a: `Every hit you'd take if you rode on now: the foes' own, hidden ones too, the closing-in hit, and what hangs over you if it comes down. While a move is hidden the card says “? now”. Play ${card("duck")} last, ride on, and it stops them all. From turn ${t.closing.enough} the closing-in hit isn't in it, because no Block stops that one.`,
-      also: ["What is coming at me this turn?", "Why does Duck! say ? now?", "Does Duck! count a hidden move?", "Does Duck! stop what is hanging over me?", "Is Duck! enough to ride on?", "Does Duck! block the closing-in hit?", "What does Come At Me count?", "Does Come At Me count the closing-in hit?"],
+      a: `Every hit you'd take if you rode on now: the foes' own, the closing-in hit, and what hangs over you if it comes down. Play ${card("duck")} last, ride on, and it stops them all. From turn ${t.closing.enough} the closing-in hit isn't in it, because no Block stops that one.`,
+      also: ["What is coming at me this turn?", "Does Duck! stop what is hanging over me?", "Is Duck! enough to ride on?", "Does Duck! block the closing-in hit?", "What does Come At Me count?", "Does Come At Me count the closing-in hit?"],
     },
   ],
   "c:lunch_money": [

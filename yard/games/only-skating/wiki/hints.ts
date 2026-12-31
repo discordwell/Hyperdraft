@@ -97,7 +97,7 @@ export const hints: Hints = {
     brother: "Small landings that keep them level cost you the least. When a great one fells the first, have Block for the other.",
     deep_attendant: "Land on the turn he shows Polish, or play two poor tricks last.",
     mummer: "Land on the turn he stands open. When he is shut he doesn't hit, and that is the turn to ride.",
-    seer: "He only has two moves and does them in turns, so you know the hidden one too. After Turn Back comes Foreseen, the harder one, so have more Block for that.",
+    seer: "Start each turn with your poorest trick. Its symbols still go on the bar.",
     deep_trooper: "Bring one down with every landing, even if a bigger line would need only one more turn.",
     critic: "Play your best six and stop. Cards with no symbol don't load him.",
     framer: "He takes the Block you have left after Strip the Armour, so don't play more than you need. If your best trick sticks to him, land on him.",

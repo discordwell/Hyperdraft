@@ -176,7 +176,7 @@ const PLANTED: Readonly<Record<string, Plant>> = {
   "and its Block, but for the health it gives": { at: "a1-first-boots", opts: { parts: ["no_brakes"] }, plays: ["fifty_fifty", "smith"], hand: ["fifty_fifty", "salad_grind", "smith"], foes: () => hp(900) },
   "a price tag, and Block that does not stop it": { at: "a3-review", hand: ["kickflip", "fifty_fifty", "tail_grab", "three_sixty"], then: ({ enc }) => void (enc.player.block = 50) },
   "a price tag already paid for one kind": { at: "a3-review", plays: ["kickflip", "fifty_fifty"], hand: ["kickflip", "fifty_fifty", "tail_grab", "three_sixty"] },
-  "the Masks' third trick scores nothing": { at: "a3-masks", hand: ["kickflip"], line: [[9, "spin"]], then: (_, line) => void (Object.assign(line.cards[0]!, { nth: 4 }), (line.tricksThisTurn = 2)) },
+  "past the dial the third trick scores nothing": { at: "a3-masks", hand: ["kickflip"], line: [[9, "spin"]], then: (_, line) => void (Object.assign(line.cards[0]!, { nth: 4 }), (line.tricksThisTurn = 2)) },
   "a trick he has seen scores nothing": { at: "a1-first-boots", plays: ["boardslide"], hand: ["darkslide"], then: (_, line) => void (line.heckled = true) },
   "Caveman counts its own Block": { at: "a1-first-boots", hand: ["caveman"], then: ({ enc }) => void (enc.player.block = 3) },
   "Dead Weight leaves out what No Grinds takes": { at: "a1-under-last", hand: ["dead_weight"], foes: only("old_no", "no_grind"), then: ({ enc }) => void (enc.player.block = 6) },

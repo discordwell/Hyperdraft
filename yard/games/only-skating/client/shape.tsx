@@ -159,7 +159,7 @@ export type End = {
    * her Block took (`blocked`), the
    * coin a loot or a fee takes, the Grip she spends, whether she wipes out and what Dead Hang holds after it. `bail`: it
    * would be all her health, and Bail Money pays; the health she stands up at. Null when an
-   * intent their turn holds is hidden (the Forewarned on a ride): the page says it cannot know, and reveals nothing.
+   * intent their turn holds is hidden: the page says it cannot know, and reveals nothing.
    */
   readonly after: {
     readonly takes: number;
@@ -678,7 +678,7 @@ export const GLYPHS = [
   "shut",
   // the same trick again in one line, and what makes it count for more instead: the wheel of No Brakes
   "stale", "wheel",
-  // the undercity's: how late she has kept one up, the hush, a sign against each kind, and what is eaten
+  // the undercity's: how full she has let one get, a trick that scores nothing, a sign against each kind, and what is eaten
   "up_late", "hush", "no-spin", "no-grind", "no-hands", "no-flip", "eaten",
   // and whoever came up out of it with her: a card eaten for good if she plays it, one that waits, or one that hatched under the Limpet
   "worm", "put_by", "stamped", "chip",

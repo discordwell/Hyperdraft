@@ -332,8 +332,6 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
       if (!dead && !won && !goes && line(d, FOE_EV.lifted).length === 0) out("land/in-lifts", x);
     } else if (/^Who steps in has hold of you\.$/.test(x)) {
       if (!dead && !won && !goes && line(d, FOE_EV.grabbed).length === 0) out("land/in-grabs", x);
-    } else if (/your next turn's first trick scores nothing\.$/.test(x)) {
-      if (!dead && !won && !goes && line(d, FOE_EV.hushed).length === 0) out("land/in-hushes", x);
     } else if (/two of a kind in a row, and the second scores nothing\.$/.test(x)) {
       if (!dead && !won && !goes && line(d, FOE_EV.heckled).length === 0) out("land/in-heckles", x);
     } else if ((m = /^(.+) stops at (\d+), and nothing carries on past her\.$/.exec(x)) !== null) {

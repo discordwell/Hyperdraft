@@ -3,7 +3,7 @@
 
 import { expect } from "vitest";
 import type { ActNo, EnemyState, EnemyView, GameState, LogEntry, Observation, Profile, RelicId, RunState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, NEW_PROFILE, SCHEMA, actionDef, contentHash, dealTable, gameForRun, initialRun, intentHidden, legalActions, makeMap, newRun, observe, profileAfterRun, rollFenceStock, seed, step } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, NEW_PROFILE, SCHEMA, actionDef, contentHash, dealTable, gameForRun, initialRun, legalActions, makeMap, newRun, observe, profileAfterRun, rollFenceStock, seed, step } from "../../../../packages/core/src/index.ts";
 import { owing } from "../../client/doors.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FoeKey, PartKey } from "../../content/keys.ts";
@@ -140,16 +140,6 @@ export const PROOFS: Proofs = {
       expect(hitsOn(just, land(just))).toEqual([]);
       const then = lined(lands(just), 1);
       expect(hitsOn(then, land(then))).toEqual(shown(just));
-    },
-  },
-  "hidden-move": {
-    says: "fact",
-    shows: "a Long Mask's move is hidden after a ride with a trick up, not after one with none, and shows again on the turn after a landing; nobody else hides his",
-    run: () => {
-      const s = room("a3-masks"), hides = (x: GameState): boolean[] => enemies(x).map((e) => intentHidden(read(game, x), e.uid));
-      const up = rides(plays(s, ["kickflip"]));
-      expect([hides(s), hides(up), hides(rides(s)), hides(lands(lined(up, 1)))].map((h) => h.some((b) => b))).toEqual([false, true, false, false]);
-      expect(hides(rides(plays(room(AT_PLAIN), ["kickflip"]))).some((b) => b)).toBe(false);
     },
   },
   "lost-turn": {

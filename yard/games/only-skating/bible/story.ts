@@ -657,7 +657,7 @@ export const parties = {
   // The rest of his steel dead, each built again for one job: his doors, his guns, and whatever fetches the iron home.
   troupe: { name: "Lord Alabaster's Guard", trope: "the skeletal metal undead, built for one job each", acts: [3], want: "her off his ground", glance: "squat steel skeletons whose arms are the two plates of a press, and others on one knee behind a gun longer than they are" },
   turncoats: { name: "the Oathless", trope: "the traitor knights", acts: [3], want: "her signed up to the gods, as they are", glance: "knights' armour split with cracks of dark light, swords gone black along the edge, and a paper to sign" },
-  seers: { name: "the Forewarned", trope: "the space elves", acts: [3], want: "her turned back, from an end they have already seen", glance: "tall and thin, in long masks with the eyeholes too high, with long thin glaives" },
+  seers: { name: "the Forewarned", trope: "the space elves", acts: [3], want: "her turned back, from an end they have already seen", glance: "tall and narrow, in ash-blue plates under closed helms of horn without eyeholes, with long thin glaives and a clean bandage where she is going to hit them" },
   // The undercity's (the owner's "cosmic horror shit from the 80s", above `a1-under-robe`): the Teeming too, the old ones
   // that have lived under the city for longer than anybody knows. Every NO SKATING sign in the city is theirs.
   undercity: { name: "the Teeming", trope: "the cosmic horror under the city", acts: [1], want: "her to stop: they eat the time of people who wait, and get nothing from somebody who is having fun", glance: "pale, blind, ringed with shell, too many long arms, and everything round them gone old" },

@@ -137,8 +137,8 @@ describe("what the page says before", () => {
     const cards: readonly (readonly [string, GameState])[] = [
       ["pays with all her coin", held("a3-rewrite", ["break_a_leg"], { hp: 3, gold: 337, parts: ["bail_money"] })],
       ["is the eighth", edit(game, held("a2-gravy", ["wax"]), (es) => void (lineIn(game, es.state).spot.trick!.n = 7))],
-      ["scores the second time only", edit(game, laid(held("a3-masks", ["deja_vu", "tough_crowd"], { fixed: [1] })), (es) => void (lineIn(game, es.state).hushed = true))],
-      ["has spent all her energy the first time", edit(game, held("a3-masks", ["full_send"], { parts: ["twin_tail"] }), (es) => void (lineIn(game, es.state).hushed = true))],
+      ["scores the second time only", laid(held("a3-masks", ["deja_vu", "tough_crowd"], { fixed: [1] }))],
+      ["has spent all her energy the first time", held("a3-masks", ["full_send"], { parts: ["twin_tail"] })],
     ];
     for (const [what, s] of cards) cardSays(told(what, s), read(game, s).enc.piles.hand[0]!.uid as number);
     expect(out).toEqual([]);

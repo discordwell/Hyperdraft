@@ -27,7 +27,7 @@ export function habitTrait(h: FoeHabit): TraitDef {
     case "upLate":
       return { id: "up_late", name: "Filling Up", says: `Its hits are ${h.n} more for each turn you ride on. Land on it and it starts again.` };
     case "hush":
-      return { id: "hush", name: "Every Third", says: `Your ${NTH[h.n] ?? `${h.n}th`} trick each turn scores nothing.` };
+      return { id: "hush", name: h.n === 1 ? "Seen It Coming" : "Every Third", says: `Your ${NTH[h.n] ?? `${h.n}th`} trick each turn scores nothing.` };
     case "unimpressed":
       return { id: "unimpressed", name: "Only Rocks", says: `A landing under ${h.n} only rocks it, and it loses nothing.` };
     case "keeps":
@@ -140,14 +140,14 @@ const hitOf = (es: EncSim, foe: EnemyState, n: number): number => computeHit(n, 
 /** The spins of a landing the worms in her bearings take. */
 export const spinsLost = (es: EncSim): number => having(es, "worms").reduce((n, h) => n + h.n, 0);
 
-/** Which trick of a turn scores nothing, or null: the soonest, where two foes hush her. The first, where one who has stepped in saw it coming, until she has played it: it is this turn's alone, and "trick number 1 each turn scores nothing" stood by her for the rest of it (2026-12-25). */
-function hushedNth(es: EncSim, s: LineState): number | null {
-  const ns = [...having(es, "hush").map((h) => h.n), ...(s.hushed === true && s.tricksThisTurn === 0 ? [1] : [])];
+/** Which trick of each turn scores nothing, or null: the soonest, where two foes hush her. */
+function hushedNth(es: EncSim): number | null {
+  const ns = having(es, "hush").map((h) => h.n);
   return ns.length === 0 ? null : Math.min(...ns);
 }
 
 /** Whether the next trick she plays this turn scores nothing. */
-export const hushedNow = (es: EncSim, s: LineState): boolean => hushedNth(es, s) === s.tricksThisTurn + 1;
+export const hushedNow = (es: EncSim, s: LineState): boolean => hushedNth(es) === s.tricksThisTurn + 1;
 
 /** Whether a landing that reaches a foe with `n` left does nothing to it. */
 export function shrugsOff(es: EncSim, uid: EnemyUid, n: number): boolean {
@@ -252,7 +252,7 @@ export function habitsAtTurnStart(es: EncSim, s: LineState): void {
 
 /** What the undercity's foes do to her now, for the screens (`ManagementView`). */
 export function managementNow(es: EncSim, s: LineState): ManagementView {
-  const nth = hushedNth(es, s);
+  const nth = hushedNth(es);
   return {
     worms: spinsLost(es),
     hush: nth === null ? null : { nth, next: hushedNow(es, s) },

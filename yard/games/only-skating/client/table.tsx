@@ -35,7 +35,7 @@ import { cardFxOf, cardLineOf, costShown, kindOf } from "../mechanics/line/data.
 import type { Her } from "../mechanics/line/data.ts";
 import { NO_PART } from "../mechanics/line/spot-verbs.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
-import { oneOf } from "../mechanics/line/say.ts";
+import { NTH, oneOf } from "../mechanics/line/say.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { Take } from "../mechanics/line/glance.ts";
 import { countSaidNow, glanceOf, pointsSaid } from "../mechanics/line/glance.ts";
@@ -1171,7 +1171,7 @@ const nameIn = (enc: EncounterView, uid: number): string => enc.enemies.find((e)
 export function managementChips(v: ManagementView, /** The place's own sign counts her tricks up to it. */ counted = false): MarkOn[] {
   return [
     ...(v.worms > 0 ? [{ glyph: "spin", title: "Worms", n: v.worms, minus: true as const, tip: `Worms in your bearings: ${v.worms === 1 ? "one spin" : `${v.worms} spins`} of each landing ${v.worms === 1 ? "counts" : "count"} for nothing. Beat what they came from.` }] : []),
-    ...(v.hush === null || counted ? [] : [{ glyph: "hush", n: v.hush.nth, tip: `${v.hush.next ? "Your next trick scores nothing." : `Trick number ${v.hush.nth} each turn scores nothing.`}` }]),
+    ...(v.hush === null || counted ? [] : [{ glyph: "hush", n: v.hush.nth, tip: v.hush.next ? "Your next trick scores nothing." : `Your ${NTH[v.hush.nth]!} trick each turn scores nothing.` }]),
     ...(v.long === null ? [] : [{ glyph: "trick", n: v.long.left, tip: `The Gunner: ${longSays(v.long)}` }]),
   ];
 }
@@ -1443,8 +1443,7 @@ const HOLDS_BLOWS: ReadonlySet<string> = new Set(["two_hammers"]);
 const holdsBlows = (e: Pick<EnemyView, "traits">): boolean => (e.traits ?? []).some((t) => HOLDS_BLOWS.has(t.id));
 
 /**
- * A foe's intent as chips, each with its own part's words as its tooltip; the unread stamp while it is hidden (the
- * Forewarned on a ridden line, or every intent hidden). Null for a foe with none. `over`: what stands over him, for the words. The facts give the same chips as the
+ * A foe's intent as chips, each with its own part's words as its tooltip; the unread stamp while it is hidden. Null for a foe with none. `over`: what stands over him, for the words. The facts give the same chips as the
  * state's (facts.tsx `figures`), so the held glyph is the drawn one.
  */
 export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" | "mech">, over?: Over): Intent | null {

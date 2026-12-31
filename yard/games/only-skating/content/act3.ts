@@ -5,8 +5,8 @@
 //
 // Where the pack is not the simulation, and why:
 // - The Levy hit 1 harder for each other trooper standing, through core's count, and take coin by the hit word `loot`.
-// - The Forewarned's second hit is 7. Their hiding is the line's (`lineIntentHidden`, by party), and a trait on each
-//   says it where its intent would stand (2.13: the one thing hidden, and its answer).
+// - The Forewarned's second hit is 7. The simulation had them hide their moves from a riding line; here they have seen
+//   her first trick of each turn coming, and it scores nothing (the Lapse's habit; docs/yard/only-skating/cast.md, 4).
 // - The Oathless hand her *Sign Here* through the debt's `sign`, and every hit of theirs is 3 harder for each debt she
 //   owes through the hit word `oath` (2.12; types.ts `HitFlag`).
 // - *The Bailiffs* (a3-early) are three gods' (content/gods.ts), each in his god's coin. They have come about no debt of
@@ -27,9 +27,6 @@ import { LEVEL, REGULAR, STEPS_IN } from "./level.ts";
 import { DEEP } from "../mechanics/line/deep-pool.ts";
 import { COLLECTION, LORD } from "../mechanics/line/spots-bosses.ts";
 
-/** What a Forewarned foe shows where its intent would stand (core trait, rule 188): its move is hidden while her line rides. */
-const FOREWARNED = { id: "forewarned", name: "Forewarned", says: "Its move is hidden while your line rides. Land, and the next turn shows it." } as const;
-
 /** Act 3's foes, the first six at the simulation's numbers but where the header says. */
 export const FOES3: readonly Foe[] = [
   // sim `attendant3`: a polish of two tricks, a rope, a hit; two of them stand in half the act's fights, so each is light.
@@ -42,9 +39,9 @@ export const FOES3: readonly Foe[] = [
     key: "mummer", name: "Crusher", hp: 34, data: { party: "troupe" },
     cycle: [move("Stand Open", "club", [hit(7, { flags: ["cue"] })]), move("Shut", null, [block(12)]), move("Slam", "club", [hit(9)])],
   },
-  // sim `forewarned`: hidden while her line rides; a hard hit, then a lighter one.
+  // sim `forewarned`: a hard hit, then a lighter one. Her first trick each turn scores nothing, though its symbols count.
   {
-    key: "seer", name: "Long Mask", hp: 38, data: { party: "seers" }, traits: [FOREWARNED],
+    key: "seer", name: "Forewarned Spear", hp: 38, data: { party: "seers", habit: { does: "hush", n: 1 } },
     cycle: [move("Foreseen", "knife", [hit(9)]), move("Turn Back", "reach", [hit(7)])],
   },
   // sim `trooper3`: 26 health (T5 fixer); 5 taking coin, then 7, each 1 more for each other trooper standing.
@@ -108,7 +105,7 @@ export const ROOMS3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a3-review": ["critic", "mummer"],
   // The Magnet beside an Attendant: one takes the last trick of a riding line, then the other pulls off the best of the rest.
   "a3-hook": ["deep_attendant", "framer"],
-  // A mask that hides its move while she rides, behind two who hit harder for each other: fell them blind, or land to see.
+  // A Spear who has seen her first trick coming, behind two who hit harder for each other.
   "a3-blind": ["deep_trooper", "deep_trooper", "seer"],
   // A hit that doubles each turn he stands, and one that doubles on a riding line: no turn to spare, and none to ride.
   "a3-next": ["mummer", BAILIFF_OF.grind],
