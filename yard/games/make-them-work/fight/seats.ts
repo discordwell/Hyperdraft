@@ -14,7 +14,7 @@ export function withOneMore(n: number, o: Now): string {
   return `With one more you have ${inWords(n)} people. As a fight begins ${n - starters(n) <= k ? `${inWords(k)} of them ${k === 1 ? "starts" : "start"}` : `you choose ${inWords(k)} who start`}, for nothing. ${offRule(n, o)} Another one comes up every morning.`;
 }
 /** Some of his people in a sentence, as it begins or not. */
-const listed = (some: readonly string[], begins = true): string => some.map((w, i) => (i === 0 && begins ? inSentence(w) : amid(w))).join(", ").replace(/, ([^,]+)$/, " and $1");
+const listed = (some: readonly string[], begins = true): string => some.map((w, i) => (i === 0 && begins ? inSentence(w) : some.indexOf(w) < i ? amid(w).replace(/^the /, "the other ") : amid(w))).join(", ").replace(/, ([^,]+)$/, " and $1");
 /** Who has the day off in the next fight, by name, and who besides if he takes one more: with a fourth one the second best can be spared too. */
 export function offNext(o: { readonly deck: readonly { readonly uid: string; readonly id: string }[]; readonly own: { readonly started?: readonly string[] } }): string {
   const his = o.deck.filter((c) => whoOf(c.id) !== null), off = (more: readonly string[]): readonly string[] => dayOff([...his.map((c) => c.uid), ...more], o.own.started ?? []).map((uid) => whoOf(his.find((c) => c.uid === uid)!.id)!);

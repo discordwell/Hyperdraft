@@ -149,7 +149,7 @@ export type Fight = {
   free?: readonly string[];
   /** So many more of his people he may still set down for nothing today: those who start (joins.ts `starters`). */
   gratis?: number;
-  /** Whom he has set down so: they do not start the next fight (joins.ts `most`). And who started the last one. */
+  /** Who will have the day off after this fight, as far as they can be spared (joins.ts `dayOff`): whom he has set down so, and where whoever works rests (`allRest`) everybody he sets down who does not have it today. And who has it today. */
   started?: readonly string[]; resting?: readonly string[];
   /** The hours each of his people has handed over in this fight, by their card: whoever did the most is the first to have the day off after it (joins.ts `dayOff`). Absent until somebody has. */
   did?: Readonly<Record<string, number>>;
@@ -1726,7 +1726,8 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
     },
     joins(who, step) {
       const m: Man = { ...man(f, who, step, 1), cans: (TUNE.cans === "days" ? f.day : TUNE.cans) + firstCans(f), card: uid, since: f.day, ...((PEOPLE[who]!.several ?? 1) > 1 ? { many: PEOPLE[who]!.several! } : {}) }, drawn = f.free?.includes(uid) !== true, starts = drawn && (f.gratis ?? 0) > 0;
-      if (allRest(f) && !starts) f.started = [...(f.started ?? []), uid];
+      // Nobody has the day off twice in a row: whoever has it today and comes up on a later morning may start the next fight. Else the best of three people never started a fight again: a real list built on one of them, played on from act 3 and from act 4, lost six times of six (31 December 2026).
+      if (allRest(f) && !starts && f.resting?.includes(uid) !== true) f.started = [...(f.started ?? []), uid];
       if (starts) {
         f.gratis!--;
         f.started = [...(f.started ?? []), uid];

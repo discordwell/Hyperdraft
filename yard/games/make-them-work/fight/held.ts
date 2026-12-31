@@ -47,9 +47,9 @@ export const dayOffSays = (f: Fight): string => `${allRest(f) ? "Worked in" : "S
  * What setting somebody down takes besides: the next fight's day off, said of exactly those who will have it (five players on Hard had read it on all three of theirs through whole runs, and nobody ever had it, 31 December 2026).
  * Where not all of them can be spared it says who will: whoever does the most hours.
  */
-export function restsNext(f: Fight): string {
+export function restsNext(f: Fight, uid: string): string {
   const all = allRest(f), n = f.cards.filter((c) => whoOf(c.id) !== null).length, k = spared(n), left = f.gratis ?? 0;
-  if (k === 0 || (!all && left === 0)) return "";
+  if (k === 0 || (left === 0 && (!all || f.resting?.includes(uid) === true))) return "";
   return (f.started ?? []).length + Math.max(1, left) <= k ? " Has the day off in the next fight." : ` Of those who ${all ? "work in this fight" : "start"}, ${k === 1 ? "whoever does the most hours has" : `the ${inWords(k)} who do the most hours have`} the day off in the next.`;
 }
 
@@ -70,7 +70,7 @@ export const moreNow = (f: Fight, uid: string, play: string | undefined): string
 export function ruleNow(f: Fight, uid: string, text: string, play: string | undefined): string | undefined {
   const { id, level } = cardOf(f, uid), who = whoOf(id), more = moreNow(f, uid, play);
   if (who === null) return more === "" ? undefined : `${text} ${more}`;
-  return `${jobOf(who, level + 1, 0, 0, higherIn(f)).replace(PASSES, passesNow(f, f.crew, 0))}${alsoSays(who, forNothing(f, uid), firstCans(f))}${restsNext(f)}${play !== undefined && showsNew(f, play) ? ` ${SHOWS}` : ""}${hasSeat(f, who) || play === undefined ? "" : " No seat is free: let go on somebody, and that one goes home."}`;
+  return `${jobOf(who, level + 1, 0, 0, higherIn(f)).replace(PASSES, passesNow(f, f.crew, 0))}${alsoSays(who, forNothing(f, uid), firstCans(f))}${restsNext(f, uid)}${play !== undefined && showsNew(f, play) ? ` ${SHOWS}` : ""}${hasSeat(f, who) || play === undefined ? "" : " No seat is free: let go on somebody, and that one goes home."}`;
 }
 
 /** What is said besides of a card that lies on the table. */
