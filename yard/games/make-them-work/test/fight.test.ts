@@ -344,6 +344,15 @@ test("a fight of the last act that the site saved on Hard goes on where it was",
   }
 });
 
+/** 2026-12-31: a run from before 30 December, with three chairs, that the site had saved in The Corridor began that fight again, day 2 as day 1: the Lobbyist asks one of his row to lunch on the first morning now, and the saved fight knew of no question. */
+test("a fight with three chairs in The Corridor goes on where it was", () => {
+  const run = game.rules, at = withChairs(run.newRun({ seed: 3, difficulty: "regular" })), { people: _, harder: __, ...own } = { ...at.own, along: ["poster", "lawyer", "night"] };
+  const { asks: _a, asked: _b, ...f } = step(start({ seed: 3, group: "corridor", deck: at.deck, rules: RULES, patience: 500, most: 500, along: own.along, bears: true }), "end").state;
+  const saved = JSON.parse(JSON.stringify({ ...at, own, act: 3, asks: [], place: { at: "fight", rank: "fight", group: "corridor", then: [], fight: f } }));
+  const on = (engine.migrateSave!(saved, "", "") as typeof at).place as { fight: Fight };
+  expect([on.fight.day, on.fight.patience, on.fight.hand]).toEqual([2, f.patience, f.hand]);
+});
+
 /** main, 2026-12-27: "whoever signs comes along"; and an owner beside Bryce has a building of his own. */
 test("whoever signed in a won fight may take a chair, in the order he gives them, and sits in his row from the next first day", () => {
   const run = game.rules;

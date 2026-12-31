@@ -145,7 +145,7 @@ function told(e: PageEvent): string | null {
 const stillThere = (saved: unknown): unknown => ((s) => (s.place?.at === "event" ? { ...s, place: { at: "encounter", id: s.place.id, drawn: {}, times: 0, done: null } } : s))(saved as { readonly place?: { readonly at?: string; readonly id?: string } });
 /** On Hard a run had 45 patience until 30 December 2026, and the rooms it will meet now ask for more: what a new one has more it gets too. On Regular it was 145, and that will do. */
 const HAD = 45;
-type Saved = { readonly difficulty?: string; readonly health?: number; readonly healthMax?: number; readonly own?: Partial<Mine["own"]>; readonly place?: { readonly at?: string; readonly fight?: Partial<Fight> | null } };
+type Saved = { readonly difficulty?: string; readonly act?: number; readonly health?: number; readonly healthMax?: number; readonly own?: Partial<Mine["own"]>; readonly place?: { readonly at?: string; readonly fight?: Partial<Fight> | null } };
 function asHard(saved: unknown): unknown {
   const s = saved as Saved, { own, place, health = 0, healthMax = 0 } = s;
   if (own === undefined || own.harder === true || s.difficulty !== "hard") return saved;
@@ -162,7 +162,9 @@ const OFFERED: ReadonlySet<string> = new Set(["loan", "lunch"]);
  */
 function chosen(saved: unknown): unknown {
   const s = saved as Saved, { place } = s, f = place?.fight, one = (row: Fight["room"] = []): Fight["room"] => row.map((m) => ({ many: 1, ...m }));
-  if (place?.at !== "fight" || f == null || f.rules?.["people"] === undefined) return saved;
+  if (place?.at !== "fight" || f == null) return saved;
+  // Three of his people on chairs, a run from before 30 December 2026: from act 3 on somebody may ask on the first morning since the 31st (the Lobbyist in The Corridor), and such a fight there began again.
+  if (f.rules?.["people"] === undefined) return (s.act ?? 1) < 3 ? saved : { ...s, place: { ...place, fight: { asks: [], asked: [], ...f } } };
   return { ...s, place: { ...place, fight: { gratis: 0, no: 0, asked: [], ...f, asks: (f.asks ?? []).map((x) => (OFFERED.has(x.q) ? { silent: 1 as const, ...x } : x)), room: one(f.room), lift: one(f.lift) } } };
 }
 /** The Boat Shoes and the One Golf Glove bend a number since the evening of 30 December 2026 that no fight before it had: in one that was saved with them on it is 0, or it would begin again. */
