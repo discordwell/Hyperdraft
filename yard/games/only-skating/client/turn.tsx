@@ -174,7 +174,7 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
       if (e.hesitate && !r.theirs && e.actor !== null) r.stops.add(e.actor);
       return;
     case "arrived":
-      // Up once more, however often he fell before (Lord Alabaster under Encore).
+      // Up once more, however often he fell before (the Collector under Encore).
       if (r.foes.get(e.enemy)?.falls === true) Object.assign(foeAt(r, e.enemy), { up: e.hp, twice: false });
       else r.came = e.enemy;
       if (r.theirs && r.acts && e.name !== undefined) r.called.push(e.name);

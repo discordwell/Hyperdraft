@@ -16,6 +16,7 @@ import { storyFrom } from "./newcomer.ts";
 import { paceOf, usePaceVars } from "./pace.ts";
 import type { Shape } from "./shape.tsx";
 import { ART, PLATE, TITLE_STILL } from "./shape.tsx";
+import { Opening, useOpens } from "./opening.tsx";
 import { SPRAYED, SprayedName } from "./sprayed.tsx";
 import { OpeningBehind } from "./story-page.tsx";
 import { CoverPicture } from "./skin/site.tsx";
@@ -103,10 +104,11 @@ export function Cover(props: ViewProps<Shape>) {
   const tall = h * at.tall;
   const still = store.clock.frozen() || levelOf(shell.settings.motion) === "off";
   const [up, setUp] = useState(false), [golden] = useState(hasBeenFree);
+  const [opening, endOpening] = useOpens(still), opens = opening && !boards;
   const { leaves, ride } = useRideOut(store.clock, still ? 0 : paceOf(shell.settings), up);
   const side = { w: tall * TITLE_STILL.wide, h: tall * TITLE_STILL.high };
   return (
-    <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+    <div {...(opens ? { "data-opens": "" } : {})} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <div aria-hidden="true" data-region="cover-picture" style={{ position: "absolute", inset: 0, isolation: "isolate", pointerEvents: "none" }}>
         {(up || unavailable()) && <OpeningBehind box={props.box} />}
         <Art artKey={PLATE.home} w={w} h={h} fit="cover" />
@@ -122,6 +124,7 @@ export function Cover(props: ViewProps<Shape>) {
         {words.name.scale > 0 && <SprayedName scale={words.name.scale} style={{ position: "absolute", left: words.name.x, top: words.name.y }} />}
         {boards ? <Boards ride={ride} /> : <TitleWords ride={ride} />}
       </div>
+      {opens && <Opening onEnd={endOpening} />}
     </div>
   );
 }

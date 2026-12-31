@@ -20,7 +20,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { art, SCENE_MIDDLE } from "./art.tsx";
 import { ENDING_ID, readDone, writeDone } from "./done.ts";
-import { EndingMoves, isStrip, movesOver, shapeOf } from "./ending-pages.tsx";
+import { EndingMoves, isStrip, isWhole, movesOver } from "./ending-pages.tsx";
 import { drawnAs, fallPicture, whoFell } from "./fall.tsx";
 import { Given, givenOver } from "./given.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
@@ -98,8 +98,8 @@ const godsOf = (m: Told): ReturnType<typeof godsHeld> => { const o = pageObs(m);
 
 /**
  * Whether one of them lies over the page now: the page under it is out of reach. The step that wins a fight brings its
- * picture with it, and that waits as long as the fight is still seen to end. Regression (a film, 2026-12-31): the picture of Lord
- * Alabaster's end came down over him as she pressed, and he fell for good behind it.
+ * picture with it, and that waits as long as the fight is still seen to end. Regression (a film, 2026-12-31): the picture of the
+ * Collector's end came down over him as she pressed, and he fell for good behind it.
  */
 export const pictureStands = (m: Parameters<typeof overPictures>[0] & Pick<Model, "scene">): boolean => !(m.shown?.screen.view === "encounter" && m.obs?.screen.view !== "encounter") && m.scene < overPictures(m).length;
 
@@ -176,7 +176,7 @@ export function SceneOver(props: Props) {
   if (picture === undefined) return null;
   const { seam, scenes } = roadPictures(m), level = levelOf(m.shell.settings.motion);
   const drawn = drawnAs(picture, plateNow(pageObs(m)), art), size = props.box.size;
-  const front = <><Given picture={drawn.picture} gods={godsOf(m)} w={size.w} h={size.h} />{burns && picture.picture === scenePictureKey("a4-down", 2) && <Mark moves={level !== "off" && !store.clock.frozen()} />}{ending === "a4-free" && <EndingMoves picture={picture.picture} size={size} level={level} still={store.clock.frozen()} />}{drawn.front}</>;
+  const front = <><Given picture={drawn.picture} gods={godsOf(m)} w={size.w} h={size.h} />{burns && picture.picture === scenePictureKey("a4-down", 2) && <Mark moves={level !== "off" && !store.clock.frozen()} />}{ending === "a4-free" && <EndingMoves picture={picture.picture} said={picture.lines.map((l) => l.text)} size={size} level={level} still={store.clock.frozen()} />}{drawn.front}</>;
   const onGo = (): void => {
     props.send({ kind: "local", msg: { t: "scene", seam: seam.length } });
     // A seam or a scene gone through to its end is told: while it plays its pictures stand as they are counted.
@@ -185,7 +185,7 @@ export function SceneOver(props: Props) {
   };
   return (
     <div data-region="scene-over" onClick={(e) => inWindow(e.target) && onGo()} style={{ position: "absolute", inset: 0 }}>
-      <StoryPage box={props.box} picture={{ ...drawn, front, ...(isStrip(picture.picture) ? { lines: [] } : {}), ...shapeOf(picture.picture, props.box.form === "phone") }} n={n} level={level} region="scene-picture" kerb={pageObs(m)?.screen.view === "encounter"}>
+      <StoryPage box={props.box} picture={{ ...drawn, front, ...(isStrip(picture.picture) ? { lines: [] } : {}), ...(isWhole(picture.picture) ? { whole: true as const } : {}) }} n={n} level={level} region="scene-picture" kerb={pageObs(m)?.screen.view === "encounter"}>
         <Tail over={<StoryDots n={n} of={pictures.length} />}>
           <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: n < pictures.length - 1 ? "On to the next picture." : "Back to the game." }} data-control="scene-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), onGo())}>
             <OnTail word="Continue" />

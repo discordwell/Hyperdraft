@@ -1,6 +1,6 @@
 // A door to each boss: `?start=<fight>` ("a1-boss") opens a run on its act's map with the road walked and only his stop
 // open, a deck and parts such as a run brings there on Hard (the shell's `Engine.starts`). One for every boss the content
-// lists, a way Lord Alabaster fights among them, so a new one has his with no line here. For whoever tries one: nothing on
+// lists, a way the Collector fights among them, so a new one has his with no line here. For whoever tries one: nothing on
 // the page leads to it, and it is nobody's run, never saved or counted. Every other fight has one too (`ROOMS`,
 // 2026-12-31): the same run, before the last stop of its kind on the road, and that fight waits there.
 

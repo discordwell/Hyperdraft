@@ -35,7 +35,8 @@ const LEAN = [-0.25, 0.2, -0.15] as const;
 
 /** Every picture of the story is painted so wide for its height, but where it says so. */
 const WIDE = 16 / 9;
-type Shown = ScenePicture & { readonly wide?: number };
+/** `whole`: it lies over the whole window, the kerb too, and nothing is said beside it (ending-pages.tsx). */
+type Shown = ScenePicture & { readonly wide?: number; readonly whole?: true };
 /** Beside a picture, in px of a phone's page as drawn: the least room its words have across, what they keep from its edge and the page's, a slip's sides, the room over and under its rows, a name's band with its sides and the room after it; and how large the words are, smaller only where the picture would have to be. A letter's width is of its size, with the space between two words. */
 const BESIDE = { least: 176, edge: 9, sides: 16, over: 11, name: 14, words: [15.5, 14.5, 13.5], row: 1.25, letter: 0.44, strip: 44 } as const;
 type Line = ScenePicture["lines"][number];
@@ -87,15 +88,15 @@ function useComes(n: number, level: MotionLevel): { readonly ms: number; readonl
 }
 
 function StoryBeside(props: StoryProps) {
-  const { box, picture } = props, k = unitOf(box), { ms, first } = useComes(props.n, props.level), { iron, stone } = kerbOf(box), H = box.size.h - kerbH(box);
-  const at = besideOf(box, picture.lines, { signs: props.strips !== true, strips: props.strips === true }, useTextPx(), picture.wide), rect = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h });
+  const { box, picture } = props, k = unitOf(box), { ms, first } = useComes(props.n, props.level), { iron, stone } = kerbOf(box), H = box.size.h - (picture.whole === true ? 0 : kerbH(box));
+  const at = picture.whole === true ? { picture: { x: 0, y: 0, w: box.size.w, h: H }, said: { x: 0, y: 0, w: 0, h: 0 }, px: 0 } : besideOf(box, picture.lines, { signs: props.strips !== true, strips: props.strips === true }, useTextPx(), picture.wide), rect = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h });
   return (
     <div data-region="scene" style={{ position: "absolute", inset: 0, ...unit(k) }}>
       <Round picture={picture.picture} w={box.size.w} h={H} />
       <div data-region={props.region} style={{ ...rect(at.picture), background: COSTS.ink, boxShadow: `0 0 ${14 * k}px ${shade(0.75)}` }}>
         <ScenePictures picture={picture.picture} over={picture.front} size={at.picture} turn={{ n: props.n, ms }} />
       </div>
-      {props.kerb && <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: iron + stone }}><KerbStone iron={iron} stone={stone} /></div>}
+      {props.kerb && picture.whole !== true && <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: iron + stone }}><KerbStone iron={iron} stone={stone} /></div>}
       <div key={props.n} data-scene-lines="" style={{ ...rect(at.said), display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: u(SAID.phone.apart) }}>
         {picture.lines.map((l, i) => (
           <Paper key={i} n={i} first={first}>
@@ -124,14 +125,14 @@ function Paper(props: { readonly n: number; readonly first: boolean; readonly ch
 
 function StoryOver(props: StoryProps) {
   const { box, picture } = props, z = SAID.desk, k = unitOf(box);
-  const H = box.size.h - kerbH(box), size = { w: picture.wide === undefined ? box.size.w : Math.min(box.size.w, Math.round(H * picture.wide)), h: H }, { ms, first } = useComes(props.n, props.level), { iron, stone } = kerbOf(box);
+  const H = box.size.h - (picture.whole === true ? 0 : kerbH(box)), size = { w: picture.wide === undefined ? box.size.w : Math.min(box.size.w, Math.round(H * picture.wide)), h: H }, { ms, first } = useComes(props.n, props.level), { iron, stone } = kerbOf(box);
   return (
     <div data-region="scene" style={{ position: "absolute", inset: 0, ...unit(k) }}>
       {size.w < box.size.w && <Round picture={picture.picture} w={box.size.w} h={H} />}
       <div data-region={props.region} style={{ position: "absolute", left: (box.size.w - size.w) / 2, top: 0, width: size.w, height: size.h, background: COSTS.ink, ...(size.w < box.size.w ? { boxShadow: `0 0 ${40 * k}px ${shade(0.75)}` } : {}) }}>
         <ScenePictures picture={picture.picture} over={picture.front} size={size} turn={{ n: props.n, ms }} />
       </div>
-      {props.kerb && <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: iron + stone }}><KerbStone iron={iron} stone={stone} /></div>}
+      {props.kerb && picture.whole !== true && <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: iron + stone }}><KerbStone iron={iron} stone={stone} /></div>}
       <div key={props.n} data-scene-lines="" style={{ position: "absolute", left: z.edge * k, bottom: kerbH(box) + z.foot * k, maxWidth: box.size.w - tailW(box) - 2 * z.edge * k, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: u(z.apart) }}>
         {picture.lines.map((l, i) => (
           <Paper key={i} n={i} first={first}>

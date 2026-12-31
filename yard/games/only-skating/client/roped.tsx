@@ -1,4 +1,4 @@
-// What she has skated is taken from behind her: on the map Lord Alabaster's rope stands across every stop she has ridden,
+// What she has skated is taken from behind her: on the map the Collector's rope stands across every stop she has ridden,
 // his card on it, and one stop behind her an Attendant with his blade has just done that one. So the page says where she
 // has been, that he takes the city after her, and why she can't go back. Under the street it is no work of his: there the
 // undercity bars a stop behind her with its own No (`old_no`). Pointed at, held or come to by the keys, a stop behind her
@@ -41,7 +41,7 @@ export function behindWords(s: MapStopFacts, word: string, trick: string | null)
     return { title: word, line: stopLine(unnamed), page: null };
   }
   const shut = below(s) ? "There's no way back in the undercity." : `${castName("boss-3")} has this place now.`;
-  return { title: "Shut", line: [shut, ...(trick === null ? [] : [paidThere(trick)])].join(" "), page: below(s) ? "u:undercity" : "u:alabaster" };
+  return { title: "Shut", line: [shut, ...(trick === null ? [] : [paidThere(trick)])].join(" "), page: below(s) ? "u:undercity" : "u:collector" };
 }
 
 /** What the stop she stands on says once its fight is won. */

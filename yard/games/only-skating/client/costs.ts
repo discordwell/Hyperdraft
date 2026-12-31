@@ -6,7 +6,7 @@
 // (`restOf`): from the two both ends add up. While an end is pointed at each says that end's number, and what the other end
 // alone would take lies pale. Nothing over a foe goes for being pointed at, or its words would go with it.
 //
-// Where every ride makes his blow another (`LineTurn.wholeOnLand`: Lord Alabaster at the Deep Pool) the number over him is
+// Where every ride makes his blow another (`LineTurn.wholeOnLand`: the Collector at the Deep Pool) the number over him is
 // the ride's on every turn, since that end is always there, and says how much Block the way down asks for. LAND then has a
 // landing's blow beside its price, with the place's: all it costs her. Regression (2026-12-24, somebody new, four fights):
 // it was the ride's while she had no line, a landing's with one, and the ride's again with a landing that ends no turn; and

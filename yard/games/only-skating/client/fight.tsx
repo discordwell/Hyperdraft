@@ -595,7 +595,7 @@ export function withIdle(face: CardFace, mech: FightMech | null): CardFace {
 
 /**
  * What is said of a card of her hand under the pointer: what its stamp means, how often it happens, why it counts for less,
- * what raises its points now, and that the place would not count it. A card has one stamp: over a grind that brings the rail down at Lord Alabaster's nothing
+ * what raises its points now, and that the place would not count it. A card has one stamp: over a grind that brings the rail down at the Collector's nothing
  * said that it had waited and would go off twice (2026-12-24).
  */
 export function handNote(h: Pick<HandCard, "uid">, mech: FightMech | null, stamp: Stamp | null): string | undefined {
@@ -1069,7 +1069,7 @@ export function Fight(props: Props) {
   // Under the place's sign, or under its sentence while that may stand: the Styles in play, and then what is said.
   // Her lesson may ask for it to be read with a line up.
   const fresh = mech !== null && (nothingDone(enc, mech.line, held) || toRead);
-  // How far across the page the place's sentence goes while it stands, with the plate beside it. Regression (2026-12-25, yard playable, the Deep End): what Lord Alabaster said began under that plate.
+  // How far across the page the place's sentence goes while it stands, with the plate beside it. Regression (2026-12-25, yard playable, the Deep End): what the Collector said began under that plate.
   const opens = fresh && trick !== null ? openEnd(mech!.line, box, l).end : undefined, comes = m.next ?? mech?.line ?? null;
   const nextIn = nextAt(box, l.foes, comes, opens);
   const signs = foes.map((e): OverOne => { const uid = e.uid as number, is = [does.get(uid)!, costs.blows.get(uid), stops.has(uid), BLOW_H, deed] as const; return { uid, x: rows.get(uid)!, foot: placeOf(l, uid).intent.y, wide: overWide(...is) * l.u, high: overHigh(...is) * l.u }; });

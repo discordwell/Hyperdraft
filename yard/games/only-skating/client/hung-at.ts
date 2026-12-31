@@ -1,4 +1,4 @@
-// Where the four pieces of the park are at the Deep End as Lord Alabaster has them hung over it (skin/spots/hung.ts draws
+// Where the four pieces of the park are at the Deep End as the Collector has them hung over it (skin/spots/hung.ts draws
 // them, hung.tsx says what each is worth), as shares of the stage: the ring a piece hangs by, over the pool and, once it
 // has come loose, over her. Left to right in the order of the kinds.
 

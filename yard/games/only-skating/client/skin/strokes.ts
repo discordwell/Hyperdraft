@@ -1,4 +1,4 @@
-// The tracks her wheels leave on Lord Alabaster's floor, a stroke a trick (spots/pool.ts; painted: cutouts/pool.ts).
+// The tracks her wheels leave on the Collector's floor, a stroke a trick (spots/pool.ts; painted: cutouts/pool.ts).
 
 /** What her two wheels leave of a trick, run along from 0 to 1: how far across (-1 to 1) and how far up (0 to 1). */
 export const TRACK = {

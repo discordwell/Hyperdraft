@@ -42,6 +42,6 @@ if (screens.length === 0) throw new Error("content/intro.ts: the opening scene h
 // `who` and `doing` are the intro question's right answers, so each says only what the screens' words say.
 export const INTRO: IntroData = {
   who: "Scuff, a skater in a city at war",
-  doing: "setting out to skate the Deep End, the skaters' oldest pool, which Lord Alabaster has got",
+  doing: "setting out to skate the Deep End, the skaters' oldest pool, which the Collector has got",
   screens: screens as [IntroScreen, ...IntroScreen[]],
 };

@@ -99,7 +99,7 @@ export function lastFight(g: Game): { readonly by: readonly string[]; readonly f
 }
 /**
  * That whoever ends the act before the last is not the end of the run. Regression (somebody new, three runs on Hard,
- * 2026-12-25): each took Lord Alabaster for it, and spent on him all the coin or health there was. Where that fight is nobody
+ * 2026-12-25): each took the Collector for it, and spent on him all the coin or health there was. Where that fight is nobody
  * knows yet: Velvet shows it (the bible's `a4-open`).
  */
 export const THEN_LAST = "The last fight comes after him.";
@@ -151,9 +151,9 @@ function inRoom(names: readonly string[]): string {
 }
 /**
  * Who a fight is against, as somebody can know them who has read the story's first pages: a party by its name, the giants
- * with whose they are where they are the Cook's, the Levy by the men one sees, Lord Alabaster's as Attendants alone where
+ * with whose they are where they are the Cook's, the Levy by the men one sees, the Collector's as Attendants alone where
  * the place's own words name him (`told`); whoever stands there by their own names, where the greatest of them is none of the
- * party, or of Lord Alabaster's and no Attendant, or out of one of his glass cases; and the undercity's by theirs, who tell more of themselves than their party
+ * party, or of the Collector's and no Attendant, or out of one of his glass cases; and the undercity's by theirs, who tell more of themselves than their party
  * does. Regression (played by somebody new, 2026-12-24): "The Levy"
  * and "The Management, in a bowl" told neither person from gang nor what the bowl was.
  */
@@ -170,7 +170,7 @@ const bare = (name: string): string => name.toLowerCase().replace(/^the /, "").r
 /** Where a party stands at a spot, as a person would say it: "on the stairs", "at a rail". */
 const AT_SPOT: Readonly<Record<SpotShape, string>> = { stairs: "on the stairs", rail: "at a rail", ledges: "on the ledges", bowl: "in a skate bowl", ramp: "on a ramp", gap: "at a gap", floor: "on the floor" };
 
-/** At the one place the story speaks of before she comes to it, after "Lord Alabaster's Attendants": as Act 2 opens the Greedyguts say that it was theirs. */
+/** At the one place the story speaks of before she comes to it, after "The Collector's Attendants": as Act 2 opens the Greedyguts say that it was theirs. */
 const AT_PLACE: Readonly<Partial<Record<string, string>>> = { "a2-bowl": "in the Greedyguts' crater" };
 
 /** Who waits at a stop and where, null where nobody is known: its party by its marks, else the case's own name where the map gives it. `one`: that name says it already. */

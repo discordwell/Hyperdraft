@@ -1,4 +1,4 @@
-// Lord Alabaster's dome by itself, as Act 2's map has it at the end of the road (`thing.dome`, render/page.ts).
+// The Collector's dome by itself, as Act 2's map has it at the end of the road (`thing.dome`, render/page.ts).
 
 import * as T from 'three';
 import { P, random } from './palette.ts';

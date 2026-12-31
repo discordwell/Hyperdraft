@@ -184,7 +184,7 @@ export type CardLine = {
  * - `grab` (the Greedyguts): no riding while that foe stands, and she lands on him;
  * - `whistle` (the Provosts): no riding on her next turn;
  * - `fee` (the Licensed): `n` coin for every turn her line rides (core `gainGold`);
- * - `sand` (Lord Alabaster): `n` off her next landing;
+ * - `sand` (the Collector): `n` off her next landing;
  * - `eat` (the Teeming): the spot's bonus is eaten for the fight; a move its intent shows, never a turn count (LN651);
  * - `seize` (the Wrights): a trick of her discard pile is held until that Wright falls;
  * - `penance` (the Sisters): this act hits `n` more for each trick she played this turn (the intent shows the sum);
@@ -237,7 +237,7 @@ export type FoeTakes = Readonly<Record<"regular" | "hard", { readonly turn: { re
  * - `keeps` (the Picker): it takes the last card left in her hand as her turn ends, `n` at most, until it falls;
  * - `bans` (The Great No's signs): each trick of its `kind` hits her for `n`;
  * - `fat` (Suet the Cook): a landing on him burns her for 1 for each `n` health it takes, so one huge line is paid for in Block;
- * - `seen` (Lord Alabaster): a landing no bigger than the biggest she has put on him counts for one part in `n`, so her lines
+ * - `seen` (the Collector): a landing no bigger than the biggest she has put on him counts for one part in `n`, so her lines
  *   have to climb;
  * - `long` (the Gunner): each trick past her `n`th of a turn hits her for `hits`, so a deck that never stops drawing is asked
  *   when it will;

@@ -51,10 +51,10 @@ function tears(at: SpotAt, uid: number): void {
   goes(es, uid);
 }
 
-// ---- Lord Alabaster ------------------------------------------------------------------------------------------------------
+// ---- the Collector ------------------------------------------------------------------------------------------------------
 
 /**
- * Lord Alabaster's numbers, all of them, Hard's with Regular's beside them (his Attendants are content/act3.ts's). `her`,
+ * The Collector's numbers, all of them, Hard's with Regular's beside them (his Attendants are content/act3.ts's). `her`,
  * what a mark costs her on each floor, first to last, is the one to turn for a harder or a kinder fight: it is what he
  * asks of a deck that is far too strong as well. `floor`, his health on each, makes him longer and asks such a deck little.
  *
@@ -237,7 +237,7 @@ const plankLies = ({ es, now }: SpotAt): number => {
 };
 
 /**
- * Lord Alabaster's other way (`a3-collection`): four pieces of the park he took hang over the pool, one for each kind of
+ * The Collector's other way (`a3-collection`): four pieces of the park he took hang over the pool, one for each kind of
  * trick. `piece` is what one costs her as it comes down, once in the fight; `past` of it is health, whatever her Block, and
  * the rest his hit; `counts` is how many times over its kind scores from then on. He hits her himself from her second turn
  * on (`own`; content/act3.ts), so on the first nothing comes but what she drops. `past` is what a deck with Block for
@@ -680,7 +680,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   "a3-collection": {
     says: pieceSays,
     ahead: (hard) => `Your first trick of each kind hits you for ${pieceHits(hard)}, ${piecePast(hard)} of it past your Block. From the next turn that kind's points double.`,
-    rule: (hard) => `Four pieces of the park hang over the pool, one for each kind of trick. The first time you do a trick of a kind its piece comes loose, and as your turn ends it falls on you for ${pieceHits(hard)}. Block stops ${pieceHits(hard) - piecePast(hard)} of it, and ${piecePast(hard)} get past. Then it stands in the pool: from your next turn ${doublesAll()}. A card with two kinds on it brings two pieces down, and a card with no symbol brings none. Lord Alabaster himself does nothing on your first turn, and hits you every turn after it. When he falls he walks in once more in another body, hangs up again what stands in the pool, and hits you that same turn. What you brought loose in it still falls on you.`,
+    rule: (hard) => `Four pieces of the park hang over the pool, one for each kind of trick. The first time you do a trick of a kind its piece comes loose, and as your turn ends it falls on you for ${pieceHits(hard)}. Block stops ${pieceHits(hard) - piecePast(hard)} of it, and ${piecePast(hard)} get past. Then it stands in the pool: from your next turn ${doublesAll()}. A card with two kinds on it brings two pieces down, and a card with no symbol brings none. The Collector himself does nothing on your first turn, and hits you every turn after it. When he falls he walks in once more in another body, hangs up again what stands in the pool, and hits you that same turn. What you brought loose in it still falls on you.`,
     more: (hard) => `${piecePast(hard)} of each piece gets past your Block. When he falls he walks in once more in another body and hangs up what stands in the pool.`,
     name: "The collection",
     thing: "hung",

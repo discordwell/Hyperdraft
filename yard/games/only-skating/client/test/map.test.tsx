@@ -51,15 +51,15 @@ it("draws every stop and road ahead, each stop its kind with that kind's word un
   }
 });
 
-// The owner, 2026-12-24: who waits stands on the map from the first step, and in every act how Lord Alabaster fights: he
+// The owner, 2026-12-24: who waits stands on the map from the first step, and in every act how the Collector fights: he
 // says it where he is pointed at.
-it("ends each act's road on whoever this run was dealt, with what he does, and has Lord Alabaster before his dome on the way there", () => {
+it("ends each act's road on whoever this run was dealt, with what he does, and has the Collector before his dome on the way there", () => {
   for (const [key, open] of Object.entries(DOORS)) {
     const { act } = BOSSES[key]!;
     if (act === 4) continue; // its one road's page is the Rest before her
     const html = markup(storeAt(open(1)), boxAt("desk")), last = html.slice(html.indexOf('data-region="at-the-end"')), dome = tag(html, "data-region", "at-the-dome");
     expect([tag(last, "data-stands")!("data-stands"), [...html.matchAll(/data-does="([^"]*)"/g)].map((m) => m[1])], key).toEqual([cutOut(bossFoe(fight(key))!), [key]]);
-    expect([dome?.("aria-label") ?? null, dome === null || dome("data-tip-line") !== ""], key).toEqual([act < 3 ? "Lord Alabaster" : null, true]);
+    expect([dome?.("aria-label") ?? null, dome === null || dome("data-tip-line") !== ""], key).toEqual([act < 3 ? "The Collector" : null, true]);
   }
 });
 
@@ -71,14 +71,14 @@ beforeAll(async () => {
   await ENTRIES.want();
   vi.unstubAllGlobals();
 }, 120_000);
-/** Where what stands on a map leads: each stop, Lord Alabaster before his dome, and the sign under who waits at the end. */
+/** Where what stands on a map leads: each stop, the Collector before his dome, and the sign under who waits at the end. */
 function leads(s: GameState) {
   const map = mapOf(s), html = markup(storeAt(s), boxAt("desk"), <ZineMap map={map} open={{}} act={s.run.act} w={1728} h={820} />), to = (name: string, is?: string): string => tag(html, name, is)?.("data-thing") ?? "nowhere";
   return { map, stops: map.stops.map((x) => ({ s: x, to: to(ATTR.stop, x.id) })), lord: to("data-region", "at-the-dome"), sign: to("data-does") };
 }
 
-// Regressions (2026-12-24): a boss and the three stops of the undercity led to the words Boss, Fight and Hard fight, and Lord
-// Alabaster, whose three ways have his one name, nowhere; and so did every boss and his sign until the wiki's entries were here,
+// Regressions (2026-12-24): a boss and the three stops of the undercity led to the words Boss, Fight and Hard fight, and the
+// Collector, whose three ways have his one name, nowhere; and so did every boss and his sign until the wiki's entries were here,
 // which come behind the title.
 it("leads from each name on it to whoever stands there, else to such a stop's page, and to a boss's own page before the wiki is here", () => {
   const named = new Map(allEntries(entries).map(({ to, it }) => [to as string, it.name])), comers = (kase: string): string[] => ((c) => [c.enemies, ...(c.waves ?? []).map((w) => w.enemies)].flat().map((e) => `e:${String(e.enemy)}`))(game.content.cases[kase as CaseId]!);
@@ -95,7 +95,7 @@ it("leads from each name on it to whoever stands there, else to such a stop's pa
   }
   const first = MAPS.find((s) => s.run.act === 1)!;
   // The way he fights this time is told once his act was reached, and till then all three are.
-  for (const [act, to] of [[2, "u:alabaster"], [3, `e:${bossFoe(leads(first).map.bosses![0]!.case)}`]] as const) expect([reached(act), leads(first).lord]).toEqual([undefined, to]);
+  for (const [act, to] of [[2, "u:collector"], [3, `e:${bossFoe(leads(first).map.bosses![0]!.case)}`]] as const) expect([reached(act), leads(first).lord]).toEqual([undefined, to]);
   forgetPages();
   setGameTerms(client.words.terms, client.words.title);
   for (const s of MAPS) {
@@ -145,7 +145,7 @@ it.each(FORMS)("a stop she has skated says that it is shut and who has it, and o
   const s = { ...r, run: { ...r.run, map: { ...map, at: ids.at(-1)!, taken: ids, passed: map.stops.filter((x) => x.row < 6 && !ids.includes(x.id)).map((x) => x.id) } } } as unknown as GameState, html = pageOf(s, form);
   for (const x of mapOf(s).stops.filter((y) => y.been !== undefined && y.id !== ids.at(-1))) {
     const at = tag(html, ATTR.stop, x.id)!, under = (went.find((y) => y.id === x.id) as { readonly detour?: boolean } | undefined)?.detour === true;
-    if (x.been === "taken") expect([at("data-tip"), at("data-tip-line")], x.id).toEqual(["Shut", under ? "There's no way back in the undercity." : "Lord Alabaster has this place now."]);
+    if (x.been === "taken") expect([at("data-tip"), at("data-tip-line")], x.id).toEqual(["Shut", under ? "There's no way back in the undercity." : "The Collector has this place now."]);
     else expect(`${at("data-tip")} ${at("data-tip-line")}`, x.id).toMatch(/^[A-Z][a-z ]+ Walked past/);
   }
 });

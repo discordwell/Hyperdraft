@@ -1,4 +1,4 @@
-// What each piece of Lord Alabaster's collection (mechanics/line/spots-bosses.ts `a3-collection`) is worth, on the piece
+// What each piece of the Collector's collection (mechanics/line/spots-bosses.ts `a3-collection`) is worth, on the piece
 // itself: a label with its kind and all it will cost her while it hangs, the same in red once it has come loose over
 // her, and that its kind's points count double where it stands. And the stamp on a card that would bring one down.
 

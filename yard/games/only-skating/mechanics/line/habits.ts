@@ -65,7 +65,7 @@ export const risesSaid = (up: ManagementView["getsUp"][number], encore: boolean)
 /** What a foe that gets back up says of itself (`FoeLine.getsUp`). */
 export const getsUpTrait: TraitDef = { id: "gets_up", name: "Gets Back Up", says: getsUpSays("half his health") };
 
-/** The same said over him as it happens, in as few words: he gets up, or walks in as another (Lord Alabaster, who never comes in person), or he is kept down and she learns by what. */
+/** The same said over him as it happens, in as few words: he gets up, or walks in as another (the Collector, who never comes in person), or he is kept down and she learns by what. */
 export const UP_SAYS = { up: getsUpTrait.name, another: "Takes another body", down: `${capitalize(numberWord(KEEPS_DOWN))} kinds: down for good` } as const;
 
 /** The health a foe of `maxHp` that falls for the first time gets back up with: half of it, or 0 for one that stays down. Under Encore everybody does, but for Velvet and what's in her. */

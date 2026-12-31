@@ -1,6 +1,6 @@
 // The foes whose hit grows by itself, and what each will hit for the next time it makes the move it shows: every Bailiff
 // (his hit doubles each turn he stands), a foe with a move that is harder each time it comes round (the Provost's pistol,
-// the Cook's cleaver, Lord Alabaster's "Off the floor, please"), and the Receiver, whose interest goes up every turn, in
+// the Cook's cleaver, the Collector's "Off the floor, please"), and the Receiver, whose interest goes up every turn, in
 // Velvet or out of her. The number is the rule's own: `debt/bailiff.ts` `hitAfter`, the move's next action in the foe's own
 // order, and for the Receiver its next move whole, off the copy that prices the ride, since what it takes of her Block is in it. A hit that grows by what she does or by who stands (a ride past the Hungry Tick, a Trooper beside a
 // Trooper) is not one of these: its foe's trait says it.

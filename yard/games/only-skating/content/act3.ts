@@ -4,7 +4,7 @@
 // builders are content/act2.ts's, whose header says how a move is written.
 //
 // Where the pack is not the simulation, and why:
-// - The Preserved (`deep_trooper`, `deep_brute`) are out of Lord Alabaster's glass cases: battles he stopped, and she has broken
+// - The Preserved (`deep_trooper`, `deep_brute`) are out of the Collector's glass cases: battles he stopped, and she has broken
 //   the glass. Each goes on with what he was stopped in. The troopers hit 1 harder for each other trooper standing, through
 //   core's count. Nobody has followed her in here: the Levy want her bag in Act 1 and nowhere else (the owner, 2026-12-31).
 // - The Forewarned's second hit is 7. The simulation had them hide their moves from a riding line; here they have seen
@@ -14,7 +14,7 @@
 // - *The Bailiffs* (a3-early) are three gods' (content/gods.ts), each in his god's coin. They have come about no debt of
 //   hers. Each has the health the debt's numbers give a room's own (content/act1.ts `caseDefOf`), and the debt his hook, doubling each turn he stands (mechanics/debt/bailiff.ts `firstHitOf`),
 //   and what felling one pays is the place's to say (mechanics/line/spots3.ts).
-// - Lord Alabaster (the Scab's buyer, 2.12) is a fight about his floor, which the simulation has not: his numbers and
+// - The Collector (the Scab's buyer, 2.12) is a fight about his floor, which the simulation has not: his numbers and
 //   what a mark does are mechanics/line/spots-bosses.ts's.
 
 import type { ActionId, NonEmpty, Op } from "../../../packages/core/src/index.ts";

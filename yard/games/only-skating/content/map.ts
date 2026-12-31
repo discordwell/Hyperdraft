@@ -228,7 +228,7 @@ export const PEOPLE: readonly PersonDef[] = [...new Set([...SCENE_SOURCES, ...SE
 /** The page of each of the first three acts, as the core's `makeMap` makes it on every seed. */
 export const MAP: MapRules = {
   kinds: KINDS,
-  // Who this run was dealt stands on the page from its first step, and in every act how Lord Alabaster fights this time
+  // Who this run was dealt stands on the page from its first step, and in every act how the Collector fights this time
   // (the owner, 2026-12-24), so a deck can be built towards them.
   last: { word: "Boss", told: { ahead: [3] } },
   rows: STORY_ROWS.length,

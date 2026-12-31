@@ -107,7 +107,7 @@ export function Asks(props: { readonly debt: Pick<FightMech["debt"]["owed"][numb
 export const debtOn = (mech: Pick<FightMech, "debt"> | null, uid: number): FightMech["debt"]["owed"][number] | null => mech?.debt.owed.find((d) => d.stands === uid) ?? null;
 
 /**
- * How wide a debt's price stands with its signs `px` large, and how high. Regression (2026-12-25, Lord Alabaster with two
+ * How wide a debt's price stands with its signs `px` large, and how high. Regression (2026-12-25, the Collector with two
  * Bailiffs on a phone): the four pips under a small sign are wider than it is, and the end of one price lay on the next.
  */
 export function asksSize(debt: Pick<FightMech["debt"]["owed"][number], "ways">, px: number): Size {
