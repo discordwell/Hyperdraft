@@ -160,6 +160,7 @@ The whole of it: `players/notes/late.md`. For whoever goes on:
   3. **Act 2 is where a Senior Partner found in act 1 walks now:** 0 and 13 patience for the act for two of three.
   4. ~~Dish Gloves give a can to Doug alone, for everybody else sits down after the morning in which it is handed out.~~ Whoever sits down on the first day has it now (`firstCans` in `fight/rules.ts`).
 - `--who finds` first looks whether a fight can be won before either button (`byDay` in `players/think.ts`). He finds what a list can do and is still worse than people at the one great night: he says what a change does to a list, never what a room costs somebody who reads.
+- `players/crew.ts` plays a real list on to the end of its act with three, six or all of its people, or with somebody else among them: what a crew costs, and not what a room does.
 - The players' own turns can be played again under a new rule from their `log.jsonl`, or from the `.acts.txt` in the notes on the build they were played on.
 
 ## Whoever comes along costs patience (since 28 December)

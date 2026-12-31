@@ -38,7 +38,7 @@ export const TUNE = {
    * What Hard adds, act by act; Regular has nothing of it. In the first act it takes something away: with 60 patience and the first ten cards that act cost six players who read 32 to 63, as much as the dearest act after it (31 December
    * 2026), and nothing they had built was asked for in it. A little of everything, and nothing by patience: `boss`, so many steps higher whoever sits at the top is from the first day on (whoever makes the whole room more
    * hands over as much more himself); `first`, so many more of them are down on the first morning; `size`, how many times as long their weeks are; `rest`, whoever was set down in a fight at all has the day off in the next one,
-   * and not only those who started it. The first two acts are easy for whoever knows them, and the danger is in the last two.
+   * and not only those who started it, but nobody twice in a row. The first two acts are easy for whoever knows them, and the danger is in the last two.
    * Counted on Hard, whoever knows the game, 60 runs each (±12): without any of it 75 of 100 won, with 50 patience in place of 60 still 67; the boss higher 67, whoever worked rests 65, both 63; the boss higher and one more
    * of them 70, with rest 63; those two and weeks of 1.26 and 1.44 times the table 50, and all four 45. As it stands, with the last bosses of that evening, 41 over 120 runs. A step more for everybody is no such thing: a boss who has others work makes several of each, and the first evening of The Help Line took
    * 241 from somebody with 60 patience (30 December 2026).

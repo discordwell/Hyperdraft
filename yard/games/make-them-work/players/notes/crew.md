@@ -14,11 +14,12 @@ The lists of E and F at the doors of acts 2, 3 and 4, each played on to the end 
 
 So turning everybody down was right, by a factor of three. (This player pays about three times what somebody who reads pays: he says more or less, and not how much.)
 
-## Three rules
+## Four rules
 
 1. **As the coordinator had it:** if too few are left to start, whoever did the most hours has the day off. In acts 1 and 2 the best of three rests every second fight. On Hard from act 3 on, where whoever worked at all rests, he comes up on the second day, works, and rests again: he never starts a fight any more. F's list lost six acts of six.
 2. **And nobody has it twice in a row.** Whoever is off today and comes up on a later morning may start the next fight. This is what there is now.
-3. *Only from act 2 on,* so that nobody in act 1 has a single person to start with: not needed (whole runs below).
+3. *Whoever has the day off does not come up on the second morning either,* for of three people the best one surely does, and in a crowd one of many. A crew with two who can do hours would pay hardly more for it (3.4, 8.0, 11.0 became 4.3, 9.1 and about 12), and it is a rule more to know. Dropped.
+4. *Only from act 2 on,* so that nobody in act 1 has a single person to start with: not needed (whole runs below).
 
 | Now | act 2 | act 3 | act 4 |
 |---|---|---|---|
