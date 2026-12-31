@@ -9,7 +9,8 @@ import { SHEETS, type Sheet } from './sheets.ts';
 /** Steel is painted darker than her coat and her face: so much lighter, and it stands in the same fire. */
 export const STEEL = [1.13, 1.11, 1.08] as const;
 
-export type Person = { readonly sheet: string; readonly acts: Acts };
+/** `pair`: two of them are one picture (pair.ts), and none of the rest is asked of them. */
+export type Person = { readonly sheet: string; readonly acts: Acts; readonly pair?: true };
 /** What a move looks like: as he shows it, and as it lands. One pose is both. */
 type Looks = Readonly<Record<string, readonly [shown: string, lands: string] | string>>;
 
@@ -45,6 +46,8 @@ const WHO: Readonly<Record<string, Person>> = {
   attendant: ATTENDANT, crater_attendant: ATTENDANT, deep_attendant: ATTENDANT,
   // ---- under it ----
   many: person('many', { fist: BLOW, club: ['stands', 'lands'], grab: 'second' }),
+  // It drinks each turn she lets go by: flat, then a barrel, then a drum whose legs miss the floor.
+  bedtime: person('bedtime', { club: BLOW, knife: BLOW }, { fills: { by: 'late', poses: [[0, 'stands'], [1, 'half'], [2, 'full']] } }),
   handful: person('handful', { knife: BLOW, fist: 'second' }),
   inspector: person('inspector', { club: BLOW, fist: 'second' }),
   quiet: person('quiet', { fist: ['draws', 'second'] }),
@@ -59,6 +62,7 @@ const WHO: Readonly<Record<string, Person>> = {
   privateer: person('privateer', { gun: 'second' }),
   huntsman: person('huntsman', { reach: BLOW, knife: 'second' }),
   cook: person('cook', { knife: BLOW, grab: 'second' }, { boss: true }),
+  brother: { ...person('brother', {}, { boss: true }), pair: true },
   prizefighter: person('prizefighter', { fist: BLOW }, { boss: true }),
   // ---- the dome ----
   mummer: person('mummer', { cue: BLOW, guard: 'lands', club: ['draws', 'second'] }, { tone: STEEL }),

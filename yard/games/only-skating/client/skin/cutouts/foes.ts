@@ -35,6 +35,8 @@ export type Acts = {
   readonly tone?: readonly [number, number, number];
   /** What is done to his floor is done to him: how many cracks he has just now, and how far off his slabs are from where they are as he stands, by the pose. */
   readonly cracks?: { readonly count: () => number; readonly off: Readonly<Record<string, readonly [number, number]>> };
+  /** How he stands by something the page says of him (`Told.mood`): the last of these he has come to. */
+  readonly fills?: { readonly by: string; readonly poses: readonly (readonly [from: number, pose: string])[] };
   /** One who is a boss goes down by a move of his own. */
   readonly boss?: true;
 };
@@ -147,7 +149,8 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
     const creaks = time > 0 ? Math.sin(time*.9+own) : 0;
     show(idle ?? resting(told), time, { over: .008*creaks, gives: .004*creaks });
   };
-  const resting = (told: Told | null | undefined): string => (told?.ready === undefined ? undefined : acts.shows[told.ready]) ?? acts.stands;
+  const filled = (told: Told | null | undefined): string => { const f = acts.fills; return f === undefined ? acts.stands : f.poses.findLast(([from]) => (told?.mood?.[f.by] ?? 0) >= from)?.[1] ?? acts.stands; };
+  const resting = (told: Told | null | undefined): string => (told?.ready === undefined || acts.fills !== undefined ? undefined : acts.shows[told.ready]) ?? filled(told);
   const way = acts.rooted ? null : wayOf(key);
   inner(0, 0, 0, null, null);
   const walking = way ? goes(way, key, root, inner) : { animate: inner };

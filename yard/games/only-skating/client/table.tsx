@@ -31,9 +31,10 @@ import { debtHitWords } from "../mechanics/debt/observe.ts";
 import { DEBT, type ManagementView } from "../mechanics/types.ts";
 import { KIND_WORD } from "../mechanics/line/words.ts";
 import { toThird } from "../mechanics/line/cardop.ts";
-import { cardFxOf, cardLineOf, costShown, kindOf } from "../mechanics/line/data.ts";
+import { cardFxOf, cardLineOf, costShown, foeLineOf, kindOf } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
 import { NO_PART } from "../mechanics/line/spot-verbs.ts";
+import { FOE_STATUS } from "../mechanics/line/foes.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import { oneOf } from "../mechanics/line/say.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
@@ -213,6 +214,10 @@ const FOE_SCALE: Readonly<Record<string, number>> = {
   no_hands: inScuffs(1.24),
   no_flip: inScuffs(1.24),
 };
+
+/** How many turns she has ridden on with the Tick there, by what it has drunk of them: its picture is so full. */
+const DRINKS = foeLineOf(game, foe("bedtime"))?.habit?.n ?? 1;
+const turnsWaited = (statuses: object): number => Math.round(((statuses as Readonly<Record<string, number>>)[FOE_STATUS.upLate] ?? 0) / DRINKS);
 
 /** A foe's height in Scuffs: the look's size for it, else its party's. */
 export function scaleOf(enemy: string): number {
@@ -911,7 +916,7 @@ export const sceneOf: SceneOf = (m, box) => {
         const f = placeOf(there, e.uid as number);
         const figure = look.figureArt(drawnAs(e)), coming = onHisWay(e, m);
         const held = heldNow(e, m.view), ready = held ? HELD : (m.view?.encounter?.turn ?? 0) > enc.turn ? undefined : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
-        const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
+        const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(e.enemy === "bedtime" ? { late: turnsWaited(now?.statuses ?? e.statuses) } : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
         return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(held ? { staysReady: true as const } : {}), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...(waits.includes(e) ? { value: litBy(e.enemy as string)!.dark } : coming ? { value: ON_HIS_WAY.value } : {}), ...lifts(figure), ...drawn(figure) };
       }),
       ...freed(m, enc, there, local),

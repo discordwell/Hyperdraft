@@ -8,6 +8,7 @@ import { fetchPainted } from '../painted.ts';
 import type { Paints } from '../spot.ts';
 import { file } from './files.ts';
 import { paintedFoe } from './foes.ts';
+import { pairOf } from './pair.ts';
 import { picturesOf, placeOf } from './places.ts';
 import { poolPlace } from './pool.ts';
 import { paintedScuff } from './scuff.ts';
@@ -29,14 +30,16 @@ export function paintsOf(id: SpotId): Paints | null {
   if (pictures === null || people.some((foe) => as(foe) === null)) return null;
   /** How many of each stand there: no two of them move as one. */
   const second = new Map<string, number>();
+  let pair: ReturnType<typeof pairOf> | null = null;
   return {
     fetch: async () => { await Promise.all([...new Set([...pictures, ...people.map((foe) => file(as(foe)!.sheet)), file('scuff'), file('board')])].map(fetchPainted)); },
-    world: () => { second.clear(); return own?.world() ?? placeOf(id); },
+    world: () => { second.clear(); pair = null; return own?.world() ?? placeOf(id); },
     cast(key) {
       const who = heroGodsOf(key) === null ? as(key.slice(key.lastIndexOf('/')+1).split('~')[0]!) : null;
       if (who === null) return null;
       const n = second.get(who.sheet) ?? 0;
       second.set(who.sheet, n+1);
+      if (who.pair) return (pair ??= pairOf(file(who.sheet), sheetOf(who.sheet)!))(key, n);
       return paintedFoe(key, file(who.sheet), sheetOf(who.sheet)!, who.acts, n);
     },
     ...(own ? { cart: own.cart } : {}),
