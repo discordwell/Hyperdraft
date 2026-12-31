@@ -20,8 +20,8 @@ const g = (sign: Extract<Bit, { sign: string }>["sign"]): Bit => ({ sign }), t =
 /** How long an episode of the Podcast Host's is. In his row it begins longer and grows by an hour each: by two for each one, 41 of them on one morning were 1,700 hours of one card for a white collar's price, and won an apartment and a last boss
  *  before any evening (a player on Hard, 31 December 2026). */
 const episode = (side: Side, n: number, nth: number): number => (side === 1 ? n * nth : 3 + nth);
-/** Half of a week of whoever sits at the top, in round numbers: so much of any one person of his a Press Secretary up there lets through in a day. */
-export const halfWeek = (f: Pick<Fight, "room" | "lift">): number => 50 * Math.floor(([...f.room, ...f.lift].find((m) => m.top === true)?.week ?? Infinity) / 100);
+/** Half of a week of whoever sits at the top: so much of any one person of his a Press Secretary up there lets through in a day. To the hour: in round numbers it was 750 of a week of 1,570 (a player on Hard, 31 December 2026). */
+export const halfWeek = (f: Pick<Fight, "room" | "lift">): number => Math.floor(([...f.room, ...f.lift].find((m) => m.top === true)?.week ?? Infinity) / 2);
 /** So many evenings ahead the Kindergarten Strategist has planned. */
 const AHEAD = 3;
 /** The seven fields of somebody's week, as their calendar has them (board.tsx `Week`). */
