@@ -950,13 +950,13 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
   43.
 
 ### 6. The Ditch (`a3-ditch`, ramp)
-> **Your damage fills the ditch. At 500 a flood takes them and costs 15 health.**
+> **Your damage fills the ditch. At 500 a flood takes them and costs 14 health.**
 - **On the stage:** she rides the lip of a storm drain cut out whole and set on a plinth. Named first: the `water`. It
   stands in the drain as high as the sign's number says. There is a roar, it comes down brown, and an Attendant goes by
   holding on to a brass post.
 - **The rule:** the place's own, all fight: with the ditch between them a landing goes no further than the one it is on.
   All of it runs into the ditch, whatever he had left. Once 500 is in it (325 on Regular), it floods as that landing ends,
-  before they act: the flood costs her 15 health (8), which Block doesn't stop, and everyone who stood there as she landed
+  before they act: the flood costs her 14 health (8), which Block doesn't stop, and everyone who stood there as she landed
   and still stands is out of the fight. Then it is empty again. Whoever steps in on that landing stays dry.
 - **Why:** it is a drain, and what she lands runs off into it.
 - **It asks:** how large, on every turn, and on whom first.
@@ -965,11 +965,11 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
   stopped in first of all, the hardest first blow of the act, and then needs a turn to pull his axe out.
 - **The turn:** she sees the swing come down from the moment the fight opens. Block it, fell him under it, or land for 500
   and have the flood take him. Whoever fells both with less than 500 in all has a ditch so full that the next landing
-  floods it and wins for nothing. Whoever lands past 500 on the way pays 15 for one man, or for nobody.
+  floods it and wins for nothing. Whoever lands past 500 on the way pays 14 for one man, or for nobody.
 - **Changed:** whoever she had landed on and left standing was wet, and a ride let the flood take the wet. A deck that
   fells with every landing never had anybody wet, so the flood wasn't there for it ([act3-asks.md](act3-asks.md)). Then it
   hit her for 20, which a strong deck had the Block for ([hard-asks.md](hard-asks.md)). Until 31 December the others here
-  were soldiers of the Levy, who are after her bag in Act 1 alone.
+  were soldiers of the Levy, who are after her bag in Act 1 alone; the flood cost 15 then.
 
 ### 7. First Night (`a3-review`, floor)
 > **Your first landing pays 20 coin at 250, 40 at 500, 60 at 1,000, and so on.**

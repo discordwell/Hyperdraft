@@ -54,10 +54,11 @@ export const FOES3: readonly Foe[] = [
   },
   // A Greedygut with his axe over his head for three hundred years. She sees the swing from the moment the glass goes, and it is
   // the hardest first blow of the act; then the axe is stuck in the ground, and he has a turn's work to get it out.
+  // He has a little more health than the Attendant beside him, so it is he who stands on the map for the Ditch.
   {
-    key: "deep_brute", name: "Preserved Greedygut", hp: 34, data: { party: "preserved" },
+    key: "deep_brute", name: "Preserved Greedygut", hp: 35, data: { party: "preserved" },
     traits: [{ id: "mid_swing", name: "Stopped in Mid-Swing", says: "He finishes that swing first. Then his axe is stuck, and he needs a turn to pull it out." }],
-    first: [move("Finish the Swing", "knife", [hit(22)])],
+    first: [move("Finish the Swing", "knife", [hit(20)])],
     cycle: [move("Pull It Out", null, [block(12)]), move("Axe", "knife", [hit(6)])],
   },
   // The Gunner shoots a card out of her next hand. Each trick of a turn drops a shell into the next of his gun's six slots,
@@ -211,6 +212,8 @@ const ORDERS3: Orders = {
   "a3-hook": [[], [foeDefOf(FOES3.find((f) => f.key === "framer")!).pattern.actions.find((a) => a.name === "Pull at the Board")!.id]],
   // The one who was minding the case looks at the broken glass for a turn, so the swing comes down alone.
   "a3-ditch": ["late", []],
+  // He holds his bandage out to her for a turn. So the two hit together on turn 1, and on turn 2, when both are shut, he strikes alone.
+  "a3-blind": [[], [], "late"],
 };
 
 /** Act 3, as the story's act card names it. Its midpoint is *The Bailiffs*, the plain fight nearest the act's middle row. */

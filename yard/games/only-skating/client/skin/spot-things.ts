@@ -132,8 +132,8 @@ export const THINGS = {
   shapes: `<g stroke-dasharray="2.600 2.900">${P("M3 7h8.500v13H3Z", 2)}${P("M15 7h6v6.500h-6Z", 2)}</g>` + D(7.250, 3.200, 1.300) + D(18, 3.200, 1.300),
   /** A niche in the wall with nobody in it, and a label under it with nothing on it. */
   curtain: F("M3 17.500V9.500a9 9 0 0 1 18 0v8h-4V9.500a5 5 0 0 0-10 0v8Z") + F("M1 18.300h22v5H1ZM7.500 19.700v2.200h9v-2.200Z"),
-  /** A pane of glass somebody has gone through. */
-  pane: F("M1.500 1.500h21v21h-21ZM4.300 4.300l4.900 4.500 2-4.700 3.100 5 5.400-4.800-2.900 6.500 3.200 2.300-4.300 1.700 4 4.900-6.200-3.200-2.100 3.700-2.200-4.600-4.900 4.200 2.900-6.200-3.200-2.400 4-.9Z"),
+  /** The glass of a case she has ridden through: the one above with nothing in it, and a crack from top to foot. */
+  pane: P("M4.800 17V9.700a7.200 7.200 0 0 1 14.400 0V17", 2) + D(12, 1.800, 1.500) + F("M2.500 18.400h19v3.400h-19Z") + P("M14.200 3.400L10.300 7.300 14.300 10 9.300 13.300 12.300 17.300M14.300 10L18.800 11.800M9.300 13.300L5.200 12.200", 1.700),
   /** The wall of names, a number after each. */
   wall: F("M2 3h20v18.500H2ZM4.600 6v1.800h8.400V6ZM15.600 6v1.800h3.800V6ZM4.600 10v1.800h6.400V10ZM15.600 10v1.800h3.800V10ZM4.600 14v1.800h9.400V14ZM15.600 14v1.800h3.800V14ZM4.600 18v1.300h7.400V18Z"),
   /** A great stone fist, on its way down. */

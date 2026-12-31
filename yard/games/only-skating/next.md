@@ -3,7 +3,7 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/only-skating/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 31 December 2026, 10:15 UTC.
+Last changed: 31 December 2026, 17:20 UTC.
 
 ## Where it stands
 
@@ -14,6 +14,9 @@ Last changed: 31 December 2026, 10:15 UTC.
   trick of each turn score nothing, and nobody hides his move. What a sign hits for (`content/act1.ts` `sign`, 8 on Hard and 4 on Regular) is the number to turn: his health hardly matters. From 48 doors of the
   careful player on Hard he costs 13.7 health in 2.9 turns, where he cost 16.1 in 3.2. Still open: the fresh sign beside the drain of the Deep End, for whoever has beaten him, waits for the pool's new picture, and so
   do the figures' heights (`client/table.tsx`); the 3D stage behind the pictures still builds the old walls of signs, the bed and the guests (`client/skin/undercity.ts`, `skin/spots/safety.ts`, `skin/museum.ts`).
+- **Nobody follows her into the dome** since 31 December ([cast.md](../../../docs/yard/only-skating/cast.md), 3, *What gets loose*). The Levy want her bag in Act 1 and nowhere else; at the front they take a toll from whoever comes along their
+  trench. In Act 3 the Ditch, Bad News and Still Charging (A Long Way for a Bag until then) have exhibits that got loose, or Lord Alabaster's own. New is the people `preserved`, and in it the foe `deep_brute`, who stands in the Greedygut's pictures
+  (`looks`, `content/keys.ts`) until he has his own. Not repainted yet: the Preserved Trooper still holds his sack, the Greedygut a hook and no axe, and the last plinth of Still Charging is empty where its picture had the bag.
 - In the round of 27 and 28 December three people who had never seen the game played it by hand for hours (a desk on Regular, a phone held sideways on Regular, somebody with the wiki beside them on Hard), and most of
   what they wrote down was mended while they played ([hands.md](hands.md)). The next round begins with new players, for these have seen the game: two rounds in which somebody new finds nothing wrong and nothing they cannot tell, and
   this part is done.

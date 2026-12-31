@@ -63,7 +63,7 @@ const steps = (hard: boolean): number => (hard ? 6 : 4);
 
 /** What the Ditch holds before it floods, and what the flood costs her, past her Block and whoever it takes. */
 const ditch = (hard: boolean): number => (hard ? 500 : 325);
-const flood = (hard: boolean): number => (hard ? 15 : 8);
+const flood = (hard: boolean): number => (hard ? 14 : 8);
 /** What is in it once a landing has run into it, and whether that floods it. */
 const holdsAfter = ({ now }: SpotAt, landing: Landing | null): number => now.n + (landing?.deals ?? 0);
 const floods = (at: SpotAt, landing: Landing): boolean => holdsAfter(at, landing) >= ditch(isHard(at.es));
@@ -73,7 +73,7 @@ const STAR = { hard: 250, regular: 170, coin: 20, shown: 5 } as const;
 const star = (hard: boolean): number => (hard ? STAR.hard : STAR.regular);
 const stars = (hard: boolean, n: number): number => (n < star(hard) ? 0 : 1 + Math.floor(Math.log2(n / star(hard)) + 1e-9));
 /** What the Spear says will hurt her, and does: the health a landing costs while he stands. */
-const FORETOLD = 2;
+const foretold = (hard: boolean): number => (hard ? 3 : 2);
 /** The Spear, for as long as one of the others stands before him: the two Crushers are the door to the stamps, and he is behind it. */
 const behindTheDoor = (es: EncSim, uid: number): boolean => kindOf(es, "seer").includes(uid) && theirs(es).length > kindOf(es, "seer").length;
 /** What the line would land for on the first of them. */
@@ -380,12 +380,12 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   },
   "a3-blind": {
     ...(TWO_MORE ? { priced: "grind" as const } : {}),
-    says: (h) => `${tagged(h) ? "" : `Landing costs ${FORETOLD} health. `}Ride on without getting hurt: the Spear leaves.`,
-    rule: (h) => `He says you'll get hurt${tagged(h) ? "" : `, and while he stands each landing costs you ${FORETOLD} health, unless it wins the fight`}. Prove him wrong: end your turn on a ride, and if none of their hits takes your health, he is out of the fight as your next turn begins. He stands at the back: no landing reaches him while anybody stands before him, nor runs on to him from one of them.`,
+    says: (h) => `${tagged(h) ? "" : `Landing costs ${foretold(h)} health. `}Ride on without getting hurt: the Spear leaves.`,
+    rule: (h) => `He says you'll get hurt${tagged(h) ? "" : `, and while he stands each landing costs you ${foretold(h)} health, unless it wins the fight`}. Prove him wrong: end your turn on a ride, and if none of their hits takes your health, he is out of the fight as your next turn begins. He stands at the back: no landing reaches him while anybody stands before him, nor runs on to him from one of them.`,
     more: "It counts when none of their hits takes your health. No landing reaches him while anybody stands before him.",
     name: "He gives up",
     thing: "letter",
-    sign: (h) => figure(null, [{ does: "out", n: "1" }, ...(tagged(h) ? [] : [costs(FORETOLD)])]),
+    sign: (h) => figure(null, [{ does: "out", n: "1" }, ...(tagged(h) ? [] : [costs(foretold(h))])]),
     pays: [],
     allFight: true,
     turnStarts: ({ es, s }) => {
@@ -396,7 +396,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     gone: (at) => {
       if (kindOf(at.es, "seer").length === 0) lost(at);
     },
-    landCosts: ({ es }) => (tagged(isHard(es)) || kindOf(es, "seer").length === 0 ? null : { n: FORETOLD, says: `He said so: you lose ${FORETOLD} health.` }),
+    landCosts: ({ es }) => (tagged(isHard(es)) || kindOf(es, "seer").length === 0 ? null : { n: foretold(isHard(es)), says: `He said so: you lose ${foretold(isHard(es))} health.` }),
     out: ({ es }, uid) => behindTheDoor(es, uid),
     stands: ({ es }, uid) => (kindOf(es, "seer").includes(uid) ? [...(behindTheDoor(es, uid) ? [{ id: "at_back", name: "At the back", says: "No landing reaches him while anybody stands before him." }] : []), { id: "says_hurt", name: "Says you'll get hurt", says: "Ride on, and if none of their hits takes your health, he is out of the fight." }] : []),
     who: ({ es }) => kindOf(es, "seer").slice(0, 1),

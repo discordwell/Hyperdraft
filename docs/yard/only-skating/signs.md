@@ -211,7 +211,7 @@ on the map and under the pointer, and not on the sign in a fight.
 | Two Bidders | `paddle` | none | a first landing that leaves one up | **out** 1 | 35 coin, or a card offered already Fixed |
 | The Bailiffs | `shapes` | none | a landing that fells one whose kind is not on the line | **health** −2, a kind of theirs was played this turn | your oldest debt let go, or 25 coin |
 | The Play, Again | `curtain` | 0: Grip she still has | none, and a hit that will get through | **over**; **health** −3, a landing with Grip left | 30 coin |
-| A Long Way for a Bag | `bag` | 1: men still to fell, all but one | one left up, so she can ride on | **over** | 30 coin |
+| Still Charging | `pane` | 1: men still to fell, all but one | one left up, so she can ride on | **over** | 30 coin |
 | The Stairs of Old | `wall` | >1,234: her biggest landing | a landing bigger than that | **health** −6 | a Fix |
 | The Oathless | `hand` | 3: tricks until the next fist | in the colour of a loss when it is one | **health** −4, all the fists there are, counted |  |
 | Private View | `cloth` | none | in the colour of a loss while this line would clear the room | three tags hang beside it, a price for each one felled: spins and grinds **health** −8, hand tricks **coin** 25, flips **short** 1. The one this line would pay is lit, the others are pale; none is lit with nothing on the bar. What this landing comes to stands on LAND |  |
@@ -219,7 +219,7 @@ on the map and under the pointer, and not on the sign in a fight.
 | Lord Alabaster, The Deep End | `deep` | ×2: what the step she is on counts, for her landing and his blow alike | on every step under the first | (**hits them** harder, **you** harder) and nothing else. While a turn plays it turns with the wall and the lamp. What a landing's sand takes past her Block, 4 from turn 2, stands on LAND after his hit; RIDE ON has the next step's ×3 and its own sand |  |
 | Lord Alabaster, The Collection | `hung` | (4: pieces of the park still over the pool) | never | (**harder** +15 and **health** −5, a piece that falls, while one hangs): both together stand on each of them; (**points** ×2, those of a kind whose piece is down): it stands on that piece in the pool, and on the map on the sign |  |
 
-**The price tag** hangs on Hard at Attendants, The Play, First Night, A Long Way for a Bag and One for the Wall
+**The price tag** hangs on Hard at Attendants, The Play, First Night, Still Charging and One for the Wall
 ([hard-round-3.md](hard-round-3.md#1-the-price-tag)). It is one paper with the kind of trick that costs nothing there, a
 stroke, and the splash with −3 for every other kind. It stands after the place's own marks. It is pale once every other kind is
 paid for this turn, and awake again on the next. The same tag stands on the map beside whoever is at that stop. A card that
