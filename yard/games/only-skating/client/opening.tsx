@@ -32,6 +32,9 @@ export const OPENING_SHEET = `
 @keyframes skate-words { 0%, 5% { opacity: 0; } ${share(COME, GONE)}, ${share(GO, GONE)} { opacity: 1; } 100% { opacity: 0; } }
 [data-opens] [data-sprayed] path { stroke-dasharray: 1.05 2; animation: skate-pull var(--for) linear calc(${SPRAYS}ms + var(--from)) both; }
 @keyframes skate-pull { 0% { stroke-dashoffset: 1.05; opacity: 0; } 1% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
+/* The line that says the game is on its way waits until the words are gone. */
+body:has([data-opens]) [data-loading] { animation: skate-late ${LIFTED}ms step-end both; }
+@keyframes skate-late { 0% { opacity: 0; } 100% { opacity: 1; } }
 /* The page came for a run asked for on the one before it: the title as it stands. */
 [data-early]:has([data-kept-press]) [data-opening] { display: none; }
 [data-early]:has([data-kept-press]) [data-sprayed] path { animation: none; stroke-dasharray: none; }
