@@ -728,7 +728,7 @@ function Pocket(props: { readonly box: NonNullable<ZineGeometry["below"]>; reado
         <path d={d} fill="none" stroke={POCKET.lip} strokeWidth={1.2} strokeLinejoin="round" opacity={0.55} />
       </svg>
       {props.across ? (
-        <div className="col" style={{ position: "absolute", right: props.w - x + 14, ...(phone ? { bottom: props.h - y - h + 6 } : { top: y + h * 0.34 }), maxWidth: x - 20, gap: 2, alignItems: "flex-end", whiteSpace: "nowrap", ...WRITTEN }}>
+        <div className="col" style={{ position: "absolute", right: props.w - x + 14, ...(phone ? { bottom: props.h - y - h + (props.pays ? 6 : 26) } : { top: y + h * 0.34 }), maxWidth: x - 20, gap: 2, alignItems: "flex-end", whiteSpace: "nowrap", ...WRITTEN }}>
           {/* In two lines where there is no room for one, the first over where the one would stand. */}
           <span className="display" style={{ display: "flex", alignItems: "flex-end", height: "1em", fontSize: phone ? "var(--fs-lg)" : asText(27), lineHeight: 1, whiteSpace: "normal", textAlign: "right" }}><span>The Undercity</span></span>
           {props.pays && (
@@ -760,6 +760,8 @@ function whoWaits(s: Pick<MapStopFacts, "name">, word: string, up: boolean, room
 
 /** From a stop's middle to where its name ends beside the small sign that hangs there on a phone. */
 const TAG_BESIDE = 20;
+/** How broad the last one's name is on a phone ("Great No"), and the gap before it, in px: where the stops stand near each other, the way out's name ends there. */
+const LAST_NAME = 44, LAST_GAP = 4;
 
 /** Along the undercity's foot, under each of its stops, who waits there or what it is, so the whole road is read from the hole. A picture: each stop's own tooltip says it too. */
 function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry; /** The small sign of its trick stands at this stop. */ readonly tagged: (s: MapStopFacts) => boolean }) {
@@ -768,6 +770,8 @@ function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry; 
   if (box === null) return null;
   const under = new Set(map.stops.filter(isBelow).map((s) => s.id));
   const at = map.stops.filter(isBelow).map((s) => geo.at(s.id).x).sort((a, b) => a - b), apart = Math.min(...at.slice(1).map((x, i) => x - at[i]!));
+  // How far before the last stop its name begins on a phone.
+  const last = map.stops.find((s) => isBelow(s) && (s as Stop).pays?.relic === true), begins = (last !== undefined && props.tagged(last) ? TAG_BESIDE + LAST_NAME * text : (LAST_NAME * text) / 2) + LAST_GAP;
   return (
     <>
       {map.stops.filter(isBelow).map((s) => {
@@ -776,7 +780,7 @@ function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry; 
         // A phone's stops stand too near each other for every name: it says the way out and who is last.
         if (phone && !up && (s as Stop).pays?.relic !== true) return null;
         // There the way out's ends under its own ring, clear of the last one's name, which ends beside the sign of his trick where that hangs.
-        const ends = !phone ? null : up ? p.x + 6 : props.tagged(s) ? p.x - TAG_BESIDE : null;
+        const ends = !phone ? null : up ? p.x + Math.min(6, apart - begins) : props.tagged(s) ? p.x - TAG_BESIDE : null;
         return (
           <span key={s.id} aria-hidden="true" data-road-sign={s.id} style={{ position: "absolute", left: ends ?? p.x, top: box.y + box.h - high - 2, height: high, display: "flex", alignItems: "center", transform: `translateX(${ends === null ? "-50%" : "-100%"})`, whiteSpace: "nowrap", fontSize: "var(--fs-sm)", lineHeight: 1, pointerEvents: "none", textShadow: `0 1px 2px ${POCKET.shade}`, opacity: s.been === undefined ? 1 : 0.5 }}>
             {phone && up ? "Ladder up" : whoWaits(s as Stop, map.kinds[s.kind] ?? s.kind, up, apart / text)}
