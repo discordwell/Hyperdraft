@@ -15,8 +15,10 @@ const COME = 600, GO = 2050, GONE = 2450, LIFTED = 2800, SPRAYS = 2650, ALL = SP
 const share = (ms: number, of: number): string => `${((ms / of) * 100).toFixed(1)}%`;
 
 const GOLD = "#d8b25a", BONE = "#e6dcc0", BLACK = "#050507";
+/** Only what an address may not hold is written otherwise: with everything, it is half as long again, and it stands in the first page. */
+const address = (svg: string): string => `data:image/svg+xml,${svg.replace(/[%#<>]/g, encodeURIComponent)}`;
 const drawing = (it: { readonly w: number; readonly h: number; readonly is: string }, ink: string): string =>
-  `width: 100%; aspect-ratio: ${it.w} / ${it.h}; background: url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${it.w} ${it.h}"><g fill="${ink}" fill-rule="evenodd">${it.is}</g></svg>`)}") center / contain no-repeat`;
+  `width: 100%; aspect-ratio: ${it.w} / ${it.h}; background: url("${address(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${it.w} ${it.h}'><g fill='${ink}' fill-rule='evenodd'>${it.is}</g></svg>`)}") center / contain no-repeat`;
 
 /** Its part of the skin's sheet (sheet.ts), which the title before the script has too. */
 export const OPENING_SHEET = `
