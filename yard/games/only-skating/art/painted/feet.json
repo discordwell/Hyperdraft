@@ -1,0 +1,43 @@
+{
+ "lord-1": {
+  "stands": 240,
+  "shoves": 1002
+ },
+ "attendant-1": {
+  "stands": 204,
+  "threatens": 779,
+  "draws": 1242
+ },
+ "attendant-2": {
+  "thrusts": 492,
+  "ropes": 942,
+  "walks": 1346
+ },
+ "attendant-3": {
+  "hit": 213,
+  "kneels": 767,
+  "lies": 1359
+ },
+ "deep_attendant-1": {
+  "stands": 202,
+  "special": 761,
+  "lies": 1275
+ },
+ "crater_attendant-1": {
+  "stands": 193,
+  "special": 651,
+  "lies": 1221
+ },
+ "lord-2": {
+  "calls": 362,
+  "reads": 1053
+ },
+ "lord-3": {
+  "hit": 200,
+  "kneels": 952
+ },
+ "lord-4": {
+  "draws": 235,
+  "lies": 1182
+ }
+}

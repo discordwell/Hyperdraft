@@ -955,7 +955,10 @@
     }
    }
   ],
-  "lamps": true
+  "lamps": true,
+  "drop": [
+   "lies"
+  ]
  },
  "attendant": {
   "who": "like the guards in the pictures: a machine in the shape of a skeleton, dark worn gunmetal, bolts at every joint, cables for a neck, one dark slit in a blank steel skull and in that slit two small green lamps, side by side, no cloth, no white stone, three-toed steel claws for feet, thin as a railing; a long straight blade on a steel pole; over one shoulder a coil of thick red museum rope with brass hooks, the only colour on him, and a small blank paper label on a wire round his neck",
@@ -1003,7 +1006,10 @@
     }
    }
   ],
-  "lamps": true
+  "lamps": true,
+  "drop": [
+   "lies"
+  ]
  },
  "mummer": {
   "who": "a machine built to hold a doorway: like the guards in the pictures: a machine in the shape of a skeleton, dark worn gunmetal, bolts at every joint, cables for a neck, one dark slit in a blank steel skull and in that slit two small green lamps, side by side, no cloth, no white stone; squat, as wide as he is high, on short thick legs, and in place of hands his two arms carry the two plates of a press, each as big as a door and as thick as a kerbstone, black iron, their faces worn bright",
@@ -1094,19 +1100,22 @@
     "poses": {
      "hit": "rocked back, his near arm flung up, one white rib of the alabaster hood breaking off in pieces.",
      "kneels": "down on one knee, bent far over, both hands on the upright staff, a third of the hood broken away."
-    }
+    },
+    "size": 1.06
    },
    {
     "poses": {
      "draws": "he draws back for a blow, the staff level in both hands far back beside his hip, the green ball behind him.",
      "lies": "the body has been given up: it sits slumped on the base like a puppet that somebody dropped, skull on its chest, the two lamps in it OUT and dark, the hood burst and its white pieces lying round it, the cloak spread out flat, the staff fallen flat to the left with its ball dark."
-    }
+    },
+    "size": 1.07
    },
    {
     "poses": {
      "chains": "the near arm stretched straight up over his head, the cube on the tips of its long fingers, and he looks up at it, the staff upright in the other hand.",
      "carts": "he bends down and with the foot of his staff in both hands pries up something heavy before him to tip it over."
-    }
+    },
+    "later": true
    }
   ]
  },

@@ -72,11 +72,12 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
   weapon.name = 'weapon'; weapon.visible = false; weapon.add(end); base.add(weapon);
 
   const boss = acts.boss === true, blowOf = (using: string | undefined): Blow => (using === undefined ? undefined : acts.blows[using]) ?? acts.blows.any;
-  const left = acts.spare === undefined ? [] : NEXT.aside.map((_, i) => { const old = pane(url, sheet, acts.tone); old.mesh.visible = false; old.mesh.renderOrder = -1-i; base.add(old.mesh); return old; });
+  const left = acts.spare === undefined ? [] : NEXT.aside.map((_, i) => { const old = pane(url, sheet, acts.tone); old.mesh.visible = false; old.mesh.renderOrder = -1-i; old.uniforms.tone.value.multiplyScalar(.5); base.add(old.mesh); return old; });
   const split = acts.cracks === undefined ? null : cracks();
   if (split !== null) { him.uniforms.cracks.value = split.texture; him.uniforms.cracked.value = 1; }
   const moves = Object.entries(acts.moves).map(([name, blow]) => [moveMood(name), blow] as const);
   let move: Blow | undefined;
+  let fell = { with: 0, at: -1, up: 0 };
   let put = '', since = -9, over = false, had = 0, jolted = -9, rose = { at: Number.NaN, lay: false };
   /** Each new one goes through him with a jolt. */
   function feels(time: number): number {
@@ -123,7 +124,11 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
       if (drawn) show(acts.stands, time, { over: .1*soft(k), gives: .03*soft(k) }); else show(u < .8 ? acts.strikes ?? acts.blows.any.lands : acts.stands, time, { over: -.05*Math.max(0, 1-(u-STRIKES_AT)/.2) });
       return;
     }
-    const lain = acts.spare?.() ?? 0, coming = felled?.up;
+    const coming = felled?.up, count = acts.spare?.() ?? 0;
+    // The place counts him as lying there only once the next has come: until then it is known from his fall.
+    if (felled && fell.at < 0) fell = { with: count, at: time, up: 0 }; else if (!felled && fell.at >= 0 && (count > fell.with || time-fell.up > 3)) fell = { with: 0, at: -1, up: 0 };
+    if (coming !== undefined) fell.up = time;
+    const lain = fell.at >= 0 && fell.up > 0 ? Math.max(count, fell.with+1) : count;
     left.forEach((old, i) => {
       // The last one lies where he fell until the next comes in, and is pushed out of its way.
       const last = i === lain-1, away = last && felled && coming === undefined ? 0 : last && coming !== undefined ? soft(coming*2.2) : 1;

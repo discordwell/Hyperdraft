@@ -4,6 +4,8 @@ that has its pictures is painted. What is not there yet stays as it was (client/
 
   python3 lay.py RAW [--look DIR]
 
+Of one who is like another ("like"), people.json may say which of his own poses are not taken ("drop").
+
 RAW holds what orders.py ordered, by its names: KEY-1.png, KEY-2.png ... of a figure (people.json: which poses each sheet has),
 PLACE.png of a place and rides-GROUP.png of what she rides in three of them, moves-GROUP.png of the things that move there (places.json).
 
@@ -107,12 +109,14 @@ def main():
         own, base = raw / f"{key}-1.png", people[p["like"]]; hand = plan["figures"].get(p["like"])
         theirs = [dict(s) for s in figures[p["like"]]["sheets"]] if hand else [{"file": str(raw / f"{p['like']}-{n + 1}.png"), "poses": list(s["poses"]), "rows": 2 if len(s["poses"]) > 3 else 1, **{q: s[q] for q in ("size", "foot") if q in s}} for n, s in enumerate(base["sheets"])]
         if not own.exists() or not all(Path(s["file"]).exists() for s in theirs): return
-        mine = p["sheets"][0]; had = set(mine["poses"]); k = p.get("as_tall", 1) * tall_of(theirs[0]["file"], theirs[0]) / tall_of(own, mine)
+        mine = {**p["sheets"][0], "poses": [q for q in p["sheets"][0]["poses"]]}; drop = p.get("drop", []); had = set(mine["poses"]) - set(drop); k = p.get("as_tall", 1) * tall_of(theirs[0]["file"], theirs[0]) / tall_of(own, mine)
         for s in theirs: s["size"] = s.get("size", 1) * k; s["poses"] = [None if q in had else q for q in s["poses"]]; s["foot"] = {q: v for q, v in s.get("foot", {}).items() if q not in had}
-        figures[key] = {"unit": round(tall_of(own, mine) * p.get("self", 1)), "sheets": [{"file": str(own), "poses": list(mine["poses"]), "rows": 1, **({"foot": mine["foot"]} if "foot" in mine else {})}, *[s for s in theirs if any(s["poses"])]]}
+        figures[key] = {"unit": round(tall_of(own, mine) * p.get("self", 1)), "sheets": [{"file": str(own), "poses": [None if q in drop else q for q in mine["poses"]], "rows": 1, **({"foot": mine["foot"]} if "foot" in mine else {})}, *[s for s in theirs if any(s["poses"])]]}
         small.append((key, p, own, cuts(Image.open(own).convert("RGBA"), len(mine["poses"]), 1)[0]))
     for key, p in people.items():
         if "like" in p and key not in plan["not"]: another(key, p); continue
+        # A sheet that may come later is waited for by nobody: until then its poses are the ones nearest to them (foes.ts `show`).
+        p = {**p, "sheets": [s for n, s in enumerate(p["sheets"]) if not (s.get("later") and not (raw / f"{key}-{n + 1}.png").exists())]}
         files = [raw / f"{key}-{n + 1}.png" for n in range(len(p["sheets"]))]
         if key in figures or key in plan["not"] or "like" in p or not all(f.exists() for f in files): continue
         sheets = []
@@ -159,8 +163,8 @@ def main():
     # What ground each foe takes as he stands painted, for the page, which lays them out before the stage is there.
     import re
     laid = {k: [float(v) for v in c.split(",")] + [float(u)] for k, u, c in re.findall(r'"([\w-]+)": \{ wide: \d+, high: \d+, unit: ([\d.]+), cuts: \{.*?"stands": \[([^\]]*)\]', TS.read_text())}; foes = {k for k, *_ in small} | {"brother"}
-    span = lambda c: f"{{ left: {c[4] / c[-1] * .92:.2f}, right: {(c[2] - c[4]) / c[-1] * .92:.2f}, top: {c[5] / c[-1]:.2f} }}"
-    SPANS.write_text("// Written by art/painted/lay.py: do not edit. How far each painted foe reaches to both sides of his feet, in shares of the height a\n// figure is built in, and how high he is as he stands, what he holds over his head with him, in his own heights.\nexport const PAINTED: Readonly<Partial<Record<string, { readonly left: number; readonly right: number; readonly top: number }>>> = {\n" + "".join(f"  {k}: {span(c)},\n" for k, c in laid.items() if k in foes) + "};\n")
+    span = lambda c: f"{{ left: {c[4] / c[-1] / .92:.2f}, right: {(c[2] - c[4]) / c[-1] / .92:.2f}, top: {c[5] / c[-1] / .92:.2f} }}"
+    SPANS.write_text("// Written by art/painted/lay.py: do not edit. How far each painted foe reaches to both sides of his feet, in shares of the height a\n// figure is built in, and how high he is as he stands, what he holds over his head with him, in the same.\nexport const PAINTED: Readonly<Partial<Record<string, { readonly left: number; readonly right: number; readonly top: number }>>> = {\n" + "".join(f"  {k}: {span(c)},\n" for k, c in laid.items() if k in foes) + "};\n")
     print("\n".join(finds))
     print("places:", ", ".join(grounds) or "none", "| people:", ", ".join(k for k, *_ in small) or "none")
 

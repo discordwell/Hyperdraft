@@ -31,12 +31,12 @@ const LAYERS: readonly Layer[] = [
 let standing: ReturnType<typeof paintedPlace> | null = null;
 const LORD: Acts = {
   stands: 'stands', shows: {}, walks: ['stands', 'stands'], idles: { pose: 'reads', every: 13, for: 3.2 },
-  blows: { any: { drawn: 'draws', lands: 'shoves', tip: [.01, .36] } },
-  moves: { 'Off the Floor, Please': { drawn: 'draws', lands: 'shoves', tip: [.01, .36] }, 'Call an Attendant': { drawn: 'calls', lands: 'calls', tip: [.02, .3] } },
+  blows: { any: { drawn: 'draws', lands: 'shoves', tip: [.01, .39] } },
+  moves: { 'Off the Floor, Please': { drawn: 'draws', lands: 'shoves', tip: [.01, .39] }, 'Call an Attendant': { drawn: 'calls', lands: 'calls', tip: [.02, .387] } },
   // Each time the floor is filled in, one of his surrogates lies there.
   spare: () => ['sand1', 'sand2'].filter((s) => (standing?.done(s) ?? 0) > .02).length,
   hit: 'hit', kneels: 'kneels', lies: 'lies', wide: .3, boss: true, tone: STEEL,
-  cracks: { count: () => (standing?.done('marks') ?? 0)*STROKES.length, off: { draws: [-.1, -.26], shoves: [-.06, -.12], calls: [0, .02], reads: [.04, -.02], hit: [.02, -.03], kneels: [.06, -.36], lies: [.1, -.55] } },
+  cracks: { count: () => (standing?.done('marks') ?? 0)*STROKES.length, off: { shoves: [-.113, -.133], calls: [.067, -.01], reads: [-.113, -.083], hit: [.204, -.01], kneels: [-.006, -.263], draws: [-.093, -.28], lies: [-.063, -.34] } },
 };
 /**
  * Her wheels' tracks up the pool's wall, a stroke a trick (../strokes.ts): rubber on the tiles, so what is painted there is only
@@ -96,7 +96,7 @@ function world() {
         deck.lay(a, x, top, w, h); more.lay(a, x-w, top, w, h, 1, 2);
         const slab = px*.75, tile = FLOOR.wide*slab, from = x+SHALLOW.toe*px;
         under.lay(a, from-.1, floor-FLOOR.top*slab, 1.3*a-from+.1, FLOOR.high*slab, 0, (1.3*a-from+.1)/tile);
-        const wide = STEP.wide*slab*1.08; his.lay(a, step.x*a-wide*.5, step.y-STEP.top*slab, wide, floor-step.y+STEP.top*slab+.002);
+        const wide = STEP.wide*slab*1.5; his.lay(a, step.x*a-wide*.5, step.y-STEP.top*slab, wide, floor-step.y+STEP.top*slab+.002);
         stand(cart.g, .452, .27, sizes.cart, a); stand(heap.g, .418, floor+.004, sizes.heap, a);
         const lip = .352, foot = floor-.075, near = 5-1.7; pours.position.set(((.452-.5)*a-.092)*near, (.5-(lip+foot)/2)*near, 1.7); pours.scale.set(.085*near, (foot-lip)*near, 1);
         lain.forEach(({ g }, i) => stand(g, loads[i]![1], floor+.002, sizes.load[i]!, a));
