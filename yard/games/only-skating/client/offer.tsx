@@ -337,18 +337,16 @@ function PriceClose(props: { readonly price: GiftPrice; readonly deck: OfferProp
 /** The health a god takes there and then, in the sign of what LAND and RIDE ON take. */
 const HealthWanted = (props: { readonly hp: number; readonly h: number }) => <Price comes={{ n: props.hp, fatal: false }} h={props.h} star={0} attrs={{ "data-price-health": props.hp }} />;
 
-/** His still (the look's `char.bailiff.idle`): its size, and the box in it he fills. */
-const HIS = { w: 2096, h: 1808, at: { x: 983, y: 511, w: 1042, h: 1198 } } as const;
+/** He as he is cut out for the map: he fills his picture, so wide where he is one high. */
+const HIS = 320 / 480;
 
 /** The Bailiff as the price draws him, `h` tall over what is said of him: after her, lit cold with the gods' violet behind him, or paid, a shadow with his back to her. */
 function Him(props: { readonly says?: string; readonly gone: boolean; readonly h: number }) {
-  const { h, gone } = props, k = h / HIS.at.h;
+  const { h, gone } = props, w = h * HIS;
   return (
     <span data-him={gone ? "gone" : "after"} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, minWidth: 0, textAlign: "center", color: gone ? "inherit" : GODS_SAY_INK }}>
-      <span aria-hidden="true" style={{ position: "relative", flex: "none", width: HIS.at.w * k, height: h, ...(gone ? { transform: "scaleX(-1)", opacity: 0.3 } : { filter: `brightness(2.1) drop-shadow(0 0 1px ${GODS_INK}) drop-shadow(0 0 3px ${GODS_INK})` }) }}>
-        <span style={{ position: "absolute", left: -HIS.at.x * k, top: -HIS.at.y * k, width: HIS.w * k, height: HIS.h * k }}>
-          <Art artKey="char/bailiff/idle" w={HIS.w * k} h={HIS.h * k} fit="contain" />
-        </span>
+      <span aria-hidden="true" style={{ flex: "none", width: w, height: h, ...(gone ? { transform: "scaleX(-1)", opacity: 0.3 } : { filter: `brightness(1.25) drop-shadow(0 0 1px ${GODS_INK}) drop-shadow(0 0 3px ${GODS_INK})` }) }}>
+        <Art artKey="foe/bailiff" w={w} h={h} fit="contain" />
       </span>
       {props.says}
     </span>

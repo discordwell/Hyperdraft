@@ -29,8 +29,8 @@ type Who = Trace["who"];
 const BACK: Readonly<Record<Who, { readonly foe: "handful" | "lost" | "inspector" | "bedtime" | "quiet"; readonly met: string; readonly quits?: PartKey; readonly figure: Figure; readonly tall: number }>> = {
   worms: { foe: "handful", met: "a1-under-robe", quits: "can_of_worms", figure: FIGURES.handful, tall: 0.2 },
   lost: { foe: "lost", met: "a1-under-hush", quits: "finders_keepers", figure: FIGURES.lost, tall: 0.3 },
-  inspector: { foe: "inspector", met: "a1-under-safety", quits: "stamp_of_approval", figure: FIGURES.inspector, tall: 0.42 },
-  bedtime: { foe: "bedtime", met: "a1-under-safety", figure: FIGURES.bedtime, tall: 0.46 },
+  inspector: { foe: "inspector", met: "a1-under-safety", quits: "stamp_of_approval", figure: FIGURES.inspector, tall: 0.2 },
+  bedtime: { foe: "bedtime", met: "a1-under-safety", figure: FIGURES.bedtime, tall: 0.17 },
   quiet: { foe: "quiet", met: "a1-under-hush", figure: FIGURES.quiet, tall: 0.5 },
 };
 const WHO: readonly Who[] = ["worms", "lost", "inspector", "bedtime", "quiet"];

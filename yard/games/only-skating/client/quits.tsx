@@ -23,14 +23,16 @@ import { POCKET, SIGN_RED } from "./skin/palette.ts";
 
 /** A figure of the undercity: its art, the picture's shape and where the figure stands in it, as shares of the picture (its height, its width, its foot off the bottom and its middle). */
 export type Figure = { readonly art: string; readonly wide: number; readonly tall: number; readonly broad: number; readonly foot: number; readonly mid: number };
+/** Whoever is painted, as he is cut out for the map: his picture is `w` by `h` and he fills it. */
+const cutOut = (who: string, w: number, h: number): Figure => ({ art: `foe/${who}`, wide: w / h, tall: 1, broad: 1, foot: 0, mid: 0.5 });
 export const FIGURES = {
   worms: { art: "thing/worms", wide: 296 / 480, tall: 1, broad: 1, foot: 0, mid: 0.5 },
-  handful: { art: "char/handful/idle", wide: 900 / 1200, tall: 433 / 1200, broad: 387 / 900, foot: 73 / 1200, mid: 483 / 900 },
-  lost: { art: "char/lost/idle", wide: 1760 / 1360, tall: 1145 / 1360, broad: 1422 / 1760, foot: 70 / 1360, mid: 983 / 1760 },
-  inspector: { art: "char/inspector/idle", wide: 1232 / 1392, tall: 1218 / 1392, broad: 735 / 1232, foot: 95 / 1392, mid: 562 / 1232 },
-  bedtime: { art: "char/bedtime/idle", wide: 2000 / 1632, tall: 1482 / 1632, broad: 994 / 2000, foot: 71 / 1632, mid: 990 / 2000 },
-  quiet: { art: "char/quiet/idle", wide: 1152 / 1600, tall: 1157 / 1600, broad: 696 / 1152, foot: 113 / 1600, mid: 636 / 1152 },
-} as const satisfies Readonly<Record<string, Figure>>;
+  handful: cutOut("handful", 468, 389),
+  lost: cutOut("lost", 446, 465),
+  inspector: cutOut("inspector", 480, 227),
+  bedtime: cutOut("bedtime", 478, 199),
+  quiet: cutOut("quiet", 127, 480),
+} satisfies Readonly<Record<string, Figure>>;
 /** Each of them who quits. */
 const QUITS: Readonly<Record<RoadPart, Figure>> = { can_of_worms: FIGURES.worms, finders_keepers: FIGURES.lost, stamp_of_approval: FIGURES.inspector };
 
@@ -99,7 +101,7 @@ export function WantsOut(props: { readonly relic: string; readonly x: number; re
 export const SIGN: CSSProperties = { background: "var(--ink)", color: "var(--paper)", border: `2px solid ${SIGN_RED}`, padding: "0 6px", lineHeight: 1.2, whiteSpace: "nowrap" };
 
 /** How tall each stands beside her, as a share of her own height. */
-const BESIDE: Readonly<Record<RoadPart, number>> = { can_of_worms: 0.42, finders_keepers: 0.5, stamp_of_approval: 0.78 };
+const BESIDE: Readonly<Record<RoadPart, number>> = { can_of_worms: 0.42, finders_keepers: 0.5, stamp_of_approval: 0.36 };
 const FRAMES = `@keyframes skate-beside { 0%, 100% { transform: none } 50% { transform: scale(1.03, .97) } }
 @keyframes skate-beside-does { 0% { transform: none } 30% { transform: translateY(-14%) scale(1.12) } 100% { transform: none } }`;
 
@@ -158,8 +160,8 @@ export function Companion(props: { readonly line: LineView; readonly relics: Obs
         <QuitterFigure relic={relic} tall={tall} />
       </div>
       {sign !== null && (
-        // Over a low one, at the foot of the Limpet, whose top is up beside the gifts she wears; a long one runs on to the right, never off the page.
-        <span style={{ position: "absolute", left: 4 - left, right: 0, bottom: q.key === "stamp_of_approval" ? 0 : "100%", display: "flex", justifyContent: "safe flex-end" }}>
+        // A long one runs on to the right, never off the page.
+        <span style={{ position: "absolute", left: 4 - left, right: 0, bottom: "100%", display: "flex", justifyContent: "safe flex-end" }}>
           <span className="display" data-lit={sign.lit} style={{ ...SIGN, ...(sign.lit === true ? { background: SIGN_RED } : {}), fontSize: props.phone === true ? "var(--fs-sm)" : "var(--fs-md)" }}>{sign.says}</span>
         </span>
       )}
