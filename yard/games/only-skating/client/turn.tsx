@@ -477,7 +477,7 @@ export function seizedOf(state: GameState, obs: Observation): readonly Seized[] 
 }
 
 /**
- * Her deck as every page that shows it says it: a card the Inspector has turned into a free copy costs nothing and says
+ * Her deck as every page that shows it says it: a card the Limpet has turned into a free copy costs nothing and says
  * so, as its stamp does in her hand. Not on the page that doubles one, for the double costs what the card prints.
  */
 export function freeInDeck(state: GameState, obs: Observation): Observation {

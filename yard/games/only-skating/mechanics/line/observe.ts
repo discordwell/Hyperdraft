@@ -188,13 +188,13 @@ function neverLands(es: EncSim, landing: Landing): Landing {
 const fixesOf = (es: EncSim, s: LineState, run: () => EndCopy): ReturnType<typeof fixWords> =>
   wouldFix(es, s).length === 0 ? null : fixWords(es, run().heard.flatMap((h) => h.fixed ?? []));
 
-/** What the Inspector makes of the line as turn 1 ends, however it ends: "The Inspector turns Ollie into a free 540, and makes 540 free."; nothing where he stamps none. */
+/** What the Limpet makes of the line as turn 1 ends, however it ends: "The Limpet turns Ollie into a free 540, and makes 540 free."; nothing where it changes none. */
 function stampWords(es: EncSim, s: LineState): readonly string[] {
   const made = stampOf(es, s);
   if (made === null) return [];
   const to = cardName(es, made.last), names = made.firsts.map((uid) => cardName(es, uid)), others = names.filter((x) => x !== to), [one, two] = others;
   const turns = one === undefined ? [] : two === undefined ? [`turns ${one} into a free ${to}`] : [`turns ${one} and ${one === two ? "the other one" : two} into free copies of ${to}`];
-  return [`The Inspector ${[...turns, ...(others.length === names.length ? [] : [`makes ${to} free`])].join(", and ")}.`];
+  return [`The Limpet ${[...turns, ...(others.length === names.length ? [] : [`makes ${to} free`])].join(", and ")}.`];
 }
 
 /** The Land button's price on one foe (promise 3): "17 × 1.5 = 25. The Kick lets one go." */
@@ -259,7 +259,7 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   if (beside !== null) words.push(beside);
   if (holds(es, "tow_rope")) words.push(...towedWords(es, run().heard));
   if (holds(es, "magazine_shin_guards")) words.push(...shinWords(es, run().heard));
-  // The trick he would hang may be gone by the time he does (what the Stamp of Approval turns into another).
+  // The trick he would hang may be gone by the time he does (what Clutch turns into another).
   const does = next?.nextDoes ?? null, lets = does?.does === "collect" ? takesBlock(goesOn ? null : run().collected) : does?.does === "frame" && !goesOn && !run().heard.some((h) => h.ev === FOE_EV.seized) ? null : does;
   if (lets !== null && lets.says !== "") words.push(lets.says);
   if (anyway > 0) words.push(`${whoCloses(aloneOf(es, (uid) => landing.fells.includes(uid) || go.has(uid)))} for ${anyway} all the same${closed?.n === 0 ? `: that's ${anyway * hangs(es, s)} points on your line, and nothing off you` : ", and no Block stops it"}.`);
@@ -345,7 +345,7 @@ function fallenWords(es: EncSim, s: LineState, landing: Landing, go: ReadonlySet
     if (at < 0 || go.has(e.uid) || getsUpWith(es, s, e) === 0) return [];
     const name = capitalize(foeName(es, e));
     if (!landing.up.includes(e.uid)) return [`${name} stays down.`];
-    // With what he has as she comes to him: Old No's signs may have fallen just before, and he is up again by Encore's rule and not by theirs.
+    // With what he has as she comes to him: The Great No's signs may have fallen just before, and he is up again by Encore's rule.
     const back = getsUpWith(es, s, e, landing.fells.slice(0, at).filter((uid) => !landing.up.includes(uid)));
     // What tips over them is none of her landing: no fat spits back at it (landing.ts `dealThing`).
     const spits = tipped ? 0 : spitsBack(es, e.uid, e.hp);
@@ -811,7 +811,7 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
   if (v.marks.lifted.length > 0) out.push(`  Shorthanded: your draw was ${v.marks.lifted.length} short this turn.`);
   const m = v.management;
   if (m.worms > 0) out.push(`  Worms in your bearings: ${m.worms === 1 ? "one spin" : `${m.worms} spins`} of your landing ${m.worms === 1 ? "counts" : "count"} for nothing.`);
-  if (m.hush?.next === true) out.push("  Shh: the next trick scores nothing.");
+  if (m.hush?.next === true) out.push("  The next trick scores nothing.");
   for (const b of m.bans) out.push(`  A sign says NO ${KIND_WORD[b.kind].many.toUpperCase()}: each one hits you for ${b.hits}.`);
   if (m.long !== null) out.push(`  Too long: ${longSays(m.long)}`);
   for (const c of v.cards) if (c.framed !== undefined) out.push(`  In a frame: ${c.name} scores only if you land on the foe who has it.`);

@@ -64,7 +64,7 @@ export function sweptOf(map: MapFacts, leaves: boolean): string | null {
   return null;
 }
 
-/** The undercity's No over a stop so large: its red ring with the bar across, as Old No wears it. */
+/** The undercity's No over a stop so large: its red ring with the bar across, as The Great No wears it. */
 export function NoWayBack(props: { readonly size: number }) {
   return (
     <svg data-no-way="" aria-hidden="true" viewBox="-12 -12 24 24" style={{ position: "absolute", inset: -props.size * 0.04, width: props.size * 1.08, height: props.size * 1.08, pointerEvents: "none", overflow: "visible" }}>

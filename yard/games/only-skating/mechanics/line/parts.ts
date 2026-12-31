@@ -47,7 +47,7 @@ export type UsualFight = {
 };
 
 /** A card of a deck as a part reads it, its costs by its tier. */
-export type HeldCard = { readonly key: CardKey; readonly card: PoolCard; readonly tier: 0 | 1; /** One of the Inspector's free copies (company.ts `costsNothing`). */ readonly free?: true };
+export type HeldCard = { readonly key: CardKey; readonly card: PoolCard; readonly tier: 0 | 1; /** One of the Limpet's free copies (company.ts `costsNothing`). */ readonly free?: true };
 /**
  * A deck and what else of the run a part may be for: its cards, how many in all, the kinds by how many cards each has, most
  * first, her coin, what she owes and was blessed with, the parts on her board, and how many kinds a fight's bar starts with.
@@ -610,7 +610,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   stamp_of_approval: {
     suits: (c) => isTrick(c.card) && costOf(c) >= 2,
     says: (p) => `As turn 1 ends, the first ${numberWord(p.stampCards)} cards of your line turn into copies of its last trick, for good. They're in your next hand. The last ${numberWord(p.stampFree)} copies are free.`,
-    did: (n) => `${n} stamped`,
+    did: (n) => `${n} hatched`,
     // Five of her weakest turned into it by the middle of what is left of the run, each in her hand in half the fights, at no energy.
     worth: (w) => 5 * 0.5 * (9 * w.times * w.foe + 2 * w.symbol("spin") + w.energy),
     reads: ["land", "energy"],

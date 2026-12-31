@@ -23,7 +23,8 @@ import { partyGlyph } from "./shape.tsx";
 import { KIND_INK, PALETTE } from "./skin.tsx";
 import { SIGN_RED } from "./skin/palette.ts";
 import { godMark, icons } from "./skin/flat.ts";
-import { MARKS, NET_RIM, THINGS, struck } from "./skin/spot-things.ts";
+import { MARKS, NET_RIM, THINGS, THING_NAMES, struck } from "./skin/spot-things.ts";
+import type { SpotThing } from "./skin/spot-things.ts";
 import { splash } from "./skin/splash.ts";
 import { STOP_SIGNS, UNDERCITY_SIGN, cut, dot } from "./skin/stop-signs.ts";
 
@@ -56,7 +57,7 @@ const dues = `<g transform="translate(12 12) scale(0.76)"><path fill-rule="eveno
 /** A skate spot's shape, drawn as the symbol of the kind it helps (the pack's `SHAPE_KIND`; LN617, LN638). */
 const spot = (shape: SpotShape, title: string): G => ({ svg: kind(SHAPE_KIND[shape]), title });
 
-/** A kind of trick that is not to be done: Old No's sign. */
+/** A kind of trick that is not to be done: The Great No's sign. */
 const NO = Object.fromEntries(KINDS.map((k) => [`no-${k}`, { svg: struck(kind(k)), title: `No ${k === "hands" ? "Hands" : `${k}s`}` }])) as { readonly [K in Kind as `no-${K}`]: G };
 
 /** The Huntsman's net round a kind of trick: its rim and its weights, as his own sign has them, and the symbol whole inside it. Regression (2026-12-24, on the page at 30 px): with all its cords drawn over the symbol nobody could say which kind it was. */
@@ -194,15 +195,15 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   // A card fewer in the hand she is about to be dealt.
   shorthanded: { svg: `<g transform="translate(-.4 -1.5) scale(.84)">${FAN}</g>` + FEWER, title: "Shorthanded" },
   framed: { svg: THINGS.frame!, title: "Framed" },
-  // The Management's (line/habits.ts): a clock past bedtime, worms, silence, a kind of trick forbidden, a bite gone from a card.
+  // The undercity's (line/habits.ts), and the bosses': a belly half full, a number struck out, a kind of trick forbidden, a card on its way out of her hand.
   fat: { svg: cut("M10 1c4.5 5.8 7.5 9.5 7.5 13.5a7.5 7.5 0 0 1-15 0C2.5 10.5 5.5 6.8 10 1ZM5.7 14.5a4.3 4.3 0 0 0 4.3 4.3v-2.5a1.8 1.8 0 0 1-1.8-1.8ZM19.7 3.5c1.9 2.4 3 4 3 5.5a3 3 0 0 1-6 0c0-1.5 1.1-3.1 3-5.5Z"), title: "Hot Fat" },
   falls: { svg: cut("M.8 20.9H23.2V23.7H.8ZM8 15.2H14L18.2 5.6L21.2 7L16.5 19.5H8Z") + dot(4, 16.2, 3.3) + strip("M16.8 18.6L22.8 12.4", 2.8), title: "Goes Down" },
   gets_up: { svg: cut("M.8 20.8H23.2V23.6H.8ZM5.5 8.4H11.5L12 12.6L9.7 13.4L15 15V20H11.8V17.2L6.5 16.5L5.8 18.8H2V16L4.2 15.6ZM18.4 1.4L23.6 7.2H20.1V14H16.7V7.2H13.2Z") + dot(8.2, 4.2, 3.2), title: "Gets Back Up" },
   // The best landing he has seen.
   seen: { svg: cut("M.6 12Q6 4 12 4T23.4 12Q18 20 12 20T.6 12ZM12 6.6A5.4 5.4 0 1 0 12 17.4A5.4 5.4 0 1 0 12 6.6Z") + dot(12, 12, 2.9), title: "Seen Better" },
-  // How many turns she has ridden on, which he counts.
-  up_late: { svg: cut("M13.6.9A11.3 11.3 0 1 0 23.1 14.8A9.2 9.2 0 0 1 13.6.9ZM19 1.2L20.2 4.4L23.4 5.6L20.2 6.8L19 10L17.8 6.8L14.6 5.6L17.8 4.4Z"), title: "Up Late" },
-  hush: { svg: cut("M.3 8.4H4.8L11.8 1.5V22.5L4.8 15.6H.3Z") + strip("M14.6 7.6L23 16.4M23 7.6L14.6 16.4", 2.7), title: "Shh" },
+  // A tick's belly, half full: it drinks the turns she has ridden on.
+  up_late: { svg: ring(12, 14, 6.9, 2.2) + cut("M6.6 14.300h10.800a5.400 5.400 0 0 1-10.800 0ZM9.500 6.400L10.300 2.600L11.200 4.200H12.800L13.700 2.600L14.500 6.400Z") + strip("M5.900 10L2.300 7.300M4.700 14H1M5.900 18L2.300 21M18.100 10l3.600-2.700M19.300 14H23M18.100 18l3.600 3", 1.8), title: "Filling Up" },
+  hush: { svg: cut("M3.500 1h17v22h-17ZM8 5V12.800h5.200a1.900 1.900 0 0 1 0 3.800H8V19.400h5.400a4.700 4.700 0 0 0 0-9.400H10.900V7.800H16V5Z") + `<path d="M1.500 18.500L22.500 5.500" stroke="${SIGN_RED}" stroke-width="3.200" stroke-linecap="round"/>`, title: "Scores Nothing" },
   ...NO,
   ...NETTED,
   // ---- what a place's rule does ----
@@ -214,10 +215,10 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   "no-trick": { svg: struck(TRICK), title: "Not here" },
   heavier: { svg: cut("M2.500 1.500h19v10.500h-19Z") + strip("M12 12V23", 3.8), title: "Heavier" },
   lighter: { svg: cut("M6 9.500h12v6.500h-12Z") + strip("M12 16V23", 2.6), title: "Lighter" },
-  eaten: { svg: cut("M2.5 2h9.3a3.4 3.4 0 0 0 2 5 3.4 3.4 0 0 0 3.7 4.2 3.2 3.2 0 0 0 3.5 1.3V22.5H2.5ZM16 1.5h3.2v3.2H16ZM20 6h3v3h-3Z"), title: "Eaten next" },
+  eaten: { svg: cut("M4.500 12.500h15V23h-15ZM12 .6L18 7H13.900V11H10.100V7H6Z"), title: "Taken next" },
   worm: { svg: strip("M2 20.5c3-5 5.5-4.5 7 0 1.2 3 5.5 2 6-2 .4-3.5-3-6-2-10 .9-3.7 4-5 7.5-5", 4.6) + dot(20.3, 3.7, 2.7), title: "Eaten for good if you play it first" },
   put_by: { svg: cut("M5.3.6H18.7A2 2 0 0 1 20.7 2.6V21.4A2 2 0 0 1 18.7 23.4H5.3A2 2 0 0 1 3.3 21.4V2.6A2 2 0 0 1 5.3.6ZM7 4.6V7L10.5 12L7 17V19.4H17V17L13.5 12L17 7V4.6Z"), title: "Left in your hand, it waits, and goes off once more for every turn it does" },
-  stamped: { svg: cut("M8 1h8v4l-1.5 5.5H21V16H3v-5.5h6.5L8 5ZM2 18.5h20V22.5H2Z"), title: "Turned into this by the Inspector: it costs nothing" },
+  stamped: { svg: cut("M12 .8C16.800 .8 20.600 8 20.600 14.200A8.600 9 0 0 1 3.400 14.200C3.400 8 7.200 .8 12 .8ZM3.700 11.600L7.400 14.500L10.200 11L13.600 14.900L16.600 11.400L20.300 13.900V16.300L16.800 14.100L13.600 17.800L10.200 13.900L7.500 17.200L3.500 14.300Z"), title: "It hatched into this: it costs nothing" },
   chip: { svg: `<g transform="translate(11 12.5) rotate(-8)">${cut("M-9.5-10.5L-1-10.5L-2.5-6L.5-2.5L-2.5 1.5L-.5 5L-2.5 9.5H-9.5Z")}</g><g transform="translate(13 12.5) rotate(8)">${cut("M1.5-10.5H9.5V9.5H.5L2.5 5L.5 1.5L3.5-2.5L.5-6Z")}</g>`, title: "Out of the Wood Chipper: one free play, then it's gone" },
   whistled: { svg: STOP, title: "Whistled" },
   // ---- intents, by the parties' wants and acts ----
@@ -307,6 +308,6 @@ const titled = (name: string): string => name.charAt(0).toUpperCase() + name.sli
 const FACES: Readonly<Record<string, G>> = Object.fromEntries((Object.keys(FACE) as PartyId[]).map((p) => [partyGlyph(p), { svg: FACE[p], title: titled(parties[p].name) }]));
 
 /** The things of the places, each by the name its place gives it, and struck out for whoever the place's rule passes over. */
-const AT: Readonly<Record<string, G>> = Object.fromEntries(Object.entries(THINGS).flatMap(([k, svg]) => { const name = k.replaceAll("-", " "); return [[thingGlyph(k), { svg, title: titled(name) }], [notThingGlyph(k), { svg: struck(svg), title: "Not one of them" }]]; }));
+const AT: Readonly<Record<string, G>> = Object.fromEntries(Object.entries(THINGS).flatMap(([k, svg]) => { const name = THING_NAMES[k as SpotThing] ?? k.replaceAll("-", " "); return [[thingGlyph(k), { svg, title: titled(name) }], [notThingGlyph(k), { svg: struck(svg), title: "Not one of them" }]]; }));
 
 export const glyphs: GlyphSet = { ...SHAPE, ...MORE, ...FACES, ...AT };

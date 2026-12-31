@@ -361,22 +361,19 @@ export const PROOFS: Proofs = {
   },
   "up-and-hits": {
     says: "yes",
-    shows: "the Huntsman felled on a net's turn nets her all the same, and so does Old No behind his sign; the one who stays down does not",
+    shows: "the Huntsman felled on a net's turn nets her all the same; the one who stays down does not",
     run: () => {
       const s = room("a2-hunt");
       const left = hitsOn(lined(s, 1), `land:${foes(s)[0]}`);
       expect(left.length).toBeGreaterThan(0);
       expect(hitsOn(lined(s, HUGE), `land:${foes(s)[0]}`)).toEqual(left);
-      const no = room("a1-under-last");
-      const at = `land:${his(no, "old_no").uid}`;
-      expect(hitsOn(lined(no, his(no, "old_no").hp), at)).toEqual(hitsOn(lined(no, 1), at));
       const two = start({ foes: 2, health: 10 });
       expect(hitsOn(lined(two, 10), `land:${foes(two)[0]}`).length).toBe(hitsOn(lined(two, 1), `land:${foes(two)[0]}`).length - 1);
     },
   },
   "up-and-the-rest": {
     says: "no",
-    shows: "felled by his last point or by a million more, the Huntsman is up with the same health, and so is Lord Alabaster beside his next floor; what felled Old No goes on into the sign beside him",
+    shows: "felled by his last point or by a million more, the Huntsman is up with the same health, and so is Lord Alabaster beside his next floor",
     run: () => {
       const same = (s: GameState, k: FoeKey): void => {
         const [least, most] = [his(s, k).hp, HUGE].map((n) => his(landsOn(s, k, n), k).hp) as [number, number];
@@ -388,10 +385,6 @@ export const PROOFS: Proofs = {
       trickOf(floor).n = 9;
       same(floor, "lord");
       same(room("a3-collection"), "lord_collection");
-      const no = room("a1-under-last"), sign = enemies(no)[0]!;
-      const over = lands(lined(no, his(no, "old_no").hp + 5), placeOf(no, "old_no"));
-      expect(enemies(over).find((e) => e.uid === sign.uid)!.hp).toBe(sign.hp - 5);
-      expect(his(over, "old_no").hp).toBe(Math.ceil(his(no, "old_no").maxHp / 2));
     },
   },
   // ---- one of them ----------------------------------------------------------------------------------------------------------
@@ -433,18 +426,20 @@ export const PROOFS: Proofs = {
       }
     },
   },
-  "old-no-gets-up": {
-    says: "fact",
-    shows: "with three kinds up he is felled three times while a sign stands and gets up with half his health each time; a landing that takes the signs and then him ends it with one kind",
+  "trick-against-a-sign": {
+    says: "yes",
+    shows: "with one sign up against flips, and with two, a flip puts the same points and symbols on the line as with none; each sign hits her once for it and a spin is hit by neither; behind Block she loses no health; and with him down his signs are gone and the fight is won",
     run: () => {
-      let s = room("a1-under-last");
-      const { maxHp } = his(s, "old_no");
-      for (let i = 0; i < 3; i++) {
-        s = landsOn(s, "old_no", his(s, "old_no").hp, { spin: 1, grind: 1, hands: 1 });
-        expect(his(s, "old_no").hp).toBe(Math.ceil(maxHp / 2));
-      }
-      expect(enemies(s).length).toBeGreaterThan(1);
-      expect(on(lands(lined(s, HUGE, { spin: 1 }), 0))).toBe(false);
+      const s = room("a1-under-last"), signs = enemies(s).filter((e) => e.enemy === foe("no_flip"));
+      expect(signs).toHaveLength(1);
+      const twice = edit(game, s, (es) => void es.enc.enemies.push({ ...structuredClone(signs[0]!), uid: 99 as never })), none = only(s, (e) => e.enemy === foe("old_no"));
+      const lies = (x: GameState): unknown => ((l) => [l.trickPoints, l.bar])(lineIn(game, plays(x, ["kickflip"])));
+      const lost = (x: GameState, k: CardKey): number => hp(x) - hp(plays(x, [k]));
+      expect([lies(s), lies(twice)]).toEqual([lies(none), lies(none)]);
+      expect(lost(s, "kickflip")).toBeGreaterThan(0);
+      expect(lost(twice, "kickflip")).toBe(2 * lost(s, "kickflip"));
+      expect([lost(none, "kickflip"), lost(twice, "three_sixty"), lost(blockIs(twice, 999), "kickflip")]).toEqual([0, 0, 0]);
+      expect(on(landsOn(twice, "old_no", HUGE))).toBe(false);
     },
   },
   "both-with-one": {

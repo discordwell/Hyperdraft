@@ -1,7 +1,7 @@
-// The Management's habits (types.ts `HabitKey`): what each foe of the undercity does to her skating by standing there. A
+// The undercity's habits (types.ts `HabitKey`): what each foe of the undercity does to her skating by standing there. A
 // habit is data on the foe (`FoeLine.habit`); its rule, its words on the foe (`habitTrait`) and what a screen shows of it
 // now (`managementNow`) are all here, so none says a number another does not use. Brother Many's own is the fight's: the
-// two Handfuls that crawl out of him are a wave of his case.
+// two Tangles that crawl out of him are a wave of his case.
 
 import type { EncSim, EnemyId, EnemyState, EnemyUid, FallenFoe, Game, TraitDef } from "../../../../packages/core/src/index.ts";
 import { capitalize, caseDef, computeHit, dealHit, emitMech, enemyByUid, enemyDef, enemyMaxHp, hitFactors, raiseFallen, statusTableOf, toExhausted } from "../../../../packages/core/src/index.ts";
@@ -25,13 +25,13 @@ export function habitTrait(h: FoeHabit): TraitDef {
     case "worms":
       return { id: "worms", name: "In Your Bearings", says: `While it stands, ${h.n === 1 ? "one spin" : `${h.n} spins`} of each landing ${h.n === 1 ? "counts" : "count"} for nothing.` };
     case "upLate":
-      return { id: "up_late", name: "Up Late", says: `Its hits are ${h.n} more for each turn you ride on. Land on it and it starts again.` };
+      return { id: "up_late", name: "Filling Up", says: `Its hits are ${h.n} more for each turn you ride on. Land on it and it starts again.` };
     case "hush":
-      return { id: "hush", name: "Shh", says: `Your ${NTH[h.n] ?? `${h.n}th`} trick each turn scores nothing.` };
+      return { id: "hush", name: "Every Third", says: `Your ${NTH[h.n] ?? `${h.n}th`} trick each turn scores nothing.` };
     case "unimpressed":
-      return { id: "unimpressed", name: "Not Impressed", says: `A landing under ${h.n} does nothing to it.` };
+      return { id: "unimpressed", name: "Only Rocks", says: `A landing under ${h.n} only rocks it, and it loses nothing.` };
     case "keeps":
-      return { id: "keeps", name: "Finders Keepers", says: `Each turn it eats the last card left in your hand, up to ${numberWord(h.n)}. It coughs them up when it falls.` };
+      return { id: "keeps", name: "Finders Keepers", says: `Each turn it takes the last card left in your hand, up to ${numberWord(h.n)}. You have them back when it falls.` };
     case "bans": {
       const says = (n: number): string => `Each ${KIND_WORD[h.kind!].one} you play hits you for ${n}.`;
       return { id: `no_${h.kind!}`, name: noKind(h.kind!), says: says(h.n), ...(h.hard === undefined || h.hard === h.n ? {} : { hardSays: says(h.hard) }) };
@@ -177,7 +177,7 @@ export function spitHits(es: EncSim, uid: EnemyUid, took: number): number {
 }
 
 /**
- * She has landed on a foe, which took `took` health off it: one that was kept up late starts its count again, and one in
+ * She has landed on a foe, which took `took` health off it: one that has filled up on her rides starts again, and one in
  * hot fat spits, if it still stands.
  */
 export function landedOnHabit(es: EncSim, uid: EnemyUid, took: number): void {
@@ -226,31 +226,31 @@ export function trickTooMany(es: EncSim, s: LineState): void {
   }
 }
 
-/** The card Lost Property eats if her turn ends now, and who eats it: the last in her hand, while one of them has room. */
+/** The card the Picker takes if her turn ends now, and who takes it: the last in her hand, while one of them has room. */
 function eaten(es: EncSim, s: LineState): { readonly uid: number; readonly by: EnemyUid } | null {
   const last = es.enc.piles.hand.at(-1)?.uid;
   const by = having(es, "keeps").find((h) => s.seized.filter((x) => x.by === (h.foe.uid as number)).length < h.n);
   return last === undefined || by === undefined ? null : { uid: last as number, by: by.foe.uid };
 }
 
-/** Her turn has ended with the fight still on: the last card left in her hand is eaten. */
+/** Her turn has ended with the fight still on: the last card left in her hand is taken. */
 export function habitsAtTurnEnd(es: EncSim, s: LineState): void {
   const e = eaten(es, s);
   if (e === null) return;
   const uid = es.enc.piles.hand.at(-1)!.uid;
   toExhausted(es, uid);
   s.seized.push({ by: e.by as number, uid: e.uid });
-  emitMech(es, LINE, FOE_EV.ate, e.uid, () => `${foeName(es, e.by)} eats ${cardName(es, uid)}.`, { foe: e.by });
+  emitMech(es, LINE, FOE_EV.ate, e.uid, () => `${foeName(es, e.by)} takes ${cardName(es, uid)}.`, { foe: e.by });
 }
 
-/** Her turn starts: a foe she rode past is up later by its number. */
+/** Her turn starts: a foe she rode past is fuller by its number. */
 export function habitsAtTurnStart(es: EncSim, s: LineState): void {
   if (s.rode) {
     for (const { foe, n } of having(es, "upLate")) setStacks(es, foe, FOE_STATUS.upLate, ((foe.statuses as unknown as Record<string, number>)[FOE_STATUS.upLate] ?? 0) + n);
   }
 }
 
-/** What the Management's foes do to her now, for the screens (`ManagementView`). */
+/** What the undercity's foes do to her now, for the screens (`ManagementView`). */
 export function managementNow(es: EncSim, s: LineState): ManagementView {
   const nth = hushedNth(es, s);
   return {

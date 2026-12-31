@@ -149,7 +149,7 @@ export function keepLine(es: EncSim, s: LineState | null, before: LineRun | null
   return bar === null && Object.keys(notches).length === 0 && noCompany(company) && tally === undefined && Object.keys(marks).length === 0 && record === undefined ? null : { bar, notches, company, ...(tally === undefined ? {} : { tally }), ...refusedNext(es, s), ...marks, ...(record === undefined ? {} : { record }) };
 }
 
-/** A Stash made a double of one of her cards: it has the points that card has gained for good, and is free if that one is the Inspector's. */
+/** A Stash made a double of one of her cards: it has the points that card has gained for good, and is free if that one is the Limpet's. */
 export function doubledLine(kept: LineRun | null, card: CardUid, made: CardUid): LineRun | null {
   if (kept === null) return null;
   const more = kept.notches[card];

@@ -1,17 +1,17 @@
-// Whoever quit the Management and came up out of the undercity with her: the one part the side road holds (content/map.ts
+// Whoever has had enough of the undercity and came up out of it with her: the one part the side road holds (content/map.ts
 // `detours`), one of three a run. Each does for her in every fight from then on what it did to her down there, and keeps
 // what it has done in the run (`LineRun.company`):
 //
-// - the Can of Worms (Brother Many's Handful) eats the first card she plays each fight, for good, and every line starts
+// - the Can of Worms (one of Brother Many's Tangles) eats the first card she plays each fight, for good, and every line starts
 //   with the symbols of its last three meals on the bar. A fourth pushes the oldest out, so it has to be fed well to stay
 //   as good as it is, and a poor card costs her a good one;
-// - Finders Keepers (Lost Property) holds the dearest card left in her hand each turn of a fight until she plays it. From then
+// - Finders Keepers (a small Picker) holds the dearest card left in her hand each turn of a fight until she plays it. From then
 //   on it is back in her hand every turn of that fight, at what it costs, and goes off once more for every turn it waited, five
 //   at most; coin, health and a Fix it gives once. It lets go with the fight, so nobody winds a card up in one that is won for the next;
-// - the Stamp of Approval (the Inspector) makes over the line of a fight's first turn as that turn ends, whether she lands it
-//   or rides on with it: its first two cards are copies of its last trick from then on, in her next hand, and the last five he
+// - Clutch (`stamp_of_approval`, a small Limpet that lays its eggs in her line) makes over the line of a fight's first turn as that turn ends, whether she lands it
+//   or rides on with it: its first two cards are copies of its last trick from then on, in her next hand, and the last five it
 //   made are free. A deck of the same size, more and more of it the one trick, so the cards to begin on are the ones to be rid
-//   of, and the last is the one she wants nine of. After turn 1 he does nothing, so no fight is worth staying in for him.
+//   of, and the last is the one she wants nine of. After turn 1 it does nothing, so no fight is worth staying in for it.
 //
 // None of the three grows for ever: three meals, five turns, five free copies (`LineTuning.parts`). The owner, 2026-12-23: "keep
 // the fun but give it some challenge".
@@ -83,13 +83,13 @@ export function waitsNow(es: EncSim, s: LineState): Waits | null {
 /** Whether she plays the held card in this fight: it is back in her hand every turn of it, and then hers no more than any other. */
 const isOut = (s: LineState): boolean => s.company.waits?.out === true;
 
-/** The card Lost Property has for her, in her hand or back in it next turn, and for how many turns it has waited; null for none, or for one that has left her deck. */
+/** The card the Picker has for her, in her hand or back in it next turn, and for how many turns it has waited; null for none, or for one that has left her deck. */
 export function holdsFor(es: EncSim, s: LineState): Waits | null {
   const w = s.company.waits ?? null;
   return w !== null && es.run.deck[w.uid as CardUid]?.lifetime === "run" ? w : null;
 }
 
-/** The card Lost Property holds if her turn ends now: the one it has already, else the dearest in her hand that is hers for the run and can go off more than once (no Style, no Pebble), the last of those that cost the same. */
+/** The card the Picker holds if her turn ends now: the one it has already, else the dearest in her hand that is hers for the run and can go off more than once (no Style, no Pebble), the last of those that cost the same. */
 export function takesNow(es: EncSim, s: LineState): CardUid | null {
   if (!holds(es, "finders_keepers")) return null;
   const has = holdsFor(es, s);
@@ -132,7 +132,7 @@ export function wormsStart(es: EncSim, s: LineState): void {
   if (holds(es, "can_of_worms")) partDid(es, "can_of_worms", barSize(lineStarts(s.company)));
 }
 
-/** A fight opens with whoever came up with her: the worms, and what the Inspector has just had made out, are there. */
+/** A fight opens with whoever came up with her: the worms, and what has just hatched, are there. */
 export function companyOpens(es: EncSim, s: LineState): void {
   wormsStart(es, s);
   for (const u of s.company.fresh ?? []) if (es.run.deck[u as CardUid] !== undefined) toHandOrDiscard(es, u as CardUid);
@@ -141,10 +141,10 @@ export function companyOpens(es: EncSim, s: LineState): void {
 /** Whether the card that waits goes off no oftener for waiting longer. */
 export const waitedAll = (es: EncSim, w: Waits): boolean => w.turns >= lineTuning(es.game).parts.keepTurns;
 
-/** His free copies with one more made: the last few, for one he made before those costs what its card costs again. */
+/** The free copies with one more hatched: the last few, for one that hatched before those costs what its card costs again. */
 export const freeWith = (game: Game, stamped: readonly number[], made: number): readonly number[] => [...stamped, made].slice(-lineTuning(game).parts.stampFree);
 
-/** Whether somebody has seen to it that this card costs nothing: it is one of the Inspector's free copies. */
+/** Whether somebody has seen to it that this card costs nothing: it is one of the Limpet's free copies. */
 export const costsNothing = (s: LineState, card: CardUid): boolean => s.company.stamped.includes(card as number);
 
 /** A card has been played: one that waited is hers every turn of this fight now, and a new copy comes round with the rest of her deck. */
@@ -153,7 +153,7 @@ export function playedOnce(s: LineState, card: CardUid): void {
   if (s.company.fresh?.includes(card as number) === true) s.company = { ...s.company, fresh: s.company.fresh.filter((u) => u !== card) };
 }
 
-/** What the Inspector makes of her line as turn 1 ends: its last trick that is hers for the run, and the first few cards of it that are no free copy of that yet, each of which he turns into one; null where there is none, and after that turn. */
+/** What the Limpet makes of her line as turn 1 ends: its last trick that is hers for the run, and the first few cards of it that are no free copy of that yet, each of which it turns into one; null where there is none, and after that turn. */
 export type Stamped = { readonly last: CardUid; readonly firsts: readonly CardUid[] };
 export function stampOf(es: EncSim, s: LineState): Stamped | null {
   if (es.enc.turn !== 1 || !holds(es, "stamp_of_approval")) return null;
@@ -167,7 +167,7 @@ export function stampOf(es: EncSim, s: LineState): Stamped | null {
   return firsts.length === 0 ? null : { last: last as CardUid, firsts: firsts.slice(0, lineTuning(es.game).parts.stampCards) as CardUid[] };
 }
 
-/** Turn 1 is over, and the line with it: each of those cards is a copy of its last trick from now on, free among the last few he made, and in her next hand. */
+/** Turn 1 is over, and the line with it: each of those cards is a copy of its last trick from now on, free among the last few of them, and in her next hand. */
 export function stamps(es: EncSim, s: LineState, made: Stamped | null): void {
   const it = made === null ? undefined : es.run.deck[made.last];
   if (made === null || it === undefined) return;

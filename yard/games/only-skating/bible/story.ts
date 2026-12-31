@@ -132,11 +132,11 @@ const cast: Bible["cast"] = [
   // Two who came to see the collection: one reviews it, and one hangs it.
   { id: "reviewer", name: "a critic", role: "minor" },
   { id: "hanger", name: "a picture framer", role: "minor" },
-  // The undercity's: each keeps one petty rule of the Management's, and means it.
+  // The undercity's: the swarm of the front, grown old under the city, where it eats time.
   { id: "robe", name: "Brother Many", role: "minor" },
-  { id: "warden", name: "the Inspector", role: "minor" },
-  { id: "hush", name: "Quiet Please", role: "minor" },
-  { id: "refuser", name: "Old No", role: "minor" },
+  { id: "warden", name: "the Limpet", role: "minor" },
+  { id: "hush", name: "the Lapse", role: "minor" },
+  { id: "refuser", name: "the Great No", role: "minor" },
 ];
 
 // ---- What is so on every page --------------------------------------------------------------------------------------
@@ -269,14 +269,16 @@ const act1: Scene[] = [
 //
 // The owner, by voice, on the undercity: "the most gnarly cosmic horror shit from the 80s and all of it is out to get you
 // because they all hate fun. [...] You just have to have a creepy-ass robed alien humanoid that's made of fucking worms,
-// okay?" Brother Many is that one, and the first thing down there on every run. The rest are his colleagues: municipal,
-// polite, and wrong. No war reaches here, and nobody wants her loot; they want her to stop.
+// okay?" Brother Many is that one, and the first thing down there on every run. The others are the same swarm that eats the
+// ground at the front (`swarm`), only older: down here it eats time. Whoever waits feeds it, and a skater starves it,
+// because time flies when you're having fun, so they want her to stop. (The owner, 31 December 2026, BRIEF 5.260: "the whole
+// bedtime theme needs to go"; docs/yard/only-skating/cast.md, 1.)
 
 act1.push(
   fight("a1-under-robe", 1, 4, "Brother Many", { meets: meet(["robe", "robe"]) }),
-  fight("a1-under-safety", 1, 5, "Health and Safety", { meets: meet(["warden", "warden"]) }),
-  fight("a1-under-hush", 1, 5, "The Reading Room", { meets: meet(["hush", "hush"]) }),
-  hard("a1-under-last", 1, 8, "Old No", { meets: meet(["refuser", "refuser"]) }),
+  fight("a1-under-safety", 1, 5, "The Waiting Room", { meets: meet(["warden", "warden"]) }),
+  fight("a1-under-hush", 1, 5, "Two Out of Three", { meets: meet(["hush", "hush"]) }),
+  hard("a1-under-last", 1, 8, "The Great No", { meets: meet(["refuser", "refuser"]) }),
 );
 
 // ---- 7.2 Act 2, No Man's Land ---------------------------------------------------------------------------------------
@@ -655,10 +657,10 @@ export const parties = {
   troupe: { name: "the Mummers", trope: "the clown troupe", acts: [3], want: "her as the Fool in their play, the one who falls", glance: "ragged painted masks, a cart stage, bells, and thin blades they dance with" },
   turncoats: { name: "the Oathless", trope: "the traitor knights", acts: [3], want: "her signed up to the gods, as they are", glance: "knights' armour split with cracks of dark light, swords gone black along the edge, and a paper to sign" },
   seers: { name: "the Forewarned", trope: "the space elves", acts: [3], want: "her turned back, from an end they have already seen", glance: "tall and thin, in long masks with the eyeholes too high, with long thin glaives" },
+  // The undercity's (the owner's "cosmic horror shit from the 80s", above `a1-under-robe`): the Teeming too, the old ones
+  // that have lived under the city for longer than anybody knows. Every NO SKATING sign in the city is theirs.
+  undercity: { name: "the Teeming", trope: "the cosmic horror under the city", acts: [1], want: "her to stop: they eat the time of people who wait, and get nothing from somebody who is having fun", glance: "pale, blind, ringed with shell, too many long arms, and everything round them gone old" },
   // They come wherever a debt lands, in any act (T3's), and sit along the Last Park's rails (7.4; whom for is the rules').
-  // The undercity's (the owner's "cosmic horror shit from the 80s", above `a1-under-robe`): old things that came up
-  // through the drains and found work with the council. Every NO SKATING sign in the city is theirs.
-  undercity: { name: "the Management", trope: "the cosmic horror under the city", acts: [1], want: "her to stop: they hate fun, and she is having it", glance: "a robe full of worms, a clock with a mouth, a librarian made of ears, an inspector made of eyes, a trunk on a dozen hands, and the old thing behind every NO SKATING sign, with fists wrapped round the signposts" },
   collectors: { name: "the Bailiffs", trope: "the daemons: the dark gods' collectors", acts: [1, 2, 3, 4], want: "what she owes", glance: "horned, hooved and tailed, in long coats, with long hooked blades for taking things, each blade cut with the sign of the god it collects for" },
 } as const satisfies Readonly<Record<string, Party>>;
 

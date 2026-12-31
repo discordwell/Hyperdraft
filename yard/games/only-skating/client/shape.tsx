@@ -680,7 +680,7 @@ export const GLYPHS = [
   "stale", "wheel",
   // the undercity's: how late she has kept one up, the hush, a sign against each kind, and what is eaten
   "up_late", "hush", "no-spin", "no-grind", "no-hands", "no-flip", "eaten",
-  // and whoever came up out of it with her: a card eaten for good if she plays it, one that waits, or one the Inspector made out again
+  // and whoever came up out of it with her: a card eaten for good if she plays it, one that waits, or one that hatched under the Limpet
   "worm", "put_by", "stamped", "chip",
   // a boss's: the biggest landing he has seen, which the next has to outdo, the hot fat that spits back at one, the health he gets back up with, and the tricks she may still play before each one hits her
   "seen", "fat", "gets_up", "falls",
@@ -889,7 +889,7 @@ export type FaceOf = (c: CardFaceView & { readonly uid?: number }, uid?: number)
 
 /**
  * The plan a priced end is read beside (core `endTurnPlan`): whether any intent of their turn is hidden. Core also counts a card taken
- * out of the draw pile, and here none is drawn before her next turn: the Stamp of Approval, a Collector's hook and a bouncer take one they
+ * out of the draw pile, and here none is drawn before her next turn: Clutch, a Collector's hook and a bouncer take one they
  * name. LAND then said "Their next moves are hidden" beside a blow of 40 in plain sight (2026-12-24).
  */
 export const planHides = (p: EndTurnPlan | null): boolean => p !== null && p.unknown.some((u) => u.why === "hiddenIntents");

@@ -78,7 +78,7 @@ export const HARD: readonly CaseId[] = PAGE.filter((p) => p.spec.tier === "elite
 
 /**
  * The undercity's fights (2026-12-22), on Act 1's side road alone (`MAP.detours`): Brother Many at the way in on every
- * run, then one of the rest, then Old No.
+ * run, then one of the rest, then The Great No.
  */
 export const UNDER: { readonly door: readonly CaseId[]; readonly plain: readonly CaseId[]; readonly hard: readonly CaseId[] } = (() => {
   const under = FIGHT_KEYS.filter((k) => FIGHTS[k]!.under === true);
@@ -272,10 +272,10 @@ export const MAP: MapRules = {
   // A road with one way on waits for her press, so the map is seen before the next fight and she is never thrown into one;
   // and from a player's second run on, so does the first stop of all.
   waits: ["rooms", "start"],
-  // The undercity: down after the act's third row, a fight, a fight and a stash; then a ladder up, or Old No, and up on the
+  // The undercity: down after the act's third row, a fight, a fight and a stash; then a ladder up, or The Great No, and up on the
   // row before the Rests. The page beside it is dealt as if it were not there. Every stop of that third row has the hole
-  // in it, so every run stands before the door once and says yes or no. Past Old No somebody waits who has had enough of the
-  // Management and comes up with her: one a run, one she has met on the way there.
+  // in it, so every run stands before the door once and says yes or no. Past The Great No somebody waits who has had enough of the
+  // undercity and comes up with her: one a run, one she has met on the way there.
   detours: [
     {
       act: 1,

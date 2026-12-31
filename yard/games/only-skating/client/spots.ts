@@ -107,14 +107,14 @@ export const SPOTS = {
 
   // ---- The undercity.
 
-  // A drain mouth plugged with bones.
-  drain: { in: "undercity", fights: ["a1-under-robe"], rides: "a fat rusted pipe", hour: "drain", ...LEVELS["undercity"], sign: { x: .397, y: .425, size: .8 }, near: { x: .396, y: .425, size: .6 }, moves: ["bones"] },
-  // A bed as big as a room, under a hundred rules.
-  safety: { in: "undercity", fights: ["a1-under-safety"], rides: "its foot board", hour: "night-light", ...LEVELS["undercity"], sign: { x: 0.36, y: 0.2 }, near: { x: 0.36, y: 0.46 }, moves: ["rules"] },
-  // A wall of drowned books and one green lamp.
-  reading: { in: "undercity", fights: ["a1-under-hush"], rides: "the trolley of wet books", hour: "reading-lamp", ...LEVELS["undercity"], sign: { x: .372, y: .617, size: .75 }, near: { x: .37, y: .6, size: .36 }, moves: ["lamp"] },
-  // Every NO SKATING sign there ever was, in one heap.
-  no: { in: "undercity", fights: ["a1-under-last"], rides: "the edge of the biggest sign", hour: "drain-red", ...LEVELS["undercity"], sign: null, moves: [] },
+  // The mouth of the drain, choked with everything the city ever washed down, all of it dry (docs/yard/only-skating/cast.md, 1).
+  drain: { in: "undercity", fights: ["a1-under-robe"], rides: "the fat rusted pipe", hour: "drain", ...LEVELS["undercity"], sign: { x: .397, y: .425, size: .8 }, near: { x: .396, y: .425, size: .6 }, moves: ["bones"] },
+  // A tiled hall with benches in rows, every seat taken, and a clock with no hands.
+  safety: { in: "undercity", fights: ["a1-under-safety"], rides: "the front bench, tipped over: its seat is the ramp", hour: "night-light", ...LEVELS["undercity"], sign: { x: 0.36, y: 0.2 }, near: { x: 0.36, y: 0.46 }, moves: ["rules"] },
+  // A dry brick cistern as big as a church: two pillars and a gap, two and a gap.
+  reading: { in: "undercity", fights: ["a1-under-hush"], rides: "the low wall between the pillars", hour: "reading-lamp", ...LEVELS["undercity"], sign: { x: .372, y: .617, size: .75 }, near: { x: .37, y: .6, size: .36 }, moves: ["lamp"] },
+  // The end of the drain, a round shaft walled with NO SKATING signs from the floor to the grating.
+  no: { in: "undercity", fights: ["a1-under-last"], rides: "the rim of the oldest sign, a stone one, fallen flat", hour: "drain-red", ...LEVELS["undercity"], sign: null, moves: [] },
 
   // ---- Act 2, No Man's Land.
 

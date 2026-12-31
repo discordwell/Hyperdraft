@@ -57,8 +57,8 @@ export const FOE_STATUSES: StatusTable = [
   { id: FOE_STATUS.oath, behaviour: "hitBonus", ticks: "never", name: "Sworn", note: `Each of its hits deals ${OATH_PER} more for each debt you owe.` },
   { id: FOE_STATUS.cue, behaviour: "hitBonus", ticks: "never", name: "On Cue", note: "Its hit this turn is doubled: your line is riding." },
   // A foe she has disarmed (Disarm): halved until the line takes it off as her next turn starts. The share is the tuning's (`shakenBps`).
-  // Bedtime's count (habits.ts `upLate`).
-  { id: FOE_STATUS.upLate, behaviour: "hitBonus", ticks: "never", name: "Up Late", note: "Its hits are harder by this for the turns you have ridden on. Land on it and it goes." },
+  // The Hungry Tick's count (habits.ts `upLate`).
+  { id: FOE_STATUS.upLate, behaviour: "hitBonus", ticks: "never", name: "Filling Up", note: "Its hits are harder by this for the turns you have ridden on. Land on it and it goes." },
   // The Receiver's (park.ts).
   { id: FOE_STATUS.interest, behaviour: "hitBonus", ticks: "never", name: "Interest", note: "Its hits are harder by this. It goes up every turn, and by half the Block it wears." },
   { id: FOE_STATUS.yanked, behaviour: "dealsLess", ticks: "never", name: "Disarmed", note: "Its hits deal half until your next turn." },
@@ -131,7 +131,7 @@ export const FOE_EV = {
   seized: "seized",
   /** A fallen foe let go of what it held; n: tricks back to the discard pile. */
   freed: "freed",
-  /** Lost Property ate a card out of her hand; n: its uid. */
+  /** The Picker took a card out of her hand; n: its uid. */
   ate: "ate",
   /** A foe she felled got back up; n: the health it has. */
   gotUp: "gotUp",

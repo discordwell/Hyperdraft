@@ -558,7 +558,7 @@ export const lineShortOf = {
   },
 };
 
-/** What stays in her hand as her turn ends: all of it with Cargo Shorts, the card Lost Property holds for her, and what the place leaves there. */
+/** What stays in her hand as her turn ends: all of it with Cargo Shorts, the card the Picker holds for her, and what the place leaves there. */
 export const lineKeepsHand = (es: EncSim, s: LineState): readonly CardUid[] => (holds(es, "cargo_shorts") ? es.enc.piles.hand.map((h) => h.uid) : [...(waitsNow(es, s) === null ? [] : [s.company.waits!.uid as CardUid]), ...spotStays(es, s)]);
 
 /** Block kept through her next turn's start: all of it (`keepsAll`, or the Unbending Plate), or none. */

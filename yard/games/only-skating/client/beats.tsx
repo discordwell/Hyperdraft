@@ -247,10 +247,10 @@ const isReceiver = (uid: number, at: At): boolean => [at.before, at.obs].some((o
 const END = { ms: 1250, after: 140, watched: 1100 } as const;
 /** The Pay Wagon goes over on its side: its two knocks are those of `boss.falls`, 700 and 1100 ms after the blow (skin/cast.ts). */
 const WAGON_END = { ms: TURNS_OVER.ms, after: 140, watched: 1360 } as const;
-/** Old No's hammer on his floor, from the lift of it to when he stands at rest again, and a sign that whips down at her, ms at Normal. A sign swings up as the hammer falls, and what comes next waits only for the first of that. */
+/** The Great No's hammer on his floor, from the lift of it to when he stands at rest again, and a sign that whips down at her, ms at Normal. A sign swings up as the hammer falls, and what comes next waits only for the first of that. */
 const HAMMER = 900, WHIP = 420;
 const SIGN_UP = { ms: 620, seen: 260 } as const;
-/** A Handful is on the stage, still unseen, this long before it gets up: a figure has to stand there to move. */
+/** A Tangle is on the stage, still unseen, this long before it gets up: a figure has to stand there to move. */
 const UP_AFTER = 50;
 /** Whoever of the undercity gets up again is back up in this long, by the stamp the stage has him stand with. */
 const UP_AGAIN = 720;
@@ -479,7 +479,7 @@ function netted(e: Mech, at: At): readonly Beat[] {
 }
 /** His throw, and how long the net is looked at over her before he does anything else, ms; and what it sounds like as it catches. */
 const CAST = { ms: 640, seen: 420 } as const, CATCHES = { sound: "foe.block", rate: 1.3, gain: -6 } as const;
-/** The place does something by itself: a boss's own move, else the floor under what came down; and Old No's hammer on his floor, for a sign to come up. */
+/** The place does something by itself: a boss's own move, else the floor under what came down; and The Great No's hammer on his floor, for a sign to come up. */
 function movedBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
   const thing = (e.about?.own as SpotMoved | undefined)?.thing;
   if (thing === "sign" && e.about?.foe !== undefined) {
@@ -507,7 +507,7 @@ function movedBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
   }
   return [{ beat: "sound", ...PLACE }, ...thrownBy(e, cue, at), hold(thing === undefined ? HOLD.place : HOLD.comes, at.level)];
 }
-/** One of Old No's signs whips down at her from where it stands: it is on a pole, and goes nowhere. What it does to her follows. */
+/** One of The Great No's signs whips down at her from where it stands: it is on a pole, and goes nowhere. What it does to her follows. */
 const whips = (sign: number, at: At): readonly Beat[] => [{ beat: "pose", who: FIG.foe(sign), pose: STRIKES, as: "attack", ms: WHIP }, { beat: "sound", sound: "foe.block", rate: 1.2, gain: -5, after: WHIP * STRIKES_AT }, hold(WHIP * STRIKES_AT, at.level)];
 /** Whether these (`felled`) are the last of the fight going by an end of his own. */
 const byHisOwn = (goes: readonly Beat[]): boolean => goes.some((b) => b.beat === "pace") && goes.some((b) => b.beat === "pose" && b.lies === true);
@@ -544,7 +544,7 @@ function nextOwedComes(cue: EventCue): boolean {
 const paidIsRead = (uid: number, cue: EventCue): readonly Beat[] =>
   paidOff(uid, placeOf(cue).list) && nextOwedComes(cue) ? [{ beat: "hold", ms: LET_OFF_MS, press: "ends" }] : [];
 
-/** What comes in as the room's next wave: a Handful is what crawls together out of Brother Many, so it gets up from the floor there, on the cue after its own. One that fell in this step and is back gets up where it lies. */
+/** What comes in as the room's next wave: a Tangle is what crawls together out of Brother Many, so it gets up from the floor there, on the cue after its own. One that fell in this step and is back gets up where it lies. */
 function comesIn(e: Of<"arrived">, cue: EventCue, at: At): readonly Beat[] {
   if (fellBefore(e.enemy, cue)) {
     // One with an end of its own went down by that, so it comes up by the same run backwards, and stands by the stamp.
@@ -560,7 +560,7 @@ function comesIn(e: Of<"arrived">, cue: EventCue, at: At): readonly Beat[] {
   if (lit?.uid === (e.enemy as number)) return [{ beat: "arrive", who: lit.who, from: "right", drops: lit.drops, by: { pose: COMES_LIT, ms: BOSS_LIT.ms } }, BOSS_LIT];
   // A sign has no turn of its own to be told after it, so it swings up as it comes in, and rings.
   if (isSign(e.def as string)) return [{ beat: "pose", who: FIG.foe(e.enemy), pose: RISE, as: "move", ms: SIGN_UP.ms }, { beat: "sound", sound: "foe.block", rate: 0.7, after: 300 }, { beat: "hold", ms: SIGN_UP.seen }];
-  if (isHandful(e.def as string)) return [{ beat: "hold", ms: UP_AFTER }];
+  if (isTangle(e.def as string)) return [{ beat: "hold", ms: UP_AFTER }];
   const who = FIG.foe(e.enemy), { list } = placeOf(cue), { by, hits } = swingIn(list), arrives: Beat = { beat: "arrive", who, from: "right" };
   const own = comesBy(e.def as string);
   // One that comes up out of the ground is on its way as long as another is that walks in, as far as the turn goes.
@@ -644,13 +644,13 @@ function fellBefore(uid: number, cue: EventCue): boolean {
   const { list, i } = placeOf(cue);
   return list.slice(0, i).some((x) => !isBlock(x) && x.e === "defeated" && x.enemy === uid);
 }
-/** Who comes up out of the floor: a Handful, and one of Old No's signs. */
-const isHandful = (enemy: string): boolean => enemy === "handful";
+/** Who comes up out of the floor: a Tangle, and one of The Great No's signs. */
+const isTangle = (enemy: string): boolean => enemy === "handful";
 const isSign = (enemy: string): boolean => Object.values(SIGNS).some((k) => k === enemy);
-/** The Handful that came in just before this event, getting up. */
+/** The Tangle that came in just before this event, getting up. */
 function getsUp(cue: EventCue, at: At): readonly Beat[] {
   const { list, i } = placeOf(cue), last = list[i - 1];
-  if (last === undefined || isBlock(last) || last.e !== "arrived" || !isHandful(last.def as string) || at.level === "off") return [];
+  if (last === undefined || isBlock(last) || last.e !== "arrived" || !isTangle(last.def as string) || at.level === "off") return [];
   return [{ beat: "pose", who: FIG.foe(last.enemy), pose: RISE, as: "move", ms: END.ms }];
 }
 

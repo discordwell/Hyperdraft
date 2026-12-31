@@ -1171,7 +1171,7 @@ const nameIn = (enc: EncounterView, uid: number): string => enc.enemies.find((e)
 export function managementChips(v: ManagementView, /** The place's own sign counts her tricks up to it. */ counted = false): MarkOn[] {
   return [
     ...(v.worms > 0 ? [{ glyph: "spin", title: "Worms", n: v.worms, minus: true as const, tip: `Worms in your bearings: ${v.worms === 1 ? "one spin" : `${v.worms} spins`} of each landing ${v.worms === 1 ? "counts" : "count"} for nothing. Beat what they came from.` }] : []),
-    ...(v.hush === null || counted ? [] : [{ glyph: "hush", n: v.hush.nth, tip: `Shh: ${v.hush.next ? "your next trick scores nothing." : `trick number ${v.hush.nth} each turn scores nothing.`}` }]),
+    ...(v.hush === null || counted ? [] : [{ glyph: "hush", n: v.hush.nth, tip: `${v.hush.next ? "Your next trick scores nothing." : `Trick number ${v.hush.nth} each turn scores nothing.`}` }]),
     ...(v.long === null ? [] : [{ glyph: "trick", n: v.long.left, tip: `Too long: ${longSays(v.long)}` }]),
   ];
 }
@@ -1259,12 +1259,12 @@ const upper = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1), low
 
 // ---- intents ------------------------------------------------------------------------------------------------------------
 
-/** What else than riding makes a hit larger by the time it lands, which its number counts already ("counting the 3 Up Late it will have by then"), or null. */
+/** What else than riding makes a hit larger by the time it lands, which its number counts already ("counting 3 more for Filling Up by then"), or null. */
 export function byThenWords(p: Hit): string | null {
   const parts = p.byThen.flatMap((b) => {
     if (b.on !== "it" || b.stacks <= 0 || String(b.status) === FOE_STATUS.cue) return [];
     const name = (game.statuses ?? []).find((d) => d.id === b.status)?.name ?? String(b.status);
-    return [`counting the ${b.stacks} ${name} it will have by then`];
+    return [`counting ${b.stacks} more for ${name} by then`];
   });
   return parts.length === 0 ? null : parts.join(", ");
 }
@@ -1390,7 +1390,18 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   came_flip: "flip",
   strikes_hour: "health",
   strikes_next: "health",
+  // The sign The Great No nails up next, and the same where his row is full.
+  next_no_spin: "no-spin",
+  next_no_grind: "no-grind",
+  next_no_hands: "no-hands",
+  next_no_flip: "no-flip",
+  waits_no_spin: "no-spin",
+  waits_no_grind: "no-grind",
+  waits_no_hands: "no-hands",
+  waits_no_flip: "no-flip",
 };
+/** What of those is not so yet, and is pale. */
+const notYet = (id: string): boolean => id === "strikes_next" || id.startsWith("waits_");
 /** What has a sign of its own on him, with its words under the pointer there: his plate's need not say it again, but for what is all he does (the Gatehouse Clock's face is the first thing anybody points at). A place's reason why no landing reaches him has its sign where LAND would stand (board-sign.tsx `noLanding`), and is in his plate's words too: a thumb asks him, and not the sign. */
 const SIGNED: ReadonlySet<string> = new Set([...Object.keys(STANDS), NO_PART, "standing_up", "clean_floor"]);
 const standsChips = (e: Pick<EnemyView, "traits">, enc: Pick<EncounterView, "mech">): IntentChip[] =>
@@ -1398,7 +1409,7 @@ const standsChips = (e: Pick<EnemyView, "traits">, enc: Pick<EncounterView, "mec
     if (t.id === "in_line") return inLineChips(t);
     // The place's own thing, struck out: what it does it doesn't do to him.
     const key = t.id === NO_PART ? (enc.mech as Partial<FightMech> | undefined)?.line?.spot.trick?.key : undefined, glyph = key === undefined ? STANDS[t.id] : notThingGlyph(rowOf(key)!.thing);
-    return glyph === undefined ? [] : [{ glyph, n: t.n === undefined ? null : glyph === "health" ? -t.n : t.n, times: 1, tip: t.id === NO_PART ? t.says : `${t.name}. ${t.says}`, ...(t.id === "strikes_next" ? { later: true as const } : {}) }];
+    return glyph === undefined ? [] : [{ glyph, n: t.n === undefined ? null : glyph === "health" ? -t.n : t.n, times: 1, tip: t.id === NO_PART ? t.says : `${t.name}. ${t.says}`, ...(t.id.startsWith("next_") ? { plus: true as const } : {}), ...(notYet(t.id) ? { later: true as const } : {}) }];
   });
 
 /** Whether what the place takes of her health stands over him: the hour the Gatehouse Clock strikes. */
@@ -1415,7 +1426,7 @@ const growsChip = (g: FightMech["line"]["grows"][number], times: number, move: s
   return { glyph: "grows", n: g.to, times: g.times ?? times, tip: growsSaid(g, times, move) };
 };
 
-/** One of Old No's signs makes no move of its own: what stands over it is what a trick of its kind costs her. Undefined for anybody else. */
+/** One of The Great No's signs makes no move of its own: what stands over it is what a trick of its kind costs her. Undefined for anybody else. */
 const banOf = (e: Pick<EnemyView, "uid">, enc: Pick<EncounterView, "mech">) => (enc.mech as Partial<FightMech> | undefined)?.line?.management.bans.find((b) => b.uid === (e.uid as number));
 
 /** What one who gets himself ready does the turn after (a Greedygut with his bib on), said after what he does now; "" for anybody else. */

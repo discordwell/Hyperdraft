@@ -170,8 +170,8 @@ const doubling = (k: Kind): string => ((first) => `He starts at ${first(1)} in A
 const RULES: Readonly<Record<string, string>> = {
   marshal: "His Pistol hits harder each time he fires it. It comes the turn after his Whistle, when you can't ride on.",
   knight_captain: "His Great Hammer hits harder each time he swings it.",
-  inspector: `A landing under ${foeLineOf(game, enemyId("inspector"))!.habit!.n} does nothing to him.`,
-  old_no: "He gets up again for as long as one of his signs stands. Each sign costs you health for one kind of trick.",
+  inspector: `A landing under ${foeLineOf(game, enemyId("inspector"))!.habit!.n} only rocks it.`,
+  old_no: "It eats time, and time flies when you're skating. So it puts up signs. Each turn one more goes up against the kind of trick you did most, and each trick of that kind hits you.",
   pay_wagon: "You reach it only through its men. Ride on, and it hits you for each trick in your line. When your Block stops all of a man's hit, the Wagon loses health.",
   town_clock: "Each trick you play moves its hand one hour on, and after twelve comes one. The later the hour, the bigger your landing, and the more health you lose as your turn ends. Block doesn't stop that. Land, and the hand drops back to one.",
   giant: "One hammer comes down if you land, the other if you ride on. The one that hits gets heavier and the other lighter. Block stops it.",
@@ -208,7 +208,7 @@ const LOOKS: Readonly<Record<string, string>> = {
   provost: "policeman officer black coat peaked cap pistol", marshal: "policeman officer cape black coat peaked cap pistol",
   sister: "nun pointed white hood beard sword bell door shield", wright: "hood one glowing eye mechanic wrench censer smoke robe",
   attendant: SWEEPER, crater_attendant: SWEEPER, deep_attendant: SWEEPER, knight: "knight armour hammer bell door", knight_captain: "knight armour hammer bell door", oathless: "old man armour book sword paper",
-  shrine_walker: "church house on legs", pay_wagon: "tank cannon tracks cage chest", many: "monk hood brown robe worms fingers", handful: "pink fingers hand spider", bedtime: "grandfather clock nightcap candle eye", inspector: "many eyes hard hat orange vest clipboard", quiet: "pink face green grey robe librarian", lost: "treasure chest arms legs eyes", old_no: "black sack heap eyes red no entry signs",
+  shrine_walker: "church house on legs", pay_wagon: "tank cannon tracks cage chest", many: "monk hood brown robe worms name tags", handful: "wheel full of worms", bedtime: "tick bug flat round legs", inspector: "big shell fingers", quiet: "tall thin mouth fingers", lost: "long arms ribs bags cards", old_no: "big mouth nails hammers signs",
   no_spin: `${SIGN} arrow`, no_grind: `${SIGN} rail`, no_hands: `${SIGN} hand`, no_flip: `${SIGN} arrow`, brute: "orc ogre big crate armour bib pot on his head helmet", cook: "orc ogre big red apron cleaver pot lid", crawler: "grub worm maggot woodlouse teeth armour", swarm_mother: "big grub worm maggot woodlouse teeth armour", bought: "blue skater claws long fingers cap board", privateer: "pirate hat cutlass paper", huntsman: "green hood cloak rifle wheels belt",
   mummer: "straw man scarecrow thatch roof planks", seer: "long white mask spear cape", critic: "top hat long nose red coat giant feather quill pen", framer: "skeleton cap black coat gold picture frame", lord: ALABASTER, lord_collection: ALABASTER, lord_deep: `${ALABASTER} pool cart`, velvet: "woman purple coat horns collar skateboard", receiver: "black shadow devil horns scythe", town_clock: "tower clock face iron man hat hammer", giant: "stone giant statue golem castle wall battlements two hammers gate", prizefighter: "huge old man boxer white moustache taped fists", rails_bailiff: BAILIFF, bailiff_spin: BAILIFF, bailiff_grind: BAILIFF, bailiff_hands: BAILIFF, bailiff_flip: BAILIFF,
 };

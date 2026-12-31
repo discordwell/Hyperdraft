@@ -107,7 +107,7 @@ export function nextHand(es: EncSim, energy: number, more = 0, first = 0): NextH
   return { tricks, plain, bar, of };
 }
 
-/** That hand with the card Lost Property holds for her, which goes off as often as it has waited and once. */
+/** That hand with the card the Picker holds for her, which goes off as often as it has waited and once. */
 function withWaiting(es: EncSim, s: LineState, hand: NextHand): NextHand {
   const w = waitsAdds(es, s);
   if (w === null) return hand;

@@ -1,12 +1,12 @@
 // What the undercity is worth, by whole runs on Hard: the same player over the same seeds, sent down the hole, kept in the
-// street, sent up the ladder before Old No, or left to choose (`free`).
+// street, sent up the ladder before The Great No, or left to choose (`free`).
 //
 //   node games/only-skating/players/below.ts --road free,down,street --row careful --runs 40 [--from 0] [--holds can_of_worms] --out below.jsonl
 //   node games/only-skating/players/below.ts --read below.jsonl [more.jsonl]
 //   node games/only-skating/players/below.ts --choice --row careful --runs 100 [--from 0]
 //   node games/only-skating/players/below.ts --each can_of_worms,finders_keepers,stamp_of_approval,nobody --row careful --runs 40 --doors doors.jsonl --out each.jsonl
 //
-// `--each`: what each of them is worth, from the same door. A run is played down to the page Old No's prize is on, kept
+// `--each`: what each of them is worth, from the same door. A run is played down to the page The Great No's prize is on, kept
 // in `--doors` (a seed that is there is not played to it again, whatever the parts have come to do since), and goes on
 // from it once with each of them, and once with nobody.
 // `--holds`: only the runs whose undercity holds that one, of the seeds asked for. `--choice` plays each run only as far as its own choice (the hole, and the ladder for whoever went down) and counts them.
@@ -58,7 +58,7 @@ class Chose extends Error {
   }
 }
 
-/** She plays by herself and stops where the choice is made: past the hole, up the ladder, or on to Old No. */
+/** She plays by herself and stops where the choice is made: past the hole, up the ladder, or on to The Great No. */
 function toTheChoice(inner: Bot): Bot {
   return {
     name: `${inner.name}, to her choice`,

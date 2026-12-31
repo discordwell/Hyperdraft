@@ -63,11 +63,11 @@ export const THINGS = {
   /** The broken end of a bridge's wall, its stones going down. */
   parapet: F("M1 21.500V6.500h4v3.200h3.200V6.500h4v4l2.600 2.300-1.700 2.700 2.100 2.500-1.400 3.500Z") + T(stone, 18.400, 11.200, 18) + T(stone, 20.800, 16.600, 50, 0.900) + T(stone, 17.800, 20.200, 8, 0.800),
   bones: P("M7.500 16.500l9-9", 3.400) + D(5, 16.300, 2.400) + D(7.700, 19, 2.400) + D(16.300, 5, 2.400) + D(19, 7.700, 2.400),
-  /** The house rules on their nail. */
-  rules: P("M12 1.600L6.500 6M12 1.600L17.500 6", 1.600) + F("M3.500 6h17v16h-17ZM6.200 9.200V11h11.600V9.200ZM6.200 13v1.800h11.600V13ZM6.200 16.800v1.800h7.200v-1.800Z"),
-  /** The green lamp over the wet books. */
-  lamp: F("M7.6 2.6h8.8l4 8.2H3.600Z") + P("M12 10.800v8", 2.200) + F("M6.800 19.200h10.400V22H6.800Z") + P("M16.600 11.500v3.400", 1.500) + D(16.600, 16, 1.200),
-  /** Old No's sign on its post. */
+  /** The Waiting Room's bench: two who still sit there, and one who has fallen in on himself. */
+  rules: D(5.400, 6.200, 2.500) + D(12.400, 6.200, 2.500) + F("M2.300 16v-3.800a3.100 3.100 0 0 1 6.200 0V16ZM9.300 16v-3.800a3.100 3.100 0 0 1 6.200 0V16Z") + F("M16.200 16q3-5 6 0Z") + F("M1 17h22v2.400H1Z") + P("M4 19.500v3M20 19.500v3", 2.200),
+  /** Two out of three pillars: the third is gone, and dust hangs where it stood. */
+  lamp: F("M1 1.500h6.400v2.300H1ZM2.100 4.700h4.200v14.600H2.100ZM1 20.200h6.400v2.300H1ZM8.800 1.500h6.400v2.300H8.800ZM9.900 4.700h4.200v14.600H9.900ZM8.800 20.200h6.400v2.300H8.800Z") + F("M16.600 1.500H23v2.300h-6.400ZM16.600 20.200H23v2.300h-6.400Z") + D(18.600, 8, 1.100) + D(21, 11.200, .9) + D(18.300, 14.300, .9) + D(20.800, 16.900, 1.100),
+  /** The Great No's sign on its post. */
   signs: P("M12 15.500v7.300", 2.400) + O(12, 8.600, 6.800, 2.700, SIGN_RED) + P("M7.300 3.900l9.400 9.400", 2.700, SIGN_RED),
   // ---- Act 2 ----
   /** The Greedygut dragged on his stomach, and the track he leaves. */
@@ -147,6 +147,8 @@ export const THINGS = {
   receiver: O(11.500, 3.600, 2.200, 2) + P("M11.500 6v8.300a4.800 4.800 0 0 1-9.600 0V12", 3) + P("M1.900 11.500l3 2.600", 2) + T(F("M-3-4.300h6v8.600h-6Z"), 19, 7.200, 12) + T(F("M-3-4.300h6v8.600h-6Z"), 17.800, 17.600, -9),
 } as const;
 export type SpotThing = keyof typeof THINGS;
+/** What a thing is called whose key is the name of what stood there before it. */
+export const THING_NAMES: Readonly<Partial<Record<SpotThing, string>>> = { rules: "Waiting", lamp: "Two out of three" };
 
 // ---- what a rule does: the marks ----------------------------------------------------------------------------------------------
 

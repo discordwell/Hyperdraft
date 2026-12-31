@@ -148,7 +148,7 @@ export function fixWords(es: EncSim, all: readonly number[]): { readonly of: rea
   return of.length === 0 ? null : { of, says: `${says.join(", and ")}.` };
 }
 
-/** What a card gives her past the fight, by the word for it: a card that waited for Lost Property gives it once (`LineCard.waited`), and says so. */
+/** What a card gives her past the fight, by the word for it: a card that waited for the Picker gives it once (`LineCard.waited`), and says so. */
 export const LASTS: Readonly<Partial<Record<Do["act"], "coin" | "health" | "Fix">>> = { coin: "coin", heal: "health", fixes: "Fix" };
 export const lasts = (es: EncSim, uid: CardUid): "coin" | "health" | "Fix" | null => clausesOf(es, uid).flatMap((c) => c.do.flatMap((d) => LASTS[d.act] ?? [])).at(0) ?? null;
 

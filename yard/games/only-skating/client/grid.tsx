@@ -236,7 +236,7 @@ export type ZineGeometry = {
   readonly floor: number;
   /** The pocket under the street the undercity's stops stand in, its name along its foot; null on a page with no such road. */
   readonly below: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
-  /** The room in the pocket past Old No, for whoever waits there; null where nobody does, and down a drawer's column. */
+  /** The room in the pocket past The Great No, for whoever waits there; null where nobody does, and down a drawer's column. */
   readonly past: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
   at(id: string): { readonly x: number; readonly y: number };
   sizeOf(s: Pick<MapStopFacts, "kind">, open: boolean): number;
@@ -248,7 +248,7 @@ const BOSS = 1.5;
 const OPEN = 1.1;
 /** The least room between two stops' rings, and the plain stop's sizes: largest, and least on the page and in the drawer. */
 const GAP = 8;
-/** How wide the room past Old No may be, in heights of the pocket. */
+/** How wide the room past The Great No may be, in heights of the pocket. */
 const PAST_WIDE = 4.4;
 /** The line under the undercity's stops its name stands on; down a drawer it is under the mark that hangs from the last of them. */
 const BELOW_NAME_H = 24;

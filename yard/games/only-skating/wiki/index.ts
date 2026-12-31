@@ -5,7 +5,7 @@
 // - `glyphs`, `partGlyphs`, `mechChips`, `hitGlyph`: a foe's move as the fight draws it, and what each sign means (./signs.ts).
 // - `look`: the game's own colours and letters (./look.ts).
 // - `own.cardType`: what kind of card one is, as its face says it.
-// - `own.caseParts`: what a fight's spot has of its own (mechanics/line/spots.ts), its sign and the words said beside it, the size of a Bailiff who belongs to its room, and the signs Old No puts up in his.
+// - `own.caseParts`: what a fight's spot has of its own (mechanics/line/spots.ts), its sign and the words said beside it, the size of a Bailiff who belongs to its room, and the signs The Great No puts up in his.
 // - `own.health`, `own.enemyParts`: a Bailiff's size, which the debt sets by the act and a fight's room by itself.
 // - `differ`: the quick start (./start.ts). `own.runParts`: the page of debts, spots and boards (./run.ts).
 // - `own.held`: what gives the end of the game away.
@@ -57,7 +57,7 @@ function signOf(key: string): readonly OwnSign[] {
   ];
 }
 
-/** Old No's fight, and the signs he puts up in it: his place brings them (mechanics/line/spots-hard.ts), so no list of who is in the fight has them. */
+/** The Great No's fight, and the signs he puts up in it: his place brings them (mechanics/line/spots-hard.ts), so no list of who is in the fight has them. */
 const HIS = fight("a1-under-last");
 const signs = Object.values(SIGNS).map((k) => foeId(k));
 function itsSigns(caseId: string, game: Game): readonly OwnPart[] {

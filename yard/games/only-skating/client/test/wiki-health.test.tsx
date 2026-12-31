@@ -1,6 +1,6 @@
 // The wiki's page of a fight gives each foe the health it stands at there. Regression (2026-12-23): it gave the three
 // Bailiffs of their own fight 20 health each, and they stood at 160, since a fight's room sizes them. The same day it said
-// nothing of the sign that stands in front of Old No as his fight starts: his place puts it there, and no list has it.
+// nothing of the sign that stands in front of The Great No as his fight starts: his place puts it there, and no list has it.
 import { describe, expect, it } from "vitest";
 import { sameOnHard } from "../../../../packages/wiki/src/behaviour.ts";
 import { foesOf } from "../../../../packages/wiki/src/cases.ts";

@@ -221,7 +221,7 @@ export function StageTake(props: { readonly card: string; readonly actionKey: Ac
  * What stands over `StageTake`: the place's sign, who is next in, the line. While a card with no foe to pick is up
  * (`takes`) the whole stage waits for it, so a press on any of these plays the card as one beside them does, and its words
  * open by a hold or the mouse's rest; a button among them keeps its own press. Regression (played by thumb, 2026-12-24): the
- * sign of Old No's lay where every fight before took the tap, which opened twelve lines over her and played nothing.
+ * sign of The Great No's lay where every fight before took the tap, which opened twelve lines over her and played nothing.
  *
  * `onAsk`: the pointer is on one of them, and with the card up on the stage. The Wood Chipper stands in front of the stage and
  * takes no card for it: a press on it with one it won't have (`REFUSES`) plays nothing, as one let go there by a drag doesn't.
@@ -505,7 +505,7 @@ const framerOf = (o: SkateObs, uid: number): string => (o.screen.view === "encou
  * What a card in hand is stamped with now, or null. A trick that would score nothing: of the last one's kind on a turn
  * that pays nothing for that (`LineView.stale`), or the one the undercity hushes. A trick of the kind a sign forbids, or the
  * Huntsman's net hangs over: what it costs her. The same trick again in one line, once it counts for nothing (`line/stale.ts`). The card that is eaten if she ends her turn with it. And what whoever came up with her does to it: how
- * often it goes off for having waited, that it will wait if she ends her turn now, eaten for good if she plays it now, or made out again by the Inspector. And what came out of the Wood Chipper: free, once.
+ * often it goes off for having waited, that it will wait if she ends her turn now, eaten for good if she plays it now, or hatched under the Limpet. And what came out of the Wood Chipper: free, once.
  */
 export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, mech: FightMech | null, locals = false): Stamp | null {
   const stamp = countedUp(h, mech, stampBesides(h, mech, locals)), bail = mech?.line.brings[String(h.uid)]?.now?.bail;
@@ -567,13 +567,13 @@ function stampBesides(h: Pick<HandCard, "card" | "tier" | "uid">, mech: FightMec
   const falls = d === null || bare ? null : dropsStamp(mech.line.spot.trick, isPlain(d, h.tier) && kind !== null ? { [kind]: 1 } : (d.symbols[h.tier > 0 ? 1 : 0] ?? {}));
   if (falls !== null) return oftenToo(falls);
   if (mech.line.worn[String(h.uid)] === 0) return { glyph: "stale", says: NOTHING, line: againOf(h, mech)! };
-  if (m.eats === (h.uid as number)) return { glyph: "eaten", says: null, line: "In your hand as your turn ends, it is eaten." };
+  if (m.eats === (h.uid as number)) return { glyph: "eaten", says: null, line: "In your hand as your turn ends, it is taken." };
   if (mech.line.chipper?.chips.includes(h.uid as number) === true) return { glyph: "chip", says: "Free", line: "Out of the Wood Chipper: you play it once for nothing, then it's gone." };
   const with_ = mech.line.company;
   if (often !== null) return { ...often, line: now!.again! };
   if (with_.takes === (h.uid as number)) return { glyph: "put_by", says: null, line: "Left in your hand it waits, and goes off once more for every turn it does." };
   if (with_.feeds) return { glyph: "worm", says: null, line: "Eaten for good if you play it first." };
-  if (with_.stamped.includes(h.uid as number) && def?.type !== "junk") return { glyph: "stamped", says: "Free", line: "The Inspector has turned it into this: it costs nothing." };
+  if (with_.stamped.includes(h.uid as number) && def?.type !== "junk") return { glyph: "stamped", says: "Free", line: "It hatched into this. It costs nothing." };
   // Where the place counts tricks, one it would not count (`LineView.skipped`): the picture alone.
   const skipped = mech.line.skipped[String(h.uid)];
   return skipped === undefined ? null : { glyph: "no-trick", says: null, line: skipped };

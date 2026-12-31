@@ -1440,10 +1440,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "e:old_no": [
     {
-      id: "old-no-gets-up",
-      q: "I had three kinds up. Why did he still get back up?",
-      a: "One of his signs was still standing. While there is one he gets up every time he falls, with half his health, whatever is on your bar.",
-      also: ["He has got up three times now", "He won't stay down", "Why does he get up every time?", "How do I keep Old No down?", "Why does Old No keep getting up?"],
+      id: "trick-against-a-sign",
+      q: "Can I do a trick he has a sign against?",
+      a: "Yes. It counts as ever, and each sign against its kind hits you. Block stops that.",
+      also: ["What do his signs do?", "Does a trick count if there's a sign against it?", "Am I not allowed to do spins here?", "Why do I get hurt when I play a trick here?", "How do I get rid of his signs?", "How do I beat The Great No?"],
     },
   ],
   "e:brute": [

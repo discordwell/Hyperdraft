@@ -149,8 +149,8 @@ function inRoom(names: readonly string[]): string {
 /**
  * Who a fight is against, as somebody can know them who has read the story's first pages: a party by its name, the giants
  * with whose they are where they are the Cook's, the Levy by the men one sees, Lord Alabaster's as Attendants alone where
- * the place's own words name him (`told`); and one of the undercity's by his own name, who tells more of himself than the
- * Management does. Regression (played by somebody new, 2026-12-24): "The Levy"
+ * the place's own words name him (`told`); and one of the undercity's by his own name, who tells more of himself than their
+ * party does. Regression (played by somebody new, 2026-12-24): "The Levy"
  * and "The Management, in a bowl" told neither person from gang nor what the bowl was.
  */
 function whoFights(g: Game, p: PartyId, s: Named, cooks: boolean, told: string): string {
@@ -192,7 +192,7 @@ export function placeDoes(g: Game, s: Named, reads: StopReads): readonly string[
 
 /** Who comes up out of the undercity with her, by the part that is his (mechanics/line/company.ts). */
 export type RoadPart = "can_of_worms" | "finders_keepers" | "stamp_of_approval";
-const WHO_QUITS: Readonly<Record<RoadPart, string>> = { can_of_worms: "A handful of Brother Many's worms", finders_keepers: "Lost Property", stamp_of_approval: "The Inspector" };
+const WHO_QUITS: Readonly<Record<RoadPart, string>> = { can_of_worms: "A handful of Brother Many's worms", finders_keepers: "A small Picker", stamp_of_approval: "A small Limpet" };
 /** What a side road's part is: who brings it, its name, and its words with how it is come by; null for any other part. */
 export function quits(g: Game, relic: string): { readonly key: RoadPart; readonly who: string; readonly name: string; readonly won: string; readonly words: string } | null {
   const key = partKey(relic);

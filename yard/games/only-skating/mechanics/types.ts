@@ -237,14 +237,14 @@ export type Wants = { readonly n: number; readonly fatal: boolean; readonly stan
 export type TollView = { readonly asks: readonly (TollPrice & { readonly key: string })[] | null; readonly left: readonly { readonly toll: Toll; readonly n: number | null; readonly says: string }[] };
 
 /**
- * What one of the Management, or a boss, does to her skating for as long as it stands (`line/habits.ts`, its words from `habitTrait`).
+ * What one of the undercity's, or a boss, does to her skating for as long as it stands (`line/habits.ts`, its words from `habitTrait`).
  * It is no move, so no turn of its cycle is without it:
- * - `worms` (a Handful): in her bearings, `n` spins of each landing count for nothing;
- * - `upLate` (Bedtime): its hits are `n` more for each turn she rides on, until she lands on it;
- * - `hush` (Quiet Please): her `n`th trick of each turn scores nothing;
- * - `unimpressed` (the Inspector): a landing under `n` does nothing to it;
- * - `keeps` (Lost Property): it takes the last card left in her hand as her turn ends, `n` at most, until it falls;
- * - `bans` (Old No's signs): each trick of its `kind` hits her for `n`;
+ * - `worms` (a Tangle): in her bearings, `n` spins of each landing count for nothing;
+ * - `upLate` (the Hungry Tick): its hits are `n` more for each turn she rides on, until she lands on it;
+ * - `hush` (the Lapse): her `n`th trick of each turn scores nothing;
+ * - `unimpressed` (the Limpet): a landing under `n` does nothing to it;
+ * - `keeps` (the Picker): it takes the last card left in her hand as her turn ends, `n` at most, until it falls;
+ * - `bans` (The Great No's signs): each trick of its `kind` hits her for `n`;
  * - `fat` (Suet the Cook): a landing on him burns her for 1 for each `n` health it takes, so one huge line is paid for in Block;
  * - `seen` (Lord Alabaster): a landing no bigger than the biggest she has put on him counts for one part in `n`, so her lines
  *   have to climb;
@@ -526,7 +526,7 @@ export type LineState = {
   heckled: boolean;
   /** For her next turn: the foe who has each card her draw is short of, by uid (`cardop.ts` `lineDraw`). */
   lifted: number[];
-  /** Tricks a Wright holds out of her discard pile, and cards Lost Property ate out of her hand, by the holder's uid. */
+  /** Tricks a Wright holds out of her discard pile, and cards the Picker took out of her hand, by the holder's uid. */
   seized: { readonly by: number; readonly uid: number; /** The turn the Receiver took it on: hers again as her next one ends. */ readonly since?: number }[];
   /** Each foe she landed on this turn. */
   landedOn: number[];
@@ -646,8 +646,8 @@ export type ActMark = "tip" | "licence" | "home" | "unseen";
 export type RunTally = { readonly did: Bar; readonly turn: number; readonly first: number };
 /**
  * What whoever came up out of the undercity with her has done (`line/company.ts`), its cards by uid: the worms' last meals,
- * oldest first (`LineTuning.parts` `wormMeals` of them at most); the last few cards the Inspector has turned into copies of a last trick, which are free (`stampFree`), and
- * those of them she has not played yet (`fresh`); the card Lost Property holds for her, and the turns it has waited (`keepTurns` at most).
+ * oldest first (`LineTuning.parts` `wormMeals` of them at most); the last few cards the Limpet has turned into copies of a last trick, which are free (`stampFree`), and
+ * those of them she has not played yet (`fresh`); the card the Picker holds for her, and the turns it has waited (`keepTurns` at most).
  */
 export type Company = { readonly meals: readonly Meal[]; readonly stamped: readonly number[]; readonly fresh?: readonly number[]; readonly waits?: Waits | null };
 /** A card the worms have eaten, and the symbols it puts on the bar; `card` is null for what an earlier build kept only the symbols of. */
@@ -956,7 +956,7 @@ export type LandPrice = { readonly payload: string; readonly foe: number; readon
 export type ThingPrice = Omit<LandPrice, "foe" | "brings"> & { readonly name: string; readonly each: number };
 
 /**
- * The Management's hold on her now: the spins its worms take off each landing; which trick of a turn scores nothing and
+ * The undercity's hold on her now: the spins its worms take off each landing; which trick of a turn scores nothing and
  * whether that is the next one; the kinds its signs forbid and what a trick of each costs her; and the card it eats if she
  * ends her turn now, by uid.
  */
@@ -1064,7 +1064,7 @@ export type LineView = {
   readonly idle: Readonly<Record<string, readonly Idle[]>>;
   /** The cards of hers, wherever they lie, that have done what they do once a fight, by uid. */
   readonly onceDone: readonly number[];
-  /** What the Management's foes standing now do to her (`line/habits.ts`). */
+  /** What the undercity's foes standing now do to her (`line/habits.ts`). */
   readonly management: ManagementView;
   /** Who steps in once the room is cleared, by name with how many: a landing carries nothing on to them. Empty with nobody left to come. */
   readonly next: Lot;
@@ -1117,10 +1117,10 @@ export type LineView = {
   readonly notches: Notches;
   /**
    * Whoever came up with her: the symbols eaten and whether the next card she plays is (`feeds`);
-   * the cards the Inspector has turned into her tricks that are free, by uid, and those not played since; the card Lost Property holds, for how many turns, and whether that is as many as it can wait (`full`), and the one it takes if her turn ends now.
+   * the cards the Limpet has turned into her tricks that are free, by uid, and those not played since; the card the Picker holds, for how many turns, and whether that is as many as it can wait (`full`), and the one it takes if her turn ends now.
    */
   readonly company: { readonly meals: readonly { readonly name: string | null; readonly bar: BarRead }[]; readonly feeds: boolean; readonly goes: boolean; readonly stamped: readonly number[]; readonly fresh: readonly number[]; readonly waits: (Waits & { readonly name: string; readonly full: boolean }) | null; readonly takes: number | null };
-  /** What the Inspector makes of the line as turn 1 ends, landed or ridden on with: its last trick (null for none yet), and its first cards that turn into free copies of it, `most` of them; null after that turn, and with nobody to stamp them. */
+  /** What the Limpet makes of the line as turn 1 ends, landed or ridden on with: its last trick (null for none yet), and its first cards that turn into free copies of it, `most` of them; null after that turn, and with nobody to stamp them. */
   readonly stamps: { readonly most: number; readonly last: string | null; readonly firsts: readonly { readonly uid: number; readonly name: string }[] } | null;
   /** The foes whose shown hit is harder the next time with nothing done about it (`line/grows.ts`): what each hit of it will be then, how many there are where they aren't as many as now, whether that is every turn or each time the move comes round, and whether it comes in his next turn (`soon`). */
   readonly grows: readonly { readonly uid: number; readonly to: number; readonly times?: number; readonly every: boolean; readonly soon: boolean }[];
