@@ -12,7 +12,7 @@ import { pairOf } from './pair.ts';
 import { picturesOf, placeOf } from './places.ts';
 import { poolPlace } from './pool.ts';
 import { paintedScuff } from './scuff.ts';
-import { SHEETS } from './sheets.ts';
+import { MARKS, SHEETS } from './sheets.ts';
 import { paintedAs, sheetOf, type Person } from './who.ts';
 
 type Stands = { readonly enemy: string } | string;
@@ -45,6 +45,8 @@ export function paintsOf(id: SpotId | null): Paints {
       return paintedFoe(key, file(who.sheet), sheetOf(who.sheet)!, who.acts, n);
     },
     ...(own ? { cart: own.cart } : {}),
-    her: (key) => { void fetchPainted(file('scuff')); void fetchPainted(file('board')); return paintedScuff(key, file('scuff'), SHEETS.scuff, { url: file('board'), sheet: SHEETS.board }); },
+    her: (key) => { void fetchPainted(file('scuff')); void fetchPainted(file('board')); const marks = (heroGodsOf(key) ?? []).flatMap((god) => (MARKS[god] === undefined ? [] : [{ god, url: file(`scuff-${god}`), sheet: MARKS[god] }]));
+      for (const { url } of marks) void fetchPainted(url);
+      return paintedScuff(key, file('scuff'), SHEETS.scuff, { url: file('board'), sheet: SHEETS.board }, marks); },
   };
 }

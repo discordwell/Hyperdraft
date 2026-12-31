@@ -280,7 +280,8 @@
      "second": "he has pulled a thin soldier in a ceramic helmet in front of him by the collar and stands behind him.",
      "hit": "he is hit: down on one knee, one hand on the rifle, teeth shut.",
      "lies": "he sits on his heap of sacks with his back to us and rubs his feet."
-    }
+    },
+    "size": 0.95
    }
   ],
   "number": true,
@@ -380,7 +381,8 @@
      "second": "she runs with the whole door before her, shoulder against it.",
      "hit": "she is hit: the door is knocked round, one knee on the ground.",
      "lies": "she sits against her door, which has fallen, headdress in her lap, out of breath."
-    }
+    },
+    "size": 0.92
    }
   ],
   "called": "white headdress|Sister",
@@ -784,7 +786,8 @@
      "second": "it lies curled round, the hole beside it open, a second small head in it.",
      "hit": "it is hit: thrown back in a bow, underside of short legs to us.",
      "lies": "rolled up into a ring of shell, teeth in the middle."
-    }
+    },
+    "size": 1.1
    }
   ],
   "stands": "It has no base"
@@ -844,7 +847,8 @@
      "second": "he aims level and holds the other palm out flat for coin.",
      "hit": "he is hit: both arms round his parchment to save it.",
      "lies": "he sits on the ground and looks for a tear in it."
-    }
+    },
+    "size": 1.13
    }
   ],
   "man": true,
@@ -947,13 +951,15 @@
     "poses": {
      "lands": "the cleaver has come down before him into the ground.",
      "second": "the lid lifted high in one hand, the other hand open and reaching."
-    }
+    },
+    "size": 1.17
    },
    {
     "poses": {
      "hit": "he is hit: hot fat flies off the apron, he steps back.",
      "lies": "he sits on the ground with the lid on his head."
-    }
+    },
+    "size": 1.12
    }
   ],
   "man": true,

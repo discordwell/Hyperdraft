@@ -83,7 +83,8 @@
    "below": "dark foundation stone with one iron pipe in it",
    "near": "the lowest steps",
    "rides": "two planks laid up the first steps for the wheels of barrows",
-   "ends": "where they break off over the kerb"
+   "ends": "where they break off over the kerb",
+   "plain": true
   },
   "stair-dawn": {
    "of": "stair",
@@ -147,7 +148,8 @@
    "below": "dark foundation stone with one iron pipe in it",
    "near": "the arches and the bells",
    "rides": "a ramp of old bells laid side by side, mouths down",
-   "ends": "at the last, smallest bell"
+   "ends": "at the last, smallest bell",
+   "plain": true
   },
   "square": {
    "act": 1,
@@ -175,7 +177,8 @@
    "below": "dark foundation stone with one iron pipe in it",
    "near": "the scales and the heap of boots",
    "rides": "a wooden sack chute down from the loft",
-   "ends": "in a tin lip"
+   "ends": "in a tin lip",
+   "plain": true
   },
   "tram": {
    "act": 1,
@@ -187,7 +190,9 @@
    "below": "dark foundation stone with one iron pipe in it",
    "near": "the tram and its shelter",
    "rides": "a granite ramp for loading carts",
-   "ends": "in a worn round corner"
+   "ends": "in a worn round corner",
+   "plain": true,
+   "edge": 0.573
   },
   "tram-night": {
    "of": "tram",
@@ -309,7 +314,8 @@
    "near": "the first row of benches",
    "rides": "the front bench, tipped over, its long seat a ramp",
    "ends": "at a snapped iron leg",
-   "peopled": true
+   "peopled": true,
+   "plain": true
   },
   "reading": {
    "act": 1,
@@ -321,7 +327,8 @@
    "below": "wet black brick",
    "near": "the two nearest pillars",
    "rides": "a low wall between two pillars",
-   "ends": "where its bricks have turned to dust"
+   "ends": "where its bricks have turned to dust",
+   "from": 0.085
   },
   "no": {
    "act": 1,
@@ -789,6 +796,12 @@
     "wheel"
    ],
    "cut": 2,
+   "foot": {
+    "bell": [
+     0.5,
+     0.0
+    ]
+   },
    "at": [
     "stair",
     "bells",

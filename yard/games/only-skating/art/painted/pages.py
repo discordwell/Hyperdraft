@@ -40,6 +40,8 @@ def main():
         # She comes to the page of a won fight from the other side.
         for at in ("shop", "home") if mood == "" else ("shop",): saved(page, f"person.wheels.{at}{mood}")
         if mood != "-worried": saved(ImageOps.mirror(page), f"person.wheels.won{mood}")
+    # And small, beside a word in the wiki.
+    small = three[0].copy(); small.thumbnail((400, 342), Image.LANCZOS); saved(small, "person.mentor")
     velvet = next(figures(raw, "velvet-1", 2)); f = velvet.resize((round(velvet.width * 800 / velvet.height), 800), Image.LANCZOS); page = Image.new("RGBA", (1040, 1200)); air = 96
     under(page, 520, 1200 - 22, f.width * .8, 34, .6); page.alpha_composite(f, (round(520 - f.width / 2), 1200 - 28 - air - f.height)); saved(page, "char.villain.sit")
     im = Image.open(raw / "player-1.png").convert("RGBA"); a = np.asarray(im); x0, y0, x1, y1, mask = cuts(im, 4, 1)[0]; part = a[y0:y1, x0:x1].copy(); part[..., 3] = np.where(mask[y0:y1, x0:x1], part[..., 3], 0)
