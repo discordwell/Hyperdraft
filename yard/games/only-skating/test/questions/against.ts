@@ -547,7 +547,7 @@ export const PROOFS: Proofs = {
         s = ready(s);
       }
       expect([ups, health.every((n, i) => i === 0 || n > health[i - 1]!)]).toEqual([2, true]);
-      expect(a).toContain("he gets up twice");
+      expect(a).toContain("he walks in again in another body twice");
       const hung = landsOn(room("a3-collection"), "lord_collection", HUGE);
       expect(his(hung, "lord_collection").hp).toBe(his(hung, "lord_collection").maxHp);
       expect(on(landsOn(hung, "lord_collection", HUGE))).toBe(false);

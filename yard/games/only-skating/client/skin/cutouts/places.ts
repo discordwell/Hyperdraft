@@ -47,6 +47,35 @@ type Row = {
 /** The larder's shelves over and under hers, from the top one down: each comes down on its own turn. */
 const SHELVES: readonly Thing[] = ([['jars', .115], ['boots', .245], ['cash', .355], ['hams', .455]] as const).map(([cut, down], i) => ({ cut, at: [.13, down], size: .00052, does: 'drops', part: [i/4, (i+1)/4], z: 1.8, back: true }));
 const ROWS: Readonly<Partial<Record<SpotId, Row>>> = {
+  // ---- the city: act 1's things lie on two sheets ----
+  stair: { sheet: 'act1-a', moves: {
+    // Two hats go on down the steps without the men under them.
+    helmets: [{ cut: 'helmet', at: [.52, .42], to: [.46, .735], size: .00034, does: 'goes', rolls: -2, late: true, z: 2.4 }, { cut: 'helmet', at: [.55, .38], to: [.6, .74], size: .00034, does: 'goes', rolls: 1.6, late: true, part: [.12, 1], z: 2.5 }],
+    pram: [{ cut: 'barrow', at: [.5, .66], to: [.43, .735, 1.25], size: .00052, does: 'goes', z: 2 }] } },
+  'stair-dawn': { sheet: 'act1-a', moves: { bell: [[.42, .6, .7], [.485, .48, .45], [.52, .39, .3]].map(([u, v, k]) => ({ cut: 'handbell', at: [u!, v!] as const, size: .0004*k!, does: 'stays' as const, rings: 'bell', z: 1.8 })) } },
+  // It comes all the way down on its own.
+  'stair-dusk': { sheet: 'act1-a', moves: { pram: [{ cut: 'barrow', at: [.52, .36], to: [.47, .735, 3.4], size: .00018, does: 'goes', z: 2.2 }] } },
+  foot: { stirs: ([.42, .62, .82] as const).map((u, i) => ({ move: 'steps', at: [u, .42], r: [.16, .13], light: 1.75, part: [i/3, (i+1)/3] })) },
+  'foot-night': { stirs: ([.42, .62, .82] as const).map((u, i) => ({ move: 'flight', at: [u, .42], r: [.16, .13], light: 2, part: [i/3, (i+1)/3] })) },
+  shrine: { stirs: [{ move: 'wheels', at: [.658, .19], r: [.16, .24], turns: Math.PI }] },
+  'shrine-late': { stirs: [{ move: 'wheel', at: [.66, .3], r: [.2, .2], light: 1.7 }] },
+  wanted: { sheet: 'act1-a', moves: { poster: [{ cut: 'poster', at: [.69, .43], size: .00085, does: 'drops', late: true, z: 1.5 }] } },
+  // Each of the three hangs over a man of its own, the smallest first.
+  bells: { sheet: 'act1-a', stirs: [{ move: 'great-bell', at: [.503, .235], r: [.1, .14], about: [.503, .1], sways: .2 }],
+    moves: Object.fromEntries(([[.555, .8], [.743, 1], [.912, 1.2]] as const).map(([u, k], i) => [`fall-${i+1}`, [{ cut: 'bell', at: [u, -.02], size: .00062*k, does: 'falls', rings: `bell-${i+1}`, z: 2.3 }]])) },
+  'square-asleep': { stirs: [{ move: 'windows', at: [.8, .27], r: [.19, .06], box: true, lit: .3 }] },
+  scales: { stirs: ([.477, .885] as const).map((u) => ({ move: 'scales', at: [u, .22], r: [.12, .24], about: [.683, .02], sways: .13 })) },
+  tram: { stirs: [{ move: 'doors', at: [.7, .3], r: [.05, .035], box: true, lit: .6 }] },
+  // Out of the dark, past the stop and through whoever stands on the line.
+  'tram-night': { sheet: 'act1-b', moves: { tram: [{ cut: 'tram', at: [1.6, .74], to: [-.7, .74], size: .00078, does: 'passes', z: 3 }] } },
+  nave: { stirs: [{ move: 'reflection', at: [.7, .19], r: [.18, .2], about: [.7, -.15], sways: .09 }] },
+  'nave-labelled': { sheet: 'act1-a', moves: { stopper: [{ cut: 'stopper', at: [.3, .6], size: .00016, does: 'falls', late: true, z: 3 }] } },
+  statue: { sheet: 'act1-a', moves: { statue: [{ cut: 'statue', at: [.74, .735], size: .00095, does: 'topples', z: 1.9 }] } },
+  bridge: { sheet: 'act1-b', moves: { parapet: [{ cut: 'stones', at: [.36, .66], size: .00042, does: 'drops', late: true, z: 3.1 }] } },
+  // ---- under it ----
+  drain: { sheet: 'under', stirs: [{ move: 'bones', at: [.6, .25], r: [.2, .28], light: 1.6 }], moves: { bones: [{ cut: 'plug', at: [.56, .72], size: .0008, does: 'drops', z: 1.6 }] } },
+  safety: { sheet: 'under', moves: { rules: [{ cut: 'guests', at: [.5, .735], size: .0007, does: 'hides', z: 1.6 }, { cut: 'dust', at: [.5, .735], size: .0007, does: 'shows', part: [.96, 1], z: 1.6 }] } },
+  reading: { sheet: 'under', moves: { lamp: [{ cut: 'pillar', at: [.47, .735], size: .0011, does: 'hides', part: [0, .3], z: 1.6 }, { cut: 'cloud', at: [.47, .735], size: .0011, does: 'passes', part: [.05, 1], z: 1.7 }] } },
   no: { ends: .36, fires: [[.066, .345, .022]] },
   larder: { ends: .33, fires: [[.85, .275, .03]], sheet: 'larder', moves: { shelves: SHELVES } },
 };

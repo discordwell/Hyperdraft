@@ -58,15 +58,15 @@ export const KEEPS_DOWN = 3;
 export const getsUpSays = (health: string, forGood = true): string => `When he falls he gets back up once, with ${health}.${forGood ? ` A landing with ${numberWord(KEEPS_DOWN)} kinds of trick keeps him down.` : ""}`;
 
 /** The same of one whom the place has get up so many times yet, and nothing keeps him down (`SpotRow.rises`). */
-const partsSay = (times: number, next: number): string => `Put him down and he stands up again ${times === 1 ? "once more" : `${numberWord(times)} more times`}, next with ${next} health.`;
+const partsSay = (times: number, next: number): string => `It's a body he sends, and he isn't hurt by it. Put it down and he walks in in another, ${times === 1 ? "once more" : `${numberWord(times)} more times`}, next with ${next} health.`;
 /** The same of one who stands there, with the health he gets up with (`ManagementView.getsUp`). `encore`: under it nothing keeps him down. */
 export const risesSaid = (up: ManagementView["getsUp"][number], encore: boolean): string => up.says ?? (up.times === undefined ? getsUpSays(`${up.with} health`, !encore) : partsSay(up.times, up.with));
 
 /** What a foe that gets back up says of itself (`FoeLine.getsUp`). */
 export const getsUpTrait: TraitDef = { id: "gets_up", name: "Gets Back Up", says: getsUpSays("half his health") };
 
-/** The same said over him as it happens, in as few words: he gets up, or he is kept down and she learns by what. */
-export const UP_SAYS = { up: getsUpTrait.name, down: `${capitalize(numberWord(KEEPS_DOWN))} kinds: down for good` } as const;
+/** The same said over him as it happens, in as few words: he gets up, or walks in as another (Lord Alabaster, who never comes in person), or he is kept down and she learns by what. */
+export const UP_SAYS = { up: getsUpTrait.name, another: "Takes another body", down: `${capitalize(numberWord(KEEPS_DOWN))} kinds: down for good` } as const;
 
 /** The health a foe of `maxHp` that falls for the first time gets back up with: half of it, or 0 for one that stays down. Under Encore everybody does, but for Velvet and what's in her. */
 export function secondPart(game: Game, act: number, enemy: EnemyId, maxHp: number): number {

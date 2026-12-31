@@ -609,7 +609,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   "a3-boss": {
     says: (hard) => floorSays(hard, lords<readonly number[]>(LORD.her, hard)[0]!),
     ahead: (hard) => `You can't land on him before ${lords(LORD.wants, hard)} marks. Each trick makes a mark, and each turn it costs him ${lords(LORD.him, hard)} health and you ${lords<readonly number[]>(LORD.her, hard)[0]}.`,
-    rule: (hard) => `Every trick you do leaves a mark. He won't set foot on a clean floor: you can't land on him until there are ${lords(LORD.wants, hard)}. As your turn ends each Attendant still standing scrapes out ${lords(LORD.rubs, hard)}, and then every mark left costs him ${lords(LORD.him, hard)} health and you ${lords<readonly number[]>(LORD.her, hard)[0]}, and Block doesn't stop it. They stay for the next turn. When he falls, his marks cost you health at once, he has them filled in, and he gets up beside a clean floor with more health. He has sand for ${numberWord(FILLS)}; on the last floor a mark costs you ${lords<readonly number[]>(LORD.her, hard)[FILLS]}.`,
+    rule: (hard) => `Every trick you do leaves a mark. He won't set foot on a clean floor: you can't land on him until there are ${lords(LORD.wants, hard)}. As your turn ends each Attendant still standing scrapes out ${lords(LORD.rubs, hard)}, and then every mark left costs him ${lords(LORD.him, hard)} health and you ${lords<readonly number[]>(LORD.her, hard)[0]}, and Block doesn't stop it. They stay for the next turn. When he falls, his marks cost you health at once, he has them filled in, and he walks in in another body, beside a clean floor and with more health. He has sand for ${numberWord(FILLS)}; on the last floor a mark costs you ${lords<readonly number[]>(LORD.her, hard)[FILLS]}.`,
     more: (hard) => `You can't land on him until it has ${numberWord(lords(LORD.wants, hard))}. As your turn ends each Attendant still up scrapes out ${numberWord(lords(LORD.rubs, hard))}, and then the marks cost you both; Block doesn't stop that.`,
     name: "The floor",
     thing: "marks",
@@ -671,7 +671,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       if (uid !== lordOf(at)) return kindOf(at.es, "deep_attendant").includes(uid) ? [{ id: "cloth", name: "Scrapes It Out", says: `As your turn ends he scrapes ${numberWord(lords(LORD.rubs, isHard(at.es)))} ${lords(LORD.rubs, isHard(at.es)) === 1 ? "mark" : "marks"} out, if he still stands.` }] : [];
       return [
         ...(wanting(at) > 0 ? [{ id: "clean_floor", name: "Not on a Clean Floor", says: `You can't land on him until there are ${lords(LORD.wants, isHard(at.es))} marks on his floor. The marks still cost him.`, n: wanting(at) }] : []),
-        { id: "fill_it_in", name: "Fill It In", says: left === 0 ? "He has no sand left. When he falls it is over." : `When he falls his marks cost you health at once, and he gets up beside a clean floor. He has sand for ${left === 1 ? "one more" : numberWord(left)}.` },
+        { id: "fill_it_in", name: "Fill It In", says: left === 0 ? "He has no sand left. When he falls it is over." : `When he falls his marks cost you health at once, and he walks in in another body, beside a clean floor. He has sand for ${left === 1 ? "one more" : numberWord(left)}.` },
       ];
     },
   },
@@ -680,8 +680,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   "a3-collection": {
     says: pieceSays,
     ahead: (hard) => `Your first trick of each kind hits you for ${pieceHits(hard)}, ${piecePast(hard)} of it past your Block. From the next turn that kind's points double.`,
-    rule: (hard) => `Four pieces of the park hang over the pool, one for each kind of trick. The first time you do a trick of a kind its piece comes loose, and as your turn ends it falls on you for ${pieceHits(hard)}. Block stops ${pieceHits(hard) - piecePast(hard)} of it, and ${piecePast(hard)} get past. Then it stands in the pool: from your next turn ${doublesAll()}. A card with two kinds on it brings two pieces down, and a card with no symbol brings none. Lord Alabaster himself does nothing on your first turn, and hits you every turn after it. When he falls he gets up once more, hangs up again what stands in the pool, and hits you that same turn. What you brought loose in it still falls on you.`,
-    more: (hard) => `${piecePast(hard)} of each piece gets past your Block. When he falls he gets up once and hangs up what stands in the pool.`,
+    rule: (hard) => `Four pieces of the park hang over the pool, one for each kind of trick. The first time you do a trick of a kind its piece comes loose, and as your turn ends it falls on you for ${pieceHits(hard)}. Block stops ${pieceHits(hard) - piecePast(hard)} of it, and ${piecePast(hard)} get past. Then it stands in the pool: from your next turn ${doublesAll()}. A card with two kinds on it brings two pieces down, and a card with no symbol brings none. Lord Alabaster himself does nothing on your first turn, and hits you every turn after it. When he falls he walks in once more in another body, hangs up again what stands in the pool, and hits you that same turn. What you brought loose in it still falls on you.`,
+    more: (hard) => `${piecePast(hard)} of each piece gets past your Block. When he falls he walks in once more in another body and hangs up what stands in the pool.`,
     name: "The collection",
     thing: "hung",
     sign: (h, at) => {
@@ -753,9 +753,9 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       at.now.on = at.now.on.map((x) => (x === DOWN ? UP : x));
       if (down > 0) moved(at.es, down, 1, () => HAULED, uid, HAULS);
     },
-    stands: (at, uid) => (uid !== collectorOf(at) || standsYet(at).length === 0 ? [] : [{ id: "hang_it_again", name: "Hang It Up Again", says: `When he falls he gets up once more with ${standsYet(at)[0]!.toLocaleString("en-US")} health and hits you that same turn. What you brought loose this turn still falls on you, and what stands in the pool goes back up.` }]),
+    stands: (at, uid) => (uid !== collectorOf(at) || standsYet(at).length === 0 ? [] : [{ id: "hang_it_again", name: "Hang It Up Again", says: `When he falls he walks in once more in another body, with ${standsYet(at)[0]!.toLocaleString("en-US")} health, and hits you that same turn. What you brought loose this turn still falls on you, and what stands in the pool goes back up.` }]),
     at: (at) => piecesAt(at, DOWN).length / KINDS.length,
-    now: (at) => ({ says: pieceSays(isHard(at.es)), ...(at.now.n === 0 ? {} : { rule: `${piecePast(isHard(at.es))} of each piece gets past your Block, and he hits you himself as well. He won't get up again.` }) }),
+    now: (at) => ({ says: pieceSays(isHard(at.es)), ...(at.now.n === 0 ? {} : { rule: `${piecePast(isHard(at.es))} of each piece gets past your Block, and he hits you himself as well. This is his last body.` }) }),
     things: (at) => ({ [HAULS]: 0, ...Object.fromEntries(KINDS.flatMap((k) => [[`loose-${k}`, pieceOf(at, k) === UP ? 0 : 1], [`fall-${k}`, pieceOf(at, k) === DOWN || pieceOf(at, k) === FALLS ? 1 : 0]])) }),
     note: (at) => {
       const down = piecesAt(at, DOWN);

@@ -1497,7 +1497,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "one-shot-the-lord",
       q: `Can one huge landing finish ${foeName("lord")}?`,
-      a: `Only in ${way("a3-deep")}, from step ${DEEP.bottom} or deeper. On ${way("a3-boss")} he gets up ${often(LORD.floor.length - 1)} and in ${way("a3-collection")} ${often(COLLECTION.hp.length - 1)}, each time with full health, however big the landing was.`,
+      a: `Only in ${way("a3-deep")}, from step ${DEEP.bottom} or deeper. On ${way("a3-boss")} he walks in again in another body ${often(LORD.floor.length - 1)}, and in ${way("a3-collection")} ${often(COLLECTION.hp.length - 1)}, each time with full health, however big the landing was.`,
       also: ["I landed for thousands and he is still up", "Can I one-shot Lord Alabaster?", "How many times do I have to beat him?", "Does the extra damage count on his next floor?", "How often does Lord Alabaster get up?"],
     },
   ],
