@@ -47,8 +47,8 @@ const PALACE: Strip = {
   panels: [
     { is: [[0, 0], [0.6, 0], [0.565, 0.493], [0, 0.53]], from: 150, at: "50% 30%", wiggles: 900, heard: [{ sound: "land.hit.2" }] },
     { is: [[0.607, 0], [1, 0], [1, 0.465], [0.572, 0.4925]], from: 3500, at: "50% 50%", heard: [{ sound: "board.down", gain: 4 }] },
-    { is: [[0, 0.545], [0.62, 0.505], [0.655, 1], [0, 1]], from: 5200, at: "50% 52%", heard: [{ sound: "land.hit.1" }, { sound: "board.push" }] },
-    { is: [[0.627, 0.5045], [1, 0.48], [1, 1], [0.662, 1]], from: 6700, at: "50% 55%", heard: [{ sound: "land.hit.3" }] },
+    { is: [[0, 0.545], [0.55, 0.51], [0.585, 1], [0, 1]], from: 5200, at: "50% 52%", heard: [{ sound: "land.hit.1" }, { sound: "board.push" }] },
+    { is: [[0.557, 0.5095], [1, 0.48], [1, 1], [0.592, 1]], from: 6700, at: "50% 55%", heard: [{ sound: "land.hit.3" }] },
   ],
 };
 const STRIPS: Readonly<Record<string, Strip>> = { [scenePictureKey("a4-free", 5)]: NEVER, [scenePictureKey("a4-free", 6)]: PALACE };
@@ -91,7 +91,7 @@ const wayOf = (s: Strip): string =>
   }).join("");
 const WIGGLE = "@keyframes hands-open{from{opacity:0}}@keyframes hands-wiggle{0%,10%,20%,30%,40%,50%{opacity:0}5%,15%,25%,35%,45%{opacity:1}}";
 const STYLE = Object.values(STRIPS).map(wayOf).join("") + WIGGLE;
-const ROOM_STYLE = `@keyframes room-opens{0%,${pc(OPENS / (OPENS + OPEN))}{clip-path:inset(59% 0 0 0);animation-timing-function:${CURVE.ride}}100%{clip-path:inset(0)}}`;
+const ROOM_STYLE = `@keyframes room-opens{0%,${pc(OPENS / (OPENS + OPEN))}{clip-path:inset(61% 0 0 0);animation-timing-function:${CURVE.ride}}100%{clip-path:inset(0)}}`;
 
 /** The two hands of a panel, over it: open once the fists have met, then the fingers to and fro, and again after a breath. */
 function Hands(props: { readonly s: Strip; readonly i: number; readonly size: Size; readonly moves: boolean }): ReactNode {
@@ -129,7 +129,7 @@ export function EndingMoves(props: { readonly picture: string | null; readonly s
             <span className="display" data-words="story" style={{ ...LETTERS, left: pc(p.word.left), bottom: pc(p.word.foot), rotate: "-3deg", transformOrigin: "0 100%", fontSize: `${p.word.high * 100}cqh`, lineHeight: 0.82, WebkitTextStroke: `${(p.word.high * 9).toFixed(2)}cqh ${COSTS.outline}` }}>{words[i]}</span>
           )}
           {s.caption === true && i === 0 && props.said.length > 0 && (
-            <span className="display" data-words="story" style={{ ...LETTERS, left: "2.4%", top: "4%", padding: "1.6cqh 2.6cqh 1.4cqh", background: "#ffc61a", color: COSTS.outline, border: `0.9cqh solid ${COSTS.outline}`, fontSize: "7.4cqh", lineHeight: 1 }}>{props.said.join(" ")}</span>
+            <span className="display" data-words="story" style={{ ...LETTERS, left: "2.2%", top: "3.4%", padding: "1.2cqh 2cqh 1cqh", background: "#ffc61a", color: COSTS.outline, border: `0.8cqh solid ${COSTS.outline}`, fontSize: "5.6cqh", lineHeight: 1.08, whiteSpace: "pre" }}>{props.said.join(" ").replace(", ", ",\n")}</span>
           )}
         </span>
       ))}
