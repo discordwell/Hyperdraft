@@ -4,6 +4,7 @@ import type { Told } from '../../../../../packages/shell/src/stage/director.ts';
 import { GOES_DOWN } from '../../../../../packages/shell/src/stage/timing.ts';
 import { DRAWN_SHARE, FEET_DROP } from '../../shape.tsx';
 import { blowAt, goes, wayOf } from '../goes.ts';
+import { OVER_HIM, cracks } from './cracks.ts';
 import { BOSS_GOES } from '../plays.ts';
 import { pane, type Held, type Pane } from './pane.ts';
 import type { Sheet } from './sheets.ts';
@@ -25,6 +26,9 @@ export type Acts = {
   readonly hit: string; readonly kneels: string; readonly lies: string;
   /** Half of what he stands on, in his heights. */
   readonly wide: number;
+  readonly tone?: readonly [number, number, number];
+  /** What is done to his floor is done to him: how many cracks he has just now, and how far off his slabs are from where they are as he stands, by the pose. */
+  readonly cracks?: { readonly count: () => number; readonly off: Readonly<Record<string, readonly [number, number]>> };
   /** One who is a boss goes down by a move of his own. */
   readonly boss?: true;
 };
@@ -32,6 +36,8 @@ export type Acts = {
 const soft = (n: number) => { const u = Math.min(1, Math.max(0, n)); return u*u*(3-2*u); };
 /** Where his soles are, up from the middle the stage has him by (theatre.tsx `fightCast`). */
 const GROUND = FEET_DROP-.53/DRAWN_SHARE;
+/** How long a crack shakes him, s. */
+const JOLT = .42;
 /** How long he settles in a pose he has just been put into, s, and how far he goes over it. */
 const SETTLES = { in: .16, over: .05 } as const;
 /** When of his fall he is on his knees and when he lies, ms from the end of the blow. */
@@ -39,20 +45,34 @@ const FALLS = { knees: 110, lies: GOES_DOWN.fall } as const;
 
 /** `rank`: how many like him stand there already. Each has his own time, and is not quite as high as the one before him. */
 export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, rank = 0): Cast {
-  const root = new T.Group(), base = new T.Group(), him = pane(url, sheet), own = rank*2.3, tall = 1-.035*(rank%3);
+  const root = new T.Group(), base = new T.Group(), him = pane(url, sheet, acts.tone), own = rank*2.3, tall = 1-.035*(rank%3);
   root.name = key; base.scale.setScalar(1/DRAWN_SHARE); base.position.y = GROUND; root.add(base); base.add(him.mesh);
   // The end of what he strikes with, for the stage's light and for how far he goes (goes.ts reads it by this name).
   const weapon = new T.Group(), end = new T.Mesh(new T.BufferGeometry().setFromPoints([new T.Vector3(0, .001, 0)]));
   weapon.name = 'weapon'; weapon.visible = false; weapon.add(end); base.add(weapon);
 
   const boss = acts.boss === true, blowOf = (using: string | undefined): Blow => (using === undefined ? undefined : acts.blows[using]) ?? acts.blows.any;
-  let put = '', since = -9, over = false;
+  const split = acts.cracks === undefined ? null : cracks();
+  if (split !== null) { him.uniforms.cracks.value = split.texture; him.uniforms.cracked.value = 1; }
+  let put = '', since = -9, over = false, had = 0, jolted = -9;
+  /** Each new one goes through him with a jolt. */
+  function feels(time: number): number {
+    if (split === null) return 0;
+    const n = Math.round(acts.cracks!.count());
+    if (n > had) jolted = time;
+    had = n; split.draw(n);
+    const [x, y] = acts.cracks!.off[him.pose] ?? [0, 0], { left, wide, high } = OVER_HIM;
+    him.uniforms.over.value.set(left+x, y, wide, high);
+    const t = time-jolted;
+    return t < 0 || t > JOLT ? 0 : (1-t/JOLT)**2*Math.sin(t*46);
+  }
   function show(wants: string, time: number, held: Held = {}): void {
     const pose = him.has(wants) ? wants : acts.stands;
     if (pose !== put) { put = pose; since = time; }
     // A figure that has just been set down rocks once.
     const t = time > 0 ? Math.min(1, Math.max(0, (time-since)/SETTLES.in)) : 1, rocks = SETTLES.over*(1-t)*Math.sin(t*Math.PI*1.5);
-    him.show(pose, { ...held, over: (held.over ?? 0)+rocks, high: tall*(held.high ?? 1)*(1-.03*(1-t)), wide: tall*(held.wide ?? 1)*(1+.02*(1-t)) });
+    him.uniforms.time.value = time;
+    him.show(pose, { ...held, over: (held.over ?? 0)+rocks+.028*feels(time), high: tall*(held.high ?? 1)*(1-.03*(1-t)), wide: tall*(held.wide ?? 1)*(1+.02*(1-t)) });
   }
   function down(ms: number, knees: number, lies: number, time: number): void {
     him.uniforms.grounded.value = 1;

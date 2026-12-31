@@ -8,10 +8,10 @@ import type { Cut, Sheet } from './sheets.ts';
 
 const vertexShader = `
   uniform vec4 box, uvs; uniform vec2 lean, pivot, size; uniform float turn, flip;
-  varying vec2 st; varying float high;
+  varying vec2 st, q0; varying float high;
   void main(){
     vec2 p=box.xy+vec2(position.x+.5,position.y)*box.zw;
-    high=p.y;
+    high=p.y; q0=p;
     st=uvs.xy+vec2(position.x+.5,1.-position.y)*uvs.zw;
     // It leans from its feet up, the more the higher.
     float k=clamp(p.y,0.,1.4);
@@ -23,15 +23,26 @@ const vertexShader = `
     gl_Position=projectionMatrix*modelViewMatrix*vec4(p,0.,1.);
   }`;
 const fragmentShader = `
-  uniform sampler2D map; uniform float light, seen, dark, grounded; uniform vec3 tone;
-  varying vec2 st; varying float high;
+  uniform sampler2D map, cracks; uniform float light, seen, dark, grounded, cracked, flip, time; uniform vec3 tone; uniform vec2 px; uniform vec4 over;
+  varying vec2 st, q0; varying float high;
   void main(){
     vec4 l=texture2D(map,st);
     if(l.a<.01) discard;
     // What stands on the ground is darkest where it touches it.
     float foot=mix(1.,mix(.52,1.,smoothstep(-.01,.13,high)),grounded);
+    vec3 c=l.rgb*tone; float lum=dot(l.rgb,vec3(.3,.59,.11));
+    if(cracked>.5){
+      // On white stone alone: neither on steel nor on what is dark or coloured.
+      float hue=max(l.r,max(l.g,l.b))-min(l.r,min(l.g,l.b)), stone=smoothstep(.36,.5,lum)*(1.-smoothstep(.16,.27,hue));
+      vec2 k=(q0-over.xy)/over.zw; float line=texture2D(cracks,k).r, lip=texture2D(cracks,k+vec2(-.0035,.0035)).r;
+      c=mix(c+.16*stone*max(0.,lip-line),vec3(.075,.068,.072),line*stone);
+    }
+    // One light for everybody who stands here: the fires in the barrels, to the left behind her. They catch whatever edge is turned to them, and are never still.
+    float fire=.5+.24*sin(time*9.3)+.14*sin(time*21.1+1.7)+.12*sin(time*4.7+.6);
+    float left=clamp(l.a-texture2D(map,st-vec2(px.x*flip,-px.y*.5)).a,0.,1.), right=clamp(l.a-texture2D(map,st+vec2(px.x*flip,0.)).a,0.,1.);
+    c+=vec3(1.,.62,.34)*(left*(.2+.14*fire)+right*.06)*(.3+lum)+c*vec3(.06,.028,-.01)*(fire-.2)*smoothstep(.2,.7,lum);
     // Whoever is behind the row is in its shade, and never a cut-out in black.
-    gl_FragColor=vec4(l.rgb*tone*mix(.42,1.,clamp(light,0.,1.))*foot*(1.-dark),l.a*seen);
+    gl_FragColor=vec4(c*mix(.42,1.,clamp(light,0.,1.))*foot*(1.-dark),l.a*seen);
   }`;
 
 /** How a pose is held just now, beside what is painted of it. */
@@ -52,6 +63,7 @@ export function pane(url: string, sheet: Sheet, tone: readonly [number, number, 
   const u = {
     map: painted(url), box: { value: new T.Vector4(0, 0, 1, 1) }, uvs: { value: new T.Vector4(0, 0, 1, 1) }, lean: { value: new T.Vector2() }, pivot: { value: new T.Vector2() },
     size: { value: new T.Vector2(1, 1) }, turn: { value: 0 }, flip: { value: 1 }, light: { value: 1 }, seen: { value: 1 }, dark: { value: 0 }, grounded: { value: 1 }, tone: { value: new T.Vector3(...tone) },
+    time: { value: 0 }, px: { value: new T.Vector2(3.2/sheet.wide, 3.2/sheet.high) }, cracks: { value: null as T.Texture | null }, cracked: { value: 0 }, over: { value: new T.Vector4(0, 0, 1, 1) },
   };
   const material = new T.ShaderMaterial({ uniforms: u, vertexShader, fragmentShader, transparent: true, depthWrite: false, side: T.DoubleSide });
   const mesh = new T.Mesh(geometry, material);

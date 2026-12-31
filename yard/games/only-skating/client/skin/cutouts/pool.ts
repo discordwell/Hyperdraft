@@ -32,41 +32,54 @@ const LAYERS: readonly Layer[] = [
     fires: [[.029, .245, .03], [.288, .305, .017], [.177, .256, .02], [.2055, .262, .012], [.7235, .258, .012], [.993, .24, .02]] },
 ];
 
+/** Steel is painted darker than her coat and her face: so much lighter, and it stands in the same fire. */
+const STEEL = [1.13, 1.11, 1.08] as const;
+/** The place the fight stands in now. */
+let standing: ReturnType<typeof paintedPlace> | null = null;
 /** Where the end of a guard's and the lord's blade is, in the picture of the blow. */
 const GUARD: Acts = {
   stands: 'stands', shows: { polish: 'threatens', rope: 'draws', club: 'draws' }, walks: ['walks', 'stands'],
   blows: { any: { drawn: 'draws', lands: 'thrusts', after: 'chops', tip: [.02, .06] }, polish: { drawn: 'threatens', lands: 'thrusts', tip: [.02, .06] } },
-  hit: 'hit', kneels: 'kneels', lies: 'lies', wide: .16,
+  hit: 'hit', kneels: 'kneels', lies: 'lies', wide: .16, tone: STEEL,
 };
 const LORD: Acts = {
   stands: 'stands', shows: { reach: 'draws' }, walks: ['stands', 'stands'], idles: { pose: 'reads', every: 13, for: 3.2 },
   blows: { any: { drawn: 'draws', lands: 'shoves', tip: [.01, .36] }, order: { drawn: 'calls', lands: 'calls', tip: [.02, .3] } },
-  hit: 'hit', kneels: 'kneels', lies: 'lies', wide: .3, boss: true,
+  hit: 'hit', kneels: 'kneels', lies: 'lies', wide: .3, boss: true, tone: STEEL,
+  cracks: { count: () => (standing?.done('marks') ?? 0)*STROKES.length, off: { draws: [-.1, -.26], shoves: [-.06, -.12], calls: [0, .02], reads: [.04, -.02], hit: [.02, -.03], kneels: [.06, -.36], lies: [.1, -.55] } },
 };
 const WHO: Readonly<Record<string, readonly [sheet: 'guard' | 'lord', acts: Acts]>> = { deep_attendant: ['guard', GUARD], lord: ['lord', LORD] };
 
-/** Her wheels' tracks up the pool's wall, a stroke a trick (../strokes.ts), laid on the painted tiles. */
+/**
+ * Her wheels' tracks up the pool's wall, a stroke a trick (../strokes.ts): rubber on the tiles, so what is painted there is only
+ * made darker by it, with its joints, its stains and its softness, and it runs up from the wall's foot and never over its coping.
+ */
+const WALL = { foot: .728, higher: .052, tall: .165, wide: 1.2 } as const;
 function tracks(): T.Mesh<T.BufferGeometry, T.ShaderMaterial> {
   const pos: number[] = [], along: number[] = [];
-  for (const [shape, u, up, w, h] of STROKES) {
-    const way = Array.from({ length: PIECES+1 }, (_, i) => { const [a, b] = TRACK[shape](i/PIECES); return [(u-.5)*2560+a*w*1.15, up*.8-22+b*h*1.05] as const; });
+  STROKES.forEach(([shape, u, up, w, h], n) => {
+    // In heights of the stage from its middle, across as far as the stage is wide (`fit`).
+    const from = WALL.foot-WALL.higher*(up+205)/175, way = Array.from({ length: PIECES+1 }, (_, i) => { const [a, b] = TRACK[shape](i/PIECES); return [(u-.5)*2.56+a*w*.001*WALL.wide, .5-from+Math.max(0, b)**1.35*h/104*WALL.tall] as const; });
     for (const wheel of [-AXLE, AXLE]) {
       const edge = way.map(([c, e], i) => {
-        const a = way[Math.max(0, i-1)]!, b = way[Math.min(PIECES, i+1)]!, l = Math.hypot(b[0]-a[0], b[1]-a[1]), nx = (a[1]-b[1])/l, ny = (b[0]-a[0])/l, half = WHEEL*.86*Math.min(1, .25+Math.min(i, PIECES-i)/PIECES*7);
-        return [[c+nx*(wheel-half), e+ny*(wheel-half), -1], [c+nx*(wheel+half), e+ny*(wheel+half), 1]] as const;
+        const a = way[Math.max(0, i-1)]!, b = way[Math.min(PIECES, i+1)]!, l = Math.hypot(b[0]-a[0], b[1]-a[1]), nx = (a[1]-b[1])/l, ny = (b[0]-a[0])/l, half = WHEEL*1.7*Math.min(1, .55+Math.min(i, PIECES-i)/PIECES*5);
+        return [[c+nx*(wheel*1.12-half)*.001, e+ny*(wheel*1.12-half)*.001, -1, i], [c+nx*(wheel*1.12+half)*.001, e+ny*(wheel*1.12+half)*.001, 1, i]] as const;
       });
-      for (let i = 0; i < PIECES; i++) { const [a, b] = edge[i]!, [c, e] = edge[i+1]!; for (const p of [a, c, b, b, c, e]) { pos.push(p[0], p[1], 0); along.push(p[2], p[0]*.05+p[1]*.04); } }
+      for (let i = 0; i < PIECES; i++) { const [a, b] = edge[i]!, [c, e] = edge[i+1]!; for (const p of [a, c, b, b, c, e]) { pos.push(p[0], p[1], 0); along.push(p[2], p[3]/PIECES+n); } }
     }
-  }
+  });
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('at', new T.Float32BufferAttribute(along, 2)); g.setDrawRange(0, 0);
   const m = new T.Mesh(g, new T.ShaderMaterial({
     transparent: true, depthWrite: false, side: T.DoubleSide,
+    blending: T.CustomBlending, blendSrc: T.ZeroFactor, blendDst: T.SrcColorFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
     vertexShader: 'attribute vec2 at; varying vec2 st; varying vec2 p; void main(){ st=at; p=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    // Black rubber on tiles out of focus: soft at its edges, thinner over the joints.
     fragmentShader: `varying vec2 st, p; float hash(vec2 q){ q=fract(q*vec2(123.34,345.45)); q+=dot(q,q+34.345); return fract(q.x*q.y); }
-      void main(){ float edge=1.-smoothstep(.2,1.,abs(st.x)), joint=min(smoothstep(0.,2.4,abs(mod(p.x,17.)-8.5)),smoothstep(0.,2.4,abs(mod(p.y,17.)-8.5)));
-        gl_FragColor=vec4(.04,.037,.042,edge*(.84-.2*(1.-joint)-.26*hash(floor(p*.55)))); }`,
+      float soft(vec2 q){ vec2 i=floor(q), f=fract(q); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y); }
+      void main(){
+        float across=1.-smoothstep(.0,1.,abs(st.x)), worn=.62+.38*smoothstep(.25,.7,soft(p*vec2(70.,46.))*.7+soft(p*210.)*.3), run=fract(st.y), ends=smoothstep(0.,.16,run)*smoothstep(1.,.86,run);
+        float k=pow(across,.8)*worn*ends;
+        gl_FragColor=vec4(mix(vec3(1.),vec3(.13,.12,.13),k),1.); }`,
   }));
   m.frustumCulled = false; m.renderOrder = 3;
   return m;
@@ -89,7 +102,7 @@ function world() {
     const stand = (g: T.Group, u: number, v: number, size: number, a: number): void => { const near = 5-g.position.z; g.position.x = (u-.5)*a*near; g.position.y = (.5-v)*near; g.scale.setScalar(size*near); };
     return {
       fit(a) {
-        on.position.set(0, 0, -1.38); on.scale.set(.001*6.38*a/2.56, .001*6.38, 1);
+        on.position.set(0, 0, -1.38); on.scale.set(6.38*a/2.56, 6.38, 1);
         // The block ends where her part of the stage does, on every stage, and goes on to the left mirrored; the floor runs under all of it.
         const px = (floor-hero.y)/SHALLOW.step, x = BLOCK*a-SHALLOW.ends*px, top = hero.y-SHALLOW.top*px, w = SHALLOW.wide*px, h = SHALLOW.high*px;
         deck.lay(a, x, top, w, h); more.lay(a, x-w, top, w, h, 1, 2);
@@ -108,6 +121,7 @@ function world() {
       },
     };
   });
+  standing = place;
   return place;
 }
 

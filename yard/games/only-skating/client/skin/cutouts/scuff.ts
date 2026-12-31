@@ -106,13 +106,15 @@ function nearest(ride: Ride, last: string, loose: boolean): Formed {
   return best;
 }
 
+/** She is painted lighter than they are: taken down a little, so that one light falls on all of them. */
+const HERS = [.93, .91, .89] as const;
 /** What a hand shows in place of a pose it has no picture of. */
 const FOR: Readonly<Record<string, string>> = { flies: 'tucks', stomps: 'lands', coasts: 'rides', brakes: 'rides', punches: 'reaches', held: 'met', foot: 'tail', both: 'toe', smith: 'fifty', dark: 'fifty', nosed: 'fifty', five: 'fifty', board: 'fifty', sore: 'rides', reaches: 'pops', cheers: 'rides', beaten: 'tipped' };
 
 export function paintedScuff(key: string, url: string, sheet: Sheet, deck: { readonly url: string; readonly sheet: Sheet }) {
   const root = new T.Group(), base = new T.Group();
   root.name = key; base.name = 'stance'; base.position.y = -.5; base.scale.setScalar(1/TALL); root.add(base);
-  const her = pane(url, sheet), board = pane(deck.url, deck.sheet), own = new T.Group();
+  const her = pane(url, sheet, HERS), board = pane(deck.url, deck.sheet, HERS), own = new T.Group();
   // In heights of hers, as she is painted; the marks of a trick are in the rig's own units beside her (marks.ts).
   own.scale.setScalar(TALL); own.position.y = -1.4; base.add(own); own.add(board.mesh, her.mesh);
   board.uniforms.grounded.value = 0; board.mesh.position.z = -.002;
@@ -122,7 +124,7 @@ export function paintedScuff(key: string, url: string, sheet: Sheet, deck: { rea
   let last = 'rides';
   function pose(_move: Move, time: number, _attack: number, _hit: number, stance: Stance | null): void {
     const s = stance ?? { ...REST, ride: FORMS.roll }, { pose: p, held, board: b } = lookOf(s, last, her.has);
-    last = p;
+    last = p; her.uniforms.time.value = board.uniforms.time.value = time;
     // Between two tricks she breathes, and the board runs on under her.
     const breath = stance === null && time > 0 ? Math.sin(time*2.6) : 0;
     her.show(shown(p), breath === 0 ? held : { ...held, gives: (held.gives ?? 0)+.008*breath, over: (held.over ?? 0)+.006*Math.sin(time*1.7) });
