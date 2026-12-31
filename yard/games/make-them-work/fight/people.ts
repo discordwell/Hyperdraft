@@ -218,7 +218,7 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   helpline: office4({ who: [["consultant", "assistant x5", "intern"], ["hustles", "covers*2", "rocket"]], top: ["chief", 2, 2300] }),
   plunge: office4({ who: [["assistant x4", "morning*2", "intern"], ["poster", "lawyer"]], top: ["brand", 2, 2000] }),
   winewall: flat4({ past: true, who: [["lawyer*2", "hand*2", "banker*2"], ["partner", "lawyer*2", "intern*3"]], top: ["night", 2, 2400] }),
-  pool: flat4({ who: [["newsletter", "lawyer*2", "consultant"], ["working x4", "hand*2", "rocket"]], top: ["passive", 1, 2400], first: 3 }),
+  pool: flat4({ who: [["newsletter", "lawyer", "consultant"], ["working x4", "hand*2", "rocket"]], top: ["passive", 1, 2400], first: 3 }),
   garden: flat4({ past: true, who: [["poster", "growth", "runclub*2"], ["vest", "intern*3", "partner"]], top: ["philanthropist", 3, 2200] }),
   rooflawn: last4({ past: true, who: [["banker*2", "lawyer*2", "intern*2"], ["lawyer*2", "banker*2", "partner", "poster"], ["vest", "night"]], top: ["father", 2, 4300], again: 1 }),
   plsfix: last4({ past: true, who: [["banker", "hand", "consultant"], ["lawyer*2", "banker*2", "intern*3"], ["night", "chief"]], top: ["mail", 2, 5400], again: 1 }),
