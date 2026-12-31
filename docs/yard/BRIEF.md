@@ -7020,7 +7020,7 @@ This takes back a line of ours, not of theirs: 5.254 says "never explicitly stat
 
 ### 5.260 Only Skating: the pictures, the bedtime theme, The Great No, the last fight (2026-12-31)
 
-About 05:35 UTC, after playing it to the end:
+About 05:35 UTC:
 
 > okay good. some thoughts on Only Skating:
 >
@@ -7042,3 +7042,16 @@ What was found under it, all of it ours:
 "Time eating aliens" was dictated. It is read as the devouring swarm of such worlds, whose name sounds like it when said fast; the game has its own since the first day, the Teeming.
 
 The limit of 5.39 stands: every figure is known at a glance as its kind and is the game's own design.
+
+### 5.261 Painted miniatures, the cutscenes first, and who Lord Alabaster is (Only Skating, 2026-12-31)
+
+About 15:50 UTC, after the pages with six hands and the new cast:
+
+> it's the cutscene pics that looked dumb, mostly.
+>
+> I like painted miniatures
+> stop being a little bitch and make Alabaster the clear Trazyn reference he is!
+
+This is the fourth time it is said. On 13 December, asked for the first time, it was "it's pretty obvious what a Necron looks like, okay?" and "You don't have to say, 'This is a copyrighted character'"; since then every version of him was made to look like less than that, out of a line of ours in 5.39. For him the line reads now: he is a clear reference, known at a glance, in a drawing and under a name of the game's own. What makes him one is what he does as much as how he looks: a skeleton king of metal who collects everything there is, battles too, stopped dead in glass cases; polite, vain, and with bodies of his own to spare.
+
+The pictures of the story are painted first, the fights after them, act by act.
