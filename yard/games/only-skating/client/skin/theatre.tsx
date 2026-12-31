@@ -7,7 +7,6 @@ import { posed } from './burns.ts';
 import { makeCast } from './cast.ts';
 import { byItself, goes, onLegs, wayOf } from './goes.ts';
 import { goldenHand } from './golden.ts';
-import { withMachine } from './machine.ts';
 import { marksOf } from './marks.ts';
 import { ringOf, slopes } from './ring.ts';
 import { BOSS_GOES, FIVE_OVER, RIDES_ON, WRECKED, isRound, plays, trickFor, whichRound } from './plays.ts';
@@ -32,6 +31,7 @@ import { paintsHere } from './sets.ts';
 import { paintsOf } from './cutouts/fight.ts';
 import { spotOfPlate } from '../spots.ts';
 import type { Paints } from './spot.ts';
+import { withChipper } from './cutouts/chipper.ts';
 import { grain } from './cutouts/place.ts';
 import type { PaintedScuff } from './cutouts/scuff.ts';
 
@@ -263,7 +263,7 @@ function cinema(mode: Step): Cinema & { step: Step } {
       paints.begins(); cartIs(paints.cart ?? null);
       return paintedFor(light, () => {
         const world = paints.world?.() ?? makeWorld(name, title, mode);
-        return title ? world : withStreet(withMachine(world, name, mode));
+        return title ? world : withStreet(withChipper(world));
       });
     },
     lit: lampAt,

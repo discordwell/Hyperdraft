@@ -288,6 +288,39 @@
      ]
     }
    ]
+  },
+  "chipper": {
+   "unit": 383,
+   "sheets": [
+    {
+     "file": "raw/chipper-1.png",
+     "rows": 1,
+     "poses": [
+      "waits",
+      "open",
+      "works",
+      "shut"
+     ],
+     "foot": {
+      "waits": [
+       0.57,
+       1
+      ],
+      "open": [
+       0.56,
+       1
+      ],
+      "works": [
+       0.56,
+       1
+      ],
+      "shut": [
+       0.545,
+       1
+      ]
+     }
+    }
+   ]
   }
  },
  "not": [
@@ -299,7 +332,8 @@
   "sellers",
   "golden",
   "wheels",
-  "nibs"
+  "nibs",
+  "chipper"
  ],
  "small": {
   "attendant": "attendant"

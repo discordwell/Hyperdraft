@@ -1,9 +1,9 @@
 // The Wood Chipper (mechanics/line/chipper.ts) on the page: a machine that stands in front of her in every fight, its
 // hopper open until it has had this fight's card. A card of the hand is fed to it as one is played: dragged onto it, or
 // picked up by a click and then the machine clicked, so no click alone ever spends one. While a card it takes is held, its
-// lamps are up and it shows how many come out. The card goes down its hopper a bite at a time, and what comes out flies
+// front is down and it shows how many come out. The card goes down its hopper a bite at a time, and what comes out flies
 // from there to her hand (beats.tsx); then its lid stays shut for the fight. The stage draws the machine itself
-// (skin/machine.ts); a page with no 3D has its picture.
+// (skin/cutouts/chipper.ts); a page with no 3D has its picture.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useSyncExternalStore } from "react";
@@ -28,8 +28,8 @@ import { faceOf, type HandCard } from "./table.tsx";
 import { TakesRing, type Takes } from "./takes.tsx";
 
 const PART = "wood_chipper";
-/** The pictures (client/skin/render/parts.ts): each `wide` times the machine's own width, for the heap under its neck, and `high` of its own; `mouth`: where the machine's neck ends, as shares of its place. */
-const PICTURE = { open: "thing/chipper", shut: "thing/chipper_fed", wide: 1.4, high: 125 / 140, mouth: { x: 0.03, y: 0.48 } } as const;
+/** The pictures (art/painted/pages.py): each `wide` times the machine's own width, for the heap under its neck, and `high` of its own; `mouth`: where the machine's neck ends, as shares of its place. */
+const PICTURE = { open: "thing/chipper", shut: "thing/chipper_fed", wide: 1.4, high: 125 / 140, mouth: { x: 0.09, y: 0.49 } } as const;
 /** How high it is, of its width. */
 const HIGH = 0.9;
 /** How wide it stands, as a share of her height. */
@@ -37,7 +37,7 @@ const WIDE = 0.86;
 /** Its hopper's mouth, as shares of its place: the middle, the lip a card goes down behind, and how wide a card stands in it. */
 const MOUTH = { x: 0.54, lip: 0.07, card: 0.44 } as const;
 /** How far its open lid stands over it, of its height. */
-const LID = 0.45;
+const LID = 0.24;
 /** The size a card is drawn at before it is made as small as the mouth. */
 const MEAL = { w: 150, h: 210 } as const;
 

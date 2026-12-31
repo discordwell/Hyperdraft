@@ -113,9 +113,9 @@ export const BODIES = {
   // His pole lies on his shoulder, hook behind him: over his head with it, down on her, and hauled in. It stays there where all he gives her is his hoof.
   bailiff: { falls: "folds", goes: "stamps", foot: "foe.step.heavy", away: 20, top: 1.03, strikes: { blow: "crook", hook: "crook", [BOOT]: "hoof" } },
   // He stands on felt with his scraper before him, and all he does to her he does with that: his boots never come out from under his coat.
-  attendant: { falls: "plank", goes: "shuffles", foot: "foe.step.felt", top: 1.09, hurt: "folds", strikes: { blow: "scrape", club: "scrape", [BOOT]: "scrape", polish: "wipe", rope: "rope" } },
+  attendant: { falls: "plank", goes: "shuffles", foot: "foe.step.iron", plate: "foe.plate", top: 1.09, hurt: "folds", strikes: { blow: "scrape", club: "scrape", [BOOT]: "scrape", polish: "wipe", rope: "rope" } },
   // Two boards on a hinge, a hand to each: open and shut on her, flat down on her, or out of the way of a bow.
-  mummer: { falls: "heap", goes: "runs", foot: "foe.step.man", copies: true, top: 1.02, strikes: { blow: "slap", club: "slap", fist: "slap", cue: "cue", cueRiding: "cues", guard: "bow", [BOOT]: "boot" } },
+  mummer: { falls: "heap", goes: "runs", foot: "foe.step.iron", plate: "foe.plate", copies: true, top: 1.02, strikes: { blow: "slap", club: "slap", fist: "slap", cue: "cue", cueRiding: "cues", guard: "bow", [BOOT]: "boot" } },
   // In iron made of torn doors: one sword, and in the bare hand the paper he holds out all the time.
   oathless: { falls: "cupboard", goes: "stamps", foot: "foe.step.iron", plate: "foe.plate", lies: "foe.door", idles: "glances", away: 20, rim: 0.12, top: 1.05, strikes: { blow: "chop", club: "chop", great: "great", back: "back", offer: "offer", [BOOT]: "tread" } },
   // He stands in a frame as high as he is, a mallet in his other hand. Each of his three moves is told by how he has them: it hangs crooked, the mallet stands up, or it is held out at her (the shell's cinema/figure/blows.ts `waits`).
@@ -123,14 +123,14 @@ export const BODIES = {
   // A cleaver in one hand and the lid of his pot in the other: the one stands up beside his head as he stands and comes down on her; the other claps down over her, or comes off the pot.
   cook: { falls: "sits", goes: "stamps", foot: "foe.step.heavy", lies: "foe.lid", idles: "minds", away: 20, top: 1.17, raises: true, strikes: { blow: "cleave", knife: "cleave", grab: "clap", flame: "dips", shot: "dips", gong: "gongs", [BOOT]: "stomp", guard: "hunch" } },
   // A quill as large as he is, its nib on the boards before him. He stabs with it, strikes something out with it from where he stands, or is at the point of it with his thumb.
-  critic: { falls: "topples", goes: "runs", foot: "foe.step.man", lies: "foe.gun", away: 20, top: 1.07, strikes: { blow: "stars", gun: "stars", reach: "cut", guard: "sharpen", [BOOT]: "shoos" } },
+  critic: { falls: "topples", goes: "runs", foot: "foe.step.iron", plate: "foe.plate", lies: "foe.gun", away: 20, top: 1.07, strikes: { blow: "stars", gun: "stars", reach: "cut", guard: "sharpen", [BOOT]: "shoos" } },
   // A door on two legs with a bell for a head, and a hammer made of two more as high as he is; and his captain, who has a second bell set down over the first and a larger hammer.
   knight: DOOR,
   captain: DOOR,
   // Rings on ten feet, and all it has is its teeth (the shell's cinema/figure/crawl.ts). Under the lamp its hide is redder and its plates lighter than they were painted.
   crawler: { tint: 0xdfeae6, falls: "rolls", goes: "scuttles", foot: "foe.step.many", comes: { pose: "surfaces", ms: 780 }, flees: { pose: "sinks", ms: 350 }, top: 1.02 },
   // The one villain: white, stooped, a ruff round his neck and a train over one arm, and in his other hand a rod with a little carved hand to it, which he pushes people off his floor with. He keeps to where he stands: what he has for her hangs over her, and comes down as the rod does. Each of his moves is told by how he has it.
-  lord: { falls: "lets", goes: "shuffles", foot: "foe.step.man", lies: "foe.rod", idles: "sees", looks: 18, away: 20, top: 1.09, strikes: { blow: "prods", reach: "tips", order: "snaps", carts: "tips", pieces: "drops", [BOOT]: "prods" } },
+  lord: { falls: "lets", goes: "shuffles", foot: "foe.step.iron", plate: "foe.plate", lies: "foe.rod", idles: "sees", looks: 18, away: 20, top: 1.09, strikes: { blow: "prods", reach: "tips", order: "snaps", carts: "tips", pieces: "drops", [BOOT]: "prods" } },
   // She hangs in the air on her board, one hand in her pocket: it is out of there only where she no longer holds herself up (`hauled`: at 1, what has hold of her has her by the collar). She goes over the floor without a step.
   velvet: { falls: "dropped", goes: "glides", foot: null, top: 1.09, raises: true, strikes: { blow: "pushes", fist: "pushes", reach: "proffers", offer: "proffers", held: "hauled", sit: "seated", [BOOT]: "pushes" } },
   // He stands on his wagon (`ABOARD`) and points: at her, at the men behind him, and everybody goes. His trumpet up at his mouth, and they come; his arm up, and the gun is laid; and whoever rides by with nobody before him is blown at with it.
@@ -228,7 +228,7 @@ export type Tread = { readonly sound: SkateSound; readonly rate?: number; readon
 /** Those that are drawn in code: an officer's heels ring a little higher than his men's, a nun has felt on, and a cathedral comes down with all of its weight. */
 const TREADS: Readonly<Partial<Record<string, Tread>>> = {
   provost: { sound: "foe.step.man", rate: 1.12 }, marshal: { sound: "foe.step.man", rate: 1.06 }, sister: { sound: "foe.step.felt" }, wright: { sound: "foe.step.man", rate: 0.9 },
-  privateer: { sound: "foe.step.man" }, huntsman: { sound: "foe.step.man", rate: 0.94 }, seer: { sound: "foe.step.felt", rate: 0.9 },
+  privateer: { sound: "foe.step.man" }, huntsman: { sound: "foe.step.man", rate: 0.94 }, seer: { sound: "foe.step.iron", rate: 1.2 },
   prizefighter: { sound: "foe.step.heavy" }, brother: { sound: "foe.step.heavy", rate: 1.1 },
   shrine_walker: { sound: "case.floor", rate: 0.6, gain: -5, grows: 3 },
 };

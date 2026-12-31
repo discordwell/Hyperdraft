@@ -46,6 +46,10 @@ def main():
     under(page, 520, 1200 - 22, f.width * .8, 34, .6); page.alpha_composite(f, (round(520 - f.width / 2), 1200 - 28 - air - f.height)); saved(page, "char.villain.sit")
     im = Image.open(raw / "player-1.png").convert("RGBA"); a = np.asarray(im); x0, y0, x1, y1, mask = cuts(im, 4, 1)[0]; part = a[y0:y1, x0:x1].copy(); part[..., 3] = np.where(mask[y0:y1, x0:x1], part[..., 3], 0)
     her = Image.fromarray(bleed(part)); her.thumbnail((480, 480), Image.LANCZOS); saved(her, "person.player")
+    # Her Wood Chipper as a page with no 3D stands it (client/chipper.tsx `PICTURE`: 1.4 times as wide as it, its ground at the bottom): waiting, and once it has had its card.
+    k = 270 / 383; all_ = [f.resize((round(f.width * k), round(f.height * k)), Image.LANCZOS) for f in figures(raw, "chipper-1", 4)]
+    for f, foot, name in ((all_[0], .57, "thing.chipper"), (all_[3], .545, "thing.chipper_fed")):
+        page = Image.new("RGBA", (420, 375)); under(page, 205, 368, 330, 14); page.alpha_composite(f, (round(210 - f.width * foot), 371 - f.height)); saved(page, name)
     # On the title; and there on the golden board, once this browser has seen the good ending.
     for big, name in (("title-scuff", "title"), ("title-gold", "gold")):
         if not (raw / f"{big}.png").exists(): continue

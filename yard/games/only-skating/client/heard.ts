@@ -238,19 +238,27 @@ const CLAPS: Readonly<Record<string, readonly Ask[]>> = {
   cueRiding: [{ sound: "foe.press", rate: 0.74, gain: 3 }, { sound: "foe.press", rate: 0.92, after: 24 }, { sound: "foe.press", rate: 0.8, gain: -11, after: 190 }],
 };
 
+/** The feet of one who comes, from `after` on: two steps of steel, or his boots. */
+function stepsAsks(who: string | undefined, size: 1 | 2 | 3 | 4, after = 0, gain = 0): readonly Ask[] {
+  const tread = who === undefined ? null : treadOf(who);
+  if (tread?.sound !== "foe.step.iron") return [{ sound: `foe.comes.${size}`, ...(after > 0 ? { after } : {}), ...(gain === 0 ? {} : { gain }) }];
+  const rate = (tread.rate ?? 1) * [1.12, 1, 0.88, 0.76][size - 1]!;
+  return [{ sound: "foe.step.iron", rate, ...(after > 0 ? { after } : {}), gain: gain - 3 }, { sound: "foe.step.iron", rate: rate * 0.94, after: after + 115, gain }];
+}
+
 /** One comes for her: his boots, and what he swings, at its loudest as it lands; or he shoots, and it is heard as it leaves. */
 function comesAsks(b: BeatOf<"attack">, cue: Cue<GameEvent>, at: At): readonly Ask[] {
   if (b.swing === "shot" && b.hits > 0) return shotAsks(b, at);
   const size = SIZE[b.weight];
   // One who does not strike only moves.
-  if (b.hits === 0) return [{ sound: `foe.comes.${size}`, gain: -3 }];
+  if (b.hits === 0) return stepsAsks(foeAt(at, b.who), size, 0, -3);
   // His boots as he sets out, and none where he stands beside her since the blow before, or never leaves his place for it, nor
   // where he goes on legs of his own: then he is heard at each foot he sets down, by the picture (skin/figures.ts).
   const walks = b.there === true || (b.with === BOOT && b.swing === "sweep") || (at.level !== "off" && hasLegs(foeAt(at, b.who) ?? ""));
   const who = foeAt(at, b.who), own: readonly Ask[] = who === "framer" ? [{ sound: "foe.scrap", gain: -2 }] : who === "bedtime" ? [{ sound: "foe.creaks" }] : [];
   // Who blows at her is heard, two reeds that do not agree, as low as he is wide.
   if (b.sends === "blare" && at.level !== "off") return [{ sound: "mark.whistled", rate: 0.42, gain: 5, after: 170 }];
-  return [...(walks ? [] : [{ sound: `foe.comes.${size}`, ...((b.raises ?? 0) > 0 ? { after: b.raises! } : {}) } satisfies Ask]), ...(at.level === "off" ? [] : [...own, swingAsk(size)])];
+  return [...(walks ? [] : stepsAsks(foeAt(at, b.who), size, b.raises ?? 0)), ...(at.level === "off" ? [] : [...own, swingAsk(size)])];
 }
 
 type EventCue = Extract<Cue<GameEvent>, { readonly t: "event" }>;
@@ -541,9 +549,6 @@ function hersHits(children: Extract<Cue<GameEvent>, { readonly t: "block" }>["bl
   return (his < 0 ? children : children.slice(0, his)).some((e) => "e" in e && e.e === "hit");
 }
 
-/** Whether whoever comes in here is heard by his own feet. */
-const walksIn = (cue: Cue<GameEvent>): boolean => cue.t === "event" && cue.event.e === "arrived" && treadOf(String(cue.event.def)) !== null;
-
 /** Every sound of a cue, from the beats it was given. */
 export function asksOf(base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats: readonly Beat[]): readonly Ask[] {
   const strikes = cue.t !== "block" || hersHits(cue.block.children);
@@ -571,8 +576,8 @@ export function asksOf(base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats
       case "arrive":
         // What lights a boss is heard as it does, however soon a press has brought it on.
         if (b.drops !== undefined && cue.t === "event" && cue.event.e === "arrived") out.push({ ...litBy(String(cue.event.def))!.land, dip: 9 });
-        // A boss's coming in is the fight's beginning (`bossIn`); one on his own feet is heard by them, as they come down (skin/goes.ts, skin/figures.ts).
-        if (b.from !== "floor" && !(at.before?.screen.view !== "encounter" && at.obs?.screen.view === "encounter" && isBoss(at.obs.screen.case.id)) && !walksIn(cue)) out.push({ sound: "foe.comes.2", gain: -2 });
+        // A boss's coming in is the fight's beginning (`bossIn`).
+        if (b.from !== "floor" && !(at.before?.screen.view !== "encounter" && at.obs?.screen.view === "encounter" && isBoss(at.obs.screen.case.id))) out.push(...stepsAsks(cue.t === "event" && cue.event.e === "arrived" ? String(cue.event.def) : undefined, 2, 0, -2));
         break;
       case "card":
         out.push(...cardAsks(b, cue));
