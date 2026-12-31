@@ -479,3 +479,13 @@ test("The Long Thread gets longer with each time it is played, for the rest of t
   expect([second - first, next - second]).toEqual([more, more]);
   expect(begin({}).rules["thread"]).toBeUndefined();
 });
+
+/** 30 December 2026: a Networker and a Chief of Staff, both on step 2, had made 462 jobs of his in one night, for each of his calls sent him to work and he made three more. */
+test("calls send nobody to work who makes them, so a night is so many days and does not feed itself", () => {
+  const jobs = (key: string): number => {
+    const f = start({ seed: 1, group: "study", deck: [], rules: RULES, patience: 900, most: 900, people: true }), [doug] = f.crew, up = (id: number, who: string, at: number): Man => ({ ...doug!, id, who, step: at, cans: 2, rivals: [] });
+    const at: Fight = { ...f, sits: true, lift: [], room: f.room.slice(0, 1).map((m) => ({ ...m, free: 1e9, week: 1e9 })), crew: [doug!, up(80, "consultant", 2), up(81, "chief", 2), up(82, "hustles", 1)] };
+    return step(at, key).events.filter((e) => e.t === "work" && e.id === 80).length;
+  };
+  expect(jobs("ot")).toBe(3 * jobs("end"));
+});

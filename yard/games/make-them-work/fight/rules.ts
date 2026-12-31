@@ -1039,12 +1039,16 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
     case "callsToWork": {
       if (by.chief) break;
       // One of the row works once anyway, as whoever else picks up does their job without a call (main, 2026-12-28).
-      const { calls: least } = higherIn(f), taken = take(f, side), rest = row.filter((q) => q !== m && !repeats(f, side, row, q)), calls = least === "all" ? rest.length + taken : Math.max(least, taken);
-      if (rest.length === 0) picks(f, side, m, ev, taken);
+      const { calls: least } = higherIn(f), taken = take(f, side), can = (q: Man): boolean => !q.asleep && !(q.who === ME && rests(f)), rest = row.filter((q) => q !== m && can(q) && !repeats(f, side, row, q)), calls = least === "all" ? rest.length + taken : Math.max(least, taken);
+      // Nobody is sent to work by calls who makes them: he made three more for each, and with both of them on step 2 a Networker worked 462 times in one night ("networker plus chief of staff seems kinda strong", 30 December 2026).
+      const sent = higherIn(f).works ? rest.filter((q) => PEOPLE[jobIn(row, q, lastOut(f, side)) ?? q.who]!.does !== "calls") : rest;
+      if (sent.length === 0) picks(f, side, m, ev, taken);
       // What they do without any call comes first.
-      for (let i = 0, uncalled = (calls - taken) * k; rest.length > 0 && i < calls * k && f.over === null; i++) {
-        if (i >= uncalled && (i - uncalled) % k === 0) picks(f, side, m, ev);
-        work(f, side, rest[i % rest.length]!, ev, { ...by, chief: true }, m.id);
+      const uncalled = (calls - taken) * k;
+      for (let i = 0; rest.length > 0 && i < uncalled && f.over === null; i++) work(f, side, rest[i % rest.length]!, ev, { ...by, chief: true }, m.id);
+      for (let i = 0; sent.length > 0 && i < taken * k && f.over === null; i++) {
+        if (i % k === 0) picks(f, side, m, ev);
+        work(f, side, sent[i % sent.length]!, ev, { ...by, chief: true }, m.id);
       }
       break;
     }
