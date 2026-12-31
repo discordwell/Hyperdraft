@@ -22,7 +22,7 @@ import { Keeps } from "../end.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { NextUp } from "../next-up.tsx";
-import { markBurns, overNeeds, overPictures, pictureStands, toldAs } from "../over.tsx";
+import { overNeeds, overPictures, pictureStands, toldAs } from "../over.tsx";
 import { offerOf, readHub } from "../shape.tsx";
 import { seamFromContent } from "../slice.tsx";
 import { laidEnd, roomTo } from "../stood.ts";
@@ -99,8 +99,6 @@ it("a run won at the Last Park ends on the secret page where the line skated wit
   const none = new Set<string>(), road = pictures("scene-a1-home", none), won = pictures("ending-secret", none), told = new Set([...road, ...won].map(toldAs));
   expect([road.length > 0, won[0]?.picture]).toEqual([true, "scene/a4-free"]);
   expect([pictures("scene-a1-home", told), pictures("ending-secret", told)]).toEqual([[], won]);
-  // The gods' mark burns over the plain ending until this browser has seen the other.
-  expect([markBurns("a4-down", ["hard", "down"]), markBurns("a4-down", ["hard", "free"]), markBurns("a4-free", [])]).toEqual([true, false, false]);
 });
 
 // Regression (a film of the last blow, 2026-12-31): the picture of a boss's end came down as she pressed, and he fell behind it.

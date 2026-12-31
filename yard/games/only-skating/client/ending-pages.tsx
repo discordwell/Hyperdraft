@@ -67,9 +67,14 @@ export const movesOver = (picture: string): readonly string[] => {
   const s = stripOf(picture);
   return s === null ? [] : s.panels.flatMap((p, i) => [panelKey(s, i), ...(p.wiggles === undefined ? [] : [handKey(s, i, "open"), handKey(s, i, "again")])]).filter((key) => art.picture(key) !== null);
 };
+/** Velvet's first landing, as heavy as one gets, and then the two of them rolling: "I'd forgotten how loud wheels are." */
+const WHEELS: Readonly<Record<string, readonly SoundAsk[]>> = {
+  [scenePictureKey("a4-down", 1)]: [{ sound: "land.hit.4", after: 150, real: true, dip: 8 }, { sound: "board.down", after: 150, real: true, gain: 4 }],
+  [scenePictureKey("a4-down", 2)]: [{ sound: "board.push", after: 200, real: true }, { sound: "board.roll", after: 420, real: true }, { sound: "board.push", after: 1100, real: true, rate: 0.93 }],
+};
 /** What is heard as it moves, beside the page's own turning. */
-export const endingSounds = (picture: string | null): readonly SoundAsk[] => picture === ROOM ? [{ sound: "land.hit.4", after: OPENS, real: true, dip: 8 }] :
-  (stripOf(picture)?.panels ?? []).flatMap((p) => p.heard.map((ask): SoundAsk => ({ ...ask, after: p.from + (ask.after ?? 0), real: true })));
+export const endingSounds = (picture: string | null): readonly SoundAsk[] => WHEELS[picture ?? ""] ?? (picture === ROOM ? [{ sound: "land.hit.4", after: OPENS, real: true, dip: 8 }] :
+  (stripOf(picture)?.panels ?? []).flatMap((p) => p.heard.map((ask): SoundAsk => ({ ...ask, after: p.from + (ask.after ?? 0), real: true }))));
 
 /** The room is a strip as high as the two guards until then, ms, and all there so long after. */
 const OPENS = 1300, OPEN = 420;

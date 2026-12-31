@@ -974,10 +974,10 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   // first fight with a trick in the line, and a run lost on the one of the longest name.
   moment("the boards", () => {
     out.push({ id: "new-run-boards", tags: ["page:newRun", DEALS_TAG], save: null });
-    const won = out.find((f) => f.id === "ending-down-4");
+    const won = out.find((f) => f.id === "ending-down");
     const lost = out.find((f) => f.id === "ending-lost");
     if (won === undefined || lost === undefined) throw new Missed("no ending to stand the boards on");
-    push("ending-boards", stateUnder(game, won.save as S, null, "hard"), [`${ENDING_TAG}:a4-down`, `${ENDING_SEEN_TAG}:3`, DEALS_TAG]);
+    push("ending-boards", stateUnder(game, won.save as S, null, "hard"), [`${ENDING_TAG}:a4-down`, `${ENDING_SEEN_TAG}:${endingScenes("a4-down").length}`, DEALS_TAG]);
     const boards = dealsOf(game);
     for (const b of boards) push(`board-${b.id}`, build(engine.newRun({ seed: runSeed, difficulty: "hard", variant: b.tuning }, engine.profiles.fresh), 1));
     push("ending-lost-board", stateUnder(game, lost.save as S, boards.reduce((a, b) => (b.name.length > a.name.length ? b : a)).tuning, "hard"));

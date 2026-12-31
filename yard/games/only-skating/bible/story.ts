@@ -109,6 +109,8 @@ const cast: Bible["cast"] = [
   { id: "sellers", name: "the dark gods", role: "recurring", want: "a buyer, and something they have not seen", fear: "being bored for ever" },
   // What the gods keep in Velvet (LN620): it holds her up, and it is Act 4's true last boss. It speaks as they do.
   { id: "holder", name: "the Receiver", role: "boss", want: "Velvet back, and a skater to put in her place" },
+  // Another lord of the steel dead, on a visit: he reads the stars, and is in one picture.
+  { id: "stargazer", name: "the Stargazer", role: "minor" },
   { id: "sweeper", name: "an Attendant", role: "recurring", want: "every surface left as it was found" },
   // The voices of one scene or a few, each met in the scene it speaks in.
   { id: "ranker", name: "a trooper", role: "minor" },
@@ -488,14 +490,15 @@ const act4: Scene[] = [
     ],
   },
   // 8.5: the endings. A run sees one. No trick is landed for the player in either, and the owner's line is in neither.
-  // The plain ending has its price: she gets the ground, and her years come back with it.
+  // The plain ending has its price: she gets the ground, and her years come back with it. 2026-12-31, the owner's own, kept (BRIEF
+  // 5.269): "when you beat the demon you do get the scene where she lands for the first time. The curse is broken and she's old now, so
+  // white hair Velvet, but it shows the two of you skating the final park together"; and last of all `a4-exhibit`.
   {
     key: "a4-down", act: 4, day: 3, slot: "ending", group: "a4-end", title: "Down at Last", fight: false,
     names: { people: ["villain"] },
     lines: [
-      shown("The first picture: Velvet on her back on the white concrete, her board beside her with its wheels on the floor, the first sound they have made; her hair has gone white. Scuff has her by the hand."),
-      say("villain", "I fell."),
-      say("villain", "I'd forgotten how loud wheels are.", { when: "the second picture: an old woman rolling slowly across the park on the worn-out board from the pump room, wobbling, with Scuff beside her and Wheels watching from the stairs" }),
+      say("villain", "I landed.", { when: "the first picture: four wheels have just come down on the white concrete, the first thing they have touched in a lifetime; Velvet stands over them with her knees bent and stares at them, and her hair, thrown up by the jolt, has gone white. Behind her the gods' open hand falls out of the wall in pieces" }),
+      say("villain", "I'd forgotten how loud wheels are.", { when: "the second picture: Velvet, old now, and Scuff skate the whole park together, hand in hand and laughing; their black lines run down the stair and round every bowl, and Wheels sits on the stair with both arms in the air" }),
     ],
   },
   // The secret ending (LN621, LN622), for a run that chose Skate with her (`fight/redeem`) in place of the last hit.
@@ -532,6 +535,14 @@ const act4: Scene[] = [
     key: "a4-page", act: 4, day: 3.5, slot: "ending", title: "The Last Page", fight: false,
     lines: [
       shown("The zine's last page, blank until now: the Last Park in her pen, her line round it, her name, and room left under it; Velvet, old now, bends over it from the other side and has her finger on the place where she wants to go next."),
+    ],
+  },
+  // The plain ending's last picture. Both lines are the owner's, 2026-12-31, kept to the letter (BRIEF 5.269).
+  {
+    key: "a4-exhibit", act: 4, day: 3.7, slot: "ending", title: "A Living Exhibit", fight: false,
+    lines: [
+      say("stargazer", "What's this? Intruders in your exhibit hall, phaeron?", { when: "a dark gallery high over the Last Park, where two small skaters roll through the bowls: the Collector leans on the rail with his chin in his hand, very pleased, and holds up a brass label; beside him, bent double, another of the steel dead with one great eye, a staff and a little orrery turning round his shoulders points down at them, scandalised" }),
+      say("boss-3", "I'm trying something new. Call it a living exhibit. What's the point of a skatepark without tricks?"),
     ],
   },
 ];
