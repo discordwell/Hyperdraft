@@ -17,9 +17,9 @@ export async function fetchSet(id: SpotId): Promise<{ readonly set: SpotSet | nu
   const file = fileOf(id);
   if (file !== undefined && !here.has(id)) {
     const [{ default: set }, { paintsOf }] = await Promise.all([file(), import('./cutouts/fight.ts')]), paints = paintsOf(id);
-    // A fight that is painted needs nothing of what is built there.
-    await (paints ?? set).fetch?.(id);
-    if (paints !== null) painted.set(id, paints);
+    // A place that is painted needs nothing of what is built there.
+    await Promise.all([paints.fetch(), paints.world === null ? set.fetch?.(id) : undefined]);
+    painted.set(id, paints);
     here.set(id, set);
   }
   return { set: here.get(id) ?? null };
@@ -27,5 +27,5 @@ export async function fetchSet(id: SpotId): Promise<{ readonly set: SpotSet | nu
 
 /** A spot's set, if it is here. */
 export const setHere = (id: SpotId): SpotSet | null => here.get(id) ?? null;
-/** How its fight is painted, if it is (cutouts/fight.ts). */
+/** How its fight is painted, once its set is here (cutouts/fight.ts). */
 export const paintsHere = (id: SpotId): Paints | null => painted.get(id) ?? null;

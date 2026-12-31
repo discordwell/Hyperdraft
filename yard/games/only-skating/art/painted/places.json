@@ -48,7 +48,8 @@
   "2d": [
    "girder",
    "wood",
-   "camp"
+   "camp",
+   "camp-plank"
   ],
   "3a": [
    "plinths",
@@ -516,8 +517,16 @@
    "ends": "at a missing piece"
   },
   "camp-plank": {
-   "of": "camp",
-   "now": "another day, grey light: the fires are out, the embers are cold black, the road is swept bare and scarred as if something heavy had been dragged to and fro on it."
+   "act": 2,
+   "is": "an old eight-lane highway in no man's land, the morning after a feast: the brutes' camp far behind with signs of petrol stations as roofs, its fires out, cold black embers; the road before us is swept bare and scarred as if something heavy had been dragged to and fro on it; at the right, far off, the stump of a broken bridge with a gap where one girder was torn out.",
+   "eye": "from the middle rail, low, along the road.",
+   "shape": "one wide empty road under a low sky, a broken bridge at its end.",
+   "light": "another day, dull grey daylight, a little smoke.",
+   "ledge": "the edge of the roadway, broken tar and concrete",
+   "below": "packed clay with old bones, a boot and a road's broken tar in it",
+   "near": "the scarred road",
+   "rides": "the highway's middle rail, concrete",
+   "ends": "at a missing piece"
   },
   "plinths": {
    "act": 3,

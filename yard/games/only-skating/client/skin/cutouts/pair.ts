@@ -45,7 +45,8 @@ export function pairOf(url: string, sheet: Sheet): (key: string) => Cast {
     right.root.getWorldPosition(at); left.root.getWorldPosition(other); right.root.getWorldScale(size);
     // How much further than they are painted the left one stands, in their heights.
     const more = (at.x-other.x)*DRAWN_SHARE/size.x-(FEET[1]-FEET[0])*wide, foot = fx/sheet.unit;
-    if (at.x > other.x) seen.stretch([foot-GIRDER[1]*wide, foot-GIRDER[0]*wide, 9], [-more, 0]);
+    const least = -(GIRDER[1]-GIRDER[0])*wide*.96;
+    if (at.x > other.x) seen.stretch([foot-GIRDER[1]*wide, foot-GIRDER[0]*wide, 9], [-Math.max(least, more), 0]);
   }
   return (key) => {
     const root = new T.Group(), base = new T.Group(), me: Man = { root, swings: 0, fell: 0, hit: 0 }, second = key.endsWith('_right');

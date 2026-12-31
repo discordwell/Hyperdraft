@@ -2,6 +2,7 @@
 // stands under, and how that body goes and falls. Files come one by one: a foe that stands in no row here is drawn as he
 // always was. The page asks it who is ahead, before any 3D is here, so nothing of the 3D library's is imported.
 
+import { PAINTED } from "./painted-spans.ts";
 import type { HowDone } from "../../../packages/core/src/index.ts";
 import type { BlowBy, Falls, GoesBy, HurtBy, IdlesBy, Strikes } from "../../../packages/shell/src/cinema/figure/index.ts";
 import { fallBack, liesAfter, riseFrom } from "../../../packages/shell/src/cinema/figure/falls.ts";
@@ -245,8 +246,11 @@ export function topOf(key: string): number | null {
   return row === null || body === null || body.posed ? null : row.tall * (row.top ?? body.top);
 }
 
-/** The bodies of all these and of who stands on them, by their keys, each once. */
-export const bodiesOf = (keys: Iterable<string>): readonly BodyId[] => [...new Set([...keys].flatMap((key) => (whoseBody(key) ?? aboardOf(key))?.body ?? []))];
+/** Who is a painted figure in every fight (skin/cutouts/): no body of his is fetched or waited for, and what is said of it here is only how he is heard. */
+const isPainted = (name: string): boolean => name === "player" || PAINTED[name] !== undefined;
+
+/** The bodies of all these and of who stands on them, by their keys, each once: of those who are not painted. */
+export const bodiesOf = (keys: Iterable<string>): readonly BodyId[] => [...new Set([...keys].filter((key) => !isPainted(nameOf(key))).flatMap((key) => (whoseBody(key) ?? aboardOf(key))?.body ?? []))];
 
 /** The bodies the fight on the stage stands its foes in: those that are here. */
 let standing: ReadonlySet<BodyId> = new Set();
@@ -270,6 +274,7 @@ export const fleesBy = (foe: string): { readonly pose: string; readonly ms: numb
 
 /** From the end of the blow that fells a foe until he lies on the stones, ms at Normal: as long as his body takes for it, or whoever is drawn here (skin/plays.ts `WRECKED`). `back`: where he will be up again from it by himself. */
 export const fallsFor = (foe: string, back = false): number => {
+  if (isPainted(foe)) return GOES_DOWN.fall;
   const row: Body | null = hasLegs(foe) ? BODIES[WHOSE[foe]!.body] : null;
   if (foe in FOES && whoseBody(foe) === null && !endsItself(foe)) return WRECKED.knocks[1];
   return row === null || row.posed ? GOES_DOWN.fall : liesAfter(back ? fallBack(row.falls) : row.falls);
@@ -289,7 +294,7 @@ export const hangsInAir = (foe: string): boolean => {
 
 /** What a foe wears, as it is heard where he is struck and as he lies (`ByItself`); nothing for one who stands in no body of his own. */
 export const wornBy = (foe: string): Pick<ByItself, "plate" | "lies"> => {
-  const row: Body | null = hasLegs(foe) ? BODIES[WHOSE[foe]!.body] : null;
+  const row: Body | null = WHOSE[foe] !== undefined && (hasLegs(foe) || isPainted(foe)) ? BODIES[WHOSE[foe].body] : null;
   return row === null || row.posed ? {} : { ...(row.plate === undefined ? {} : { plate: row.plate }), ...(row.lies === undefined ? {} : { lies: row.lies }) };
 };
 

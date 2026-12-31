@@ -45,7 +45,10 @@ export type Made = {
 /** A fight whose place is one painting in a few panes and whose people are painted poses (cutouts/): `cast` answers null for one who is not painted yet, and he stands there as he always did. */
 export type Paints = {
   fetch(): Promise<void>;
-  world(): { readonly root: T.Group; animate(time: number): void };
+  /** The place as a painting, or null for one that is not painted yet: whoever is painted stands in it as it is built. */
+  readonly world: (() => { readonly root: T.Group; animate(time: number): void }) | null;
+  /** Another fight begins in it: whoever is cast is the first of his kind. */
+  begins(): void;
   cast(key: string): Cast | null;
   /** Her figure, to be posed by her tricks (theatre.tsx `skating`). */
   her(key: string): PaintedScuff;

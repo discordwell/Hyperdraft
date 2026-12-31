@@ -1,14 +1,11 @@
-// The Camp: the old highway, and across all four of its lanes the pot; in the Two Brothers' runs a plank over an oil drum is
-// where that was. There was a sign for it already. She rides the middle rail; Cook stands in the outside lane. Behind him, as
+// The Camp: the old highway, and across all four of its lanes the pot. In the Two Brothers' runs there is only the road where that was, for
+// they have the girder in their hands. There was a sign for it already. She rides the middle rail; Cook stands in the outside lane. Behind him, as
 // far as there is road, everybody else's fires.
 
 import * as T from 'three';
 import { box, cord, egg, loft, plate, ring, rod, type XY } from '../materials.ts';
 import { P } from '../palette.ts';
-import { eased } from '../../plank.ts';
 import { DIPS, TIPPED, TIPS, tipsFor } from '../../tips.ts';
-import { plankOver } from '../brothers.ts';
-import { DRAWN_SHARE } from '../../shape.tsx';
 import type { Where } from '../../spot-play.ts';
 import type { Kit, Made, SpotSet } from '../spot.ts';
 import { bank, flames, halo, leaned, plume, push, sheet, strip, words, type Clock, type Group } from '../front-parts.ts';
@@ -133,20 +130,6 @@ function dinner(k: Kit, clock: Clock): Made {
   } };
 }
 
-/** The Two Brothers' plank over an oil drum, from the feet of the one to the feet of the other, wherever the page has them. */
-function seesaw(k: Kit): Made {
-  const all = k.pin(.625, k.floor, 3.1) as Group, lay = plankOver(k.part(all), k.part(all)), lies = eased();
-  const feet: Where[] = k.perches.map((p) => ({ x: p.x, y: k.floor }));
-  let wide = 2.5, to = .5, at = .5;
-  const draw = (): void => {
-    const [l, r] = feet as [Where, Where];
-    k.move(all, { x: (l.x+r.x)/2, y: k.floor });
-    lay(at, 1000*DRAWN_SHARE*(l.high ?? r.high ?? .5), (r.x-l.x)*wide*500);
-  };
-  const goes = (i: number) => (t: number, where?: Where): void => { to = t; if (where !== undefined) feet[i] = where; draw(); };
-  draw();
-  return { play: { plank: goes(0), plank2: goes(1) }, fit(a) { wide = a; draw(); }, idle(time) { const now = lies(to, time); if (now !== at) { at = now; draw(); } } };
-}
 
 const set: SpotSet = {
   ground: 'none',
@@ -178,7 +161,7 @@ const set: SpotSet = {
       push(flames(g, 46*s, 38*s, [c, h+8*s, 10], clock, .6, c), .75); halo(g, 90*s, [c, h, 14], '1.,.38,.08', clock, .36);
     }
 
-    const stands = k.id === 'camp-plank' ? seesaw(k) : dinner(k, clock);
+    const stands: Made = k.id === 'camp-plank' ? { play: { plank: () => {}, plank2: () => {} } } : dinner(k, clock);
 
     // ---- the sign, which was here before he was ----
     const gantry = k.pin(.1, .5, .7) as Group; for (const c of [-190, 200]) { rod(gantry, P.iron, [c-9, -300, 0], [c-9, 420, 0], 7); rod(gantry, P.iron, [c+9, -300, -20], [c+9, 420, -20], 7); }

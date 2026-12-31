@@ -29,6 +29,13 @@ const sign = (sheet: string): Person => person(sheet, {}, { rooted: true, strike
 const ROPES = { drawn: 'walks', lands: 'ropes', tip: [.01, .28] } as const, CUTS = { drawn: 'draws', lands: 'thrusts', tip: [.02, .06] } as const;
 const attendant = (sheet: string, moves: Partial<Acts['moves']> = {}): Person => person(sheet, {}, { walks: ['walks', 'stands'], wide: .16, tone: STEEL, blows: { any: CUTS }, moves: { Polish: { ...CUTS, drawn: 'threatens' }, Sweep: CUTS, 'Rope Off': ROPES, 'Rope It Off': ROPES, ...moves } });
 
+const SHOVES = { drawn: 'draws', lands: 'shoves', tip: [.01, .39] } as const, POINTS = { drawn: 'calls', lands: 'calls', tip: [.02, .387] } as const;
+/** Lord Alabaster. What he takes or lets go goes by the cube in his hand. */
+export const LORD: Person = person('lord', {}, {
+  idles: { pose: 'reads', every: 13, for: 3.2 }, wide: .3, boss: true, tone: STEEL, blows: { any: SHOVES },
+  moves: { 'Off the Floor, Please': SHOVES, 'Call an Attendant': POINTS, "Please Don't Touch": { ...POINTS, drawn: 'chains' }, 'Tip a Cart In': { ...SHOVES, lands: 'carts' } },
+});
+
 const WHO: Readonly<Record<string, Person>> = {
   // ---- the city ----
   trooper: person('trooper', { Bayonet: BLOW, 'Snatch the Bag': 'stands', 'Rifle Butt': 'second' }), unpaid: person('unpaid', { 'Take His Pay': 'special' }),
@@ -39,6 +46,10 @@ const WHO: Readonly<Record<string, Person>> = {
   knight: person('knight', { Hammer: BLOW, 'Plate Wall': 'stands', 'Turning Round': 'second' }), knight_captain: person('knight_captain', { 'Great Hammer': BLOW, 'Plate Wall': 'special', 'Turning Round': 'second' }),
   shrine_walker: person('shrine_walker', { 'Organ Blast': BLOW, 'Stained Glass': 'stands', Seize: 'second' }),
   attendant: attendant('attendant'), crater_attendant: attendant('crater_attendant', { Polish: { drawn: 'special', lands: 'special' } }), deep_attendant: attendant('deep_attendant', { Sweep: { drawn: 'special', lands: 'special' } }),
+  // The three at the gate stay where they are: a house on tracks, a tower, a stone man who sits.
+  pay_wagon: person('pay_wagon', { Cannon: BLOW, 'Shut the Doors': 'second' }, { rooted: true, boss: true, strikes: 'lands' }),
+  town_clock: person('town_clock', { 'Strikes the Hour': BLOW }, { rooted: true, boss: true, strikes: 'lands' }),
+  giant: person('giant', { Hammer: BLOW, 'Near Hammer': BLOW, 'Far Hammer': ['draws', 'second'] }, { rooted: true, boss: true, strikes: 'lands' }),
   // ---- under it ----
   many: person('many', { 'Laying On of Hands': BLOW, 'A Long Sermon': ['stands', 'lands'], 'Warm Embrace': 'second' }),
   // It drinks each turn she lets go by: flat, then a barrel, then a drum whose legs miss the floor.
@@ -67,8 +78,10 @@ const WHO: Readonly<Record<string, Person>> = {
   framer: person('framer', { 'Drop the Load': BLOW, 'Pull at the Board': 'stands', 'Strip the Armour': 'second' }, { tone: STEEL }),
   seer: person('seer', { Foreseen: BLOW, 'Turn Back': 'second' }),
   oathless: person('oathless', { 'Great Swing': BLOW, Backswing: BLOW, 'Offer the Pen': 'second' }),
+  lord: LORD, lord_collection: LORD, lord_deep: LORD,
   // ---- whoever is owed, and the last ----
   bailiff_spin: bailiff('bailiff_spin'), bailiff_grind: bailiff('bailiff_grind'), bailiff_hands: bailiff('bailiff_hands'), bailiff_flip: bailiff('bailiff_flip'),
+  rails_bailiff: person('rails_bailiff', { Hook: ['stands', 'special'] }, { rooted: true }),
   velvet: person('velvet', { 'Make an Offer': 'stands', Shove: BLOW, 'Reach Out of Her': 'hangs' }, { boss: true }),
   // Every second turn its hook goes into her guard and tears it off her, and it shows that the turn before.
   receiver: person('receiver', { Reach: 'second', Hooks: BLOW, 'Take It All': 'takes' }, { boss: true }),

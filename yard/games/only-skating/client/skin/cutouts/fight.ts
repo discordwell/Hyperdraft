@@ -1,5 +1,5 @@
-// Which fights stand in a painting: one whose place has its pictures (places.ts) and whose people all have theirs (who.ts).
-// Any other stands as it always did, and so does whoever walks into a painted one with no picture of his own yet.
+// Everybody who fights is a painted figure, she and her foes (who.ts), and every fight stands in a painting whose place has its
+// pictures (places.ts); in one that has none yet they stand in the place as it was built before.
 
 import { game } from '../../../content/index.ts';
 import { heroGodsOf } from '../../shape.tsx';
@@ -23,26 +23,28 @@ const peopleIn = (id: SpotId): readonly string[] => [...new Set(SPOTS[id].fights
 /** Who comes up in a place by its own rule, and stands in no list. */
 const COMES_UP: Readonly<Partial<Record<SpotId, readonly string[]>>> = { no: ['no_spin', 'no_grind', 'no_hands', 'no_flip'] };
 
-/** How a spot's fight is painted, or null for one that is not yet. */
-export function paintsOf(id: SpotId): Paints | null {
-  const own = id === 'pool' ? poolPlace : null, pictures = own?.pictures ?? picturesOf(id);
-  const as = (foe: string): Person | null => own?.who[foe] ?? paintedAs(foe), people = [...peopleIn(id), ...(COMES_UP[id] ?? [])];
-  if (pictures === null || people.some((foe) => as(foe) === null)) return null;
+/** How a spot's fight is painted, or one that stands in no spot (null: the last park, the title). */
+export function paintsOf(id: SpotId | null): Paints {
+  const own = id === 'pool' ? poolPlace : null, pictures = own?.pictures ?? (id === null ? null : picturesOf(id));
+  const as = (foe: string): Person | null => own?.who[foe] ?? paintedAs(foe), people = id === null ? [] : [...peopleIn(id), ...(COMES_UP[id] ?? [])].filter((foe) => as(foe) !== null);
   /** How many of each stand there: no two of them move as one. */
   const second = new Map<string, number>();
   let pair: ReturnType<typeof pairOf> | null = null;
   return {
-    fetch: async () => { await Promise.all([...new Set([...pictures, ...people.map((foe) => file(as(foe)!.sheet)), file('scuff'), file('board')])].map(fetchPainted)); },
-    world: () => { second.clear(); pair = null; return own?.world() ?? placeOf(id); },
+    fetch: async () => { await Promise.all([...new Set([...(pictures ?? []), ...people.map((foe) => file(as(foe)!.sheet)), file('scuff'), file('board')])].map(fetchPainted)); },
+    world: pictures === null || id === null ? null : () => (own?.world() ?? placeOf(id)),
+    begins() { second.clear(); pair = null; },
     cast(key) {
       const who = heroGodsOf(key) === null ? as(key.slice(key.lastIndexOf('/')+1).split('~')[0]!) : null;
       if (who === null) return null;
       const n = second.get(who.sheet) ?? 0;
       second.set(who.sheet, n+1);
+      // Whoever walks in from elsewhere (a Bailiff) brings his own picture.
+      void fetchPainted(file(who.sheet));
       if (who.pair) return (pair ??= pairOf(file(who.sheet), sheetOf(who.sheet)!))(key);
       return paintedFoe(key, file(who.sheet), sheetOf(who.sheet)!, who.acts, n);
     },
     ...(own ? { cart: own.cart } : {}),
-    her: (key) => paintedScuff(key, file('scuff'), SHEETS.scuff, { url: file('board'), sheet: SHEETS.board }),
+    her: (key) => { void fetchPainted(file('scuff')); void fetchPainted(file('board')); return paintedScuff(key, file('scuff'), SHEETS.scuff, { url: file('board'), sheet: SHEETS.board }); },
   };
 }

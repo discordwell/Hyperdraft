@@ -91,8 +91,8 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
     return t < 0 || t > JOLT ? 0 : (1-t/JOLT)**2*Math.sin(t*46);
   }
   function show(wants: string, time: number, held: Held = {}): void {
-    // A pose nobody has painted yet is the one before it: he gives way as he is hit, and goes as he stands.
-    const pose = him.has(wants) ? wants : wants === acts.kneels && him.has(acts.hit) ? acts.hit : acts.stands;
+    // A pose nobody has painted yet is the one nearest to it: his second blow his first, and as he is hit, on his knees and down he is the one who stands, pushed about.
+    const pose = him.has(wants) ? wants : wants === acts.kneels && him.has(acts.hit) ? acts.hit : wants === acts.hit || wants === acts.lies || wants === acts.kneels ? acts.stands : [acts.blows.any.lands, acts.blows.any.drawn].find((p) => him.has(p)) ?? acts.stands;
     if (pose !== put) { put = pose; since = time; }
     // A figure that has just been set down rocks once.
     const t = time > 0 ? Math.min(1, Math.max(0, (time-since)/SETTLES.in)) : 1, rocks = SETTLES.over*(1-t)*Math.sin(t*Math.PI*1.5);
@@ -101,6 +101,12 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
   }
   function down(ms: number, knees: number, lies: number, time: number): void {
     him.uniforms.grounded.value = 1;
+    if (!him.has(acts.lies)) {
+      // He goes over backwards where he stands, all of a piece, and lies there half in the dark.
+      const over = soft(Math.min(1, ms/lies))**2, knock = ms < lies ? 0 : Math.max(0, 1-(ms-lies)/160);
+      him.uniforms.dark.value = .38*over; show(acts.stands, time, { turn: -(Math.PI/2-.13)*over+.07*knock*Math.sin(knock*9), about: [wide*.7, .04], gives: .05*over });
+      return;
+    }
     if (ms < knees) show(acts.hit, time, { over: .1*soft(ms/knees), turn: -.09*soft(ms/knees), about: [wide*.8, 0] });
     else if (ms < lies) show(acts.kneels, time, { gives: .1*soft((ms-knees)/(lies-knees)), over: -.05*soft((ms-knees)/(lies-knees)) });
     else { const knock = Math.max(0, 1-(ms-lies)/140); show(acts.lies, time, { high: 1+.1*knock*Math.sin(knock*9), wide: 1+.03*knock }); }
@@ -144,7 +150,7 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
     if (act?.name === 'defeat') { over = true; down(act.at*BOSS_GOES.ms, BOSS_GOES.knocks[0], BOSS_GOES.knocks[1], time); return; }
     if (over) { down(9999, 1, 2, time); return; }
     if (felled) { const up = felled.up ?? 0; down(up > 0 ? FALLS.lies*(1-up) : felled.ms, FALLS.knees, FALLS.lies, time); return; }
-    him.uniforms.grounded.value = 1;
+    him.uniforms.grounded.value = 1; him.uniforms.dark.value = 0;
     if (swing) {
       const blow = swing.with === BOOT ? acts.blows.any : move ?? blowOf(swing.with), { drawn, lands, after } = blow, a = blowAt(swing), far = swing.at >= .8 || (swing.at > .5 && swing.held !== undefined);
       if (swing.at <= .5) show(-a > .12 ? drawn : resting(told), time, { over: .05*soft(swing.at*2), gives: .02*soft(swing.at*2) });

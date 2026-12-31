@@ -11,7 +11,7 @@ import type { Acts } from './foes.ts';
 import { pane } from './pane.ts';
 import { grains, paintedPlace, stone, type Layer } from './place.ts';
 import { SHEETS } from './sheets.ts';
-import { STEEL, type Person } from './who.ts';
+import { LORD, type Person } from './who.ts';
 
 const { hero, floor, perches: [step] } = SPOTS.pool;
 
@@ -29,13 +29,10 @@ const LAYERS: readonly Layer[] = [
 
 /** The place the fight stands in now. */
 let standing: ReturnType<typeof paintedPlace> | null = null;
-const LORD: Acts = {
-  stands: 'stands', shows: {}, walks: ['stands', 'stands'], idles: { pose: 'reads', every: 13, for: 3.2 },
-  blows: { any: { drawn: 'draws', lands: 'shoves', tip: [.01, .39] } },
-  moves: { 'Off the Floor, Please': { drawn: 'draws', lands: 'shoves', tip: [.01, .39] }, 'Call an Attendant': { drawn: 'calls', lands: 'calls', tip: [.02, .387] } },
+const HERE: Acts = {
+  ...LORD.acts,
   // Each time the floor is filled in, one of his surrogates lies there.
   spare: () => ['sand1', 'sand2'].filter((s) => (standing?.done(s) ?? 0) > .02).length,
-  hit: 'hit', kneels: 'kneels', lies: 'lies', wide: .3, boss: true, tone: STEEL,
   cracks: { count: () => (standing?.done('marks') ?? 0)*STROKES.length, off: { shoves: [-.113, -.133], calls: [.067, -.01], reads: [-.113, -.083], hit: [.204, -.01], kneels: [-.006, -.263], draws: [-.093, -.28], lies: [-.063, -.34] } },
 };
 /**
@@ -117,7 +114,7 @@ function world() {
 export const poolPlace = {
   pictures: [...LAYERS.map((l) => l.url), ...['pool-shallow', 'pool-floor', 'pool-step', 'pool-sand'].map(file)],
   world,
-  who: { lord: { sheet: 'lord', acts: LORD } } as Readonly<Record<string, Person>>,
+  who: { lord: { sheet: 'lord', acts: HERE } } as Readonly<Record<string, Person>>,
   cart(): PaintedCart {
     const root = new T.Group(), full = pane(file('pool-sand'), SHEETS['pool-sand']), over = pane(file('pool-sand'), SHEETS['pool-sand']);
     for (const p of [full, over]) { p.uniforms.grounded.value = 0; root.add(p.mesh); }

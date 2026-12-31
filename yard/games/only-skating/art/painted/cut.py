@@ -28,6 +28,13 @@ def cuts(im, n, rows):
     a = np.asarray(im)[..., 3]
     on = ndimage.binary_dilation(a > FLOOR, iterations=3)
     lab, k = ndimage.label(on)
+    # Two who touch, a blade's end on a veil: the thinnest line between them is cut, as much as it takes.
+    thin = 1
+    while thin < 24 and (k < n or np.sort(ndimage.sum_labels(on, lab, range(1, k + 1)))[-n] < .12 * ndimage.sum_labels(on, lab, range(1, k + 1)).max()):
+        thin += 2; core, c = ndimage.label(ndimage.binary_erosion(a > FLOOR, iterations=thin))
+        big = [i + 1 for i, s in enumerate(ndimage.sum_labels(core > 0, core, range(1, c + 1))) if s > .02 * (core > 0).sum()]
+        if len(big) < n: continue
+        near = ndimage.distance_transform_edt(~np.isin(core, big), return_distances=False, return_indices=True); own = core[near[0], near[1]]; lab = np.where(on, np.searchsorted(big, own) + 1, 0); k = len(big)
     if k < n: raise SystemExit(f"{k} pieces where {n} were ordered")
     sizes = ndimage.sum_labels(on, lab, range(1, k + 1))
     boxes = ndimage.find_objects(lab)

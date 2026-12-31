@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lays the painted sheets into the game: whoever has all his sheets can stand in a painted fight from then on, and a place
+"""Lays the painted sheets into the game: whoever has his first sheet stands so in every fight from then on, and a place
 that has its pictures is painted. What is not there yet stays as it was (client/skin/cutouts/fight.ts).
 
   python3 lay.py RAW [--look DIR]
@@ -107,18 +107,19 @@ def main():
     def another(key, p):
         """One who is like another: as he himself stands, does his own and lies, and in every other pose as the one he is like, as large."""
         own, base = raw / f"{key}-1.png", people[p["like"]]; hand = plan["figures"].get(p["like"])
-        theirs = [dict(s) for s in figures[p["like"]]["sheets"]] if hand else [{"file": str(raw / f"{p['like']}-{n + 1}.png"), "poses": list(s["poses"]), "rows": 2 if len(s["poses"]) > 3 else 1, **{q: s[q] for q in ("size", "foot") if q in s}} for n, s in enumerate(base["sheets"])]
-        if not own.exists() or not all(Path(s["file"]).exists() for s in theirs): return
+        theirs = [dict(s) for s in figures[p["like"]]["sheets"]] if hand else [{"file": str(raw / f"{p['like']}-{n + 1}.png"), "poses": list(s["poses"]), "rows": 2 if len(s["poses"]) > 3 else 1, **{q: s[q] for q in ("size", "foot") if q in s}} for n, s in enumerate(base["sheets"])]; theirs = [s for s in theirs if Path(s["file"]).exists()]
+        if not own.exists() or not theirs: return
         mine = {**p["sheets"][0], "poses": [q for q in p["sheets"][0]["poses"]]}; drop = p.get("drop", []); had = set(mine["poses"]) - set(drop); k = p.get("as_tall", 1) * tall_of(theirs[0]["file"], theirs[0]) / tall_of(own, mine)
         for s in theirs: s["size"] = s.get("size", 1) * k; s["poses"] = [None if q in had else q for q in s["poses"]]; s["foot"] = {q: v for q, v in s.get("foot", {}).items() if q not in had}
         figures[key] = {"unit": round(tall_of(own, mine) * p.get("self", 1)), "sheets": [{"file": str(own), "poses": [None if q in drop else q for q in mine["poses"]], "rows": 1, **({"foot": mine["foot"]} if "foot" in mine else {})}, *[s for s in theirs if any(s["poses"])]]}
         small.append((key, p, own, cuts(Image.open(own).convert("RGBA"), len(mine["poses"]), 1)[0]))
     for key, p in people.items():
         if "like" in p and key not in plan["not"]: another(key, p); continue
-        # A sheet that may come later is waited for by nobody: until then its poses are the ones nearest to them (foes.ts `show`).
-        p = {**p, "sheets": [s for n, s in enumerate(p["sheets"]) if not (s.get("later") and not (raw / f"{key}-{n + 1}.png").exists())]}
-        files = [raw / f"{key}-{n + 1}.png" for n in range(len(p["sheets"]))]
-        if key in figures or key in plan["not"] or "like" in p or not all(f.exists() for f in files): continue
+        # Only his first sheet is waited for: until another is there its poses are the ones nearest to them (foes.ts `show`).
+        have = [n for n in range(len(p["sheets"])) if (raw / f"{key}-{n + 1}.png").exists()]
+        if key not in figures and 0 not in have: continue
+        files = [raw / f"{key}-{n + 1}.png" for n in have]; p = {**p, "sheets": [p["sheets"][n] for n in have]}
+        if key in figures or key in plan["not"] or "like" in p: continue
         sheets = []
         for f, s in zip(files, p["sheets"]):
             n = len(s["poses"]); sheets.append({"file": str(f), "poses": list(s["poses"]), "rows": 2 if n > 3 else 1, **({"size": s["size"]} if "size" in s else {}), **({"foot": s["foot"]} if "foot" in s else {})})

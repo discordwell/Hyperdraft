@@ -171,44 +171,51 @@ const SCUFF_SHARE = 0.279;
 const SCUFF_IN_TROOPERS = 0.78;
 const inScuffs = (troopers: number): number => Math.round((troopers / SCUFF_IN_TROOPERS) * 100) / 100;
 const PARTY_SCALE: Readonly<Record<PartyId, number>> = {
-  conscripts: inScuffs(1),
-  officers: inScuffs(1.05),
-  nuns: inScuffs(1.02),
-  priests: inScuffs(1.05),
+  conscripts: inScuffs(1.05),
+  officers: inScuffs(1.1),
+  nuns: inScuffs(1.08),
+  priests: inScuffs(1.12),
   knights: inScuffs(1.72),
-  keepers: inScuffs(1.35),
-  brutes: inScuffs(1.64),
-  swarm: inScuffs(0.47),
-  debtors: inScuffs(0.92),
-  privateers: inScuffs(1),
-  hunter: inScuffs(1.15),
-  troupe: inScuffs(0.96),
-  turncoats: inScuffs(1.72),
-  seers: inScuffs(1.12),
+  keepers: inScuffs(1.7),
+  brutes: inScuffs(1.6),
+  swarm: inScuffs(0.5),
+  debtors: inScuffs(1.05),
+  privateers: inScuffs(1.08),
+  hunter: inScuffs(1.22),
+  troupe: inScuffs(1.3),
+  turncoats: inScuffs(1.7),
+  seers: inScuffs(1.6),
   collectors: inScuffs(1.47),
   undercity: inScuffs(1.4),
 };
-/** A foe the look sizes apart from its party (client/skin/pictures.ts `heights`). */
+/** A foe who is not as high as his party: as the cast has them (docs/yard/only-skating/cast.md), with what he holds over his head as he stands. */
 const FOE_SCALE: Readonly<Record<string, number>> = {
   // With its colonel on it (bodies.ts `ABOARD`), under whom its signs hang no more, it is as high as a fight has room for.
-  pay_wagon: inScuffs(1.22),
+  pay_wagon: inScuffs(1.75),
   town_clock: inScuffs(2.1),
-  giant: inScuffs(1.68),
-  lord: inScuffs(1.38),
-  prizefighter: inScuffs(2.05),
+  giant: inScuffs(2.1),
+  lord: inScuffs(1.95),
+  prizefighter: inScuffs(1.95),
   brother: inScuffs(1.5),
-  velvet: inScuffs(1.14),
-  receiver: inScuffs(1.95),
-  swarm_mother: inScuffs(1.1),
-  shrine_walker: inScuffs(1.6),
-  marshal: inScuffs(1.12),
-  many: inScuffs(1.42),
-  handful: inScuffs(0.5),
-  bedtime: inScuffs(1.5),
-  quiet: inScuffs(1.5),
-  inspector: inScuffs(1.36),
-  lost: inScuffs(1.1),
+  velvet: inScuffs(1.2),
+  receiver: inScuffs(2.1),
+  swarm_mother: inScuffs(0.95),
+  shrine_walker: inScuffs(2.0),
+  marshal: inScuffs(1.22),
+  many: inScuffs(1.5),
+  handful: inScuffs(0.55),
+  bedtime: inScuffs(1.35),
+  quiet: inScuffs(1.75),
+  inspector: inScuffs(0.72),
+  lost: inScuffs(1.15),
   old_no: inScuffs(2.05),
+  critic: inScuffs(1.0),
+  framer: inScuffs(1.6),
+  mummer: inScuffs(1.4),
+  cook: inScuffs(2.0),
+  provost: inScuffs(1.12),
+  knight_captain: inScuffs(1.85),
+  crawler: inScuffs(0.5),
   no_spin: inScuffs(1.24),
   no_grind: inScuffs(1.24),
   no_hands: inScuffs(1.24),
@@ -253,12 +260,9 @@ const WIDEST: Reach = { left: 0.5, right: 0.5 };
  * Who keeps more ground in a fight than his picture takes. The places' marks lie where these leave them free: closer
  * together, one of them stands on a mark.
  */
-const SOLDIER: Reach = { left: 0.543, right: 0.3 };
-const KEEPS: Readonly<Record<string, Reach>> = { brute: { left: 0.834, right: 0.563 }, trooper: SOLDIER, unpaid: SOLDIER, front_trooper: SOLDIER, sergeant: { left: 0.415, right: 0.304 },
+const KEEPS: Readonly<Record<string, Reach>> = { brute: { left: 0.6, right: 0.45 }, brother: { left: 0.6, right: 0.6 },
   // As he and his signs are painted (skin/cutouts): with three of them up the last stood behind his own hands.
-  old_no: { left: 0.74, right: 0.35 }, ...Object.fromEntries(["no_spin", "no_grind", "no_hands", "no_flip"].map((k) => [k, { left: 0.2, right: 0.2 }])),
-  // By its own height: its picture has him on it as well (`drawnOver`).
-  pay_wagon: { left: 0.734, right: 0.546 } };
+  old_no: { left: 0.74, right: 0.35 }, ...Object.fromEntries(["no_spin", "no_grind", "no_hands", "no_flip"].map((k) => [k, { left: 0.2, right: 0.2 }])), };
 export function spanOf(art: string): Reach {
   const id = figureId(art) ?? "";
   return KEEPS[id] ?? PAINTED[id] ?? whoseBody(art)?.reach ?? REACHES[id] ?? SPANS[id] ?? WIDEST;
@@ -266,11 +270,11 @@ export function spanOf(art: string): Reach {
 /** How much higher than itself the picture is of one with somebody on it (bodies.ts `ABOARD`), or null: it reaches as far as it does without him, in fewer of its heights. */
 function drawnOver(art: string): number | null {
   const own = KEEPS[figureId(art) ?? ""], painted = SPANS[figureId(art) ?? ""];
-  return aboardOf(art) === null || own === undefined || painted === undefined ? null : own.left / painted.left;
+  return PAINTED[figureId(art) ?? ""] !== undefined || aboardOf(art) === null || own === undefined || painted === undefined ? null : own.left / painted.left;
 }
 /** How many of its heights one is with whoever stands on it (bodies.ts `ABOARD`), or nothing where nobody does. */
 export function tallWith(enemy: string): { readonly tall?: number } {
-  const art = look.figureArt(enemy), tall = aboardOf(art) === null ? null : topOf(art);
+  const art = look.figureArt(enemy), tall = PAINTED[enemy] !== undefined || aboardOf(art) === null ? null : topOf(art);
   return tall === null ? {} : { tall };
 }
 
