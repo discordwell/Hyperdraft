@@ -1,0 +1,417 @@
+1 Take the Dish Gloves
+2 Go to 1b, Two Lawns
+3 The Lawn on Intern B
+4 The Gutters on Intern B
+5 Mine Too on Intern B
+6 End turn
+7 Promotion on Intern B
+8 The Garage on the Accountability Partner
+9 The Drawer Nobody Opens on the Accountability Partner
+10 End turn
+11 The Lawn on the Accountability Partner
+12 The Drawer Nobody Opens on the Accountability Partner
+13 Mine Too on Intern B
+14 Overtime
+15 Take Quick Call
+16 Accountability Partner goes on your list
+17 Go to 2b, Ride the Bus
+18 Look under the seats
+19 Go on
+20 Go to 3b, The Office Kitchen
+21 Set down Accountability Partner behind Doug
+22 The Drawer Nobody Opens on the Intern
+23 Press the Thought Leader
+24 Quick Call on Doug
+25 Press the Intern
+26 Shrug
+27 End turn
+28 Press the Thought Leader
+29 Promotion on the Intern
+30 Move the Intern behind Doug
+31 The Gutters on the Thought Leader
+32 End turn
+33 The Lawn on the Thought Leader
+34 The Gutters on the Thought Leader
+35 The Garage on the Motivational Speaker
+36 End turn
+37 Press the Motivational Speaker
+38 Promotion on the Intern
+39 Quick Call on the Intern
+40 Mine Too on the Intern
+41 Overtime
+42 Take Fast Track
+43 Thought Leader goes on your list
+44 Go on
+45 Go to 4c, The House with the Moving Boxes
+46 Set down Thought Leader behind Doug
+47 Set down Accountability Partner behind the Thought Leader
+48 The Lawn on the Run Club Captain
+49 The Gutters on the Run Club Captain
+50 Mine Too on the Thought Leader
+51 End turn
+52 Press the Team Lead
+53 Fast Track
+54 Mine Too on the Thought Leader
+55 The Garage on the Team Lead
+56 End turn
+57 Quick Call on the Thought Leader
+58 Overtime
+59 Take Overqualified
+60 Team Lead goes on your list
+61 Put on: Golf Visor
+62 Go on
+63 Go to 5b, Closing-down sale
+64 Buy Exit Interview
+65 Buy Fast Track
+66 Cross a line off your list
+67 Cross off The Lawn
+68 Go on
+69 Go to 6b, Elevator Pitch
+70 Help her carry
+71 Put on: Work Jacket
+72 Go on
+73 Go on
+74 Go to 7b, A bed
+75 Go over your list
+76 Underline Thought Leader
+77 Go to 8a, Lunch with Dad
+78 Set down Thought Leader+ behind Doug
+79 Doug sits down
+80 Set down Team Lead behind the Thought Leader
+81 Exit Interview
+82 Press Bryce
+83 Quick Call on the Team Lead
+84 Mine Too on the Team Lead
+85 Send the Team Lead home
+86 End turn
+87 Promotion on the Thought Leader
+88 Set down Accountability Partner behind the Thought Leader
+89 Overqualified on the Thought Leader
+90 End turn
+91 Fast Track
+92 Set down Team Lead in place of Accountability Partner M
+93 Send the Team Lead home
+94 Take Corner Office
+95 Nobody
+96 Go on
+97 Go to 1b, The Law Office
+98 Set down Thought Leader+ behind Doug
+99 Doug sits down
+100 Promotion on the Thought Leader
+101 Exit Interview
+102 Corner Office
+103 Set down Team Lead behind the Thought Leader
+104 Send the Junior Banker home
+105 Send the Team Lead home
+106 Send the Thought Leader home
+107 Send the First-Year Lawyer home
+108 Send the Interim Manager home
+109 None of them
+110 Nobody
+111 Go to 2b, Elevator Pitch
+112 Help carry them in
+113 Go on
+114 Go to 3c, The Garage
+115 Set down Thought Leader+ behind Doug
+116 Doug sits down
+117 Promotion on the Thought Leader
+118 Fast Track
+119 Set down Team Lead behind the Thought Leader
+120 Overqualified on the Thought Leader
+121 End turn
+122 Fast Track
+123 Mine Too on Team Lead I
+124 Overtime
+125 Take One More Thing
+126 Nobody
+127 Look in the mirror
+128 Put on: One Golf Glove
+129 Go on
+130 Go to 4b, Closing-down sale
+131 Buy Referral Bonus
+132 Cross a line off your list
+133 Cross off The Gutters
+134 Go on
+135 Go to 5c, The Night Shift
+136 Set down Thought Leader+ behind Doug
+137 Doug sits down
+138 Set down Team Lead behind the Thought Leader
+139 Mine Too on the Team Lead
+140 The Garage on the Receptionist
+141 Shrug
+142 End turn
+143 Referral Bonus
+144 Mine Too on the Team Lead
+145 Set down Accountability Partner behind the Thought Leader
+146 Somebody's Wedding+
+147 Exit Interview
+148 Send Doctor in Training B home
+149 Fast Track
+150 Send Accountability Partner J home
+151 The Drawer Nobody Opens on the Chief Efficiency Officer
+152 Corner Office
+153 End turn
+154 Fast Track
+155 Quick Call on the Team Lead
+156 Send the Team Lead home
+157 None of them
+158 Nobody
+159 Put on: Track Pants
+160 Go on
+161 Go to 6c, Ride the Bus
+162 Sit with her
+163 Underline Team Lead
+164 Go on
+165 Go to 7c, A bed
+166 Go over your list
+167 Underline Exit Interview
+168 Go to 8a, The Thirteenth Car Wash
+169 Set down Thought Leader+ behind Doug
+170 Set down Team Lead+ behind Thought Leader M
+171 One More Thing on Doug
+172 Overqualified on the Networker
+173 Quick Call on the Team Lead
+174 Shrug
+175 End turn
+176 Exit Interview+
+177 Press Intern F
+178 Fast Track
+179 Set down Accountability Partner in place of Intern D
+180 Undo
+181 Send Intern D home
+182 Set down Accountability Partner behind the Team Lead
+183 Press King of the Car Washes L
+184 Send the Team Lead home
+185 Press King of the Car Washes K
+186 End turn
+187 Fast Track
+188 Set down Team Lead+ behind Thought Leader M
+189 Send the Team Lead home
+190 Take FOMO
+191 Nobody
+192 Go on
+193 Go to 1b, The Office on the Stairs
+194 Set down Thought Leader+ behind Doug
+195 Fast Track
+196 Set down Team Lead+ behind the Thought Leader
+197 Quick Call on the Team Lead
+198 Somebody's Wedding+
+199 FOMO
+200 End turn
+201 Promotion on the Thought Leader
+202 Set down Accountability Partner in place of the Morning Person
+203 Overqualified on the Team Lead
+204 End turn
+205 Overtime
+206 Take Employee of the Month
+207 Nobody
+208 Go to 2c, Elevator Pitch
+209 Ask
+210 Go on
+211 Go to 3b, Ride the Bus
+212 Listen to all eleven
+213 Go on
+214 Go to 4b, Elevator Pitch
+215 Start the free trial
+216 Go on
+217 Go to 5b, Eight Screens
+218 Set down Thought Leader+ behind Doug
+219 Employee of the Month+
+220 Fast Track
+221 One More Thing+ on Doug
+222 Promotion on the Thought Leader
+223 Set down Team Lead+ behind the Thought Leader
+224 Exit Interview+
+225 Send the Team Lead home
+226 End turn
+227 Set down Accountability Partner behind the Thought Leader
+228 Overqualified on the Thought Leader
+229 Quick Call on the Thought Leader
+230 Lean on the horn
+231 End turn
+232 Overqualified on the Thought Leader
+233 Set down Team Lead+ in place of the Accountability Partner
+234 Send the Team Lead home
+235 None of them
+236 Nobody
+237 Go to 6c, Closing-down sale
+238 Buy Same Title+
+239 Buy Somebody's Wedding+
+240 Go on
+241 Go to 7b, The House with the Gym
+242 Set down Thought Leader+ behind Doug
+243 Promotion on the Thought Leader
+244 Set down Team Lead+ behind the Thought Leader
+245 Same Title+ on Team Lead J
+246 FOMO
+247 Shrug
+248 End turn
+249 Fast Track
+250 Set down Accountability Partner in place of Intern B
+251 One More Thing+ on Team Lead J
+252 Overqualified on Team Lead J
+253 End turn
+254 Overqualified on Team Lead J
+255 Overtime
+256 None of them
+257 Nobody
+258 Go on
+259 Go to 8c, A bed
+260 Go over your list
+261 Underline Overqualified
+262 Go to 9a, The Trading Floor
+263 Set down Thought Leader+ behind Doug
+264 Set down Team Lead+ behind the Thought Leader
+265 Press First-Year Lawyer D
+266 Mine Too+ on the Team Lead
+267 Press the Valedictorian
+268 Mine Too on the Team Lead
+269 Same Title+ on Doug
+270 Move the Intern behind Doug
+271 End turn
+272 Promotion on the Thought Leader
+273 Press the Rowing Coach
+274 Fast Track+
+275 Exit Interview+
+276 One More Thing+ on the Team Lead
+277 Press First-Year Lawyer G
+278 Send the Team Lead home
+279 Press the Note Taker
+280 End turn
+281 Fast Track
+282 Set down Accountability Partner behind the Thought Leader
+283 Somebody's Wedding+
+284 Employee of the Month+
+285 Overqualified+ on the Thought Leader
+286 Quick Call on the Rowing Coach
+287 End turn
+288 Somebody's Wedding+
+289 Same Title+ on the Rowing Coach
+290 Overqualified+ on the Rowing Coach
+291 None of them
+292 Rowing Coach goes on your list
+293 Go on
+294 Go to 1c, The Quiet Floor
+295 Press the Assistant
+296 Set down Thought Leader+ behind Doug
+297 Fast Track+
+298 Set down Team Lead+ behind the Thought Leader
+299 Quick Call on the Team Lead
+300 Shrug
+301 End turn
+302 One More Thing+ on the Team Lead
+303 Promotion on the Thought Leader
+304 FOMO
+305 Set down Rowing Coach in place of the Note Taker
+306 End turn
+307 Overtime
+308 None of them
+309 Nobody
+310 Go to 2c, Ride the Bus
+311 Count them
+312 Go on
+313 Go to 3c, Ride the Bus
+314 Put $20 on the bus
+315 Go on
+316 Go to 4d, A bed
+317 Go over your list
+318 Underline Rowing Coach
+319 Go to 5c, The Cold Plunge
+320 Set down Thought Leader+ behind Doug
+321 Referral Bonus
+322 Fast Track
+323 Set down Team Lead+ behind Thought Leader H
+324 FOMO
+325 Somebody's Wedding+
+326 Employee of the Month+
+327 Promotion on Thought Leader H
+328 The Drawer Nobody Opens on the Morning Person
+329 Move Thought Leader H to the front
+330 Move the Intern behind Doug
+331 End turn
+332 Move Thought Leader H behind the Intern
+333 Press Thought Leader E
+334 One More Thing+ on the Team Lead
+335 Press the First-Year Lawyer
+336 Exit Interview+
+337 Set down Rowing Coach+ behind the Morning Person
+338 End turn
+339 Set down Accountability Partner in place of the First-Year Lawyer
+340 Send the Team Lead home
+341 Take Headcount+
+342 Thought Leader goes on your list
+343 Go to 6c, Closing-down sale
+344 Buy Sleep In
+345 Buy Quick Call+
+346 Cross a line off your list
+347 Cross off Corner Office
+348 Go on
+349 Go to 7d, The House of the Man Who Finished the Board Game
+350 Move the Newsletter Editor to the front
+351 Set down Thought Leader+ behind Doug
+352 Set down Team Lead+ behind the Thought Leader
+353 Somebody's Wedding+
+354 Referral Bonus
+355 FOMO
+356 Press the Newsletter Editor
+357 End turn
+358 Fast Track
+359 Same Title+ on the Team Lead
+360 Set down Accountability Partner behind the Team Lead
+361 Quick Call+ on the Team Lead
+362 End turn
+363 Headcount+
+364 Somebody's Wedding+
+365 Set down Rowing Coach+ in place of the Department
+366 Promotion on the Thought Leader
+367 Fast Track+
+368 Quick Call on the Team Lead
+369 Overqualified+ on the Team Lead
+370 Mine Too+ on the Team Lead
+371 End turn
+372 Take The Red-Eye+
+373 Nobody
+374 Go on
+375 Go to 8c, A bed
+376 Go over your list
+377 Underline Thought Leader
+378 Look in the mirror
+379 Put on: Old Bike Helmet
+380 Put on: Deep Pockets
+381 Go on
+382 Go to 9a, Hundred Zeros
+383 Doug sits down
+384 Move the Morning Person to the front
+385 Set down Thought Leader+ behind Doug
+386 Set down Team Lead+ behind the Thought Leader
+387 Somebody's Wedding+
+388 Somebody's Wedding+
+389 Fast Track+
+390 Referral Bonus
+391 End turn
+392 Fast Track
+393 Promotion on the Thought Leader
+394 Same Title+ on the Team Lead
+395 Quick Call on the Team Lead
+396 Set down Thought Leader+ behind the Thought Leader
+397 Press the Head of No
+398 Quick Call+ on the Team Lead
+399 End turn
+400 Employee of the Month+
+401 Exit Interview+
+402 Press the Intern
+403 Set down Rowing Coach+ behind the Other Department
+404 The Red-Eye+
+405 Press the First-Year Lawyer
+406 Send the Rowing Coach home
+407 Press the Newsletter Editor
+408 End turn
+409 Headcount+
+410 Set down Accountability Partner+ in place of the Department
+411 One More Thing+ on the Team Lead
+412 Overqualified on the Team Lead
+413 Mine Too on the Team Lead
+414 The Drawer Nobody Opens on the One-Thing Man
+415 Send the Accountability Partner home
+416 Doug gets up
+417 Overtime

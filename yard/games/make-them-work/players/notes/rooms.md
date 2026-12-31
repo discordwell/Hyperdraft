@@ -83,7 +83,7 @@ Round 3, whole runs from the first morning (the build before act 1 got its short
 | Act 1 | 6, 37, 6; 14 = 63 | 10, 9, 4; 18 = 41 | 6, 22, 10; 15 = 53 |
 | Act 2 | 7, 1, 7; 7 = 22 | 31, 0, 3; 5 = 39 | 0, 3, 0; 15 = 18 |
 | Act 3 | 12, 0, 4; 0 = 16 | 0, 10, 0, 0; 0 = 10 | 12, 8, 11; 28 = 59 |
-| Act 4 | 1, 6, 4; 15 = 26 | 4, 0, 0; 29 = 33 | ROUND3C |
+| Act 4 | 1, 6, 4; 15 = 26 | 4, 0, 0; 29 = 33 | 17, 10, 12; 38 = 77 |
 
 What the players said that changed something:
 - **"The Rule Keeper is poison for my way of playing, so I took the only street that kept him out of most rooms"**; "I avoided The Copy Shop, because a copy of my best person sounded worse than any other room"; "I avoided The Cold Plunge because five Assistants would have stopped my Chief". A deed makes the calendar a choice, before anybody goes in.
@@ -96,5 +96,5 @@ What the players said that changed something:
 
 - The rooms of act 4 cost a player who reads 2.4 each before and 7 of 9 cost nothing (0 to 2); over the three rounds they cost 9.0, and in rounds 2 and 3 it was 6 of 18.
 - **A strong list still walks through act 3:** two of three in round 3 paid 16 and 10 for all of it, and called it the easiest act. A weaker one pays 59. What is asked there is asked in the evening, and they win by day.
-- **Two of six whole runs were won by Exit Interview** (with a Chief of Staff, or with Please Hold, a Networker and a Side Hustler): the row is sent home by day, for 1,000 to 10,000 hours, and END TURN is never pressed. No room can do anything about it. It is the card.
+- **Three of six whole runs were carried by Exit Interview** (with a Chief of Staff, with a Team Lead, or with Please Hold, a Networker and a Side Hustler): the row is sent home by day, for 1,000 to 10,000 hours, and END TURN is never pressed. No room can do anything about it. It is the card.
 - Act 1 was the hardest act for three of the five who were asked, and act 3 for the two others. What it is with its shorter weeks no player has tried; the simulated reader pays two thirds of what it did.
