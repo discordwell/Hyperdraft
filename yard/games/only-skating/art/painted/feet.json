@@ -39,5 +39,50 @@
  "lord-4": {
   "draws": 235,
   "lies": 1182
+ },
+ "trooper-1": {
+  "stands": 232,
+  "draws": 642,
+  "lands": 1083
+ },
+ "unpaid-1": {
+  "stands": 248,
+  "special": 752,
+  "lies": 1241
+ },
+ "sergeant-1": {
+  "stands": 238,
+  "draws": 755,
+  "lands": 1299
+ },
+ "provost-1": {
+  "stands": 214,
+  "draws": 774,
+  "lands": 1310
+ },
+ "marshal-1": {
+  "stands": 320,
+  "special": 832,
+  "lies": 1286
+ },
+ "sister-1": {
+  "stands": 200,
+  "draws": 616,
+  "lands": 1265
+ },
+ "wright-1": {
+  "stands": 264,
+  "draws": 825,
+  "lands": 1362
+ },
+ "knight-1": {
+  "stands": 232,
+  "draws": 663,
+  "lands": 1083
+ },
+ "knight_captain-1": {
+  "stands": 251,
+  "special": 742,
+  "lies": 1280
  }
 }

@@ -177,7 +177,9 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
   const resting = (told: Told | null | undefined): string => {
     if (acts.fills !== undefined) return filled(told);
     const shown = moves.find(([key]) => told?.mood?.[key] === 1)?.[1].drawn;
-    return shown ?? (told?.ready === undefined ? undefined : acts.shows[told.ready]) ?? acts.stands;
+    const pose = shown ?? (told?.ready === undefined ? undefined : acts.shows[told.ready]) ?? acts.stands;
+    // What he shows is not painted yet: he draws back for it as for his first.
+    return him.has(pose) || !him.has(acts.blows.any.drawn) ? pose : acts.blows.any.drawn;
   };
   const way = acts.rooted ? null : wayOf(key);
   inner(0, 0, 0, null, null);

@@ -118,7 +118,8 @@ export function WheelsStands(props: { readonly page: WheelsPage; readonly tall: 
       clearTimeout(t);
     };
   }, []);
-  const { host, alive } = useAlive(page === "shop" && desk && levelOf(motion) === "lively" && !still && !sparing(), tall, asked);
+  // Since 2026-12-31 she is a painted miniature on every page and answers in her pictures; what moved over them was the older her.
+  const { host, alive } = useAlive(false, tall, asked);
   // Under her as she comes, and gone once she is there: two half clear ones let the page through. One picture is there the
   // moment the other is gone, with a small start of hers: while one faded over the other she had three arms.
   // Regression (seen by somebody new after a purchase, 2026-12-24).

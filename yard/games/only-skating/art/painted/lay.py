@@ -74,12 +74,17 @@ def together(raw, places, key):
     """
     p = places["places"][key]; base = p.get("of", key); group = next((g for g, all_ in places["rides"].items() if base in all_), None)
     sheet = raw / f"rides-{group}.png"
-    if not ((raw / f"{key}.png").exists() and sheet.exists()): return None
+    if not (raw / f"{key}.png").exists(): return None
     im = np.asarray(Image.open(raw / f"{key}.png").convert("RGB")).copy(); h, w = im.shape[:2]; at = edge_of(im, p.get("edge"))
     # What is far: with its edge on the middle line, a hair under the floor's own, so that the ground in front hides it.
     far = np.concatenate([im[at - h // 2 - 4:], np.repeat(im[-1:], max(0, at - h // 2 - 4), 0)])[:h] if at > h // 2 + 4 else im
     out = np.zeros((h, w, 4), "uint8"); strip = im[at:at + h - FLOOR]; out[FLOOR:FLOOR + len(strip), :, :3] = strip; out[FLOOR:FLOOR + len(strip), :, 3] = 255
     if FLOOR + len(strip) < h: out[FLOOR + len(strip):, :, :3] = strip[-1:]; out[FLOOR + len(strip):, :, 3] = 255
+    if not sheet.exists():
+        # What she rides is not painted yet: a block of the same ground, one step higher.
+        high = FLOOR - STEP; long = int(w * .52); out[high:FLOOR + 6, :long, :3] = im[at:at + STEP + 6, :long]; out[high:FLOOR + 6, :long, 3] = 255
+        side = np.linspace(1, .35, 26)[None, :, None]; out[high:FLOOR + 6, long - 26:long, :3] = (out[high:FLOOR + 6, long - 26:long, :3] * side).astype("uint8")
+        return Image.fromarray(far), Image.fromarray(out)
     row = cuts(Image.open(sheet).convert("RGBA"), len(places["rides"][group]), len(places["rides"][group]))[places["rides"][group].index(base)]
     x0, y0, x1, y1, mask = row; piece = np.asarray(Image.open(sheet).convert("RGBA")).copy(); piece[..., 3] = np.where(mask, piece[..., 3], 0); piece = piece[y0:y1, x0:x1]
     # Its level upper edge is what she rides; what is below the floor's edge is behind it.
