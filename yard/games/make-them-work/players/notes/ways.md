@@ -98,3 +98,18 @@ Then the mixed table was counted anew for the 24 changed cards (82 fights, `SAVE
 | emails | 10 | 57 |
 
 Too much. In the won email runs stood The Long Thread, Read Receipts and Out of Office, and with Team Olympics 72 of 100 were won, without it 47. So: Read Receipts an hour an email and not two, The Long Thread longer by 2 and not 3, Out of Office 6 and not 7, Team Olympics costs 2, and 1 underlined.
+
+After that trim, on the same 60 seeds: mixed 42, emails 43, outdoing 45. Then both tables were counted once more for what had been trimmed, and the player who takes a card only when it beats the average of his list took more of the new ones: the mixed list won 61 of 120. Everything had got a little stronger by it.
+
+**Hard, a little stiffer** (`TUNE.hard.size`, the weeks of acts 3 and 4). It was the weeks and nothing else, for no first evening may ask for more than it does, and longer weeks are what stands against a win on the first day.
+
+| weeks | mixed | |
+|---|---|---|
+| 1.2 and 1.3, as before | 53 | of the same 40 runs |
+| 1.3 and 1.5 | 35 | |
+| 1.25 and 1.4 | 42 | of 60, where it had been 45: this is what it is now; emails 45 |
+
+**Saves.** The Boat Shoes ("8 emails have come in already") and the One Golf Glove ("whoever starts a fight outdoes whoever sits before them") write a number into a fight's rules that no fight before had, and 13 of 79 fights saved with them on would have begun again. `wore` in `client/engine.ts` gives it to them
+as 0; all 79 go on now.
+
+**A sentence that was read the wrong way round:** "Each hour more today costs an email, not patience" was taken for writing one (a third player, on the trimmed rules). It says "Today the rest takes your emails first, one an hour".
