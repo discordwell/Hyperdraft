@@ -74,10 +74,11 @@ class Orders:
                 laid = f"laid out in two rows of {len(s['poses'])//2}, wide clear empty space round each" if two else "side by side in one row, all standing on one and the same level line, clear empty space between them"
                 order = ["FIRST", "SECOND", "THIRD", "FOURTH", "FIFTH", "SIXTH"]
                 poses = " ".join(f"{order[i]}, {t}" for i, t in enumerate(s["poses"].values()))
-                prompt = (f"The pictures you are given are the model for the hand{' and, the first of them, for who this is' if n or like else ''}: {self.h['hand']} Everything is in focus from head to foot. "
+                prompt = (f"The pictures you are given are the model for the hand{' and, the first of them, for who this is' if n or like else ' and, the first of them, for his people, of whom he is another one' if p.get('kin') else ''}: {self.h['hand']} Everything is in focus from head to foot. "
                           f"Paint a SHEET OF {SMALL[len(s['poses'])]} PHOTOGRAPHS OF ONE AND THE SAME FIGURE: {self.who(key)}{'. ' + stands if stands else ''}. Cut out on a fully transparent background, {laid}, all in exactly the same scale, seen exactly from the side at the height of the hips, {facing}, each whole from top to bottom; nothing touches or overlaps. The same figure to the last detail in each, only the pose is another{'; two arms and two legs and no more' if p.get('man') else ''}. {poses} "
                           f"No ground, no scenery, no cast shadow on the ground.{OWN}")
-                self.add(2 if n or like else 1, "figures", name, prompt + (NUMBER if p.get("number") else END), ([self.raw(f"{key if n else like}-1")] if n or like else []) + self.model("stage", "scene"), clear=True)
+                first = f"{key}-1" if n else f"{like}-1" if like else p.get("kin")   # himself, whoever he is but in other clothes, or one of his people
+                self.add(2 if first else 1, "figures", name, prompt + (NUMBER if p.get("number") else END), ([self.raw(first)] if first else []) + self.model("stage", "scene"), clear=True)
 
     def spots(self):
         for key, p in self.places["places"].items():
