@@ -13,7 +13,7 @@ import { RIVAL } from "./who.ts";
 export type City = { readonly act: number; readonly past?: true; readonly name: string; readonly sight?: string; /** What the whole act is called, where it is not only a city, what is said of it as it begins, and of every bed there but the last. */ readonly land?: { readonly name: string; readonly says: string; readonly bed: string } };
 /** Act 4 has a name of its own (the owner, 2026-12-30: "it will be called The Frontier"), and one of its places is drawn. */
 // The first line is main's, 30 December 2026: "They have started without it" had meant nothing to two of two players ("Without what?").
-const FRONTIER = { name: "The Frontier", says: "The road ends here. Nobody waited for it.", bed: "The hotel isn't finished. Your room has three walls and a very good view." } as const;
+const FRONTIER = { name: "The Frontier", says: "The road ends here. Nobody waited for it.", bed: "There is no hotel. Everybody here sleeps at work." } as const;
 
 export const CITIES: Readonly<Record<string, City>> = {
   dayton: { act: 1, name: "Dayton, Ohio" },
