@@ -1,5 +1,5 @@
-// Whoever of the Management has had enough and comes up with her (mechanics/line/company.ts; content/map.ts `detours`): on
-// the map past Old No from the run's first stop, in the undercity's own red; its own page once Old No is down; and beside
+// Whoever of the undercity has had enough and comes up with her (mechanics/line/company.ts; content/map.ts `detours`): on
+// the map past The Great No from the run's first stop, in the undercity's own red; its own page once The Great No is down; and beside
 // her in every fight from then on.
 
 import type { CSSProperties, ReactNode } from "react";
@@ -67,7 +67,7 @@ export function Standing(props: { readonly figure: Figure; readonly tall: number
 /** What its words in the strip measure: the line over them, one of them, and a letter's breadth with what the ends of lines leave, in design px. */
 const SAID = { head: 32, line: 19.2, letter: 6.6 } as const;
 
-/** Past Old No on the map: who wants out, large; and, once she may go down to him (`says`), that it does, and what it would do for her where the strip holds all of that (its tip has it everywhere). `faded`: the way to it is behind her. */
+/** Past The Great No on the map: who wants out, large; and, once she may go down to him (`says`), that it does, and what it would do for her where the strip holds all of that (its tip has it everywhere). `faded`: the way to it is behind her. */
 export function WantsOut(props: { readonly relic: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly faded: boolean; readonly says: boolean }): ReactNode {
   const phone = useForm() === "phone";
   const q = quitterOf(props.relic);
@@ -157,7 +157,7 @@ export function Companion(props: { readonly line: LineView; readonly relics: Obs
         <QuitterFigure relic={relic} tall={tall} />
       </div>
       {sign !== null && (
-        // Over a low one, at the feet of the Inspector, whose head is up beside the gifts she wears; a long one runs on to the right, never off the page.
+        // Over a low one, at the foot of the Limpet, whose top is up beside the gifts she wears; a long one runs on to the right, never off the page.
         <span style={{ position: "absolute", left: 4 - left, right: 0, bottom: q.key === "stamp_of_approval" ? 0 : "100%", display: "flex", justifyContent: "safe flex-end" }}>
           <span className="display" data-lit={sign.lit} style={{ ...SIGN, ...(sign.lit === true ? { background: SIGN_RED } : {}), fontSize: props.phone === true ? "var(--fs-sm)" : "var(--fs-md)" }}>{sign.says}</span>
         </span>

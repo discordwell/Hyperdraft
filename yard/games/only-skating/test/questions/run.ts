@@ -72,12 +72,6 @@ const range = (key: Parameters<typeof fight>[0], times = 1): string => {
 /** The one who gets back up in Act 2's hard fight, at `health` of his own, with this bar under a line that fells him. */
 const upTo = (bar: Partial<Bar>): GameState => lands(lined(fightOf(game, fight("a2-hunt"), STARTER, { act: 2, hp: 70 }), 9999, bar));
 
-/** Old No, who has a sign standing, felled for just his health with this bar under the line. */
-function noAgain(bar: Partial<Bar>, s: GameState = edit(game, fightOf(game, fight("a1-under-last"), STARTER), (es) => void (es.run.hp = es.run.maxHp = 900))): GameState {
-  const i = read(game, s).enc.enemies.findIndex((e) => e.enemy === foe("old_no"));
-  return lands(lined(s, foeHp(s)[i]!, bar), i);
-}
-
 // ---- the gods ----------------------------------------------------------------------------------------------------------------
 
 const GIFT: Readonly<Record<Kind, BlessingId>> = { spin: "frenzy", grind: "regrowth", hands: "loophole", flip: "afterglow" };
@@ -352,25 +346,29 @@ export const PROOFS: Proofs = {
   },
   "keep-him-down": {
     says: "fact",
-    shows: "felled with three kinds on the bar he is gone and the fight won; with two, or eight of one, he is up; so is Old No with three, while a sign of his stands",
+    shows: "felled with three kinds on the bar he is gone and the fight won; with two, or eight of one, he is up",
     run: (a) => {
       expect(a).toContain("Have three kinds");
       expect(upTo({ spin: 1, grind: 1, hands: 1 }).screen.screen).not.toBe("encounter");
       expect(upTo({ grind: 1, hands: 1 }).screen.screen).toBe("encounter");
       expect(upTo({ spin: 8 }).screen.screen).toBe("encounter");
-      expect(noAgain({ spin: 1, grind: 1, hands: 1 }).screen.screen).toBe("encounter");
     },
   },
   "gets-up-once": {
     says: "no",
-    shows: "up once, he is felled with nothing on the bar and stays down; Old No is up three times running, and what stands on him says so",
+    shows: "up once, he is felled with nothing on the bar and stays down; Lord Alabaster in the Deep End is up three times running, and what stands on him says so",
     run: () => {
       const up = upTo({});
       expect(up.screen.screen).toBe("encounter");
       expect(lands(lined(up, 9999)).screen.screen).not.toBe("encounter");
-      const no = [1, 2].reduce((x) => noAgain({}, x), noAgain({}));
-      expect(no.screen.screen).toBe("encounter");
-      expect(JSON.stringify(viewOf(no))).toContain("As long as one of his signs stands he gets back up");
+      let deep = edit(game, fightOf(game, fight("a3-deep"), STARTER, { act: 3 }), (es) => void (es.run.hp = es.run.maxHp = 9000));
+      for (let i = 0; i < 3; i++) {
+        const { getsUp } = viewOf(deep).management;
+        expect(getsUp).toHaveLength(1);
+        expect(getsUp[0]!.says).toBeDefined();
+        deep = lands(lined(deep, 9999));
+        expect(deep.screen.screen).toBe("encounter");
+      }
     },
   },
   // ---- the crowd ----------------------------------------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 // What the board Wheels lent her does in the fight, on the iron beside the Last Park's crowd's own sign
 // (crowd.tsx): Hold It, that this line has to be ridden on first, and what a ride makes of it; No., his sign with the kind
-// that counts for nothing here, and the one he will say it to next; Encore, what the next landing counts; All the Skin, what
+// that counts for nothing here, and the one he will say it to next; Back for More, what the next landing counts; All the Skin, what
 // a trick costs; The Same Ten, what one is worth more by for being done on turn 1, faint after it; One-Trick Pony, whether the turn's one is still to come. And a landing
 // Hold It does not take yet, or that no landing reaches him, where a foe's landing stands. Every word and number is the line's view.
 
@@ -23,7 +23,7 @@ function signOf(b: BoardView, empty: boolean): Says | null {
     const waits = b.held && !empty;
     return { key: `hold:${waits}`, lit: waits, title: waits ? RIDE_FIRST : "Hold It", line: `Your line lands once you have ridden on it. Every ride makes it ${b.times} times what it was.`, shows: <><DeedSign name="ride" />{waits ? <>1 <DeedSign name="no-land" /></> : `×${b.times}`}</> };
   }
-  if (b.on === "encore") return { key: `encore:${b.times}`, lit: b.times > 1, title: `Encore: ×${b.times}`, line: `Your next landing counts ×${b.times}, and each one after it double the one before.`, shows: <><DeedSign name="land" /> <b style={{ color: "var(--game-spin)" }}>×{b.times}</b></> };
+  if (b.on === "encore") return { key: `encore:${b.times}`, lit: b.times > 1, title: `Back for more: ×${b.times}`, line: `Your next landing counts ×${b.times}, and each one after it double the one before.`, shows: <><DeedSign name="land" /> <b style={{ color: "var(--game-spin)" }}>×{b.times}</b></> };
   if (b.on === "all-the-skin") return { key: `skin:${b.out}`, lit: b.out, title: b.out ? NO_SKIN : `A trick costs ${b.takes} health`, line: b.out ? "No trick can take the last of it. Any other card still plays." : "Whatever it does. One that happens again costs no more.", shows: b.out ? <DeedSign name="no-trick" /> : <><DeedSign name="trick" /> <DeedSign name="health" /><b style={{ color: "var(--game-spin)" }}>{`\u2212${b.takes}`}</b></> };
   if (b.on === "the-same-ten") return { key: `ten:${b.now}`, lit: b.now, title: `${b.better} better on turn 1`, line: "A trick you do on turn 1 is worth more from then on, for the rest of the run. Its card says how much.", shows: <span style={b.now ? {} : { opacity: 0.45 }}><DeedSign name="trick" /> <b style={{ color: "var(--game-spin)" }}>+{b.better}</b></span> };
   if (b.on === "one-trick-pony") return { key: `pony:${b.done}`, lit: !b.done, title: b.done ? ONE_A_TURN : `Your trick happens ${b.times} times`, line: b.done ? "You have done this turn's. Any other card still plays." : "Whichever you play first this turn, for its price once. Then no other.", shows: b.done ? <DeedSign name="no-trick" /> : <><DeedSign name="trick" /> <b style={{ color: "var(--game-spin)" }}>×{b.times}</b></> };

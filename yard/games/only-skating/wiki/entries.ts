@@ -98,7 +98,7 @@ const PLAIN: OwnEntries["plain"] = {
   marked: "Your next hit is a fifth smaller, whenever it comes.",
   heckled: "On your next turn, two cards of the same kind in a row: the second scores nothing.",
   shorthanded: "He has taken a card, so you draw one fewer next turn.",
-  framed: "He has your best card on his wall. It counts only if you hit him.",
+  framed: "Your best card is stuck to him. It counts only if you hit him.",
   sand: "Your next hit does that much less.",
   lantern: "He hits harder for every gift you have taken from the gods.",
   oath: "He hits harder for every debt you owe.",
@@ -170,8 +170,8 @@ const doubling = (k: Kind): string => ((first) => `He starts at ${first(1)} in A
 const RULES: Readonly<Record<string, string>> = {
   marshal: "His Pistol hits harder each time he fires it. It comes the turn after his Whistle, when you can't ride on.",
   knight_captain: "His Great Hammer hits harder each time he swings it.",
-  inspector: `A landing under ${foeLineOf(game, enemyId("inspector"))!.habit!.n} does nothing to him.`,
-  old_no: "He gets up again for as long as one of his signs stands. Each sign costs you health for one kind of trick.",
+  inspector: `A landing under ${foeLineOf(game, enemyId("inspector"))!.habit!.n} only rocks it.`,
+  old_no: "It eats time, and time flies when you're skating. So it puts up signs. Each turn one more goes up against the kind of trick you did most, and each trick of that kind hits you.",
   pay_wagon: "You reach it only through its men. Ride on, and it hits you for each trick in your line. When your Block stops all of a man's hit, the Wagon loses health.",
   town_clock: "Each trick you play moves its hand one hour on, and after twelve comes one. The later the hour, the bigger your landing, and the more health you lose as your turn ends. Block doesn't stop that. Land, and the hand drops back to one.",
   giant: "One hammer comes down if you land, the other if you ride on. The one that hits gets heavier and the other lighter. Block stops it.",
@@ -188,8 +188,8 @@ const RULES: Readonly<Record<string, string>> = {
   crawler: "Weak alone. But every one you leave standing brings another.",
   bought: "What he passes on makes your next landing a fifth smaller.",
   privateer: "He charges you coin if you ride on, and takes a card out of your next hand.",
-  mummer: "Your Cue hits twice as hard if you ride on.",
-  framer: "Ride on while he shows Frame It, and your best trick counts only if you land on him.",
+  mummer: "Stand Open hits twice as hard if you ride on.",
+  framer: "Ride on while he shows Pull at the Board, and your best trick counts only if you land on him.",
   lord: "You can't land on him until your tricks have left marks on his floor. Each turn every mark costs him a lot of health, and you a little.",
   lord_collection: "A piece of the park hangs over you for each kind of trick. Your first trick of a kind brings its piece down on you, and from your next turn on that kind's points count double, in the line already too.",
   lord_deep: `Each ride takes you a step deeper into the pool. There your landing counts two, three, four times over, and so does his blow. He stays down only if you fell him from step ${DEEP.bottom} or deeper.`,
@@ -202,21 +202,21 @@ const RULES: Readonly<Record<string, string>> = {
   bailiff_hands: `He comes for a debt you owe the Catch. If he hurts you it costs you a Grip. ${doubling("hands")}`,
   bailiff_flip: `He comes for a debt you owe the Kick. If he hurts you, your flips save nothing that turn. ${doubling("flip")}`,
 };
-const SWEEPER = "bald man bowed long coat wide broom name tag cleaner", BAILIFF = "goat legs ram horns beard hook brown coat devil", SOLDIER = "soldier helmet long coat rifle bayonet", SIGN = "round red road sign", ALABASTER = "skeleton white hat white suit striped towel";
+const SWEEPER = "steel skeleton long blade red rope", BAILIFF = "goat head horns slot hook coat", SOLDIER = "soldier helmet long coat rifle bayonet sack", SIGN = "round red road sign", ALABASTER = "steel skeleton white stone labels blade";
 const LOOKS: Readonly<Record<string, string>> = {
   trooper: SOLDIER, front_trooper: SOLDIER, deep_trooper: SOLDIER, unpaid: SOLDIER, sergeant: SOLDIER,
   provost: "policeman officer black coat peaked cap pistol", marshal: "policeman officer cape black coat peaked cap pistol",
-  sister: "nun pointed white hood beard sword bell door shield", wright: "hood one glowing eye mechanic wrench censer smoke robe",
-  attendant: SWEEPER, crater_attendant: SWEEPER, deep_attendant: SWEEPER, knight: "knight armour hammer bell door", knight_captain: "knight armour hammer bell door", oathless: "old man armour book sword paper",
-  shrine_walker: "church house on legs", pay_wagon: "tank cannon tracks cage chest", many: "monk hood brown robe worms fingers", handful: "pink fingers hand spider", bedtime: "grandfather clock nightcap candle eye", inspector: "many eyes hard hat orange vest clipboard", quiet: "pink face green grey robe librarian", lost: "treasure chest arms legs eyes", old_no: "black sack heap eyes red no entry signs",
-  no_spin: `${SIGN} arrow`, no_grind: `${SIGN} rail`, no_hands: `${SIGN} hand`, no_flip: `${SIGN} arrow`, brute: "orc ogre big crate armour bib pot on his head helmet", cook: "orc ogre big red apron cleaver pot lid", crawler: "grub worm maggot woodlouse teeth armour", swarm_mother: "big grub worm maggot woodlouse teeth armour", bought: "blue skater claws long fingers cap board", privateer: "pirate hat cutlass paper", huntsman: "green hood cloak rifle wheels belt",
-  mummer: "straw man scarecrow thatch roof planks", seer: "long white mask spear cape", critic: "top hat long nose red coat giant feather quill pen", framer: "skeleton cap black coat gold picture frame", lord: ALABASTER, lord_collection: ALABASTER, lord_deep: `${ALABASTER} pool cart`, velvet: "woman purple coat horns collar skateboard", receiver: "black shadow devil horns scythe", town_clock: "tower clock face iron man hat hammer", giant: "stone giant statue golem castle wall battlements two hammers gate", prizefighter: "huge old man boxer white moustache taped fists", rails_bailiff: BAILIFF, bailiff_spin: BAILIFF, bailiff_grind: BAILIFF, bailiff_hands: BAILIFF, bailiff_flip: BAILIFF,
+  sister: "nun wide white headdress sword beads bell door shield", wright: "hood two round lenses mechanic cutters wheel censer smoke robe",
+  attendant: SWEEPER, crater_attendant: SWEEPER, deep_attendant: SWEEPER, knight: "giant knight black armour statue candle wax hammer", knight_captain: "giant knight black armour statue candle wax hammer", oathless: "knight split helmet grey face black sword papers",
+  shrine_walker: "church house on bare legs", pay_wagon: "tank cannon tracks strongbox padlocks", many: "monk hood brown robe worms name tags", handful: "wheel full of worms", bedtime: "tick bug flat round legs", inspector: "big shell fingers", quiet: "tall thin mouth fingers", lost: "long arms ribs bags cards", old_no: "big mouth nails hammers signs",
+  no_spin: `${SIGN} arrow`, no_grind: `${SIGN} rail`, no_hands: `${SIGN} hand`, no_flip: `${SIGN} arrow`, brute: "orc ogre big iron jaw meat hook manhole cover", cook: "orc ogre big iron jaw leather apron propeller cleaver pot lid", crawler: "grub worm maggot woodlouse teeth armour", swarm_mother: "big grub worm maggot woodlouse teeth armour", bought: "floating skater sandbags", privateer: "paper seal pistol", huntsman: "coat of wheels net knife",
+  mummer: "steel skeleton two plates press door", seer: "tall thin blue closed helmet spear bandage", critic: "steel skeleton kneeling long gun", framer: "steel skeleton magnet crane junk", lord: ALABASTER, lord_collection: ALABASTER, lord_deep: `${ALABASTER} pool cart`, velvet: "woman black velvet coat horned shadow skateboard", receiver: "devil horns grey hide hooked blade armour hollow chest", town_clock: "tower clock face iron man sledgehammer", giant: "stone giant statue soldier sitting two hammers gate", prizefighter: "huge old man boxer bent back bandaged fists", rails_bailiff: BAILIFF, bailiff_spin: BAILIFF, bailiff_grind: BAILIFF, bailiff_hands: BAILIFF, bailiff_flip: BAILIFF,
 };
 /**
  * Whose blow is another with every trick she plays or every ride, and the Bailiffs, whose blow goes by the act and by what
  * she owes: a list of their turns would say a number that is not so.
  */
-const BY_WHAT_SHE_DOES: readonly string[] = ["town_clock", "giant", "prizefighter", "lord_deep", ...Object.values(BAILIFF_OF)];
+const BY_WHAT_SHE_DOES: readonly string[] = ["town_clock", "giant", "old_no", "prizefighter", "lord_deep", ...Object.values(BAILIFF_OF)];
 const FOES: Readonly<Record<string, OwnFoe>> = Object.fromEntries(Object.keys(content.enemies).map((id): [string, OwnFoe] => [id, { ...(RULES[id] === undefined ? {} : { rule: RULES[id] }), ...(LOOKS[id] === undefined ? {} : { looks: [LOOKS[id], placeLooks[id]].filter((x) => x !== undefined).join(", ") }), ...(BY_WHAT_SHE_DOES.includes(id) ? { turns: false as const } : {}) }]));
 /** Lord Alabaster fights in three ways and has one name: each way by its own, as the map and the fight say it. */
 const WAYS: OwnEntries["beside"] = { ...Object.fromEntries((["lord", "lord_collection", "lord_deep"] as const).map((id) => [`e:${id}`, wayOf(Object.values(content.cases).find((c) => c.enemies.some((e) => e.enemy === id))!.id)!])), "e:velvet": content.cases[caseId("a4_park")]!.name };
@@ -305,9 +305,9 @@ const signs: readonly SignEntry[] = [
   { sign: "roped", name: "Rope", line: "One kind of trick is roped off next turn, mostly grinds. On somebody who stands at the back: no landing reaches him yet.", to: "t:roped" },
   { sign: "grabbed", name: "Grabs you", line: "Block doesn't stop it. You can land on no other foe until he falls, and to ride on you have to tear loose.", to: "t:grabbed" },
   { sign: "marked", name: "Throws you off balance", line: "Your next landing is a fifth smaller.", to: "t:marked" },
-  { sign: "heckled", name: "Heckles you", line: "Next turn, a trick of the same kind as the one before it scores nothing.", to: "t:heckled" },
+  { sign: "heckled", name: "Has seen it before", line: "Next turn, a trick of the same kind as the one before it scores nothing.", to: "t:heckled" },
   { sign: "shorthanded", name: "Takes a card", line: "You draw that many cards fewer next turn, but always one.", to: "t:shorthanded" },
-  { sign: "framed", name: "Frames a trick", line: "If you ride on, your best trick counts only when you land on him.", to: "t:framed" },
+  { sign: "framed", name: "Pulls a trick off you", line: "If you ride on, your best trick counts only when you land on him.", to: "t:framed" },
   { sign: "fee", name: "Fee", line: "It costs you that much coin if you ride on, or health if you can't pay." },
   { sign: "collect", name: "Collects", line: "It takes the Block you have left, and wears it." },
   { sign: "no-guard", name: "Takes it all", line: "Ride on, and it takes all your Block before it hits." },
@@ -368,7 +368,7 @@ export const entries: OwnEntries = {
     rarities: { fence: "shop" },
     relicHow: { common: "After your first fight, after a hard fight, and in shops.", uncommon: "The same places, a little less often.", rare: "The same places, seldom.", fence: "Only in shops.", boss: "A boss leaves them. Most take something, too. Now and then a hard fight has one." },
     helper: { name: "Wheels", pic: "person/mentor" },
-    examples: ["why did my line do nothing", "when should I land", "man with a broom", "how do I stop wiping out", "720", "how do I get more coin"],
+    examples: ["why did my line do nothing", "when should I land", "skeleton with a long blade", "how do I stop wiping out", "720", "how do I get more coin"],
   },
   sections: {
     how: { pic: "thing/kerb_help" }, cards: { pic: "c:three_sixty" }, foes: { pic: "e:knight" }, relics: { name: "Board parts", short: "Parts", pic: "r:gods_wheels" }, events: { name: "Blessings and stops", short: "Blessings", line: "What the gods give you, what they want for it, and where you can stop.", stopsLast: true, pic: "relic/gift" }, words: { pic: "glyph:spin" },

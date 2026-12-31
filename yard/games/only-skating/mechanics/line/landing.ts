@@ -56,8 +56,8 @@ export function isVelvet(es: EncSim, uid: EnemyUid): boolean {
 export type Counted = { readonly tricks: number; readonly plain: number; readonly framed: ReadonlySet<LineCard>; readonly times: (card: LineCard) => number };
 
 /**
- * What of the line a landing on `foe` counts: every card but a trick another foe has in a frame while he stands
- * (`LineCard.framed`); with no foe named, every card no one has in a frame. The place may count a trick more than once, or
+ * What of the line a landing on `foe` counts: every card but a trick that sticks to another foe while he stands
+ * (`LineCard.framed`); with no foe named, every card that sticks to no one. The place may count a trick more than once, or
  * not at all (spots.ts `spotCounts`).
  */
 export function counted(es: EncSim, s: LineState, foe: number | null): Counted {

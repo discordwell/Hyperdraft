@@ -16,7 +16,7 @@ import { fire, lineHandChoice, lineShuffled, lostBlock } from "./effects.ts";
 import { lineCounts } from "./counts.ts";
 import { lineCheck, lineOffersCard, lineOffersRelic } from "./data.ts";
 import { lineOfferWeight } from "./first-offer.ts";
-import { foesCheck, lineEnemyOp, lineHitWords, lineIntentHidden } from "./foes.ts";
+import { foesCheck, lineEnemyOp, lineHitWords } from "./foes.ts";
 import { getUp } from "./habits.ts";
 import { spotActed, spotArrivals, spotCame, spotGone, spotIntentText, spotKeepsBlock, spotTraits } from "./spots.ts";
 import { lineAmountNow, lineNarrate, lineObserve, lineTell } from "./observe.ts";
@@ -105,7 +105,6 @@ export const line: Mechanic<LineState, LineRun | null> = {
   draw: lineDraw,
   keepsBlock: lineKeepsBlock,
   foesKeepBlock: spotKeepsBlock,
-  intentHidden: lineIntentHidden,
   intentText: spotIntentText,
   progress: lineProgress,
   value: lineValue,

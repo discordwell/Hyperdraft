@@ -334,7 +334,7 @@ export const FOES = {
   inspector: { party: "undercity", act: 1, kind: "plain", sim: "none" },
   lost: { party: "undercity", act: 1, kind: "plain", sim: "none" },
   old_no: { party: "undercity", act: 1, kind: "hard", sim: "none" },
-  // Old No's signs, one against each kind of trick: he plants them (mechanics/line/spots-hard.ts).
+  // The Great No's signs, one against each kind of trick: he plants them (mechanics/line/spots-hard.ts).
   no_spin: { party: "undercity", act: 1, kind: "plain", sim: "none" },
   no_grind: { party: "undercity", act: 1, kind: "plain", sim: "none" },
   no_hands: { party: "undercity", act: 1, kind: "plain", sim: "none" },

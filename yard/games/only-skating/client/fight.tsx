@@ -47,7 +47,7 @@ import { OWNER_LINE } from "../mechanics/debt/observe.ts";
 import { countedFx } from "../mechanics/line/boards.ts";
 import { TAKES_ALL_NEXT } from "../mechanics/line/park.ts";
 import { setLinePoints } from "../mechanics/line/counts.ts";
-import { cardFxOf, cardLineOf, isPlain } from "../mechanics/line/data.ts";
+import { cardFxOf, cardLineOf, isPlain, kindAt, symbolsAt } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
 import { ONCE_DONE, clauseWords } from "../mechanics/line/effects.ts";
 import { wornFx } from "../mechanics/line/stale.ts";
@@ -220,7 +220,7 @@ export function StageTake(props: { readonly card: string; readonly actionKey: Ac
  * What stands over `StageTake`: the place's sign, who is next in, the line. While a card with no foe to pick is up
  * (`takes`) the whole stage waits for it, so a press on any of these plays the card as one beside them does, and its words
  * open by a hold or the mouse's rest; a button among them keeps its own press. Regression (played by thumb, 2026-12-24): the
- * sign of Old No's lay where every fight before took the tap, which opened twelve lines over her and played nothing.
+ * sign of The Great No's lay where every fight before took the tap, which opened twelve lines over her and played nothing.
  *
  * `onAsk`: the pointer is on one of them, and with the card up on the stage. The Wood Chipper stands in front of the stage and
  * takes no card for it: a press on it with one it won't have (`REFUSES`) plays nothing, as one let go there by a drag doesn't.
@@ -497,18 +497,18 @@ function stopsOf(turn: SkateObs["turn"], blows: ReadonlyMap<number, unknown>): {
 /** Whether she holds this part. */
 export const holdsPart = (o: Pick<SkateObs, "run">, k: PartKey): boolean => o.run.relics.some((r) => r.relic === (k as string));
 
-/** Who has a trick of the line in a frame, by the name the fight shows it. */
+/** Whom a trick of the line sticks to, by the name the fight shows it. */
 const framerOf = (o: SkateObs, uid: number): string => (o.screen.view === "encounter" ? o.screen.enemies.find((e) => (e.uid as number) === uid)?.name : undefined) ?? "One of them";
 
 /**
  * What a card in hand is stamped with now, or null. A trick that would score nothing: of the last one's kind on a turn
  * that pays nothing for that (`LineView.stale`), or the one the undercity hushes. A trick of the kind a sign forbids, or the
  * Huntsman's net hangs over: what it costs her. The same trick again in one line, once it counts for nothing (`line/stale.ts`). The card that is eaten if she ends her turn with it. And what whoever came up with her does to it: how
- * often it goes off for having waited, that it will wait if she ends her turn now, eaten for good if she plays it now, or made out again by the Inspector. And what came out of the Wood Chipper: free, once.
+ * often it goes off for having waited, that it will wait if she ends her turn now, eaten for good if she plays it now, or hatched under the Limpet. And what came out of the Wood Chipper: free, once.
  */
 export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, mech: FightMech | null, locals = false): Stamp | null {
   const stamp = countedUp(h, mech, stampBesides(h, mech, locals)), bail = mech?.line.brings[String(h.uid)]?.now?.bail;
-  // Regression (dealt, 2026-12-28): at 3 health Break a Leg said that it takes 3, and all her coin went, 337.
+  // Regression (dealt, 2026-12-28): at 3 health Walk It Off said that it takes 3, and all her coin went, 337.
   if (bail !== undefined && stamp?.barred !== true) return { glyph: "gold", says: `\u2212${bail.coin}`, coin: bail.coin, line: `Play it and it takes all your health: ${bailSays(bail.coin, bail.to)}.`, ...(scoresNothing(stamp) ? { nothing: true } : {}) };
   if (h.health === undefined || stamp?.barred === true) return stamp;
   // Blood Tape: what it takes of her health, since her energy is short; whatever else is so of the card is said after it.
@@ -533,7 +533,7 @@ function stampBesides(h: Pick<HandCard, "card" | "tier" | "uid">, mech: FightMec
   const def = game.content.cards[h.card as keyof typeof game.content.cards];
   const d = def === undefined ? null : cardLineOf(game, def);
   // The kind it is a trick of here: a plain card is one of the spot's under Locals Only.
-  const kind = d === null ? null : isPlain(d, h.tier) ? (locals ? (mech.line.spot.kinds[0] ?? null) : null) : d.kind;
+  const kind = d === null ? null : isPlain(d, h.tier) ? (locals ? (mech.line.spot.kinds[0] ?? null) : null) : kindAt(d, h.tier);
   // Done so often that no symbol of it is left, it is no trick to a sign, to the room or to the place; only No. still refuses it (cardop.ts `join`).
   const bare = mech.line.brings[String(h.uid)]?.bare === true;
   if (d !== null && (kind !== null || !isPlain(d, h.tier))) {
@@ -541,7 +541,8 @@ function stampBesides(h: Pick<HandCard, "card" | "tier" | "uid">, mech: FightMec
     if (roped && (kind === ropedOff || (d.symbols[h.tier > 0 ? 1 : 0]?.[ropedOff] ?? 0) > 0)) return { glyph: `no-${ropedOff}`, says: null, line: `${KIND_NAME[ropedOff].title}s are roped off this turn.`, barred: true };
     // A trick No. refuses is none to a sign, to the hush or to whoever counts them (cardop.ts `join`).
     if (mech.line.board?.on === "no" && kind !== null && kind === mech.line.board.refused) return { glyph: `no-${kind}`, says: NOTHING, line: `This fight takes no ${KIND_NAME[kind].many}: they score nothing.`, out: true };
-    const ban = m.bans.find((b) => b.kind === kind);
+    // Every sign up against a kind the card puts on the bar: a trick of two kinds is both of them to a sign.
+    const put = symbolsAt(d, h.tier), against = KINDS.filter((k) => (k === kind || put[k] > 0) && m.bans.some((b) => b.kind === k));
     // What all of it hits her for, however many tricks it is (`mechanics/line/tried.ts`).
     const net = mech.line.brings[String(h.uid)]?.netted, priced = mech.line.brings[String(h.uid)]?.priced, hit = mech.line.brings[String(h.uid)]?.now?.hits ?? 0;
     const hits: Stamp | null = bare ? null
@@ -549,7 +550,7 @@ function stampBesides(h: Pick<HandCard, "card" | "tier" | "uid">, mech: FightMec
       // One sum for all its kinds: a card of two pays for both, and once for each however often it goes off.
       : priced !== undefined ? { glyph: "health", says: `\u2212${priced.costs}`, takes: priced.costs, ...(priced.fatal ? { fatal: true } : {}), line: `Your first ${priced.kinds.map((k) => KIND_NAME[k].one).join(" and your first ")} this turn: play it and you lose ${priced.costs} health${priced.fatal ? ", all you have" : ""}.` }
       : hit === 0 ? null
-      : ban !== undefined ? { glyph: `no-${ban.kind}`, says: `\u2212${hit}`, takes: hit, line: `A sign here says no ${KIND_NAME[ban.kind].many}: play it and you are hit for ${hit}.` }
+      : against.length > 0 ? { glyph: `no-${against[0]!}`, says: `\u2212${hit}`, takes: hit, line: `${against.length === 1 ? "A sign here says" : "Signs here say"} no ${against.map((k) => KIND_NAME[k].many).join(" and no ")}: play it and you are hit for ${hit}.` }
       : m.long !== null ? { glyph: "penance", says: `\u2212${hit}`, takes: hit, line: `Each trick more this turn hits you for ${m.long.hits}${hit === m.long.hits ? "." : `: play it and you are hit for ${hit}.`}` } : null;
     const nothing: Stamp | null = bare ? null
       // Done twice, it is only the first time that scores nothing (`brings.ts`).
@@ -566,13 +567,13 @@ function stampBesides(h: Pick<HandCard, "card" | "tier" | "uid">, mech: FightMec
   const falls = d === null || bare ? null : dropsStamp(mech.line.spot.trick, isPlain(d, h.tier) && kind !== null ? { [kind]: 1 } : (d.symbols[h.tier > 0 ? 1 : 0] ?? {}));
   if (falls !== null) return oftenToo(falls);
   if (mech.line.worn[String(h.uid)] === 0) return { glyph: "stale", says: NOTHING, line: againOf(h, mech)! };
-  if (m.eats === (h.uid as number)) return { glyph: "eaten", says: null, line: "In your hand as your turn ends, it is eaten." };
+  if (m.eats === (h.uid as number)) return { glyph: "eaten", says: null, line: "In your hand as your turn ends, it is taken." };
   if (mech.line.chipper?.chips.includes(h.uid as number) === true) return { glyph: "chip", says: "Free", line: "Out of the Wood Chipper: you play it once for nothing, then it's gone." };
   const with_ = mech.line.company;
   if (often !== null) return { ...often, line: now!.again! };
   if (with_.takes === (h.uid as number)) return { glyph: "put_by", says: null, line: "Left in your hand it waits, and goes off once more for every turn it does." };
   if (with_.feeds) return { glyph: "worm", says: null, line: "Eaten for good if you play it first." };
-  if (with_.stamped.includes(h.uid as number) && def?.type !== "junk") return { glyph: "stamped", says: "Free", line: "The Inspector has turned it into this: it costs nothing." };
+  if (with_.stamped.includes(h.uid as number) && def?.type !== "junk") return { glyph: "stamped", says: "Free", line: "It hatched into this. It costs nothing." };
   // Where the place counts tricks, one it would not count (`LineView.skipped`): the picture alone.
   const skipped = mech.line.skipped[String(h.uid)];
   return skipped === undefined ? null : { glyph: "no-trick", says: null, line: skipped };

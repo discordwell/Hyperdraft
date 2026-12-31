@@ -65,7 +65,7 @@ const KEPT: Readonly<Record<string, readonly [changes: (s: GameState) => void, h
   "with the sum of its worms' meals: three of them, two symbols in each": [eaten({ eaten: sum }, ["meals"]), (s) => [meals(s.run.mech!["line"] as Json), meals(lineOf(s))].map((m) => (m as { bar: unknown }[]).map((x) => x.bar)), Array(2).fill([{ ...none, spin: 2 }, { ...none, spin: 2 }, { ...none, flip: 2 }])],
   // Regression (2026-12-24, found by the builder of the Deep End): it threw "unknown card 1" at the first look, and the run was gone.
   "with its worms' meals by the eaten card's place in the deck": [eaten({ meals: [{ card: 1, bar }] }), (s) => [meals(s.run.mech!["line"] as Json), meals(lineOf(s))], Array(2).fill([{ card: null, bar }])],
-  "with a card of its Lost Property that waited": [(s) => void (s.run.mech = { ...s.run.mech, line: { company: { meals: [], stamped: [], waits: { uid: 999, turns: 2 } } } } as never), (s) => (lineOf(nextFight(game, s, fightKey("a1-first-boots")))["company"] as Line)["waits"], null],
+  "with a card that waited for the Picker": [(s) => void (s.run.mech = { ...s.run.mech, line: { company: { meals: [], stamped: [], waits: { uid: 999, turns: 2 } } } } as never), (s) => (lineOf(nextFight(game, s, fightKey("a1-first-boots")))["company"] as Line)["waits"], null],
   // 2026-12-31: it stood up with 600, 900, 1,300 and 1,900, one after another, and kept the cards that had put it down.
   "with the last boss down once, cards of hers in its hand, and a price still to give": [
     (s) => {

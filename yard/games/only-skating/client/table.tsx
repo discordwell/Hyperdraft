@@ -35,7 +35,7 @@ import { cardFxOf, cardLineOf, costShown, kindOf } from "../mechanics/line/data.
 import type { Her } from "../mechanics/line/data.ts";
 import { NO_PART } from "../mechanics/line/spot-verbs.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
-import { oneOf } from "../mechanics/line/say.ts";
+import { NTH, oneOf } from "../mechanics/line/say.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { Take } from "../mechanics/line/glance.ts";
 import { countSaidNow, glanceOf, pointsSaid } from "../mechanics/line/glance.ts";
@@ -116,7 +116,7 @@ export const HAND_TALLEST = 222;
  */
 const SIGN = { to: 425, last: 551, foot: 76 } as const;
 const signTo = (place: FightPlace): number => (place === "last-park" ? SIGN.last : SIGN.to);
-/** How high the row over a head is, and how much more with what a debt asks, which stands over it: on a perch in Next in Line that stood half off the page. */
+/** How high the row over a head is, and how much more with what a debt asks, which stands over it: on a perch in Single File that stood half off the page. */
 const ROW = { high: 72, asks: 24 } as const;
 /** How far over a head that row stands. */
 const OVER_HEAD = 6;
@@ -1171,8 +1171,8 @@ const nameIn = (enc: EncounterView, uid: number): string => enc.enemies.find((e)
 export function managementChips(v: ManagementView, /** The place's own sign counts her tricks up to it. */ counted = false): MarkOn[] {
   return [
     ...(v.worms > 0 ? [{ glyph: "spin", title: "Worms", n: v.worms, minus: true as const, tip: `Worms in your bearings: ${v.worms === 1 ? "one spin" : `${v.worms} spins`} of each landing ${v.worms === 1 ? "counts" : "count"} for nothing. Beat what they came from.` }] : []),
-    ...(v.hush === null || counted ? [] : [{ glyph: "hush", n: v.hush.nth, tip: `Shh: ${v.hush.next ? "your next trick scores nothing." : `trick number ${v.hush.nth} each turn scores nothing.`}` }]),
-    ...(v.long === null ? [] : [{ glyph: "trick", n: v.long.left, tip: `Too long: ${longSays(v.long)}` }]),
+    ...(v.hush === null || counted ? [] : [{ glyph: "hush", n: v.hush.nth, tip: v.hush.next ? "Your next trick scores nothing." : `Your ${NTH[v.hush.nth]!} trick each turn scores nothing.` }]),
+    ...(v.long === null ? [] : [{ glyph: "trick", n: v.long.left, tip: `The Gunner: ${longSays(v.long)}` }]),
   ];
 }
 
@@ -1250,7 +1250,7 @@ function holdsChips(e: EnemyView, seized: readonly Seized[], mech: FightMech | n
     ...(up === undefined ? [] : [{ glyph: "gets_up", n: up.times ?? up.with, tip: risesSaid(up, mech?.line.board?.on === "encore") }]),
     ...(held.length === 0 ? [] : [{ glyph: "kept", n: held.length, tip: `Has taken ${held.map((x) => x.card).join(", ")} from your discard pile. Beat it to get ${held.length === 1 ? "that card" : "them"} back.` }]),
     ...(lifted === 0 ? [] : [{ glyph: "shorthanded", n: lifted, tip: `Took ${lifted === 1 ? "a card" : `${lifted} cards`} of this turn's hand.` }]),
-    ...(framed.length === 0 ? [] : [{ glyph: "framed", n: framed.length, tip: `Has ${framed.map((c) => `${c.name} (${c.points})`).join(", ")} in a frame. Land on it, or beat it, and ${framed.length === 1 ? "it counts" : "they count"}.` }]),
+    ...(framed.length === 0 ? [] : [{ glyph: "framed", n: framed.length, tip: `${framed.map((c) => `${c.name} (${c.points})`).join(", ")} ${framed.length === 1 ? "sticks" : "stick"} to him. Land on him, or fell him, and ${framed.length === 1 ? "it counts" : "they count"}.` }]),
     ...(god === null ? [] : [{ glyph: godGlyph(god), n: 1, shown: "none" as const, tip: collectsFor(god, forDebt(mech, e.uid as number)) }]),
   ];
 }
@@ -1259,12 +1259,12 @@ const upper = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1), low
 
 // ---- intents ------------------------------------------------------------------------------------------------------------
 
-/** What else than riding makes a hit larger by the time it lands, which its number counts already ("counting the 3 Up Late it will have by then"), or null. */
+/** What else than riding makes a hit larger by the time it lands, which its number counts already ("counting 3 more for Filling Up by then"), or null. */
 export function byThenWords(p: Hit): string | null {
   const parts = p.byThen.flatMap((b) => {
     if (b.on !== "it" || b.stacks <= 0 || String(b.status) === FOE_STATUS.cue) return [];
     const name = (game.statuses ?? []).find((d) => d.id === b.status)?.name ?? String(b.status);
-    return [`counting the ${b.stacks} ${name} it will have by then`];
+    return [`counting ${b.stacks} more for ${name} by then`];
   });
   return parts.length === 0 ? null : parts.join(", ");
 }
@@ -1390,7 +1390,18 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   came_flip: "flip",
   strikes_hour: "health",
   strikes_next: "health",
+  // The sign The Great No nails up next, and the same where his row is full.
+  next_no_spin: "no-spin",
+  next_no_grind: "no-grind",
+  next_no_hands: "no-hands",
+  next_no_flip: "no-flip",
+  waits_no_spin: "no-spin",
+  waits_no_grind: "no-grind",
+  waits_no_hands: "no-hands",
+  waits_no_flip: "no-flip",
 };
+/** What of those is not so yet, and is pale. */
+const notYet = (id: string): boolean => id === "strikes_next" || id.startsWith("waits_");
 /** What has a sign of its own on him, with its words under the pointer there: his plate's need not say it again, but for what is all he does (the Gatehouse Clock's face is the first thing anybody points at). A place's reason why no landing reaches him has its sign where LAND would stand (board-sign.tsx `noLanding`), and is in his plate's words too: a thumb asks him, and not the sign. */
 const SIGNED: ReadonlySet<string> = new Set([...Object.keys(STANDS), NO_PART, "standing_up", "clean_floor"]);
 const standsChips = (e: Pick<EnemyView, "traits">, enc: Pick<EncounterView, "mech">): IntentChip[] =>
@@ -1398,7 +1409,7 @@ const standsChips = (e: Pick<EnemyView, "traits">, enc: Pick<EncounterView, "mec
     if (t.id === "in_line") return inLineChips(t);
     // The place's own thing, struck out: what it does it doesn't do to him.
     const key = t.id === NO_PART ? (enc.mech as Partial<FightMech> | undefined)?.line?.spot.trick?.key : undefined, glyph = key === undefined ? STANDS[t.id] : notThingGlyph(rowOf(key)!.thing);
-    return glyph === undefined ? [] : [{ glyph, n: t.n === undefined ? null : glyph === "health" ? -t.n : t.n, times: 1, tip: t.id === NO_PART ? t.says : `${t.name}. ${t.says}`, ...(t.id === "strikes_next" ? { later: true as const } : {}) }];
+    return glyph === undefined ? [] : [{ glyph, n: t.n === undefined ? null : glyph === "health" ? -t.n : t.n, times: 1, tip: t.id === NO_PART ? t.says : `${t.name}. ${t.says}`, ...(t.id.startsWith("next_") ? { plus: true as const } : {}), ...(notYet(t.id) ? { later: true as const } : {}) }];
   });
 
 /** Whether what the place takes of her health stands over him: the hour the Gatehouse Clock strikes. */
@@ -1415,10 +1426,10 @@ const growsChip = (g: FightMech["line"]["grows"][number], times: number, move: s
   return { glyph: "grows", n: g.to, times: g.times ?? times, tip: growsSaid(g, times, move) };
 };
 
-/** One of Old No's signs makes no move of its own: what stands over it is what a trick of its kind costs her. Undefined for anybody else. */
+/** One of The Great No's signs makes no move of its own: what stands over it is what a trick of its kind costs her. Undefined for anybody else. */
 const banOf = (e: Pick<EnemyView, "uid">, enc: Pick<EncounterView, "mech">) => (enc.mech as Partial<FightMech> | undefined)?.line?.management.bans.find((b) => b.uid === (e.uid as number));
 
-/** What one who gets himself ready does the turn after (a Greedygut with his bib on), said after what he does now; "" for anybody else. */
+/** What one who gets himself ready does the turn after (a Greedygut with his plate up), said after what he does now; "" for anybody else. */
 const readyFor = (e: Pick<EnemyView, "uid">, enc: Pick<EncounterView, "mech">): string => {
   const r = (enc.mech as Partial<FightMech> | undefined)?.line?.readied?.find((x) => x.uid === (e.uid as number));
   return r === undefined ? "" : ` ${readySaid(r)}`;
@@ -1432,8 +1443,7 @@ const HOLDS_BLOWS: ReadonlySet<string> = new Set(["two_hammers"]);
 const holdsBlows = (e: Pick<EnemyView, "traits">): boolean => (e.traits ?? []).some((t) => HOLDS_BLOWS.has(t.id));
 
 /**
- * A foe's intent as chips, each with its own part's words as its tooltip; the unread stamp while it is hidden (the
- * Forewarned on a ridden line, or every intent hidden). Null for a foe with none. `over`: what stands over him, for the words. The facts give the same chips as the
+ * A foe's intent as chips, each with its own part's words as its tooltip; the unread stamp while it is hidden. Null for a foe with none. `over`: what stands over him, for the words. The facts give the same chips as the
  * state's (facts.tsx `figures`), so the held glyph is the drawn one.
  */
 export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" | "mech">, over?: Over): Intent | null {
@@ -1447,7 +1457,7 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
     return stands.length === 0 ? null : { chips: stands, unread: false };
   }
   const i = e.intent;
-  // What this one takes, not what is taken: of two Framers the first has it all.
+  // What this one takes, not what is taken: of two Magnets the first has it all.
   const spare = (enc.mech as Partial<FightMech> | undefined)?.line?.ride.collectors?.reduce((n, c) => n + (c.foe === (e.uid as number) ? c.n : 0), 0) ?? 0;
   const grows = (enc.mech as Partial<FightMech> | undefined)?.line?.grows?.find((g) => g.uid === (e.uid as number));
   const does = partsOf(i), first = does.findIndex((p) => p.part === "hit");
@@ -1538,7 +1548,7 @@ const metBy = (enc: EncounterView, m: Pick<Parameters<SceneOf>[0], "landed" | "v
   return was !== undefined && (now === undefined || now.hp < was.hp || now.block < was.block);
 };
 /**
- * What the Critic makes of her first landing at First Night, which he gives stars to (the shell's cinema/figure/idles.ts `MANNERS`): he
+ * What the Gunner makes of her first landing at The Proving Ground, which goes through so many of his plates (the shell's cinema/figure/idles.ts `MANNERS`): he
  * weighs a line that has one; none for what it was, and he has seen enough; all there are, and he is pleased, as nobody has seen him in
  * thirty years. He knows as she lands, and not once the turn is over.
  */
@@ -1625,7 +1635,7 @@ export const hitsBackFor = (turn: LineTurn | null, uid: number, presses: End | n
 /** Who he is under the pointer: a man of Lord Alabaster's by whose he is as well, and so a giant of the Cook's where the act ends on him (`cooks`, stop-figure.tsx `endsOnTheCook`), which the map says of them too; anybody else by his name, his own where two of a kind have one each. */
 export function whoHeIs(e: Pick<EnemyView, "enemy" | "name" | "cast">, cooks: boolean): string {
   const party = weightOf(e.enemy as string) === "boss" ? null : partyOf(e.enemy as string);
-  return party === "keepers" ? `${castName("boss-3")}'s ${e.name}` : party === "brutes" && cooks ? `The Cook's ${e.name}` : (e.cast ?? e.name);
+  return party === "keepers" || party === "troupe" ? `${castName("boss-3")}'s ${e.name}` : party === "brutes" && cooks ? `The Cook's ${e.name}` : (e.cast ?? e.name);
 }
 
 /**

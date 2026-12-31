@@ -456,30 +456,54 @@ export const PATCHES = {
     chips(s, 0.014, 0.08, 7, [-20, -12], [2800, 7600]);
     for (const [t, k] of [[0.13, 0.5], [0.2, 0.24], [0.245, 0.12]] as const) struck(s, { at: s.vary(t, 0.05), f: s.vary(1180, 0.04), peak: k, ring: 0.05, dull: 0.7 });
   }),
-  // One in a picture frame is struck: the wood of it knocks, and the pane rings in its groove.
-  "foe.frame": fx(460, -11, (s0) => {
-    const s = room(s0, { long: 0.35, wet: 0.14, bright: 3800 });
-    ply(s, 0, s.vary(312, 0.04), 0.7);
-    s.modal(0.004, [2140, 3390, 4870, 6420].map((f, i) => ({ f: s.vary(f, 0.02), decay: 0.24 * 0.8 ** i, amp: 0.3 * 0.7 ** i })));
-    ply(s, s.vary(0.075, 0.1), s.vary(420, 0.05), 0.22);
-    s.modal(s.vary(0.08, 0.1), [2310, 3620].map((f, i) => ({ f: s.vary(f, 0.02), decay: 0.12, amp: 0.1 * 0.7 ** i })));
-  }),
-  // And comes apart round him: two bars on the stones, its pane, and the top one over the rest (the shell's cinema/figure/falls.ts `WRECK`).
-  "foe.wreck": fx(1050, -8, (s0) => {
-    const s = room(s0, { long: 0.6, wet: 0.2, bright: 3200 });
-    for (const [t, f, k] of [[0.29, 296, 0.7], [0.305, 248, 0.6], [0.346, 205, 1], [0.425, 262, 0.35], [0.49, 230, 0.2]] as const) {
-      ply(s, t, s.vary(f, 0.04), k);
-      push(s, t, 150, 70, 0.07, 0.5 * k);
+  // The Magnet is struck, or pulls: everything loose on him rattles, breastplates, helmets and a tram bell, no two of them alike.
+  "foe.scrap": fx(620, -11, (s0) => {
+    const s = room(s0, { long: 0.35, wet: 0.14, bright: 3400 });
+    for (const [t, f, k] of [[0, 430, 0.8], [0.031, 905, 0.5], [0.068, 640, 0.6], [0.112, 1310, 0.34], [0.149, 780, 0.42], [0.203, 1120, 0.26], [0.262, 560, 0.24], [0.338, 1490, 0.13], [0.42, 870, 0.1]] as const) {
+      struck(s, { at: s.vary(t, 0.1), f: s.vary(f, 0.05), peak: k, ring: 0.09, dull: 0.8 });
+      knock(s, s.vary(t, 0.1), 2600, 0.4 * k, 0.005);
     }
-    chips(s, 0.33, 0.12, 9, [-22, -13], [2600, 7200]);
-    for (const [t, f, k] of [[0.345, 2480, 0.3], [0.362, 3160, 0.24], [0.4, 4020, 0.2], [0.455, 2890, 0.14], [0.53, 4640, 0.12], [0.62, 3540, 0.08], [0.71, 5230, 0.05]] as const) s.modal(s.vary(t, 0.02), [{ f: s.vary(f, 0.04), decay: 0.13, amp: k }, { f: s.vary(f * 1.58, 0.04), decay: 0.08, amp: 0.6 * k }]);
+  }),
+  // And as he falls it all lets go of him: iron on the stones, the heavy of it first, and a helmet that rolls (the shell's cinema/figure/falls.ts `WRECK`).
+  "foe.heap": fx(1150, -8, (s0) => {
+    const s = room(s0, { long: 0.6, wet: 0.2, bright: 3000 });
+    for (const [t, f, k] of [[0.29, 246, 0.8], [0.312, 392, 0.7], [0.346, 178, 1], [0.392, 610, 0.5], [0.43, 330, 0.5], [0.49, 870, 0.3], [0.56, 520, 0.28], [0.66, 1090, 0.16], [0.76, 742, 0.12]] as const) {
+      struck(s, { at: s.vary(t, 0.02), f: s.vary(f, 0.05), peak: k, ring: 0.14, dull: 0.85 });
+      push(s, t, 150, 66, 0.07, 0.45 * k);
+    }
+    chips(s, 0.33, 0.3, 16, [-22, -12], [1800, 6200]);
+    grinding(s, 0.7, 0.3, 0.12, 19);
   }, 2),
-  // One with a tall hat and a quill as long as himself: the hat drops beside him, and the quill, that stood on by itself, comes down over him, its nib last (the shell's cinema/figure/falls.ts `CROSSED`).
-  "foe.quill": fx(900, -11, (s0) => {
-    const s = room(s0, { long: 0.45, wet: 0.16, bright: 3400 });
-    push(s, 0.27, 190, 90, 0.06, 0.4);
-    for (const [t, f, k] of [[0.45, 520, 1], [0.535, 610, 0.42], [0.59, 566, 0.2]] as const) ply(s, t, s.vary(f, 0.04), k);
-    for (const [t, k] of [[0.452, 0.3], [0.54, 0.12]] as const) s.modal(t, [2730, 4410, 6150].map((f, i) => ({ f: s.vary(f, 0.02), decay: 0.16 * 0.7 ** i, amp: k * 0.6 ** i })));
+  // The Gunner goes over, and his gun, longer than he is, comes down across him: its barrel, the breech, and the barrel once more.
+  "foe.gun": fx(1000, -10, (s0) => {
+    const s = room(s0, { long: 0.5, wet: 0.18, bright: 2800 });
+    for (const [t, f, k] of [[0.45, 214, 1], [0.545, 338, 0.5], [0.63, 214, 0.26]] as const) {
+      struck(s, { at: t, f: s.vary(f, 0.03), peak: k, ring: 0.24, dull: 0.9 });
+      push(s, t, 140, 62, 0.09, 0.7 * k);
+      knock(s, t, 1500, 0.8 * k, 0.01);
+    }
+  }),
+  // A shell goes into one of the six slots along his gun: it slides in, and seats.
+  "foe.shell": fx(260, -15, (s0) => {
+    const s = room(s0, { long: 0.2, wet: 0.1, bright: 3600 });
+    band(s, { at: 0, dur: 0.075, freq: [[0, 1500], [0.075, 2500]], q: 3, loud: [[0, 0], [0.05, 0.7], [0.075, 0]] });
+    struck(s, { at: 0.08, f: s.vary(720, 0.02), peak: 0.8, ring: 0.05, dull: 0.8 });
+    knock(s, 0.08, 1250, 1, 0.012);
+    knock(s, 0.112, 2500, 0.5, 0.006);
+  }),
+  // The two plates of the Crusher's press meet: each as big as a door and as thick as a kerb, so they ring low, and are held shut.
+  "foe.press": fx(560, -7, (s0) => {
+    const s = pressed(room(s0, { long: 0.6, wet: 0.2, bright: 2600 }), 1.6);
+    knock(s, 0, 1600, 1.1, 0.01);
+    s.modal(0.001, [[148, 0.24, 0.5], [266, 0.22, 0.9], [431, 0.18, 0.95], [708, 0.13, 0.7], [1140, 0.09, 0.46], [1770, 0.06, 0.28]].map(([f, decay, amp]) => ({ f: s.vary(f!, 0.015), decay: decay!, amp: amp! })));
+    push(s, 0, 130, 50, 0.13, 0.5);
+    knock(s, 0.028, 900, 0.5, 0.02);
+  }, 2),
+  // The Tick's skin, drum-tight over what it has drunk: it creaks as it moves.
+  "foe.creaks": fx(680, -14, (s0) => {
+    const s = room(s0, { long: 0.25, wet: 0.12, bright: 2400 });
+    for (const [t, dur, f, k] of [[0, 0.17, 330, 1], [0.21, 0.11, 410, 0.7], [0.35, 0.13, 290, 0.5]] as const)
+      band(s, { at: t, dur, freq: [[t, s.vary(f, 0.05)], [t + dur * 0.7, f * 1.5], [t + dur, f * 1.35]], q: 9, loud: [[t, 0], [t + dur * 0.6, 3.2 * k], [t + dur, 0]], shake: { hz: 46, depth: 0.95 } });
   }),
   // A hammer made of two bells drops out of the hand of one who lies there: its shaft, the one bell on the stones and the other after it, both of them lying on what they would ring with (the shell's cinema/figure/falls.ts `CLANGS`).
   "foe.hammer": fx(1300, -10, (s0) => {

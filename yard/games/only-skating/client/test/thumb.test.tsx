@@ -20,7 +20,7 @@ const FIGHT = position({ line: ["ollie_flip", "ollie_180"], hand: ["boneless", "
 it("a tap on what lies over the stage plays the card that is up, and nothing while none is", async () => {
   const done: string[] = [];
   for (const takes of ["play:9", null]) {
-    const on = await stands(<OverStage takes={takes as never} act={(key) => void done.push(key)}><span data-sign="">Old No</span></OverStage>);
+    const on = await stands(<OverStage takes={takes as never} act={(key) => void done.push(key)}><span data-sign="">The Great No</span></OverStage>);
     await on.point("data-sign");
     await on.click();
   }

@@ -16,7 +16,7 @@ import { blessingWorks } from "../state.ts";
 import type { Bar, BarRead, BlessingId, CardLine, GodTrick, Kind, LineState, LineTuning, TimesPart } from "../types.ts";
 import { GOD_TRICK_OF, KINDS, barSize, emptyBar, kindsOn, leadOf } from "../types.ts";
 import { saysNo } from "./boards.ts";
-import { cardLineOf, isPlain, symbolsAt } from "./data.ts";
+import { cardLineOf, isPlain, kindAt, symbolsAt } from "./data.ts";
 import { standing } from "./effects.ts";
 import { partDid } from "./parts.ts";
 import { lineTuning } from "./tuning.ts";
@@ -43,7 +43,7 @@ export const seconds = (s: LineState, print: BarRead): readonly Kind[] => KINDS.
 
 /** The kind a card is a trick of on this ground: its own, or the first the spot favours for a plain card under Locals Only; null for one of none. */
 export function kindHere(es: EncSim, s: LineState, d: CardLine, tier: number): Kind | null {
-  return d.kind ?? (holds(es, "locals_only") && isPlain(d, tier) ? (s.spot.kinds[0] ?? null) : null);
+  return kindAt(d, tier) ?? (holds(es, "locals_only") && isPlain(d, tier) ? (s.spot.kinds[0] ?? null) : null);
 }
 
 /** What a card prints on this ground: its own symbols, or one of the spot's kind for a plain card under Locals Only. */

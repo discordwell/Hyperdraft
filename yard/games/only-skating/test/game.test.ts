@@ -64,7 +64,7 @@ it("whatever card she plays, and has done again as she rides, and whatever part 
 });
 
 // Regressions: a foe fell to the landing that answered his hit, and the rest of his move stopped the game (2026-12-22, an earlier build's saves
-// played on); Old No hit her for laying it while he forbade hand tricks, it landed at once, and the price of a trick was asked of an empty line
+// played on); The Great No hit her for laying it while he forbade hand tricks, it landed at once, and the price of a trick was asked of an empty line
 // (2026-12-25, found by this test).
 it("Kick Out answers whoever hits her, in every fight, and the turn goes on without those it fells", () => {
   let fell = 0;
