@@ -14,7 +14,7 @@
 // - Velvet sells to whoever is in Scuff's way and says so (LN578; synthesis 1).
 // - Four dark gods, one a kind of trick (LN624), in `gods` at the foot of this file, keyed by kind.
 // - Act 4, *Private Collection* (LN613, LN614, LN620, LN621): a Rest, the Last Park, Velvet, and the thing in her.
-// - Two endings (LN622): *Down at Last*, and the secret one, *Free and Clear*. Act 3's old ending is its closing.
+// - Two endings (LN622): *Down at Last*, and the secret one, *Emperor's Own Grind*. Act 3's old ending is its closing.
 //
 // Every key here names a role, never the title, the hook or a person's name, so a name changes in one place: people
 // are roles (`player`, `mentor`, `villain`, `chaser`, `boss-1`, `sellers`, `holder`), facts are the part
@@ -514,7 +514,8 @@ const act4: Scene[] = [
   // is chased out on a golden one with a two-headed eagle on it. The palace is "in full skate graphic comic style" (BRIEF 5.267): four
   // panels, then "the full scene", with places "for the Emperor's old things" and tags saying "on loan to Roboute," etc.
   {
-    key: "a4-free", act: 4, day: 3, slot: "ending", group: "a4-end", title: "Free and Clear", fight: false,
+    // 2026-12-31, the owner's name for this ending, kept (BRIEF 5.269).
+    key: "a4-free", act: 4, day: 3, slot: "ending", group: "a4-end", title: "Emperor's Own Grind", fight: false,
     names: { people: ["villain"] },
     lines: [
       // T7 r5 (LN631, finding 5): "eight of them" read as eight gods, and the game has four. Blessing is the screen's word.
