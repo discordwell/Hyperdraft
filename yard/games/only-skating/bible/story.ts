@@ -128,8 +128,6 @@ const cast: Bible["cast"] = [
   { id: "turncoat", name: "an Oathless knight", role: "minor" },
   { id: "seer", name: "one of the Forewarned", role: "minor" },
   { id: "taker", name: "a Bailiff", role: "minor" },
-  // The Emperor's own: one of the two who run after her in the good ending. The Emperor himself has not spoken for ten thousand years.
-  { id: "guard", name: "a golden guard", role: "minor" },
   // Two more of Lord Alabaster's steel dead (docs/yard/only-skating/cast.md, 3): the one at his guns, and the one who fetches his iron home.
   { id: "reviewer", name: "a Gunner", role: "minor" },
   { id: "hanger", name: "a Magnet", role: "minor" },
@@ -510,7 +508,8 @@ const act4: Scene[] = [
   // upside"; the shadows of the two who kiss are "just two girls, no horns"; she flies a squad of yellow marines and says "get ready to
   // jump, boys, 'cause I don't do landings", and then, "four words, four panels", "And I NEVER fall", through ridiculous fire and
   // untouched (client/strips.tsx); and Scuff has got into the Emperor's palace, bumped his fist, left her board at his feet, and
-  // is chased out on a golden one with a two-headed eagle on it.
+  // is chased out on a golden one with a two-headed eagle on it. The palace is "in full skate graphic comic style" (BRIEF 5.267): four
+  // panels, then "the full scene", with places "for the Emperor's old things" and tags saying "on loan to Roboute," etc.
   {
     key: "a4-free", act: 4, day: 3, slot: "ending", group: "a4-end", title: "Free and Clear", fight: false,
     names: { people: ["villain"] },
@@ -524,8 +523,8 @@ const act4: Scene[] = [
       shown("The third picture: Velvet floats down to Scuff's height, and they kiss; on the wall behind them their two shadows, and neither has horns."),
       say("villain", "Get ready to jump, boys, 'cause I don't do landings.", { when: "the fourth picture: Velvet in a naval officer's jacket at the controls of a drop ship, and behind her a squad of giants in yellow armour with black and white checks, who hold on to the straps" }),
       say("villain", "And I NEVER fall.", { when: "the fifth picture, in four panels with a word on each: her ship dives, slips and rolls through all the fire there is in the world, and there is not a scratch on it" }),
-      say("narrator", "Nobody knows how she got in.", { when: "the sixth picture: a golden throne as high as a cathedral, on it an emperor who has been a skeleton for ten thousand years, and before him on tiptoe on her board Scuff; their fists meet" }),
-      say("guard", "Ten thousand years we've stood here! The Emperor never did that with us!", { when: "the seventh picture: down a golden hall Scuff comes straight at us on a golden board with a two-headed eagle on it, two golden giants with spears after her; far behind them the emperor on his throne still wiggles his fingers, and her old board stands at his feet" }),
+      say("narrator", "Meanwhile, at the Emperor's palace", { when: "the sixth picture, in four panels, all of it a skateboard's graphic: Scuff bumps the skeleton Emperor's fist, and both their hands open and wiggle; she leans her old board against his golden shin; she flees on the Emperor's own board, two golden guards after her; that board close up, a two-headed eagle on it" }),
+      shown("The seventh picture, the same graphic over the whole page: two more guards have come to the door and see it all. On the walls the places of the Emperor's old things are empty, each with a tag that says who has it on loan; the case where his skateboard hung is smashed. Her old board stands at his feet, and he, who has not moved for ten thousand years, has his thumb up. One guard is on his knees, and the other looks at him."),
     ],
   },
   // The zine's one blank page, drawn at last, on the run that ended with her down on the ground.

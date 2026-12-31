@@ -127,7 +127,7 @@ it("nobody speaks on a page of the story who is not in its picture", () => {
     "a2-open": ["scout"], "a2-home": ["mentor"], "a2-mid": ["villain", "boss-2"], "a2-mid-any": ["villain"], "a2-late": ["boss-2"], "a2-close": ["mentor"], "a2-close-any": ["mentor"],
     "a3-home": ["mentor"], "a3-mid": ["sweeper", "villain"], "a3-late": ["boss-3", "villain"], "a3-close": ["boss-3", "sweeper"],
     // The gods are in none: their sign breaks on the wall as they speak.
-    "a4-open": ["villain", "boss-3"], "a4-down": ["villain"], "a4-down-2": ["villain", "mentor"], "a4-free": ["villain", "sellers"], "a4-free-4": ["villain"], "a4-free-5": ["villain"], "a4-free-7": ["guard"], "a4-page": ["villain"],
+    "a4-open": ["villain", "boss-3"], "a4-down": ["villain"], "a4-down-2": ["villain", "mentor"], "a4-free": ["villain", "sellers"], "a4-free-4": ["villain"], "a4-free-5": ["villain"], "a4-page": ["villain"],
   };
   const called = (id: string): string => ((n) => `${n.charAt(0).toUpperCase()}${n.slice(1)}`)(story.cast.find((c) => c.id === id)!.name);
   const pages = story.scenes.filter((s) => !s.fight).flatMap((s) => bibleScene(s.key)), here = (on: string): readonly string[] => ["Scuff", ...(painted[on] ?? []).map(called)];

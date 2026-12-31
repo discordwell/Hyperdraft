@@ -194,7 +194,7 @@ export function SceneOver(props: Props) {
   if (picture === undefined) return null;
   const { seam, scenes } = roadPictures(m), level = levelOf(m.shell.settings.motion);
   const drawn = drawnAs(picture, plateNow(pageObs(m)), art), size = props.box.size;
-  const front = <><Given picture={drawn.picture} gods={godsOf(m)} w={size.w} h={size.h} />{burns && picture.picture === scenePictureKey("a4-down", 2) && <Mark moves={level !== "off" && !store.clock.frozen()} />}{ending === "a4-free" && <EndingMoves picture={picture.picture} size={size} level={level} still={store.clock.frozen()} />}{drawn.front}</>;
+  const front = <><Given picture={drawn.picture} gods={godsOf(m)} w={size.w} h={size.h} />{burns && picture.picture === scenePictureKey("a4-down", 2) && <Mark moves={level !== "off" && !store.clock.frozen()} />}{ending === "a4-free" && <EndingMoves picture={picture.picture} said={picture.lines.map((l) => l.text)} size={size} level={level} still={store.clock.frozen()} />}{drawn.front}</>;
   const onGo = (): void => {
     props.send({ kind: "local", msg: { t: "scene", seam: seam.length } });
     // A seam or a scene gone through to its end is told: while it plays its pictures stand as they are counted.
