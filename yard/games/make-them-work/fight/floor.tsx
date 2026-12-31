@@ -110,7 +110,7 @@ export function Floor(props: Asks) {
     const rows = lay([...(read === undefined ? [] : [(apart: boolean) => papers(read.x, has, side, phone, apart)]), ...(unread ? [() => [{ id: `letters ${Math.min(piledOn(phone), now.emails)}` as Lies, n: now.emails, pale: has === 0 }]] : []), ...heap.map((h) => (apart: boolean) => phones(h, side, size, !phone, apart)), ...(ear !== null && at(ear) === i ? [() => [{ id: "offhook" as Lies }]] : [])], where.w, l.figure * UP, dot, size);
     return { i, rows, where, end: where.right - (rows[0] ?? []).reduce((n, u) => n + wideOf(u, dot, size) + dot, 0), later: heap.some((h) => h.when === "tomorrow") };
   });
-  const call = heaps.find((h) => h.when === "today" && h.at !== null && h.lie + h.come > 0), mail = reads.find((r) => r.x.more > 0 && has > 0);
+  const call = heaps.find((h) => h.when === "today" && /* Whoever picks up from upstairs stands in no row yet. */ at(h.at) !== null && h.lie + h.come > 0), mail = reads.find((r) => r.x.more > 0 && has > 0);
   const says = useFirst(props.teaches && props.turn !== null, f.day, [...(call === undefined ? [] : [{ what: "calls", i: at(call.at), says: firstCall(row[at(call.at)!]!.who, call.each) }]), ...(mail === undefined ? [] : [{ what: "emails", i: mail.i, says: firstMail(row[mail.i]!.who, mail.x) }])]);
   const lines = [...heaps.flatMap((h) => h.from.map((by) => ({ from: at(by), to: at(h.at), kind: "call" as const }))), ...(turn === null ? [] : reads.flatMap(({ i, x }) => x.from.map((by) => ({ from: at(by), to: i as number | null, kind: "email" as const }))))];
   return (
