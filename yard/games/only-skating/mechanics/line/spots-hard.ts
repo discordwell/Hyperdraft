@@ -47,7 +47,7 @@ const nextUp = (es: SpotAt["es"]): number => es.enc.waves.findIndex((w) => w.cam
 const behindSword = ({ now }: SpotAt, uid: number): boolean => now.on[0] === uid;
 
 /**
- * What whoever clears a room of the Private View pays for each one that landing fells: health, or by the kind her bar has
+ * What whoever clears a room at Load-Bearing pays for each one that landing fells: health, or by the kind her bar has
  * most of coin, or a card. Coin as far as it goes, and the health for each one she can't pay in full: `health` is that much
  * coin in health (foes.ts `inHealth`).
  */
@@ -72,10 +72,10 @@ function clearingCosts(at: SpotAt): string {
   if (coin === 0) return forEach(`${each.health} health`);
   return short === 0 ? forEach(`${each.coin} coin`) : `The landing that clears this room costs you ${coin} coin and ${health} health.`;
 }
-/** And under it what the three prices beside the cloth go by. */
+/** And under it what the three prices beside the slab go by. */
 const BY_KIND = "It goes by the kind your bar has most of, and two level cost health. Coin you can't pay costs health instead, and the landing that wins is free.";
 /**
- * The three prices of the Private View as they hang beside the cloth, each for one she fells: the health for two kinds level
+ * The three prices of Load-Bearing as they hang beside the slab, each for one she fells: the health for two kinds level
  * too. Regression (2026-12-24, somebody new): the sign had only what her line would pay with, so the other two were found out by paying.
  */
 function priceTags(hard: boolean, at: SpotAt | null): readonly SpotTag[] {
@@ -348,13 +348,14 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
     },
     chalked: ({ es, now }) => [fists(now.n) * fist(isHard(es)) || null],
   },
-  // What the guests were asked to see: a looking-glass, so that they could look at themselves. Bare, it has her line in it.
+  // The whole dome rests on one slab, and the slab on the shoulders of whoever stands in here. With one of them left the ceiling
+  // holds; a block comes down on her for each where all of them fall at once, and when the last fall she is out of the door.
   "a3-private": {
     says: (h) => `The landing that clears a room costs you ${head(h).health} health for each one it fells.`,
     rule: (h) => `The place does this by itself, all fight. A landing that leaves nobody up costs you something for each one it fells, and what it costs goes by the kind your bar has most of. Spins, grinds, or two kinds level: ${head(h).health} health each, which Block doesn't stop. Hand tricks: ${head(h).coin} coin each as far as your coin goes, and ${head(h).health} health for each one you can't pay in full. Flips: for each one you draw one card fewer next turn, but never less than one. Those who step in take the coin and the cards. Fell one now and the other next turn, and you pay for one. A landing that leaves somebody up costs nothing. Nor does the one that wins the fight.`,
     more: BY_KIND,
     now: (at) => ({ says: clearingCosts(at), rule: BY_KIND }),
-    name: "The mirror",
+    name: "The ceiling",
     thing: "cloth",
     // What one of them costs, by the kind she lands most of; what clearing this room comes to stands on LAND.
     sign: (h, at) => figure(null, [], { tags: priceTags(h, at), bad: at !== null && paidFor(at.es, landsNow(at.es, at.s)) > 0, rests: at !== null && lotsLeft(at.es) === 0 }),
@@ -376,7 +377,7 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
       const owes = short === 0 ? "" : `, and you lose ${health} health for ${cantPay(short)}`;
       return { does: "fee", n: coin, ...mark, paid: true, asks: `Most of your bar is hand tricks: they take ${each} coin for each one that landing fells${owes}.`, says: n === 0 ? "" : short === 0 ? `It clears the room: they take ${coin} coin as they step in.` : `They take ${coin} coin as they step in.` };
     },
-    // The cloth is off while this line would clear the room.
+    // The slab sags while this line would clear the room.
     at: (at) => (paidFor(at.es, landsNow(at.es, at.s)) > 0 ? 1 : 0),
   },
 };

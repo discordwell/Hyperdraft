@@ -125,13 +125,13 @@ const cast: Bible["cast"] = [
   // (names/searched.json holds both names).
   { id: "restless", name: "one of the Bought", role: "minor" },
   { id: "hunter", name: "the Huntsman", role: "minor" },
-  { id: "clown", name: "a Mummer", role: "minor" },
+  { id: "clown", name: "a Crusher", role: "minor" },
   { id: "turncoat", name: "an Oathless knight", role: "minor" },
   { id: "seer", name: "one of the Forewarned", role: "minor" },
   { id: "taker", name: "a Bailiff", role: "minor" },
-  // Two who came to see the collection: one reviews it, and one hangs it.
-  { id: "reviewer", name: "a critic", role: "minor" },
-  { id: "hanger", name: "a picture framer", role: "minor" },
+  // Two more of Lord Alabaster's steel dead (docs/yard/only-skating/cast.md, 3): the one at his guns, and the one who fetches his iron home.
+  { id: "reviewer", name: "a Gunner", role: "minor" },
+  { id: "hanger", name: "a Magnet", role: "minor" },
   // The undercity's: the swarm of the front, grown old under the city, where it eats time.
   { id: "robe", name: "Brother Many", role: "minor" },
   { id: "warden", name: "the Limpet", role: "minor" },
@@ -373,7 +373,7 @@ const act3: Scene[] = [
     opening: shown("The dome's door, a hundred feet high, and she is very small in it; inside, under a painted blue noon, bowls and ramps and stair sets stand on plinths behind ropes."),
   },
   { key: "a3-first-brooms", act: 3, day: 1, slot: "cold-open", group: "a3-first", title: "Attendants", fight: true },
-  { key: "a3-first-play", act: 3, day: 1, slot: "cold-open", group: "a3-first", title: "The Play", fight: true, meets: meet(["clown", "clown"]) },
+  { key: "a3-first-play", act: 3, day: 1, slot: "cold-open", group: "a3-first", title: "Three Locks", fight: true, meets: meet(["clown", "clown"]) },
   // Home, a picture: who else got this far. Beside the top name somebody has scratched the four kinds' signs twice over:
   // the 8x4, for whoever looks, and no line points at it.
   {
@@ -426,17 +426,17 @@ const act3: Scene[] = [
   after("a3-ledges", fight("a3-seen", 3, 4, "More Attendants")),
   fight("a3-masks", 3, 3, "The Forewarned", { meets: meet(["seer", "seer"]) }),
   fight("a3-ditch", 3, 3, "The Ditch"),
-  fight("a3-review", 3, 2, "First Night", { meets: meet(["reviewer", "reviewer"]) }),
-  // He takes her best trick for the wall, and she gets it back by landing on him.
+  fight("a3-review", 3, 2, "The Proving Ground", { meets: meet(["reviewer", "reviewer"]) }),
+  // He pulls her best trick off her line, and she gets it back by landing on him.
   fight("a3-hook", 3, 3, "One for the Wall", { meets: meet(["hanger", "hanger"]) }),
   fight("a3-blind", 3, 4, "Bad News", { meets: meet(["seer", "seer"]) }),
-  fight("a3-next", 3, 5, "Next in Line", { meets: meet(["taker", "taker"]) }),
-  after("a3-hook", fight("a3-bids", 3, 7, "Two Bidders", { meets: meet(["hanger", "hanger"]) })),
-  hard("a3-private", 3, 5, "Private View", { meets: meet(["hanger", "hanger"]) }),
+  fight("a3-next", 3, 5, "Single File", { meets: meet(["taker", "taker"]) }),
+  after("a3-hook", fight("a3-bids", 3, 7, "Poles Apart", { meets: meet(["hanger", "hanger"]) })),
+  hard("a3-private", 3, 5, "Load-Bearing", { meets: meet(["hanger", "hanger"]) }),
   hard("a3-oath", 3, 4, "The Oathless", { meets: meet(["turncoat", "turncoat"]) }),
   // It reads whether or not the run owes: either they are collecting, or they are early.
   fight("a3-early", 3, 5, "The Bailiffs", { meets: meet(["taker", "taker"]) }),
-  after("a3-first-play", fight("a3-rewrite", 3, 7, "The Play, Again", { meets: meet(["clown", "clown"]) })),
+  after("a3-first-play", fight("a3-rewrite", 3, 7, "Play Dead", { meets: meet(["clown", "clown"]) })),
   fight("a3-lost", 3, 7, "A Long Way for a Bag"),
   fight("a3-famous", 3, 8, "The Stairs of Old"),
 ];
@@ -654,7 +654,8 @@ export const parties = {
   privateers: { name: "the Licensed", trope: "the licensed privateers", acts: [2], want: "her loot, with a licence", glance: "long coats, a stamped paper waved in one hand and a cutlass or a heavy pistol in the other" },
   // LN553: no mask, net or belt of trophies (the research's row xenos-89). He takes wheels.
   hunter: { name: "the Huntsman", trope: "the trophy hunter", acts: [2], want: "the wheels of the fastest thing left on the world, for his string", glance: "a tall hunter in a hood, with a long gun and a string of skate wheels rattling at his belt" },
-  troupe: { name: "the Mummers", trope: "the clown troupe", acts: [3], want: "her as the Fool in their play, the one who falls", glance: "ragged painted masks, a cart stage, bells, and thin blades they dance with" },
+  // The rest of his steel dead, each built again for one job: his doors, his guns, and whatever fetches the iron home.
+  troupe: { name: "Lord Alabaster's Guard", trope: "the skeletal metal undead, built for one job each", acts: [3], want: "her off his ground", glance: "squat steel skeletons whose arms are the two plates of a press, and others on one knee behind a gun longer than they are" },
   turncoats: { name: "the Oathless", trope: "the traitor knights", acts: [3], want: "her signed up to the gods, as they are", glance: "knights' armour split with cracks of dark light, swords gone black along the edge, and a paper to sign" },
   seers: { name: "the Forewarned", trope: "the space elves", acts: [3], want: "her turned back, from an end they have already seen", glance: "tall and thin, in long masks with the eyeholes too high, with long thin glaives" },
   // The undercity's (the owner's "cosmic horror shit from the 80s", above `a1-under-robe`): the Teeming too, the old ones

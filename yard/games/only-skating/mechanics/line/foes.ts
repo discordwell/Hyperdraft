@@ -18,7 +18,7 @@
 //   (`FOE_STATUSES`), since a module's step before Block may take from a hit and never add to it. The Lantern Men's and
 //   the Oathless's size is set at her turn's start from the gods' state, so the number the intent shows is what lands
 //   that turn (a debt opened or let go in her turn shows from her next). The cue's is put on as she rides, for the
-//   Mummers whose move that turn is a cue, and taken off at her next turn's start.
+//   Crushers whose move that turn is a cue, and taken off at her next turn's start.
 // - Loot takes as much coin as a hit passes her Block. It is read in the line's step before Block (`foesBeforeBlock`).
 // - The Huntsman's aim is a turn's question: hurt him enough before he strikes and the move is lost (`breakAims`, as her
 //   turn ends). A line held over and landed on the knife's turn answers it, and so does Block.
@@ -55,7 +55,7 @@ export const OATH_PER = 3;
 export const FOE_STATUSES: StatusTable = [
   { id: FOE_STATUS.lantern, behaviour: "hitBonus", ticks: "never", name: "Lanterns", note: `Each of its hits deals ${LANTERN_PER} more for each blessing you hold.` },
   { id: FOE_STATUS.oath, behaviour: "hitBonus", ticks: "never", name: "Sworn", note: `Each of its hits deals ${OATH_PER} more for each debt you owe.` },
-  { id: FOE_STATUS.cue, behaviour: "hitBonus", ticks: "never", name: "On Cue", note: "Its hit this turn is doubled: your line is riding." },
+  { id: FOE_STATUS.cue, behaviour: "hitBonus", ticks: "never", name: "Standing Open", note: "Its hit this turn is doubled: your line is riding." },
   // A foe she has disarmed (Disarm): halved until the line takes it off as her next turn starts. The share is the tuning's (`shakenBps`).
   // The Hungry Tick's count (habits.ts `upLate`).
   { id: FOE_STATUS.upLate, behaviour: "hitBonus", ticks: "never", name: "Filling Up", note: "Its hits are harder by this for the turns you have ridden on. Land on it and it goes." },
@@ -123,7 +123,7 @@ export const FOE_EV = {
   heckled: "heckled",
   /** The first trick of her next turn scores nothing; n: 1. */
   hushed: "hushed",
-  /** A trick of the line went into a frame; n: its card's uid. */
+  /** A trick of the line stuck to somebody; n: its card's uid. */
   framed: "framed",
   /** A fee or loot took coin; n: coin taken. */
   paid: "paid",
@@ -349,7 +349,7 @@ export function breakAims(es: EncSim, s: LineState): void {
 }
 
 /**
- * As a ride is taken (ride.ts `rideOn`): each Mummer whose move this turn is a cue hits doubled on a riding line, so it
+ * As a ride is taken (ride.ts `rideOn`): each Crusher whose move this turn is a cue hits doubled on a riding line, so it
  * wears its cue's size for their turn. The fee and polish are said in their turn and read `riding`.
  */
 export function foesAtRide(es: EncSim, s: LineState): void {
@@ -471,7 +471,7 @@ export function offLine(s: LineState, c: LineCard): void {
 /**
  * A price in coin is paid whatever is in her purse: each of those she can't pay in full costs her health in its place, one
  * for so much coin, and no Block stops it. What is left over of her coin stays hers.
- * Regression (2026-12-24, somebody new at Private View): with 0 coin every sign said 50 coin, and nothing at all was taken.
+ * Regression (2026-12-24, somebody new at Load-Bearing, Private View then): with 0 coin every sign said 50 coin, and nothing at all was taken.
  */
 const COIN_A_HEALTH = 3;
 export const inHealth = (coin: number): number => Math.round(coin / COIN_A_HEALTH);
@@ -514,13 +514,13 @@ export function polish(es: EncSim, s: LineState, k: number, by: EnemyUid | null)
 /** Who has a trick of hers in his frame, for the page to hang it there as he does it. */
 export type Hung = { readonly by: number };
 
-/** The framer takes the best trick of a riding line that no one has in a frame: it scores only when she lands on him, or once he falls. */
+/** The Magnet pulls the best trick off a riding line that sticks to no one yet: it scores only when she lands on him, or once he falls. */
 function frame(es: EncSim, s: LineState, by: EnemyUid): void {
   if (!riding(s)) return;
   const best = s.cards.filter((c) => !c.plain && c.points > 0 && c.framed === undefined).sort((a, b) => b.points - a.points)[0];
   if (best === undefined) return;
   best.framed = by as number;
-  emitMech(es, LINE, FOE_EV.framed, best.uid, () => `${foeName(es, by)} frames ${cardName(es, best.uid)}: it scores only if you land on it.`, { own: { by: by as number } satisfies Hung });
+  emitMech(es, LINE, FOE_EV.framed, best.uid, () => `${foeName(es, by)} pulls ${cardName(es, best.uid)} off you: it scores only if you land on him.`, { own: { by: by as number } satisfies Hung });
 }
 
 /** A Wright's seize: the `k` tricks nearest the top of her discard pile, held on the exhausted pile until he falls. */

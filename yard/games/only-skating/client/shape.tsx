@@ -656,7 +656,7 @@ export const VALUE = {
 /**
  * The glyphs the client draws (glyphs.tsx gives every one, in the packet's line; no part draws a name not here). The
  * shell's plates draw a status by its id, so the pack's status ids are here (content/keys.ts `STATUS`: `dues`; line/foes.ts
- * `FOE_STATUS`: `lantern`, `oath`, `cue`, `yanked`, `interest`), and her marks (`grabbed`, `roped`, `whistled`, `marked`, `heckled`, `shorthanded`), a trick of hers in a frame (`framed`). Each kind of trick has one symbol everywhere it is shown (LN617): on a
+ * `FOE_STATUS`: `lantern`, `oath`, `cue`, `yanked`, `interest`), and her marks (`grabbed`, `roped`, `whistled`, `marked`, `heckled`, `shorthanded`), a trick of hers that sticks to him (`framed`). Each kind of trick has one symbol everywhere it is shown (LN617): on a
  * card, on the bar, on a spot, on its god's blessings and its Bailiff (`god-<kind>`, the kind's symbol cut as the gods'
  * crack).
  */
@@ -688,7 +688,7 @@ export const GLYPHS = [
   "whistle", "armour", "mend", "cue", "fee", "sign", "heave", "aim", "collect", "plate", "cleared",
   // the Huntsman's net over each kind of trick
   "net-spin", "net-grind", "net-hands", "net-flip",
-  // what a place has standing on a foe: at the front of a queue, and what the Long Mask has told her
+  // what a place has standing on a foe: at the front of a queue, and what the Spear has told her
   "first", "letter",
   // a card that is no trick and gives no Block, by what it does: a look at the draw pile (Wind Up spins, Ask Them opens a debt)
   "scout",

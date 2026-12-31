@@ -185,16 +185,17 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   interest: { svg: cut("M17.5 1.5h4.8L6.5 22.5H1.7Z") + ring(6, 6.5, 3.3, 3.2) + ring(18, 17.5, 3.3, 3.2), title: "Interest" },
   collect: { svg: `<g transform="translate(6.6 12) scale(.62)"><path fill-rule="evenodd" d="${icons["shield"]}" fill="currentColor"/></g>` + LESS, title: "Takes your Block" },
   marked: { svg: `<g transform="translate(12.5 10.5) rotate(-36)">${cut("M-11.5-4.2h3.6l1.8 2H6.1l1.8-2h3.6L8.3 1.2H-8.3ZM-7.4 1.8h4v3.6h-4ZM3.4 1.8h4v3.6h-4Z")}</g>` + strip("M1 22.3H23", 2), title: "Off Balance" },
-  // A critic's cross through the trick she did twice; a trick of hers behind glass.
   aim: { svg: ring(12, 12, 6.8, 3.4) + cut("M10.3.5h3.4v6h-3.4ZM10.3 17.5h3.4v6h-3.4ZM.5 10.3h6v3.4h-6ZM17.5 10.3h6v3.4h-6Z"), title: "Aim" },
-  heckled: { svg: cut("M1.5 2.5h21v14.5H12L6 22.5V17H1.5Z") + crack("M8.5 7l7 5.5M15.5 7l-7 5.5", 1.8), title: "Heckled" },
+  // Two alike, and the second struck out.
+  heckled: { svg: cut("M6 5.500L11.500 12 6 18.500 .5 12ZM18 5.500L23.500 12 18 18.500 12.500 12Z") + `<path d="M12.800 19.500L23.200 4.500" stroke="${SIGN_RED}" stroke-width="3" stroke-linecap="round"/>`, title: "Seen Before" },
   // It goes down: the same card again counts for less.
   stale: { svg: strip("M1.2 4.2L8 11L12.6 6.8L19 14", 3.8) + cut("M23.2 10.5V21.5H12.2Z"), title: "Stale" },
   // A wheel from the side, worn flat where it was slid on: the tread, and the end of the axle in its bearing.
   wheel: { svg: cut("M12 .6A11.400 11.400 0 1 0 19.500 20.600L22.900 15.300A11.400 11.400 0 0 0 12 .6ZM12 6.200A5.800 5.800 0 1 1 12 17.800 5.800 5.800 0 1 1 12 6.200Z") + dot(12, 12, 3), title: "Round" },
   // A card fewer in the hand she is about to be dealt.
   shorthanded: { svg: `<g transform="translate(-.4 -1.5) scale(.84)">${FAN}</g>` + FEWER, title: "Shorthanded" },
-  framed: { svg: THINGS.frame!, title: "Framed" },
+  // His lifting magnet on its cable, and her board on it.
+  framed: { svg: strip("M12 0V4", 2.200) + cut("M5 3.500h14l2.500 6.500h-19Z") + board(15), title: "Stuck to Him" },
   // The undercity's (line/habits.ts), and the bosses': a belly half full, a number struck out, a kind of trick forbidden, a card on its way out of her hand.
   fat: { svg: cut("M10 1c4.5 5.8 7.5 9.5 7.5 13.5a7.5 7.5 0 0 1-15 0C2.5 10.5 5.5 6.8 10 1ZM5.7 14.5a4.3 4.3 0 0 0 4.3 4.3v-2.5a1.8 1.8 0 0 1-1.8-1.8ZM19.7 3.5c1.9 2.4 3 4 3 5.5a3 3 0 0 1-6 0c0-1.5 1.1-3.1 3-5.5Z"), title: "Hot Fat" },
   falls: { svg: cut("M.8 20.9H23.2V23.7H.8ZM8 15.2H14L18.2 5.6L21.2 7L16.5 19.5H8Z") + dot(4, 16.2, 3.3) + strip("M16.8 18.6L22.8 12.4", 2.8), title: "Goes Down" },
@@ -279,8 +280,8 @@ const FACE: { readonly [P in PartyId]: string } = {
   priests: cut("M12 .8c6 4 9.5 13 9 22H3C2.5 13.8 6 4.8 12 .8ZM8 12v6.5q4 3 8 0V12q-4-4-8 0Z"),
   // a smooth bell helm with no face
   knights: cut("M10.5.5h3v2.2c4 .6 6 3.5 6 7.3v8l2.5 5H2l2.5-5v-8c0-3.8 2-6.7 6-7.3Z"),
-  // a skull built of metal plates, its seam and rivets, under a peaked cap
-  keepers: cut("M4.5 7C5.5 2.8 8.5 1 12 1s6.5 1.8 7.5 6H22v3H2V7ZM5.5 11.5h13V17l-2 2v4h-9v-4l-2-2ZM7.5 13.5v3h3.2v-3ZM13.3 13.5v3h3.2v-3Z"),
+  // a blank steel skull with one dark slit in it, on a neck of cables
+  keepers: cut("M12 1c5 0 8.300 3.500 8.300 8.300v4.200L17.500 17h-11l-2.800-3.500V9.300C3.700 4.500 7 1 12 1ZM6.300 8.700v2.900h11.400V8.700Z") + strip("M8.500 18.200V23M12 18.200V23M15.500 18.200V23", 1.900),
   // a wide jaw of square teeth
   brutes: cut("M12 1.5c6 0 9.5 3.5 9.5 7.5v3h-19V9c0-4 3.5-7.5 9.5-7.5ZM6.5 6v3h3.2V6ZM14.3 6v3h3.2V6ZM1.5 13.5h4v3h3v-3h2v3h3v-3h2v3h3v-3h4V19q-1 3.5-5 3.5h-11q-4 0-5-3.5Z"),
   // a pale crawling thing
@@ -291,12 +292,12 @@ const FACE: { readonly [P in PartyId]: string } = {
   privateers: cut("M1 10.5C5 8 6 7 6.5 4.5 7 2 9 1.5 12 1.5s5 .5 5.5 3C18 7 19 8 23 10.5q-11-3-22 0ZM6.5 11.5q5.5-1 11 0V14q-.5 4.5-5.5 4.5T6.5 14ZM9 19.5h6l1 4-4-1.5-4 1.5Z"),
   // a tall mask, longer than a face
   hunter: cut("M12 .5C18 5 18.5 15.5 17 23H7C5.5 15.5 6 5 12 .5ZM8.3 9v3h3V9ZM12.7 9v3h3V9Z"),
-  // a painted mask with a grin under a cap of points and bells
-  troupe: cut("M1 4l6 2.5L12 1l5 5.5L23 4l-3 8H4ZM4.5 13.5h15l-1 5.5-6.5 4-6.5-4ZM8 15.5q4 4 8 0Z"),
+  // the same skull between the two plates of a press
+  troupe: cut("M.8 1h22.4v5.400H.8ZM.8 17.600h22.4V23H.8Z") + cut("M8.700 7.400h6.600l1.600 2.200v3.600l-2.200 3.400H9.300l-2.200-3.400V9.600ZM8.700 10.200v1.900h6.600v-1.900Z"),
   // a great helm split down its middle by the gods' light
   turncoats: cut("M4 1.5h16V18l-4.5 5h-7L4 18ZM6.5 8.5v3h11v-3Z") + crack("M12 2.5l-1 6 1.5 4-1 9", 1.2),
-  // a long mask whose eyeholes sit too high
-  seers: cut("M12 .5C18 5 18.5 15.5 17 23H7C5.5 15.5 6 5 12 .5ZM8.8 4.5v3.5h2.5V4.5ZM12.7 4.5v3.5h2.5V4.5Z"),
+  // a high closed helm of horn with no eyeholes
+  seers: cut("M12 .5C18 5 18.5 15.5 17 23H7C5.500 15.500 6 5 12 .5ZM11.200 5.500V19h1.600V5.500ZM8.200 19.800v1.500h7.600v-1.500Z"),
   undercity: UNDERCITY_SIGN,
   // curled horns over a long face
   collectors: cut("M7 7.5h10l-1 10.5-4 4.5-4-4.5ZM8.8 10.5v3h2.2v-3ZM13 10.5v3h2.2v-3Z") + strip("M7.5 9C6.5 2.5 1 2 2.5 8.5M16.5 9c1-6.5 6.5-7 5-.5", 3.2),

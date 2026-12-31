@@ -164,30 +164,30 @@ export const SPOTS = {
   plinths: { in: "deep-end", fights: ["a3-first-brooms"], rides: "the tops of three plinths", hour: "white-morning", hero: { x: 0.165, y: 0.588 }, floor: 0.73, perches: [{ x: 0.85, y: 0.66 }], lit: [0.592, 0.867], sign: { x: 0.403, y: 0.57 }, near: { x: 0.408, y: 0.57, size: 0.7 }, moves: ["case", "kept"] },
   // Lights off, and one spot on a bag a long way away.
   "plinths-far": { in: "deep-end", set: "plinths", fights: ["a3-lost"], rides: "the tops of three plinths", hour: "one-spot", hero: { x: 0.165, y: 0.588 }, floor: 0.73, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .402, y: .428, size: .72 }, near: { x: .418, y: .43, size: .54 }, moves: ["bag"] },
-  // A cart with a painted sea on it, in an emptied pool.
-  cart: { in: "deep-end", fights: ["a3-first-play"], rides: "the front boards of its stage", hour: "footlights", hero: { x: 0.165, y: 0.592 }, floor: 0.732, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.326, y: 0.491 }, near: { x: 0.323, y: 0.521, size: 0.7 }, moves: ["sea", "sun-1", "sun-2", "sun-3"] },
-  // The scenery up backwards, the props all over.
-  "cart-again": { in: "deep-end", set: "cart", fights: ["a3-rewrite"], rides: "the front boards of its stage", hour: "footlights-red", hero: { x: 0.165, y: 0.592 }, floor: 0.732, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.326, y: 0.491 }, near: { x: .328, y: .52, size: .55 }, moves: ["curtain"] },
-  // The curtain, two floors of it, with one hole for an eye.
-  stalls: { in: "deep-end", fights: ["a3-review"], rides: "the seat backs of the front row", hour: "house-lights-down", hero: { x: 0.165, y: 0.586 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.405, y: 0.345 }, near: { x: 0.405, y: 0.345, size: 0.72 }, moves: ["stars"] },
+  // The dome's inner door, round, of steel, as high as a house, with three locks as big as cartwheels (docs/yard/only-skating/cast.md, 3).
+  cart: { in: "deep-end", fights: ["a3-first-play"], rides: "the sill of the door, which runs up like a ramp", hour: "footlights", hero: { x: 0.165, y: 0.592 }, floor: 0.732, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.326, y: 0.491 }, near: { x: 0.323, y: 0.521, size: 0.7 }, moves: ["sea", "sun-1", "sun-2", "sun-3"] },
+  // The same door from inside, shut behind her, and in the wall beside it a niche exactly her size.
+  "cart-again": { in: "deep-end", set: "cart", fights: ["a3-rewrite"], rides: "the same sill", hour: "footlights-red", hero: { x: 0.165, y: 0.592 }, floor: 0.732, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.326, y: 0.491 }, near: { x: .328, y: .52, size: .55 }, moves: ["curtain"] },
+  // Where his guns were tried: steel plates one behind the other, each twice as thick as the one before.
+  stalls: { in: "deep-end", fights: ["a3-review"], rides: "the rail the big gun ran back on", hour: "house-lights-down", hero: { x: 0.165, y: 0.586 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.405, y: 0.345 }, near: { x: 0.405, y: 0.345, size: 0.72 }, moves: ["stars"] },
   // A hundred white ledges and not a scratch on them.
   plaza: { in: "deep-end", fights: ["a3-ledges"], rides: "the nearest ledge", hour: "hard-noon", hero: { x: 0.165, y: 0.6 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: .408, y: .302 }, near: { x: .408, y: .302, size: .8 }, moves: ["ledges"] },
-  // Her scratch has a frame, and a rope round it.
+  // Her scratch has a rope round it, and a paper label.
   "plaza-roped": { in: "deep-end", set: "plaza", fights: ["a3-seen"], rides: "the nearest ledge", hour: "closing-time", hero: { x: 0.165, y: 0.6 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: .408, y: .302 }, near: { x: .408, y: .302, size: .8 }, moves: ["rope", "rope2"] },
   // A sundial with the shadow of somebody who is not there.
   dial: { in: "deep-end", fights: ["a3-masks"], rides: "the blade of the dial", hour: "long-shadow", hero: { x: 0.165, y: 0.594 }, floor: 0.73, perches: [{ x: 0.85, y: 0.662 }], lit: [0.592, 0.867], sign: { x: 0.424, y: 0.33 }, moves: ["shadow"] },
   // A storm drain cut out whole and set on a plinth.
   ditch: { in: "deep-end", fights: ["a3-ditch"], rides: "its concrete lip", hour: "gallery-lamp", hero: { x: 0.165, y: 0.578 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.402, y: 0.46 }, moves: ["water", "level"] },
-  // A gold frame as big as a house, with nothing in it.
-  frame: { in: "deep-end", fights: ["a3-hook"], rides: "the bottom of the frame", hour: "picture-lights", hero: { x: 0.165, y: 0.596 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.4215, y: 0.268 }, near: { x: 0.4215, y: 0.47, size: 0.8 }, moves: ["frame"] },
-  // A lot number on it, half in its crate.
-  "frame-sold": { in: "deep-end", set: "frame", fights: ["a3-bids"], rides: "the bottom of the frame", hour: "sale-lights", hero: { x: 0.165, y: 0.596 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.4175, y: 0.245, size: 0.92 }, near: { x: 0.4215, y: 0.47, size: 0.8 }, moves: ["paddle"] },
+  // A wall of black iron four storeys high that pulls, and everything steel that ever came near it.
+  frame: { in: "deep-end", fights: ["a3-hook"], rides: "a tram rail it has torn up", hour: "picture-lights", hero: { x: 0.165, y: 0.596 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.4215, y: 0.268 }, near: { x: 0.4215, y: 0.47, size: 0.8 }, moves: ["frame"] },
+  // The same wall stripped for moving: what hung on it lies in two heaps.
+  "frame-sold": { in: "deep-end", set: "frame", fights: ["a3-bids"], rides: "the torn rail, laid from heap to heap", hour: "sale-lights", hero: { x: 0.165, y: 0.596 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.4175, y: 0.245, size: 0.92 }, near: { x: 0.4215, y: 0.47, size: 0.8 }, moves: ["paddle"] },
   // A wall of letters never delivered.
   post: { in: "deep-end", fights: ["a3-blind"], rides: "the sorting bench", hour: "grey-skylight", hero: { x: 0.165, y: 0.594 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], sign: { x: 0.399, y: 0.293, pen: true }, near: { x: .399, y: .373, size: .62, pen: true }, moves: ["letter"] },
-  // A ticket machine and its number, seven figures long.
-  queue: { in: "deep-end", fights: ["a3-next"], rides: "the brass bar of the queue, wound down into a bowl", hour: "strip-light", hero: { x: 0.165, y: 0.582 }, floor: 0.732, perches: [{ x: 0.85, y: 0.662 }], lit: [0.592, 0.867], sign: { x: 0.393, y: 0.541 }, near: { x: .396, y: .522, size: .62 }, moves: ["number"] },
-  // A thing under a cloth, and nobody has lifted it.
-  buffet: { in: "deep-end", fights: ["a3-private"], rides: "the long table, between the glasses", hour: "chandelier", hero: { x: 0.165, y: 0.594 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: .428, y: .3, size: .88 }, near: { x: .432, y: .32, size: .62 }, moves: ["cloth"] },
+  // A passage between two walls of black stone, wide enough for one, and a stone door at the end of it.
+  queue: { in: "deep-end", fights: ["a3-next"], rides: "the brass handrail, which curls into a bowl at the mouth of the passage", hour: "strip-light", hero: { x: 0.165, y: 0.582 }, floor: 0.732, perches: [{ x: 0.85, y: 0.662 }], lit: [0.592, 0.867], sign: { x: 0.393, y: 0.541 }, near: { x: .396, y: .522, size: .62 }, moves: ["number"] },
+  // The lowest cellar: the whole dome rests on one slab, and the slab on the shoulders of whoever stands in here.
+  buffet: { in: "deep-end", fights: ["a3-private"], rides: "a piece of the slab that has come down already", hour: "chandelier", hero: { x: 0.165, y: 0.594 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: .428, y: .3, size: .88 }, near: { x: .432, y: .32, size: .62 }, moves: ["cloth"] },
   // A stone hand as big as a bus that has let go of a sword.
   sword: { in: "deep-end", fights: ["a3-oath"], rides: "the sword, flat", hour: "cold-behind", hero: { x: 0.165, y: 0.596 }, floor: 0.734, perches: [{ x: 0.74, y: 0.664 }], lit: [0.74], sign: { x: 0.424, y: 0.4 }, moves: ["hand", "fist"] },
   // A room with everything taken, pale shapes where it hung.

@@ -69,7 +69,7 @@ export const LORD = {
   /** What a mark costs him as her turn ends, and what it costs her on each floor. */
   him: { hard: 80, regular: 52 },
   her: { hard: [1, 1, 2], regular: [1, 1, 2] },
-  /** The marks each Attendant rubs out as her turn ends, if he still stands. */
+  /** The marks each Attendant scrapes out as her turn ends, if he still stands. */
   rubs: { hard: 1, regular: 1 },
   /** What he hits for as he calls his Attendants and as he comes for her himself, turn about, before the act's level. */
   hits: { calls: 3, comes: 4 },
@@ -609,8 +609,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   "a3-boss": {
     says: (hard) => floorSays(hard, lords<readonly number[]>(LORD.her, hard)[0]!),
     ahead: (hard) => `You can't land on him before ${lords(LORD.wants, hard)} marks. Each trick makes a mark, and each turn it costs him ${lords(LORD.him, hard)} health and you ${lords<readonly number[]>(LORD.her, hard)[0]}.`,
-    rule: (hard) => `Every trick you do leaves a mark. He won't set foot on a clean floor: you can't land on him until there are ${lords(LORD.wants, hard)}. As your turn ends each Attendant still standing rubs out ${lords(LORD.rubs, hard)}, and then every mark left costs him ${lords(LORD.him, hard)} health and you ${lords<readonly number[]>(LORD.her, hard)[0]}, and Block doesn't stop it. They stay for the next turn. When he falls, his marks cost you health at once, he has them filled in, and he gets up beside a clean floor with more health. He has sand for ${numberWord(FILLS)}; on the last floor a mark costs you ${lords<readonly number[]>(LORD.her, hard)[FILLS]}.`,
-    more: (hard) => `You can't land on him until it has ${numberWord(lords(LORD.wants, hard))}. As your turn ends each Attendant still up rubs out ${numberWord(lords(LORD.rubs, hard))}, and then the marks cost you both; Block doesn't stop that.`,
+    rule: (hard) => `Every trick you do leaves a mark. He won't set foot on a clean floor: you can't land on him until there are ${lords(LORD.wants, hard)}. As your turn ends each Attendant still standing scrapes out ${lords(LORD.rubs, hard)}, and then every mark left costs him ${lords(LORD.him, hard)} health and you ${lords<readonly number[]>(LORD.her, hard)[0]}, and Block doesn't stop it. They stay for the next turn. When he falls, his marks cost you health at once, he has them filled in, and he gets up beside a clean floor with more health. He has sand for ${numberWord(FILLS)}; on the last floor a mark costs you ${lords<readonly number[]>(LORD.her, hard)[FILLS]}.`,
+    more: (hard) => `You can't land on him until it has ${numberWord(lords(LORD.wants, hard))}. As your turn ends each Attendant still up scrapes out ${numberWord(lords(LORD.rubs, hard))}, and then the marks cost you both; Block doesn't stop that.`,
     name: "The floor",
     thing: "marks",
     sign: (h, at) => {
@@ -663,12 +663,12 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     things: (at) => ({ sand1: filled(at) > 0 ? 1 : 0, sand2: filled(at) > 1 ? 1 : 0 }),
     chalked: ({ now }) => [now.n],
     note: (at) => {
-      const rubbed = at.now.n - marksLeft(at), says = [...(wanting(at) > 0 ? [`${wanting(at)} more and you can land on him`] : []), ...(rubbed === 0 ? [] : [`his Attendants rub ${rubbed} out first`])];
+      const rubbed = at.now.n - marksLeft(at), says = [...(wanting(at) > 0 ? [`${wanting(at)} more and you can land on him`] : []), ...(rubbed === 0 ? [] : [`his Attendants scrape ${rubbed} out first`])];
       return says.length === 0 ? null : says.join("; ");
     },
     stands: (at, uid) => {
       const left = FILLS - filled(at);
-      if (uid !== lordOf(at)) return kindOf(at.es, "deep_attendant").includes(uid) ? [{ id: "cloth", name: "His Cloth", says: `As your turn ends he rubs ${numberWord(lords(LORD.rubs, isHard(at.es)))} ${lords(LORD.rubs, isHard(at.es)) === 1 ? "mark" : "marks"} out, if he still stands.` }] : [];
+      if (uid !== lordOf(at)) return kindOf(at.es, "deep_attendant").includes(uid) ? [{ id: "cloth", name: "Scrapes It Out", says: `As your turn ends he scrapes ${numberWord(lords(LORD.rubs, isHard(at.es)))} ${lords(LORD.rubs, isHard(at.es)) === 1 ? "mark" : "marks"} out, if he still stands.` }] : [];
       return [
         ...(wanting(at) > 0 ? [{ id: "clean_floor", name: "Not on a Clean Floor", says: `You can't land on him until there are ${lords(LORD.wants, isHard(at.es))} marks on his floor. The marks still cost him.`, n: wanting(at) }] : []),
         { id: "fill_it_in", name: "Fill It In", says: left === 0 ? "He has no sand left. When he falls it is over." : `When he falls his marks cost you health at once, and he gets up beside a clean floor. He has sand for ${left === 1 ? "one more" : numberWord(left)}.` },

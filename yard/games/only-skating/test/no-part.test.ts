@@ -17,7 +17,7 @@ const withHim = (key: string): GameState => edit(game, unhurt(spotFight(key, { d
 });
 const him = (s: GameState): number => debtIn(game, s).standing[0]!.uid;
 
-// Regression (2026-12-24, somebody new in the asks' rooms): one stood in Next in Line as if he were in the line and hit all the same, and another
+// Regression (2026-12-24, somebody new in the asks' rooms): one stood in Single File, Next in Line then, as if he were in the line and hit all the same, and another
 // stayed in the flooded Ditch, and nothing on either had said so.
 it("a debt's Bailiff whom the place's rule passes over has it on his sign, and nobody else has", () => {
   const rooms = Object.keys(FIGHTS).filter((key) => rowOf(key)?.passes !== undefined);
@@ -28,7 +28,7 @@ it("a debt's Bailiff whom the place's rule passes over has it on his sign, and n
   }
   expect(rooms.length).toBeGreaterThan(5);
 });
-it("and what it says is so: he hits her in Next in Line, and is still there after the flood", () => {
+it("and what it says is so: he hits her in Single File, and is still there after the flood", () => {
   const next = lineFor(withHim("a3-next"), 10), idle = edit(game, next, (es) => void (es.enc.enemies.find((e) => (e.uid as number) === him(next))!.justIn = true));
   expect(endTurn(game, idle).state.run.hp).toBeGreaterThan(endTurn(game, next).state.run.hp);
   const ditch = lineFor(withHim("a3-ditch"), 900), was = standing(ditch), first = was.find((e) => e.uid !== him(ditch))!, after = standing(endTurn(game, ditch, `land:${first.uid}`).state);

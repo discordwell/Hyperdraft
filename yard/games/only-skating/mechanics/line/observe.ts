@@ -807,14 +807,14 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
   if (v.marks.whistled) out.push("  Whistled: you cannot ride this turn.");
   if (v.marks.sand > 0) out.push(`  Sand: your next landing deals ${v.marks.sand} less.`);
   if (v.marks.marked) out.push(`  Off Balance: your next landing is ${shareWord(0.2)} smaller.`);
-  if (v.marks.heckled) out.push("  Heckled: a trick of the same kind as the one before it scores nothing this turn.");
+  if (v.marks.heckled) out.push("  Seen before: a trick of the same kind as the one before it scores nothing this turn.");
   if (v.marks.lifted.length > 0) out.push(`  Shorthanded: your draw was ${v.marks.lifted.length} short this turn.`);
   const m = v.management;
   if (m.worms > 0) out.push(`  Worms in your bearings: ${m.worms === 1 ? "one spin" : `${m.worms} spins`} of your landing ${m.worms === 1 ? "counts" : "count"} for nothing.`);
   if (m.hush?.next === true) out.push("  The next trick scores nothing.");
   for (const b of m.bans) out.push(`  A sign says NO ${KIND_WORD[b.kind].many.toUpperCase()}: each one hits you for ${b.hits}.`);
-  if (m.long !== null) out.push(`  Too long: ${longSays(m.long)}`);
-  for (const c of v.cards) if (c.framed !== undefined) out.push(`  In a frame: ${c.name} scores only if you land on the foe who has it.`);
+  if (m.long !== null) out.push(`  The Gunner: ${longSays(m.long)}`);
+  for (const c of v.cards) if (c.framed !== undefined) out.push(`  Stuck to him: ${c.name} scores only if you land on the foe who has it.`);
   const c = v.crowd;
   if (c !== null && c.asks !== null) out.push(`  The crowd asks what you came to do: ${c.asks.map((x) => `${KIND_WORD[x.kind].many} (${crowdCards(x.tricks)} in your deck)`).join(", ")}. Each card of that kind in a landing adds ${figure(c.step)} more than the last.`);
   if (c !== null && c.called !== null) out.push(`  The crowd wants ${KIND_WORD[c.called].many}: ${c.n === 0 ? "none" : crowdCards(c.n)} in the line, +${figure(c.adds)}. The next adds ${figure(c.next)}.`);

@@ -1819,7 +1819,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "plate-and-takers",
       q: `I have ${PARTS.unbending_plate.name}. Can they still take my Block?`,
       a: `Yes. It only keeps your Block from falling as your turn starts. ${capital(gods.grind.name)}'s Bailiff still takes half of it before he hits, and a move that takes the Block you have left takes all of it.`,
-      also: ["Why did my Block go when it is supposed to stay?", "Does the Picture Framer take Block that stays?", "Half my Block vanished before he hit me", "Can they take Block that stays?"],
+      also: ["Why did my Block go when it is supposed to stay?", "Does the Magnet take Block that stays?", "Half my Block vanished before he hit me", "Can they take Block that stays?"],
     },
   ],
   // ---- the dark gods ---------------------------------------------------------------------------------------------------------

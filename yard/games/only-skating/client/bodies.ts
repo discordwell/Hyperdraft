@@ -122,7 +122,7 @@ export const BODIES = {
   // A cleaver in one hand and the lid of his pot in the other: the one stands up beside his head as he stands and comes down on her; the other claps down over her, or comes off the pot.
   cook: { falls: "sits", goes: "stamps", foot: "foe.step.heavy", lies: "foe.lid", idles: "minds", away: 20, top: 1.17, raises: true, strikes: { blow: "cleave", knife: "cleave", grab: "clap", flame: "dips", shot: "dips", gong: "gongs", [BOOT]: "stomp", guard: "hunch" } },
   // A quill as large as he is, its nib on the boards before him. He stabs with it, strikes something out with it from where he stands, or is at the point of it with his thumb.
-  critic: { falls: "topples", goes: "runs", foot: "foe.step.man", lies: "foe.quill", away: 20, top: 1.07, strikes: { blow: "stars", knife: "stars", reach: "cut", guard: "sharpen", [BOOT]: "shoos" } },
+  critic: { falls: "topples", goes: "runs", foot: "foe.step.man", lies: "foe.quill", away: 20, top: 1.07, strikes: { blow: "stars", gun: "stars", reach: "cut", guard: "sharpen", [BOOT]: "shoos" } },
   // A door on two legs with a bell for a head, and a hammer made of two more as high as he is; and his captain, who has a second bell set down over the first and a larger hammer.
   knight: DOOR,
   captain: DOOR,

@@ -116,7 +116,7 @@ export const HAND_TALLEST = 222;
  */
 const SIGN = { to: 425, last: 551, foot: 76 } as const;
 const signTo = (place: FightPlace): number => (place === "last-park" ? SIGN.last : SIGN.to);
-/** How high the row over a head is, and how much more with what a debt asks, which stands over it: on a perch in Next in Line that stood half off the page. */
+/** How high the row over a head is, and how much more with what a debt asks, which stands over it: on a perch in Single File that stood half off the page. */
 const ROW = { high: 72, asks: 24 } as const;
 /** How far over a head that row stands. */
 const OVER_HEAD = 6;
@@ -1172,7 +1172,7 @@ export function managementChips(v: ManagementView, /** The place's own sign coun
   return [
     ...(v.worms > 0 ? [{ glyph: "spin", title: "Worms", n: v.worms, minus: true as const, tip: `Worms in your bearings: ${v.worms === 1 ? "one spin" : `${v.worms} spins`} of each landing ${v.worms === 1 ? "counts" : "count"} for nothing. Beat what they came from.` }] : []),
     ...(v.hush === null || counted ? [] : [{ glyph: "hush", n: v.hush.nth, tip: `${v.hush.next ? "Your next trick scores nothing." : `Trick number ${v.hush.nth} each turn scores nothing.`}` }]),
-    ...(v.long === null ? [] : [{ glyph: "trick", n: v.long.left, tip: `Too long: ${longSays(v.long)}` }]),
+    ...(v.long === null ? [] : [{ glyph: "trick", n: v.long.left, tip: `The Gunner: ${longSays(v.long)}` }]),
   ];
 }
 
@@ -1250,7 +1250,7 @@ function holdsChips(e: EnemyView, seized: readonly Seized[], mech: FightMech | n
     ...(up === undefined ? [] : [{ glyph: "gets_up", n: up.times ?? up.with, tip: risesSaid(up, mech?.line.board?.on === "encore") }]),
     ...(held.length === 0 ? [] : [{ glyph: "kept", n: held.length, tip: held[0]!.aTurn === true ? `Has ${held.map((x) => x.card).join(", ")} from your last landing. ${held.length === 1 ? "It is" : "They are"} yours again as this turn ends.` : `Has taken ${held.map((x) => x.card).join(", ")} from your discard pile. Beat it to get ${held.length === 1 ? "that card" : "them"} back.` }]),
     ...(lifted === 0 ? [] : [{ glyph: "shorthanded", n: lifted, tip: `Took ${lifted === 1 ? "a card" : `${lifted} cards`} of this turn's hand.` }]),
-    ...(framed.length === 0 ? [] : [{ glyph: "framed", n: framed.length, tip: `Has ${framed.map((c) => `${c.name} (${c.points})`).join(", ")} in a frame. Land on it, or beat it, and ${framed.length === 1 ? "it counts" : "they count"}.` }]),
+    ...(framed.length === 0 ? [] : [{ glyph: "framed", n: framed.length, tip: `${framed.map((c) => `${c.name} (${c.points})`).join(", ")} ${framed.length === 1 ? "sticks" : "stick"} to him. Land on him, or fell him, and ${framed.length === 1 ? "it counts" : "they count"}.` }]),
     ...(god === null ? [] : [{ glyph: godGlyph(god), n: 1, shown: "none" as const, tip: collectsFor(god, forDebt(mech, e.uid as number)) }]),
   ];
 }
@@ -1458,7 +1458,7 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
     return stands.length === 0 ? null : { chips: stands, unread: false };
   }
   const i = e.intent;
-  // What this one takes, not what is taken: of two Framers the first has it all.
+  // What this one takes, not what is taken: of two Magnets the first has it all.
   const spare = (enc.mech as Partial<FightMech> | undefined)?.line?.ride.collectors?.reduce((n, c) => n + (c.foe === (e.uid as number) ? c.n : 0), 0) ?? 0;
   const grows = (enc.mech as Partial<FightMech> | undefined)?.line?.grows?.find((g) => g.uid === (e.uid as number));
   const does = partsOf(i), first = does.findIndex((p) => p.part === "hit");
@@ -1549,7 +1549,7 @@ const metBy = (enc: EncounterView, m: Pick<Parameters<SceneOf>[0], "landed" | "v
   return was !== undefined && (now === undefined || now.hp < was.hp || now.block < was.block);
 };
 /**
- * What the Critic makes of her first landing at First Night, which he gives stars to (the shell's cinema/figure/idles.ts `MANNERS`): he
+ * What the Gunner makes of her first landing at The Proving Ground, which goes through so many of his plates (the shell's cinema/figure/idles.ts `MANNERS`): he
  * weighs a line that has one; none for what it was, and he has seen enough; all there are, and he is pleased, as nobody has seen him in
  * thirty years. He knows as she lands, and not once the turn is over.
  */

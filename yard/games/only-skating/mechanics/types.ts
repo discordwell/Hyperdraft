@@ -189,11 +189,11 @@ export type CardLine = {
  * - `seize` (the Wrights): a trick of her discard pile is held until that Wright falls;
  * - `penance` (the Sisters): this act hits `n` more for each trick she played this turn (the intent shows the sum);
  * - `mark` (the Bought): her next landing is a fifth smaller;
- * - `heckle` (the Mummers' critic): on her next turn a trick of the same kind as the one before it scores nothing;
- * - `frame` (the Attendants' framer): the best trick of a riding line scores only when she lands on him, while he stands;
+ * - `heckle` (whoever steps in at The Stairs of Old): on her next turn a trick of the same kind as the one before it scores nothing;
+ * - `frame` (the Magnet): the best trick of a riding line scores only when she lands on him, while he stands;
  * - `aim` (the Huntsman): the move is lost when she takes `n` or more of his health in the turn before it;
- * - `collect` (the Receiver, and its arm out of Velvet; the Attendants' framer): the Block she has left goes on that foe, who wears it;
- * - `lift` (the Licensed, the Mummers' critic): `n` of the cards her next turn would draw, never the last of them.
+ * - `collect` (the Receiver, and its arm out of Velvet; the Magnet): the Block she has left goes on that foe, who wears it;
+ * - `lift` (the Licensed, the Gunner): `n` of the cards her next turn would draw, never the last of them.
  */
 export type LineFoeEv = "polish" | "pocket" | "rope" | "grab" | "whistle" | "fee" | "sand" | "eat" | "seize" | "penance" | "mark" | "heckle" | "frame" | "aim" | "collect" | "lift";
 export const LINE_FOE_EVS: readonly LineFoeEv[] = ["polish", "pocket", "rope", "grab", "whistle", "fee", "sand", "eat", "seize", "penance", "mark", "heckle", "frame", "aim", "collect", "lift"];
@@ -204,7 +204,7 @@ export const DEBT_FOE_EVS: readonly DebtFoeEv[] = ["sign"];
 
 /**
  * A hit word on a foe's `attack` (core `AttackOp.flags`), worded by the modules' `hitWords`:
- * - `cue` (the Mummers): doubled on a riding line (line);
+ * - `cue` (the Crushers): doubled on a riding line (line);
  * - `loot` (the Levy, the Licensed, the Pay Wagon): what passes her Block also takes that much coin (line);
  * - `lantern` (the Lantern Men): 2 harder for each blessing she holds (line, read from the debt's public state);
  * - `oath` (the Oathless): 3 harder for each debt she owes (line, the same);
@@ -248,7 +248,7 @@ export type TollView = { readonly asks: readonly (TollPrice & { readonly key: st
  * - `fat` (Suet the Cook): a landing on him burns her for 1 for each `n` health it takes, so one huge line is paid for in Block;
  * - `seen` (Lord Alabaster): a landing no bigger than the biggest she has put on him counts for one part in `n`, so her lines
  *   have to climb;
- * - `long` (the Critic): each trick past her `n`th of a turn hits her for `hits`, so a deck that never stops drawing is asked
+ * - `long` (the Gunner): each trick past her `n`th of a turn hits her for `hits`, so a deck that never stops drawing is asked
  *   when it will;
  * - `interest` (the Receiver): its hits are `n` more every turn, from its arm's first out of Velvet at 1 (`line/park.ts`).
  *
@@ -443,7 +443,7 @@ export type LineCard = {
   readonly nth?: number;
   /** It lies there for a turn the card waited (`company.ts` `waited`): what lasts past the fight comes from the card's own place in the line, and not from this one. */
   readonly waited?: true;
-  /** The foe who has it in a frame, by uid: it scores only in a landing on that foe, while he stands (`landing.ts` `counted`). */
+  /** The foe it sticks to, by uid: it scores only in a landing on that foe, while he stands (`landing.ts` `counted`). */
   framed?: number;
 };
 
@@ -1019,7 +1019,7 @@ export type Idle = { readonly says: string; readonly acts: readonly string[]; re
 
 /** The line as a screen reads it (`observe`'s `mech.line`). */
 export type LineView = {
-  /** `framed`: the foe who holds it in a frame, by uid; it scores only in a landing on that foe. */
+  /** `framed`: the foe it sticks to, by uid; it scores only in a landing on that foe. */
   readonly cards: readonly { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; /** A plain card: how many of its points the multiplier works on, where it does on any. */ readonly into?: number; readonly framed?: number; /** How much of itself it counts for, where that is less than the whole (`line/stale.ts`). */ readonly stale?: number; /** How often it counts, where that is more than once (`line/wheel.ts`). */ readonly countsUp?: number; /** The share of what outlasts the fight, where that is another. */ readonly outlasts?: number; /** What it has put on the bar, by its print and by its words, a kind it put none of left out. */ readonly put: Symbols }[];
   /** What a landing counts, a framed trick's points left out. */
   /** `from`: on a line with no card in it yet, the parts of hers that left them there. */

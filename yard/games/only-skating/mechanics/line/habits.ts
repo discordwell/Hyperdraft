@@ -41,7 +41,7 @@ export function habitTrait(h: FoeHabit): TraitDef {
     case "seen":
       return { id: "seen", name: "Seen Better", says: `A landing no bigger than the best you have put on him does ${h.n === 2 ? "half" : `one part in ${h.n}`}.` };
     case "long":
-      return { id: "long", name: "Too Long", says: `Each trick past your ${NTH[h.n] ?? `${h.n}th`} in a turn hits you for ${h.hits ?? 0}.` };
+      return { id: "long", name: `Holds ${capitalize(numberWord(h.n))}`, says: `Each trick past your ${NTH[h.n] ?? `${h.n}th`} in a turn hits you for ${h.hits ?? 0}.` };
     case "interest": {
       const says = (n: number): string => `It hits ${n} harder every turn.`;
       return { id: "interest", name: "Interest", says: says(h.n), ...(h.hard === undefined || h.hard === h.n ? {} : { hardSays: says(h.hard) }) };

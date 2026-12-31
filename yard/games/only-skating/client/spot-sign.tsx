@@ -136,7 +136,7 @@ const favoursPad = (z: Size): number => z.pad * 0.75;
 /**
  * How far to the right the sign reaches, in px of the page as drawn: its thing with the number that counts, its price, a
  * mark each, what it pays and the kinds that count for more. Regression (2026-12-24): on a phone who is next in hung over
- * the coin a landing costs in the Private View.
+ * the coin a landing costs at Load-Bearing.
  */
 export function signEnd(line: LineView, price: Seen | null, box: Pick<DesignBox, "form">): number {
   const z = sizeOf(box), has = signHas(line), { says, over, kinds, pays, lost, priced } = has, sign = says?.sign, marks = (sign?.marks ?? []).filter(onSign);

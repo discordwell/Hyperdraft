@@ -328,7 +328,7 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
       if (!dead && said.length > too.filter((u) => now === null || !now.enemies.some((f) => f.uid === u)).length) out("land/then-falls", `"${x}", and ${too} fell after it`);
     } else if (COMES_OUT.test(x)) {
       if (!dead && !won && !comesOut) out("land/comes-out", x);
-    } else if (/^Who steps in cuts (.+) cards? from your next hand\.$/.test(x)) {
+    } else if (/^Who steps in takes (.+) cards? out of your next hand\.$/.test(x)) {
       if (!dead && !won && !goes && line(d, FOE_EV.lifted).length === 0) out("land/in-lifts", x);
     } else if (/^Who steps in has hold of you\.$/.test(x)) {
       if (!dead && !won && !goes && line(d, FOE_EV.grabbed).length === 0) out("land/in-grabs", x);

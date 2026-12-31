@@ -498,7 +498,7 @@ function stopsOf(turn: SkateObs["turn"], blows: ReadonlyMap<number, unknown>): {
 /** Whether she holds this part. */
 export const holdsPart = (o: Pick<SkateObs, "run">, k: PartKey): boolean => o.run.relics.some((r) => r.relic === (k as string));
 
-/** Who has a trick of the line in a frame, by the name the fight shows it. */
+/** Whom a trick of the line sticks to, by the name the fight shows it. */
 const framerOf = (o: SkateObs, uid: number): string => (o.screen.view === "encounter" ? o.screen.enemies.find((e) => (e.uid as number) === uid)?.name : undefined) ?? "One of them";
 
 /**

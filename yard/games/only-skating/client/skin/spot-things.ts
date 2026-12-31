@@ -20,7 +20,6 @@ const board = (y: number): string => P(`M4 ${y - 1.5}q1 1.5 3 1.5h10q2 0 3-1.5`,
 const helmet = F("M-5 .8a5 5 0 0 1 10 0Z") + P("M-6.4 1.9h12.8", 2.1);
 const bell = F("M12 2a1.9 1.9 0 0 1 1.9 1.9v.6c3.2.9 5 3.6 5 7.200v3.900l2.100 2.800H3l2.100-2.800v-3.900c0-3.600 1.800-6.300 5-7.200v-.6A1.900 1.900 0 0 1 12 2Z") + D(12, 20.700, 2.100);
 const pot = F("M-5-2.300h10v3.600a2.200 2.200 0 0 1-2.200 2.200h-5.600a2.200 2.200 0 0 1-2.200-2.200Z") + P("M-6-3.100h12", 1.500) + P("M-5.400-.900q-2.300.2-2 2.200M5.400-.900q2.300.2 2 2.200", 1.300);
-const star = F("M0-5.200l1.500 3.500 3.800.3-2.900 2.500.9 3.700L0 2.800l-3.300 2 .9-3.700-2.900-2.500 3.800-.3Z");
 const stone = F("M-1.700-1.700h3.400v3.400h-3.400Z");
 
 
@@ -109,8 +108,8 @@ export const THINGS = {
   // ---- Act 3 ----
   /** A glass come down over a card of hers. */
   case: P("M4.800 17V9.700a7.200 7.200 0 0 1 14.400 0V17", 2) + D(12, 1.800, 1.500) + F("M9.300 7h5.400v8H9.300Z") + F("M2.500 18.400h19v3.400h-19Z"),
-  /** The painted sea at the back of the cart's stage. */
-  sea: F("M1 9.600q2.750-5.400 5.500 0q2.750-5.400 5.500 0q2.750-5.400 5.500 0q2.750-5.400 5.500 0v2.900H1Z") + F("M1 17.600q1.400-2.700 2.750-2.700t2.750 2.700q1.400-2.700 2.750-2.700t2.750 2.700q1.400-2.700 2.750-2.700t2.750 2.700q1.400-2.700 2.750-2.700t2.750 2.700v3.900H1Z"),
+  /** The three locks on the dome's inner door. */
+  sea: [4.300, 12, 19.700].map((x) => T(D(0, -4.200, 3.500) + F("M-1.500-3h3l2 10.500h-7Z"), x, 11)).join(""),
   /** Six white ledges. */
   ledges: F("M1.500 5.500H7v4.600H1.500ZM9.250 5.500h5.500v4.600h-5.500ZM17 5.500h5.500v4.600H17ZM1.500 13.900H7v4.600H1.500ZM9.250 13.900h5.500v4.600h-5.500ZM17 13.900h5.500v4.600H17Z"),
   /** Two brass posts and the velvet between them. */
@@ -119,25 +118,27 @@ export const THINGS = {
   shadow: E(12, 16.200, 10.400, 5.200, 2) + F("M10.600 16.600V3.200l6.600 13.400Z") + P("M4.600 16.200h1.600M12 19.600v-1M7 12.900l.9.700", 1.500),
   /** The storm drain's mouth, and what comes out of it. */
   water: O(7.500, 7, 4.900, 2.500) + F("M7.500 5.400c6.500-.2 9.500 3 9.800 8.600h-4.300c-.3-3-2-4.600-5.500-4.900Z") + P("M1.500 18q2.600-3 5.250 0t5.250 0t5.250 0t5.250 0", 2.200) + P("M1.500 22q2.600-3 5.250 0t5.250 0t5.250 0t5.250 0", 1.800),
-  stars: T(star, 5.200, 15.200, -8, 0.880) + T(star, 12, 8.200, 0, 1.150) + T(star, 18.800, 15.200, 8, 0.880),
-  /** The gold frame with nothing in it, on its nail: without that it was a card with nothing on it (glyphs.tsx `plain`). */
-  frame: D(12, 2.300, 1.900) + P("M4 9L12 2.300L20 9", 1.900) + F("M1 8.200h22v14.800H1ZM5 12.200v6.800h14v-6.800Z"),
+  /** A steel plate with a hole through it, and a bolt in each corner. */
+  stars: F("M1.500 1.500h21v21h-21ZM4 4v2.400h2.400V4ZM17.600 4v2.400H20V4ZM4 17.600V20h2.400v-2.400ZM17.600 17.600V20H20v-2.400ZM12 5.800l1.500 3.200 3.600-1.200-1.500 3.400 3.100 1.900-3.600.9.800 3.700-3.200-2-2.300 2.900-.6-3.800-3.900.3 2.600-2.700-2.500-2.500 3.700.1Z"),
+  /** Her board on a wall of iron plates. */
+  frame: F("M1 1.500h6.200v9.700H1ZM1 12.800h6.200v9.700H1ZM16.800 1.500H23v9.700h-6.200ZM16.800 12.800H23v9.700h-6.200Z") + F("M9.200 4.600a2.800 2.800 0 0 1 5.600 0v14.800a2.800 2.800 0 0 1-5.600 0Z") + P("M8.600 6.600h6.800M8.600 17.400h6.800", 2.200),
   letter: F("M2 4.800h20v14.400H2ZM4.500 7l7.500 6 7.500-6Z"),
-  /** The queue's ticket machine. */
-  number: F("M1.800 4.500h20.400V16H1.800ZM4 6.700v7.100h4.300V6.700ZM9.850 6.700v7.100h4.300V6.700ZM15.700 6.700v7.100H20V6.700Z") + P("M6.150 8.400v3.700M12 8.400v3.700M17.850 8.400v3.700", 1.600) + F("M8.500 17.200h7V23l-1.750-1.200L12 23l-1.750-1.200L8.500 23Z"),
-  /** What a bidder holds up, a coin on it. */
-  paddle: F("M12 1.200a7.800 7.800 0 0 1 2.200 15.300V23.500H9.800v-7A7.800 7.800 0 0 1 12 1.200ZM8 6.700v4.600L12 13.600l4-2.300V6.700L12 4.400Z") + D(12, 9, 1.500),
+  /** The stone door at the end of the passage, open a little way. */
+  number: F("M1.500 1h21v22h-3.700V4.700H5.200V23H1.500Z") + F("M6.600 6l8.200 2.200V23H6.600ZM11.600 13.800v2.600h1.700v-2.600Z"),
+  /** Two magnets that push each other away. */
+  paddle: [[5.900, -13], [18.100, 13]].map(([x, turn]) => T(F("M-5 2.800V-3.500a5 5 0 0 1 10 0v6.300H1.700V-3.500a1.700 1.700 0 0 0-3.400 0v6.300ZM-5 4.300h3.300v3.700H-5ZM1.700 4.300H5v3.700H1.700Z"), x!, 11.500, turn)).join(""),
   /** The pale shapes on the wall where the furniture hung. */
   shapes: `<g stroke-dasharray="2.600 2.900">${P("M3 7h8.500v13H3Z", 2)}${P("M15 7h6v6.500h-6Z", 2)}</g>` + D(7.250, 3.200, 1.300) + D(18, 3.200, 1.300),
-  curtain: F("M1.500 2.500h21v3h-21Z") + F("M2.500 6.500h8.700c0 6-2.700 10.500-6.700 15H2.500ZM21.500 6.500h-8.700c0 6 2.700 10.500 6.700 15h2Z"),
+  /** A niche in the wall with nobody in it, and a label under it with nothing on it. */
+  curtain: F("M3 17.500V9.500a9 9 0 0 1 18 0v8h-4V9.500a5 5 0 0 0-10 0v8Z") + F("M1 18.300h22v5H1ZM7.500 19.700v2.200h9v-2.200Z"),
   /** Somebody's rucksack, come all this way. */
   bag: F("M7 6.5Q7 5 8.5 5H15.5Q17 5 17 6.5L19.5 8.5V21Q19.5 23 17.5 23H6.5Q4.5 23 4.5 21V8.5ZM7.2 9.5V11.6H16.8V9.5ZM8 14.5V20H16V14.5ZM.8 12.5H3.2V21H.8ZM20.8 12.5H23.2V21H20.8Z") + P("M9 5.5V3.4a1.8 1.8 0 0 1 1.8-1.8h2.4a1.8 1.8 0 0 1 1.8 1.8V5.5", 2.2),
   /** The wall of names, a number after each. */
   wall: F("M2 3h20v18.500H2ZM4.600 6v1.800h8.400V6ZM15.600 6v1.800h3.800V6ZM4.600 10v1.800h6.400V10ZM15.600 10v1.800h3.800V10ZM4.600 14v1.800h9.400V14ZM15.600 14v1.800h3.800V14ZM4.600 18v1.300h7.400V18Z"),
   /** A great stone fist, on its way down. */
   hand: `<g transform="translate(11.4 12.8) rotate(215) scale(.78) translate(-12.7 -10.5)">${F("M4.2 5.4a2 2 0 0 1 4 0v4.8h-4ZM8.7 4.4a2 2 0 0 1 4 0v5.8h-4ZM13.2 4.4a2 2 0 0 1 4 0v5.8h-4ZM17.7 5.6a1.8 1.8 0 0 1 3.6 0v4.6h-3.6Z") + F("M4.2 11.2h17.1v2.6c0 2.7-1.4 4.4-3.8 5.1v7.6H8v-7.6c-2.4-.9-3.8-2.7-3.8-5.1ZM6.6 13v1.7h8V13Z")}</g>` + F("M.5 11.5l3.2 1.2-.8 2.2L0 13.8ZM11.8 20.5l1.2 3-2.3.5-.8-3.2ZM2.6 18.2l2.2 1.9-3 3.4-1.7-1.6Z"),
-  /** A glass as high as a door, its cloth half off. */
-  cloth: P("M5.500 3.500h13v16.500h-13Z", 2) + P("M3.500 22h4M16.500 22h4", 2.200) + F("M3.600 1h16.800v8.500q-2.100 3.200-4.200.3t-4.200 1-4.200-.8-4.200-.5Z") + P("M9.500 17.600l3.600-3.600", 1.500),
+  /** The slab the dome rests on, with a crack in it, and what runs out of that. */
+  cloth: F("M.8 3h10.800l-1.800 3.200 2.700 1.900-2.200 4.400H.8ZM14.300 3h8.900v9.500H12.700l2.300-4.700-2.700-1.900Z") + D(11.700, 15.400, 1.100) + D(10.900, 18.700, .9) + D(12.500, 21.700, 1.100),
   /** Her wheels' marks on his floor. */
   marks: P("M6.300 3h11.400l4.800 18.500h-21Z", 1.700) + P("M8 18q2.400-5.500 1.600-11.500M14 18.500q2.800-5.500 1.600-11.500", 3.200),
   /** A pool's wall going down in steps, and the way she goes. */
@@ -148,7 +149,7 @@ export const THINGS = {
 } as const;
 export type SpotThing = keyof typeof THINGS;
 /** What a thing is called whose key is the name of what stood there before it. */
-export const THING_NAMES: Readonly<Partial<Record<SpotThing, string>>> = { rules: "Waiting", lamp: "Two out of three" };
+export const THING_NAMES: Readonly<Partial<Record<SpotThing, string>>> = { rules: "Waiting", lamp: "Two out of three", sea: "Three locks", stars: "The plates", frame: "The wall", number: "The stone door", paddle: "Two magnets", curtain: "An empty niche", cloth: "The slab" };
 
 // ---- what a rule does: the marks ----------------------------------------------------------------------------------------------
 

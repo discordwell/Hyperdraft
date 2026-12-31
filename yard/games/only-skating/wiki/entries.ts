@@ -98,7 +98,7 @@ const PLAIN: OwnEntries["plain"] = {
   marked: "Your next hit is a fifth smaller, whenever it comes.",
   heckled: "On your next turn, two cards of the same kind in a row: the second scores nothing.",
   shorthanded: "He has taken a card, so you draw one fewer next turn.",
-  framed: "He has your best card on his wall. It counts only if you hit him.",
+  framed: "Your best card is stuck to him. It counts only if you hit him.",
   sand: "Your next hit does that much less.",
   lantern: "He hits harder for every gift you have taken from the gods.",
   oath: "He hits harder for every debt you owe.",
@@ -188,8 +188,8 @@ const RULES: Readonly<Record<string, string>> = {
   crawler: "Weak alone. But every one you leave standing brings another.",
   bought: "What he passes on makes your next landing a fifth smaller.",
   privateer: "He charges you coin if you ride on, and takes a card out of your next hand.",
-  mummer: "Your Cue hits twice as hard if you ride on.",
-  framer: "Ride on while he shows Frame It, and your best trick counts only if you land on him.",
+  mummer: "Stand Open hits twice as hard if you ride on.",
+  framer: "Ride on while he shows Pull at the Board, and your best trick counts only if you land on him.",
   lord: "You can't land on him until your tricks have left marks on his floor. Each turn every mark costs him a lot of health, and you a little.",
   lord_collection: "A piece of the park hangs over you for each kind of trick. Your first trick of a kind brings its piece down on you, and from your next turn on that kind's points count double, in the line already too.",
   lord_deep: `Each ride takes you a step deeper into the pool. There your landing counts two, three, four times over, and so does his blow. He stays down only if you fell him from step ${DEEP.bottom} or deeper.`,
@@ -202,7 +202,7 @@ const RULES: Readonly<Record<string, string>> = {
   bailiff_hands: `He comes for a debt you owe the Catch. If he hurts you it costs you a Grip. ${doubling("hands")}`,
   bailiff_flip: `He comes for a debt you owe the Kick. If he hurts you, your flips save nothing that turn. ${doubling("flip")}`,
 };
-const SWEEPER = "bald man bowed long coat wide broom name tag cleaner", BAILIFF = "goat legs ram horns beard hook brown coat devil", SOLDIER = "soldier helmet long coat rifle bayonet", SIGN = "round red road sign", ALABASTER = "skeleton white hat white suit striped towel";
+const SWEEPER = "steel skeleton long blade red rope", BAILIFF = "goat legs ram horns beard hook brown coat devil", SOLDIER = "soldier helmet long coat rifle bayonet", SIGN = "round red road sign", ALABASTER = "steel skeleton white stone labels blade";
 const LOOKS: Readonly<Record<string, string>> = {
   trooper: SOLDIER, front_trooper: SOLDIER, deep_trooper: SOLDIER, unpaid: SOLDIER, sergeant: SOLDIER,
   provost: "policeman officer black coat peaked cap pistol", marshal: "policeman officer cape black coat peaked cap pistol",
@@ -210,7 +210,7 @@ const LOOKS: Readonly<Record<string, string>> = {
   attendant: SWEEPER, crater_attendant: SWEEPER, deep_attendant: SWEEPER, knight: "knight armour hammer bell door", knight_captain: "knight armour hammer bell door", oathless: "old man armour book sword paper",
   shrine_walker: "church house on legs", pay_wagon: "tank cannon tracks cage chest", many: "monk hood brown robe worms name tags", handful: "wheel full of worms", bedtime: "tick bug flat round legs", inspector: "big shell fingers", quiet: "tall thin mouth fingers", lost: "long arms ribs bags cards", old_no: "big mouth nails hammers signs",
   no_spin: `${SIGN} arrow`, no_grind: `${SIGN} rail`, no_hands: `${SIGN} hand`, no_flip: `${SIGN} arrow`, brute: "orc ogre big crate armour bib pot on his head helmet", cook: "orc ogre big red apron cleaver pot lid", crawler: "grub worm maggot woodlouse teeth armour", swarm_mother: "big grub worm maggot woodlouse teeth armour", bought: "blue skater claws long fingers cap board", privateer: "pirate hat cutlass paper", huntsman: "green hood cloak rifle wheels belt",
-  mummer: "straw man scarecrow thatch roof planks", seer: "long white mask spear cape", critic: "top hat long nose red coat giant feather quill pen", framer: "skeleton cap black coat gold picture frame", lord: ALABASTER, lord_collection: ALABASTER, lord_deep: `${ALABASTER} pool cart`, velvet: "woman purple coat horns collar skateboard", receiver: "black shadow devil horns scythe", town_clock: "tower clock face iron man hat hammer", giant: "stone giant statue golem castle wall battlements two hammers gate", prizefighter: "huge old man boxer white moustache taped fists", rails_bailiff: BAILIFF, bailiff_spin: BAILIFF, bailiff_grind: BAILIFF, bailiff_hands: BAILIFF, bailiff_flip: BAILIFF,
+  mummer: "steel skeleton two plates press door", seer: "long white mask spear cape", critic: "steel skeleton kneeling long gun", framer: "steel skeleton magnet crane junk", lord: ALABASTER, lord_collection: ALABASTER, lord_deep: `${ALABASTER} pool cart`, velvet: "woman purple coat horns collar skateboard", receiver: "black shadow devil horns scythe", town_clock: "tower clock face iron man hat hammer", giant: "stone giant statue golem castle wall battlements two hammers gate", prizefighter: "huge old man boxer white moustache taped fists", rails_bailiff: BAILIFF, bailiff_spin: BAILIFF, bailiff_grind: BAILIFF, bailiff_hands: BAILIFF, bailiff_flip: BAILIFF,
 };
 /**
  * Whose blow is another with every trick she plays or every ride, and the Bailiffs, whose blow goes by the act and by what
@@ -305,9 +305,9 @@ const signs: readonly SignEntry[] = [
   { sign: "roped", name: "Rope", line: "One kind of trick is roped off next turn, mostly grinds. On somebody who stands at the back: no landing reaches him yet.", to: "t:roped" },
   { sign: "grabbed", name: "Grabs you", line: "Block doesn't stop it. You can land on no other foe until he falls, and to ride on you have to tear loose.", to: "t:grabbed" },
   { sign: "marked", name: "Throws you off balance", line: "Your next landing is a fifth smaller.", to: "t:marked" },
-  { sign: "heckled", name: "Heckles you", line: "Next turn, a trick of the same kind as the one before it scores nothing.", to: "t:heckled" },
+  { sign: "heckled", name: "Has seen it before", line: "Next turn, a trick of the same kind as the one before it scores nothing.", to: "t:heckled" },
   { sign: "shorthanded", name: "Takes a card", line: "You draw that many cards fewer next turn, but always one.", to: "t:shorthanded" },
-  { sign: "framed", name: "Frames a trick", line: "If you ride on, your best trick counts only when you land on him.", to: "t:framed" },
+  { sign: "framed", name: "Pulls a trick off you", line: "If you ride on, your best trick counts only when you land on him.", to: "t:framed" },
   { sign: "fee", name: "Fee", line: "It costs you that much coin if you ride on, or health if you can't pay." },
   { sign: "collect", name: "Collects", line: "It takes the Block you have left, and wears it." },
   { sign: "cleared", name: "Eats the place", line: "The place gives you no bonus any more in this fight.", to: "t:spot" },

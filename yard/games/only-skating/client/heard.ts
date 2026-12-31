@@ -223,7 +223,7 @@ function shotAsks(b: BeatOf<"attack">, at: At): readonly Ask[] {
 const swingAsk = (size: 1 | 2 | 3 | 4): Ask => ({ sound: `foe.swing.${size}`, lands: SWINGS[size] });
 
 /**
- * The Mummer's boards meeting on her: the tail of a board struck on stone, as hers is, and flatter, for it is wood on wood.
+ * The Crusher's plates meeting on her: the tail of a board struck on stone, as hers is, and flatter, for it is wood on wood.
  * On a line that rides, the two are twice as big, and heard once more off the walls.
  */
 const CLAPS: Readonly<Record<string, readonly Ask[]>> = {

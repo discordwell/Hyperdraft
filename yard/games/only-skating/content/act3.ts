@@ -39,8 +39,8 @@ export const FOES3: readonly Foe[] = [
   },
   // sim `mummer`: 34 health (T5 fixer); the cue (7, doubled on a riding line), Block 12, a hit of 9.
   {
-    key: "mummer", name: "Mummer", hp: 34, data: { party: "troupe" },
-    cycle: [move("Your Cue", "club", [hit(7, { flags: ["cue"] })]), move("Take a Bow", null, [block(12)]), move("Slapstick", "club", [hit(9)])],
+    key: "mummer", name: "Crusher", hp: 34, data: { party: "troupe" },
+    cycle: [move("Stand Open", "club", [hit(7, { flags: ["cue"] })]), move("Shut", null, [block(12)]), move("Slam", "club", [hit(9)])],
   },
   // sim `forewarned`: hidden while her line rides; a hard hit, then a lighter one.
   {
@@ -52,18 +52,18 @@ export const FOES3: readonly Foe[] = [
     key: "deep_trooper", name: "Footsore Trooper", hp: 26, data: { party: "conscripts" }, traits: [LEVY("Footsore Trooper")],
     cycle: [move("Snatch the Bag", "knife", [hit(5, { flags: ["loot"], perOwn: true })]), move("Bayonet", "knife", [hit(7, { perOwn: true })])],
   },
-  // The critic cuts a card of her next hand; then he goes after the order of her tricks: on her next turn one of the same
-  // kind as the one before it scores nothing. The answer is a hand of two kinds, played in turns, or a landing before he
-  // has his say.
+  // The Gunner shoots a card out of her next hand. Each trick of a turn drops a shell into the next of his gun's six slots,
+  // and from the seventh on he fires: counting to six is enough for one man, so he makes nothing else of her tricks
+  // (docs/yard/only-skating/cast.md, 3).
   {
-    key: "critic", name: "Critic", hp: 42, data: { party: "troupe", habit: { does: "long", n: 6, hits: 3 } },
-    cycle: [move("Cut That", "reach", [hit(7), onLine("lift")]), move("Two Stars", "knife", [hit(6, { times: 2 }), onLine("heckle")]), move("Sharpen His Pen", null, [block(10)])],
+    key: "critic", name: "Gunner", hp: 42, data: { party: "troupe", habit: { does: "long", n: 6, hits: 3 } },
+    cycle: [move("Out of Her Hand", "gun", [hit(7), onLine("lift")]), move("Two Rounds", "gun", [hit(6, { times: 2 })]), move("Behind the Gun", null, [block(10)])],
   },
-  // The framer goes after her wall: what Block she has left he hangs on himself. And after her best trick: he takes it off
+  // The Magnet goes after her wall: what Block she has left he wears himself. And after her best trick: he pulls it off
   // a riding line, and it scores only if she lands on him. He may open on either (`ORDERS3`), so they hit alike.
   {
-    key: "framer", name: "Picture Framer", hp: 44, data: { party: "keepers" },
-    cycle: [move("Straighten It", "club", [hit(9), onLine("collect")]), move("Hang It Up", "club", [hit(13)]), move("Frame It", "reach", [hit(9), onLine("frame")])],
+    key: "framer", name: "Magnet", hp: 44, data: { party: "keepers" },
+    cycle: [move("Strip the Armour", "club", [hit(9), onLine("collect")]), move("Drop the Load", "club", [hit(13)]), move("Pull at the Board", "reach", [hit(9), onLine("frame")])],
   },
   // sim `oathless`: the offer (Sign Here into her hand), the great swing of 18, the backswing of 14; every hit 3 more for
   // each debt she owes. He had 110 health there and has 60 here, where four come one behind the other. What asks something
@@ -74,7 +74,7 @@ export const FOES3: readonly Foe[] = [
     cycle: [move("Offer the Pen", null, [onDebt("sign")]), move("Great Swing", "club", [hit(18, { flags: ["oath"] })]), move("Backswing", "club", [hit(14, { flags: ["oath"] })])],
   },
   // The floor is his fight (mechanics/line/spots-bosses.ts, where his health is as well). What he does in it: he has a man
-  // for each of the two cloths, and every second turn he comes for her himself.
+  // for each end of the floor, and every second turn he comes for her himself.
   {
     key: "lord", name: castName("boss-3"), hp: LORD.floor[0] / LEVEL[3].boss.hp, data: { party: "keepers", role: "boss" },
     cycle: [move("Call an Attendant", "reach", [summon("deep_attendant", 2, { before: "one" }), hit(LORD.hits.calls)]), move("Off the Floor, Please", "reach", [hit(LORD.hits.comes)])],
@@ -100,21 +100,21 @@ export const ROOMS3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   // sim `plaza`; *More Attendants* is the Attendants at a rail, which the simulation has not: `attendants`.
   "a3-ledges": ["deep_attendant", "mummer"],
   "a3-seen": ["deep_attendant", "deep_attendant"],
-  // sim `forewarned`, `ditch`, `oathless`; *The Play, Again* is `the_play`.
+  // sim `forewarned`, `ditch`, `oathless`; *Play Dead* is `the_play`.
   "a3-masks": ["seer", "seer"],
   "a3-ditch": ["deep_attendant", "deep_trooper"],
   "a3-oath": ["oathless"],
-  // Fights of the page the simulation has not. The critic beside a Mummer: play in turns, and do not ride on his cue.
+  // Fights of the page the simulation has not. The Gunner beside a Crusher: count to six, and do not ride on while he stands open.
   "a3-review": ["critic", "mummer"],
-  // The framer beside an Attendant: one takes the last trick of a riding line, then the other frames the best of the rest.
+  // The Magnet beside an Attendant: one takes the last trick of a riding line, then the other pulls off the best of the rest.
   "a3-hook": ["deep_attendant", "framer"],
   // A mask that hides its move while she rides, behind two who hit harder for each other: fell them blind, or land to see.
   "a3-blind": ["deep_trooper", "deep_trooper", "seer"],
   // A hit that doubles each turn he stands, and one that doubles on a riding line: no turn to spare, and none to ride.
   "a3-next": ["mummer", BAILIFF_OF.grind],
-  // Two framers, two tricks taken: she can land on one.
+  // Two Magnets, two tricks taken: she can land on one.
   "a3-bids": ["framer", "framer"],
-  // No Critic here: his patience counts her tricks too, and one count a fight is enough (line/spots-hard.ts).
+  // No Gunner here: his gun counts her tricks too, and one count a fight is enough (line/spots-hard.ts).
   "a3-private": ["mummer", "framer"],
   // sim `bailiffs`: three gods' Bailiffs, so the fight shows each one's coin (the header).
   "a3-early": [BAILIFF_OF.grind, BAILIFF_OF.hands, BAILIFF_OF.flip],
@@ -122,7 +122,7 @@ export const ROOMS3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   // sim `long_way`, `stairs_of_old`, `lord`.
   "a3-lost": ["deep_trooper", "deep_trooper", "deep_trooper"],
   "a3-famous": ["deep_attendant", "seer"],
-  // He is there from the start, behind the two with the cloths.
+  // He is there from the start, behind the two who scrape his floor.
   "a3-boss": ["deep_attendant", "deep_attendant", "lord"],
   "a3-collection": ["lord_collection"],
   // And alone, where it is the pool that is against her.
@@ -173,7 +173,7 @@ const PLACE_SAYS: ReadonlySet<string> = new Set(["a3-first-brooms", "a3-first-pl
 const PLACE_PRICES: ReadonlySet<string> = new Set(["a3-review", "a3-famous"]);
 
 /** The worst each of them does, by the move's name. */
-const WORST: Readonly<Partial<Record<FoeKey, string>>> = { oathless: "Great Swing", critic: "Two Stars", mummer: "Slapstick", framer: "Hang It Up", deep_attendant: "Sweep", seer: "Turn Back", deep_trooper: "Bayonet" };
+const WORST: Readonly<Partial<Record<FoeKey, string>>> = { oathless: "Great Swing", critic: "Two Rounds", mummer: "Slam", framer: "Drop the Load", deep_attendant: "Sweep", seer: "Turn Back", deep_trooper: "Bayonet" };
 /** Those moves, the first time each is made: what whoever comes later opens on. He has it over his head as he steps in, and she has the whole turn to fell him. */
 const AT_THEIR_WORST: Readonly<Partial<Record<FoeKey, ActionId>>> = Object.fromEntries(
   FOES3.flatMap((f) => (WORST[f.key] === undefined ? [] : [[f.key, foeDefOf(f).pattern.actions.find((a) => a.name === WORST[f.key])!.id]])),
@@ -193,7 +193,7 @@ const LATER3: Readonly<Record<string, readonly Later[]>> = {
   // Four knights, one behind the other: a cleared room brings the next. Each does something else as he steps in: this one
   // has his sword half round, and what the two after him do is their place's (line/spots-hard.ts).
   "a3-oath": [{ foes: ["oathless"], opensOn: AT_THEIR_WORST, onIn: glancing(["oathless"], 0.43) }, { foes: ["oathless"], opensOn: AT_THEIR_WORST }, { foes: ["oathless"], opensOn: AT_THEIR_WORST }],
-  // The guests are out, the gallery's own come for her with their staffs up, and then whoever is to hang her on the wall.
+  // The two who carried it are down, the gallery's own come for her with their blades up, and then the next two carriers.
   // What clearing a room costs is their place's, and nobody swings as he comes.
   "a3-private": [{ foes: ["deep_attendant", "deep_attendant"] }, { foes: ["mummer", "framer"], opensOn: AT_THEIR_WORST }],
 };
@@ -201,7 +201,7 @@ const LATER3: Readonly<Record<string, readonly Later[]>> = {
 /** What each of a room does first, where it isn't his own order from its start. */
 const ORDERS3: Orders = {
   // This room is about what he does with a trick she rides on (line/spots3.ts), so here he looks at that first.
-  "a3-hook": [[], [foeDefOf(FOES3.find((f) => f.key === "framer")!).pattern.actions.find((a) => a.name === "Frame It")!.id]],
+  "a3-hook": [[], [foeDefOf(FOES3.find((f) => f.key === "framer")!).pattern.actions.find((a) => a.name === "Pull at the Board")!.id]],
   // One man reads his turn away and the other goes through her bag, so what comes on turn 1 is half of what comes on turn 2.
   "a3-blind": [[], "late"],
 };

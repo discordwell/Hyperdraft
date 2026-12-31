@@ -18,7 +18,7 @@ import { KIND_WORD, numberWord } from "./say.ts";
 const cardsWord = (n: number): string => (n === 1 ? "a card" : `${numberWord(n)} cards`);
 
 /** So many cards out of her next hand; `asks` is what the number goes by. */
-export const cuts = (n: number, asks: string): SpotArrival => ({ does: "lift", n, asks, says: n === 0 ? "" : `Who steps in cuts ${cardsWord(n)} from your next hand.` });
+export const cuts = (n: number, asks: string): SpotArrival => ({ does: "lift", n, asks, says: n === 0 ? "" : `Who steps in takes ${cardsWord(n)} out of your next hand.` });
 
 /** The kind the bar has most of, or null where two are level or there is none. */
 export function mostKind(s: LineState): Kind | null {
@@ -71,7 +71,7 @@ export function alikes(s: LineState): number {
 /** Whether it comes to anything: what Block she has left is only known once she has had what her landing gives her. */
 export const comesToMuch = (a: SpotArrival): boolean => a.n > 0 || a.does === "collect";
 
-/** Those who come together, by name: "Mummer, Crawler ×3". */
+/** Those who come together, by name: "Crusher, Crawler ×3". */
 export const lotNames = (lot: Lot): string => lot.map((x) => (x.n === 1 ? x.name : `${x.name} ×${x.n}`)).join(", ");
 /** What is said of who steps in next: when, that nothing of a landing carries on to them, what they do as they come and the turn after, and who comes after them. `cleared`: that it is as the room is cleared is said too. */
 export function nextSaid({ next, nextThen, nextHits, nextSwing, nextSays, nextDoes, nextComes }: Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSwing" | "nextSays" | "nextDoes" | "nextComes">, cleared = true): string {

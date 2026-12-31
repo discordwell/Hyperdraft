@@ -782,7 +782,7 @@ export const PROOFS: Proofs = {
   },
   "plate-and-takers": {
     says: "yes",
-    shows: "with the part her Block stands turn after turn, less the hits it stops; the Scab's Bailiff halves it before his hit, and after a Framer's Straighten It there is none",
+    shows: "with the part her Block stands turn after turn, less the hits it stops; the Scab's Bailiff halves it before his hit, and after a Magnet's Strip the Armour there is none",
     run: () => {
       const parts: readonly PartKey[] = ["unbending_plate"];
       const alone = (s: GameState): GameState => only(s, (e) => standing(s).includes(e.uid));
@@ -793,7 +793,7 @@ export const PROOFS: Proofs = {
       const [closing, blow] = hitsOn(scab) as [number, number];
       expect(blockOf(rides(scab))).toBe(500 - closing - Math.round((500 - closing) / 2) - blow);
       const framer = blockIs(room("a3-bids", { parts }), 500);
-      expect(shows(framer, his(framer, "framer"))).toBe("Straighten It");
+      expect(shows(framer, his(framer, "framer"))).toBe("Strip the Armour");
       expect(blockOf(rides(framer))).toBe(0);
     },
   },
