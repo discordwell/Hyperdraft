@@ -28,7 +28,7 @@ import { BODY, Floor, type Plays, worthSays } from "./floor.tsx";
 import type { Calls } from "./lying.ts";
 import { Fee, LIFTS, type Lifted, Seats, type Takes } from "./seat.tsx";
 import { type Turn, gain, yesterday } from "./read.ts";
-import { TOP, type Fight, type Man, type Side, bites, buildingOf, feeTo, gateOf, hasSeat, isAtIt, jobIn, laidFor, lastOut, manyOf, yoursSign } from "./rules.ts";
+import { TOP, type Fight, type Man, type Side, bites, buildingOf, feeTo, gateOf, hasSeat, isAtIt, jobIn, laidFor, lastOut, manyOf, rests, yoursSign } from "./rules.ts";
 import { type Bit, aloneOf, signsOf } from "./says.ts";
 
 /** A dark edge round what stands over the heads: every city has greys of its own (client/figure/tone.ts), and it has to be read before ice and marble too. Its signs have the same (seat.tsx). */
@@ -147,7 +147,7 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, takes, ghost = f
   const sleeps = side === 0 && turn?.sleeps.has(m.id) === true && turn.end.over === null;
   // What is said of somebody stands right beside their head.
   const narrow = r.w < (l.phone ? 96 : 170), beside = `calc(50% + ${Math.round(l.figure * 0.17)}px)`;
-  const row = { display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap" } as const, number = small || (m.who === ME && !f.sits && !l.phone) ? t.number * (small && m.who === ME && !f.sits ? 0.66 : 0.8) : t.number;
+  const row = { display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap" } as const, number = small || (m.who === ME && !rests(f) && !l.phone) ? t.number * (small && m.who === ME && !rests(f) ? 0.66 : 0.8) : t.number;
   // Whoever signs gets up, walks over and only then sits down.
   const [walks, walk] = useState(false), stood = useRef(side);
   useLayoutEffect(() => {
@@ -173,8 +173,8 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, takes, ghost = f
   const badge = { maxWidth: Math.min(l.phone ? 104 : 190, r.x + r.w / 2 - l.figure * 0.17 - 3), width: "max-content", whiteSpace: "normal", textAlign: "right" } as const;
   const inner = (
     <>
-      <span className="display" data-does="" style={{ ...row, height: l.number, gap: l.phone ? 2 : 4, fontSize: large, lineHeight: 1, color: changed ? "var(--focus)" : side === 1 ? (hours > 0 ? HURTS : "var(--paper)") : HOURS, textShadow: EDGE, position: "relative", zIndex: 1, ...(m.who === ME && !f.sits && !l.phone ? { alignSelf: "stretch", justifyContent: "flex-start", transform: `translate(${-Math.round(l.number * 0.2)}px, ${Math.round(l.number * 0.95)}px)` } : {}) }}>
-        {/* Whoever goes home again stands over the last seat, and their numbers lay on one another (a player at a desk, 2026-12-30). */ m.asleep || m.full || signs || s.first?.id === m.id || (m.who === ME && f.sits) || (side === 0 && i === of - 1 && f.crew[of]?.going === true) ? null : <span style={{ ...row, gap: "inherit", opacity: idle ? 0.4 : 1 }}>{old !== null && <Old n={old} size={large} />}<Bits of={says} size={large} /></span>}
+      <span className="display" data-does="" style={{ ...row, height: l.number, gap: l.phone ? 2 : 4, fontSize: large, lineHeight: 1, color: changed ? "var(--focus)" : side === 1 ? (hours > 0 ? HURTS : "var(--paper)") : HOURS, textShadow: EDGE, position: "relative", zIndex: 1, ...(m.who === ME && !rests(f) && !l.phone ? { alignSelf: "stretch", justifyContent: "flex-start", transform: `translate(${-Math.round(l.number * 0.2)}px, ${Math.round(l.number * 0.95)}px)` } : {}) }}>
+        {/* Whoever goes home again stands over the last seat, and their numbers lay on one another (a player at a desk, 2026-12-30). */ m.asleep || m.full || signs || s.first?.id === m.id || (m.who === ME && rests(f)) || (side === 0 && i === of - 1 && f.crew[of]?.going === true) ? null : <span style={{ ...row, gap: "inherit", opacity: idle ? 0.4 : 1 }}>{old !== null && <Old n={old} size={large} />}<Bits of={says} size={large} /></span>}
         {m.full && <span style={tag(l, HOURS, "var(--ink)")}>full</span>}
       </span>
       <span data-figure="" style={{ position: "relative", width: "100%", height: l.figure, flex: "none", transformOrigin: "50% 100%", ...(m.asleep ? { filter: "brightness(.72) saturate(.7)" } : {}) }}>
@@ -184,7 +184,7 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, takes, ghost = f
         {/* The second of two is turned round, and nothing that is written beside him: his number had stood as in a mirror (a player at a desk, 2026-12-30). */}
         <span style={{ position: "absolute", inset: 0, ...(side === 1 && m.top === true && f.room.filter((x) => x.top === true).findIndex((x) => x.id === m.id) % 2 === 1 ? { scale: "-1 1" } : {}) }}>{m.who === ME ? me : Array.from({ length: Math.min(CROWDED, manyOf(m)) }, (_, k) => Math.min(CROWDED, manyOf(m)) - 1 - k).map((k) => <span key={k} style={{ position: "absolute", inset: 0, ...(k === 0 ? {} : { transform: `translate(${CLOSE[k - 1]![0]}%, ${CLOSE[k - 1]![1]}%)`, filter: "brightness(.86)" }) }}><One who={m.who} pose={side === 0 ? (m.asleep ? "sleeps" : walks ? "signed" : "wait") : signs ? "signed" : m.top === true && buildingOf(f).mows === true ? "mows" : "work"} wait={side === 0 ? m.cans / 6 : 0} {...(who.does === "rulesheet" ? { long: Math.min(4, 1 + (m.grown ?? 0)) } : {})} grey={side === 0 ? 0 : m.full ? 0 : Math.max(0.25, left / Math.max(1, m.week))} h={l.figure} dot={dot} seed={m.id + k} still={m.asleep || k > 1} /></span>)}</span>
         {(m.asleep || sleeps) && <b className="display" style={{ position: "absolute", ...(side === 1 && m.top !== true ? { left: "12%" } : { right: "12%" }), top: "12%", fontSize: t.number, color: "var(--paper)", textShadow: "0 0 4px var(--ink), 0 0 3px var(--ink)" }}>z z</b>}
-        {(pointed || ghost) && !(m.who === ME && f.sits) && <span style={{ position: "absolute", ...(side === 1 ? { right: 0 } : { left: "50%", transform: "translateX(-50%)" }), /* Over the step they are on, which stands in the same corner, and over "goes first", into which a long one ran. */ bottom: side === 1 && (m.step > 1 || order === 0) ? (l.phone ? 16 : 28) : 0, zIndex: 2, ...row, gap: 2, fontSize: t.foot, lineHeight: 1, background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", borderRadius: 4, padding: l.phone ? "1px 4px" : "3px 7px" }}><Bits of={signsOf(m.who, m.step, side, f.rules["comfy"] ?? 0, higherIn(f))} size={t.foot} /></span>}
+        {(pointed || ghost) && !(m.who === ME && rests(f)) && <span style={{ position: "absolute", ...(side === 1 ? { right: 0 } : { left: "50%", transform: "translateX(-50%)" }), /* Over the step they are on, which stands in the same corner, and over "goes first", into which a long one ran. */ bottom: side === 1 && (m.step > 1 || order === 0) ? (l.phone ? 16 : 28) : 0, zIndex: 2, ...row, gap: 2, fontSize: t.foot, lineHeight: 1, background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", borderRadius: 4, padding: l.phone ? "1px 4px" : "3px 7px" }}><Bits of={signsOf(m.who, m.step, side, f.rules["comfy"] ?? 0, higherIn(f))} size={t.foot} /></span>}
       </span>
       {side === 1 ? (
         <Week l={l} m={m} left={turn === null ? m.free : left} w={r.w * 0.92} />
@@ -403,7 +403,7 @@ function Later({ f, m, side, l, right = false }: { readonly f: Fight; readonly m
 
 /** Who outdoes whom: a line over their heads from the one to the other, its point at whoever works along. */
 function Lines({ f, l, side: of }: { readonly f: Fight; readonly l: Lay; readonly side: Side }) {
-  const row = of === 0 ? f.crew : f.room, y0 = (of === 0 ? l.his : l.theirs).y, n = laidFor(f, of), w = l.phone ? 2.5 : 5, ink = "color-mix(in srgb, var(--game-plum) 70%, var(--paper))", over = (i: number): number => y0 + l.number + l.figure * (row[i]!.who === ME && !f.sits ? 0.02 : of === 1 ? 0.06 : 0.2);
+  const row = of === 0 ? f.crew : f.room, y0 = (of === 0 ? l.his : l.theirs).y, n = laidFor(f, of), w = l.phone ? 2.5 : 5, ink = "color-mix(in srgb, var(--game-plum) 70%, var(--paper))", over = (i: number): number => y0 + l.number + l.figure * (row[i]!.who === ME && !rests(f) ? 0.02 : of === 1 ? 0.06 : 0.2);
   return (
     // Behind everybody: it had run through the hours over their heads and through "goes home" (a player on Hard, 2026-12-30).
     <svg aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 0 }}>
@@ -423,7 +423,7 @@ export function Board(props: { readonly s: Scene; readonly l: Lay; readonly wind
   const band = (r: Rect, day: string): CSSProperties => at(r, { background: s.night ? "color-mix(in srgb, var(--ink) 70%, transparent)" : day, borderBottom: "3px solid var(--game-kerb)", boxSizing: "border-box", transition: "background .5s" });
   // A painted room has two floors of its own, and is left to be seen.
   const tint = roomIsPainted(f.group) ? { theirs: 10, his: 15 } : { theirs: 34, his: 58 }, desks = Math.max(s.places ?? 0, laidFor(f, 0));
-  const me = <Me looks={props.looks} h={l.figure * (l.phone && !f.sits ? 0.96 : 1)} dot={dot} sits={f.sits} pose={props.pose} act={props.act} sign={!l.phone} />;
+  const me = <Me looks={props.looks} h={l.figure * (l.phone && !rests(f) ? 0.96 : 1)} dot={dot} sits={rests(f)} pose={props.pose} act={props.act} sign={!l.phone} />;
   // Both rows in one list, so that whoever signs is the same somebody who walks over.
   const all = [...f.room.map((m, i) => ({ m, i, side: 1 as const, of: f.room.length })), ...f.crew.map((m, i) => ({ m, i, side: 0 as const, of: desks }))].sort((a, b) => a.m.id - b.m.id);
   return (

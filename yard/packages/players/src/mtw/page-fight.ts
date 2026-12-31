@@ -18,7 +18,7 @@ function button(g: Mtw, f: Fight, t: Turn, which: Which, full: boolean): Button 
 /** Somebody as the board has them, with this turn. */
 export function someone(g: Mtw, f: Fight, m: Man, side: Side | "up", turn: Turn | null, late: boolean): Someone {
   const { note: n, rules: r, people: { PEOPLE, ME, BOSS_SAYS: _ } } = g, own = side === 0, at = own ? 0 : 1, who = PEOPLE[m.who]!, end = turn?.end ?? f, on: string[] = [], put = (x: string | null | false | undefined): void => void (typeof x === "string" && x !== "" && on.push(x));
-  const hours = turn?.by.get(m.id) ?? 0, { often, covers } = n.oftenOf(f, turn, m), signs = side === 1 && turn !== null && (turn.signs.has(m.id) || turn.fails.has(m.id)), order = f.aim.indexOf(m.id), top = m.top === true && !own, idle = m.asleep || m.full || signs || (m.who === ME && f.sits);
+  const hours = turn?.by.get(m.id) ?? 0, { often, covers } = n.oftenOf(f, turn, m), signs = side === 1 && turn !== null && (turn.signs.has(m.id) || turn.fails.has(m.id)), order = f.aim.indexOf(m.id), top = m.top === true && !own, idle = m.asleep || m.full || signs || (m.who === ME && r.rests(f));
   const bits = idle || (side === "up" && !r.isAtIt(f, m)) ? [] : side !== 0 && f.horn?.now === true ? [{ mark: "huh?" }] : n.doesNow(f, m, hours, at, end, n.writes(turn?.lies.jobs, m.id)), nobody = bits.length > 0 && hours === 0 && turn !== null && (n.fornobody(f, at, who.does) || (n.sets(PEOPLE[r.jobIn(own ? f.crew : f.room, m, r.lastOut(f, at)) ?? m.who]!.does) && ![...turn.works.values()].some((by) => by.has(m.id))));
   if (top) {
     put("BOSS");

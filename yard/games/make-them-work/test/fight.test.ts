@@ -468,3 +468,14 @@ test("The Man Who Came Back is beaten as soon as nobody is left to sign, also wh
   const at: Fight = { ...f, crew: [doug!, { ...doug!, id: 80, who: "intern" }], lift: [], room: [{ ...boss, free: 0, full: true }], aim: [], gone: [{ who: "lawyer", step: 1, week: 9, many: 1 }] };
   expect(step(at, legal(at).find((a) => a.kind === "seat" && a.at === 80 && a.to === "home")!.key).state.over).toBe("won");
 });
+
+/** 30 December 2026: with one point of patience left a Chief of Staff was set down beside him, had him work, and the run was over in the moment the card was dropped. */
+test("nothing one does oneself ends the run: with the last of his patience he does nothing", () => {
+  const ends: string[] = [];
+  for (const id of [...Object.keys(CARDS), ...Object.keys(PEOPLE).map(cardOfWho).filter((x) => x in game.content.cards)]) for (const level of [0, 1]) {
+    const f = start({ seed: 3, group: "farewell", deck: [{ uid: "c1", id, level }], rules: RULES, patience: 1, most: 60, people: true }), [doug] = f.crew;
+    const at: Fight = { ...f, energy: 9, crew: [doug!, { ...doug!, id: 80, who: "partner" }, { ...doug!, id: 81, who: "intern" }], hand: ["c1"], draw: [] };
+    for (const a of legal(at)) if (a.kind !== "end" && a.kind !== "overtime" && step(at, a.key).state.over === "lost") ends.push(`${id} ${a.key}`);
+  }
+  expect(ends).toEqual([]);
+});

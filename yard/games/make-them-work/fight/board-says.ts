@@ -11,7 +11,7 @@ export { writes } from "./lying.ts";
 import { BOSS_STAYS, canSeat, pullsAt } from "./moving.ts";
 import { BOSS_SAYS, type Does, ME, PEOPLE, type Rung, amid, grown, inSentence, numberOf, readWho } from "./people.ts";
 import { type Turn, withThem } from "./read.ts";
-import { DESKS, DUE, TOP, type Due, type Fight, LATE, type Man, OPENS, type Side, afterDoug, besides, bites, buildingOf, canGoHome, climbs, comeWith, fee, freeSeats, inTrial, isAtIt, isLate, jobIn, lastOut, manyOf, names, refused, repeats, wentHome, worksFirst, yoursSign } from "./rules.ts";
+import { DESKS, DUE, TOP, type Due, type Fight, LATE, type Man, OPENS, type Side, afterDoug, besides, bites, buildingOf, canGoHome, climbs, comeWith, fee, freeSeats, inTrial, isAtIt, isLate, jobIn, lastOut, manyOf, names, refused, repeats, rests, wentHome, worksFirst, yoursSign } from "./rules.ts";
 import { PASSES } from "./act3.ts";
 import { type Bit, aloneOf, hours as hoursOf, jobOf } from "./says.ts";
 import { inYourRow } from "./yours.ts";
@@ -38,7 +38,7 @@ export type Note = { readonly title: string; readonly line: string };
 export type Told = { readonly f: Fight; readonly turn: Turn | null; readonly late: boolean };
 export function tipOf(s: Told, m: Man, side: Side | "up"): Note {
   const { f, turn } = s;
-  if (m.who === ME && f.sits) return { title: PEOPLE[ME]!.name, line: "He sits, and does nothing. It costs him nothing either.\nPress him and he gets up again." };
+  if (m.who === ME && rests(f)) return { title: PEOPLE[ME]!.name, line: f.sits ? "He sits, and does nothing. It costs him nothing either.\nPress him and he gets up again." : "This is the last of his patience, and he keeps it: he does nothing himself." };
   const who = PEOPLE[m.who]!, lines = [...(m.who === ME ? [] : [`${RUNGS[who.rung]}.`]), jobOf(m.who, m.step, side === 0 ? 0 : 1, f.rules["comfy"] ?? 0, higherIn(f)).replace(PASSES, passesNow(f, side === 0 ? f.crew : f.room, side === 0 ? 0 : 1, m))], works = turn?.works.get(m.id), hours = turn?.by.get(m.id) ?? 0;
   // Whom Retired at Forty helps out for this evening: also of somebody who signs only as the turn ends, as his badge has it.
   const last = lastOut(turn?.end ?? f, side === 0 ? 0 : 1);
@@ -101,7 +101,7 @@ export function tipOf(s: Told, m: Man, side: Side | "up"): Note {
     if (wentHome(m)) lines.push("Has done enough for today, and takes nothing more. The next week begins in the morning.");
     else if (m.asleep && who.does !== "double") lines.push(m.cans > 0 ? "Sleeps today." : "Sleeps today: no can was left after the night.");
     if (who.does === "cans" && bites(f)) lines.push("Cans handed out during Overtime don't make it longer: its rounds are counted when you press the button.");
-    if (who.does === "lift" && !f.crew.some((q) => q !== m && q.step < TOP && !(q.who === ME && f.sits) && !repeats(f, 0, f.crew, q))) lines.push("Nobody is left who could go up, so nothing comes of it.");
+    if (who.does === "lift" && !f.crew.some((q) => q !== m && q.step < TOP && !(q.who === ME && rests(f)) && !repeats(f, 0, f.crew, q))) lines.push("Nobody is left who could go up, so nothing comes of it.");
     if (who.does === "interns" && freeSeats(f) < m.step) lines.push(freeSeats(f) < 1 ? "No seat is free, so nobody comes." : `Only ${freeSeats(f) === 1 ? "one seat is" : `${freeSeats(f)} seats are`} free.`);
     if (m.who === ME) lines.push("Press him and he sits down, and works no more.");
     else lines.push(m.cans === 0 ? "No can, so no more rounds in Overtime." : `${m.cans === 1 ? "One can: one more round" : `${m.cans} cans: ${m.cans} more rounds`} in Overtime.`);
