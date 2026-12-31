@@ -52,12 +52,12 @@ function plot(p: Pen, x: number, y: number, w: number, h: number, n: number): vo
   for (const [a, b] of [[l, t], [l + w, t], [l, t + h], [l + w, t + h]] as const) (p.rect(a - 1, b - 4, 2, 6, EDGE), p.rect(a - 1, b - 4, 1, 5, STAKE));
   // A pit, and the heap that came out of it.
   if (what === 0) (p.box(x - 9, y - 5, 17, 9, EARTH, EDGE), p.rect(x - 7, y - 3, 13, 5, EDGE), p.poly([[x + 11, y + 4], [x + 15, y - 3], [x + 20, y + 4]], EARTH));
-  // The frame of a house that has a door already.
-  if (what === 1) { for (const a of [-12, -4, 4, 12]) p.rect(x + a, y - 9, 1, 14, BEAM); p.rect(x - 12, y - 9, 25, 1, BEAM); p.line(x - 12, y - 9, x, y - 17, BEAM); p.line(x, y - 17, x + 12, y - 9, BEAM); p.box(x - 3, y - 4, 6, 9, G.white2, EDGE); }
-  // A tent with somebody's light in it.
-  if (what === 2) (p.poly([[x - 9, y + 4], [x, y - 8], [x + 9, y + 4]], EDGE), p.poly([[x - 7, y + 3], [x, y - 6], [x + 7, y + 3]], CLOTH), p.poly([[x - 2, y + 3], [x, y - 3], [x + 2, y + 3]], EDGE));
-  // A wagon that has come a long way.
-  if (what === 3) (p.box(x - 9, y - 9, 18, 8, CLOTH, EDGE), p.rect(x - 9, y - 2, 19, 3, BEAM), p.disc(x - 6, y + 2, 3, EDGE), p.disc(x + 6, y + 2, 3, EDGE), p.disc(x - 6, y + 2, 1, STAKE), p.disc(x + 6, y + 2, 1, STAKE));
+  // A hall: half of it has walls, the other half is steel.
+  if (what === 1) { p.box(x - 14, y - 7, 14, 11, CLOTH, EDGE); for (const a of [4, 9, 14]) p.rect(x + a, y - 7, 1, 11, BEAM); p.rect(x, y - 7, 15, 1, BEAM); p.rect(x, y - 2, 15, 1, BEAM); }
+  // A crane, and what hangs on it.
+  if (what === 2) (p.rect(x - 4, y - 19, 2, 23, BEAM), p.rect(x - 10, y - 18, 25, 1, BEAM), p.box(x - 11, y - 18, 4, 4, EARTH, EDGE), p.rect(x + 11, y - 17, 1, 7, STRING), p.rect(x + 7, y - 10, 9, 2, STAKE), p.rect(x - 6, y + 3, 6, 2, EDGE));
+  // A pickup truck.
+  if (what === 3) (p.box(x - 9, y - 4, 19, 6, CLOTH, EDGE), p.box(x + 1, y - 9, 7, 6, CLOTH, EDGE), p.rect(x + 3, y - 7, 4, 3, EDGE), p.disc(x - 5, y + 2, 2, EDGE), p.disc(x + 6, y + 2, 2, EDGE));
   // One street lamp, and no street.
   if (what === 4) (p.rect(x, y - 16, 1, 20, EDGE), p.rect(x, y - 16, 5, 1, EDGE), p.rect(x + 4, y - 15, 3, 2, STAKE));
 }
