@@ -74,8 +74,24 @@ All 640 states inside a fight of the three live runs were opened by the new buil
 
 ## The card that did the same: Quick Call (found in round 2, mended after it)
 
-Not a rare one. "Make 2 calls. One of yours works now, and for each call", and nothing had stopped it from being let go on somebody who makes calls. C of round 2 played it on a Networker three times in act 2: 22 calls, then 90, then 102 new ones by one card, and three of four rooms were over on the first day. On Doug, whom the Networker
+Not a rare one. "Make 2 calls. One of yours works now, and for each call", and nothing had stopped it from being let go on somebody who makes calls. C of round 2 played it on a Networker against Bryce and then three times in act 2: 81, 132, 90 and 102 new calls by one card, and Bryce and three of the four rooms of act 2 were over on the first day. On Doug, whom the Networker
 outdoes, 28 calls became 174, and The Launch Pad fell by day. B of round 1 had done it with a Team Lead behind a Networker (23 plays): 123 calls and 41 episodes for one energy.
 - That calls send nobody to work who makes them was a rule since the evening before, for a Chief of Staff alone. It is one for all now, and at its root: **nobody makes new calls because of a call**, by whatever way (`called` in `fight/rules.ts`).
 - With C's list 2 of 5 rooms of act 3 had ended before an evening. With the rule none did, as with a plain line in the card's place. For everybody else the card is what it was: it has whoever is good work once for each call that rings.
 - **Round 2 was played without this,** and no player has met it.
+
+## Exit Interview, before and after, on the six real lists
+
+`rooms.ts play --who finds`, every other room of the act where the list stood, 15 rooms of act 3 and 18 of act 4 for each line; ±10 or more, for they are few. "By day": the room was won by cards and by sending people home, before either button.
+
+| | Over before any evening, act 3 / 4 | Won by day, act 3 / 4 | Days, act 3 / 4 | A room costs, act 3 / 4 |
+|---|---|---|---|---|
+| The live state, with Exit Interview | 0 / 39% | 60 / 89% | 2.3 / 1.8 | 7.7 / 7.8 |
+| with a plain line in its place | 0 / 11% | 7 / 17% | 2.7 / 2.5 | 6.7 / 8.4 |
+| with Folding Chairs in its place | 0 / 22% | 7 / 33% | 2.7 / 2.3 | 7.5 / 6.8 |
+| Now, with Exit Interview | 0 / 0 | 40 / 83% | 2.7 / 2.6 | 4.8 / 6.6 |
+| with a plain line in its place | 0 / 0 | 13 / 33% | 2.8 / 2.8 | 5.5 / 7.9 |
+| with Folding Chairs in its place | 0 / 0 | 7 / 39% | 2.6 / 2.7 | 4.1 / 6.4 |
+
+- It ends no room before its first evening any more, and from the second day on it is still what wins: 83 of 100 rooms of act 4 by day with it, 33 without. In lists that have it, it is still the reason to build.
+- **What a room costs did not go up by it** in this count: this player finds the win by day and is clumsy where it is not there. Only people say what it costs people.
