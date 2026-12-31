@@ -39,7 +39,7 @@ export function paintsOf(id: SpotId): Paints | null {
       if (who === null) return null;
       const n = second.get(who.sheet) ?? 0;
       second.set(who.sheet, n+1);
-      if (who.pair) return (pair ??= pairOf(file(who.sheet), sheetOf(who.sheet)!))(key, n);
+      if (who.pair) return (pair ??= pairOf(file(who.sheet), sheetOf(who.sheet)!))(key);
       return paintedFoe(key, file(who.sheet), sheetOf(who.sheet)!, who.acts, n);
     },
     ...(own ? { cart: own.cart } : {}),

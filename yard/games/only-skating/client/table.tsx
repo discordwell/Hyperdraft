@@ -34,7 +34,6 @@ import { toThird } from "../mechanics/line/cardop.ts";
 import { cardFxOf, cardLineOf, costShown, foeLineOf, kindOf } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
 import { NO_PART } from "../mechanics/line/spot-verbs.ts";
-import { FOE_STATUS } from "../mechanics/line/foes.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import { oneOf } from "../mechanics/line/say.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";

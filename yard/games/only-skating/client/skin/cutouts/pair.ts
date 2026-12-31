@@ -20,7 +20,7 @@ const LEVEL = .02;
 
 type Man = { readonly root: T.Group; swings: number; fell: number; hit: number };
 
-export function pairOf(url: string, sheet: Sheet): (key: string, rank: number) => Cast {
+export function pairOf(url: string, sheet: Sheet): (key: string) => Cast {
   const cuts = sheet.cuts as Readonly<Record<string, Cut>>, seen = pane(url, sheet), men: (Man | undefined)[] = [];
   const has = (pose: string, or: string): string => (seen.has(pose) ? pose : or);
   const at = new T.Vector3(), other = new T.Vector3(), size = new T.Vector3();
@@ -47,9 +47,9 @@ export function pairOf(url: string, sheet: Sheet): (key: string, rank: number) =
     const more = (at.x-other.x)*DRAWN_SHARE/size.x-(FEET[1]-FEET[0])*wide, foot = fx/sheet.unit;
     if (at.x > other.x) seen.stretch([foot-GIRDER[1]*wide, foot-GIRDER[0]*wide, 9], [-more, 0]);
   }
-  return (key, rank) => {
-    const root = new T.Group(), base = new T.Group(), me: Man = { root, swings: 0, fell: 0, hit: 0 }, second = rank%2 === 1;
-    root.name = key; base.scale.setScalar(1/DRAWN_SHARE); base.position.y = GROUND; root.add(base); men[rank%2] = me;
+  return (key) => {
+    const root = new T.Group(), base = new T.Group(), me: Man = { root, swings: 0, fell: 0, hit: 0 }, second = key.endsWith('_right');
+    root.name = key; base.scale.setScalar(1/DRAWN_SHARE); base.position.y = GROUND; root.add(base); men[+second] = me;
     if (second) base.add(seen.mesh);
     const half = .3/DRAWN_SHARE;
     return {

@@ -30,6 +30,7 @@ const TROOPER = person('trooper', { knife: BLOW, club: 'second' }), KNIGHT = per
 const PROVOST = person('provost', { gun: BLOW, whistle: 'second', order: 'second' });
 /** A sign hangs on its post where he put it, and whips down from there. */
 const sign = (sheet: string): Person => person(sheet, {}, { rooted: true, strikes: 'hits' });
+const BROTHERS: Person = { ...person('brother', {}, { boss: true }), pair: true };
 const ATTENDANT = person('attendant', { polish: ['threatens', 'thrusts'], club: ['draws', 'thrusts'], rope: ['walks', 'ropes'] }, {
   walks: ['walks', 'stands'], wide: .16, tone: STEEL, blows: { any: { drawn: 'draws', lands: 'thrusts', tip: [.02, .06] }, rope: { drawn: 'walks', lands: 'ropes', tip: [.01, .28] } },
 });
@@ -62,7 +63,7 @@ const WHO: Readonly<Record<string, Person>> = {
   privateer: person('privateer', { gun: 'second' }),
   huntsman: person('huntsman', { reach: BLOW, knife: 'second' }),
   cook: person('cook', { knife: BLOW, grab: 'second' }, { boss: true }),
-  brother: { ...person('brother', {}, { boss: true }), pair: true },
+  brother: BROTHERS, brother_right: BROTHERS,
   prizefighter: person('prizefighter', { fist: BLOW }, { boss: true }),
   // ---- the dome ----
   mummer: person('mummer', { cue: BLOW, guard: 'lands', club: ['draws', 'second'] }, { tone: STEEL }),
