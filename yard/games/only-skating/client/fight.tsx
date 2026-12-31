@@ -46,7 +46,7 @@ import { PARK } from "../content/park.ts";
 import { OWNER_LINE } from "../mechanics/debt/observe.ts";
 import { countedFx } from "../mechanics/line/boards.ts";
 import { setLinePoints } from "../mechanics/line/counts.ts";
-import { cardFxOf, cardLineOf, isPlain } from "../mechanics/line/data.ts";
+import { cardFxOf, cardLineOf, isPlain, kindAt, symbolsAt } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
 import { ONCE_DONE, clauseWords } from "../mechanics/line/effects.ts";
 import { wornFx } from "../mechanics/line/stale.ts";
@@ -534,7 +534,7 @@ function stampBesides(h: Pick<HandCard, "card" | "tier" | "uid">, mech: FightMec
   const def = game.content.cards[h.card as keyof typeof game.content.cards];
   const d = def === undefined ? null : cardLineOf(game, def);
   // The kind it is a trick of here: a plain card is one of the spot's under Locals Only.
-  const kind = d === null ? null : isPlain(d, h.tier) ? (locals ? (mech.line.spot.kinds[0] ?? null) : null) : d.kind;
+  const kind = d === null ? null : isPlain(d, h.tier) ? (locals ? (mech.line.spot.kinds[0] ?? null) : null) : kindAt(d, h.tier);
   // Done so often that no symbol of it is left, it is no trick to a sign, to the room or to the place; only No. still refuses it (cardop.ts `join`).
   const bare = mech.line.brings[String(h.uid)]?.bare === true;
   if (d !== null && (kind !== null || !isPlain(d, h.tier))) {
@@ -542,7 +542,8 @@ function stampBesides(h: Pick<HandCard, "card" | "tier" | "uid">, mech: FightMec
     if (roped && (kind === ropedOff || (d.symbols[h.tier > 0 ? 1 : 0]?.[ropedOff] ?? 0) > 0)) return { glyph: `no-${ropedOff}`, says: null, line: `${KIND_NAME[ropedOff].title}s are roped off this turn.`, barred: true };
     // A trick No. refuses is none to a sign, to the hush or to whoever counts them (cardop.ts `join`).
     if (mech.line.board?.on === "no" && kind !== null && kind === mech.line.board.refused) return { glyph: `no-${kind}`, says: NOTHING, line: `This fight takes no ${KIND_NAME[kind].many}: they score nothing.`, out: true };
-    const ban = m.bans.find((b) => b.kind === kind);
+    // Every sign up against a kind the card puts on the bar: a trick of two kinds is both of them to a sign.
+    const put = symbolsAt(d, h.tier), against = KINDS.filter((k) => (k === kind || put[k] > 0) && m.bans.some((b) => b.kind === k));
     // What all of it hits her for, however many tricks it is (`mechanics/line/tried.ts`).
     const net = mech.line.brings[String(h.uid)]?.netted, priced = mech.line.brings[String(h.uid)]?.priced, hit = mech.line.brings[String(h.uid)]?.now?.hits ?? 0;
     const hits: Stamp | null = bare ? null
@@ -550,7 +551,7 @@ function stampBesides(h: Pick<HandCard, "card" | "tier" | "uid">, mech: FightMec
       // One sum for all its kinds: a card of two pays for both, and once for each however often it goes off.
       : priced !== undefined ? { glyph: "health", says: `\u2212${priced.costs}`, takes: priced.costs, ...(priced.fatal ? { fatal: true } : {}), line: `Your first ${priced.kinds.map((k) => KIND_NAME[k].one).join(" and your first ")} this turn: play it and you lose ${priced.costs} health${priced.fatal ? ", all you have" : ""}.` }
       : hit === 0 ? null
-      : ban !== undefined ? { glyph: `no-${ban.kind}`, says: `\u2212${hit}`, takes: hit, line: `A sign here says no ${KIND_NAME[ban.kind].many}: play it and you are hit for ${hit}.` }
+      : against.length > 0 ? { glyph: `no-${against[0]!}`, says: `\u2212${hit}`, takes: hit, line: `${against.length === 1 ? "A sign here says" : "Signs here say"} no ${against.map((k) => KIND_NAME[k].many).join(" and no ")}: play it and you are hit for ${hit}.` }
       : m.long !== null ? { glyph: "penance", says: `\u2212${hit}`, takes: hit, line: `Each trick more this turn hits you for ${m.long.hits}${hit === m.long.hits ? "." : `: play it and you are hit for ${hit}.`}` } : null;
     const nothing: Stamp | null = bare ? null
       // Done twice, it is only the first time that scores nothing (`brings.ts`).

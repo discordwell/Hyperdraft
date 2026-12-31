@@ -1436,7 +1436,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "trick-against-a-sign",
       q: "Can I do a trick he has a sign against?",
-      a: "Yes. It counts as ever, and each sign against its kind hits you. Block stops that.",
+      a: "Yes. It counts as ever, and each sign against its kind hits you. A trick of two kinds is hit for both. Block stops that.",
       also: ["What do his signs do?", "Does a trick count if there's a sign against it?", "Am I not allowed to do spins here?", "Why do I get hurt when I play a trick here?", "How do I get rid of his signs?", "How do I beat The Great No?"],
     },
   ],

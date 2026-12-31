@@ -418,7 +418,7 @@ export const PROOFS: Proofs = {
   },
   "trick-against-a-sign": {
     says: "yes",
-    shows: "with one sign up against flips, and with two, a flip puts the same points and symbols on the line as with none; each sign hits her once for it and a spin is hit by neither; behind Block she loses no health; and with him down his signs are gone and the fight is won",
+    shows: "with one sign up against flips, and with two, a flip puts the same points and symbols on the line as with none; each sign hits her once for it and a spin is hit by neither; a trick of two kinds is hit by the signs against each, and Boneless by the one against hand tricks once it is fixed; behind Block she loses no health; and with him down his signs are gone and the fight is won",
     run: () => {
       const s = room("a1-under-last"), signs = enemies(s).filter((e) => e.enemy === foe("no_flip"));
       expect(signs).toHaveLength(1);
@@ -429,6 +429,14 @@ export const PROOFS: Proofs = {
       expect(lost(s, "kickflip")).toBeGreaterThan(0);
       expect(lost(twice, "kickflip")).toBe(2 * lost(s, "kickflip"));
       expect([lost(none, "kickflip"), lost(twice, "three_sixty"), lost(blockIs(twice, 999), "kickflip")]).toEqual([0, 0, 0]);
+      // Regression (played, 2026-12-31): a sign went by the one kind a card is filed under, and Boneless is filed under none.
+      const two = (fixed: readonly number[]): GameState => edit(game, room("a1-under-last", { deck: ["boneless", "casper", "ollie", "ollie", "ollie"], fixed }), (es) => {
+        const up = (["no_flip", "no_hands"] as const).map((k, i) => ({ ...structuredClone(signs[0]!), uid: (98 + i) as never, enemy: foe(k) }));
+        es.enc.enemies = [...up, ...es.enc.enemies.filter((e) => e.enemy === foe("old_no"))];
+      });
+      const stands = (x: GameState): number => hp(x) + blockOf(x), taken = (x: GameState, k: CardKey, gives = 0): number => stands(x) + gives - stands(plays(x, [k])), one = lost(s, "kickflip");
+      const gives = -taken(two([]), "boneless");
+      expect([gives > 0, taken(two([0]), "boneless", gives), taken(two([]), "casper")]).toEqual([true, one, 2 * one]);
       expect(on(landsOn(twice, "old_no", HUGE))).toBe(false);
     },
   },

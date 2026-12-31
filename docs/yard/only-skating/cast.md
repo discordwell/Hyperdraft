@@ -568,7 +568,8 @@ Crash Test, Take the Hit and Curl Up show Scuff's own dented helmet, with the de
 
 Where the game says otherwise than the pages above, the game is right:
 
-- **What a sign hits for** is 8 on Hard and 4 on Regular. With 2 and 4 The Great No cost the careful player on Hard 5 health; with 8 it is 13.7 in 2.9 turns. More health on him changes little, so he kept the 137.
+- **What a sign hits for** is 8 on Hard and 4 on Regular. With 2 and 4 The Great No cost the careful player on Hard 5 health; with 8 it is 14.4 in 2.9 turns, and with 7 it is 12.4. More health on him changes little, so he kept the 137.
+- **What a sign takes for its kind** is every trick with a symbol of it. Until 31 December it went by the one kind a card is filed under, so a fixed Boneless was no hand trick to it and Body Armour only a grind, though both cards say otherwise.
 - **LAND's words for cards lost** are "takes two cards out of your next hand" and not "shoots", because Load-Bearing uses the sentence too and nobody shoots there.
 - **Poles Apart:** the button says "The other one goes, and you get 35 coin." Every sum of coin in this game says who gets it. The sentence over the fight has him drop his load, as above.
 - **The strength of a filling Tick** is told as "counting 3 more for Filling Up by then".

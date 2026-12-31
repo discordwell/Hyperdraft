@@ -5,7 +5,7 @@
 
 import type { EncSim, EnemyId, EnemyState, EnemyUid, FallenFoe, Game, TraitDef } from "../../../../packages/core/src/index.ts";
 import { capitalize, caseDef, computeHit, dealHit, emitMech, enemyByUid, enemyDef, enemyMaxHp, hitFactors, raiseFallen, statusTableOf, toExhausted } from "../../../../packages/core/src/index.ts";
-import type { FoeHabit, HabitKey, Kind, LineState, ManagementView } from "../types.ts";
+import type { BarRead, FoeHabit, HabitKey, Kind, LineState, ManagementView } from "../types.ts";
 import { KINDS, LINE, kindsOn } from "../types.ts";
 import { barLands } from "./bar.ts";
 import { encoreUp, isEncore } from "./boards.ts";
@@ -196,9 +196,12 @@ function against(es: EncSim): { readonly foe: EnemyState; readonly kind: Kind; r
   });
 }
 
-/** A trick has joined the line: whoever is against its kind hits her. */
-export function trickAgainst(es: EncSim, kind: Kind | null): void {
-  for (const { foe, n } of against(es).filter((b) => b.kind === kind)) {
+/**
+ * A trick has joined the line with these symbols: whoever is against a kind among them hits her. Regression (played, 2026-12-31): signs went by the one
+ * kind a card is filed under, so a fixed Boneless ("A hand trick") was none to No Hand Tricks, and Body Armour ("A grind and a hand trick") was only a grind.
+ */
+export function trickAgainst(es: EncSim, put: BarRead): void {
+  for (const { foe, n } of against(es).filter((b) => put[b.kind] > 0)) {
     emitMech(es, LINE, FOE_EV.against, n, () => `${foeName(es, foe.uid)} hits you.`, { foe: foe.uid });
     dealHit(es, { src: "enemy", enemy: foe.uid }, { unit: "enemy", uid: foe.uid }, { unit: "player" }, n, true);
   }
