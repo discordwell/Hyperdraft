@@ -3,7 +3,7 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/only-skating/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 31 December 2026, 10:15 UTC.
+Last changed: 31 December 2026, 17:20 UTC.
 
 ## Where it stands
 
@@ -14,6 +14,9 @@ Last changed: 31 December 2026, 10:15 UTC.
   trick of each turn score nothing, and nobody hides his move. What a sign hits for (`content/act1.ts` `sign`, 8 on Hard and 4 on Regular) is the number to turn: his health hardly matters. From 48 doors of the
   careful player on Hard he costs 13.7 health in 2.9 turns, where he cost 16.1 in 3.2. Still open: the fresh sign beside the drain of the Deep End, for whoever has beaten him, waits for the pool's new picture, and so
   do the figures' heights (`client/table.tsx`); the 3D stage behind the pictures still builds the old walls of signs, the bed and the guests (`client/skin/undercity.ts`, `skin/spots/safety.ts`, `skin/museum.ts`).
+- **Nobody follows her into the dome** since 31 December ([cast.md](../../../docs/yard/only-skating/cast.md), 3, *What gets loose*). The Levy want her bag in Act 1 and nowhere else; at the front they take a toll from whoever comes along their
+  trench. In Act 3 the Ditch, Bad News and Still Charging (A Long Way for a Bag until then) have exhibits that got loose, or Lord Alabaster's own. New is the people `preserved`, and in it the foe `deep_brute`, who stands in the Greedygut's pictures
+  (`looks`, `content/keys.ts`) until he has his own. Not repainted yet: the Preserved Trooper still holds his sack, the Greedygut a hook and no axe, and the last plinth of Still Charging is empty where its picture had the bag.
 - In the round of 27 and 28 December three people who had never seen the game played it by hand for hours (a desk on Regular, a phone held sideways on Regular, somebody with the wiki beside them on Hard), and most of
   what they wrote down was mended while they played ([hands.md](hands.md)). The next round begins with new players, for these have seen the game: two rounds in which somebody new finds nothing wrong and nothing they cannot tell, and
   this part is done.
@@ -109,5 +112,6 @@ On a machine without a graphics card add `?sharp=0.4` to the page's address: the
 - **What the page leaves out is nearly always what one thing sets off in another.** 3,000 dealt fights on 28 and 29 December, with every number and sentence of theirs held against what came: a landing kept the next one out, so whoever stood in front counted as the last one, and it hit nobody
   where LAND said that it fells three and ends the fight; Dominoes felled the last of them after the landing, and who stepped in hit her unsaid; Bail Money paid all her coin for a card that said 3 health; a Style was the eighth card at the pot. Each is
   mended where it began, all seven stand in one test, and LAND now says whom a card of hers fells after it ("Then Front Trooper falls too."). One is left, met once: with
-  Take the Hit first in the line and the Jammed Scoreboard in her bag, a card that makes her wipe out says 12 points and brings 15, for the first card has just got more.
+  Take the Hit first in the line and the Jammed Scoreboard in her bag, a card that makes her wipe out says 12 points and brings 15, for the first card has just got more. And one of 31 December, met once in some 800 fights at Act 3's changed places and there before them: with
+  the Style Hangtime, late enough that they close in anyway, LAND says what that hit puts on her line ("that's 10 points on your line"), and the next turn's line has 0.
 - A sum on the page is true only when it comes from the card played on a copy of the fight. Every sum typed beside its rule was found wrong sooner or later.

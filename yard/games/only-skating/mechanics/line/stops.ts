@@ -153,14 +153,14 @@ function inRoom(names: readonly string[]): string {
  * Who a fight is against, as somebody can know them who has read the story's first pages: a party by its name, the giants
  * with whose they are where they are the Cook's, the Levy by the men one sees, Lord Alabaster's as Attendants alone where
  * the place's own words name him (`told`); whoever stands there by their own names, where the greatest of them is none of the
- * party, or of Lord Alabaster's and no Attendant; and the undercity's by theirs, who tell more of themselves than their party
+ * party, or of Lord Alabaster's and no Attendant, or out of one of his glass cases; and the undercity's by theirs, who tell more of themselves than their party
  * does. Regression (played by somebody new, 2026-12-24): "The Levy"
  * and "The Management, in a bowl" told neither person from gang nor what the bowl was.
  */
 function whoFights(g: Game, p: PartyId, s: Named, cooks: boolean, told: string): string {
   const room = caseAt(g, s)?.enemies ?? [], lead = leadOf(g, room), names = room.map((e) => nameOfFoe(g, String(e.enemy)));
   if (lead !== null && p === "undercity") return names.length === 1 ? names[0]! : inRoom(names);
-  if (lead !== null && (partyOf(lead) !== p || (p === "keepers" && !/attendant$|^lord/.test(lead)))) return inRoom(names);
+  if (lead !== null && (partyOf(lead) !== p || p === "preserved" || (p === "keepers" && !/attendant$|^lord/.test(lead)))) return inRoom(names);
   if (p === "keepers" && told.includes(parties[p].name.replace(/ \S+$/, ""))) return parties[p].name.replace(/^.* /, "");
   return capitalize(p === "conscripts" ? `${parties[p].name}'s troopers` : p === "brutes" && cooks ? parties[p].name.replace(/^the /, "the Cook's ") : parties[p].name);
 }

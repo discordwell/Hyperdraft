@@ -183,6 +183,7 @@ const PARTY_SCALE: Readonly<Record<PartyId, number>> = {
   privateers: inScuffs(1.08),
   hunter: inScuffs(1.22),
   troupe: inScuffs(1.3),
+  preserved: inScuffs(1.05),
   turncoats: inScuffs(1.7),
   seers: inScuffs(1.6),
   collectors: inScuffs(1.47),
@@ -197,6 +198,8 @@ const FOE_SCALE: Readonly<Record<string, number>> = {
   lord: inScuffs(1.95),
   prizefighter: inScuffs(1.95),
   brother: inScuffs(1.5),
+  // Whichever people he is one of: the one in Lord Alabaster's glass case is as large as those at the front.
+  brute: inScuffs(1.6),
   velvet: inScuffs(1.2),
   receiver: inScuffs(2.1),
   swarm_mother: inScuffs(0.95),
@@ -1535,7 +1538,12 @@ export function meantBy(o: Observation, foe: number): readonly Meant[] | null {
     // How hard a Bailiff's hook is counts in its number already.
     const words = [more?.[1], ...(more?.[2]?.split("; ") ?? [])].filter((x) => x !== undefined && !x.endsWith("as hard")) as string[];
     return { hurts: "you", tone: "hurts", say: [hitsYou(n, times), ...words.map((x) => `${upper(x)}.`)].join(" ") };
-  }).map((m) => (e.justIn === true && HITS.has(m.glyph) ? { ...m, glyph: "grows", n: (m.n ?? 0) * m.times, times: 1 } : m));
+  }).map((m) => {
+    if (e.justIn !== true || !HITS.has(m.glyph)) return m;
+    // Regression (2026-12-31): a plain hit of somebody who only watches was still counted as taken in the turn he watches.
+    const { hurts: _, tone: __, ...later } = m;
+    return { ...later, glyph: "grows", n: (m.n ?? 0) * m.times, times: 1 };
+  });
 }
 
 /** One sign says that he doesn't hit her, for however many reasons: the one that names no turn he will hit on, or else the first. */

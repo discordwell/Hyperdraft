@@ -162,8 +162,8 @@ export const SPOTS = {
 
   // A museum of plinths, one of them with a rope round nothing.
   plinths: { in: "deep-end", fights: ["a3-first-brooms"], rides: "the tops of three plinths", hour: "white-morning", hero: { x: 0.165, y: 0.588 }, floor: 0.73, perches: [{ x: 0.85, y: 0.66 }], lit: [0.592, 0.867], sign: { x: 0.403, y: 0.57 }, near: { x: 0.408, y: 0.57, size: 0.7 }, moves: ["case", "kept"] },
-  // Lights off, and one spot on a bag a long way away.
-  "plinths-far": { in: "deep-end", set: "plinths", fights: ["a3-lost"], rides: "the tops of three plinths", hour: "one-spot", hero: { x: 0.165, y: 0.588 }, floor: 0.73, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .402, y: .428, size: .72 }, near: { x: .418, y: .43, size: .54 }, moves: ["bag"] },
+  // Lights off, and one lamp a long way down it, over a plinth with nothing on it.
+  "plinths-far": { in: "deep-end", set: "plinths", fights: ["a3-lost"], rides: "the tops of three plinths", hour: "one-spot", hero: { x: 0.165, y: 0.588 }, floor: 0.73, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .402, y: .428, size: .72 }, near: { x: .418, y: .43, size: .54 }, moves: [] },
   // The dome's inner door, round, of steel, as high as a house, with three locks as big as cartwheels (docs/yard/only-skating/cast.md, 3).
   cart: { in: "deep-end", fights: ["a3-first-play"], rides: "the sill of the door, which runs up like a ramp", hour: "footlights", hero: { x: 0.165, y: 0.592 }, floor: 0.732, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.326, y: 0.491 }, near: { x: 0.323, y: 0.521, size: 0.7 }, moves: ["sea", "sun-1", "sun-2", "sun-3"] },
   // The same door from inside, shut behind her, and in the wall beside it a niche exactly her size.

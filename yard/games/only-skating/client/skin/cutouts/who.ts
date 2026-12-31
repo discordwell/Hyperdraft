@@ -38,7 +38,7 @@ export const LORD: Person = person('lord', {}, {
 
 const WHO: Readonly<Record<string, Person>> = {
   // ---- the city ----
-  trooper: person('trooper', { Bayonet: BLOW, 'Snatch the Bag': 'stands', 'Rifle Butt': 'second' }), unpaid: person('unpaid', { 'Take His Pay': 'special' }),
+  trooper: person('trooper', { Bayonet: BLOW, 'Rifle Butt': 'second' }), unpaid: person('unpaid', { 'Take His Pay': 'special' }),
   sergeant: person('sergeant', { Shakedown: 'draws', 'Fall In': 'second', 'Rifle Butt': ['stands', 'lands'] }),
   provost: person('provost', { Pistol: BLOW, Whistle: 'second' }), marshal: person('marshal', { Pistol: ['draws', 'special'], Whistle: 'second', 'Call the Watch': 'stands' }),
   sister: person('sister', { Penance: BLOW, 'Door Shields': 'stands', 'Hand Bell': 'second' }),
@@ -62,8 +62,9 @@ const WHO: Readonly<Record<string, Person>> = {
   old_no: person('old_no', { 'No.': 'stands' }, { rooted: true, strikes: 'raises' }),
   no_spin: sign('no_spin'), no_grind: sign('no_grind'), no_hands: sign('no_hands'), no_flip: sign('no_flip'),
   // ---- the front ----
-  front_trooper: person('front_trooper', { Bayonet: ['draws', 'special'], 'Snatch the Bag': 'stands' }),
-  brute: person('brute', { Grab: BLOW, 'Take a Bite': 'bites', 'Plate Up': 'second' }, { walks: ['walks', 'stands'] }),
+  front_trooper: person('front_trooper', { Bayonet: ['draws', 'special'], 'Trench Toll': 'stands' }),
+  // And the one out of the glass case, until he has a sheet of his own (content/keys.ts `looks`).
+  brute: person('brute', { Grab: BLOW, 'Take a Bite': 'bites', 'Plate Up': 'second', 'Finish the Swing': BLOW, Axe: BLOW, 'Pull It Out': 'stands' }, { walks: ['walks', 'stands'] }),
   crawler: person('crawler', { Chew: BLOW, 'More Come': 'second' }), swarm_mother: person('swarm_mother', { Gnaw: BLOW, Brood: 'second' }),
   bought: person('bought', { 'Lash Out': BLOW, 'Pass It On': 'second' }),
   privateer: person('privateer', { Impound: BLOW, 'Collect the Fee': 'second' }),
@@ -72,7 +73,7 @@ const WHO: Readonly<Record<string, Person>> = {
   brother: BROTHERS, brother_right: BROTHERS,
   prizefighter: person('prizefighter', { Punch: ['draws', 'second'] }, { boss: true }),
   // ---- the dome ----
-  deep_trooper: person('deep_trooper', { Bayonet: BLOW, 'Snatch the Bag': ['stands', 'special'] }),
+  deep_trooper: person('deep_trooper', { Bayonet: BLOW, Charge: ['stands', 'special'] }),
   mummer: person('mummer', { 'Stand Open': BLOW, Shut: 'lands', Slam: ['stands', 'second'] }, { tone: STEEL }),
   critic: person('critic', { 'Out of Her Hand': ['stands', 'lands'], 'Two Rounds': BLOW, 'Behind the Gun': 'second' }, { tone: STEEL }),
   framer: person('framer', { 'Drop the Load': BLOW, 'Pull at the Board': 'stands', 'Strip the Armour': 'second' }, { tone: STEEL }),

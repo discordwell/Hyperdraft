@@ -1102,7 +1102,7 @@ function ZineStop(props: {
       {props.planned && <Planned size={size} stop={props.plain} {...(end ? AT_END : {})} />}
       {/* Pressed and pointed at on whoever stands there too, and not only at his feet (2026-12-23, of Brother Many). */}
       {props.finger === null && !hole && s.been === undefined && <span data-body="" style={{ position: "absolute", left: `calc(50% - ${size * 0.5}px)`, top: `calc(50% + ${size * FEET - props.stands.tall}px)`, width: size, height: props.stands.tall, pointerEvents: "auto" }} />}
-      <StopFace stop={s} glyph={props.glyph} here={props.here} size={size} stands={props.stands} word={props.word} drawn={s.case !== undefined} />
+      <StopFace stop={s} glyph={props.glyph} here={props.here} size={size} stands={props.stands} word={props.word} drawn={s.case !== undefined} act={props.reads.act} />
     </>
   );
   if (open)
@@ -1151,13 +1151,13 @@ function headroom(at: Round, broad: number, rings: readonly Round[]): number {
 }
 
 /** What stands in a stop's ring: her, where she is; whoever or whatever `standsAt` says; else its kind's sign. */
-function StopFace(props: { readonly stop: Stop; readonly word: string; readonly glyph: GlyphName; readonly here: boolean; readonly size: number; readonly stands: ZineGeometry["figure"]; readonly drawn: boolean }) {
+function StopFace(props: { readonly stop: Stop; readonly word: string; readonly glyph: GlyphName; readonly here: boolean; readonly size: number; readonly stands: ZineGeometry["figure"]; readonly drawn: boolean; readonly act: number | undefined }) {
   const { stop, size } = props;
   // Whoever the act ends on stands here himself (`AtTheEnd`).
   if (!props.here && stop.kind === LAST_STOP && props.drawn) return null;
   const behind = !props.here && stop.been === "taken";
   if (behind && isBelow(stop)) return <NoWayBack size={size} />;
-  const who = props.here ? { art: HER } : behind ? { art: ROPED } : isHole(stop) ? { art: cutOut("many") } : standsAt(stop, props.glyph);
+  const who = props.here ? { art: HER } : behind ? { art: ROPED } : isHole(stop) ? { art: cutOut("many") } : standsAt(stop, props.glyph, props.act);
   if (who === null) return <Glyph name={props.glyph} size={Math.round(size * 0.6)} title={props.word} />;
   const { tall } = props.stands;
   return (

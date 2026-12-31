@@ -23,7 +23,8 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
   at three and takes one, because that is the custom.
 - **The first gifts** are there too because Velvet sits on that rail: every skater comes to it sooner or later, and she must bring buyers.
 - **A trick after a fight** is one she has just worked out at that spot; one, because it takes until the next spot to get it right.
-- **A soldier's hit takes coin** where it gets through, because coin is what they were sent for: the point of the bayonet goes in her bag.
+- **A soldier's hit takes coin** where it gets through: in the city because coin is what they were sent for, and the point of the bayonet goes
+  in her bag; at the front because whoever comes along their trench pays a toll.
 - **Coin after a fight** is what somebody leaving in a hurry drops.
 - **A part after a hard fight** is off the one she beat, or out of what they had taken off skaters before her.
 - **The Colonel's parts** are Wheels's best stock, out of the strongbox: the regiment took her shop for its back pay.
@@ -74,7 +75,7 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
 - **The Bought** are skaters who took the gifts and ran out of tricks to pay with; they work for whoever the gods sell to.
 - **The Huntsman** strings the wheels of the fastest thing on every world, and that is her.
 - **The Attendants** are lifting the craters she has just shown them are good.
-- **The Levy are here** because the sergeant has followed her through the gate with his sacks.
+- **The Levy are here** because it is their front. They have held it for years, nobody has told them of her, and they stop whoever comes along.
 - **The act ends at the camp** because it lies across the only road to the dome, with Nibs in it. She has won when the Cook is down: nobody
   is left to feed, so the camp wanders off.
 - **There is always another pot** because he cooks for the whole camp, and nobody eats before it's hot. He stands behind it, since whoever
@@ -115,6 +116,8 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
 - **The Crushers, the Gunners and the Magnets** were built again with him: his doors, his guns, and whatever fetches the iron home.
 - **The Forewarned** have come ahead of her, to stand where her road ends and turn her round. They are right about most things: each of them
   has seen her first trick coming.
+- **The Preserved** were in a battle when the lord took it. She breaks the glass, and each goes on with what he was stopped in. They want nothing
+  of hers: she is what stands before them.
 - **The Oathless** sold their knights' oath to the gods and are paid by the name for new ones.
 - **The Bailiffs** come where there is a debt. The ones who wait here with no debt of hers have come early.
 - **The act ends in the pool** because it is what she came for. She has won when she has skated it with him in it: a mark is on it now, and
@@ -122,22 +125,26 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
 
 ### Where each fight of the dome is, and why it is like that
 
-- **The museum of plinths:** he buys faster than things arrive, so one plinth is roped off for what is on its way. At night one lamp is left
-  on, over the bag somebody handed in.
+- **The museum of plinths:** he buys faster than things arrive, so one plinth is roped off for what is on its way.
+- **The hall of the glass cases** (Still Charging): he collects battles too, stopped dead with everybody in them, and she has ridden through the
+  glass. A man charges for as long as somebody runs beside him. Alone he looks round, and his war is long over. Each rank stands behind glass of
+  its own, and it is the glass that costs her health. The coin he leaves her is three hundred years of pay: nobody takes it any more.
 - **The inner door** (Three Locks): three locks want three different keys. Once the door is open one of its two keepers has nothing left to
   keep. Whoever comes next slams it back at her, as hard as she opened it.
 - **The same door from inside** (Play Dead): they stop whatever moves. When she falls off and lies still they take her for one of theirs.
   While she can still hold on they know better.
 - **The white ledges:** bought new, to be looked at. Hers is the first scratch, so it gets a rope and a label.
 - **The dial:** the shadow is there before the man is, which is what the Forewarned come to look at.
-- **The ditch:** the best known drain in the city, so he had it sawn out whole, with the street still on it.
+- **The ditch:** the best known drain at the front, so he had it sawn out whole, with the Greedygut who was fighting in it. He was stopped with his
+  axe in the air, so that swing comes first, and then the axe is stuck in the concrete.
 - **The steel plates** (The Proving Ground): his guns were tried here. Each plate takes twice as much as the one before, and the coin behind
   them is an old bet. The next Gunner has seen how hard she hits, and goes for her hand.
 - **The iron wall that pulls** (One for the Wall): what sticks to the Magnet comes off when he is hit, and what comes down with her trick
   counts too. That is the double.
 - **The same wall, stripped** (Poles Apart): two magnets push each other away. Land on one, and nothing holds the other. Whoever steps in after
   them pulls the Block she has left onto himself.
-- **The wall of letters:** the Levy's own post. The lord bought it for the stamps, and the two soldiers are looking for theirs.
+- **The wall of letters:** his stamp collection. He has never opened one of them. Two Crushers are the door before it, and nobody gets at whoever
+  stands behind a door.
 - **The passage** (Single File): only one can get at her, and those behind him push, so he hits once for each. Two that fall at once in a
   passage that narrow fall on her.
 - **The slab** (Load-Bearing): the whole dome rests on it, and it rests on the shoulders of whoever stands in here. With one of them left
@@ -172,8 +179,8 @@ People who would not stand together in this world need a sentence of their own.
 - **A brute and one of the Bought** (Gravy): a skater he has caught shows him where the others skate, and is eaten last.
 - **A brute and the Teeming** (The Field Kitchen): they are after what his pots spill.
 - **An Attendant and the Teeming** (Acquired): he is lifting the ground before they eat it, and both have got as far as her.
-- **Attendants and footsore troopers** (The Ditch): the sergeant's men were let in because they said they would take her away.
-- **Footsore troopers and one of the Forewarned** (Bad News): it told them where she would be.
+- **An Attendant and a Greedygut** (The Ditch): the Greedygut is an exhibit, and the Attendant was minding him.
+- **Two Crushers and one of the Forewarned** (Bad News): they keep the door to the stamps, and he has come ahead to turn her round before it.
 - **A Crusher and a Bailiff** (Single File): he has come for what the lord owes the Scab, for the heave in the floor of his pool.
 - **An Attendant and a Crusher** (The Plaza): the one ropes off what she skates, and the other shuts whatever she could leave by.
 - **An Attendant and one of the Forewarned** (The Stairs of Old): the one wants her off the stairs and the other wants her to turn back, so for

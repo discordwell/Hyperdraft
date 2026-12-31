@@ -363,7 +363,7 @@ const act2: Scene[] = [
   hard("a2-hunt", 2, 5, "The Huntsman", { meets: meet(["hunter", "hunter"]) }),
   fight("a2-pots", 2, 7, "The Field Kitchen", { meets: meet(["scout", "scout"]) }),
   fight("a2-rubble", 2, 7, "Acquired", { meets: meet(["sweeper", "sweeper"]) }),
-  // The sergeant has followed her through the gate.
+  // The Levy's own front: they hold the road against whoever comes along it.
   fight("a2-gap", 2, 8, "The Flyover"),
   hard("a2-road", 2, 9, "The Teeming, Grown"),
 ];
@@ -443,7 +443,8 @@ const act3: Scene[] = [
   // It reads whether or not the run owes: either they are collecting, or they are early.
   fight("a3-early", 3, 5, "The Bailiffs", { meets: meet(["taker", "taker"]) }),
   after("a3-first-play", fight("a3-rewrite", 3, 7, "Play Dead", { meets: meet(["clown", "clown"]) })),
-  fight("a3-lost", 3, 7, "A Long Way for a Bag"),
+  // A bayonet charge Lord Alabaster stopped three hundred years ago and put behind glass. She rides through the glass.
+  fight("a3-lost", 3, 7, "Still Charging"),
   fight("a3-famous", 3, 8, "The Stairs of Old"),
 ];
 
@@ -641,7 +642,8 @@ export type Party = {
 // Every party holds a weapon that reads as a weapon of its kind (LN520, LN524: the undead's read as plungers in the
 // build of 2026-12-16). The look is grimdark, dark and heavy (LN518, LN526), and T6 draws it in code.
 export const parties = {
-  conscripts: { name: "the Levy", trope: "the empire's conscript infantry", acts: [1, 2, 3], want: "her loot, which they call booty: it is their back pay", glance: "mismatched helmets, long mud-heavy greatcoats, long guns with bayonets fixed, empty sacks; they come in ranks" },
+  // They want her bag in the city and nowhere else (the owner, 2026-12-31). At the front they are the men of that front.
+  conscripts: { name: "the Levy", trope: "the empire's conscript infantry", acts: [1, 2], want: "in the city her loot, which they call booty: it is their back pay; at the front nobody has heard of her, and they want a toll from whoever comes along their trench", glance: "mismatched helmets, long mud-heavy greatcoats, long guns with bayonets fixed, and in the city empty sacks; they come in ranks" },
   officers: { name: "the Provosts", trope: "the political officers", acts: [1], want: "to make an example of her, so that no trooper thinks of skating off", glance: "peaked caps, long black leather coats, a whistle and a heavy pistol, always drawn" },
   nuns: { name: "the Sisters of the Stair", trope: "the warrior nuns", acts: [1], want: "her back up the holy stair on her knees", glance: "armoured nuns in starched white headdresses as wide as their shoulders over black plate, with a real church door for a shield, a long sword, a string of beads and a hand bell" },
   priests: { name: "the Wrights", trope: "the machine priests", acts: [1], want: "her wheels: every wheel is holy, and hers are unblessed", glance: "soot-black hoods with two round glass lenses, iron bodies under the robes, a spoked wheel strapped to the back, cutters as long as a man, and smoking censers on chains" },
@@ -661,6 +663,8 @@ export const parties = {
   hunter: { name: "the Huntsman", trope: "the trophy hunter", acts: [2], want: "the wheels of the fastest thing left on the world, for his coat", glance: "a tall bareheaded man in a coat of mail made of skate wheels, with a net and a long knife" },
   // The rest of his steel dead, each built again for one job: his doors, his guns, and whatever fetches the iron home.
   troupe: { name: "Lord Alabaster's Guard", trope: "the skeletal metal undead, built for one job each", acts: [3], want: "her off his ground", glance: "squat steel skeletons whose arms are the two plates of a press, and others on one knee behind a gun longer than they are" },
+  // Whoever was in a battle when Lord Alabaster took it: he stopped them, and put them behind glass with it.
+  preserved: { name: "the Preserved", trope: "the exhibits: battles stopped dead in glass cases", acts: [3], want: "nothing of hers: they go on with what they were stopped in, and she is what stands before them", glance: "a brass museum label on the chest, dust all over, and splinters of glass on helmet and shoulders" },
   turncoats: { name: "the Oathless", trope: "the traitor knights", acts: [3], want: "her signed up to the gods, as they are", glance: "plate split down the front and riveted back crooked, a sword gone black along the edge and run through a stack of papers, and a pen" },
   seers: { name: "the Forewarned", trope: "the space elves", acts: [3], want: "her turned back, from an end they have already seen", glance: "tall and narrow, in ash-blue plates under closed helms of horn without eyeholes, with long thin glaives and a clean bandage where she is going to hit them" },
   // The undercity's (the owner's "cosmic horror shit from the 80s", above `a1-under-robe`): the Teeming too, the old ones
@@ -766,6 +770,6 @@ export const page: Readonly<Record<string, PageStop>> = {
   "a3-oath": { stop: "hard-fight", party: "turncoats", spot: "bowl" },
   "a3-early": { stop: "fight", party: "collectors", spot: "floor" },
   "a3-rewrite": { stop: "fight", party: "troupe", spot: "ramp" },
-  "a3-lost": { stop: "fight", party: "conscripts", spot: "gap" },
+  "a3-lost": { stop: "fight", party: "preserved", spot: "gap" },
   "a3-famous": { stop: "fight", party: "keepers", spot: "stairs" },
 };

@@ -9,10 +9,9 @@ import type { EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { enemyByUid } from "../../../../packages/core/src/index.ts";
 import type { Kind, LineCard, LineState, LineView, Lot, SpotArrival } from "../types.ts";
 import { KINDS } from "../types.ts";
-import { lineOf } from "../state.ts";
 import { mostOn } from "./bar.ts";
 import { cardName } from "./card-name.ts";
-import { charges, hang, lineEnemyOp, paysFor, rope } from "./foes.ts";
+import { charges, hang, lineEnemyOp, rope } from "./foes.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 
 const cardsWord = (n: number): string => (n === 1 ? "a card" : `${numberWord(n)} cards`);
@@ -43,16 +42,6 @@ export function hangsBest(es: EncSim, s: LineState): SpotArrival {
 
 /** Those of them she has no coin for: "the one you can't pay", "the two you can't pay". */
 export const cantPay = (n: number): string => `the ${numberWord(n)} you can't pay`;
-/** Coin from each of the `come` who step in, or his price in health where she can't pay it (foes.ts `paysFor`). */
-export function takesCoin(es: EncSim, each: number, come: number): SpotArrival {
-  const fee = { does: "fee", n: each } as const, { coin, short, health } = paysFor(es, each, come);
-  if (short === 0) return { ...fee, asks: `Each of them takes ${each} coin.`, says: `Each of those who step in takes ${each} coin.` };
-  // Once Bail Money has caught her nothing takes health for it: what coin she has goes, and no more is said.
-  if (lineOf(es)?.bailed === true) return { ...fee, asks: `Each of them takes ${each} coin.`, says: coin === 0 ? "" : `Those who step in take ${coin} coin.` };
-  const costs = `you lose ${health} health for ${cantPay(short)}`;
-  return { ...fee, mark: coin > 0 ? { does: "coin", n: `${coin}` } : { does: "costs", n: `\u2212${health}` }, asks: `Each of them takes ${each} coin, and ${costs}.`, says: coin > 0 ? `Those who step in take ${coin} coin, and ${costs}.` : `Those who step in want ${each} coin each: ${costs}.` };
-}
-
 /** The crowd's word for a trick like the last one, for her next turn. */
 export const seenBefore = (): SpotArrival => ({ does: "heckle", n: 1, asks: "He has seen it all before: next turn a trick of the same kind as the one before it scores nothing.", says: "Who steps in has seen it before: next turn, two of a kind in a row, and the second scores nothing." });
 

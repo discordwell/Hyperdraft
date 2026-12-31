@@ -183,6 +183,9 @@ const RULES: Readonly<Record<string, string>> = {
   attendant: "Ride on while he shows Polish, and he takes the last trick of your line.",
   crater_attendant: "Ride on while he shows Polish, and he takes the last trick of your line. Then he ropes off your grinds.",
   deep_attendant: "Ride on while he shows Polish, and he takes the last two tricks of your line.",
+  front_trooper: "He holds the trench, and takes a toll from whoever comes along it.",
+  deep_trooper: "Lord Alabaster stopped his bayonet charge and put it behind glass. You broke the glass, and he charges on.",
+  deep_brute: "Lord Alabaster stopped him with his axe in the air. You broke the glass, so he finishes that swing first. Then he needs a turn to pull the axe out of the ground.",
   knight: "Slow. He guards himself, swings his Hammer hard, and needs a turn to come round again.",
   brute: "He grabs you. Then you can land on nobody else until he falls.",
   crawler: "Weak alone. But every one you leave standing brings another.",
@@ -202,14 +205,14 @@ const RULES: Readonly<Record<string, string>> = {
   bailiff_hands: `He comes for a debt you owe the Catch. If he hurts you it costs you a Grip. ${doubling("hands")}`,
   bailiff_flip: `He comes for a debt you owe the Kick. If he hurts you, your flips save nothing that turn. ${doubling("flip")}`,
 };
-const SWEEPER = "steel skeleton long blade red rope", BAILIFF = "goat head horns slot hook coat", SOLDIER = "soldier helmet long coat rifle bayonet sack", SIGN = "round red road sign", ALABASTER = "skeleton king steel gold green eyes white hood cloak staff cube museum";
+const SWEEPER = "steel skeleton long blade red rope", BAILIFF = "goat head horns slot hook coat", SOLDIER = "soldier helmet long coat rifle bayonet", SIGN = "round red road sign", ALABASTER = "skeleton king steel gold green eyes white hood cloak staff cube museum";
 const LOOKS: Readonly<Record<string, string>> = {
-  trooper: SOLDIER, front_trooper: SOLDIER, deep_trooper: SOLDIER, unpaid: SOLDIER, sergeant: SOLDIER,
+  trooper: `${SOLDIER} sack`, front_trooper: `${SOLDIER} muddy toll`, deep_trooper: `${SOLDIER} brass museum label dust broken glass case exhibit`, unpaid: `${SOLDIER} sack`, sergeant: `${SOLDIER} sack`,
   provost: "policeman officer black coat peaked cap pistol", marshal: "policeman officer cape black coat peaked cap pistol",
   sister: "nun wide white headdress sword beads bell door shield", wright: "hood two round lenses mechanic cutters wheel censer smoke robe",
   attendant: SWEEPER, crater_attendant: SWEEPER, deep_attendant: SWEEPER, knight: "giant knight black armour statue candle wax hammer", knight_captain: "giant knight black armour statue candle wax hammer", oathless: "knight split helmet grey face black sword papers",
   shrine_walker: "church house on bare legs", pay_wagon: "tank cannon tracks strongbox padlocks", many: "monk hood brown robe worms name tags", handful: "wheel full of worms", bedtime: "tick bug flat round legs", inspector: "big shell fingers", quiet: "tall thin mouth fingers", lost: "long arms ribs bags cards", old_no: "big mouth nails hammers signs",
-  no_spin: `${SIGN} arrow`, no_grind: `${SIGN} rail`, no_hands: `${SIGN} hand`, no_flip: `${SIGN} arrow`, brute: "orc ogre big iron jaw meat hook manhole cover", cook: "orc ogre big iron jaw leather apron propeller cleaver pot lid", crawler: "grub worm maggot woodlouse teeth armour", swarm_mother: "big grub worm maggot woodlouse teeth armour", bought: "floating skater sandbags", privateer: "paper seal pistol", huntsman: "coat of wheels net knife",
+  no_spin: `${SIGN} arrow`, no_grind: `${SIGN} rail`, no_hands: `${SIGN} hand`, no_flip: `${SIGN} arrow`, brute: "orc ogre big iron jaw meat hook manhole cover", deep_brute: "orc ogre big iron jaw axe brass museum label dust broken glass case exhibit", cook: "orc ogre big iron jaw leather apron propeller cleaver pot lid", crawler: "grub worm maggot woodlouse teeth armour", swarm_mother: "big grub worm maggot woodlouse teeth armour", bought: "floating skater sandbags", privateer: "paper seal pistol", huntsman: "coat of wheels net knife",
   mummer: "steel skeleton two plates press door", seer: "tall thin blue closed helmet spear bandage", critic: "steel skeleton kneeling long gun", framer: "steel skeleton magnet crane junk", lord: ALABASTER, lord_collection: ALABASTER, lord_deep: `${ALABASTER} pool cart`, velvet: "woman black velvet coat horned shadow skateboard", receiver: "devil horns grey hide hooked blade armour hollow chest", town_clock: "tower clock face iron man sledgehammer", giant: "stone giant statue soldier sitting two hammers gate", prizefighter: "huge old man boxer bent back bandaged fists", rails_bailiff: BAILIFF, bailiff_spin: BAILIFF, bailiff_grind: BAILIFF, bailiff_hands: BAILIFF, bailiff_flip: BAILIFF,
 };
 /**
