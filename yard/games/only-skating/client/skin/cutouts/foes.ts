@@ -13,7 +13,7 @@ import type { Sheet } from './sheets.ts';
  * figure for a film, picture by picture: he leans into the next, gives, and stops. He goes and strikes when the stage has
  * him (../goes.ts): his steps, his weapon's end and his weight are told from here.
  */
-type Blow = { readonly drawn: string; readonly lands: string; /** Where in the picture of it the end of what he strikes with is, in shares of its cut from the upper left. */ readonly tip: readonly [number, number] };
+type Blow = { readonly drawn: string; readonly lands: string; /** What it runs out into. */ readonly after?: string; /** Where in the picture of it the end of what he strikes with is, in shares of its cut from the upper left. */ readonly tip: readonly [number, number] };
 export type Acts = {
   readonly stands: string;
   /** What he does once in a while as he stands there, for how long and how often, s. */
@@ -37,8 +37,9 @@ const SETTLES = { in: .16, over: .05 } as const;
 /** When of his fall he is on his knees and when he lies, ms from the end of the blow. */
 const FALLS = { knees: 110, lies: GOES_DOWN.fall } as const;
 
-export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts): Cast {
-  const root = new T.Group(), base = new T.Group(), him = pane(url, sheet);
+/** `rank`: how many like him stand there already. Each has his own time, and is not quite as high as the one before him. */
+export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, rank = 0): Cast {
+  const root = new T.Group(), base = new T.Group(), him = pane(url, sheet), own = rank*2.3, tall = 1-.035*(rank%3);
   root.name = key; base.scale.setScalar(1/DRAWN_SHARE); base.position.y = GROUND; root.add(base); base.add(him.mesh);
   // The end of what he strikes with, for the stage's light and for how far he goes (goes.ts reads it by this name).
   const weapon = new T.Group(), end = new T.Mesh(new T.BufferGeometry().setFromPoints([new T.Vector3(0, .001, 0)]));
@@ -51,7 +52,7 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts): 
     if (pose !== put) { put = pose; since = time; }
     // A figure that has just been set down rocks once.
     const t = time > 0 ? Math.min(1, Math.max(0, (time-since)/SETTLES.in)) : 1, rocks = SETTLES.over*(1-t)*Math.sin(t*Math.PI*1.5);
-    him.show(pose, { ...held, over: (held.over ?? 0)+rocks, high: (held.high ?? 1)*(1-.03*(1-t)), wide: (held.wide ?? 1)*(1+.02*(1-t)) });
+    him.show(pose, { ...held, over: (held.over ?? 0)+rocks, high: tall*(held.high ?? 1)*(1-.03*(1-t)), wide: tall*(held.wide ?? 1)*(1+.02*(1-t)) });
   }
   function down(ms: number, knees: number, lies: number, time: number): void {
     him.uniforms.grounded.value = 1;
@@ -66,22 +67,22 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts): 
     if (felled) { const up = felled.up ?? 0; down(up > 0 ? FALLS.lies*(1-up) : felled.ms, FALLS.knees, FALLS.lies, time); return; }
     him.uniforms.grounded.value = 1;
     if (swing) {
-      const { drawn, lands, tip } = blowOf(swing.with), a = blowAt(swing), far = swing.at >= .8 || (swing.at > .5 && swing.held !== undefined);
+      const { drawn, lands, tip, after } = blowOf(swing.with), a = blowAt(swing), far = swing.at >= .8 || (swing.at > .5 && swing.held !== undefined);
       if (swing.at <= .5) show(-a > .12 ? drawn : resting(told), time, { over: .05*soft(swing.at*2), gives: .02*soft(swing.at*2) });
       else if (!far) show(drawn, time, { over: -.16*((swing.at-.5)/.3) });
       else {
         // The blow itself: all of him goes a little further than he is painted, and comes back into it.
         const on = Math.min(1, (swing.at-.8)/.2), k = swing.left < .35 ? 0 : 1;
-        show(k ? lands : resting(told), time, k ? { over: -.05*Math.sin(on*Math.PI), wide: 1+.04*Math.sin(on*Math.PI) } : {});
-        const [x, y] = him.point(tip); weapon.position.set(k ? x : 0, k ? y : .5, 0);
+        show(k ? (after !== undefined && swing.left < .8 ? after : lands) : resting(told), time, k ? { over: -.05*Math.sin(on*Math.PI), wide: 1+.04*Math.sin(on*Math.PI) } : {});
+        if (him.pose === lands) { const [x, y] = him.point(tip); weapon.position.set(x, y, 0); }
       }
       return;
     }
     if (hit > .12 && !steps) { show(acts.hit, time, { over: .1*hit, turn: -.05*hit, about: [acts.wide*.8, 0] }); return; }
     if (steps) { const n = Math.floor(steps.at), up = Math.sin(Math.PI*(steps.at%1)); show(acts.walks[n%2]!, time, { over: -.03*steps.way*up*-1 }); return; }
-    const own = acts.idles, idle = own && time > 0 && (time+key.length)%own.every < own.for && told?.ready === undefined ? own.pose : null;
+    const does = acts.idles, idle = does && time > 0 && (time+own)%does.every > does.every-does.for ? does.pose : null;
     // He is of iron and does not breathe: what moves in him is that he is old, and gives a little.
-    const creaks = time > 0 ? Math.sin(time*.9+key.length) : 0;
+    const creaks = time > 0 ? Math.sin(time*.9+own) : 0;
     show(idle ?? resting(told), time, { over: .008*creaks, gives: .004*creaks });
   };
   const resting = (told: Told | null | undefined): string => (told?.ready === undefined ? undefined : acts.shows[told.ready]) ?? acts.stands;
@@ -89,8 +90,16 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts): 
   inner(0, 0, 0, null, null);
   const walking = way ? goes(way, key, root, inner) : { animate: inner };
   const half = acts.wide/DRAWN_SHARE;
+  /** How far before his middle a blow of his ends, as it is painted, and a little into whom it strikes. */
+  const reaches = new Map<string, number>();
+  const reach = (using: string | null): number => {
+    const { lands, tip } = blowOf(using ?? undefined), known = reaches.get(lands), [, , w, , fx] = (sheet.cuts as Readonly<Record<string, readonly number[]>>)[him.has(lands) ? lands : acts.stands]!;
+    const far = known ?? Math.max(.4, (fx!-tip[0]*w!)/sheet.unit*tall/DRAWN_SHARE-.05);
+    reaches.set(lands, far);
+    return far;
+  };
   return {
-    root, ...walking, trails: false, planted: true,
+    root, ...walking, reach, trails: false, planted: true,
     // Struck with his own body: the stage bends nobody who is of one piece.
     strikes: true, answers: true,
     footing: { low: GROUND, feet: [[-half, half]] },

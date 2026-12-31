@@ -19,7 +19,7 @@ import { heardNow } from '../touches.ts';
 import { makeWorld } from './world.ts';
 import { P, step, type Step } from './palette.ts';
 import { DECK } from './spot.ts';
-import { readies } from './crosses.ts';
+import { cartIs, readies } from './crosses.ts';
 import { makeShots } from './shots.ts';
 import { given } from './given.ts';
 import { buildAt, paintedFor } from './materials.ts';
@@ -31,6 +31,7 @@ import { dustUnder, type Shaken } from './dust.ts';
 import { setHere } from './sets.ts';
 import { spotOfPlate } from '../spots.ts';
 import type { Paints } from './spot.ts';
+import { grain } from './cutouts/place.ts';
 import type { PaintedScuff } from './cutouts/scuff.ts';
 
 export { step, type Step };
@@ -241,7 +242,7 @@ function cinema(mode: Step): Cinema & { step: Step } {
         return fightCast(key, mode, rank);
       });
       const painting = paints?.cast(key) ?? null;
-      if (painting !== null) return painting;
+      if (painting !== null) { if (paints?.cart && key.split('/').pop()!.startsWith('lord')) readies('load'); return painting; }
       if (paints !== null && heroGodsOf(key) !== null) return fightCast(key, mode, 0, paints.her(key));
       if (key.split('/').pop()!.startsWith('lord')) readies(key.endsWith('deep') ? 'spill' : 'load');
       const waits = comes(key);
@@ -256,16 +257,21 @@ function cinema(mode: Step): Cinema & { step: Step } {
       light = title ? 'picture' : 'lamp';
       const spot = title ? null : spotOfPlate(name);
       paints = spot === null ? null : (setHere(spot)?.paints ?? null);
+      cartIs(paints?.cart ?? null);
       return paintedFor(light, () => {
         const world = paints === null ? makeWorld(name, title, mode) : paints.world();
         return title ? world : withStreet(withMachine(world, name, mode));
       });
     },
     lit: lampAt,
+    // In a painting nobody has a light of his own behind him.
+    get plain() { return (paints !== null) as true; },
+    get shines() { return paints === null ? 1 : .32; },
     // The shell also adds the lamp colour to every mote. Keep that rose
     // down in the ash, leaving the brighter edge to the rim alone.
     rim: P.vigil, key: P.fill, accent: 0x261e21,
-    makeShots, clears: true, ground: DECK.z,
+    // One grain lies over a painted fight, people and place alike.
+    makeShots: () => { const shots = makeShots(); if (paints !== null) shots.root.add(grain()); return shots; }, clears: true, ground: DECK.z,
     float: 0, turn: -.23, titleX: .42, titleHeight: 2.59, titleY: -.21
   };
 }

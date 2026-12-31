@@ -1,13 +1,14 @@
 import { keyed, type Lighting } from '../../../../packages/shell/src/cinema/keyed.ts';
 import { spotOf, spotOfPlate } from '../spots.ts';
 import { HOURS } from './hours.ts';
+import { setHere } from './sets.ts';
 import type { XYZ } from './spot.ts';
 
 /**
  * The light of a fight: a warm lamp up on her side and in front, the rose of the burning sky as a thin edge from behind
  * right, a cold one from behind left, and little anywhere else. The places' paint takes the same lamp (materials.ts, `LAMP`).
  */
-const lamp = (rose: XYZ, color = 0xff4f9e, shine = 0xff5aa6): Lighting => keyed({
+const lamp = (rose: XYZ, color = 0xff4f9e, shine = 0xff5aa6, glow = .34): Lighting => keyed({
   key: { color: 0xfff3e4, power: 3.6, from: [-3.6, 4.6, 4.4] },
   edges: [
     { color, power: 6.5, from: rose },
@@ -26,13 +27,17 @@ const lamp = (rose: XYZ, color = 0xff4f9e, shine = 0xff5aa6): Lighting => keyed(
       { color: 0xc8d8ff, power: 1.6, from: [4, 2, 9], wide: 1.2, high: 7 },
     ],
   },
-  exposure: 1.08, glow: .34, widest: 3456,
+  exposure: 1.08, glow, widest: 3456,
 });
 
 /** Where the rose stands behind them: low and far, so that it draws a thin edge down one side of each and no more. */
 const ROSE: XYZ = [1.7, 1.5, -6.2], LAMP = lamp(ROSE);
+/** What a thing that is built stands in beside painted ones: a warm edge and no rose, and nothing behind it. */
+const AMONG_PAINTED = lamp(ROSE, 0xffb070, 0xffb070, 0);
 /** The lamp of a fight's place: an hour whose own ground swallows that edge has it from elsewhere, one with a fire of its own has it in that colour (hours.ts `rose`, `burns`). */
 export function lampAt(backdrop: string): Lighting {
-  const spot = spotOfPlate(backdrop), hour = spot === null ? undefined : HOURS[spotOf(spot).hour];
+  const spot = spotOfPlate(backdrop);
+  if (spot !== null && setHere(spot)?.paints) return AMONG_PAINTED;
+  const hour = spot === null ? undefined : HOURS[spotOf(spot).hour];
   return hour?.rose === undefined && hour?.burns === undefined ? LAMP : lamp(hour.rose ?? ROSE, hour.burns, hour.burns);
 }

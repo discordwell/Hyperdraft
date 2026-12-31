@@ -18,6 +18,7 @@
 import * as T from 'three';
 import type { Cast } from '../../../../packages/shell/src/cinema/scene.tsx';
 import type { SetLevels, Share } from '../shape.tsx';
+import type { PaintedCart } from './crosses.ts';
 import type { PaintedScuff } from './cutouts/scuff.ts';
 import { asked, rest, type Where } from '../spot-play.ts';
 import { signOf, spotOf, type Country, type SpotId } from '../spots.ts';
@@ -48,6 +49,8 @@ export type Paints = {
   cast(key: string): Cast | null;
   /** Her figure, to be posed by her tricks (theatre.tsx `skating`). */
   her(key: string): PaintedScuff;
+  /** What he has over her (crosses.ts). */
+  cart?(): PaintedCart;
 };
 
 export type SpotSet = {

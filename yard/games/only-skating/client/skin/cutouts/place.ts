@@ -127,8 +127,8 @@ export function grain(): T.Mesh {
       float hash(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fract(p.x*p.y); }
       void main(){
         vec2 q=floor(gl_FragCoord.xy/1.5); float n=(hash(q)+hash(q+19.7)+hash(floor(gl_FragCoord.xy/3.)+7.3))/3.-.5;
-        vec2 d=(st-.5)*vec2(1.,.8); float dusk=1.-.34*smoothstep(.16,.62,dot(d,d)*1.9);
-        gl_FragColor=vec4(vec3(clamp(.5+n*.075,0.,1.)*dusk),1.);
+        vec2 d=(st-.5)*vec2(1.,.8); float dusk=1.-.2*smoothstep(.2,.7,dot(d,d)*1.9);
+        gl_FragColor=vec4(vec3(clamp(.5+n*.055,0.,1.)*dusk),1.);
       }`,
   }));
   m.frustumCulled = false; m.renderOrder = 900;

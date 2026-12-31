@@ -30,7 +30,8 @@ const fragmentShader = `
     if(l.a<.01) discard;
     // What stands on the ground is darkest where it touches it.
     float foot=mix(1.,mix(.52,1.,smoothstep(-.01,.13,high)),grounded);
-    gl_FragColor=vec4(l.rgb*tone*light*foot*(1.-dark),l.a*seen);
+    // Whoever is behind the row is in its shade, and never a cut-out in black.
+    gl_FragColor=vec4(l.rgb*tone*mix(.42,1.,clamp(light,0.,1.))*foot*(1.-dark),l.a*seen);
   }`;
 
 /** How a pose is held just now, beside what is painted of it. */

@@ -23,8 +23,6 @@ const { hero, floor, perches: [step] } = SPOTS.pool;
 
 /** The pieces of the ground, in px of their pictures: how wide and high each is and where in it what stands on it stands; how far under the shallow end's edge the floor lies, where its coping ends, and where its curve is down. */
 const SHALLOW = { wide: 1081, high: 634, top: 11, step: 188, ends: 812, toe: 972 } as const, FLOOR = { wide: 740, high: 519, top: 45 } as const, STEP = { wide: 687, top: 9 } as const;
-/** Off until his cart is painted. */
-const SAND_PAINTED = false;
 /** How far across the stage the coping she rides ends. */
 const BLOCK = .262;
 
@@ -38,12 +36,12 @@ const LAYERS: readonly Layer[] = [
 /** Where the end of a guard's and the lord's blade is, in the picture of the blow. */
 const GUARD: Acts = {
   stands: 'stands', shows: { polish: 'threatens', rope: 'draws', club: 'draws' }, walks: ['walks', 'stands'],
-  blows: { any: { drawn: 'draws', lands: 'chops', tip: [.03, .8] }, polish: { drawn: 'threatens', lands: 'thrusts', tip: [.01, .3] } },
+  blows: { any: { drawn: 'draws', lands: 'thrusts', after: 'chops', tip: [.02, .06] }, polish: { drawn: 'threatens', lands: 'thrusts', tip: [.02, .06] } },
   hit: 'hit', kneels: 'kneels', lies: 'lies', wide: .16,
 };
 const LORD: Acts = {
   stands: 'stands', shows: { reach: 'draws' }, walks: ['stands', 'stands'], idles: { pose: 'reads', every: 13, for: 3.2 },
-  blows: { any: { drawn: 'draws', lands: 'shoves', tip: [.01, .4] }, order: { drawn: 'calls', lands: 'calls', tip: [.02, .3] } },
+  blows: { any: { drawn: 'draws', lands: 'shoves', tip: [.01, .36] }, order: { drawn: 'calls', lands: 'calls', tip: [.02, .3] } },
   hit: 'hit', kneels: 'kneels', lies: 'lies', wide: .3, boss: true,
 };
 const WHO: Readonly<Record<string, readonly [sheet: 'guard' | 'lord', acts: Acts]>> = { deep_attendant: ['guard', GUARD], lord: ['lord', LORD] };
@@ -85,10 +83,10 @@ function world() {
     const under = stone(file('pool-floor'), 19), deck = stone(file('pool-shallow'), 21), more = stone(file('pool-shallow'), 20), his = stone(file('pool-step'), 22);
     for (const { m } of [under, deck, more, his]) { m.position.z = 3.2; root.add(m); }
     // He has it filled in: a cart that hangs there and pours, and what has come down of it.
-    const cart = put('tipped', 1.6, 8), pours = falling(1, 1, clock), heap = put('heap', 2.2, 10);
+    const cart = put('tipped', 1.6, 8), pours = falling(1, 1, clock, .3), heap = put('heap', 2.2, 10);
     pours.renderOrder = 9; pours.frustumCulled = false; root.add(pours);
     const loads = [['heap', .63], ['mound', .8]] as const, lain = loads.map(([pose]) => put(pose, 2.4, 11));
-    const sizes = { cart: .2, heap: .17, load: [.2, .15] } as const;
+    const sizes = { cart: .00092, heap: .0009, load: [.00135, .00125] } as const;
     const stand = (g: T.Group, u: number, v: number, size: number, a: number): void => { const near = 5-g.position.z; g.position.x = (u-.5)*a*near; g.position.y = (.5-v)*near; g.scale.setScalar(size*near); };
     return {
       fit(a) {
@@ -99,14 +97,13 @@ function world() {
         const slab = px*.75, tile = FLOOR.wide*slab, from = x+SHALLOW.toe*px;
         under.lay(a, from-.1, floor-FLOOR.top*slab, 1.3*a-from+.1, FLOOR.high*slab, 0, (1.3*a-from+.1)/tile);
         const wide = STEP.wide*slab*1.08; his.lay(a, step.x*a-wide*.5, step.y-STEP.top*slab, wide, floor-step.y+STEP.top*slab+.002);
-        stand(cart.g, .425, .235, sizes.cart, a); stand(heap.g, .415, floor+.002, sizes.heap, a);
-        const lip = .27, foot = floor-.06, near = 5-1.7; pours.position.set((.411-.5)*a*near, (.5-(lip+foot)/2)*near, 1.7); pours.scale.set(.07*near, (foot-lip)*near, 1);
+        stand(cart.g, .452, .27, sizes.cart, a); stand(heap.g, .418, floor+.004, sizes.heap, a);
+        const lip = .352, foot = floor-.075, near = 5-1.7; pours.position.set(((.452-.5)*a-.094)*near, (.5-(lip+foot)/2)*near, 1.7); pours.scale.set(.07*near, (foot-lip)*near, 1);
         lain.forEach(({ g }, i) => stand(g, loads[i]![1], floor+.002, sizes.load[i]!, a));
       },
       animate(time) {
         clock.value = time;
-        cart.g.visible = heap.g.visible = pours.visible = SAND_PAINTED;
-        cart.p.show('tipped', { turn: time > 0 ? .02*Math.sin(time*.7) : 0, about: [.1, 1.2] });
+        cart.p.show('tipped', { turn: time > 0 ? .012*Math.sin(time*.7) : 0, about: [0, 260] });
         marks.geometry.setDrawRange(0, Math.round(place!.done('marks')*STROKES.length)*PIECES*12);
         ['sand1', 'sand2'].forEach((name, i) => { const t = place!.done(name), { p, g } = lain[i]!; g.visible = t > .02; p.show(loads[i]![0], { high: Math.max(.02, t), wide: Math.max(.3, t) }); });
       },
@@ -115,12 +112,27 @@ function world() {
   return place;
 }
 
+/** How many of each stand there: no two of them move as one. */
+const second = new Map<string, number>();
+
 export const poolPaints: Paints = {
   fetch: async () => { await Promise.all([...LAYERS.map((l) => l.url), ...['pool-shallow', 'pool-floor', 'pool-step', 'pool-sand', 'lord', 'guard', 'scuff', 'board'].map(file)].map(fetchPainted)); },
-  world,
+  world: () => { second.clear(); return world(); },
   cast(key) {
     const who = heroGodsOf(key) === null ? WHO[key.slice(key.lastIndexOf('/')+1).split('~')[0]!] : undefined;
-    return who === undefined ? null : paintedFoe(key, file(who[0]), SHEETS[who[0]], who[1]);
+    if (who === undefined) return null;
+    const n = second.get(who[0]) ?? 0;
+    second.set(who[0], n+1);
+    return paintedFoe(key, file(who[0]), SHEETS[who[0]], who[1], n);
+  },
+  cart() {
+    const root = new T.Group(), full = pane(file('pool-sand'), SHEETS['pool-sand']), over = pane(file('pool-sand'), SHEETS['pool-sand']);
+    for (const p of [full, over]) { p.uniforms.grounded.value = 0; root.add(p.mesh); }
+    // It is painted level and gone over; between the two it is tilted a little, each its own way.
+    return { root, tips(far) {
+      full.mesh.visible = far < .42; over.mesh.visible = !full.mesh.visible;
+      full.show('full', { turn: .5*far }); over.show('tipped', { turn: -.32*(1-far) });
+    } };
   },
   her: (key) => paintedScuff(key, file('scuff'), SHEETS.scuff, { url: file('board'), sheet: SHEETS.board }),
 };

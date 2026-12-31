@@ -23,6 +23,10 @@ const BARE: ReadonlySet<string> = new Set(['over', 'tipped', 'beaten', 'down']);
 /** Turned in the air, from the one who looks to the right round by the front, an eighth of a turn at a time; at half a turn she is herself the other way round. */
 const TURNED = [null, 'turns1', 'turns2', 'turns3', 'flip', 'turns5', 'turns6', 'turns7'] as const;
 
+/** Her board by itself, an eighth of a turn at a time: over about its own length, and flat under her; some of it is another picture of it the other way round. */
+const OVER = [['over0', false], ['over1', false], ['over2', false], ['over3', false], ['over3', true], ['over5', false], ['over6', false], ['over7', false]] as const;
+const ROUND = [['over0', false], ['round1', false], ['round2', false], ['round1', true], ['over0', true], ['round7', true], ['round2', false], ['round7', false]] as const;
+
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 const wrap = (a: number) => a-full*Math.round(a/full);
 /** How far two forms of hers are apart: her hips, her back and her hands, the board's slant. */
@@ -49,7 +53,7 @@ function ground({ ride, shove }: Stance): string {
   return pitch < -.15 ? 'smith' : 'fifty';
 }
 
-type Look = { readonly pose: string; readonly held: Held; readonly board: { readonly at: readonly [number, number]; readonly pose: string; readonly turn: number } | null };
+type Look = { readonly pose: string; readonly held: Held; readonly board: { readonly at: readonly [number, number]; readonly pose: string; readonly flip: boolean; readonly turn: number } | null };
 
 /** What is painted of her for a stance. `last`: the form shown before, which stays where another is hardly nearer. */
 export function lookOf(s: Stance, last: string, has: (pose: string) => boolean): Look {
@@ -57,8 +61,8 @@ export function lookOf(s: Stance, last: string, has: (pose: string) => boolean):
   const roll = wrap(ride[5]), whirls = Math.abs(roll) > .75, thud = s.thud;
   const lands: Held = { wide: 1+.05*thud, high: 1-.09*thud };
   const boardAt = (): NonNullable<Look['board']> => {
-    const flat = wrap(s.shove), of = Math.abs(roll) > .2 ? roll : flat, n = Math.round((of < 0 ? of+full : of)/full*8) % 8;
-    return { at: [x+ride[3][0]/TALL, y+ride[3][1]/TALL], pose: `${Math.abs(roll) > .2 ? 'over' : 'round'}${n}`, turn: ride[4] };
+    const flat = wrap(s.shove), rolls = Math.abs(roll) > .2, of = rolls ? roll : flat, n = Math.round((of < 0 ? of+full : of)/full*8) % 8, [pose, flip] = (rolls ? OVER : ROUND)[n]!;
+    return { at: [x+ride[3][0]/TALL, y+ride[3][1]/TALL], pose, flip, turn: ride[4] };
   };
   // On one hand, her board over her.
   const tip = ((s.tip % full)+full) % full;
@@ -126,7 +130,7 @@ export function paintedScuff(key: string, url: string, sheet: Sheet, deck: { rea
     her.uniforms.grounded.value = p === 'plants' || BARE.has(p) && p !== 'over' ? .6 : 1-off;
     her.mesh.position.z = (s.near ?? 0)/TALL;
     board.mesh.visible = b !== null && her.has('over');
-    if (b && board.mesh.visible) { board.show(board.has(b.pose) ? b.pose : 'round0', { at: b.at, turn: b.turn }); board.mesh.position.z = her.mesh.position.z-.002; }
+    if (b && board.mesh.visible) { board.show(b.pose, { at: b.at, turn: b.turn, flip: b.flip }); board.mesh.position.z = her.mesh.position.z-.002; }
     for (const h of hips) h.position.set(held.at?.[0] ?? 0, (held.at?.[1] ?? 0)+.42*(p === 'down' ? .3 : 1), her.mesh.position.z);
   }
   const animate = (time: number, attack: number, hit: number): void => pose('roll', time, attack, hit, null);

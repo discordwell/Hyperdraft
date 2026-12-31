@@ -139,6 +139,8 @@ export interface Cinema {
   glows?:number;
   /** Ordinary light: nobody has a glow of his own behind him, or a streak of it and sparks as he strikes, and nothing floats in the air. */
   plain?:true;
+  /** How much of the light of a blow is seen, on whoever it lands and round him: 1 where not given. Less where people and place are painted in one light, and it would wash both out. */
+  readonly shines?: number;
   /** What darkens the edges of the stage's picture, as a CSS background, in place of the shell's own, whose foot goes over the shoes of everybody who stands there. */
   dusk?:string;
   lightWorld?:boolean;
@@ -387,10 +389,10 @@ function actor(key: string, style: Cinema, keyed: boolean) {
     const power = Math.max(hit,guard);
     const struck = told?.struck ?? null;
     // One that answers a blow with its body is not hidden behind its light, least of all in a ripple.
-    flash.material.opacity = power * (hero ? style.blow ?? 1 : struck === null ? 1 : struck.flash ? power * power : .35 * power);
+    flash.material.opacity = power * (hero ? style.blow ?? 1 : struck === null ? 1 : struck.flash ? power * power : .35 * power) * (style.shines ?? 1);
     flash.scale.setScalar((1 + power) * (1 + 1.6 * force));
     arc.material.color.setHex(guard > 0 ? 0x92fffd : 0xffc254);
-    arc.material.opacity = power;
+    arc.material.opacity = power * (style.shines ?? 1);
     arc.scale.setScalar((.55 + (1 - power) * .92) * (1 + 1.9 * force));
     sparks.visible = power > 0 || (attack > 0 && style.plain !== true);
     if (sparks.visible) {
