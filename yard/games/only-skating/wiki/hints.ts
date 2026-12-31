@@ -99,7 +99,7 @@ export const hints: Hints = {
     mummer: "Land on the turn he stands open. When he is shut he doesn't hit, and that is the turn to ride.",
     seer: "Start each turn with your poorest trick. Its symbols still go on the bar.",
     deep_trooper: "Bring one down with every landing. With only one of the first three left, ride on: he calls off the charge, and the fight is won.",
-    deep_brute: "Have Block for his first swing, or let the flood take him before it comes down. The turn after it he only pulls at his axe, so that is the turn to ride.",
+    deep_brute: "Have Block for his first swing, or let the flood take him before it comes down. The turn after it he only pulls at his axe and hits nobody.",
     critic: "Play your best six and stop. Cards with no symbol don't load him.",
     framer: "He takes the Block you have left after Strip the Armour, so don't play more than you need. If your best trick sticks to him, land on him.",
     oathless: "Pay your debts before you meet him. Have your Block up when he shows the Great Swing. The knights who come after the first all start with it.",

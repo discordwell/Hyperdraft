@@ -601,3 +601,10 @@ Where the game says otherwise than the pages above, the game is right:
 - **The wiki's question** about the signs has the key `trick-against-a-sign`; its old one said that he gets up.
 - **There was no ticking, gasp or applause in the game** to take out, but for the crowd of the Last Park, which stays.
 - **Not built:** the fresh sign beside the drain of the Deep End. The pool's picture has no drain yet; when it has, the sign belongs in `client/trace.tsx`.
+- **What gets loose, in numbers** (Hard; Regular in brackets where it differs). Preserved Greedygut: 217 health (141), *Finish the Swing* 30, *Pull It Out* 12 Block, *Axe* 30. In the Ditch the Attendant looks at the
+  broken glass for the first turn, so the swing comes down alone; the flood costs 14 (8). In Bad News the Spear holds out his bandage for the first turn: the two Crushers hit together on turn 1, and on turn 2 both are shut and he strikes
+  alone. In Still Charging each who steps in costs her 1 health, where he took 10 coin (6). A room's first turn takes less than half of her health (`test/bailiff.test.ts`), which is why the other two wait.
+- **What they cost** the careful player on Hard, before and after, from the same 48 doors (`players/spots.ts`): Still Charging 11.9 and 12.3, the Ditch 12.3 and 13.3, Bad News 2.2 and 2.7, each give or take 1. With a
+  person's habits, from 36: 11.2 and 11.4, 11.9 and 12.6, 0.8 and 0.8.
+- **Until he has pictures of his own** the Preserved Greedygut stands in the Greedygut's (`looks`, `content/keys.ts`), and the Preserved Trooper in the Footsore Trooper's. The orders for the two and for the three rooms
+  (`art/painted/people.json`, `places.json`) are the old ones still.
