@@ -44,3 +44,30 @@ Rooms over before any evening in act 4 (18 rooms; with a plain line in its place
 - The last one is the one that asks something each morning, and it is the question of act 3. On the second day it is weaker than it was (3 for 5), on the third as good (6), and after that better than it ever was: whoever holds out has more of it than before.
 - **None of the other owners' cards those players leaned on does the same.** Fourteen were taken out one at a time, a plain line in their place (Corner Office, Reply All, Cc Everybody, 4,000 Unread, Same Time Tomorrow, Micromanager, Nepotism, Please Hold, Folding Chairs, Stock Options, FOMO, Employee of the Month, Referral Bonus, Relocation Package; five
   or six rooms each): as many rooms ended before an evening as with them, but for Cc Everybody (two of six, and one without it) and FOMO (one of six, and none).
+
+## Act 3 without the card
+
+**Two of three walked through act 3 without it**, so why, by the same table:
+- **It is won by one person in one day or one night.** A strong row empties the first group on day 1, before anybody in it has done what they do, and fills the boss in the night of day 2. So a deed that waits for the evening, or stands in the first group, meets weaker lists alone.
+- **Four of four who had walked through it before had been in Washington** (A of the first look, A and B of round 3, C here), and its boss cost nothing six times of six. Austin, Boston and New York cost 106, 59 and 70 in the same rounds, and 62 and 8 here.
+- **One person of his own, taken out of the list, was the difference, and not a card.** With B's list seven of nine rooms of act 3 ended before an evening. With the Chief of Staff's place given to a Lawyer none did, and a room cost 14 and not 1.8. In A's of the first look, before act 4, two of six and none. No card did that: 4 to 8 of nine whichever was left out.
+  Each card that puts him to work has the whole row work: Hot Desk on him was 54 jobs for one energy.
+
+**What did not work**
+- *Deeds from upstairs for everybody who has one* (Podcast Host, Rowing Coach, Lobbyist, moved out of the first group into the last): a room cost what it did, 10.0 and 11.2 (40 rooms each). Whoever reads gives the lunch to somebody who does nothing and seats the row the wrong way round tonight.
+- *What a Press Secretary did before,* 60 hours a day put off: nothing against 2,300 from one person.
+- *A mark of 1,000 hours for every room:* too much for a boss with 5,000. It is half of the boss's week, so nobody fills him alone in one day, and a list that needs three days hardly meets it.
+- *Off as soon as she signs:* in a great night she was the first to sign. It holds for the day it began on.
+- *Beside every boss of act 3:* A, who had paid 16 to Surveygirl, came out of the same turns with 4 patience of 70 and not with 54. So only the Angel Investor has her.
+- *Each step of a Chief of Staff one job more and not the whole row once more:* it takes the great night down and left the day as it was.
+
+## What was changed
+
+1. **Exit Interview:** "From now on whoever goes home works first, 3 times for each evening they stayed", 5 underlined. The label over the cards says how many it is for whoever is held, and their note how many after this evening. A fight saved with the card out goes on by the old rule.
+2. **The Press Secretary, up there:** what any one of his hands over in a day past half of the boss's week arrives tomorrow evening. Nothing is lost, no card counts, two or three who share it are not held up. Last to come down; on Hard from upstairs. Rooms: Washington, its boss, the apartments of act 3, the four houses of every city, the five of every place of act 4.
+   Since END TURN alone wins the day after, the boss signs that same evening, after his room has had it: a great day costs an evening, and no empty day follows. In his own row she is as she was.
+3. **A Chief of Staff, by day,** has the whole row work once, as a Chief Efficiency Officer hands out cans once a day. Evenings and nights are as they were.
+4. **The Podcast Host in one's own row:** 4 hours, then 5, then 6, and not 2, 4, 6. With 41 episodes on one morning he had done 2,443 hours alone, for a white collar's price.
+5. At the interface an answer to Surveygirl is told with the number of her question, and not of her step ("6 patience" was "4" a line later, B).
+
+All 640 states inside a fight of the three live runs were opened by the new build: every one goes on where it was.
