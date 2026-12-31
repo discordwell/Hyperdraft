@@ -51,6 +51,15 @@ test("on a day of the horn nobody up there costs him anything, whoever signs", (
   expect(step(f, "play:c1:71").state.patience).toBeLessThan(100);
   expect(step(step(f, "horn").state, "play:c1:71").state.patience).toBe(100);
 });
+/** 2026-12-31, a player on Hard: the horn sounded, and the Rule Keeper took 25 for how often his Networker had worked. Nobody up there keeps one of his from working either. */
+test("on a day of the horn nobody fines his row, and nobody keeps one of it from working", () => {
+  const f = start({ seed: 1, group: "longlist", deck: [], rules: RULES, patience: 100, most: 100, people: true, horn: true }), busy = { ...f.crew[0]!, id: 90, who: "intern", step: 2 }, handed = (x: Fight): boolean => step(x, "end").events.some((e) => e.t === "strike" && e.by === busy.id);
+  const up = (who: string, many = 1): Fight => ({ ...f, sits: true, crew: [...f.crew, busy], tally: { [busy.id]: [0, 50] }, lift: [], room: [{ ...f.room[0]!, id: 70, who, step: 1, free: 5000, week: 5000, rivals: [], ...(many > 1 ? { many } : {}) }], aim: [70] });
+  for (const now of [up("rulekeeper"), up("bridge"), up("assistant", 50)]) {
+    expect(step(now, "end").state.patience < 100 || !handed(now)).toBe(true);
+    expect([step(step(now, "horn").state, "end").state.patience, handed(step(now, "horn").state)]).toEqual([100, true]);
+  }
+});
 
 /** The page says so after every fight (30 December 2026), and the run has to remember it from one fight to the next. */
 test("he chooses who starts for nothing, the others go back, and nobody starts two fights in a row", () => {

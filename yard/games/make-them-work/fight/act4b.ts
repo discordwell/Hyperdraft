@@ -12,9 +12,9 @@ export type DoesInAct4B = "agrees" | "bridge" | "rulesheet" | "waters" | "builds
 
 const hours = (n: number): string => `${n} hour${n === 1 ? "" : "s"}`;
 const g = (sign: Extract<Bit, { sign: string }>["sign"]): Bit => ({ sign }), t = (n: number | string): Bit => ({ n: String(n) }), o = (mark: string): Bit => ({ mark });
-/** For so many hours of whoever did the most a Yes-Man up there hands over one. */
-const PRAISE = 60;
-const agreedWith = (most: number, k: number): number => k * Math.floor(most / PRAISE);
+/** For so many hours of whoever did the most a Yes-Man up there hands over one, and so many at the most: where a week a day holds a row up, he alone took 66 (31 December 2026). */
+const PRAISE = 60, PRAISED = 15;
+const agreedWith = (most: number, k: number): number => k * Math.min(PRAISED, Math.floor(most / PRAISE));
 /** What a factor looks like: ×1.5, ×2.3, ×3. */
 export const factor = (x: number): string => `×${Math.round(x * 10) / 10}`;
 
@@ -45,7 +45,7 @@ export const ACT4B_JOBS: Readonly<Record<DoesInAct4B, Job>> = {
     hands: true, counts: true,
     // Up there he agrees with whoever does the most in the other row: what one person alone carries comes back, and a row of several is hardly told anything. With the two before him he had agreed about hours that were shrugged off anyway.
     run: ({ side, m, k, row, same, hand, best }) => side === 1 ? hand(agreedWith(best(), k)) : same(k * row.slice(0, row.indexOf(m)).filter((q) => q.who !== m.who).slice(-2).reduce((n, q) => n + (q.gave ?? 0), 0)),
-    says: ({ hand, k, side }) => side === 1 ? `"You're absolutely right." Agrees with whoever in your row hands over the most: hands you ${hours(k)} for every ${PRAISE} of that one's that day.` : `"You're absolutely right." ${hand} as much as the two before this one together have just handed over${k > 1 ? `, ${k} times` : ""}. Never agrees with another Yes-Man.`,
+    says: ({ hand, k, side }) => side === 1 ? `"You're absolutely right." Agrees with whoever in your row hands over the most: hands you ${hours(k)} for every ${PRAISE} of that one's that day, ${k * PRAISED} at the most.` : `"You're absolutely right." ${hand} as much as the two before this one together have just handed over${k > 1 ? `, ${k} times` : ""}. Never agrees with another Yes-Man.`,
     brief: ({ k }) => `As much as the two before together${k > 1 ? `, ${k} times` : ""}.`,
     signs: ({ k, side }) => (side === 1 ? [g("hours"), t(k), o(`per ${PRAISE} of your best`)] : [g("hours"), o("= the 2 before"), ...(k > 1 ? [o(`×${k}`)] : [])]),
   },

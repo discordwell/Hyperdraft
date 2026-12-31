@@ -1004,7 +1004,7 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
   ev?.push({ t: "work", side, id: m.id, why });
   if (side === 0 && m.who !== ME) {
     tallies(f, m.id, 0, 1);
-    for (const q of atWork(f, 1)) if (!q.asleep && !q.full && f.over === null) jobNow(q)?.fines?.(handsFor(f, 1, q, ev), m);
+    if (f.horn?.now !== true) for (const q of atWork(f, 1)) if (!q.asleep && !q.full && f.over === null) jobNow(q)?.fines?.(handsFor(f, 1, q, ev), m);
     if (f.over !== null) return;
   }
   // Whoever up there signs by what comes back to them hands him nothing more.
@@ -1392,7 +1392,7 @@ function finish(f: Fight, late: boolean, ev: Log): void {
   gnomes(f, ev);
   if (f.asks !== undefined) f.asks = [];
   if (f.over !== null) return;
-  const night = late && f.tonight !== 0, had = f.patience, led = followed(f);
+  const night = late && f.tonight !== 0, had = f.patience, led = f.horn?.now === true ? null : followed(f);
   // Only in the evening. Held all day it was nothing to whoever could clear the crowd with cards, and the end of whoever could not (31 December 2026, lists of real players: 0 to 3 for the strongest, two others lost in 11 of 20 rooms).
   if (led !== null) {
     f.shown = led.id;
