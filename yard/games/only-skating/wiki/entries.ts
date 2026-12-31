@@ -353,10 +353,6 @@ const PEOPLE: OwnEntries["pages"] = [
     text: ["She sells for the dark gods. You see two of their gifts at each Rest, and you can take them or walk on.", "A gift is yours for the run, and you owe the god it comes from. His Bailiff comes to your fights until you have paid.", "She sells to everybody who stands in your way, too."],
   },
   {
-    id: "nibs", name: "Nibs", under: MEET, waits: { act: 2 }, pic: "scene/a2-open", looks: "young ogre orc big", asks: ["the ogre who comes along"],
-    text: ["A young brute who comes along with you from Act 2 on. Lord Alabaster took the crater he lived in.", "He doesn't fight, and he won't eat you."],
-  },
-  {
     id: "alabaster", name: "Lord Alabaster", under: MEET, pic: "e:lord", looks: ALABASTER, asks: ["the villain", "the bad guy", "the last boss", "who is the lord", "the collector", "the skeleton king"],
     text: ["He collects everything: the best places to skate, streets, stairs, and whole battles, stopped in the middle with the soldiers still in them. It all stands in his dome behind red ropes, and nobody may touch it. The Deep End is in there.", "He never comes in person. What you fight is a surrogate, and when one is beaten he can send the next.", "On the map his men come behind you: every place you've skated is roped off and shut.", "You fight him at the end of Act 3, in one of three ways: [[e:lord|The Clean Floor]], [[e:lord_collection|The Collection]] or [[e:lord_deep|The Deep End]]. The map shows which. The last fight comes after him."],
   },

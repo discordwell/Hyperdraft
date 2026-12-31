@@ -170,8 +170,8 @@ const bare = (name: string): string => name.toLowerCase().replace(/^the /, "").r
 /** Where a party stands at a spot, as a person would say it: "on the stairs", "at a rail". */
 const AT_SPOT: Readonly<Record<SpotShape, string>> = { stairs: "on the stairs", rail: "at a rail", ledges: "on the ledges", bowl: "in a skate bowl", ramp: "on a ramp", gap: "at a gap", floor: "on the floor" };
 
-/** At the one place the story speaks of before she comes to it, after "Lord Alabaster's Attendants": as Act 2 opens Nibs says that it was his. */
-const AT_PLACE: Readonly<Partial<Record<string, string>>> = { "a2-bowl": "in the crater he took from Nibs" };
+/** At the one place the story speaks of before she comes to it, after "Lord Alabaster's Attendants": as Act 2 opens the Greedyguts say that it was theirs. */
+const AT_PLACE: Readonly<Partial<Record<string, string>>> = { "a2-bowl": "in the Greedyguts' crater" };
 
 /** Who waits at a stop and where, null where nobody is known: its party by its marks, else the case's own name where the map gives it. `one`: that name says it already. */
 export function whoThere(g: Game, s: Marked, reads: StopReads): { readonly said: string | null; readonly one: boolean } {

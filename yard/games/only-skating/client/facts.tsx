@@ -38,7 +38,7 @@ import { INTRO } from "./intro.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { CONTROL, END, FIG, HUB, VALUE, ZONE, composeTag, godGlyph, mechOf, offerOf, partyOfMark, readEnd, readHub } from "./shape.tsx";
 import { showsTricks, sumOf } from "./line.tsx";
-import { bibleScene, seamFromContent } from "./slice.tsx";
+import { endingScenes, seamFromContent } from "./slice.tsx";
 import { bailiffGod, intentOf, markChips } from "./table.tsx";
 
 /** `rest:<n>`: the rest page a rest of n health opens (views.tsx's own page, which the step to it opens). */
@@ -959,7 +959,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     moment("the secret ending", () => {
       const won = press(s, skate);
       for (const [key, id] of [["a4-free", "ending-secret"], ["a4-down", "ending-down"]] as const) {
-        const n = bibleScene(key).length + bibleScene("a4-page").length;
+        const n = endingScenes(key).length;
         for (let k = 0; k <= n; k++) push(k === 0 ? id : `${id}-${k + 1}`, won, [`${ENDING_TAG}:${key}`, k < n ? `${SCENE_TAG}:${k}` : `${ENDING_SEEN_TAG}:${k}`]);
       }
     });

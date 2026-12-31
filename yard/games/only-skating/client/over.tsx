@@ -19,6 +19,7 @@ import { inWindow } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { art, SCENE_MIDDLE } from "./art.tsx";
+import { EndingMoves, isStrip } from "./ending-pages.tsx";
 import { drawnAs, fallPicture, whoFell } from "./fall.tsx";
 import { Given, givenOver } from "./given.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
@@ -26,7 +27,7 @@ import { marginOf, underCorner } from "./margins.ts";
 import type { EndingKey, Model, Shape } from "./shape.tsx";
 import { pageObs, plateNow } from "./shape.tsx";
 import { usePageCame } from "./pointed.ts";
-import { bibleScene, pictureOf, scenePictureKey } from "./slice.tsx";
+import { endingScenes, pictureOf, scenePictureKey } from "./slice.tsx";
 import { COSTS } from "./skin/palette.ts";
 import { StoryDots, StoryPage } from "./story-page.tsx";
 import { godsHeld } from "./table.tsx";
@@ -107,12 +108,12 @@ function roadPictures(m: Told): { readonly seam: readonly ScenePicture[]; readon
 
 /**
  * A run won in the Last Park: the story's ending its last step chose (slice.tsx `endingOf`: the secret one for Skate with
- * her, LN622; else Down at Last), then the zine's last page, over the ending page: core's over
+ * her, LN622; else Down at Last and the zine's last page), over the ending page: core's over
  * view carries neither (T7 r5 p1, looker-rules 4, looker-screen 2: "YOU WON" alone).
  */
 function storyEnding(o: Observation | null, ending: EndingKey | null): readonly ScenePicture[] {
   if (ending === null || o?.screen.view !== "over" || o.screen.result !== "won") return [];
-  return [...bibleScene(ending), ...bibleScene("a4-page")];
+  return endingScenes(ending);
 }
 
 /** What this browser has seen him win, by id; it held more once, and those stay in it unread. */
@@ -179,7 +180,7 @@ export function SceneOver(props: Props) {
   if (picture === undefined) return null;
   const { seam, scenes } = roadPictures(m), level = levelOf(m.shell.settings.motion);
   const drawn = drawnAs(picture, plateNow(pageObs(m)), art), size = props.box.size;
-  const front = <><Given picture={drawn.picture} gods={godsOf(m)} w={size.w} h={size.h} />{burns && picture.picture === scenePictureKey("a4-down", 2) && <Mark moves={level !== "off" && !store.clock.frozen()} />}{drawn.front}</>;
+  const front = <><Given picture={drawn.picture} gods={godsOf(m)} w={size.w} h={size.h} />{burns && picture.picture === scenePictureKey("a4-down", 2) && <Mark moves={level !== "off" && !store.clock.frozen()} />}{ending === "a4-free" && <EndingMoves picture={picture.picture} size={size} level={level} still={store.clock.frozen()} />}{drawn.front}</>;
   const onGo = (): void => {
     props.send({ kind: "local", msg: { t: "scene", seam: seam.length } });
     // A seam or a scene gone through to its end is told: while it plays its pictures stand as they are counted.
@@ -188,7 +189,7 @@ export function SceneOver(props: Props) {
   };
   return (
     <div data-region="scene-over" onClick={(e) => inWindow(e.target) && onGo()} style={{ position: "absolute", inset: 0 }}>
-      <StoryPage box={props.box} picture={{ ...drawn, front }} n={n} level={level} region="scene-picture" kerb={pageObs(m)?.screen.view === "encounter"}>
+      <StoryPage box={props.box} picture={{ ...drawn, front, ...(isStrip(picture.picture) ? { lines: [], ...(props.box.form === "phone" ? { wide: 2.05 } : {}) } : {}) }} n={n} level={level} region="scene-picture" kerb={pageObs(m)?.screen.view === "encounter"}>
         <Tail over={<StoryDots n={n} of={pictures.length} />}>
           <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: n < pictures.length - 1 ? "On to the next picture." : "Back to the game." }} data-control="scene-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), onGo())}>
             <OnTail word="Continue" />

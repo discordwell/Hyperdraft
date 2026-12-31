@@ -298,6 +298,9 @@ export function bibleScene(key: string): readonly SeamPicture[] {
   }
   return out;
 }
+
+/** The pictures a won run's ending is told in: the zine's last page is drawn on the run that brings Velvet down; the good one ends with Scuff on her way (the owner, 2026-12-31). */
+export const endingScenes = (ending: "a4-free" | "a4-down"): readonly SeamPicture[] => [...bibleScene(ending), ...(ending === "a4-down" ? bibleScene("a4-page") : [])];
 /** Her name as the scenes say it. */
 const HERO_NAME = game.words?.hero ?? "Scuff";
 
