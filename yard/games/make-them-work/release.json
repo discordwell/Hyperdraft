@@ -1,14 +1,14 @@
 {
- "commit": "23d89671793a3a87de2c3a12856c580e931f3913",
+ "commit": "aeec373dbf55138707e379e766586f724e1bf734",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "Yeah go ahead and do that.",
   "at": "2026-12-29T20:08:00Z"
  },
- "moved": "2026-12-31T07:55:41Z",
+ "moved": "2026-12-31T09:20:39Z",
  "news": {
-  "said": "Exit Interview and Quick Call no longer win a building before anybody in it has moved.",
-  "at": "2026-12-31T07:55:41Z"
+  "said": "With three people, your best one now has every second fight off.",
+  "at": "2026-12-31T09:20:39Z"
  }
 }
