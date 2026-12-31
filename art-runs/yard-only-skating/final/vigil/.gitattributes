@@ -69,3 +69,4 @@ char.pay_wagon.attack.webp -filter -diff -merge
 char.pay_wagon.hit.webp -filter -diff -merge
 # What each god has done to Scuff, drawn over the pictures of the story (given.<picture>.<god>).
 given.*.webp -filter -diff -merge
+thing.worms.webp -filter -diff -merge

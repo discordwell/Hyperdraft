@@ -38,8 +38,8 @@ const STEEL = [1.13, 1.11, 1.08] as const;
 let standing: ReturnType<typeof paintedPlace> | null = null;
 /** Where the end of a guard's and the lord's blade is, in the picture of the blow. */
 const GUARD: Acts = {
-  stands: 'stands', shows: { polish: 'threatens', rope: 'draws', club: 'draws' }, walks: ['walks', 'stands'],
-  blows: { any: { drawn: 'draws', lands: 'thrusts', after: 'chops', tip: [.02, .06] }, polish: { drawn: 'threatens', lands: 'thrusts', tip: [.02, .06] } },
+  stands: 'stands', shows: { polish: 'threatens', club: 'draws' }, walks: ['walks', 'stands'],
+  blows: { any: { drawn: 'draws', lands: 'thrusts', tip: [.02, .06] }, polish: { drawn: 'threatens', lands: 'thrusts', tip: [.02, .06] }, rope: { drawn: 'walks', lands: 'ropes', tip: [.01, .28] } },
   hit: 'hit', kneels: 'kneels', lies: 'lies', wide: .16, tone: STEEL,
 };
 const LORD: Acts = {
@@ -48,7 +48,7 @@ const LORD: Acts = {
   hit: 'hit', kneels: 'kneels', lies: 'lies', wide: .3, boss: true, tone: STEEL,
   cracks: { count: () => (standing?.done('marks') ?? 0)*STROKES.length, off: { draws: [-.1, -.26], shoves: [-.06, -.12], calls: [0, .02], reads: [.04, -.02], hit: [.02, -.03], kneels: [.06, -.36], lies: [.1, -.55] } },
 };
-const WHO: Readonly<Record<string, readonly [sheet: 'guard' | 'lord', acts: Acts]>> = { deep_attendant: ['guard', GUARD], lord: ['lord', LORD] };
+const WHO: Readonly<Record<string, readonly [sheet: 'attendant' | 'lord', acts: Acts]>> = { deep_attendant: ['attendant', GUARD], lord: ['lord', LORD] };
 
 /**
  * Her wheels' tracks up the pool's wall, a stroke a trick (../strokes.ts): rubber on the tiles, so what is painted there is only
@@ -129,7 +129,7 @@ function world() {
 const second = new Map<string, number>();
 
 export const poolPaints: Paints = {
-  fetch: async () => { await Promise.all([...LAYERS.map((l) => l.url), ...['pool-shallow', 'pool-floor', 'pool-step', 'pool-sand', 'lord', 'guard', 'scuff', 'board'].map(file)].map(fetchPainted)); },
+  fetch: async () => { await Promise.all([...LAYERS.map((l) => l.url), ...['pool-shallow', 'pool-floor', 'pool-step', 'pool-sand', 'lord', 'attendant', 'scuff', 'board'].map(file)].map(fetchPainted)); },
   world: () => { second.clear(); return world(); },
   cast(key) {
     const who = heroGodsOf(key) === null ? WHO[key.slice(key.lastIndexOf('/')+1).split('~')[0]!] : undefined;

@@ -24,6 +24,7 @@ import { POCKET, SIGN_RED } from "./skin/palette.ts";
 /** A figure of the undercity: its art, the picture's shape and where the figure stands in it, as shares of the picture (its height, its width, its foot off the bottom and its middle). */
 export type Figure = { readonly art: string; readonly wide: number; readonly tall: number; readonly broad: number; readonly foot: number; readonly mid: number };
 export const FIGURES = {
+  worms: { art: "thing/worms", wide: 296 / 480, tall: 1, broad: 1, foot: 0, mid: 0.5 },
   handful: { art: "char/handful/idle", wide: 900 / 1200, tall: 433 / 1200, broad: 387 / 900, foot: 73 / 1200, mid: 483 / 900 },
   lost: { art: "char/lost/idle", wide: 1760 / 1360, tall: 1145 / 1360, broad: 1422 / 1760, foot: 70 / 1360, mid: 983 / 1760 },
   inspector: { art: "char/inspector/idle", wide: 1232 / 1392, tall: 1218 / 1392, broad: 735 / 1232, foot: 95 / 1392, mid: 562 / 1232 },
@@ -31,7 +32,7 @@ export const FIGURES = {
   quiet: { art: "char/quiet/idle", wide: 1152 / 1600, tall: 1157 / 1600, broad: 696 / 1152, foot: 113 / 1600, mid: 636 / 1152 },
 } as const satisfies Readonly<Record<string, Figure>>;
 /** Each of them who quits. */
-const QUITS: Readonly<Record<RoadPart, Figure>> = { can_of_worms: FIGURES.handful, finders_keepers: FIGURES.lost, stamp_of_approval: FIGURES.inspector };
+const QUITS: Readonly<Record<RoadPart, Figure>> = { can_of_worms: FIGURES.worms, finders_keepers: FIGURES.lost, stamp_of_approval: FIGURES.inspector };
 
 /** What a road's part is, for the page: who brings it and how he looks, its name and its words; null for any other part. */
 export function quitterOf(relic: string): (Figure & NonNullable<ReturnType<typeof quits>>) | null {

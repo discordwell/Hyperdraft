@@ -1,0 +1,339 @@
+{
+ "out": "../stage/art-runs/yard-only-skating/final/vigil/cutouts",
+ "ts": "../stage/yard/games/only-skating/client/skin/cutouts/sheets.ts",
+ "figures": {
+  "lord": {
+   "unit": 616,
+   "sheets": [
+    {
+     "file": "raw/lord-1.png",
+     "poses": [
+      "stands",
+      "shoves"
+     ]
+    },
+    {
+     "file": "raw/lord-2.png",
+     "size": 1.03,
+     "poses": [
+      "calls",
+      "reads"
+     ],
+     "foot": {
+      "calls": [
+       0.58,
+       1
+      ]
+     }
+    },
+    {
+     "file": "raw/lord-3.png",
+     "size": 1.2,
+     "poses": [
+      "hit",
+      "kneels"
+     ],
+     "foot": {
+      "kneels": [
+       0.53,
+       1
+      ]
+     }
+    },
+    {
+     "file": "raw/lord-4.png",
+     "size": 1.32,
+     "poses": [
+      "draws",
+      "lies"
+     ],
+     "foot": {
+      "draws": [
+       0.33,
+       1
+      ],
+      "lies": [
+       0.72,
+       1
+      ]
+     }
+    }
+   ]
+  },
+  "scuff": {
+   "unit": 345,
+   "sheets": [
+    {
+     "file": "raw/scuff-1.png",
+     "poses": [
+      "rides",
+      "crouches",
+      "pops",
+      "tucks"
+     ],
+     "size": 1
+    },
+    {
+     "file": "raw/scuff-2.png",
+     "rows": 2,
+     "size": 1,
+     "poses": [
+      "pushes",
+      "lands",
+      "brakes",
+      "cheers",
+      "sore",
+      "reaches"
+     ],
+     "foot": {
+      "pushes": [
+       0.665,
+       1
+      ]
+     }
+    },
+    {
+     "file": "raw/scuff-3.png",
+     "rows": 2,
+     "size": 1.02,
+     "poses": [
+      "nose",
+      "tail",
+      "toe",
+      "heel",
+      "back",
+      "both"
+     ],
+     "foot": {
+      "back": [
+       0.35,
+       1
+      ]
+     }
+    },
+    {
+     "file": "raw/scuff-4.png",
+     "rows": 2,
+     "size": 1.17,
+     "poses": [
+      "turns1",
+      "turns2",
+      "turns3",
+      "turns5",
+      "turns6",
+      "turns7"
+     ]
+    },
+    {
+     "file": "raw/scuff-5.png",
+     "rows": 2,
+     "size": 1.13,
+     "poses": [
+      "fifty",
+      "nosed",
+      "five",
+      "board",
+      "smith",
+      "dark"
+     ]
+    },
+    {
+     "file": "raw/scuff-6.png",
+     "rows": 2,
+     "size": 1.05,
+     "poses": [
+      "over",
+      "plants",
+      "raises",
+      "guards",
+      "struck",
+      "met"
+     ],
+     "foot": {
+      "over": [
+       0.42,
+       1
+      ]
+     }
+    },
+    {
+     "file": "raw/scuff-7.png",
+     "rows": 2,
+     "size": 1.05,
+     "poses": [
+      "tipped",
+      "beaten",
+      "down",
+      "tumbles",
+      "rises",
+      "looks"
+     ],
+     "foot": {
+      "tipped": [
+       0.38,
+       1
+      ],
+      "down": [
+       0.5,
+       1
+      ]
+     }
+    }
+   ]
+  },
+  "pool-sand": {
+   "unit": 2.04,
+   "sheets": [
+    {
+     "file": "raw/sand-long.png",
+     "rows": 2,
+     "poses": [
+      "full",
+      "tipped",
+      "heap",
+      "mound"
+     ],
+     "foot": {
+      "full": [
+       0.5,
+       0.768
+      ],
+      "tipped": [
+       0.5,
+       0.813
+      ]
+     }
+    }
+   ]
+  },
+  "board": {
+   "unit": 345,
+   "sheets": [
+    {
+     "file": "raw/board.png",
+     "rows": 3,
+     "size": 1.12,
+     "poses": [
+      "over0",
+      "over1",
+      "over2",
+      "over3",
+      "over5",
+      "over6",
+      "over7",
+      null,
+      "round1",
+      "round2",
+      "round7",
+      "stands"
+     ],
+     "foot": {
+      "over0": [
+       0.5,
+       0.5
+      ],
+      "over1": [
+       0.5,
+       0.5
+      ],
+      "over2": [
+       0.5,
+       0.5
+      ],
+      "over3": [
+       0.5,
+       0.5
+      ],
+      "over5": [
+       0.5,
+       0.5
+      ],
+      "over6": [
+       0.5,
+       0.5
+      ],
+      "over7": [
+       0.5,
+       0.5
+      ],
+      "round1": [
+       0.5,
+       0.5
+      ],
+      "round2": [
+       0.5,
+       0.5
+      ],
+      "round7": [
+       0.5,
+       0.5
+      ],
+      "stands": [
+       0.5,
+       0.5
+      ]
+     }
+    }
+   ]
+  },
+  "attendant": {
+   "unit": 872,
+   "sheets": [
+    {
+     "file": "orders/raw/attendant-1.png",
+     "poses": [
+      "stands",
+      "threatens",
+      "draws"
+     ]
+    },
+    {
+     "file": "orders/raw/attendant-2.png",
+     "size": 0.9,
+     "poses": [
+      "thrusts",
+      "ropes",
+      "walks"
+     ],
+     "foot": {
+      "thrusts": [
+       0.67,
+       1
+      ],
+      "ropes": [
+       0.74,
+       1
+      ],
+      "walks": [
+       0.52,
+       1
+      ]
+     }
+    },
+    {
+     "file": "orders/raw/attendant-3.png",
+     "size": 0.98,
+     "poses": [
+      "hit",
+      "kneels",
+      "lies"
+     ],
+     "foot": {
+      "hit": [
+       0.37,
+       1
+      ],
+      "kneels": [
+       0.68,
+       1
+      ],
+      "lies": [
+       0.72,
+       1
+      ]
+     }
+    }
+   ]
+  }
+ }
+}

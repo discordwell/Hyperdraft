@@ -134,7 +134,7 @@ class Orders:
 
     def maps(self):
         for key, what in self.things["maps"].items():
-            self.add(1, "maps", key, f"The picture you are given is the model for the hand: {self.h['hand']} Now THE MAP OF A COUNTRY in that hand, for pieces to be moved on: the whole terrain board of it, seen from straight above, so that nothing hides anything: {what} It is quiet everywhere, low in contrast and evenly lit, for small figures and roads will lie on it; what is large stands at its edges. Everything is in focus. Nobody is in it." + END, self.model("scene"))
+            self.add(1, "maps", key, f"The picture you are given is the model for the hand: {self.h['hand']} Now THE MAP OF A COUNTRY in that hand, for pieces to be moved on: the whole terrain board of it, seen from straight above, so that nothing hides anything: {what} It is a ground and not a picture to look at: few large shapes, two or three dull earthy tones close to each other, evenly lit, hardly any detail, no bright colour, nothing pretty, for forty small figures and the roads between them will stand on it and have to be the clearest things there. Everything is in focus. Nobody is in it." + END, self.model("scene"))
 
     def cover(self):
         for key, what in self.things["cover"].items():
