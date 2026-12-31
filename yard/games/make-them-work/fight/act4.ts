@@ -20,7 +20,7 @@ const ASSISTANT = "assistant";
 /** So many stand on one place at the most. Each who signs works at once and fills the week of the next, one call inside the other, and with some hundreds of them there was no stack left (found while counting, 30 December 2026). */
 export const MANY = 99;
 /** From so many Assistants on they follow whoever is highest in his row around, and that one does nothing in the evening (rules.ts `followed`). */
-export const FOLLOW = 5;
+export const FOLLOW = 8;
 /** Whether it is their first time today: whoever does one thing enormously does it once a day. */
 const first = ({ f, m }: Pick<Hands, "f" | "m">): boolean => m.did !== f.day && ((m.did = f.day), true);
 const ONCE = "once a day, however often";
@@ -99,11 +99,11 @@ export const ACT4_JOBS: Readonly<Record<DoesInAct4, Job>> = {
   copies: {
     hands: true, run: (h) => h.hand(h.n * h.k),
     morning(h) {
-      if (h.side === 1) return ((best) => best !== null && h.comes(best.who, best.step))(h.highest(0));
+      if (h.side === 1) return ((best) => best !== null && h.comes(best.who, Math.max(1, best.step - 1)))(h.highest(0));
       const q = h.row[h.row.indexOf(h.m) - 1];
       if (q !== undefined && q.top !== true && q.who !== "doug") h.gains(q, h.k);
     },
-    says: ({ n, k, hand, side }) => `${hand} ${hours(n)}. ${side === 1 ? "Every morning he makes a copy of whoever is highest in your row, on the same step, and the copy works up there." : `Every morning there ${k > 1 ? `are ${k} more` : "is one more"} of whoever sits before him.`}`,
+    says: ({ n, k, hand, side }) => `${hand} ${hours(n)}. ${side === 1 ? "Every morning he makes a copy of whoever is highest in your row, a step lower, and the copy works up there." : `Every morning there ${k > 1 ? `are ${k} more` : "is one more"} of whoever sits before him.`}`,
     brief: ({ n, k }) => `${hours(n)}. Every morning ${k > 1 ? `${k} more` : "one more"} of whoever sits before him, on the same seat.`,
     signs: ({ n, k, side }) => [g("hours"), t(n), o("+"), ...(side === 1 ? [o("your"), g("step")] : [g("before"), t(`+${k}`)])],
   },
@@ -189,7 +189,7 @@ export const ACT4_PEOPLE: Readonly<Record<string, Person>> = {
   copyowner: { name: "Copy Shop Owner", rung: "executive", at: "Making one more, to be safe.", job: "Mows it twice", week: 44, does: "copies", n: 4 },
   headofno: { name: "Head of No", rung: "executive", at: "Saying no to somebody who only said good morning.", job: "Tells the weeds no", week: 44, does: "saysno", n: 100, yours: 8 },
   newsletter: { name: "Newsletter Editor", rung: "white", at: "Sending the third one of this morning.", job: "Writes to everybody about the lawn", week: 18, does: "mails", n: 60, yours: 40 },
-  rocket: { name: "Rocket Scientist", rung: "white", at: "At three.", job: "Does nothing for three days, and then there is no hedge", week: 24, does: "counts", n: 50, yours: 80 },
+  rocket: { name: "Rocket Scientist", rung: "white", at: "At three.", job: "Does nothing for three days, and then there is no hedge", week: 24, does: "counts", n: 35, yours: 80 },
   department: { name: "The Department", rung: "white", at: "Doing it from the left.", job: "Mows from the left", week: 26, does: "same", n: 17, yours: 45 },
   otherdept: { name: "The Other Department", rung: "white", at: "Doing it from the right.", job: "Mows from the right", week: 26, does: "same", n: 17, yours: 45 },
   onething: { name: "The One-Thing Man", rung: "owner", at: "Doing one thing.", job: "Does the edge. Only the edge.", week: 1, does: "onething", n: 1 },
@@ -202,7 +202,7 @@ const office = of("fight", [3.9, 7.2]), flat = of("hard", [4.4, 7.5]), last = of
 
 // Nobody meets the same boss twice on one way (`met` in content/cities.ts), so a room whose boss another room of its place has too is drawn for only one of them: each has its own here.
 export const ACT4_BUILDINGS: Readonly<Record<string, Building>> = {
-  openhouse: office({ city: "openrange", soft: true, who: [["assistant x8", "banker*2", "lawyer*2"], ["working x4", "morning*2"]], top: ["night", 2, 2000] }),
+  openhouse: office({ city: "openrange", soft: true, who: [["assistant x6", "banker*2", "lawyer"], ["working x4", "morning*2"]], top: ["night", 2, 2000] }),
   theletter: office({ city: "openrange", soft: true, who: [["working x5", "lawyer*2", "intern*2"], ["assistant x6", "hand*2"]], top: ["recruiter", 2, 1800] }),
   copyshop: office({ city: "openrange", who: [["assistant x6", "consultant", "intern*2"], ["hustles", "partner"]], top: ["copyowner", 2, 2400] }),
   twelvedays: office({ city: "openrange", who: [["runclub*2", "assistant x4", "poster"], ["growth", "intern*2"]], top: ["brand", 2, 2400] }),
@@ -210,16 +210,16 @@ export const ACT4_BUILDINGS: Readonly<Record<string, Building>> = {
   rollcall: office({ city: "openrange", who: [["consultant", "assistant x5", "intern*2"], ["working x3", "consultant*2"]], top: ["chief", 2, 2300] }),
   everyroom: flat({ city: "openrange", who: [["assistant x7", "recovery", "morning*2"], ["working x6", "lawyer*2", "poster*2"]], top: ["vest", 2, 3400] }),
   // The house of before, with its twelve founders, in this city and as an apartment.
-  nightlight: flat({ city: "openrange", who: [["assistant x8", "consultant", "intern*2"], ["growth", "hustles"]], top: ["twelve", 1, 1000], first: 2 }),
+  nightlight: flat({ city: "openrange", who: [["assistant x6", "consultant", "intern*2"], ["growth", "hustles"]], top: ["twelve", 1, 1000], first: 2 }),
   lobby: last({ city: "openrange", who: [["assistant x9", "lawyer", "intern*2"], ["working x4", "banker*2", "poster"], ["recruiter", "copyowner"]], top: ["cameback", 2, 1500] }),
   // Grand Total. The two Departments stand at the two ends from the first morning, with one person between them: when the second came a day later, the first had signed, and in 4 of 5 fights nobody had anything to bring together (30 December 2026).
-  launchpad: office({ city: "grandtotal", soft: true, who: [["rocket", "intern*2", "banker*2"], ["morning*2", "lawyer*2"]], top: ["night", 2, 2100] }),
+  launchpad: office({ city: "grandtotal", soft: true, who: [["rocket", "newsletter", "intern*2"], ["morning*2", "banker*2"]], top: ["night", 2, 2100] }),
   weatherroom: office({ city: "grandtotal", soft: true, who: [["newsletter", "morning*2", "intern*2"], ["lawyer", "hand*2"]], top: ["efficiency", 2, 2200] }),
-  graveyard: office({ city: "grandtotal", who: [["lawyer", "newsletter", "poster"], ["rocket", "intern*2"]], top: ["headofno", 2, 1800] }),
+  graveyard: office({ city: "grandtotal", who: [["newsletter", "poster", "intern*2"], ["lawyer", "banker*2"]], top: ["headofno", 2, 1800] }),
   twodoors: office({ city: "grandtotal", who: [["department", "banker*2", "otherdept"], ["recovery*2", "intern*2"]], top: ["vest", 2, 2200] }),
   // And here each call has somebody count down once more.
   powerplant: office({ city: "grandtotal", who: [["newsletter", "intern*2", "morning*2"], ["consultant", "rocket"]], top: ["chief", 2, 2200] }),
-  finishedgame: flat({ city: "grandtotal", who: [["department", "lawyer*2", "otherdept"], ["newsletter", "hand*2", "morning*2"]], top: ["headofno", 2, 2300] }),
-  keepposted: flat({ city: "grandtotal", who: [["banker*2", "morning*2", "lawyer*2"], ["newsletter", "recovery*2"]], top: ["investor", 1, 5500] }),
+  finishedgame: flat({ city: "grandtotal", who: [["department", "newsletter", "otherdept"], ["hand*2", "morning*2"]], top: ["headofno", 2, 2300] }),
+  keepposted: flat({ city: "grandtotal", who: [["newsletter", "morning*2", "poster"], ["banker*2", "recovery*2"]], top: ["investor", 1, 5500] }),
   hundredzeros: last({ city: "grandtotal", who: [["department", "morning*2", "otherdept"], ["headofno", "newsletter", "lawyer"], ["rocket", "banker*2", "intern*2"]], top: ["onething", 2, 2800], hardWeek: 3200, again: 1, brings: [["lawyer", "rocket*2"]] }),
 };

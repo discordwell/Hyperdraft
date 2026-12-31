@@ -1393,6 +1393,7 @@ function finish(f: Fight, late: boolean, ev: Log): void {
   if (f.asks !== undefined) f.asks = [];
   if (f.over !== null) return;
   const night = late && f.tonight !== 0, had = f.patience, led = followed(f);
+  // Only in the evening. Held all day it was nothing to whoever could clear the crowd with cards, and the end of whoever could not (31 December 2026, lists of real players: 0 to 3 for the strongest, two others lost in 11 of 20 rooms).
   if (led !== null) {
     f.shown = led.id;
     if (listens(f)) led.heard = true;
@@ -1776,7 +1777,7 @@ export function start({ seed, group, deck, patience, most, along = [], bears = f
   for (const who of along) f.crew.push(man(f, who, 1, 1));
   // Nobody gives in at the door.
   if (bears && along.length > 0) f = { ...f, bore: Object.fromEntries(f.crew.slice(1).map((m) => [m.id, bearing(m.who)])), patience: Math.max(1, patience - along.reduce((n, who) => n + bearing(who), 0)) };
-  const size = (rules["size"] ?? 1) * (people ? TUNE.size[B.act - 1]! * hardBy(rules, B.act).size : 1);
+  const size = (rules["size"] ?? 1) * (people ? TUNE.size[B.act - 1]! * (hardBy(rules, B.act).size > 1 && theLast({ group }) ? TUNE.hardLast : hardBy(rules, B.act).size) : 1);
   B.who.forEach((group, i) => {
     for (const who of atTheEnds(shuffle(f, group.slice()))) f.lift.push({ ...man(f, ...readWho(who), (B.weeks[i] ?? 1) * size), ...(howMany(who) > 1 ? { many: howMany(who) } : {}) });
   });

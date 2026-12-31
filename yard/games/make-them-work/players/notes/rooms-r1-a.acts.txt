@@ -1,0 +1,189 @@
+1 Go to 1a, The Glass Floor
+2 Set down Rocket Scientist+ behind Doug
+3 Set down Team Lead behind the Rocket Scientist
+4 Reply All
+5 Set down Senior Partner behind the Rocket Scientist
+6 So What+
+7 One More Thing on Doug
+8 Corner Office
+9 Send First-Year Lawyer B home
+10 End turn
+11 The Long Thread
+12 Cc Everybody
+13 Welcome Pack
+14 Exit Interview
+15 Press the Note Taker
+16 Overtime
+17 Take Out of Office+
+18 Nobody
+19 Go to 2a, The Office on the Stairs
+20 Doug sits down
+21 Corner Office
+22 Set down Junior Banker behind Doug
+23 Set down Senior Partner behind the Junior Banker
+24 Promotion+ on the Senior Partner
+25 Set down Chief of Staff+ behind the Senior Partner
+26 Send Motivational Speaker C home
+27 Send the Morning Person home
+28 Mine Too+ on the Chief of Staff
+29 Send the Triathlete home
+30 Send the Motivational Speaker home
+31 End turn
+32 Overtime
+33 Take Micromanager
+34 Nobody
+35 Go to 3a, Elevator Pitch
+36 Say: "Let's circle back."
+37 Write again Chief of Staff+
+38 Go on
+39 Go to 4a, The Embassy
+40 One More Thing on Doug
+41 Doug sits down
+42 Reply All
+43 So What+
+44 Set down Rocket Scientist+ behind Doug
+45 Set down Senior Partner behind the Rocket Scientist
+46 Set down Chief of Staff+ behind the Senior Partner
+47 Lean on the horn
+48 End turn
+49 Cc Everybody
+50 Per My Last Email on the Motivational Speaker
+51 The Treadmill+ on the Press Secretary
+52 End turn
+53 Overtime
+54 Take Sleep In+
+55 Accountability Partner goes on your list
+56 Put on: Work Gloves
+57 Go on
+58 Go to 5a, Closing-down sale
+59 Buy One More Thing
+60 Buy The Long Thread+
+61 Buy Same Title+
+62 Buy Reply All
+63 Cross a line off your list
+64 Cross off The Garage
+65 Go on
+66 Go to 6b, The Corridor
+67 One More Thing on Doug
+68 Doug sits down
+69 Set down Junior Banker behind Doug
+70 Set down Senior Partner behind the Junior Banker
+71 Set down Chief of Staff+ behind the Senior Partner
+72 Mine Too+ on Chief of Staff K
+73 The Long Thread
+74 Exit Interview
+75 Send Chief of Staff K home
+76 Take Let Him Go+
+77 Networker goes on your list
+78 Go to 7b, Elevator Pitch
+79 Hold up your list
+80 Write again Exit Interview
+81 Go on
+82 Go to 8a, A bed
+83 Go over your list
+84 Underline Networker
+85 Go to 9a, Second Breakfast
+86 Doug sits down
+87 Press the Angel Investor
+88 Corner Office
+89 Set down Networker+ behind Doug
+90 Set down Junior Banker behind the Networker
+91 Set down Senior Partner behind Junior Banker M
+92 Set down Chief of Staff+ behind Senior Partner N
+93 Mine Too+ on the Chief of Staff
+94 Exit Interview
+95 Send the Chief of Staff home
+96 Take Exit Interview
+97 Angel Investor goes on your list
+98 Go on
+99 Go to 1a, Off the Chart
+100 Doug sits down
+101 Reply All
+102 Set down Rocket Scientist+ behind Doug
+103 Set down Accountability Partner behind the Rocket Scientist
+104 Set down Team Lead behind the Accountability Partner
+105 Set down Chief of Staff+ behind the Team Lead
+106 Mine Too on the Chief of Staff
+107 End turn
+108 The Long Thread+
+109 End turn
+110 Take Overqualified+
+111 Networker goes on your list
+112 Go to 2a, Ride the Bus
+113 Say that something on your list is done
+114 Cross off The Drawer Nobody Opens
+115 Go on
+116 Go to 3a, The Bridge
+117 Doug sits down
+118 So What+
+119 Cc Everybody
+120 Set down Networker+ behind Doug
+121 Set down Junior Banker behind Networker J
+122 Set down Biohacker behind Junior Banker K
+123 Set down Chief of Staff+ behind the Biohacker
+124 Mine Too on Chief of Staff M
+125 End turn
+126 Take Same Time Tomorrow
+127 Chief of Staff goes on your list
+128 Go to 4a, Closing-down sale
+129 Buy Job Swap
+130 Cross a line off your list
+131 Cross off The Treadmill+
+132 Go on
+133 Go to 5a, A bed
+134 Go over your list
+135 Underline Senior Partner
+136 Go to 6a, The Greenhouse
+137 Doug sits down
+138 Same Time Tomorrow
+139 Exit Interview
+140 Shrug
+141 Cc Everybody
+142 Press the Podcast Host
+143 Set down Angel Investor at the front
+144 Set down Networker behind Doug
+145 Set down Senior Partner+ behind the Networker
+146 Set down Team Lead behind Senior Partner K
+147 Let Him Go+ on the Team Lead
+148 End turn
+149 Press Senior Partner H
+150 Reply All
+151 Corner Office
+152 Set down Chief of Staff+ behind the Podcast Host
+153 Let Him Go+ on the Chief of Staff
+154 Take Somebody's Wedding+
+155 Senior Partner goes on your list
+156 Put on: Running Shoes
+157 Go on
+158 Go to 7a, Elevator Pitch
+159 Turn them all off
+160 Go on
+161 Go to 8a, A bed
+162 Go over your list
+163 Underline Junior Banker
+164 Go to 9a, The Tree
+165 Doug sits down
+166 Press Yes-Man D
+167 Set down Networker+ behind Doug
+168 Set down Junior Banker behind the Networker
+169 Set down Rocket Scientist+ behind Junior Banker M
+170 Set down Senior Partner behind the Rocket Scientist
+171 Same Title+ on the Senior Partner
+172 Set down Chief of Staff+ behind the Senior Partner
+173 Somebody's Wedding+
+174 Micromanager
+175 Promotion+ on Chief of Staff P
+176 Exit Interview
+177 Let Him Go+ on the Rocket Scientist
+178 Mine Too+ on Chief of Staff P
+179 Exit Interview+
+180 Out of Office+
+181 End turn
+182 Answer: Yes: nothing grows today
+183 One More Thing on the Chief of Staff
+184 One More Thing on the Networker
+185 The Long Thread+
+186 Cc Everybody
+187 Reply All
+188 End turn
+189 End turn

@@ -13,7 +13,7 @@ export type DoesInAct4B = "agrees" | "bridge" | "rulesheet" | "waters" | "builds
 const hours = (n: number): string => `${n} hour${n === 1 ? "" : "s"}`;
 const g = (sign: Extract<Bit, { sign: string }>["sign"]): Bit => ({ sign }), t = (n: number | string): Bit => ({ n: String(n) }), o = (mark: string): Bit => ({ mark });
 /** For so many hours of whoever did the most a Yes-Man up there hands over one. */
-const PRAISE = 40;
+const PRAISE = 60;
 const agreedWith = (most: number, k: number): number => k * Math.floor(most / PRAISE);
 /** What a factor looks like: ×1.5, ×2.3, ×3. */
 export const factor = (x: number): string => `×${Math.round(x * 10) / 10}`;
@@ -134,11 +134,11 @@ type Lay = Pick<Building, "who" | "top"> & Partial<Building>;
 const of = (rank: Building["rank"], weeks: Building["weeks"]) => (lay: Lay): Building => ({ act: 4, rank, weeks, first: 3, least: 5, city: "careful", ...lay });
 const office = of("fight", [3.9, 7.2]), flat = of("hard", [4.4, 7.5]), last = of("boss", [3.6, 6.9, 12.6]);
 export const ACT4B_BUILDINGS: Readonly<Record<string, Building>> = {
-  offchart: office({ soft: true, who: [["banker*2", "lawyer*2", "yesman"], ["hustles", "consultant*2", "yesman"]], top: ["gardener", 2, 1800] }),
+  offchart: office({ soft: true, who: [["banker*2", "rulekeeper", "yesman"], ["hustles", "lawyer*2", "yesman"]], top: ["gardener", 2, 1800] }),
   longlist: office({ who: [["poster*2", "intern", "yesman"], ["growth", "lawyer*2", "banker*2"]], top: ["rulekeeper", 2, 1900] }),
   onebridge: office({ who: [["bridge", "intern", "consultant"], ["banker", "bridge", "hustles*2", "partner"]], top: ["chief", 2, 2000] }),
-  cubes: office({ who: [["poster", "intern", "banker*2"], ["gardener", "yesman", "lawyer*2"]], top: ["brand", 2, 2000] }),
+  cubes: office({ who: [["rulekeeper", "intern", "banker*2"], ["gardener", "yesman", "lawyer"]], top: ["brand", 2, 2000] }),
   roundhouse: flat({ who: [["gardener", "podcast*2", "intern*3"], ["yesman", "morning*2", "lawyer*2"]], top: ["rulekeeper", 2, 2200] }),
-  greenhouse: flat({ who: [["gardener", "triathlon*2", "yesman"], ["gardener", "podcast", "recovery*2"]], top: ["night", 2, 2200] }),
+  greenhouse: flat({ who: [["gardener", "rulekeeper", "yesman"], ["triathlon*2", "podcast", "recovery*2"]], top: ["night", 2, 2200] }),
   bigtree: last({ who: [["poster", "yesman", "intern*2"], ["gardener", "lawyer*2", "banker*2", "yesman"], ["rulekeeper", "chief"]], top: ["worried", 1, 800], hardWeek: 1300, again: 2, brings: [["lawyer", "intern"], ["gardener", "lawyer", "intern*2", "intern*2"]] }),
 };

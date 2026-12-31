@@ -42,7 +42,9 @@ export const TUNE = {
    * of them 70, with rest 63; those two and weeks of 1.26 and 1.44 times the table 50, and all four 45. As it stands, with the last bosses of that evening, 41 over 120 runs. A step more for everybody is no such thing: a boss who has others work makes several of each, and the first evening of The Help Line took
    * 241 from somebody with 60 patience (30 December 2026).
    */
-  hard: { boss: [0, 0, 1, 1], first: [0, 0, 1, 1], size: [1, 1, 1.2, 1.5], rest: [0, 0, 1, 1] } as Readonly<Record<"boss" | "first" | "size" | "rest", readonly number[]>>,
+  hard: { boss: [0, 0, 1, 1], first: [0, 0, 1, 1], size: [1, 1, 1.2, 1.35], rest: [0, 0, 1, 1] } as Readonly<Record<"boss" | "first" | "size" | "rest", readonly number[]>>,
+  /** And how many times as long the weeks are in the last building of all, where the weeks are the fight: its rooms before were over on the first day (two of three players on Hard, 31 December 2026), its last bosses were not. */
+  hardLast: 1.3,
   /**
    * How many come up every morning after that, besides the cards of the day; 0: they lie among his cards and are drawn like them. So it was until 30 December 2026, and then
    * no other card was worth taking, for each kept his people in the pile: with good cards he won 80 of 100, with none 70, and now 62 and 27.
