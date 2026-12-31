@@ -58,7 +58,7 @@ What was changed, each counted alone first:
   side, even for the fight". The empty ones stand in his row. Whoever signs and finds none works once and goes home; anybody of his can be sent home for nothing.
 - **He chooses two who start, and whoever started the last fight has the day off.** Two of his people, three from nine on, are set down for nothing as a fight begins, chosen among all who did not start the last one (`starters`,
   `TUNE` in `fight/joins.ts`; the run keeps `own.started`). Whoever rests lies among them, grey, so that nobody seems to have got lost. Then the others go back into the pile, and one comes up every morning besides the five
-  cards. With fewer than four people everybody may start. How it came to that, all on Hard with 60 patience, 60 runs each (±12):
+  cards. With fewer than four people everybody might start until 31 December 2026; since then the best one of two or three rests (`spared` in `fight/joins.ts`). How it came to that, all on Hard with 60 patience, 60 runs each (±12):
   - While his people lay in the pile each other card kept them there, and a run without a card was as good as any.
   - While they were drawn by lot each weak one made it less likely that the best was there: 45 of 100 won with eight people, 10 with four, and a player on Hard turned everybody down eleven times running.
   - Chosen among one or two more than may start, with the others left in his hand for what they cost: 48 and 70, and nearly all of the difference was one more who sat there on the first day. "I set down both. No
