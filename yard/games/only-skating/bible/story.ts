@@ -532,7 +532,7 @@ const act4: Scene[] = [
   {
     key: "a4-page", act: 4, day: 3.5, slot: "ending", title: "The Last Page", fight: false,
     lines: [
-      shown("The zine's last page, blank until now: the Last Park in her pen, her line round it, her name, and room left under it; an old finger, Velvet's, lies on the place where she wants to go next, and Wheels looks over the top of the page."),
+      shown("The zine's last page, blank until now: the Last Park in her pen, her line round it, her name, and room left under it; Velvet, old now, bends over it from the other side and has her finger on the place where she wants to go next."),
     ],
   },
 ];
