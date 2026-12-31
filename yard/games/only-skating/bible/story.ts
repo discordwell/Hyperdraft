@@ -377,12 +377,13 @@ const act3: Scene[] = [
   },
   { key: "a3-first-brooms", act: 3, day: 1, slot: "cold-open", group: "a3-first", title: "Attendants", fight: true },
   { key: "a3-first-play", act: 3, day: 1, slot: "cold-open", group: "a3-first", title: "The Play", fight: true, meets: meet(["clown", "clown"]) },
-  // Home, a picture: who else got this far. Beside the top name somebody has scratched the four kinds' signs twice over:
-  // the 8x4, for whoever looks, and no line points at it.
+  // Home, a picture: who else got this far. 2026-12-31, the owner's own picture, kept: "a big spraypaint of 'wheels was here' with
+  // kind of a kilroy skater picture / then underneath, faded, but barely legible, is 'Velvet'" (BRIEF 5.265). Beside the faded name
+  // stand the four kinds' signs twice over: the 8x4, for whoever looks, and no line points at it.
   {
     key: "a3-home", act: 3, day: 1.5, slot: "office", title: "The Wall", fight: false,
     names: { people: ["villain"] },
-    opening: shown("Wheels runs her hand along a wall inside the door, where every skater who got this far scratched a name. Hers is halfway up. Velvet's is at the very top, and beside it the four kinds' signs are scratched twice over, in two rows."),
+    opening: shown("Wheels beside the words she once sprayed across a wall inside the door, WHEELS WAS HERE, with a little bald man who looks over the edge of a skateboard. Under them, so faded that one hardly finds it, stands Velvet's name, and beside it the four kinds' signs twice over, in two rows. Scuff has found it."),
   },
   // The last hint, drawn, with its cover in the Attendant's mouth.
   {
