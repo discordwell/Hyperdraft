@@ -14,7 +14,7 @@ art-runs/yard-only-skating/final/vigil/cutouts), client/skin/cutouts/sheets.ts, 
 plan.json has the few that were laid by hand, by the same rules as cut.py's plans.
 
 Of a figure people.json may say: "self" how much of the height of its first pose is himself, where he holds something over
-his head; "head" [x, y, side] of the square his head is in, in shares of that pose's height from its upper left; and of a
+his head; "head" [x, y, side] of the square his head is in, in shares of that pose's height from its upper left; and "top" how high he is with what he holds up as he waits, where that is over his head; of a
 sheet "size", how much larger it is drawn than the first; "right" that his feet are so far from the right edge of every pose, in
 heights of the first: whatever he sits in stays where it is. Of a place places.json may say "tone", how much of its light the far
 picture keeps, where whoever stands before it looks like what is painted there. Whether she is found before it is measured (lane.py).
@@ -169,8 +169,8 @@ def main():
     # What ground each foe takes as he stands painted, for the page, which lays them out before the stage is there.
     import re
     laid = {k: [float(v) for v in c.split(",")] + [float(u)] for k, u, c in re.findall(r'"([\w-]+)": \{ wide: \d+, high: \d+, unit: ([\d.]+), cuts: \{.*?"stands": \[([^\]]*)\]', TS.read_text())}; foes = {k for k, *_ in small} | {"brother"}
-    span = lambda c: f"{{ left: {c[4] / c[-1] / .92:.2f}, right: {(c[2] - c[4]) / c[-1] / .92:.2f}, top: {c[5] / c[-1] / .92:.2f} }}"
-    SPANS.write_text("// Written by art/painted/lay.py: do not edit. How far each painted foe reaches to both sides of his feet, in shares of the height a\n// figure is built in, and how high he is as he stands, what he holds over his head with him, in the same.\nexport const PAINTED: Readonly<Partial<Record<string, { readonly left: number; readonly right: number; readonly top: number }>>> = {\n" + "".join(f"  {k}: {span(c)},\n" for k, c in laid.items() if k in foes) + "  // She herself.\n  player: { left: 0.5, right: 0.5, top: 1 },\n};\n")
+    span = lambda c, k: f"{{ left: {c[4] / c[-1] / .92:.2f}, right: {(c[2] - c[4]) / c[-1] / .92:.2f}, top: {max(people.get(k, {}).get('top', 0), c[5] / c[-1]) / .92:.2f} }}"
+    SPANS.write_text("// Written by art/painted/lay.py: do not edit. How far each painted foe reaches to both sides of his feet, in shares of the height a\n// figure is built in, and how high he is as he stands, what he holds over his head with him, in the same.\nexport const PAINTED: Readonly<Partial<Record<string, { readonly left: number; readonly right: number; readonly top: number }>>> = {\n" + "".join(f"  {k}: {span(c, k)},\n" for k, c in laid.items() if k in foes) + "  // She herself.\n  player: { left: 0.5, right: 0.5, top: 1 },\n};\n")
     print("\n".join(finds))
     print("places:", ", ".join(grounds) or "none", "| people:", ", ".join(k for k, *_ in small) or "none")
 

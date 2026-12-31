@@ -88,4 +88,5 @@ export const GROUNDS: Readonly<Record<string, Ground>> = {
   "no": { wide: 1536, high: 512, ledge: 0, floor: 95, ends: 788, toe: 790 },
   "lander": { wide: 1536, high: 582, ledge: 0, floor: 118, ends: 797, toe: 798 },
   "larder": { wide: 1536, high: 608, ledge: 0, floor: 175, ends: 855, toe: 1080 },
+  "camp-plank": { wide: 1536, high: 582, ledge: 0, floor: 118, ends: 797, toe: 798 },
 };

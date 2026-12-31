@@ -53,7 +53,7 @@ export const PAINTED: Readonly<Partial<Record<string, { readonly left: number; r
   no_spin: { left: 0.22, right: 0.18, top: 1.09 },
   no_grind: { left: 0.20, right: 0.18, top: 1.09 },
   no_hands: { left: 0.21, right: 0.18, top: 1.09 },
-  deep_brute: { left: 0.39, right: 0.36, top: 0.96 },
+  deep_brute: { left: 0.39, right: 0.36, top: 1.41 },
   // She herself.
   player: { left: 0.5, right: 0.5, top: 1 },
 };
