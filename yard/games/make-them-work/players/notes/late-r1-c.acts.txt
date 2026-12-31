@@ -1,0 +1,338 @@
+1 Take the Dish Gloves
+2 Go to 1b, Two Lawns
+3 The Gutters on Intern B
+4 Mine Too on Doug
+5 Promotion on Intern B
+6 End turn
+7 The Drawer Nobody Opens on Intern C
+8 The Garage on Intern C
+9 The Lawn on the Accountability Partner
+10 Doug sits down
+11 End turn
+12 Press the Junior Banker
+13 The Garage on the Junior Banker
+14 Mine Too on Intern B
+15 Mine Too on Intern B
+16 Doug gets up
+17 Overtime
+18 Take Fast Track
+19 Accountability Partner goes on your list
+20 Go on
+21 Go to 2a, Ride the Bus
+22 Think of something
+23 Go on
+24 Go to 3a, Elevator Pitch
+25 Hold up your list
+26 Write again Fast Track
+27 Go on
+28 Go to 4b, The Office Kitchen
+29 Set down Side Hustler at the front
+30 Fast Track
+31 Press the Thought Leader
+32 Set down Accountability Partner behind the Side Hustler
+33 Mine Too on the Side Hustler
+34 Shrug
+35 End turn
+36 Promotion on the Thought Leader
+37 The Garage on the Morning Person
+38 The Drawer Nobody Opens on the Junior Banker
+39 End turn
+40 Overtime
+41 Take Everybody, Now
+42 Motivational Speaker goes on your list
+43 Go to 5a, Closing-down sale
+44 Buy Quick Call+
+45 Go on
+46 Go to 6a, The House with the Sauna
+47 Press Intern C
+48 Set down Side Hustler at the front
+49 Fast Track
+50 Set down Accountability Partner behind the Side Hustler
+51 Everybody, Now
+52 The Lawn on the Biohacker
+53 End turn
+54 Fast Track
+55 Quick Call+ on the Side Hustler
+56 Mine Too on the Side Hustler
+57 Doug sits down
+58 End turn
+59 Overtime
+60 Take Nepotism
+61 Chief Efficiency Officer goes on your list
+62 Put on: Boat Shoes
+63 Go on
+64 Go to 7a, A bed
+65 Go over your list
+66 Underline Motivational Speaker
+67 Go to 8a, Lunch with Dad
+68 Set down Motivational Speaker+ at the front
+69 Fast Track
+70 Nepotism
+71 Quick Call+ on the Motivational Speaker
+72 Set down Chief Efficiency Officer behind Doug
+73 Press the First-Year Lawyer
+74 End turn
+75 Overtime
+76 Take Open Bar
+77 Bryce goes on your list
+78 Go on
+79 Go to 1a, The Night Desk
+80 Set down Side Hustler+ at the front
+81 Set down Bryce behind the Side Hustler
+82 Promotion on the Side Hustler
+83 Quick Call+ on the Side Hustler
+84 Shrug
+85 End turn
+86 Set down Motivational Speaker+ at the front
+87 Fast Track
+88 Mine Too on the Side Hustler
+89 Doug sits down
+90 End turn
+91 Fast Track
+92 Everybody, Now
+93 Overtime
+94 Take Vending Machine
+95 Senior Partner goes on your list
+96 Go to 2a, Elevator Pitch
+97 Look out of the window
+98 Go on
+99 Go to 3a, The Garage
+100 Set down Motivational Speaker+ at the front
+101 Mine Too+ on Motivational Speaker H
+102 Set down Senior Partner behind Motivational Speaker H
+103 Quick Call+ on the Senior Partner
+104 Vending Machine
+105 End turn
+106 Fast Track
+107 Set down Accountability Partner in place of the Run Club Captain
+108 Mine Too on Motivational Speaker H
+109 Overtime
+110 Take Crate of Cans
+111 Team Lead goes on your list
+112 Put on: Work Gloves
+113 Go on
+114 Go to 4c, Closing-down sale
+115 Buy Unsubscribe
+116 Cross a line off your list
+117 Cross off The Lawn
+118 Go on
+119 Go to 5c, Ride the Bus
+120 Get off
+121 Go to 6c, The House at the Top of the Steps
+122 Set down Side Hustler+ at the front
+123 Set down Team Lead behind the Side Hustler
+124 Quick Call+ on the Team Lead
+125 Vending Machine
+126 Crate of Cans
+127 Doug sits down
+128 End turn
+129 Press the Doctor in Training
+130 Set down Senior Partner in place of the Junior Banker
+131 Move the Senior Partner behind the Side Hustler
+132 Everybody, Now
+133 End turn
+134 Mine Too+ on the Team Lead
+135 Overtime
+136 Take Relocation Package
+137 Receptionist goes on your list
+138 Put on: Flat Cap
+139 Go on
+140 Go to 7c, A bed
+141 Go over your list
+142 Underline Senior Partner
+143 Go to 8a, The Thirteenth Car Wash
+144 Set down Senior Partner+ at the front
+145 Set down Motivational Speaker+ at the front
+146 Mine Too on the Senior Partner
+147 Relocation Package
+148 Vending Machine
+149 Move the Networker behind the Motivational Speaker
+150 Move the Senior Partner behind Intern C
+151 Move the Senior Partner behind the Networker
+152 Move the Motivational Speaker behind the Networker
+153 Move Intern B behind the Senior Partner
+154 Move Intern C behind the Senior Partner
+155 End turn
+156 Promotion on the Networker
+157 Overtime
+158 Take Vending Machine
+159 Networker goes on your list
+160 Go on
+161 Go to 1b, The Red Telephone
+162 Set down Networker at the front
+163 Set down Side Hustler+ behind Networker I
+164 Set down Team Lead behind Side Hustler J
+165 Mine Too+ on the Team Lead
+166 Vending Machine
+167 Vending Machine
+168 Move Networker B to the front
+169 End turn
+170 Fast Track+
+171 Promotion on Networker I
+172 Crate of Cans
+173 Overtime
+174 Take URGENT
+175 Networker goes on your list
+176 Go to 2c, The Corridor
+177 Set down Networker at the front
+178 Set down Senior Partner+ behind Networker I
+179 Set down Bryce behind the Senior Partner
+180 Fast Track+
+181 Quick Call+ on the Senior Partner
+182 Vending Machine
+183 End turn
+184 Nepotism+
+185 Overtime
+186 Take Same Title
+187 Side Hustler goes on your list
+188 Put on: One Golf Glove
+189 Go on
+190 Go to 3b, Ride the Bus
+191 Get in
+192 Underline Networker c30
+193 Go on
+194 Go to 4b, Closing-down sale
+195 Buy Trophy Shelf
+196 Buy A Day Off+
+197 Go on
+198 Go to 5b, The Charity Run
+199 Set down Motivational Speaker+ at the front
+200 Fast Track
+201 Set down Networker+ behind Motivational Speaker I
+202 Set down Side Hustler behind the Networker
+203 The Drawer Nobody Opens on Thought Leader C
+204 Vending Machine
+205 A Day Off+ on the Networker
+206 Lean on the horn
+207 End turn
+208 Overtime
+209 None of them
+210 Motivational Speaker goes on your list
+211 Go to 6b, The House with the Gym
+212 Set down Motivational Speaker at the front
+213 Set down Side Hustler+ behind Motivational Speaker I
+214 Set down Team Lead behind the Side Hustler
+215 Vending Machine
+216 Mine Too+ on Team Lead K
+217 Quick Call+ on Team Lead K
+218 End turn
+219 Overtime
+220 Take Hot Desk+
+221 Team Lead goes on your list
+222 Go on
+223 Go to 7a, Elevator Pitch
+224 Say: "Let's circle back."
+225 Write again Senior Partner+
+226 Go on
+227 Go to 8a, A bed
+228 Go over your list
+229 Underline Team Lead c39
+230 Go to 9a, Second Breakfast
+231 Press the Angel Investor
+232 Set down Networker at the front
+233 Set down Senior Partner+ behind the Networker
+234 Nepotism+
+235 Press the Junior Banker
+236 Fast Track+
+237 Hot Desk+ on the Junior Banker
+238 Set down Motivational Speaker+ at the front
+239 Set down Team Lead+ behind Senior Partner M
+240 End turn
+241 Take Nepotism+
+242 Junior Banker goes on your list
+243 Go on
+244 Go to 1a, Off the Chart
+245 Set down Networker+ at the front
+246 Set down Junior Banker behind the Networker
+247 Nepotism+
+248 Press the Rule Keeper
+249 Hot Desk+ on the Networker
+250 Set down Senior Partner+ behind the Networker
+251 End turn
+252 Take Fast Track+
+253 Yes-Man goes on your list
+254 Go on
+255 Go to 2a, Ride the Bus
+256 Look under the seats
+257 Go on
+258 Go to 3b, Ride the Bus
+259 Say that something on your list is done
+260 Cross off Receptionist
+261 Go on
+262 Go to 4b, The House Around the House
+263 Lean on the horn
+264 Set down Bryce at the front
+265 Set down Motivational Speaker behind Bryce
+266 Promotion on the Motivational Speaker
+267 Set down Yes-Man behind the Motivational Speaker
+268 Set down Team Lead+ behind the Motivational Speaker
+269 Crate of Cans
+270 Quick Call+ on the Team Lead
+271 Overtime
+272 Take Fast Track+
+273 Rule Keeper goes on your list
+274 Put on: Pressed Chinos
+275 Go on
+276 Go to 5a, Closing-down sale
+277 Buy The Passwords
+278 Buy Inbox Zero
+279 Buy Employee of the Month+
+280 Cross a line off your list
+281 Cross off The Drawer Nobody Opens
+282 Go on
+283 Go to 6a, A bed
+284 Go over your list
+285 Underline Rule Keeper
+286 Go to 7a, The Apartment with the Pool
+287 Press the Networker
+288 Set down Junior Banker at the front
+289 Set down Senior Partner+ behind the Junior Banker
+290 Employee of the Month+
+291 Fast Track+
+292 Fast Track
+293 Set down Accountability Partner behind the Senior Partner
+294 Send the First-Year Lawyer home
+295 Set down Chief Efficiency Officer behind Doug
+296 Relocation Package
+297 Move the Newsletter Editor to the front
+298 Move the Networker behind the Newsletter Editor
+299 Move the Senior Partner behind the Networker
+300 Move the Junior Banker behind the Networker
+301 Move the Accountability Partner behind the Networker
+302 End turn
+303 Take Folding Chairs+
+304 Newsletter Editor goes on your list
+305 Put on: Green Coat
+306 Go on
+307 Go to 8a, A bed
+308 Go over your list
+309 Underline Networker
+310 Go to 9a, The Tree
+311 Set down Motivational Speaker at the front
+312 Fast Track+
+313 Fast Track
+314 Set down Networker+ at the front
+315 Set down Team Lead+ behind the Motivational Speaker
+316 Press the Intern
+317 Set down Team Lead behind the Team Lead
+318 Hot Desk+ on Team Lead O
+319 Doug sits down
+320 Set down Yes-Man in place of Yes-Man B
+321 End turn
+322 Answer: Yes: nothing grows today
+323 Send Yes-Man P home
+324 Send the Thought Leader home
+325 Set down Senior Partner+ at the front
+326 Relocation Package
+327 Move the Networker behind the Motivational Speaker
+328 Move the Motivational Speaker behind the Networker
+329 Move Doug behind Team Lead O
+330 End turn
+331 Answer: Yes: nothing grows today
+332 Shrug+
+333 URGENT on the Senior Partner
+334 Unsubscribe
+335 Folding Chairs+
+336 Set down Rule Keeper+ behind Doug
+337 End turn
+338 End turn

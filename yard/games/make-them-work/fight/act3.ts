@@ -206,7 +206,8 @@ export const ACT3_PEOPLE: Readonly<Record<string, Person>> = {
 };
 
 type Lay = Pick<Building, "who" | "top"> & Partial<Building>;
-// The Press Secretary is the last to come down, in Washington, in every apartment, beside every boss, and in the rooms that stand in all four cities: in the first group a strong row had her sign before she had put anything off.
+// The Press Secretary is the last to come down, in Washington, in every apartment, and in the rooms that stand in all four cities: in the first group a strong row had her sign before she had put anything off.
+// Of the four at the end of a city only the Angel Investor has her: he had cost none of six players a point, and the three others cost 16 to 34 as they were (31 December 2026).
 const office = (lay: Lay): Building => ({ act: 3, rank: "fight", weeks: [3.5, 6.1, 6.1], first: 3, least: 5, ...lay });
 const flat = (lay: Lay): Building => ({ act: 3, rank: "hard", weeks: [3.8, 6.6, 6.6], first: 3, least: 5, ...lay });
 const last = (lay: Lay): Building => ({ act: 3, rank: "boss", weeks: [3.4, 6.1, 11], first: 3, least: 5, ...lay });
@@ -218,14 +219,14 @@ export const ACT3_BUILDINGS: Readonly<Record<string, Building>> = {
   // Nine people and no food: it is full before one has looked round, and then the coach shouts.
   foodtruck: office({ city: "austin", who: [["coach", "runclub", "intern*2"], ["poster", "banker*2", "intern*2"]], top: ["night", 2, 1700] }),
   heights: flat({ city: "austin", who: [["banker*2", "podcast", "remote*2"], ["morning*2", "lawyer*2", "hustles"], ["press"]], top: ["passive", 1, 1920] }),
-  questions: last({ city: "austin", who: [["podcast", "consultant", "intern*2"], ["recovery*2", "growth", "hand*2", "remote"], ["press", "brand", "chief"]], top: ["survey", 2, 4200] }),
+  questions: last({ city: "austin", who: [["podcast", "consultant", "intern*2"], ["recovery*2", "growth", "hand*2", "remote"], ["brand", "chief"]], top: ["survey", 2, 4200] }),
   // Boston: everything is planned, and the boat is full.
   boathouse: office({ city: "boston", soft: true, who: [["coach", "runclub", "intern"], ["intern", "morning", "intern*2"]], top: ["vest", 2, 1540], first: 3, least: 6 }),
   places: office({ city: "boston", who: [["morning*2", "recovery", "hand"], ["valedictorian", "intern*2", "partner"]], top: ["kinder", 2, 1900] }),
   screens: office({ city: "boston", who: [["kinder", "banker*2", "intern"], ["banker*2", "lawyer", "valedictorian"]], top: ["night", 2, 2200] }),
   lecture: office({ city: "boston", who: [["review", "hand", "intern"], ["valedictorian", "coach", "hand"]], top: ["dean", 2, 1300] }),
   members: flat({ city: "boston", who: [["coach", "poster", "banker"], ["valedictorian", "intern*2"], ["press"]], top: ["club", 2, 1900] }),
-  market: last({ city: "boston", who: [["banker*2", "lawyer", "intern*2"], ["valedictorian", "lawyer", "coach"], ["press", "kinder", "night"]], top: ["fund", 1, 4400] }),
+  market: last({ city: "boston", who: [["banker*2", "lawyer", "intern*2"], ["valedictorian", "lawyer", "coach", "hand"], ["kinder", "night"]], top: ["fund", 1, 4400] }),
   // Washington: everything is a favor, and everything takes until tomorrow.
   corridor: office({ city: "washington", who: [["lobbyist", "hand", "intern"], ["consultant", "hustles"], ["press"]], top: ["chief", 2, 2300] }),
   glassfloor: office({ city: "washington", soft: true, who: [["banker", "lawyer", "hand"], ["lawyer*2", "banker*2"], ["press"]], top: ["night", 2, 1750] }),
@@ -240,7 +241,7 @@ export const ACT3_BUILDINGS: Readonly<Record<string, Building>> = {
   overnight: office({ like: "plsfix", city: "newyork", who: [["banker", "hand", "consultant"], ["lawyer", "banker*2", "intern*2"]], top: ["mail", 2, 1700] }),
   interview: office({ like: "smalltable", city: "newyork", who: [["morning", "poster", "intern"], ["recovery", "morning*2", "intern*2"]], top: ["admissions", 2, 1100] }),
   roofgarden: flat({ like: "garden", city: "newyork", who: [["poster", "growth", "runclub"], ["vest", "partner"], ["press"]], top: ["philanthropist", 3, 1250] }),
-  fatherslawn: last({ like: "rooflawn", city: "newyork", who: [["banker*2", "lawyer", "intern*2"], ["lawyer*2", "banker*2", "partner"], ["press", "vest", "night"]], top: ["father", 2, 3400], again: 1 }),
+  fatherslawn: last({ like: "rooflawn", city: "newyork", who: [["banker*2", "lawyer", "intern*2"], ["lawyer*2", "banker*2", "partner", "poster"], ["vest", "night"]], top: ["father", 2, 3400], again: 1 }),
   // Any of the four: with four of each city's own, these are as many as it takes that hardly one way in a thousand passes one building twice.
   finishline: office({ like: "gala", who: [["runclub*2", "poster", "growth"], ["intern*3", "partner"], ["press"]], top: ["philanthropist", 3, 1300] }),
   stairs: office({ who: [["valedictorian", "growth", "morning"], ["triathlon", "intern*3"], ["press"]], top: ["brand", 2, 1700] }),
