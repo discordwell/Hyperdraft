@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes the picture orders for the whole game in one hand, for tools/art/codex_image.py batch.
 
-  python3 orders.py HAND.json CAST.json --into DIR [--kinds figures,places,story,cards,parts,things,maps,cover] [--only KEY,KEY] [--list]
+  python3 orders.py HAND.json CAST.json --into DIR [--kinds figures,places,story,changed,cards,parts,things,maps,cover] [--only KEY,KEY] [--list]
 
 HAND.json     {"id", "hand": one paragraph on the material, the light and the lens, "stage": a finished picture of a fight from the side,
               "scene": a finished picture in the round, "base": what a figure stands on ("" for nothing), "cloth": how a plain
@@ -22,7 +22,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[4]
 ASKS = ROOT / "art-runs/yard-only-skating/asks"
-KINDS = ("figures", "places", "story", "cards", "parts", "things", "maps", "cover")
+KINDS = ("figures", "places", "story", "changed", "cards", "parts", "things", "maps", "cover")
 load = lambda p: json.loads(Path(p).read_text())
 
 # What the older orders say of the way it is painted, sentence by sentence: that was another hand.
@@ -38,7 +38,7 @@ def sentences(t): return re.split(r"(?<=[.!?])\s+(?=[A-Z])", t)
 class Orders:
     def __init__(self, hand, cast, into):
         self.h, self.c, self.into = hand, cast, Path(into)
-        self.waves = {1: {k: [] for k in KINDS}, 2: {k: [] for k in KINDS}}
+        self.waves = {n: {k: [] for k in KINDS} for n in (1, 2, 3)}
         self.people, self.places, self.things, self.cards = (load(HERE / f"{n}.json") for n in ("people", "places", "things", "cards"))
         self.base = Path(hand["_at"])
 
@@ -46,17 +46,15 @@ class Orders:
     def raw(self, key): return str(self.into / "raw" / f"{key}.png")
     def model(self, *names): return [str((self.base / self.h[n]).resolve()) for n in names]
     def who(self, key):
-        p = self.people[key]
-        while key not in self.c["people"] and "like" in p: key, p = p["like"], self.people[p["like"]]
-        return self.c["people"].get(key) or p["who"]
+        p = self.people[key]; own = self.c["people"].get(key) or p["who"]
+        return f"{self.who(p['like'])}. This one is another: {own}" if "like" in p else own
     def add(self, wave, kind, key, prompt, refs, clear=False, square=False):
         job = {"key_": key, "out": self.raw(key), "prompt": prompt + (" SQUARE 1:1." if square else " WIDE 3:2."), "refs": refs, "key": False, "same": "One hand on purpose; each has a subject, an eye and a light of its own."}
         if clear: job["transparent"] = True
         self.waves[wave][kind].append(job)
     def now(self, text):
         """An older order's subject with today's people in it and none of its old hand."""
-        kept = [s for s in sentences(text) if not OLD_HAND.search(s)]
-        t = " ".join(kept)
+        t = " ".join(s for s in sentences(text) if not OLD_HAND.search(s))
         for old, new in self.c.get("swaps", []): t = re.sub(old, new, t)
         return t
     def seen(self, text):
@@ -66,7 +64,7 @@ class Orders:
     # ---- the kinds ----
     def figures(self):
         for key, p in self.people.items():
-            sheets = p["sheets"]
+            sheets, like = p["sheets"], p.get("like")
             for n, s in enumerate(sheets):
                 name = f"{key}-{n+1}"; two = len(s["poses"]) > 3
                 facing = s.get("facing", p.get("facing", "facing left"))
@@ -74,10 +72,10 @@ class Orders:
                 laid = f"laid out in two rows of {len(s['poses'])//2}, wide clear empty space round each" if two else "side by side in one row, all standing on one and the same level line, clear empty space between them"
                 order = ["FIRST", "SECOND", "THIRD", "FOURTH", "FIFTH", "SIXTH"]
                 poses = " ".join(f"{order[i]}, {t}" for i, t in enumerate(s["poses"].values()))
-                prompt = (f"The pictures you are given are the model for the hand{' and, the first of them, for who this is' if n else ''}: {self.h['hand']} Everything is in focus from head to foot. "
+                prompt = (f"The pictures you are given are the model for the hand{' and, the first of them, for who this is' if n or like else ''}: {self.h['hand']} Everything is in focus from head to foot. "
                           f"Paint a SHEET OF {SMALL[len(s['poses'])]} PHOTOGRAPHS OF ONE AND THE SAME FIGURE: {self.who(key)}{'. ' + stands if stands else ''}. Cut out on a fully transparent background, {laid}, all in exactly the same scale, seen exactly from the side at the height of the hips, {facing}, each whole from top to bottom; nothing touches or overlaps. The same figure to the last strap in each, only the pose is another. {poses} "
                           f"No ground, no scenery, no cast shadow on the ground.{OWN}")
-                self.add(2 if n else 1, "figures", name, prompt + END, ([self.raw(f"{key}-1")] if n else []) + self.model("stage", "scene"), clear=True)
+                self.add(2 if n or like else 1, "figures", name, prompt + END, ([self.raw(f"{key if n else like}-1")] if n or like else []) + self.model("stage", "scene"), clear=True)
 
     def spots(self):
         for key, p in self.places["places"].items():
@@ -88,7 +86,7 @@ class Orders:
                 continue
             prompt = (f"The picture you are given is the model for the hand alone, not for the place: {self.h['hand']} Now build ANOTHER PLACE in that hand, as the empty stage of a game that is seen exactly from the side. THE PLACE: {p['is']} "
                       f"THE EYE: {p['eye']} THE GREAT SHAPE one knows it by from far away: {p['shape']} THE LIGHT: {p['light']} "
-                      f"ALONG THE WHOLE WIDTH, at exactly half the height of the picture, runs {p['ledge']}, dead level, seen from its front edge and sharp; below it only {p['below']}, plain and dark. Everything behind that edge lies further off: {self.h['far']} The upper left and the middle are kept calm, for people will stand and jump there. NOBODY is in the picture, no person, no body, no face.")
+                      f"ALONG THE WHOLE WIDTH, at exactly half the height of the picture, runs {p['ledge']}, dead level, seen from its front edge and sharp; below it only {p['below']}, plain and dark. Everything behind that edge lies further off: {self.h['far']} The upper left and the middle are kept calm, for people will stand and jump there. {'Nobody living is in the picture.' if p.get('peopled') else 'NOBODY is in the picture, no person, no body, no face.'}")
             self.add(1, "places", key, prompt + END, self.model("stage"))
             self.add(2, "places", f"{key}-far", f"The FIRST picture stays exactly as it is, in the same hand, colours, light, camera and soft focus, with one change: {p['near']}, the ledge and everything below it are GONE. What was behind them is painted in and goes on down to the lower edge of the picture, darker and hazier the lower. Nobody is in the picture." + END, [self.raw(key)])
             self.add(2, "places", f"{key}-ground", f"The picture you are given is the model for the hand, the material, the colours and the light. Paint ONLY THE GROUND of that stage, cut out on a fully transparent background, seen exactly from the side, everything sharp. FROM THE LEFT EDGE TO THE MIDDLE a raised part: {p['rides']}; its top is dead level and lies at four tenths of the picture's height from above. JUST RIGHT OF THE MIDDLE it {p.get('ends', 'ends in a worn, broken edge')} down to THE LOWER GROUND, which runs dead level to the right edge at almost six tenths of the picture's height: {p['ledge']}. Below, only {p['below']}, plain and dark, to the lower edge. ABOVE there is nothing at all, fully transparent. Nobody is in it." + END, [self.raw(key)], clear=True)
@@ -107,8 +105,15 @@ class Orders:
             for s in load(ASKS / f)["subjects"]:
                 what = self.subject("story", s["key"], s["what"])
                 prompt = (f"The pictures you are given are the model for the hand{' and for who the people are, not for how they stand' if self.seen(what) else ''}: {self.h['hand']} Now ONE MOMENT OF A STORY in that hand, seen as it says and not from the side: {what} "
-                          f"{self.h['far']} Faces, hands and what they hold stand in the upper two thirds and not close to the edges; the lowest quarter is only ground. Nobody else is in the picture.{OWN}")
+                          f"Behind them: {self.h['far']} Faces, hands and what they hold stand in the upper two thirds and not close to the edges; the lowest quarter is only ground. Nobody else is in the picture.{OWN}")
                 self.add(2, "story", s["key"], prompt + END, self.model("scene") + self.seen(what))
+
+    def changed(self):
+        # The gods' marks are cut out of this one and laid over the plain one, each by itself, as she has it.
+        for f in ("2026-12-24-story.json", "2026-12-25-falls.json"):
+            for s in load(ASKS / f)["subjects"]:
+                if re.search(r"Scuff", self.subject("story", s["key"], s["what"])) is None: continue
+                self.add(3, "changed", f"{s['key']}.changed", "The picture stays exactly as it is, every person, thing, colour and light in its place, with ONE CHANGE, on the small woman in the dark teal parka alone: fine forking black cracks, as in old glaze, run up one of her bare hands and over that sleeve to the shoulder; a grey crust as hard as plate lies over one elbow and one knee; both her eyes are black all through; the fingers of both her hands are a joint too long, thin and black at the tips. None of it shines." + END, [self.raw(s["key"])])
 
     def every_card(self):
         old = {s["key"]: s for f in ("2026-12-24-deck.json", "2026-12-24-say.json") for s in load(ASKS / f)["subjects"] if s["key"].startswith("card.")}
@@ -137,7 +142,7 @@ class Orders:
             self.add(2, "cover", key, f"The pictures you are given are the model for the hand and for who the people are, not for how they stand: {self.h['hand']} {t}{OWN}" + END, self.model("scene") + self.seen(t))
 
     def write(self, kinds, only):
-        make = {"figures": self.figures, "places": self.spots, "story": self.story, "cards": self.every_card, "parts": self.parts, "things": self.pages, "maps": self.maps, "cover": self.cover}
+        make = {"figures": self.figures, "places": self.spots, "story": self.story, "changed": self.changed, "cards": self.every_card, "parts": self.parts, "things": self.pages, "maps": self.maps, "cover": self.cover}
         for k in kinds: make[k]()
         (self.into / "raw").mkdir(parents=True, exist_ok=True); count = {}
         for wave, by in self.waves.items():

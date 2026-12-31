@@ -114,7 +114,7 @@ export function paintedScuff(key: string, url: string, sheet: Sheet, deck: { rea
   root.name = key; base.name = 'stance'; base.position.y = -.5; base.scale.setScalar(1/TALL); root.add(base);
   const her = pane(url, sheet), board = pane(deck.url, deck.sheet), own = new T.Group();
   // In heights of hers, as she is painted; the marks of a trick are in the rig's own units beside her (marks.ts).
-  own.scale.setScalar(TALL); base.add(own); own.add(board.mesh, her.mesh);
+  own.scale.setScalar(TALL); own.position.y = -1.4; base.add(own); own.add(board.mesh, her.mesh);
   board.uniforms.grounded.value = 0; board.mesh.position.z = -.002;
   // Where a fire that stays on her burns (burns.ts).
   const hips = [-1, 1].map((s) => { const g = new T.Object3D(); g.name = `leg${s}`; own.add(g); return g; });

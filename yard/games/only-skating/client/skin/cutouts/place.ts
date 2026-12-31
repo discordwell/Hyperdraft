@@ -13,7 +13,7 @@ export type Layer = {
   readonly z: number;
   /** A point of the picture, in shares, and where on the stage that is. */
   readonly on: readonly [across: number, down: number]; readonly at: readonly [across: number, down: number];
-  /** How wide the picture is on the stage, in heights of the stage; or how much of the stage's width it has to cover at the least. */
+  /** How wide the picture is on the stage, in heights of the stage; and how much of the stage's width there is something of it: a wider stage has its sides mirrored. */
   readonly size: number; readonly covers?: number;
   /** Where in it something burns, in shares, and how large, in shares of its width: the light there is not still. */
   readonly fires?: readonly (readonly [x: number, y: number, r: number])[];
@@ -29,18 +29,20 @@ const fragmentShader = `
   uniform sampler2D map, edge; uniform float time, cut; uniform vec3 tone; uniform vec3 fires[${MOST_FIRES}]; uniform float ratio;
   varying vec2 st;
   float flick(float n){ return .5+.28*sin(time*11.+n*7.)+.16*sin(time*23.7+n*3.)+.12*sin(time*5.3+n*11.); }
+  uniform float spread;
   void main(){
-    vec2 p=st; float glow=0.;
+    // A stage wider than the picture shows its sides once more, the other way round.
+    vec2 at=vec2(1.-abs(1.-mod(.5+(st.x-.5)*spread,2.)),st.y), p=at; float glow=0.;
     for(int i=0;i<${MOST_FIRES};i++){
       vec3 f=fires[i]; if(f.z<=0.) continue;
-      vec2 d=(vec2(st.x,1.-st.y)-f.xy)*vec2(1.,ratio)/f.z; float near=exp(-dot(d,d)*1.6), hot=near*smoothstep(1.2,.2,d.y+.2);
+      vec2 d=(vec2(at.x,1.-at.y)-f.xy)*vec2(1.,ratio)/f.z; float near=exp(-dot(d,d)*1.6), hot=near*smoothstep(1.2,.2,d.y+.2);
       // A flame's tongues waver, and what stands round it is now lighter and now darker.
       p.x+=hot*f.z*.10*sin(time*9.+st.y*160./(f.z*24.+1.)+float(i))*max(0.,-d.y+.4);
       glow+=exp(-dot(d,d)*.35)*(flick(float(i))-.5)*.34;
     }
-    vec4 l=texture2D(map,p);
+    vec4 l=texture2D(map,vec2(clamp(p.x,.001,.999),p.y));
     float a=l.a;
-    if(cut>.5) a*=smoothstep(-.0022,.0022,st.y-(1.-texture2D(edge,vec2(st.x,.5)).r)<0. ? .0022 : -.0022);
+    if(cut>.5) a*=1.-smoothstep(-.006,.004,at.y-(1.-texture2D(edge,vec2(at.x,.5)).r));
     gl_FragColor=vec4(l.rgb*tone*(1.+glow),a);
   }`;
 
@@ -61,7 +63,7 @@ export function paintedPlace(layers: readonly Layer[], more?: (root: T.Group) =>
     const fires = Array.from({ length: MOST_FIRES }, (_, n) => new T.Vector3(...(l.fires?.[n] ?? [0, 0, 0])));
     const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({
       transparent: true, depthWrite: false, vertexShader, fragmentShader,
-      uniforms: { map: painted(l.url), edge: { value: edgeOf(l.under) }, cut: { value: l.under ? 1 : 0 }, time, tone: { value: new T.Vector3(...(l.tone ?? [1, 1, 1])) }, fires: { value: fires }, ratio: { value: l.high/l.wide } },
+      uniforms: { map: painted(l.url), edge: { value: edgeOf(l.under) }, cut: { value: l.under ? 1 : 0 }, time, spread: { value: 1 }, tone: { value: new T.Vector3(...(l.tone ?? [1, 1, 1])) }, fires: { value: fires }, ratio: { value: l.high/l.wide } },
     }));
     m.frustumCulled = false; m.renderOrder = l.order ?? i; root.add(m);
     return { l, m };
@@ -69,8 +71,8 @@ export function paintedPlace(layers: readonly Layer[], more?: (root: T.Group) =>
   const own = more?.(root) ?? null;
   const fit = (a: number): void => {
     for (const { l, m } of panes) {
-      const near = 5-l.z, w = Math.max(l.size, (l.covers ?? 0)*a)*near, h = w*l.high/l.wide;
-      m.scale.set(w, h, 1);
+      const near = 5-l.z, w = l.size*near, h = w*l.high/l.wide, spread = Math.max(1, (l.covers ?? 0)*a/l.size);
+      m.scale.set(w*spread, h, 1); m.material.uniforms['spread']!.value = spread;
       m.position.set((l.at[0]-.5)*a*near+(.5-l.on[0])*w, (.5-l.at[1])*near-(.5-l.on[1])*h, l.z);
     }
     own?.fit(a);
@@ -132,5 +134,26 @@ export function grain(): T.Mesh {
       }`,
   }));
   m.frustumCulled = false; m.renderOrder = 900;
+  return m;
+}
+
+/** Sand on its way down, grain by grain, as wide as it falls: a pane one by one, its head and its foot soft. */
+export function grains(clock: T.IUniform<number>): T.Mesh<T.PlaneGeometry, T.ShaderMaterial> {
+  const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { time: clock }, vertexShader,
+    fragmentShader: `uniform float time; varying vec2 st;
+      float hash(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fract(p.x*p.y); }
+      float soft(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y); }
+      void main(){
+        // It leaves the lip as a tongue and has spread by the time it is down.
+        float down=1.-st.y, half_=mix(.16,.42,sqrt(down)), x=(st.x-.5-.12*st.y*st.y)/half_, far=down*down*.9+down*1.1;
+        float n=soft(vec2(st.x*46.,far*30.-time*24.))*.6+soft(vec2(st.x*90.+9.,far*64.-time*50.))*.4, thick=soft(vec2(st.x*9.+3.,far*3.4-time*3.1));
+        float body=1.-smoothstep(.5,1.,abs(x)+.3*(soft(vec2(st.x*30.,far*8.-time*7.))-.5));
+        float a=body*smoothstep(.1+.34*down,.62,n+.36*thick)*smoothstep(0.,.05,st.y)*smoothstep(1.,.97,st.y);
+        vec3 c=mix(vec3(.45,.35,.22),vec3(.86,.73,.5),n)*mix(1.06,.7,smoothstep(-.4,1.,x));
+        gl_FragColor=vec4(c,a*.92);
+      }`,
+  }));
+  m.frustumCulled = false;
   return m;
 }

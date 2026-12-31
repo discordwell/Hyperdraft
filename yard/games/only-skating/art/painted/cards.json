@@ -1,0 +1,114 @@
+{
+ "card.boardslide": {
+  "what": "Seen from right in front of the rail's end: a skateboard lies across an iron rail and comes at us sideways, two boots on it, sparks along the rail under the middle of the deck; the rest of her goes up out of the picture.",
+  "ground": "brick red"
+ },
+ "card.casper": {
+  "what": "Seen from above and behind: a board lying upside down in the air, one boot hooked under its nose and the other on its tail, chimneys and spires tiny and far below.",
+  "ground": "sky blue"
+ },
+ "card.crooked_grind": {
+  "what": "Seen from the ground close beside a kerb: only the front truck of a board grinds on the kerb's edge, the whole board turned askew, its tail pointing out to us, a shower of stone chips.",
+  "ground": "brick red"
+ },
+ "card.fakie_360": {
+  "what": "Seen from straight above: a small wiry woman with messy black hair and goggles on her forehead, in a dark teal parka far too big for her, bandaged hands, heavy boots, spins on her board like a top, both hands on the board, a round track of scuffed ground under her.",
+  "ground": "warm gold yellow"
+ },
+ "card.feeble": {
+  "what": "Seen along the rail from behind her heels: the back truck grinds on the rail, the nose hangs past it on the far side, one boot near and large.",
+  "ground": "brick red"
+ },
+ "card.fifty_fifty": {
+  "what": "Seen from below through a grating: both trucks of a board ride on a round iron rail over us, four wheels hanging free, sparks falling between the bars.",
+  "ground": "brick red"
+ },
+ "card.hardflip": {
+  "what": "Seen between two boots from right behind: a board comes up on end between the knees, turning, its nose nearly at her chin.",
+  "ground": "sky blue"
+ },
+ "card.heelflip": {
+  "what": "Seen from the side, very close: a heel has just kicked the far edge of a board, and the board turns over away from us, its under side flashing up.",
+  "ground": "sky blue"
+ },
+ "card.hung_up": {
+  "what": "Seen from below: a small wiry woman with messy black hair and goggles on her forehead, in a dark teal parka far too big for her, bandaged hands, heavy boots, hangs by her knees from an iron rail, head down, laughing, her board hooked on the rail by its trucks beside her.",
+  "ground": "brick red"
+ },
+ "card.indy": {
+  "what": "Seen from below in front, against the sky: a board in the air, a bandaged hand between two boots holds its near edge, a grinning face upside down over the knees.",
+  "ground": "leaf green"
+ },
+ "card.inverted_540": {
+  "what": "Seen from the side: a small wiry woman with messy black hair and goggles on her forehead, in a dark teal parka far too big for her, bandaged hands, heavy boots, turned head down in the air over the edge of a dome, coat fallen over her head, the board above her.",
+  "ground": "warm gold yellow"
+ },
+ "card.japan": {
+  "what": "Seen from behind: a back arched like a bow, the board pulled up behind it with one hand until its tail touches her hair, knees together, a big pale moon.",
+  "ground": "leaf green"
+ },
+ "card.kick_turn": {
+  "what": "Seen from above: a board standing on its back wheels swings its nose round over chalky ground and has drawn half a circle with it; one boot on the tail.",
+  "ground": "warm gold yellow"
+ },
+ "card.laser_flip": {
+  "what": "Seen from right below: a board turns over and round at once high above us, two boots drawn up far over it, thin clouds.",
+  "ground": "sky blue"
+ },
+ "card.late_flip": {
+  "what": "Seen from the side: a jump is nearly over, the ground a hand's breadth away, and only now one toe flicks the board over; her eyes wide.",
+  "ground": "sky blue"
+ },
+ "card.lockdown": {
+  "what": "Seen from close by: two hands clamp a board's edge and the rail under it together like a vice, knuckles white under the bandages.",
+  "ground": "brick red"
+ },
+ "card.long_way_round": {
+  "what": "Seen from high above: one tiny skater on a winding white road that goes all round a black hill, when a straight stair goes up it.",
+  "ground": "magenta pink"
+ },
+ "card.madonna": {
+  "what": "Seen from below the edge of a roof: one boot off the board and flung out behind her, one hand on the nose, she comes down with the tail on the tiles, chimneys far below.",
+  "ground": "leaf green"
+ },
+ "card.melon": {
+  "what": "Seen from her front: a hand behind the front heel holds the far edge of the board, the board tipped towards us, one eye over the knee.",
+  "ground": "leaf green"
+ },
+ "card.nosegrind": {
+  "what": "Seen from right before the board's nose: the front truck grinds on the edge of a stone step towards us, the tail high behind, a shadow of two boots.",
+  "ground": "brick red"
+ },
+ "card.one_foot": {
+  "what": "Seen from the side: one boot on the board in the air and the other leg kicked out straight before her as if to push a door open.",
+  "ground": "leaf green"
+ },
+ "card.pivot": {
+  "what": "Seen from the ground: a board turned on one back wheel on the very edge of a stone block, the wheel nearest and huge, dust in a ring round it.",
+  "ground": "warm gold yellow"
+ },
+ "card.pressure_flip": {
+  "what": "Seen from above on a boot's toe: it presses the tail's corner down and the board springs up spinning, scraps of grip tape in the air.",
+  "ground": "sky blue"
+ },
+ "card.scab_over": {
+  "what": "Seen very close: a grazed knee with a thick dark scab like old bark, a wheel's edge beside it, a bandaged thumb about to touch it.",
+  "ground": "brick red"
+ },
+ "card.stalefish": {
+  "what": "Seen from behind and below: a hand reaches behind the back knee and holds the board's far edge, coat tails flying, a pipe of an organ behind.",
+  "ground": "leaf green"
+ },
+ "card.tail_grab": {
+  "what": "Seen from the front of the board: its nose points at us huge, and small behind it she holds its tail with one hand and waves with the other.",
+  "ground": "leaf green"
+ },
+ "card.varial": {
+  "what": "Seen from straight above: a board in the air turned half round flat, two boots spread over it in the wrong places, a manhole cover below.",
+  "ground": "sky blue"
+ },
+ "card.wind_up": {
+  "what": "Seen from in front: shoulders twisted far round to one side, arms wound like a spring, eyes on us over one elbow; the board waits under her.",
+  "ground": "warm gold yellow"
+ }
+}
