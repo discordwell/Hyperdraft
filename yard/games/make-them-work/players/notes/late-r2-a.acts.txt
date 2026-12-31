@@ -1,0 +1,372 @@
+1 Take the Rubber Boots
+2 Go to 1b, Two Lawns
+3 The Lawn on Intern B
+4 The Garage on Intern B
+5 The Gutters on the Accountability Partner
+6 End turn
+7 Promotion on Intern B
+8 Mine Too on Intern B
+9 Shrug
+10 End turn
+11 Overtime
+12 Take Crate of Cans
+13 Accountability Partner goes on your list
+14 Put on: Work Jacket
+15 Go on
+16 Go to 2c, Ride the Bus
+17 Ride along to the office
+18 Press the Intern
+19 The Garage on the Intern
+20 Set down Accountability Partner behind Doug
+21 The Lawn on the Junior Banker
+22 Promotion on the Intern
+23 Press the Temp
+24 End turn
+25 Shrug
+26 Crate of Cans
+27 Move the Accountability Partner behind the Intern
+28 Press the Motivational Speaker
+29 End turn
+30 Overtime
+31 Take Everybody, Now
+32 Motivational Speaker goes on your list
+33 Put on: Deep Pockets
+34 Put on: Fingerless Gloves
+35 Go on
+36 Go to 3b, Closing-down sale
+37 Buy The Treadmill+
+38 Cross a line off your list
+39 Cross off The Gutters
+40 Go on
+41 Go to 4b, The Office Kitchen
+42 Set down Motivational Speaker at the front
+43 Set down Accountability Partner behind Doug
+44 Mine Too on Doug
+45 Press the Thought Leader
+46 Everybody, Now
+47 The Lawn on the Morning Person
+48 End turn
+49 Crate of Cans
+50 The Treadmill+ on Motivational Speaker F
+51 Take The Treadmill
+52 Thought Leader goes on your list
+53 Go on
+54 Go to 5b, The House with the Sauna
+55 Set down Motivational Speaker at the front
+56 The Treadmill+ on Intern C
+57 Press the Biohacker
+58 Set down Thought Leader behind the Motivational Speaker
+59 Mine Too on the Thought Leader
+60 The Lawn on the Morning Person
+61 End turn
+62 Crate of Cans
+63 Overtime
+64 Take Please Hold+
+65 Chief Efficiency Officer goes on your list
+66 Go on
+67 Go to 6b, Ride the Bus
+68 Let them do something for you
+69 Cross off The Garage
+70 Go on
+71 Go to 7b, A bed
+72 Go over your list
+73 Underline The Treadmill
+74 Look in the mirror
+75 Put on: Green Coat
+76 Go on
+77 Go to 8a, Lunch with Dad
+78 The Lawn+ on Intern B
+79 Set down Accountability Partner behind Doug
+80 Set down Chief Efficiency Officer at the front
+81 Crate of Cans+
+82 Shrug
+83 End turn
+84 Everybody, Now
+85 The Treadmill+ on Bryce
+86 Press Bryce
+87 Shrug
+88 End turn
+89 The Treadmill+ on Bryce
+90 The Treadmill+ on Bryce
+91 Take The Red-Eye
+92 Bryce goes on your list
+93 Go on
+94 Go to 1a, The Parking Lot at the Lift
+95 Set down Motivational Speaker at the front
+96 Set down Bryce behind the Motivational Speaker
+97 Crate of Cans+
+98 The Treadmill+ on the Door-to-Door Guy
+99 Everybody, Now
+100 End turn
+101 Mine Too on the Motivational Speaker
+102 Press the Chief Efficiency Officer
+103 Send the Networker home
+104 Set down Chief Efficiency Officer in place of Door-to-Door Guy B
+105 Overtime
+106 Take Unsubscribe
+107 Chief Efficiency Officer goes on your list
+108 Put on: Track Pants
+109 Put on: Work Gloves
+110 Go on
+111 Go to 2a, Elevator Pitch
+112 Jump
+113 Go on
+114 Go on
+115 Go to 3a, The Retirement Villa
+116 Set down Chief Efficiency Officer at the front
+117 Set down Chief Efficiency Officer behind Doug
+118 The Treadmill+ on the Junior Banker
+119 The Lawn+ on the Early Bird
+120 Promotion on Chief Efficiency Officer I
+121 End turn
+122 Set down Thought Leader behind the Junior Banker
+123 Everybody, Now
+124 The Treadmill+ on the Early Bird
+125 End turn
+126 Unsubscribe
+127 Crate of Cans+
+128 The Treadmill+ on the Senior Partner
+129 The Treadmill+ on the Senior Partner
+130 End turn
+131 Take Demotion
+132 Senior Partner goes on your list
+133 Go on
+134 Go to 4a, Closing-down sale
+135 Buy One More Thing
+136 Buy The Seating Plan
+137 Cross a line off your list
+138 Cross off The Drawer Nobody Opens
+139 Go on
+140 Go to 5a, The Garage
+141 Press Intern D
+142 Set down Motivational Speaker at the front
+143 Set down Bryce behind Motivational Speaker H
+144 One More Thing on Doug
+145 The Seating Plan
+146 Mine Too on Motivational Speaker H
+147 The Lawn+ on the Run Club Captain
+148 End turn
+149 Crate of Cans+
+150 Overtime
+151 Take Sleep In
+152 Team Lead goes on your list
+153 Go to 6a, Elevator Pitch
+154 Let him invest $25
+155 Go on
+156 Go to 7b, A bed
+157 Go over your list
+158 Underline Everybody, Now
+159 Go to 8a, The Writing Retreat
+160 Set down Chief Efficiency Officer at the front
+161 Crate of Cans+
+162 Undo
+163 Set down Chief Efficiency Officer behind Doug
+164 Crate of Cans+
+165 The Treadmill+ on the Thought Leader
+166 Shrug
+167 End turn
+168 One More Thing on the Thought Leader
+169 Press the Serial Founder
+170 Everybody, Now+
+171 Unsubscribe
+172 The Red-Eye
+173 Sleep In on the Serial Founder
+174 The Lawn+ on the Serial Founder
+175 End turn
+176 Everybody, Now+
+177 The Seating Plan
+178 Promotion on the Thought Leader
+179 The Treadmill+ on the Serial Founder
+180 Overtime
+181 Take Reply All
+182 Serial Founder goes on your list
+183 Go on
+184 Go to 1c, The Red Telephone
+185 Press Side Hustler C
+186 Set down Motivational Speaker at the front
+187 Set down Bryce behind the Motivational Speaker
+188 Set down Team Lead behind Bryce
+189 The Seating Plan
+190 Crate of Cans+
+191 Mine Too on Bryce
+192 Overtime
+193 None of them
+194 Networker goes on your list
+195 Go to 2c, Elevator Pitch
+196 Let her think so
+197 Go on
+198 Go to 3c, The House with the Gym
+199 Set down Thought Leader at the front
+200 Set down Chief Efficiency Officer behind the Thought Leader
+201 Set down Chief Efficiency Officer behind Doug
+202 Crate of Cans+
+203 The Treadmill+ on the Motivational Speaker
+204 Move the Motivational Speaker to the front
+205 Shrug
+206 Doug sits down
+207 End turn
+208 Doug gets up
+209 One More Thing on the Rowing Coach
+210 Promotion on the Motivational Speaker
+211 The Seating Plan
+212 Lean on the horn
+213 Overtime
+214 Take Hot Desk+
+215 Team Lead goes on your list
+216 Go on
+217 Go to 4b, Elevator Pitch
+218 Wait it out
+219 Go to 5c, The Embassy
+220 Set down Motivational Speaker at the front
+221 Set down Bryce behind Motivational Speaker I
+222 Set down Team Lead behind Bryce
+223 The Seating Plan
+224 Promotion on Motivational Speaker I
+225 End turn
+226 The Treadmill+ on Motivational Speaker I
+227 Move Motivational Speaker I to the front
+228 Crate of Cans+
+229 Overtime
+230 Take So What+
+231 Motivational Speaker goes on your list
+232 Go on
+233 Go to 6c, Closing-down sale
+234 Buy Stand-Up
+235 Buy Healthy Competition
+236 Cross a line off your list
+237 Cross off Networker
+238 Go on
+239 Go to 7c, The Charity Run
+240 Set down Motivational Speaker at the front
+241 Please Hold+
+242 Press the Thought Leader
+243 Set down Senior Partner behind Motivational Speaker I
+244 Set down Accountability Partner behind the Senior Partner
+245 One More Thing on Doug
+246 Crate of Cans+
+247 Shrug
+248 End turn
+249 Promotion on Motivational Speaker I
+250 Hot Desk+ on Motivational Speaker I
+251 Move Motivational Speaker I to the front
+252 The Treadmill+ on the Run Club Captain
+253 Overtime
+254 Take FOMO
+255 Motivational Speaker goes on your list
+256 Go on
+257 Go to 8b, A bed
+258 Go over your list
+259 Underline The Seating Plan
+260 Look in the mirror
+261 Put on: Running Shoes
+262 Go on
+263 Go to 9a, Second Breakfast
+264 Press First-Year Lawyer D
+265 Set down Bryce at the front
+266 Set down Serial Founder behind Bryce
+267 Set down Team Lead behind the Serial Founder
+268 Undo
+269 Undo
+270 Undo
+271 Set down Serial Founder behind Doug
+272 Set down Team Lead behind the Serial Founder
+273 Set down Team Lead behind the Team Lead
+274 The Seating Plan+
+275 Unsubscribe
+276 Stand-Up
+277 Hot Desk+ on Team Lead M
+278 End turn
+279 Set down Motivational Speaker in place of First-Year Lawyer D
+280 Move the Motivational Speaker behind Doug
+281 Everybody, Now+
+282 The Red-Eye
+283 Press the Lobbyist
+284 Demotion on the Angel Investor
+285 Overtime
+286 None of them
+287 Angel Investor goes on your list
+288 Go on
+289 Go to 1a, Off the Chart
+290 Press the Junior Banker
+291 Set down Motivational Speaker at the front
+292 Set down Senior Partner behind the Motivational Speaker
+293 Set down Bryce behind the Senior Partner
+294 Set down Angel Investor behind Bryce
+295 Healthy Competition: the Senior Partner outdoes the Motivational Speaker
+296 Hot Desk+ on the Motivational Speaker
+297 Move the Motivational Speaker to the front
+298 Everybody, Now+
+299 Crate of Cans+
+300 End turn
+301 Please Hold+
+302 Stand-Up
+303 Overtime
+304 Take Everybody, Now
+305 Junior Banker goes on your list
+306 Go to 2a, Ride the Bus
+307 Look under the seats
+308 Go on
+309 Go to 3a, Sold at a Loss
+310 Set down Motivational Speaker at the front
+311 Set down Motivational Speaker at the front
+312 Set down Team Lead behind Doug
+313 Set down Team Lead behind the Team Lead
+314 FOMO
+315 Lean on the horn
+316 Hot Desk+ on Team Lead K
+317 The Red-Eye
+318 End turn
+319 Promotion on Motivational Speaker I
+320 Overtime
+321 None of them
+322 Nobody
+323 Go to 4a, Elevator Pitch
+324 Buy one and sell it back
+325 That's enough
+326 Go to 5a, Closing-down sale
+327 Buy The Group Chat
+328 Cross a line off your list
+329 Cross off Chief Efficiency Officer
+330 Go on
+331 Go to 6a, The House Around the House
+332 Set down Motivational Speaker at the front
+333 Please Hold+
+334 Set down Senior Partner behind the Motivational Speaker
+335 Set down Accountability Partner behind the Senior Partner
+336 Set down Thought Leader behind the Accountability Partner
+337 The Seating Plan+
+338 FOMO
+339 Everybody, Now+
+340 End turn
+341 Reply All
+342 Set down Chief Efficiency Officer in place of the Gardener
+343 End turn
+344 Sleep In on the Rule Keeper
+345 Set down Serial Founder in place of the Chief Efficiency Officer
+346 Overtime
+347 None of them
+348 Nobody
+349 Go on
+350 Go to 7b, Ride the Bus
+351 Say that you ought to lie down
+352 Go on
+353 Go to 8b, A bed
+354 Go over your list
+355 Underline Motivational Speaker c14
+356 Go to 9a, The Tree
+357 Press the Worried Builder
+358 Set down Motivational Speaker+ behind Doug
+359 Set down Bryce behind the Motivational Speaker
+360 Set down Team Lead behind Bryce
+361 Set down Team Lead behind the Team Lead
+362 The Seating Plan+
+363 Everybody, Now+
+364 Healthy Competition: Doug outdoes Bryce
+365 Shrug
+366 End turn
+367 Answer: Yes: nothing grows today
+368 So What+
+369 Shrug
+370 Shrug
+371 End turn
+372 End turn

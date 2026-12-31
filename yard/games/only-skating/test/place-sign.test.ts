@@ -61,7 +61,7 @@ it("a place's price is what the landing takes, whatever is on the line", () => {
   expect([price(plain), price(tricks)]).toEqual([takes(plain), takes(tricks)]);
 });
 
-// Regression (played by hand, 2026-12-28): Cannonball cleared a room of the Private View and LAND the next one in the same turn. The sign said 15 coin for
+// Regression (played by hand, 2026-12-28): Cannonball cleared a room of Load-Bearing and LAND the next one in the same turn. The sign said 15 coin for
 // each that fell, and the first room cost her nothing: whoever was to take it fell before anybody moved.
 it("two rooms cleared in one turn cost her both, whoever has fallen by then", () => {
   const room = (s: GameState, kind: Kind, n: number): GameState => tricksFor(s, Array.from({ length: n }, () => [900, kind] as const));

@@ -40,4 +40,5 @@ export const glyphs: NonNullable<PackWikiData["glyphs"]> = {
   sign: { line: "It puts a card in your hand." },
   sand: { line: "Your next landing deals this much less." },
   collect: { line: "It takes the Block you have left, and wears it." },
+  "no-guard": { line: "If you ride, it takes all your Block before it hits." },
 };

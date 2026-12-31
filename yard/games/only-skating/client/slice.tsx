@@ -23,14 +23,13 @@ import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { Hung, Polished } from "../mechanics/line/foes.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
-import type { Thrown } from "../mechanics/line/park.ts";
 import type { SpotDone, SpotMoved } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, LINE, LINE_EV } from "../mechanics/types.ts";
 import { NEW_DIARY, beatenOf } from "./diary.ts";
 import { fallOf } from "./fall.tsx";
 import { cardLanding, landedIn, landedOn } from "./playback.ts";
 import { risesFor } from "./bodies.ts";
-import type { Draws, Fallen, Flung, Framed, Landed, Lifted, Local, Model, NextComes, Paid, Rounded, Said, SeamPicture, Shape, SkateObs, Taken, Wiped } from "./shape.tsx";
+import type { Draws, Fallen, Framed, Landed, Lifted, Local, Model, NextComes, Paid, Rounded, Said, SeamPicture, Shape, SkateObs, Taken, Wiped } from "./shape.tsx";
 import { FIG, foeOfFigure, mechOf } from "./shape.tsx";
 import { nextLine } from "./next-in.tsx";
 import { BOOT } from "./skin/below/names.ts";
@@ -92,7 +91,7 @@ export function seamFromContent(from: number): readonly SeamPicture[] | null {
 /** The gods' moments said over the stage (fight.tsx `saidLines`), by the debt's own event (types.ts `DEBT_EV`). */
 const SAID: Readonly<Record<string, Said["ev"]>> = { [DEBT_EV.letGo]: "letGo", [DEBT_EV.bailiff]: "bailiff" };
 /** The turns of a fight, by the line's event: the last one's, and any fight's when they have had enough. Each changes what the fight asks of her, so its lines stay to be read until she acts. */
-const SAID_TO_READ: Readonly<Record<string, Said["ev"]>> = { [LINE_EV.velvet]: "hangs", [LINE_EV.receiver]: "receiver", [LINE_EV.enough]: "enough" };
+const SAID_TO_READ: Readonly<Record<string, Said["ev"]>> = { [LINE_EV.velvet]: "hangs", [LINE_EV.receiver]: "receiver", [LINE_EV.takesAll]: "takesAll", [LINE_EV.enough]: "enough" };
 const toRead = (said: Said | null): boolean => said !== null && (said.ev === "letGo" || Object.values(SAID_TO_READ).includes(said.ev));
 
 /**
@@ -189,13 +188,6 @@ export function framedAt(d: Pick<Delivered<GameEvent>, "cue">, framed: Framed, l
   }
   const met = e.e === "hit" && e.target.unit === "enemy" ? (e.target.uid as number) : null;
   return met !== null && met === landed?.foe && framed[met] !== null ? { ...framed, [met]: null } : framed;
-}
-
-/** Her cards as the last boss throws them at her (the line's `thrown`); any other cue leaves the last ones, for their own clock to end. */
-export function flungAt(d: Pick<Delivered<GameEvent>, "cue" | "replay" | "at">, flung: Flung | null): Flung | null {
-  const e = d.cue.t === "event" ? d.cue.event : null;
-  if (e === null || e.e !== "mech" || e.by !== LINE || e.ev !== FOE_EV.thrown || e.about?.foe === undefined) return flung;
-  return { ...(e.about.own as unknown as Thrown), n: e.n, foe: e.about.foe as number, replay: d.replay, at: d.at };
 }
 
 /** The spot's trick as it is done (the line's `spotDone`), with what it pays, or its thing as it moves (`spotMoved`); any other cue leaves it. */
@@ -338,7 +330,7 @@ const written = (i: { readonly obs: SkateObs | null; readonly shown: SkateObs | 
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, play: i.local.play ?? null, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, ends: i.local.ends ?? null, comes: i.local.comes ?? null, fallen: i.local.fallen ?? null, paid: i.local.paid ?? null, round: i.local.round ?? null, struck: i.local.struck ?? false, lifted: i.local.lifted ?? null, taken: i.local.taken ?? null, wiped: i.local.wiped ?? NONE_WIPED, crumpled: i.local.crumpled ?? NONE_CRUMPLED, framed: i.local.framed ?? NONE_FRAMED, draws: i.local.draws ?? null, theirs: i.local.theirs ?? false, next: i.local.next?.came === true ? i.local.next.then : null, flung: i.local.flung ?? null, seam: i.local.seam ?? null, ...written(i), fired: i.local.fired ?? null, pops: i.local.pops ?? NO_POPS, greeted: i.local.greeted ?? false, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, play: i.local.play ?? null, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, ends: i.local.ends ?? null, comes: i.local.comes ?? null, fallen: i.local.fallen ?? null, paid: i.local.paid ?? null, round: i.local.round ?? null, struck: i.local.struck ?? false, lifted: i.local.lifted ?? null, taken: i.local.taken ?? null, wiped: i.local.wiped ?? NONE_WIPED, crumpled: i.local.crumpled ?? NONE_CRUMPLED, framed: i.local.framed ?? NONE_FRAMED, draws: i.local.draws ?? null, theirs: i.local.theirs ?? false, next: i.local.next?.came === true ? i.local.next.then : null, seam: i.local.seam ?? null, ...written(i), fired: i.local.fired ?? null, pops: i.local.pops ?? NO_POPS, greeted: i.local.greeted ?? false, shell: i.shell }),
   update: (local, msg, obs) => {
     switch (msg.t) {
       case "aim":
@@ -396,17 +388,16 @@ export const slice: Slice<Shape> = {
     const theirs = theirsAt(d, local.theirs ?? false);
     const next = nextInAt(d, local.next ?? null);
     const taken = takenAt(d, local.taken ?? null, draws);
-    const flung = flungAt(d, local.flung ?? null);
     const fired = firedAt(d, local.fired ?? null);
     const pops = poppedAt(d, local.pops ?? NO_POPS);
     const ends = endingIn(d) ?? local.ends ?? null;
     const named = bossIn(d.beats), comes = named !== null ? { replay: d.replay, at: d.at, there: named } : (local.comes ?? null);
-    return said === local.said && landed === (local.landed ?? null) && ends === (local.ends ?? null) && comes === (local.comes ?? null) && fallen === (local.fallen ?? null) && paid === (local.paid ?? null) && round === (local.round ?? null) && struck === (local.struck ?? false) && lifted === (local.lifted ?? null) && taken === (local.taken ?? null) && wiped === (local.wiped ?? NONE_WIPED) && crumpled === (local.crumpled ?? NONE_CRUMPLED) && framed === (local.framed ?? NONE_FRAMED) && draws === (local.draws ?? null) && theirs === (local.theirs ?? false) && next === (local.next ?? null) && flung === (local.flung ?? null) && fired === (local.fired ?? null) && pops === (local.pops ?? NO_POPS) ? local : { ...local, said, landed, ends, comes, fallen, paid, round, struck, lifted, taken, wiped, crumpled, framed, draws, theirs, next, flung, fired, pops, greeted: said === local.said && local.greeted === true };
+    return said === local.said && landed === (local.landed ?? null) && ends === (local.ends ?? null) && comes === (local.comes ?? null) && fallen === (local.fallen ?? null) && paid === (local.paid ?? null) && round === (local.round ?? null) && struck === (local.struck ?? false) && lifted === (local.lifted ?? null) && taken === (local.taken ?? null) && wiped === (local.wiped ?? NONE_WIPED) && crumpled === (local.crumpled ?? NONE_CRUMPLED) && framed === (local.framed ?? NONE_FRAMED) && draws === (local.draws ?? null) && theirs === (local.theirs ?? false) && next === (local.next ?? null) && fired === (local.fired ?? null) && pops === (local.pops ?? NO_POPS) ? local : { ...local, said, landed, ends, comes, fallen, paid, round, struck, lifted, taken, wiped, crumpled, framed, draws, theirs, next, fired, pops, greeted: said === local.said && local.greeted === true };
   },
   // Once the player can act, nothing is said over the stage any more, but the last fight's turns (`SAID_TO_READ`): a line said is a moment of the replay, never a word at rest.
   // A page gone back to plays nothing of the story again that she had gone on from.
   // A boss's name runs out over her first hand: it goes with her next step.
-  onSettle: (obs, local) => ({ ...local, ...(local.seam == null ? { scene: Math.max(local.scene, toldOf(scenesOf(obs))) } : {}), said: toRead(local.said) ? local.said : null, landed: null, ends: null, fallen: null, paid: null, struck: false, lifted: null, taken: null, wiped: NONE_WIPED, crumpled: NONE_CRUMPLED, framed: NONE_FRAMED, draws: null, theirs: false, next: null, flung: null, greeted: false, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
+  onSettle: (obs, local) => ({ ...local, ...(local.seam == null ? { scene: Math.max(local.scene, toldOf(scenesOf(obs))) } : {}), said: toRead(local.said) ? local.said : null, landed: null, ends: null, fallen: null, paid: null, struck: false, lifted: null, taken: null, wiped: NONE_WIPED, crumpled: NONE_CRUMPLED, framed: NONE_FRAMED, draws: null, theirs: false, next: null, greeted: false, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
   cancel,
   // A seam not yet gone through: core keeps it in the step's log alone, so a reload on it would lose it. And what she has
   // gone on from.

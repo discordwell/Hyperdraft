@@ -19,8 +19,8 @@ export function hurts(lost: number): { readonly force: number; readonly jolt: nu
 
 /** What Velvet does once she is stopped at 1: nothing of her own. She hangs there, and what has hold of her reaches out of her. */
 export const HELD = "held";
-/** Moves whose name says more of how they are done than their `how` does: two of one foe with the same thing that are not the same blow (content/act3.ts: the Oathless Knight, the Picture Framer), what Lord Alabaster has over her on his rod, the Pay Wagon's gun, which goes off as its men come, and those who take hold of her. */
-const NAMED: Readonly<Record<string, string>> = { "Great Swing": "great", Backswing: "back", Shakedown: "shake", "Grab at the Wheels": "grab", "Warm Embrace": "grab", "Straighten It": "straighten", "Hang It Up": "nail", "Plate Wall": "wall", "Turning Round": "turn", "Frame It": "frames", "Tip a Cart In": "carts", "Please Don't Touch": "pieces", "Reach Out of Her": HELD, Cannon: "fires" };
+/** Moves whose name says more of how they are done than their `how` does: two of one foe with the same thing that are not the same blow (content/act3.ts: the Oathless Knight, the Magnet), what Lord Alabaster has over her on his rod, the Gunner's barrel at the cards she holds, the Pay Wagon's gun, which goes off as its men come, and those who take hold of her. */
+const NAMED: Readonly<Record<string, string>> = { "Great Swing": "great", Backswing: "back", Shakedown: "shake", "Grab at the Wheels": "grab", "Warm Embrace": "grab", "Strip the Armour": "straighten", "Drop the Load": "nail", "Plate Wall": "wall", "Turning Round": "turn", "Pull at the Board": "frames", "Out of Her Hand": "reach", "Tip a Cart In": "carts", "Please Don't Touch": "pieces", "Reach Out of Her": HELD, Cannon: "fires" };
 /** What has hold of her as it lands, and pulls her to whoever has it (the shell's game.ts Beat "attack" `pulls`): a hand, a wrench, a hook. */
 export const pullsHer = (using: string | undefined): boolean => using === "grab" || using === "hook" || shakesHer(using);
 /** Who has her by the strap shakes her on it, and what he takes jumps out of her from the first of it on. */
@@ -63,18 +63,6 @@ export function sentBy(act: ActionDef): Sent | undefined {
 const SHELL = 150;
 const BULLET = 70;
 export const flightOf = (enemy: string | undefined): number => (enemy === "pay_wagon" ? SHELL : BULLET);
-
-/**
- * The last boss hits her with her own cards (the line's `thrown`), in ms at Normal: its arm goes back, each flies so long,
- * and they come closer and closer behind one another. `lands`: when each strikes her, from the cue's start; `all`: until the
- * last of them has, and she has taken it.
- */
-export const THROWN = { back: 170, fly: 230, apart: 130, sooner: 8, closest: 50, taken: 240 } as const;
-export function volley(n: number): { readonly lands: readonly number[]; readonly all: number } {
-  const lands: number[] = [];
-  for (let i = 0, t: number = THROWN.back + THROWN.fly; i < n; t += Math.max(THROWN.closest, THROWN.apart - THROWN.sooner * i), i++) lands.push(t);
-  return { lands, all: (lands.at(-1) ?? 0) + THROWN.taken };
-}
 
 /**
  * A foe takes cards of her next hand (the line's `lifted`), in ms at Normal: each is so long on its way, and they leave one

@@ -6,7 +6,7 @@ one idea. It is on the stage before her first card, it grows, and a huge landing
 seeing. Nothing is capped to get there.
 
 Three bosses and two hard fights got a new idea: the Pay Wagon, Suet the Cook, Lord Alabaster, Old No and the Huntsman.
-Velvet and the Receiver keep theirs, because it is right. Numbers are for Hard as the page shows them, with the act's level
+Velvet and the Receiver kept theirs until 31 December, when they became one fight (section 4). Numbers are for Hard as the page shows them, with the act's level
 already in; Regular's stand beside them.
 
 **In the game:** the Pay Wagon, the Gatehouse Clock, the Giant at the Gate, Suet, the Prizefighter, the Two Brothers, Lord Alabaster and a second way he fights, the Last Park and Old No. Their sections say what stands.
@@ -716,22 +716,87 @@ nothing, behind 121 Block and then 429. *20 cards, 40 health:* four turns, 1 hea
 Block:* 27 for the first two pieces and 7 a turn after that, two big landings, and at 15 health he still had 3,609.
 
 ## 4. Velvet and the Receiver (`a4-park`): built
-> **Each time it gets up it hits you with every card you landed or still hold.**
 
-The rule is `mechanics/line/spots4.ts`, every number is in `content/park-level.ts`. That sentence is Regular's now: on Hard, since 25 December, she
-gives it one of four things each time and each only once, and no card costs her health there
-([hard-round-3.md](hard-round-3.md#2-what-the-receiver-wants)).
-- **What was right in it and stays:** she hangs there and can't fall, and she has 60 health. So everybody lands on her, she
-  stops at 1, whatever the landing was, and an arm comes out of her. That is an answer to a huge landing with something to
-  see and no cap. Then it wears whatever Block she kept and hits for half of it more, and harder every turn, so her own good
-  habit, keeping Block, is what makes it worse.
-- **What is new:** it stands up again, in four parts, out of her reach until her next turn. The cards of the landing that put it
-  down are its own for a turn, and each costs her 1 health that no Block meets.
-- **Why:** in eleven fights of sixteen it had cost nothing, and neither more health nor harder hits changed that: with 11,000
-  health it cost the same, and hits half again as hard changed nothing. It lacked what the lord has, a small price each time
-  that Block doesn't answer.
-- **Played, before the parts:** *39 loose cards, two debts:* four turns, 34 coming at 36 health, and I counted my own Block
-  because he would wear it. *23 cards that cost nothing:* 8,814 on turn 2, and I laughed at the number and never felt him.
+> **It takes the Block you have left, and hits you harder by half of it.**
+
+The rule is `mechanics/line/park.ts`, its sentence and its sign `mechanics/line/spots4.ts`, every number is in `content/park-level.ts`.
+
+**One boss since 31 December 2026.** The owner: "The final fight that isn't the secret ending has way
+too many phases and it's just, not going to say "good you are," but it is genuinely just kind of a slog." What they had asked for on
+19 December (BRIEF 5.59) was Velvet, who falls in a turn and stands at 1, and "Then you have a normal boss fight". Between the two the
+Receiver had been given four bars, one after another, each out of reach until her next turn; it kept the cards that put it down, and
+on Hard it asked one of four prices for each time it got up. All of that is gone, and nothing counts in its place.
+
+How it goes:
+
+- **Velvet** has 60 health and stops at 1, however large the landing. Then an arm comes out of her that hits harder every turn. That is
+  an answer to a huge landing with something to see and no cap.
+- **Land on her again and the Receiver comes out,** alone, with one bar. When that is empty the fight is over.
+- **It takes the Block she has left** after each of its moves and wears it, and its next move is harder by half of that. A landing goes
+  into that Block first, so it breaks it off, and the number over its head is less at once.
+- **It hits harder every turn,** by the same step each time, all the hits of a move together. All its move does in one turn has a top
+  too, which it says over itself: without one the Block she had kept as she let it out came back as its first blow.
+- **Every second turn, from its first, it takes all her Block before it hits, if she rides.** A struck-out shield stands beside that hit,
+  and the turn before says it. If she lands that turn her Block works as ever.
+- **What she owes the gods:** every Bailiff goes as it comes out, Velvet's two and hers, and none walks in after. It comes out in
+  Block for each debt she has not paid by then. So debts make its first turn as hard as that turn can be, and are no second fight
+  before it or after it.
+
+**What a turn asks.** A line that rides one turn more is worth several landed one after another, since what it is multiplied by
+grows with it. Whoever could ride behind Block until one landing is enough never needs to look at the boss. So half of its turns ask
+for the landing: she lands small and keeps her health, or she pays the blow, and a Grip for it, and carries the line on. In the turns
+between she rides, and counts her Block: too little is a hit, and what is too much comes back by half.
+
+**Why it is this and not more health or harder hits.** Both were counted, and by themselves they do nothing. Six times the health
+makes the fight a turn longer, for that is how a line grows. Hits come to nothing under the Block these decks make in a turn, 60
+to 180: with 30,000 health and hits of 45, 67 and 89 the careful player won fourteen of fourteen and lost 3 health. The same was found
+here in December ("with 11,000 health it cost the same, and hits half again as hard changed nothing").
+
+**The numbers.** 120,000 health on Hard and 12,000 on Regular, 35 and 8 harder every turn. They are large because the lines are: in the
+park the crowd pays each called trick more than the last. Before 23 December it had one bar of 7,000 and 2,500, and the owner called the
+game "way too easy" the day after.
+
+**Counted,** 31 December (`players/last-park.ts`). The same runs from the park's gate, the same shuffles, the old fight and this one, each
+time with so many of the gods' blessings dealt to her there. On Hard the careful player on decks it had brought itself, on Regular a
+first run by somebody who knows such games. "Turns" is from the one it comes out on to the end in the fights won, the middle one and the
+least and the most; "longest" is every turn of the longest fight, lost ones too; health is what is left in the fights won, and what the park
+took in all of them.
+
+| Blessings | Won, before | Turns | Longest | Health left | Took | Won, now | Turns | Longest | Health left | Took |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Hard, none | 3 of 9 | 5 (5 to 5) | 10 | 13 | 39 | 3 of 9 | 2 (1 to 3) | 11 | 23 | 37 |
+| Hard, 4, paid | 5 of 9 | 5 (4 to 16) | 17 | 14 | 41 | 6 of 9 | 2 (1 to 5) | 7 | 48 | 23 |
+| Hard, 8, paid | 8 of 11 | 4 (0 to 15) | 16 | 45 | 27 | 8 of 11 | 2 (0 to 3) | 7 | 61 | 12 |
+| Hard, 4, all owed | 2 of 7 | 5 (4 to 5) | 9 | 30 | 45 | 4 of 7 | 3 (1 to 5) | 8 | 23 | 34 |
+| Hard, 8, all owed | 3 of 6 | 5 (4 to 5) | 12 | 22 | 43 | 4 of 6 | 2 (1 to 3) | 10 | 60 | 11 |
+| Hard, all five | 21 of 42 | 5 (0 to 16) | 17 | 22 | 38 | 25 of 42 | 2 (0 to 5) | 11 | 48 | 23 |
+| Regular, none | 6 of 8 | 5 (4 to 8) | 10 | 27 | 32 | 6 of 8 | 3 (1 to 6) | 7 | 45 | 22 |
+| Regular, 4, paid | 7 of 8 | 5 (2 to 7) | 9 | 29 | 37 | 7 of 8 | 2 (1 to 4) | 5 | 60 | 22 |
+| Regular, 8, paid | 4 of 6 | 3 (0 to 5) | 7 | 60 | 26 | 5 of 6 | 1 (0 to 3) | 5 | 60 | 16 |
+| Regular, 4, all owed | 5 of 6 | 4 (2 to 6) | 7 | 55 | 32 | 5 of 6 | 2 (1 to 4) | 7 | 61 | 14 |
+| Regular, 8, all owed | 3 of 4 | 4 (2 to 6) | 10 | 59 | 34 | 3 of 4 | 1 (1 to 2) | 8 | 60 | 24 |
+| Regular, all five | 25 of 32 | 5 (0 to 8) | 10 | 53 | 32 | 26 of 32 | 2 (0 to 6) | 8 | 60 | 20 |
+
+So about as many win as did, on Hard a few more (60 of 100 where it was 50), and it is over in two turns where it took five. No debt, paid or
+open, makes a fight of its own any more. What is counted is a player that searches every turn to its end: people land less and need a turn or two more,
+as the four fights below say. Only fights that both rules had finished are in it, 42 of 60 on Hard and 32 of 50 on Regular. The rest ran past 90
+seconds under one of the two, mostly the decks that go round (No Brakes), but for two on Regular which the old rules never fought: that count was
+stopped before its end. The strongest player, on four runs it had brought there itself, each fought twice: 4 of 8 before, in up to 14 turns with
+the boss out, and 2 of 8 now, in 2 to 6. That is too few to say how many whole runs it wins; forty of them are still to be counted. On decks as
+they came, with 80,000 health and 30 a turn, Hard was won 23 of 29 times; a pump room's two more blessings for 20 health, which the player took
+for the old fight and not for this one, is most of what looked like a difference there.
+
+**By hand,** the same day, each to its end, with no turn in which there was nothing to decide:
+
+| Deck | Turns | With the boss out | How it went |
+| --- | --- | --- | --- |
+| Hard, barely there: 12 of 45 health, 30 cards | 4 | 3 | It showed 71 at 25 health on its first turn, so she landed twice for little. She rode the next behind Block, and it showed 147. Then Encore, with nine Styles in play, made it 208,589 |
+| Regular, a middling deck of 14 cards, one debt open | 7 | 5 | 1,708, a ride with exactly the 27 Block its hit asked for, 2,666, another ride on 5 health behind Jersey Barrier, and 8,542 where 7,684 were needed |
+| Regular, eight blessings, seven debts open | 3 | 2 | One landing sent all six Bailiffs home. She paid 40 of 83 health to ride through its first move, and landed 21,005 |
+| Hard, a deck that had grown out of all bounds | 2 | in the turn it came out | Dead Weight counted the Block it would have taken, Encore did it ten times, Run It Back kept the line as the boss came out: 224,672 |
+
+The turn that brings it out is worth something too: a Style played then is there for the whole fight, Kinetic keeps the spins, a landing
+of the right four kinds pays a debt before it counts, and what Block she plays goes onto it.
 
 ## 5. Old No (`a1-under-last`, a hard fight): built
 > **While one of his signs stands he gets back up. Land on the signs first.**
@@ -849,7 +914,7 @@ every sign that stood and into him, and he never got up: 8 health.
 | The Prizefighter | his one blow, with what she has taken off him and what waits in her line | that blow, over his head, live with every card | Block or points, this turn? | is it enough to fell him? | built new: one a turn |
 | The Two Brothers | what one of them has more than the other | that blow, over his head, and on LAND before she lands | which of the two? | Block for the turn after? | built new: one a turn, never both |
 | Lord Alabaster | the marks | none: 1 for each mark, every turn, on the floor as she plays | leave them polishing? | is one more trick worth it? | 0, then 2 |
-| The Receiver | its parts, and what it wears | its next hit, over its head: harder each turn, and half of the Block she keeps | how much Block to keep | which cards to put it down with | as today |
+| The Receiver | its hits, every turn, and what it wears | its next hit, over its head: harder each turn, and by half of the Block it wears | how much Block to play | land now and break that off, or ride once more for the last landing? | one a turn |
 | Old No | the signs | none: his No, 16 and 4 more each time, and the small one first | which one first? | pay for your favourite | 1, then 2 |
 | The Huntsman | his shot | the shot, 20 and 10 more a turn: over his head from turn 1, and she says when | when does it go off? | Block with the landing | 1, then 1 or 2 |
 

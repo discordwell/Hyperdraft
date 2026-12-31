@@ -207,6 +207,12 @@ export function isPlain(d: Pick<CardLine, "symbols">, tier: number): boolean {
   return barSize(symbolsAt(d, tier)) === 0;
 }
 
+/** The kind a card is a trick of at that tier: what it is filed under, or, filed under none, its first symbol's (Boneless is a hand trick once it is fixed); null for a plain one. */
+export function kindAt(d: Pick<CardLine, "kind" | "symbols">, tier: number): Kind | null {
+  const has = symbolsAt(d, tier);
+  return d.kind ?? KINDS.find((k) => has[k] > 0) ?? null;
+}
+
 /** What changes a card of hers: the parts she holds, the first kind the ground she is on favours (null off a fight), and the points each of her cards has for good. */
 export type Her = { readonly relics: readonly string[]; readonly spot: Kind | null; readonly notches: Notches; /** The energy she holds, her coin, what is on her bar and the flips of this turn, in a fight. */ readonly energy?: number; readonly coin?: number; readonly bar?: BarRead; readonly flipsThisTurn?: number; /** What the fight makes of each card of her hand, by uid (`brings.ts`). */ readonly brings?: Readonly<Record<string, Pick<Brings, "adds" | "times" | "words" | "from" | "bare" | "goes" | "again" | "now">>> } & /** How much of itself each counts for (`stale.ts`). */ Partial<HandShares>;
 /** Nobody's: a card as it is printed. */

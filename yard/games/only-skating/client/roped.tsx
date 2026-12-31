@@ -1,5 +1,5 @@
 // What she has skated is taken from behind her: on the map Lord Alabaster's rope stands across every stop she has ridden,
-// his card on it, and one stop behind her an Attendant with his broom has just done that one. So the page says where she
+// his card on it, and one stop behind her an Attendant with his blade has just done that one. So the page says where she
 // has been, that he takes the city after her, and why she can't go back. Under the street it is no work of his: there the
 // undercity bars a stop behind her with its own No (`old_no`). Pointed at, held or come to by the keys, a stop behind her
 // says it is over (`behindWords`), and the Attendant who he is.
@@ -64,7 +64,7 @@ export function sweptOf(map: MapFacts, leaves: boolean): string | null {
   return null;
 }
 
-/** The undercity's No over a stop so large: its red ring with the bar across, as Old No wears it. */
+/** The undercity's No over a stop so large: its red ring with the bar across, as The Great No wears it. */
 export function NoWayBack(props: { readonly size: number }) {
   return (
     <svg data-no-way="" aria-hidden="true" viewBox="-12 -12 24 24" style={{ position: "absolute", inset: -props.size * 0.04, width: props.size * 1.08, height: props.size * 1.08, pointerEvents: "none", overflow: "visible" }}>

@@ -81,7 +81,7 @@ it("no part and no gift of the gods waits for a later act", () => {
   expect(PART_KEYS.filter((k) => PARTS[k].found === true && !met.has(part(k)))).toEqual([]);
 });
 
-// Regression (2026-12-22): All-Nighter "suited" every deck with a card still to fix, so nine runs in ten were offered it.
+// Regression (2026-12-22): Double Shift, All-Nighter then, "suited" every deck with a card still to fix, so nine runs in ten were offered it.
 it("a part that only throws cards away or fixes them never stands as the one that suits", () => {
   const { run: hers } = fightOf(game, fight("a1-first-boots"), STARTER);
   expect((["all_nighter", "dumpster_key", "wood_chipper"] as const).filter((k) => lineSuits(game, hers)(part(k)))).toEqual([]);

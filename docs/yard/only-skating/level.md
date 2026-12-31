@@ -45,8 +45,7 @@ nothing to a strong deck and the end of a middling one. These ask something of e
    `mechanics/line/payload.ts`). She may ride it, or play one card and land it all.
 7. *A trick again is worth less* (below).
 8. *Each last fight by its own rule* ([bosses.md](bosses.md)): men who are paid in plates, pots that hang between her and
-   Suet, a floor that has to be marked three times over, and a Receiver that stands up again out of reach
-   and on Hard wants something for it each time ([hard-round-3.md](hard-round-3.md#2-what-the-receiver-wants)).
+   Suet, a floor that has to be marked three times over, and a Receiver that wears the Block she has left and hits harder for it.
 9. *A price for what she plays, in five plain rooms of Act 3, on Hard.* A strong deck clears those a turn at a time, so nothing
    that stands there ever gets to ask it anything. One kind of trick costs nothing there, and the first trick of any other
    kind 3 health, each turn (`PRICE`). The tag is on the map, so she chooses the room as well as the cards
@@ -67,9 +66,8 @@ The Prizefighter's health is Suet's kind of number (680 before the level, 3,400 
 each 70 he has lost or has waiting in her line). The Two Brothers have 240 each before the level, 1,200 on Hard, and hit by `PLANK` (12, and 1 more for each 40 between them). The lord's floors and marks are `LORD` (600, 900 and 1,300; a mark costs her 1, 1 and 2), his health and his cart's blow in
 the Deep End are `DEEP`, his health, his own blow and what a piece costs her in The Collection, with Block and past it, `COLLECTION`, Suet's pots are `POT` (a landing
 of 150 for the first, 70 more for each next one, 25 more for each turn over the fire, and 5 health for each 100 of it from whoever rides on under one), the Last Park's are `PARK_LEVEL`, the
-hard rooms' are in `spots-hard.ts`. All the Receiver does to her in one turn has a top, `turn`: 35 health on Hard while it is
-in Velvet and until its first turn out, then 10 more a turn up to 60 (26, 7 and 45 on Regular), her own Block not counted.
-What she gives it on Hard for getting up (`tolls`) is no part of that: she says when.
+hard rooms' are in `spots-hard.ts`. All its move does to her in one turn has a top, `turn`: 85 health on Hard while it is
+in Velvet and until its first turn out, then 50 more a turn (40 and 15 on Regular), her own Block not counted.
 Act 1's numbers have not moved but for the Pay Wagon's guns, `GUN`: 2 for each trick in the line she rides on with, on both settings since 29 December ([bosses.md](bosses.md), 1), and its 470 health where it had 430 (280 on Regular, as before). Its second last fight, the Town Clock, has 684 before the level, 1,149 on Hard, and strikes by `CLOCK`
 (the hour from turn 2, through Block; on Regular half of it until 29 December). Its third, the Giant at the Gate, has 506 before the level, 850 on Hard, and hits by `HAMMERS`
 (8 as the fight opens, then 8 up for the hammer that hit and 8 down for the other; 4 and 4 on Regular until 29 December).
@@ -107,8 +105,7 @@ the fights won:
 The Town Clock, fought on 24 December from twelve doors of the same player, takes between 10.1 (1,080 health) and 13.7 (1,260) in 3.5 turns and more where the Pay Wagon takes
 9.3 in 3.0 since it has its guns (3.9 in 2.8 before; the table is from before). Both that and the 13.2 below are with its first guns, 10 and 4 a plate; with 5 and 3 it takes a good third less (`bosses.md`). The Giant at the Gate, from twelve other doors that day, takes
 14.6 in 4.4 turns where the Pay Wagon takes 13.2 in 3.1 from the same twelve; nobody fell to either. With a person's habits Suet takes 22.9 and Lord Alabaster 20.4. The Last Park takes 39 from the strongest and from habits
-alike, in 6.8 turns for the strongest: 28 of it for the cards she has out as the Receiver stands up again, and 9 for its
-blows, which are shown a turn ahead.
+alike, in 6.8 turns for the strongest, before it became one fight on 31 December ([bosses.md](bosses.md), 4).
 
 Two things stand under what was wanted: the hard fights of Acts 2 and 3 take 5 to 7 health and not 10 to 20, and an
 ordinary one of Act 3 takes a little less than 5. If Hard is to ask more some day, it is there and not at a last fight.
@@ -364,7 +361,7 @@ on 23 December 2026 can't be set beside a later one.
 - The plain Fight on the map is never the right stop on Hard: going to one wherever there is one won 3 of 19 starts where the
   strongest way wins 14. It pays too little.
 - The Last Park ends 8 of the 22 runs the strongest test player brings there, and 8 of the 14 that habits do. If that is too
-  often, its `parts` come down first; if strong decks walk through it, `grows` goes up.
+  often, its hits come down first; if strong decks walk through it, `grows` goes up. (Counted before 31 December 2026, when it got one bar: [bosses.md](bosses.md), 4.)
 
 ## A trick again is worth less
 

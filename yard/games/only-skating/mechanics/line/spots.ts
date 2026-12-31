@@ -159,7 +159,7 @@ export function spotArrivals(es: EncSim, s: LineState): void {
 }
 /**
  * She lands in the middle of her turn, and it goes on: the coin they want as they step in is taken there and then, for they
- * may fall before anybody else moves. Regression (played by hand, 2026-12-28): Cannonball cleared a room of the Private View,
+ * may fall before anybody else moves. Regression (played by hand, 2026-12-28): Cannonball cleared a room of Load-Bearing,
  * LAND the next one, and nobody ever took the coin the first had cost her.
  */
 export function spotTakesCoin(es: EncSim, s: LineState): void {
@@ -525,7 +525,8 @@ export function spotGone(es: EncSim, s: LineState, uid: EnemyUid, fallen: Fallen
   const by = underWay.get(at.now);
   const its = by !== undefined && (by.trick !== undefined || by.fells.includes(uid as number));
   if (did !== null && !its && es.enc.outcome === null) finish(at, { t: "ride" }, did);
-  if (at.row.boss !== undefined && kindOf(es, at.row.boss).length === 0 && es.enc.outcome === null) walkOff(es);
+  // The last fight's boss is on nobody's board before it has come out of Velvet.
+  if (at.row.boss !== undefined && (at.row.last !== true || s.receiver) && kindOf(es, at.row.boss).length === 0 && es.enc.outcome === null) walkOff(es);
   const up = enemyByUid(es, uid) !== null;
   const debts = debtOf(es)?.standing.some((b) => b.uid === (uid as number)) === true;
   if (at.row.allFight === true || at.row.place === true || up || debts || fallen.was.hp > 0 || at.now.state !== "open") return;

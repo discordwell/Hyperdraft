@@ -121,7 +121,7 @@ describe("what the page says before", () => {
   });
   // What 1,600 dealt fights found that the page had wrong or left out (2026-12-28): that a landing fells all three and keeps the next one out, where it hit
   // nobody (Same as his, On the Nose); that the line goes back on her draw pile, by a card that counts for nothing any more (From the Top); who steps in where a card of hers fells the last of them after the
-  // landing (Dominoes: he hit her for 4, and LAND said nothing of him); the coin Bail Money pays where a card takes all her health (Break a Leg said 0,
+  // landing (Dominoes: he hit her for 4, and LAND said nothing of him); the coin Bail Money pays where a card takes all her health (Walk It Off said 0,
   // and 337 went); what boils over on a Style (Wax was the eighth card, and 12 hit her); and what a trick adds that happens twice, the first time for
   // nothing ("+4.5 for each", and 9 came).
   it("is also what comes of a landing, or a card, that sets off something else", () => {
@@ -137,8 +137,8 @@ describe("what the page says before", () => {
     const cards: readonly (readonly [string, GameState])[] = [
       ["pays with all her coin", held("a3-rewrite", ["break_a_leg"], { hp: 3, gold: 337, parts: ["bail_money"] })],
       ["is the eighth", edit(game, held("a2-gravy", ["wax"]), (es) => void (lineIn(game, es.state).spot.trick!.n = 7))],
-      ["scores the second time only", edit(game, laid(held("a3-masks", ["deja_vu", "tough_crowd"], { fixed: [1] })), (es) => void (lineIn(game, es.state).hushed = true))],
-      ["has spent all her energy the first time", edit(game, held("a3-masks", ["full_send"], { parts: ["twin_tail"] }), (es) => void (lineIn(game, es.state).hushed = true))],
+      ["scores the second time only", laid(held("a3-masks", ["deja_vu", "tough_crowd"], { fixed: [1] }))],
+      ["has spent all her energy the first time", held("a3-masks", ["full_send"], { parts: ["twin_tail"] })],
     ];
     for (const [what, s] of cards) cardSays(told(what, s), read(game, s).enc.piles.hand[0]!.uid as number);
     expect(out).toEqual([]);

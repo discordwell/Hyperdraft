@@ -98,7 +98,7 @@ const PLANTED: Readonly<Record<string, Plant>> = {
   "a sign that falls first is up again": { at: "a1-under-last", deal: ENCORE, line: WON, foes: () => ({ hp: 5 }) },
   "and one that stays down leaves him less": { at: "a1-under-last", deal: ENCORE, line: WON, then: ({ enc }, line) => { for (const e of enc.enemies) if ((e.enemy as string) !== "old_no") line.gotUp.push(e.uid); } },
   "whoever has just come sits out though he gets up": { at: "a1-first-boots", deal: ENCORE, line: WON, foes: () => ({ hp: 5, justIn: true }) },
-  "a Wright who gets up runs after the pram": { at: "a1-first-shrine", deal: ENCORE, line: WON, foes: () => ({ hp: 5 }) },
+  "a Wright who gets up runs after the barrow": { at: "a1-first-shrine", deal: ENCORE, line: WON, foes: () => ({ hp: 5 }) },
   "a sign that gets up needs no new one": { at: "a1-under-last", deal: ENCORE, line: [[9, "hands"]], foes: (n) => ({ hp: n === "old_no" ? 900 : 5 }), then: (_, line) => void (line.printed.hands = 3) },
   "three acts keep the next ones away, and a Bailiff stands": { at: "a3-first-play", owes: ["upTheSleeve"], line: ALL, foes: (n) => ({ hp: n.startsWith("bailiff") ? 5000 : 5 }) },
   "Dominoes fells nobody who only then comes in": { at: "a3-first-play", plays: ["dominoes", "kickflip"], foes: (_, i) => (i === 0 ? { hp: 1 } : null) },
@@ -116,7 +116,7 @@ const PLANTED: Readonly<Record<string, Plant>> = {
   "what is in her comes out on a landing that deals something": { at: "a4-park", line: [[4, "spin"]], foes: (n) => (n === "velvet" ? { hp: 1 } : {}) },
   "and on no other": { at: "a4-park", line: [[0, "spin"]], foes: (n) => (n === "velvet" ? { hp: 1 } : {}) },
   "and where what is left of one on another reaches her": { at: "a4-park", line: WON, foes: (n) => (n === "velvet" ? { hp: 1 } : {}) },
-  "a line kept from her goes back on no pile": { at: "a4-park", plays: ["kickflip", "from_the_top"], foes: () => ({ hp: 1, block: 0 }) },
+  "and alone, in Block for each debt that landing has not paid": { at: "a4-park", owes: ["upTheSleeve", "edge", "regrowth"], line: [[4, "spin"], [4, "grind"], [4, "flip"], [4, "hands"]], foes: (n) => (n === "velvet" ? { hp: 1 } : {}) },
   "the marks on his floor once his Attendants fell after him": { at: "a3-boss", line: WON, foes: () => ({ hp: 5 }), then: (es, line) => (pieces(9)(es, line), void es.enc.enemies.sort((a, b) => Number(b.enemy === "lord") - Number(a.enemy === "lord"))) },
   "and where one of them gets up": { at: "a3-boss", deal: ENCORE, line: WON, foes: () => ({ hp: 5 }), then: pieces(9) },
   "he goes down, or he stands at so much": { at: "a3-boss", plain: 330, foes: (n) => (n === "lord" ? { hp: 400 } : null), then: pieces(4) },
@@ -176,7 +176,7 @@ const PLANTED: Readonly<Record<string, Plant>> = {
   "and its Block, but for the health it gives": { at: "a1-first-boots", opts: { parts: ["no_brakes"] }, plays: ["fifty_fifty", "smith"], hand: ["fifty_fifty", "salad_grind", "smith"], foes: () => hp(900) },
   "a price tag, and Block that does not stop it": { at: "a3-review", hand: ["kickflip", "fifty_fifty", "tail_grab", "three_sixty"], then: ({ enc }) => void (enc.player.block = 50) },
   "a price tag already paid for one kind": { at: "a3-review", plays: ["kickflip", "fifty_fifty"], hand: ["kickflip", "fifty_fifty", "tail_grab", "three_sixty"] },
-  "the Masks' third trick scores nothing": { at: "a3-masks", hand: ["kickflip"], line: [[9, "spin"]], then: (_, line) => void (Object.assign(line.cards[0]!, { nth: 4 }), (line.tricksThisTurn = 2)) },
+  "past the dial the third trick scores nothing": { at: "a3-masks", hand: ["kickflip"], line: [[9, "spin"]], then: (_, line) => void (Object.assign(line.cards[0]!, { nth: 4 }), (line.tricksThisTurn = 2)) },
   "a trick he has seen scores nothing": { at: "a1-first-boots", plays: ["boardslide"], hand: ["darkslide"], then: (_, line) => void (line.heckled = true) },
   "Caveman counts its own Block": { at: "a1-first-boots", hand: ["caveman"], then: ({ enc }) => void (enc.player.block = 3) },
   "Dead Weight leaves out what No Grinds takes": { at: "a1-under-last", hand: ["dead_weight"], foes: only("old_no", "no_grind"), then: ({ enc }) => void (enc.player.block = 6) },
@@ -195,6 +195,18 @@ it.each(Object.keys(PLANTED))("is what comes: %s", (name) => {
   const p = PLANTED[name]!, s = planted(p);
   expect(untrue(s, p.hand !== undefined)).toEqual([]);
   if (p.ends !== undefined) expect(untrue(endTurn(gameForRun(game, s.run), s, legalActions(game, s).map((l) => l.key as string).find((k) => k.startsWith(`endTurn:${p.ends!}`))!.slice("endTurn:".length)).state)).toEqual([]);
+});
+
+// 2026-12-31: every second move of the last boss goes past her Block if she rides, and none does if she lands.
+it("is what comes in each turn of a round with the last boss out", { timeout: 60_000 }, () => {
+  const found: string[] = [];
+  let s = endTurn(game, planted({ at: "a4-park", owes: ["upTheSleeve", "edge"], hand: ["duck", "come_at_me"], line: [[4, "spin"]], foes: (n) => (n === "velvet" ? { hp: 1 } : {}) }), "land:1").state;
+  for (let turn = 1; turn <= 4; turn++) {
+    const up = tricksFor(edit(game, plantHand(game, unhurt(s), ["duck", "come_at_me"]), (es) => void (es.enc.player.block = 60)), [[2, "spin"], [2, "grind"]]);
+    found.push(...untrue(up, false).map((x) => `turn ${turn}: ${x}`));
+    s = endTurn(game, up, "ride").state;
+  }
+  expect(found).toEqual([]);
 });
 
 describe("is what comes in every fight", () => {

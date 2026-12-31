@@ -120,7 +120,7 @@ function drawnOf(i: Intent, over: Over | undefined, stops: boolean) {
     // It takes as much coin as gets through her Block, and with nothing through none.
     ...(hit?.glyph === "hit_coin" ? [{ glyph: "gold", name: "Takes coin", less: true, says: "", tip: hit.tip, pale: blow === over && blow.pale }] : []),
     ...(penance === undefined ? [] : [{ glyph: "trick", says: "", tip: penance.tip }]),
-    // Nothing in her line, and the Mummer has nothing to double yet.
+    // Nothing in her line, and the Crusher has nothing to double yet.
     ...(hit?.glyph === "cue" && hit.later === true && ride === undefined ? [{ glyph: "ride", says: "×2", tip: hit.tip, pale: true }] : []),
   ];
   const does = i.chips.filter((c) => !HITS.has(c.glyph) && c.glyph !== SPARES && c.glyph !== PENANCE).slice(0, Math.max(0, MOST - about.length));

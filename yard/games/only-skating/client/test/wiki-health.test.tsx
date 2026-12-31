@@ -1,6 +1,6 @@
 // The wiki's page of a fight gives each foe the health it stands at there. Regression (2026-12-23): it gave the three
 // Bailiffs of their own fight 20 health each, and they stood at 160, since a fight's room sizes them. The same day it said
-// nothing of the sign that stands in front of Old No as his fight starts: his place puts it there, and no list has it.
+// nothing of the sign that stands in front of The Great No as his fight starts: his place puts it there, and no list has it.
 import { describe, expect, it } from "vitest";
 import { sameOnHard } from "../../../../packages/wiki/src/behaviour.ts";
 import { foesOf } from "../../../../packages/wiki/src/cases.ts";
@@ -36,7 +36,7 @@ describe("the health a fight's page gives", () => {
 describe("what a foe does by the place it stands in", () => {
   // Regression (2026-12-24): the Gatehouse Clock's page said "Every turn: Strikes the Hour." and "On Hard only its health changes.", and nothing of the hour.
   it("stands on its own page, with what Hard makes of it", () => {
-    for (const [id, does, same] of [["town_clock", /^Strikes the Hour: .*Each trick moves it one hour on.*you lose as much health as the hour/, true], ["giant", /^Hammer: .*with the left hammer if you landed/, false], ["pay_wagon", /for each trick that still lies in your line.* On Hard: /, false]] as const) {
+    for (const [id, does, same] of [["town_clock", /^Strikes the Hour: .*Each trick moves it one hour on.*you lose as much health as the hour/, true], ["giant", /^Hammer: .*with the near hammer if you landed/, false], ["pay_wagon", /for each trick that still lies in your line.* On Hard: /, false], ["old_no", /^No\.: .*he nails up one more, against the kind you did most/, true]] as const) {
       const parts = wikiData.own!.enemyParts!(id), foe = Object.values(game.content.enemies).find((e) => String(e.id) === id)!;
       expect(parts.flatMap((p) => p.lines).join(" ")).toMatch(does);
       expect(sameOnHard(game, foe, parts) !== null, id).toBe(same);

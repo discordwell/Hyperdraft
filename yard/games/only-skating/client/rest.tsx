@@ -1,8 +1,8 @@
 // A Rest on the map (map kind `rest`): a dry drain under the road, a pipe across its mouth and one lamp on the pipe
-// (skin/hide.ts), and what a Rest offers hanging from it on either side of the lamp, one or the other: a hammock, with the
-// health a sleep in it gives back, and a box of tools on a plank, for a card to fix. The pump room, the last of them, is
-// its own scene, with who is in it: there they hang from the pipes over her head, and once she has slept or fixed, the
-// hatch she drops in by. Sleep, which would be over with one press, is first brought up close (closer.tsx); the tools
+// (skin/hide.ts), and what a Rest offers hanging from it on either side of the lamp, one or the other: half an oil drum
+// with a fire in it and a tin of dressings open beside it, with the health that gives back, and a box of tools on a plank, for a card to fix. The pump room, the last of them, is
+// its own scene, with who is in it: there they hang from the pipes over her head, and once she has patched herself up or fixed, the
+// hatch she drops in by. The fire, which would be over with one press, is first brought up close (closer.tsx); the tools
 // open the deck, which has a way back. While the gods offer here too, Velvet has rolled up to sell it.
 
 import type { ReactNode } from "react";
@@ -44,10 +44,10 @@ function stopSaysOf(o: Observation, starts: string): string | null {
 /** One of a Rest's things: the act it is, its picture, its word with what it gives, and what is said of it. */
 export type RestThing = { readonly k: ActionKey; readonly name: "rest" | "upgrade"; readonly art: string; readonly word: string; readonly gives?: ReactNode; readonly tip: { readonly title: string; readonly line: string }; /** The health it gives. */ readonly heal?: number; /** Over with one press, so looked at first. */ readonly once: boolean };
 
-/** What stands open at the Rest she is at: sleep, and the tools. */
+/** What stands open at the Rest she is at: the fire with a tin of dressings beside it, and the tools. */
 export function restThings(o: Observation, legal: readonly Legal<Shape>[]): readonly RestThing[] {
   const heal = o.screen.view === "board" ? o.screen.restHeals : 0;
-  const names = game.words?.dayOffName, sleep = names?.rest ?? "Rest", fixes = names?.study ?? "Fix";
+  const names = game.words?.dayOffName, rests = names?.rest ?? "Rest", fixes = names?.study ?? "Fix";
   const act = (what: "rest" | "study"): ActionKey | null => legal.find((l) => l.action.t === "offDuty" && l.action.what === what)?.key ?? null;
   const rest = act("rest"), fix = act("study");
   return [
@@ -58,14 +58,14 @@ export function restThings(o: Observation, legal: readonly Legal<Shape>[]): read
             k: rest,
             name: "rest" as const,
             art: "thing/hang_rest",
-            word: sleep,
+            word: rests,
             gives: (
               <span {...(heal > 0 ? saysAttrs({ what: "gains", of: valueField.hp(FIG.hero), n: heal, on: [rest] }) : {})}>
                 <span data-value-of={VALUE.restHeal}>+{heal}</span>
               </span>
             ),
             heal,
-            tip: { title: heal > 0 ? `Rest: heal ${heal}` : "Rest", line: heal > 0 ? `Sleep here and get ${heal} health back.` : "You are at full health: a rest heals nothing." },
+            tip: { title: heal > 0 ? `Rest: heal ${heal}` : "Rest", line: heal > 0 ? `Patch yourself up and get ${heal} health back.` : "You are at full health: a rest heals nothing." },
             once: true,
           },
         ]),
@@ -89,7 +89,7 @@ export function DropIn(props: { readonly box: DesignBox; readonly o: SkateObs; r
   );
 }
 
-/** The close look of a thing that is over with one press; `hang`: where the hammock hangs on its page and her health, for it to come forward from there itself. */
+/** The close look of a thing that is over with one press; `hang`: where the drum hangs on its page and her health, for it to come forward from there itself. */
 export function restClose(things: readonly RestThing[], key: string, px: number, hang?: RestUp["hang"], health?: { readonly hp: number; readonly max: number }): CloseUp | null {
   const t = things.find((x) => x.k === key);
   if (t === undefined || !t.once) return null;
@@ -112,7 +112,7 @@ const PIPE = { bare: 40, words: 18 } as const;
 
 /**
  * What the gods' offer takes of a Rest's page, kept once it is taken: what hangs there stays where it was seen.
- * Regression (played by thumb, 2026-12-24): the hammock and the tools moved as the gift was taken, and a tap on FIX raised REST.
+ * Regression (played by thumb, 2026-12-24): what is a drum now and the tools moved as the gift was taken, and a tap on FIX raised REST.
  */
 export function useKept(takes: number): number {
   const most = useRef(0);
@@ -136,14 +136,14 @@ export function RestPlace(props: { readonly things: readonly RestThing[]; readon
     const x = pump ? at.x + (at.w * (i + 0.5)) / things.length : things.length === 1 ? centre : i === 0 ? left(0) - px / 2 : left(1) + px / 2;
     return { t, px, x, top: at.top - px * h.over };
   });
-  const hammock = hung.find((x) => x.t.name === "rest");
+  const drum = hung.find((x) => x.t.name === "rest");
   // Their words are on one line under the lowest of them.
   const foot = Math.min(least, Math.max(0, ...hung.map((x) => x.top + x.px * HANGS[x.t.name])) + 14 * at.k);
   return (
     <WithCloser
       room={props.room}
       zone="rest"
-      find={(key) => restClose(things, key, phone ? 130 : 260, hammock, props.health)}
+      find={(key) => restClose(things, key, phone ? 130 : 260, drum, props.health)}
       page={(look, up) => (
         <div data-region="rest" style={{ position: "absolute", left: 0, top: 0, width: room.w, height: room.h, overflow: "hidden" }}>
           <div data-region="rest-picture">

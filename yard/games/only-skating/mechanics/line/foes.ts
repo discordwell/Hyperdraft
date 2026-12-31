@@ -1,5 +1,5 @@
 // The parties on the line (synthesis 2.12, 2.13, 4.3; promises 39, 42): each foe's word to the line (`LineFoeEv`), its
-// hit words (`HitFlag`), the Forewarned's hidden intent, and what the foes need of the game. Unit `line-foes` (T4 round
+// hit words (`HitFlag`), and what the foes need of the game. Unit `line-foes` (T4 round
 // 4, 2026-12-20). Round 2's table is refit to a line that is never lost (LN501): no word of a foe bails the line.
 //
 // As built:
@@ -18,7 +18,7 @@
 //   (`FOE_STATUSES`), since a module's step before Block may take from a hit and never add to it. The Lantern Men's and
 //   the Oathless's size is set at her turn's start from the gods' state, so the number the intent shows is what lands
 //   that turn (a debt opened or let go in her turn shows from her next). The cue's is put on as she rides, for the
-//   Mummers whose move that turn is a cue, and taken off at her next turn's start.
+//   Crushers whose move that turn is a cue, and taken off at her next turn's start.
 // - Loot takes as much coin as a hit passes her Block. It is read in the line's step before Block (`foesBeforeBlock`).
 // - The Huntsman's aim is a turn's question: hurt him enough before he strikes and the move is lost (`breakAims`, as her
 //   turn ends). A line held over and landed on the knife's turn answers it, and so does Block.
@@ -55,10 +55,10 @@ export const OATH_PER = 3;
 export const FOE_STATUSES: StatusTable = [
   { id: FOE_STATUS.lantern, behaviour: "hitBonus", ticks: "never", name: "Lanterns", note: `Each of its hits deals ${LANTERN_PER} more for each blessing you hold.` },
   { id: FOE_STATUS.oath, behaviour: "hitBonus", ticks: "never", name: "Sworn", note: `Each of its hits deals ${OATH_PER} more for each debt you owe.` },
-  { id: FOE_STATUS.cue, behaviour: "hitBonus", ticks: "never", name: "On Cue", note: "Its hit this turn is doubled: your line is riding." },
+  { id: FOE_STATUS.cue, behaviour: "hitBonus", ticks: "never", name: "Standing Open", note: "Its hit this turn is doubled: your line is riding." },
   // A foe she has disarmed (Disarm): halved until the line takes it off as her next turn starts. The share is the tuning's (`shakenBps`).
-  // Bedtime's count (habits.ts `upLate`).
-  { id: FOE_STATUS.upLate, behaviour: "hitBonus", ticks: "never", name: "Up Late", note: "Its hits are harder by this for the turns you have ridden on. Land on it and it goes." },
+  // The Hungry Tick's count (habits.ts `upLate`).
+  { id: FOE_STATUS.upLate, behaviour: "hitBonus", ticks: "never", name: "Filling Up", note: "Its hits are harder by this for the turns you have ridden on. Land on it and it goes." },
   // The Receiver's (park.ts).
   { id: FOE_STATUS.interest, behaviour: "hitBonus", ticks: "never", name: "Interest", note: "Its hits are harder by this. It goes up every turn, and by half the Block it wears." },
   { id: FOE_STATUS.yanked, behaviour: "dealsLess", ticks: "never", name: "Disarmed", note: "Its hits deal half until your next turn." },
@@ -89,15 +89,13 @@ const SAID_BY: Readonly<Partial<Record<LineFoeEv | HitFlag, readonly PartyId[]>>
   loot: ["conscripts", "privateers"],
   oath: ["turncoats"],
   collect: ["collectors", "keepers"],
+  strip: ["collectors"],
   lift: ["privateers", "troupe"],
   "due-spin": ["collectors"],
   "due-grind": ["collectors"],
   "due-hands": ["collectors"],
   "due-flip": ["collectors"],
 };
-
-/** The party whose intents a riding line cannot read (2.13, promise 42: the Forewarned). */
-const HIDDEN_PARTY: PartyId = "seers";
 
 // ---- the line's events for what a foe did to it -----------------------------------------------------------------------------
 
@@ -121,9 +119,7 @@ export const FOE_EV = {
   marked: "marked",
   /** Heckled: a trick like the last one scores nothing next turn; n: 1. */
   heckled: "heckled",
-  /** The first trick of her next turn scores nothing; n: 1. */
-  hushed: "hushed",
-  /** A trick of the line went into a frame; n: its card's uid. */
+  /** A trick of the line stuck to somebody; n: its card's uid. */
   framed: "framed",
   /** A fee or loot took coin; n: coin taken. */
   paid: "paid",
@@ -131,7 +127,7 @@ export const FOE_EV = {
   seized: "seized",
   /** A fallen foe let go of what it held; n: tricks back to the discard pile. */
   freed: "freed",
-  /** Lost Property ate a card out of her hand; n: its uid. */
+  /** The Picker took a card out of her hand; n: its uid. */
   ate: "ate",
   /** A foe she felled got back up; n: the health it has. */
   gotUp: "gotUp",
@@ -141,16 +137,12 @@ export const FOE_EV = {
   aimBroken: "aimBroken",
   /** Whoever is against the kind of trick she has just played (`about.foe`) hits her for it; n: the hit, before her Block. */
   against: "against",
-  /** The Receiver keeps the cards of the landing that put it down; n: how many. */
-  kept: "kept",
-  /** It hits her with them, and with those in her hand, one after another (`Thrown`); n: the health they take together. */
-  thrown: "thrown",
   /** A foe took cards of her next draw; n: how many. */
   lifted: "lifted",
   /** A foe took the Block she had left; n: how much. */
   collected: "collected",
-  /** She has given the Receiver one of the four things it takes; n: the health. */
-  given: "given",
+  /** The Receiver comes out for what she owes the gods; n: the Block it wears for that. */
+  owed: "owed",
 } as const;
 
 const isFoeEv = (ev: string): ev is LineFoeEv => (LINE_FOE_EVS as readonly string[]).includes(ev);
@@ -222,6 +214,9 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
       case "collect":
         if (by !== null) collect(es, by);
         return;
+      case "strip":
+        if (by !== null && riding(s)) collect(es, by);
+        return;
       case "lift":
         if (by === null || k === 0) return;
         for (let i = 0; i < k; i++) s.lifted.push(by as number);
@@ -265,6 +260,8 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
         return "if you ride, your best trick scores only when you land on this foe";
       case "collect":
         return "takes the Block you have left, and wears it";
+      case "strip":
+        return "if you ride, takes all your Block first";
       case "lift":
         return n === 1 ? "takes a card: you draw 1 fewer next turn" : `takes ${n} cards: you draw ${n} fewer next turn`;
       case "aim":
@@ -304,18 +301,6 @@ export function lineHitWords(game: Game, flag: string, at?: { readonly es: EncSi
   }
 }
 
-// ---- what is hidden (2.13) -----------------------------------------------------------------------------------------------
-
-/**
- * The Forewarned's intent is hidden while her line rides (promise 42): she has not landed since her last turn's end and
- * the line holds a card. Landing shows it at her next turn. Nothing else is hidden.
- */
-export function lineIntentHidden(es: EncSim, s: LineState, enemy: EnemyUid): boolean {
-  if (s.closing <= 0 || s.cards.length === 0) return false;
-  const e = es.enc.enemies.find((x) => x.uid === enemy);
-  return e !== undefined && foeLineOf(es.game, e.enemy)?.party === HIDDEN_PARTY;
-}
-
 // ---- the foes' rules at the turn's edges ---------------------------------------------------------------------------------
 
 /**
@@ -349,7 +334,7 @@ export function breakAims(es: EncSim, s: LineState): void {
 }
 
 /**
- * As a ride is taken (ride.ts `rideOn`): each Mummer whose move this turn is a cue hits doubled on a riding line, so it
+ * As a ride is taken (ride.ts `rideOn`): each Crusher whose move this turn is a cue hits doubled on a riding line, so it
  * wears its cue's size for their turn. The fee and polish are said in their turn and read `riding`.
  */
 export function foesAtRide(es: EncSim, s: LineState): void {
@@ -446,12 +431,6 @@ export function rope(es: EncSim, s: LineState, by: EnemyUid | null, kind: Kind):
   emitMech(es, LINE, FOE_EV.roped, 1, () => `${foeName(es, by)} ropes you off: no ${KIND_WORD[kind].many} next turn.`, by === null ? undefined : { foe: by });
 }
 
-/** The first trick of her next turn scores nothing. */
-export function hush(es: EncSim, s: LineState, by: EnemyUid): void {
-  s.hushed = true;
-  emitMech(es, LINE, FOE_EV.hushed, 1, () => `${foeName(es, by)} has seen your next trick: the first of your next turn scores nothing.`, { foe: by });
-}
-
 /** One trick of hers out of her piles, on the wall until he falls. A copy that is gone by then can't be hung. */
 export function hang(es: EncSim, s: LineState, uid: number, by: EnemyUid): void {
   const { piles } = es.enc;
@@ -471,7 +450,7 @@ export function offLine(s: LineState, c: LineCard): void {
 /**
  * A price in coin is paid whatever is in her purse: each of those she can't pay in full costs her health in its place, one
  * for so much coin, and no Block stops it. What is left over of her coin stays hers.
- * Regression (2026-12-24, somebody new at Private View): with 0 coin every sign said 50 coin, and nothing at all was taken.
+ * Regression (2026-12-24, somebody new at Load-Bearing, Private View then): with 0 coin every sign said 50 coin, and nothing at all was taken.
  */
 const COIN_A_HEALTH = 3;
 export const inHealth = (coin: number): number => Math.round(coin / COIN_A_HEALTH);
@@ -514,13 +493,13 @@ export function polish(es: EncSim, s: LineState, k: number, by: EnemyUid | null)
 /** Who has a trick of hers in his frame, for the page to hang it there as he does it. */
 export type Hung = { readonly by: number };
 
-/** The framer takes the best trick of a riding line that no one has in a frame: it scores only when she lands on him, or once he falls. */
+/** The Magnet pulls the best trick off a riding line that sticks to no one yet: it scores only when she lands on him, or once he falls. */
 function frame(es: EncSim, s: LineState, by: EnemyUid): void {
   if (!riding(s)) return;
   const best = s.cards.filter((c) => !c.plain && c.points > 0 && c.framed === undefined).sort((a, b) => b.points - a.points)[0];
   if (best === undefined) return;
   best.framed = by as number;
-  emitMech(es, LINE, FOE_EV.framed, best.uid, () => `${foeName(es, by)} frames ${cardName(es, best.uid)}: it scores only if you land on it.`, { own: { by: by as number } satisfies Hung });
+  emitMech(es, LINE, FOE_EV.framed, best.uid, () => `${foeName(es, by)} pulls ${cardName(es, best.uid)} off you: it scores only if you land on him.`, { own: { by: by as number } satisfies Hung });
 }
 
 /** A Wright's seize: the `k` tricks nearest the top of her discard pile, held on the exhausted pile until he falls. */

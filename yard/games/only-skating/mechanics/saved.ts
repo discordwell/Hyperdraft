@@ -4,12 +4,13 @@
 // now throws. A field first read some turns on (`did`, the count of her tricks by kind, read at a landing that has a
 // trick in it) passes that, and the fight throws later: so what a fight keeps is made whole here, before core reads it.
 
-import type { Game, GameState, Json } from "../../../packages/core/src/index.ts";
-import { cloneState, createLog, encSim, gameForRun, initEncMech } from "../../../packages/core/src/index.ts";
+import type { CardUid, Game, GameState, Json } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, enemyDef, enemyMaxHp, gameForRun, initEncMech } from "../../../packages/core/src/index.ts";
 import { mealsLeft } from "./line/company.ts";
+import { receiverOf } from "./line/park.ts";
 import { lineTuning } from "./line/tuning.ts";
-import type { Bar } from "./types.ts";
-import { LINE } from "./types.ts";
+import type { Bar, DebtState, LineState } from "./types.ts";
+import { DEBT, LINE } from "./types.ts";
 
 /** A meal kept by the eaten card's place in the deck, which it has left, and not by the card it was: the builds of 2026-12-23 wrote it so. */
 const byPlace = (meal: Json): boolean => isFields(meal) && typeof meal["card"] === "number";
@@ -49,9 +50,39 @@ function whole(was: Json | undefined, start: Json): Json {
   return { ...was, ...Object.fromEntries(Object.entries(start).map(([k, v]) => [k, whole(was[k], v)])) };
 }
 
+/** The health the last boss stood up with, one part after another, until 2026-12-31: from then on it has one bar. */
+const PARTS_WERE = { regular: [300, 400, 550, 750], hard: [600, 900, 1300, 1900] } as const;
+type InParts = Omit<LineState, "seized"> & { rising?: boolean; downs?: number; tolls?: unknown; struck?: number; seized: (LineState["seized"][number] & { readonly since?: number })[] };
+
+/**
+ * A fight saved with the last boss out while it still got up again: it has as much of its one bar left as it had of all its
+ * parts together, whoever stood beside it is gone, the cards it kept are in her discard pile, and it asks for nothing.
+ */
+function oneBar(game: Game, state: GameState): GameState {
+  const id = receiverOf(game), here = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc : null);
+  const old = here(state)?.mech?.[LINE] as unknown as InParts | undefined;
+  if (old?.rising === undefined || old.receiver !== true || here(state)!.enemies.every((e) => e.enemy !== id)) return state;
+  const out = cloneState(state), enc = here(out)!, line = enc.mech![LINE] as unknown as InParts, debt = enc.mech![DEBT] as unknown as DebtState | undefined;
+  const it = enc.enemies.find((e) => e.enemy === id)!, parts = PARTS_WERE[out.run.difficulty === "hard" ? "hard" : "regular"], all = (of: readonly number[]): number => of.reduce((n, x) => n + x, 0);
+  const had = (it.hp + all(parts.slice(1 + (line.downs ?? 0)))) / all(parts);
+  it.maxHp = enemyMaxHp(game, out.run, enemyDef(game.content, it.enemy));
+  it.hp = Math.max(1, Math.min(it.maxHp, Math.round(it.maxHp * had)));
+  enc.enemies = [it];
+  if (debt !== undefined) debt.standing = [];
+  const kept = line.seized.filter((x) => x.since !== undefined).map((x) => x.uid as CardUid);
+  enc.piles.exhausted = enc.piles.exhausted.filter((uid) => !kept.includes(uid));
+  enc.piles.discard.push(...kept);
+  line.seized = line.seized.filter((x) => x.since === undefined);
+  delete line.rising;
+  delete line.downs;
+  delete line.tolls;
+  delete line.struck;
+  return out;
+}
+
 /** The saved state as this build keeps it: its worms' meals, and its fight's own state whole, or as it was where the fight cannot be started here (core refuses that one). */
 export function wholeSave(game: Game, saved: GameState): GameState {
-  const state = wormsNow(game, saved);
+  const state = oneBar(game, wormsNow(game, saved));
   if (state.screen.screen !== "encounter" || state.screen.enc.mech === undefined) return state;
   const out = cloneState(state);
   if (out.screen.screen !== "encounter") return state;

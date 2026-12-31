@@ -47,7 +47,8 @@ export function debtObserve(es: EncSim, s: DebtState): Json {
   }
   const standing = new Map(bailiffsStanding(es).map((b) => [b.debt, b.uid] as const));
   const line = lineOf(es);
-  const ways = new Map(asked({ ...featsInput(es, line === null ? emptyBar() : barLands(es, line)), first: line === null ? 0 : withFirst(es) }).map((a) => [a.debt, a] as const));
+  // With the last boss out nobody comes for a debt any more, and there is no fight after it: what each asks is no aim of hers then.
+  const ways = line?.receiver === true ? new Map<number, ReturnType<typeof asked>[number]>() : new Map(asked({ ...featsInput(es, line === null ? emptyBar() : barLands(es, line)), first: line === null ? 0 : withFirst(es) }).map((a) => [a.debt, a] as const));
   const view: DebtView = {
     places,
     owed: s.owed.map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, stands: standing.get(d.id) ?? null, asks: askWords(d.god, now, s.seen), ways: ways.get(d.id)?.ways ?? [], shut: ways.get(d.id)?.shut ?? null })),

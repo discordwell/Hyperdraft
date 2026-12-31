@@ -9,7 +9,7 @@ import { CARDS } from "../fight/cards.ts";
 import { tipOf } from "../fight/board-says.ts";
 import { door } from "../fight/door.ts";
 import { comesTo } from "../fight/ends.ts";
-import { highestSays, textNow } from "../fight/held.ts";
+import { highestSays, ruleNow, textNow } from "../fight/held.ts";
 import { BUILDINGS, PEOPLE, canCome, isOwner } from "../fight/people.ts";
 import { ahead, tomorrow, type Turn, withIt, withPerson } from "../fight/read.ts";
 import { cardOfWho } from "../fight/joins.ts";
@@ -338,7 +338,7 @@ test("a fight of the last act that the site saved on Hard goes on where it was",
   const run = game.rules;
   for (const [group, seed, evenings] of [["hundredzeros", 3, 2], ["theletter", 7, 2], ["bigtree", 3, 0]] as const) {
     const at = run.newRun({ seed, difficulty: "hard" }), f = Array.from({ length: evenings }).reduce<Fight>((x) => step(x, "end").state, start({ seed, group, deck: at.deck, rules: RULES, patience: 500, most: 500, people: true }));
-    const { no: _, asks: _a, asked: _b, ...rest } = f, { top: __, many: ___, ...alone } = f.room[0]!, saved = { ...at, act: 4, asks: [], /* What they do had no number in a fight before that evening. */ artifacts: ["boat", "golf"].map((id) => ({ id, counts: {} })), place: { at: "fight", rank: "boss", group, then: [], fight: { ...rest, energy: 1, lift: [alone] } } };
+    const { no: _, asks: _a, asked: _b, resting: _c, ...rest } = f, { top: __, many: ___, ...alone } = f.room[0]!, saved = { ...at, act: 4, asks: [], /* What they do had no number in a fight before that evening. */ artifacts: ["boat", "golf"].map((id) => ({ id, counts: {} })), place: { at: "fight", rank: "boss", group, then: [], fight: { ...rest, energy: 1, lift: [alone] } } };
     const on = (engine.migrateSave!(JSON.parse(JSON.stringify(saved)), "", "") as typeof at).place as { fight: Fight };
     expect([group, on.fight.day, on.fight.energy, on.fight.patience, on.fight.hand]).toEqual([group, evenings + 1, 1, f.patience, f.hand]);
   }
@@ -506,4 +506,90 @@ test("calls send nobody to work who makes them, so a night is so many days and d
     return step(at, key).events.filter((e) => e.t === "work" && e.id === 80).length;
   };
   expect(jobs("ot")).toBe(3 * jobs("end"));
+  // 31 December 2026, a player on Hard: nor does a Quick Call, which had one Networker ring 102 phones.
+  const f = start({ seed: 1, group: "study", deck: [{ uid: "c1", id: "conference", level: 0 }], rules: RULES, patience: 900, most: 900, people: true }), at: Fight = { ...f, energy: 3, hand: ["c1"], crew: [f.crew[0]!, { ...f.crew[0]!, id: 80, who: "consultant" }, { ...f.crew[0]!, id: 81, who: "hustles" }] };
+  at.desk[0].calls = 9;
+  const often = (id: number): number => step(at, `play:c1:${id}`).events.filter((e) => e.t === "work" && e.id === id).length;
+  expect([often(80), often(81) > 9]).toEqual([1, true]);
+  // Nor by a longer way: with somebody whom the Networker outdoes one card had made 174 calls of 28, and with a Team Lead behind him as many again. So it makes as many whether nine phones ring or none.
+  const rings = (row: Fight["crew"], calls: number): number => step({ ...at, crew: row, desk: [{ ...at.desk[0], calls }, at.desk[1]] }, "play:c1:81").events.reduce((n, e) => n + (e.t === "make" && e.what === "calls" ? e.n : 0), 0), [doug, caller, other] = at.crew as [Man, Man, Man];
+  for (const row of [[doug, { ...caller }, { ...other, rivals: [80] }], [doug, caller, { ...other, who: "vest" }]]) expect(rings(row, 9)).toBe(rings(row, 0));
+});
+
+/** 31 December 2026: three of six players sent their whole row home by day, before anybody up there had done anything. Whoever goes has had to stay for it since, and a fight that was saved with the card out goes on as it was. */
+test("with Exit Interview out somebody works before they go as often as their note says: not on the day they came, more with each evening, and in a fight saved before as it was", () => {
+  const begun = start({ seed: 3, group: "gym", deck: [], rules: RULES, patience: 900, most: 900, people: true }), one: Fight["crew"][number] = { ...begun.crew[0]!, id: 80, who: "intern", since: 1 };
+  const often = (f: Fight): number => {
+    const { events } = step(f, legal(f).find((a) => a.kind === "seat" && a.at === 80 && a.to === "home")!.key), n = events.filter((e) => e.t === "work" && e.id === 80 && e.why === 0).length;
+    const says = tipOf({ f, turn: null, late: false }, f.crew.find((m) => m.id === 80)!, 0).line;
+    expect([n, says.includes(n === 0 ? "nothing first" : `work ${n} times and go home`)]).toEqual([n, true]);
+    return n;
+  };
+  const at = (day: number, stands: Partial<Fight["stands"]>, since = 1): Fight => ({ ...begun, day, stands: { ...begun.stands, ...stands }, crew: [begun.crew[0]!, { ...one, since }] });
+  const [came, second, third] = [1, 2, 3].map((day) => often(at(day, { farewell: 3 })));
+  expect([came, second! > 0, third! > second!, often(at(3, { farewell: 3 }, 3))]).toEqual([0, true, true, 0]);
+  expect(often(at(1, { exit: 5 }))).toBe(5);
+});
+
+/** 31 December 2026: what one person does past half of the boss's week comes a day later, and nothing of it is lost, also where whoever did it has gone home by then. */
+test("what a Press Secretary puts off is there tomorrow evening, all of it", () => {
+  const f = start({ seed: 5, group: "corridor", deck: [], rules: { ...RULES, foeHits: 2 }, patience: 9000, most: 9000, people: true }), doug = f.crew[0]!, half = f.lift.find((m) => m.top === true)!.week / 2;
+  // Nobody signs in it, so that the fight goes on.
+  for (const m of [...f.room, ...f.lift]) m.free = m.week = 99_999;
+  f.crew = [doug, { ...doug, id: 80, who: "night", step: 5, since: 1 }];
+  f.sits = true;
+  f.desk[0].calls = 400;
+  const came = (x: Fight): number => [...x.room, ...x.lift].reduce((n, m) => n + m.week - m.free, 0), first = step(f, "end").state, due = (first.later ?? []).reduce((n, d) => n + d.n, 0);
+  expect([came(first) <= half, due > half]).toEqual([true, true]);
+  expect(came(step(apply(clone(first), "seat:80:home"), "end").state)).toBe(came(first) + due);
+});
+
+/** 31 December 2026, five players on Hard: with three people "Has the day off in the next fight" stood on every one of them all run long, and nobody ever had it. */
+test("whoever is said to have the day off in the next fight has it, and nobody else", () => {
+  for (const n of [3, 5]) {
+    const deck = Array.from({ length: n }, (_, i) => ({ uid: `p${i}`, id: cardOfWho("intern"), level: 0 })), at = { seed: 4, group: "corridor", deck, rules: { ...RULES, foeHits: 2 }, patience: 900, most: 900, people: true };
+    let f = start(at);
+    const said = new Set<string>();
+    while ((f.gratis ?? 0) > 0) {
+      const a = legal(f).find((x) => x.kind === "play")! as { readonly key: string; readonly uid: string };
+      if (ruleNow(f, a.uid, "", a.key)!.includes("day off in the next fight")) said.add(a.uid);
+      f = apply(clone(f), a.key);
+    }
+    // Of three only whoever will have done the most rests, and nobody knows yet who that is.
+    expect([...said].sort()).toEqual(n === 3 ? [] : [...(start({ ...at, started: f.started ?? [] }).resting ?? [])].sort());
+    expect(said.size > 0).toBe(n > 3);
+  }
+});
+
+/** 31 December 2026, five players: with the Dish Gloves "everybody has one more can" on the first day, and Doug alone had one, for everybody else sits down after the morning in which it is given out. */
+test("with the Dish Gloves on whoever sits down on the first day has a can more, and nobody later", () => {
+  const deck = ["lawyer", "poster", "night"].map((who, i) => ({ uid: `c${i + 1}`, id: cardOfWho(who), level: 0 }));
+  const cans = (gloves: number, evenings: number): number => {
+    const first = start({ seed: 4, group: "corridor", deck, rules: { ...RULES, cans: gloves }, patience: 900, most: 900, people: true }), f = Array.from({ length: evenings }).reduce<Fight>((x) => step(x, "end").state, first);
+    const a = legal(f).find((x) => x.kind === "play") as { readonly key: string; readonly uid: string };
+    return step(f, a.key).state.crew.find((m) => m.card === a.uid)!.cans;
+  };
+  expect([cans(1, 0) - cans(0, 0), cans(1, 1) - cans(0, 1)]).toEqual([1, 0]);
+});
+
+/** 31 December 2026: six of twelve players on Hard turned down everybody they were offered, for with exactly three people nobody ever had the day off, and the same one did 80 to 99 of 100 hours in every fight. */
+test("of three people whoever did the most hours in the last fight can't start the next one, and the other two do; and the one after that they can", () => {
+  for (const group of ["corridor", "openhouse"]) {
+    const deck = ["lawyer", "poster", "night"].map((who, i) => ({ uid: `c${i + 1}`, id: cardOfWho(who), level: 0 })), at = { seed: 4, group, deck, rules: { ...RULES, foeHits: 2 }, patience: 900, most: 900, people: true };
+    const starts = (f: Fight): readonly string[] => [...new Set(legal(f).flatMap((a) => (a.kind === "play" ? [a.uid] : [])))].sort();
+    /** A fight in which everybody sits down who can: who did the most hours in it, and what goes on into the next one. */
+    const fought = (started: readonly string[]): { readonly best: string; readonly started: readonly string[] } => {
+      const did = new Map<string, number>();
+      let f = start({ ...at, started });
+      while (f.over === null) {
+        const { state, events } = step(f, (legal(f).find((a) => a.kind === "play") ?? { key: "end" }).key), whose = new Map([...f.crew, ...state.crew].flatMap((m) => (m.card === undefined ? [] : [[m.id, m.card]])));
+        for (const e of events) if (e.t === "strike" && e.side === 0 && whose.has(e.by)) did.set(whose.get(e.by)!, (did.get(whose.get(e.by)!) ?? 0) + e.n);
+        f = state;
+      }
+      return { best: [...did].reduce((a, b) => (b[1] > a[1] ? b : a))[0], started: (door.result(f).own as { readonly started: readonly string[] }).started };
+    };
+    const one = fought([]), second = start({ ...at, started: one.started }), third = start({ ...at, started: fought(one.started).started });
+    expect([starts(second), second.gratis], group).toEqual([deck.map((c) => c.uid).filter((uid) => uid !== one.best), 2]);
+    expect(starts(third), group).toContain(one.best);
+  }
 });

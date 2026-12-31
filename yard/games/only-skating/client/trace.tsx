@@ -1,12 +1,12 @@
 // Whoever went down the hole meets one of the undercity again, once, later in the run: a picture, that asks
 // nothing and does nothing. Which one is the seed's, among those she met there and not the one who came up with her:
 //
-// - the worms, in Act 2's first Shop, among the customers;
-// - Lost Property, at Act 2's first Stash, with a card of her first deck in its mouth that she no longer has;
-// - the Inspector, at that Stash;
-// - Bedtime, at the Rest before Act 2's boss, which every road ends in: on a road that met no Shop, or no Stash, whoever
+// - a Tangle, in a wheel of Wheels's cart, in Act 2's first Shop;
+// - the Picker, at Act 2's first Stash, with a card of her first deck in its bag that she no longer has;
+// - the Limpet, at that Stash;
+// - the Hungry Tick, at the Rest before Act 2's boss, which every road ends in: on a road that met no Shop, or no Stash, whoever
 //   would have been there waits here;
-// - Quiet Please, among the Last Park's crowd as it asks what she came to do (crowd.tsx).
+// - the Lapse, among the Last Park's crowd as it asks what she came to do (crowd.tsx).
 
 import type { ReactNode } from "react";
 import type { CardFaceView, Game, GameState, Observation } from "../../../packages/core/src/index.ts";
@@ -79,8 +79,8 @@ export function traceIn(g: Game, state: GameState, obs: Observation): Trace | nu
 }
 
 /**
- * Who it is and that it asks nothing, under the pointer. Regression (played by mouse, 2026-12-28): Lost Property stood at a
- * Stash with an Ollie in its mouth, beside three things to choose from, and nobody could tell whether it gave it or wanted one.
+ * Who it is and that it asks nothing, under the pointer. Regression (played by mouse, 2026-12-28): the Picker stood at a
+ * Stash with an Ollie in its bag, beside three things to choose from, and nobody could tell whether it gave it or wanted one.
  */
 const saysOf = (t: Trace): TipWords & { readonly line: string } => ({ title: game.content.enemies[foe(BACK[t.who].foe)]!.name, line: `You met in the undercity.${t.card === undefined ? "" : ` That ${cardLabel(t.card)} was yours once, and it isn't giving it back.`} It has nothing for you here.` });
 
@@ -95,7 +95,7 @@ export function TurnedUp(props: { readonly o: Observation | null; readonly w: nu
       <Said of={trace} off={props.side === "right"}>
         <Standing figure={figure} tall={tall} />
         {trace.card !== undefined && (
-          // In the shade its mouth has it in: a card in the light is one she can take.
+          // In the shade its bag has it in: a card in the light is one she can take.
           <span style={{ position: "absolute", left: "38%", top: "43%", transform: "rotate(11deg)", filter: "brightness(.6) saturate(.7)" }}>
             <Card kindWord={false} face={faceOf(trace.card, 0)} w={Math.round(tall * 0.34)} h={Math.round(tall * 0.48)} />
           </span>

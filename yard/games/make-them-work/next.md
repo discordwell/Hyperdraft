@@ -58,7 +58,7 @@ What was changed, each counted alone first:
   side, even for the fight". The empty ones stand in his row. Whoever signs and finds none works once and goes home; anybody of his can be sent home for nothing.
 - **He chooses two who start, and whoever started the last fight has the day off.** Two of his people, three from nine on, are set down for nothing as a fight begins, chosen among all who did not start the last one (`starters`,
   `TUNE` in `fight/joins.ts`; the run keeps `own.started`). Whoever rests lies among them, grey, so that nobody seems to have got lost. Then the others go back into the pile, and one comes up every morning besides the five
-  cards. With fewer than four people everybody may start. How it came to that, all on Hard with 60 patience, 60 runs each (±12):
+  cards. With fewer than four people everybody might start until 31 December 2026; since then the best one of two or three rests (`spared` in `fight/joins.ts`). How it came to that, all on Hard with 60 patience, 60 runs each (±12):
   - While his people lay in the pile each other card kept them there, and a run without a card was as good as any.
   - While they were drawn by lot each weak one made it less likely that the best was there: 45 of 100 won with eight people, 10 with four, and a player on Hard turned everybody down eleven times running.
   - Chosen among one or two more than may start, with the others left in his hand for what they cost: 48 and 70, and nearly all of the difference was one more who sat there on the first day. "I set down both. No
@@ -146,6 +146,23 @@ The whole of it, with the tables: `players/notes/rooms.md`. For whoever goes on:
 - Counted at the end, the same 105 seeds on Hard: 31 of 100 won (36 before), and 19, 41, 59 and 71 patience lost act by act (33, 44, 60 and 69). On Regular a first-time player 34, whoever knows it 92. Nearly all that is missing on Hard is lost to The One-Thing Man, who is as he was: whoever comes to him with 54
   patience and not 60 loses a third of the time, for his second day takes 51.
 - `players/rooms.ts play` with lists real players brought to a door says in a minute what a change does; the simulated reader pays about three times what a real one pays, so it only says more or less.
+
+## One person, one day (the night of 31 December 2026)
+
+The whole of it: `players/notes/late.md`. For whoever goes on:
+- **Whoever reads wins acts 3 and 4 by one person in one day or one night.** In 14 of 17 fights of the two strongest of round 1 one person had more than three quarters of the hours, and in 8 of the 17 no evening came. So a deed that waits for the evening, or for somebody to stand in the room, meets only weaker lists. What reached them acts from
+  upstairs and holds from the morning on (`afar` in `fight/jobs.ts`, `mark` in `fight/rules.ts`).
+- **A number on a card did nothing, and what it asks for did.** Three last jobs in place of five ended as many rooms before their first evening as before.
+- **Take each card and each person out of a real list, one at a time,** before anything is made weaker: `players/rooms.ts play LIST --who finds --swap exit=line`, and `who:chief=who:lawyer` for people. It was not the card one would have named: with one list 7 of 9 rooms of act 3 ended before an evening, and none with a Lawyer in the Chief of Staff's place.
+- **What is open here, worst first:**
+  1. ~~Whoever stays at three people has no day off, so the same best one starts every fight, and turning everybody down is right.~~ Whoever did the most hours has it since, and nobody of so few twice in a row (`dayOff` in `fight/joins.ts`, `mostFirst` in `fight/rules.ts`). The way there, and what three, six and ten people pay: `players/notes/crew.md`.
+     **What is left of it:** two people who can do hours take turns, and whichever of them has the day still does 80 to 100 of 100 hours in it: 7 of 12 fights from act 2 on ended on their first day for the second of the two new players, and act 4 cost 2 patience. And three people with two such ones are still cheaper in act 3 than the same list with six.
+  2. **An evening in an empty room costs nothing.** What a Press Secretary puts off buys the room one evening, and where a row has emptied it by then nobody is left to use it: "33,000 h put off until tomorrow still won the same evening." To let the boss wait for those hours would only add a day without a danger.
+  3. **Act 2 is where a Senior Partner found in act 1 walks now:** 0 and 13 patience for the act for two of three.
+  4. ~~Dish Gloves give a can to Doug alone, for everybody else sits down after the morning in which it is handed out.~~ Whoever sits down on the first day has it now (`firstCans` in `fight/rules.ts`).
+- `--who finds` first looks whether a fight can be won before either button (`byDay` in `players/think.ts`). He finds what a list can do and is still worse than people at the one great night: he says what a change does to a list, never what a room costs somebody who reads.
+- `players/crew.ts` plays a real list on to the end of its act with three, six or all of its people, or with somebody else among them: what a crew costs, and not what a room does.
+- The players' own turns can be played again under a new rule from their `log.jsonl`, or from the `.acts.txt` in the notes on the build they were played on.
 
 ## Whoever comes along costs patience (since 28 December)
 
@@ -243,7 +260,7 @@ By the numbers of `players/notes/act4-hard.md`, `act4-hard-2.md` and `bosses.md`
 
 - **The Worried Builder is the softest of the last three once a row stands.** His last evening needed no card in any of three fights: the row that has come so far does 5,000 to 10,000 hours by END TURN, at ×1.5 more. Longer weeks do not mend it. What was not tried: two weeks and not three, the second one four times the first, so that no day lies between.
 - **An evening OVERTIME wins without a card** still ends five of fifteen fights, and players call it bored: "it was decided the day before, and I only pressed the button". To end those early too would take the great night away (`own.md`).
-- **Exit Interview with a Chief of Staff wins fights by day, before anybody up there has done anything:** sent home, he has the whole row work five or eight times, 3,463 hours in one room and 6,202 of an act 3 boss (`players/notes/rooms-whole-a.md`, `rooms-r1-a.md`). A Team Lead, or a Networker and a Side Hustler with Please Hold, do the same (`rooms-r3-a.md`, `rooms-r3-c.md`): three of six whole runs on Hard. Whoever has it early pays next to nothing in any room. It is the card, and no room mends it.
+- ~~Exit Interview with a Chief of Staff wins fights by day, before anybody up there has done anything.~~ It pays for evenings since the night of 31 December, and a Chief of Staff has the whole row work once by day (`players/notes/late.md`).
 - It is still won in much the same way: one person who hands over a lot, and somebody who has them work again. The day off, The One-Thing Man and The Man Who Came Back are what makes players do otherwise.
 - Relocating is used now: 21 times in 1,235 acts of nine players, in the room (the two Departments, whom a Copy Shop Owner copies) and in one's own row. It had been once in 312 acts and three times in 422.
 - Healthy Competition, Job Swap and the places of a card in a full row are thirty lines to compare at the interface.
@@ -315,7 +332,7 @@ who is at the end of which city.
   (hours for each of the next three evenings, off if she signs), Rowing Coach (when the boat is full), Valedictorian (on the step of the highest), Owner of the Members' Club (introduces two: outdoing, in the room too).
 - **New York** left act 4 on 30 December: Bryce's Father, Vivian, the Admissions Lady. Its rooms have names of their own there and `like` says whose painting each shows, so that a run that stood in act 4 before
   goes on in the old ones.
-- **Washington:** the Angel Investor's loan may be refused every morning, and then he lends it to the others up there, who go up a step. Press Secretary (puts hours off until tomorrow), Lobbyist (may she take your highest out to lunch).
+- **Washington:** the Angel Investor's loan may be refused every morning, and then he lends it to the others up there, who go up a step. Press Secretary (what any one of his does past half of the boss's week arrives tomorrow; she is the last to come down, and on Hard does it from upstairs), Lobbyist (may she take your highest out to lunch).
 - **What is due later** is `f.later`: a day, a side, by whom, how many hours. It stands on whoever it comes from (`Later` in `fight/board.tsx`), lands as the evening of that day begins, and is off
   once they leave. So END TURN shows it on the day it falls due, for the turn is played ahead.
 - **What somebody asks** is `f.asks`, answered by `answer:ID:0` or `:1`; the form lies where the windows upstairs are (`fight/asked.tsx`) and covers nobody. With the pointer on an answer the whole board shows it.

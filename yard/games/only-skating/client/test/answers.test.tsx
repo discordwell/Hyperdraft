@@ -78,14 +78,9 @@ it("draws an answer to everything a card, a part or a gift asks, as it is played
   }
   for (const part of Object.keys(game.content.relics)) ends(opens([...STARTER, ...STARTER], { parts: [part] }), part);
   for (const gift of BLESSINGS) ends(opens([...STARTER, ...STARTER], { debt: holding([gift]) }), gift);
-  // The Last Park's crowd as the fight opens, and on Hard what the Receiver asks for getting up out of Velvet.
+  // The Last Park's crowd as the fight opens.
   const crowd = fightOf(game, fight("a4-park"), STARTER, { act: 4, asks: true });
   expect(legalActions(game, crowd).map((l) => l.action.t)).not.toContain("endTurn");
   out.push(...both(crowd).map((x) => `the crowd, ${x}`));
-  const velvet = edit(game, unhurt(fightOf(game, fight("a4-park"), STARTER, { act: 4, difficulty: "hard" })), (es) => {
-    es.enc.enemies.splice(1);
-    es.enc.enemies[0]!.hp = 1;
-  });
-  ends(tricksFor(velvet, [[4000, "flip"]]), "Velvet");
   expect(out).toEqual([]);
 }, 300_000);

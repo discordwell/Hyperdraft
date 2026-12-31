@@ -1,6 +1,6 @@
 // What she has brought up on a page between fights (closer.tsx, raise.tsx) is down for good once that page has gone on, or
 // was gone back to: UNDO shows the page as it stood, with nothing up on it.
-// Regression (2026-12-24): UNDO pressed while the hammock still sank under her left its close look up as taken, with no way
+// Regression (2026-12-24): UNDO pressed while the Rest was still being taken left its close look up as taken, with no way
 // on, no way back and nothing more to take back: only a reload helped.
 
 import { useEffect } from "react";

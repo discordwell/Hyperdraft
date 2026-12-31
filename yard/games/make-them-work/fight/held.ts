@@ -3,11 +3,11 @@
 import { tooDear } from "../../../packages/shell/src/ui/hand/words.ts";
 import { words } from "../content/words.ts";
 import { dropOn, inAnyOrder } from "./cards.ts";
-import { ALL as CARDS, alsoSays, higherIn, seatsOf, whoOf } from "./joins.ts";
+import { ALL as CARDS, alsoSays, higherIn, inWords, seatsOf, spared, whoOf } from "./joins.ts";
 import { amid, inSentence } from "./people.ts";
 import { SHOWS, noteOf } from "./notes.ts";
 import { showsNew } from "./read.ts";
-import { TOP, type Fight, type Man, type Missing, allRest, cardOf, costOf as costNow, foremost, forNothing, freeSeats, highest, hasSeat, idle, offerNow, reviewerOf, toRead } from "./rules.ts";
+import { TOP, type Fight, type Man, type Missing, allRest, cardOf, costOf as costNow, firstCans, foremost, forNothing, freeSeats, highest, hasSeat, idle, offerNow, reviewerOf, toRead } from "./rules.ts";
 import { PASSES } from "./act3.ts";
 import { passesNow } from "./board-says.ts";
 import { jobOf } from "./says.ts";
@@ -43,8 +43,17 @@ export const swaps = (f: Fight, uid: string | undefined): boolean => uid !== und
 /** What is said besides of a card, where it is somebody: that no seat is free for them. */
 export const noSeatFor = (f: Fight, uid: string): string | null => ((who) => (who === null || hasSeat(f, who) ? null : noSeat(f, who)))(whoOf(cardOf(f, uid).id));
 export const dayOffSays = (f: Fight): string => `${allRest(f) ? "Worked in" : "Started"} the last fight, and has the day off. Comes up another morning.`;
-/** What setting somebody down takes besides, on Hard. */
-export const restsNext = (f: Fight): string => (allRest(f) ? " Has the day off in the next fight." : "");
+/**
+ * What setting somebody down takes besides: the next fight's day off, said of exactly those who will have it (five players on Hard had read it on all three of theirs through whole runs, and nobody ever had it, 31 December 2026).
+ * Where not all of them can be spared it says who will: whoever does the most hours.
+ */
+export function restsNext(f: Fight, uid: string): string {
+  const all = allRest(f), n = f.cards.filter((c) => whoOf(c.id) !== null).length, k = spared(n), left = f.gratis ?? 0;
+  if (k === 0 || (!all && left === 0)) return "";
+  if ((f.started ?? []).length + Math.max(1, left) <= k) return " Has the day off in the next fight.";
+  // Whoever has it today comes after all others then.
+  return f.resting?.includes(uid) === true ? "" : ` Of those who ${all ? "work in this fight" : "start"}, ${k === 1 ? "whoever does the most hours has" : `the ${inWords(k)} who do the most hours have`} the day off in the next.`;
+}
 
 /** What of a card's words is another number in this very fight: "I have to count heads and multiply every time" (a player by hand, 2026-12-28). A phone has no room for how it comes about. */
 const NOW: Readonly<Record<string, (f: Fight, uid: string, text: string, phone: boolean) => string>> = {
@@ -63,7 +72,7 @@ export const moreNow = (f: Fight, uid: string, play: string | undefined): string
 export function ruleNow(f: Fight, uid: string, text: string, play: string | undefined): string | undefined {
   const { id, level } = cardOf(f, uid), who = whoOf(id), more = moreNow(f, uid, play);
   if (who === null) return more === "" ? undefined : `${text} ${more}`;
-  return `${jobOf(who, level + 1, 0, 0, higherIn(f)).replace(PASSES, passesNow(f, f.crew, 0))}${alsoSays(who, forNothing(f, uid))}${restsNext(f)}${play !== undefined && showsNew(f, play) ? ` ${SHOWS}` : ""}${hasSeat(f, who) || play === undefined ? "" : " No seat is free: let go on somebody, and that one goes home."}`;
+  return `${jobOf(who, level + 1, 0, 0, higherIn(f)).replace(PASSES, passesNow(f, f.crew, 0))}${alsoSays(who, forNothing(f, uid), firstCans(f))}${restsNext(f, uid)}${play !== undefined && showsNew(f, play) ? ` ${SHOWS}` : ""}${hasSeat(f, who) || play === undefined ? "" : " No seat is free: let go on somebody, and that one goes home."}`;
 }
 
 /** What is said besides of a card that lies on the table. */

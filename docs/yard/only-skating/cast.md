@@ -133,7 +133,7 @@ One of them a run, as now (`client/trace.tsx`):
 
 ### Lord Alabaster (`lord`, `lord_collection`, `lord_deep`; 2.2)
 
-He is painted already, in `hd-scratch/skating/look/raw/1-lead-b.png` and, from the side, `stage-1-lead-b.png` beside it. That is him.
+He is painted already (the first pictures of the new hand, 31 December). That is him.
 
 **At one look:** an ancient machine in the shape of a skeleton, more than twice her height, dark steel, with broken slabs of white stone clamped on it.
 
@@ -561,3 +561,20 @@ Crash Test, Take the Hit and Curl Up show Scuff's own dented helmet, with the de
 | `boss-1` | Colonel Grimshaw | 1.0 | A gaunt old officer on the Wagon's roof, bareheaded, one sleeve pinned up, a numbered plate and a breathing mask, an iron speaking trumpet (4) | |
 | `sellers` | The dark gods | | Four black shapes in a dark doorway: edges, crust, eyes, hands (4) | |
 | `skin/golden.ts` | The golden hand | | A statue's hand out of the clouds, as big as a house, dented, the gold half worn off (4) | |
+
+---
+
+## As built (31 December)
+
+Where the game says otherwise than the pages above, the game is right:
+
+- **What a sign hits for** is 8 on Hard and 4 on Regular. With 2 and 4 The Great No cost the careful player on Hard 5 health; with 8 it is 14.4 in 2.9 turns, and with 7 it is 12.4. More health on him changes little, so he kept the 137.
+- **What a sign takes for its kind** is every trick with a symbol of it. Until 31 December it went by the one kind a card is filed under, so a fixed Boneless was no hand trick to it and Body Armour only a grind, though both cards say otherwise.
+- **LAND's words for cards lost** are "takes two cards out of your next hand" and not "shoots", because Load-Bearing uses the sentence too and nobody shoots there.
+- **Poles Apart:** the button says "The other one goes, and you get 35 coin." Every sum of coin in this game says who gets it. The sentence over the fight has him drop his load, as above.
+- **The strength of a filling Tick** is told as "counting 3 more for Filling Up by then".
+- **The map** says who stands there by their names where they are neither a whole party nor Attendants: "Two Magnets, at a gap."
+- **The Gunner's two hits are shots,** so they are heard as shots; each trick before the seventh is heard as a shell going in.
+- **The wiki's question** about the signs has the key `trick-against-a-sign`; its old one said that he gets up.
+- **There was no ticking, gasp or applause in the game** to take out, but for the crowd of the Last Park, which stays.
+- **Not built:** the fresh sign beside the drain of the Deep End. The pool's picture has no drain yet; when it has, the sign belongs in `client/trace.tsx`.

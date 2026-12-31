@@ -341,7 +341,7 @@ export const PROOFS: Proofs = {
   },
   "added-multiplier-lasts": {
     says: "no",
-    shows: "what Break a Leg and Caveman add is there after two rides and gone from the line after a landing; Let It Ride's too",
+    shows: "what Walk It Off and Caveman add is there after two rides and gone from the line after a landing; Let It Ride's too",
     run: () => {
       const s = blockIs(hold(["break_a_leg", "caveman", "let_it_ride", "kickflip"]), 30);
       const adds = (x: GameState): number => lineIn(game, x).mult;
@@ -624,7 +624,7 @@ export const PROOFS: Proofs = {
   },
   "what-is-coming": {
     says: "fact",
-    shows: "over a line with the closing-in hit and a foe's about to come: the Block Duck! gives is the sum of the ride's hits, and the ride behind it takes nothing; Come At Me adds as much; what hangs over her is in it as it comes down, and so is the move a Long Mask hides, of which the card says “? now”; from the turn in the answer both leave the closing-in hit out",
+    shows: "over a line with the closing-in hit and a foe's about to come: the Block Duck! gives is the sum of the ride's hits, and the ride behind it takes nothing; Come At Me adds as much; what hangs over her is in it as it comes down; from the turn in the answer both leave the closing-in hit out",
     run: (a) => {
       const s = plays(hold(["kickflip", "duck", "come_at_me"]), ["kickflip"]);
       const sum = (x: GameState): number => hitsOn(x).reduce((n, h) => n + h, 0);
@@ -635,14 +635,6 @@ export const PROOFS: Proofs = {
       const hangs = marked(s, { held: 14 });
       expect([gives(hangs), sum(hangs)]).toEqual([sum(s) + 14, sum(s) + 14]);
       expect(hp(hangs) - hp(rides(plays(hangs, ["duck"])))).toBe(0);
-      // Long Masks, ridden past with a trick up: they hide what they do next.
-      const masks = edit(game, fightOf(game, fight("a3-masks"), ["kickflip", "duck", ...Array.from({ length: 12 }, () => "ollie" as const)], { act: 3 }), (es) => void (es.run.hp = es.run.maxHp = PLENTY));
-      const hides = blockIs(plantHand(game, rides(plays(masks, ["kickflip"])), ["duck"]), 0), seen = observe(game, hides).screen;
-      expect(seen.view === "encounter" ? [seen.enemies.some((e) => e.intentHidden), seen.hand[0]!.text] : []).toEqual([true, expect.stringContaining("(? now)")]);
-      expect(a).toContain("“? now”");
-      expect(gives(hides)).toBe(sum(hides));
-      expect(sum(hides)).toBeGreaterThan(viewOf(hides).closing.next);
-      expect(hp(hides) - hp(rides(plays(hides, ["duck"])))).toBe(0);
       const { enough } = lineTuning(game).closing;
       expect(a).toContain(`From turn ${enough} `);
       const late = edit(game, s, (es) => void (es.enc.turn = enough));
@@ -840,9 +832,9 @@ export const PROOFS: Proofs = {
       const captain = [1, 2, 3].map((n) => at("a1-orders", n)).find((s) => !shown(s).startsWith("Plate Wall"))!, held = praise(captain);
       expect(shown(held)).toMatch(/^Plate Wall: gains \d+ Block/);
       expect(read(game, rides(edit(game, held, (es) => void (es.enc.enemies[0]!.block = 0)))).enc.enemies[0]!.block).toBeGreaterThan(0);
-      // Greedygut grabs, bites and puts his bib up; held, he only grabs.
+      // Greedygut grabs, bites and puts his plate up; held, he only grabs.
       const does = (s: GameState): Set<string> => new Set(Array.from({ length: 5 }).reduce<GameState[]>((all) => [...all, rides(edit(game, all.at(-1)!, (es) => void (es.run.hp = es.run.maxHp = PLENTY)))], [s]).map((x) => shown(x).split(":")[0]!));
-      expect([[...does(praise(at("a2-boss", 0)))], [...does(at("a2-boss", 0))].sort()]).toEqual([["Grab"], ["Bib Up", "Grab", "Take a Bite"]]);
+      expect([[...does(praise(at("a2-boss", 0)))], [...does(at("a2-boss", 0))].sort()]).toEqual([["Grab"], ["Grab", "Plate Up", "Take a Bite"]]);
     },
   },
   "who-stays-out": {
@@ -876,7 +868,7 @@ export const PROOFS: Proofs = {
   // ---- the hand, and the gods ---------------------------------------------------------------------------------------------------
   "pocket-and-blindside": {
     says: "no",
-    shows: "a Come At Me with Pocket stays in hand over a ride where a Kickflip goes; Blindside, Curl Up and Call It a Night discard both, and Blindside puts up a spin for each",
+    shows: "a Come At Me with Pocket stays in hand over a ride where a Kickflip goes; Blindside, Curl Up and Call It a Day discard both, and Blindside puts up a spin for each",
     run: () => {
       const s = hold(["blindside", "come_at_me", "kickflip", "curl_up", "call_it_a_night"], { fixed: ["come_at_me"] });
       expect([pileOf(rides(s), "come_at_me"), pileOf(rides(s), "kickflip")]).toEqual([["hand"], ["discard"]]);

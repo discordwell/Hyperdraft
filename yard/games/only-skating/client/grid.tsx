@@ -2,7 +2,7 @@
 // 11). As the engine shows it (`RunLayer.map` = the observation's `run.map`) it is laid out left to right, the boss at the far
 // end. Every road is drawn in ink: the way taken in her verdigris, dashed the ways she can go now, dotted the ways ahead. On
 // each stop stands a figure on a base, whoever waits there or what the place is (stop-figure.tsx), so the map has no key: a
-// fight's biggest foe, a shape in ink where nobody can say yet who it is, Wheels, a hammock, a Stash's coins, and Scuff where
+// fight's biggest foe, a shape in ink where nobody can say yet who it is, Wheels, a Rest's drum, a Stash's coins, and Scuff where
 // she is; one she has ridden is roped off after her (roped.tsx). The base's rim says the rest: bone where she can go now, verdigris where she is, red round a hard fight, which is
 // bigger too. What a place helps and pays is said by the stop she points at, and what can't be reached yet lies quieter. No
 // word crosses a stop, a road or the place's sky.
@@ -100,7 +100,7 @@ export function layerOf(m: Model): RunLayer<string> {
   return { passed, open, map: mapWithBehind(game, map, o) };
 }
 
-/** The glyph a kind of stop draws (packet 5): a fight, a hard fight, the marker X of a Stash, a Rest's sleeping bag, a Shop's rose wheel, the boss. */
+/** The glyph a kind of stop draws (packet 5): a fight, a hard fight, the marker X of a Stash, a Rest's drum with its fire, a Shop's rose wheel, the boss. */
 export function mapGlyphs(g: Game = game): Readonly<Record<string, GlyphName>> {
   const kinds = g.content.map?.kinds ?? {};
   const of = Object.entries(kinds).map(([k, d]): readonly [string, GlyphName] => {
@@ -236,7 +236,7 @@ export type ZineGeometry = {
   readonly floor: number;
   /** The pocket under the street the undercity's stops stand in, its name along its foot; null on a page with no such road. */
   readonly below: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
-  /** The room in the pocket past Old No, for whoever waits there; null where nobody does, and down a drawer's column. */
+  /** The room in the pocket past The Great No, for whoever waits there; null where nobody does, and down a drawer's column. */
   readonly past: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
   at(id: string): { readonly x: number; readonly y: number };
   sizeOf(s: Pick<MapStopFacts, "kind">, open: boolean): number;
@@ -248,7 +248,7 @@ const BOSS = 1.5;
 const OPEN = 1.1;
 /** The least room between two stops' rings, and the plain stop's sizes: largest, and least on the page and in the drawer. */
 const GAP = 8;
-/** How wide the room past Old No may be, in heights of the pocket. */
+/** How wide the room past The Great No may be, in heights of the pocket. */
 const PAST_WIDE = 4.4;
 /** The line under the undercity's stops its name stands on; down a drawer it is under the mark that hangs from the last of them. */
 const BELOW_NAME_H = 24;
@@ -728,12 +728,12 @@ function Pocket(props: { readonly box: NonNullable<ZineGeometry["below"]>; reado
         <path d={d} fill="none" stroke={POCKET.lip} strokeWidth={1.2} strokeLinejoin="round" opacity={0.55} />
       </svg>
       {props.across ? (
-        <div className="col" style={{ position: "absolute", right: props.w - x + 14, top: y + h * 0.34, maxWidth: x - 20, gap: 2, alignItems: "flex-end", whiteSpace: "nowrap", ...WRITTEN }}>
+        <div className="col" style={{ position: "absolute", right: props.w - x + 14, ...(phone ? { bottom: props.h - y - h + (props.pays ? 6 : 26) } : { top: y + h * 0.34 }), maxWidth: x - 20, gap: 2, alignItems: "flex-end", whiteSpace: "nowrap", ...WRITTEN }}>
           {/* In two lines where there is no room for one, the first over where the one would stand. */}
           <span className="display" style={{ display: "flex", alignItems: "flex-end", height: "1em", fontSize: phone ? "var(--fs-lg)" : asText(27), lineHeight: 1, whiteSpace: "normal", textAlign: "right" }}><span>The Undercity</span></span>
           {props.pays && (
             <span className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
-              <Glyph name="gold" size={24} />
+              {!phone && <Glyph name="gold" size={24} />}
               Fights pay {UNDER_PAYS === 2 ? "double" : `×${UNDER_PAYS}`}
             </span>
           )}
@@ -760,6 +760,8 @@ function whoWaits(s: Pick<MapStopFacts, "name">, word: string, up: boolean, room
 
 /** From a stop's middle to where its name ends beside the small sign that hangs there on a phone. */
 const TAG_BESIDE = 20;
+/** How broad the last one's name is on a phone ("Great No"), and the gap before it, in px: where the stops stand near each other, the way out's name ends there. */
+const LAST_NAME = 44, LAST_GAP = 4;
 
 /** Along the undercity's foot, under each of its stops, who waits there or what it is, so the whole road is read from the hole. A picture: each stop's own tooltip says it too. */
 function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry; /** The small sign of its trick stands at this stop. */ readonly tagged: (s: MapStopFacts) => boolean }) {
@@ -768,6 +770,8 @@ function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry; 
   if (box === null) return null;
   const under = new Set(map.stops.filter(isBelow).map((s) => s.id));
   const at = map.stops.filter(isBelow).map((s) => geo.at(s.id).x).sort((a, b) => a - b), apart = Math.min(...at.slice(1).map((x, i) => x - at[i]!));
+  // How far before the last stop its name begins on a phone.
+  const last = map.stops.find((s) => isBelow(s) && (s as Stop).pays?.relic === true), begins = (last !== undefined && props.tagged(last) ? TAG_BESIDE + LAST_NAME * text : (LAST_NAME * text) / 2) + LAST_GAP;
   return (
     <>
       {map.stops.filter(isBelow).map((s) => {
@@ -776,7 +780,7 @@ function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry; 
         // A phone's stops stand too near each other for every name: it says the way out and who is last.
         if (phone && !up && (s as Stop).pays?.relic !== true) return null;
         // There the way out's ends under its own ring, clear of the last one's name, which ends beside the sign of his trick where that hangs.
-        const ends = !phone ? null : up ? p.x + 6 : props.tagged(s) ? p.x - TAG_BESIDE : null;
+        const ends = !phone ? null : up ? p.x + Math.min(6, apart - begins) : props.tagged(s) ? p.x - TAG_BESIDE : null;
         return (
           <span key={s.id} aria-hidden="true" data-road-sign={s.id} style={{ position: "absolute", left: ends ?? p.x, top: box.y + box.h - high - 2, height: high, display: "flex", alignItems: "center", transform: `translateX(${ends === null ? "-50%" : "-100%"})`, whiteSpace: "nowrap", fontSize: "var(--fs-sm)", lineHeight: 1, pointerEvents: "none", textShadow: `0 1px 2px ${POCKET.shade}`, opacity: s.been === undefined ? 1 : 0.5 }}>
             {phone && up ? "Ladder up" : whoWaits(s as Stop, map.kinds[s.kind] ?? s.kind, up, apart / text)}

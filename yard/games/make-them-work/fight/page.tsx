@@ -54,7 +54,7 @@ import { comesTo, endNote, firstWins, saysEnd } from "./ends.ts";
 import { aimsAt, dayOffSays, highestFor, moreNow, noSeatFor, restsNext, reviewSays, ruleNow, second, stayNote, textNow, whyNow } from "./held.ts";
 import { LATE_NOW, hornNote, patienceNote } from "./board-says.ts";
 import { WayHome, useLifted } from "./seat.tsx";
-import { DUE, type Ev, type Fight, type Man, NIGHT, buildingOf, cardOf, costOf as costNow, forNothing, freeSeats, hasSeat, isLate, laidFor, offToday, offerNow, seatKey, names } from "./rules.ts";
+import { DUE, type Ev, type Fight, type Man, NIGHT, buildingOf, cardOf, costOf as costNow, firstCans, forNothing, freeSeats, hasSeat, isLate, laidFor, offToday, offerNow, seatKey, names } from "./rules.ts";
 import { stoppedOf } from "./noise.ts";
 import { type Sign } from "./says.ts";
 
@@ -149,6 +149,10 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       if (e.n > e.held) fly.count(e.at, e.side === 1 ? -(e.n - e.held) : e.n - e.held, e.side === 1 ? spot(e.at) : [spot(e.at)[0], l.theirs.y + l.number + l.figure * 0.86], e.side === 1 ? "var(--game-red)" : "var(--paper)");
       if (e.side === 1) e.n > e.held && fly.shake(e.n - e.held);
       else fly.move(e.at, "hit");
+    } else if (e.t === "off" && e.past === true) {
+      // What is put off is seen to go to whoever does it: the phones went on being picked up, and nothing came of it that one could see.
+      const by = [...v.room, ...v.lift].find((m) => PEOPLE[m.who]!.does === "defers");
+      fly.fly("hours", spot(e.by), by === undefined ? [l.building.x + l.building.w / 2, l.building.y + l.building.h / 2] : spot(by.id), ms);
     } else if (e.t === "poach") {
       fly.word("TAKEN BACK!", [Math.max(l.x0, spot(e.man.id)[0] - (phone ? 60 : 150)), l.theirs.y + l.number * 1.3], phone ? 22 : 50);
       fly.move(e.man.id, "anew");
@@ -558,7 +562,7 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
       // "It did not say in words that I must send somebody home" (a player on a phone, 2026-12-30).
       ...(who === null || none || hasSeat(f, who) ? {} : { next: `${noSeatFor(f, uid)} ${l.phone ? "Tap" : "Click"} whoever goes home for them.` }),
       // On a phone the card itself is held up beside its note, which need not say the same again.
-      ...(l.phone && !two && !none ? { tip: { title: face.title, line: who === null ? (/(\d+) free hours for each.*$/.exec(offerNow(f, uid) === null ? "" : as.text)?.[0] ?? more) : `${alsoSays(who, forNothing(f, uid))}${restsNext(f)}${shows ? ` ${SHOWS}` : ""}`.trim() } } : {}),
+      ...(l.phone && !two && !none ? { tip: { title: face.title, line: who === null ? (/(\d+) free hours for each.*$/.exec(offerNow(f, uid) === null ? "" : as.text)?.[0] ?? more) : `${alsoSays(who, forNothing(f, uid), firstCans(f))}${restsNext(f, uid)}${shows ? ` ${SHOWS}` : ""}`.trim() } } : {}),
       ...(two && !none ? { tip: { title: face.title, line: begun ? id === "swap" ? `Now on whoever ${amid(f.crew.find((x) => x.id === first)!.who)} trades places with.` : `Now on whoever ${amid(f.crew.find((x) => x.id === first)!.who)} is to outdo.${((had) => (had === undefined ? "" : ` Until now that is ${amid(had.who)}, and one can only outdo one.`))(f.crew.find((x) => x.rivals.includes(first!)))}` : face.text } } : {}),
     };
   });

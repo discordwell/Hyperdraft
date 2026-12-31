@@ -24,6 +24,7 @@ export const crowdAsks = (es: EncSim, s: LineState): boolean => (s.called ?? nul
 
 /** Why nothing else is done while it waits. */
 export const ANSWER_FIRST = "They're waiting. Tell them what you came to do.";
+export const answerFirst = (es: EncSim, s: LineState): string | null => (crowdAsks(es, s) ? ANSWER_FIRST : null);
 
 /** What `n` tricks of the called kind in one line add to its multiplier: a step for the first, two for the second, and so on. */
 export const crowdAdds = (t: LineTuning, n: number): number => (t.crowd.step * n * (n + 1)) / 2;

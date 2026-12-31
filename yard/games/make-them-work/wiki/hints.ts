@@ -43,7 +43,7 @@ export function hints(): OurHints {
       // The round of 30 December: whoever knows the game wins more with five to eight people than with four.
       `You take nobody along after a fight. ${inWords(TUNE.certain).replace(/^./, (c) => c.toUpperCase())} of your own people start each fight for nothing, and one more comes up every morning. With six or more you can also choose who suits the room.`,
       // players/notes/act4-hard.md: the day off is what made three of three players win in another way.
-      "You build everything round one person. Whoever started a fight has the day off in the next one. Take a second one along who can carry a fight without the first.",
+      "You build everything round one person. Whoever started a fight has the day off in the next one, and of three people it is the one who did the most. Take a second one along who can carry a fight without the first.",
       // players/notes/act4-hard.md, 7: the Networker and the Newsletter Editor "were the two best people in the act".
       "You pass over somebody because they would hand over nothing today. Whoever writes emails or makes calls is worth what the others in your row make of it, and their note says who that is.",
       // Rules: whoever signs sits down last, and a row works from the left.
@@ -92,6 +92,8 @@ export function hints(): OurHints {
       coach: "Your row will sit the other way round tomorrow. So leave it tonight as it should not be, and in the morning it is right.",
       // players/notes/rooms.md, round 2.
       lobbyist: "He asks for whoever is highest. Give somebody who does little today a step more, and let him take that one: you get the energy for it.",
+      // players/notes/late.md: two of three won room after room by one person in one day, before anybody up there had done a thing.
+      press: "Nothing is lost by her: what one person does too much of today is there tomorrow evening. If you want it all today, let two or three hand over about as much as each other. What your cards hand over she does not count.",
       kinder: "What she has planned comes whatever you shrug off, and it adds up. Once she signs all of it is off, so fill her on one of the first two days.",
       headofno: `He stops the first ${PEOPLE["headofno"]!.n} hours of each day, and they come back to you. Either hand over next to nothing that day, or so much that they don't matter.`,
       // players/notes/act4-hard.md, and round 1: she was filled last, or not at all.

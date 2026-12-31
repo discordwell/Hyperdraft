@@ -8,7 +8,7 @@
 // one end of the beam, however big it is.
 
 import type { EnemyUid } from "../../../../packages/core/src/index.ts";
-import { callWave, capitalize, caseDef, enemyByUid, enemyDef, enemyMaxHp, moveEnemy } from "../../../../packages/core/src/index.ts";
+import { callWave, capitalize, caseDef, enemyByUid, enemyDef, moveEnemy } from "../../../../packages/core/src/index.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe } from "../../content/keys.ts";
 import type { Bar, Kind, Landing, SpotMark, SpotNet, SpotTag } from "../types.ts";
@@ -47,7 +47,7 @@ const nextUp = (es: SpotAt["es"]): number => es.enc.waves.findIndex((w) => w.cam
 const behindSword = ({ now }: SpotAt, uid: number): boolean => now.on[0] === uid;
 
 /**
- * What whoever clears a room of the Private View pays for each one that landing fells: health, or by the kind her bar has
+ * What whoever clears a room at Load-Bearing pays for each one that landing fells: health, or by the kind her bar has
  * most of coin, or a card. Coin as far as it goes, and the health for each one she can't pay in full: `health` is that much
  * coin in health (foes.ts `inHealth`).
  */
@@ -72,10 +72,10 @@ function clearingCosts(at: SpotAt): string {
   if (coin === 0) return forEach(`${each.health} health`);
   return short === 0 ? forEach(`${each.coin} coin`) : `The landing that clears this room costs you ${coin} coin and ${health} health.`;
 }
-/** And under it what the three prices beside the cloth go by. */
+/** And under it what the three prices beside the slab go by. */
 const BY_KIND = "It goes by the kind your bar has most of, and two level cost health. Coin you can't pay costs health instead, and the landing that wins is free.";
 /**
- * The three prices of the Private View as they hang beside the cloth, each for one she fells: the health for two kinds level
+ * The three prices of Load-Bearing as they hang beside the slab, each for one she fells: the health for two kinds level
  * too. Regression (2026-12-24, somebody new): the sign had only what her line would pay with, so the other two were found out by paying.
  */
 function priceTags(hard: boolean, at: SpotAt | null): readonly SpotTag[] {
@@ -150,32 +150,32 @@ function climbsNext(es: SpotAt["es"]): { readonly n: number; readonly words: str
   return { n, words: n === 1 ? `a ${name} climbs up` : `${numberWord(n)} ${name}s climb up` };
 }
 
-/** Old No's signs, by the kind of trick each is against. */
+/** The Great No's signs, by the kind of trick each is against. */
 export const SIGNS: Readonly<Record<Kind, FoeKey>> = { spin: "no_spin", grind: "no_grind", hands: "no_hands", flip: "no_flip" };
-const oldNo = ({ es }: Pick<SpotAt, "es">): number | null => kindOf(es, "old_no")[0] ?? null;
-/** The kinds with a sign up against them, once those of `felled` are down. */
-const banned = ({ es }: Pick<SpotAt, "es">, felled: readonly number[] = []): Kind[] => KINDS.filter((k) => kindOf(es, SIGNS[k]).some((uid) => !felled.includes(uid)));
-/** The kind his next sign is against: of those with none, the one she plays most by `played`; null with one up against each. */
-function nextSign(at: Pick<SpotAt, "es">, played: Bar, felled: readonly number[] = []): Kind | null {
-  const up = banned(at, felled);
-  return [...KINDS].filter((k) => !up.includes(k)).sort((a, b) => played[b] - played[a])[0] ?? null;
-}
-const nextNo = (k: Kind): string => `no ${KIND_WORD[k].many} next`;
-const signSays = (k: Kind): string => `Old No puts up a sign: no ${KIND_WORD[k].many}.`;
-/** He bangs on his floor, and it comes up in the row right before him. */
-function plants(at: SpotAt, played: Bar): void {
-  const [him, kind] = [oldNo(at), nextSign(at, played)];
-  if (him === null || kind === null) return;
-  moved(at.es, KINDS.indexOf(kind), 1, () => signSays(kind), him, "sign");
-  stepsIn(at.es, SIGNS[kind], at.es.enc.enemies.findIndex((e) => (e.uid as number) === him));
+/** The most of them that stand at once: the row is full then. */
+const ROW_HOLDS = 5;
+const greatNo = ({ es }: Pick<SpotAt, "es">): number | null => kindOf(es, "old_no")[0] ?? null;
+const signsUp = ({ es }: Pick<SpotAt, "es">): number => KINDS.reduce((n, k) => n + kindOf(es, SIGNS[k]).length, 0);
+/** The kind there is most of, the first of two level. */
+const mostOf = (bar: Bar): Kind => KINDS.reduce((a, b) => (bar[b] > bar[a] ? b : a));
+/** The kind his next sign is against: the one she did most by `played`, and after a turn without a trick the one her deck has most of. */
+const nextSign = (at: Pick<SpotAt, "es" | "s">, played: Bar): Kind => mostOf(barSize(played) > 0 ? played : deckTricks(at.es, at.s));
+/** He nails one up in the row before him, beside one against the same kind where that stands already; with the row full he waits. */
+function nailsUp(at: SpotAt, played: Bar): void {
+  const { es } = at, him = greatNo(at), kind = nextSign(at, played);
+  if (him === null || signsUp(at) >= ROW_HOLDS) return;
+  moved(es, KINDS.indexOf(kind), 1, () => `The Great No nails up a sign: no ${KIND_WORD[kind].many}.`, him, "sign");
+  const same = es.enc.enemies.findLastIndex((e) => e.enemy === foe(SIGNS[kind]));
+  stepsIn(es, SIGNS[kind], same >= 0 ? same + 1 : es.enc.enemies.findIndex((e) => (e.uid as number) === him));
 }
 
 export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
-  // He can't lie down while there is a sign up: somebody might skate.
+  // Every sign is against what she did most, so whoever does one thing pays for it more each turn, and she chooses: another
+  // kind of trick, the signs, or him.
   "a1-under-last": {
-    says: "While one of his signs stands he gets back up. Land on the signs first.",
-    rule: "He opens with a sign against the kind of trick your deck has most of. As each of your turns starts he puts up one more, against the kind you did most in your last that has none yet: four at the most. A trick with a sign against it hits you. While one of them stands he gets back up with half his health, every time he falls. A landing on a sign goes on through it, so one that takes the last of them down and then him keeps him down.",
-    more: "Each turn he puts up one more, against the kind you did most. Do a trick with a sign against it and it hits you; a landing on a sign goes on through it.",
+    says: "Each turn he nails up a NO to what you did most. Do it anyway: it hits you.",
+    rule: `He opens with a sign against the kind of trick your deck has most of. As each of your turns starts he nails up one more, against the kind you did most in the turn before, and after a turn without a trick against the kind your deck has most of. If a sign against that kind stands already, a second one goes up beside it. ${capitalize(numberWord(ROW_HOLDS))} stand at the most. A trick with a sign against it counts as ever, but each sign against its kind hits you as you play it, and Block stops that. A landing on a sign goes on through it into the next one, and then into him. When he falls all his signs fall with him, and you have won.`,
+    more: "The trick still counts, and Block stops the hit. A landing on a sign goes on through it, and once he is down so are all his signs.",
     name: "One more sign",
     thing: "signs",
     sign: (_, at) => figure(at === null ? 1 : null, [wordsOnly({ does: "up" })]),
@@ -184,29 +184,20 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
     allFight: true,
     hard: true,
     boss: "old_no",
-    opens: (at) => plants(at, deckTricks(at.es, at.s)),
+    opens: (at) => nailsUp(at, deckTricks(at.es, at.s)),
     // What she did in the turn just over, for the sign that goes up as the next one starts.
     turnEnds: ({ s, now }) => void (now.on = KINDS.map((k) => s.printed[k])),
     turnStarts: (at) => {
-      if (at.es.enc.turn > 1) plants(at, Object.fromEntries(KINDS.map((k, i) => [k, at.now.on[i] ?? 0])) as Bar);
+      if (at.es.enc.turn > 1) nailsUp(at, Object.fromEntries(KINDS.map((k, i) => [k, at.now.on[i] ?? 0])) as Bar);
     },
-    // The board says which is next; a landing says it only where it fells the sign that kind would have had.
-    note: (at) => {
-      const kind = nextSign(at, at.s.printed);
-      return kind === null ? null : bad(nextNo(kind));
+    // Over his head is the sign that comes next, and it changes with each trick she does.
+    stands: (at, uid) => {
+      if (greatNo(at) !== uid) return [];
+      const kind = nextSign(at, at.s.printed), full = signsUp(at) >= ROW_HOLDS, done = barSize(at.s.printed) > 0;
+      const why = done ? "That's the kind you've done most this turn." : "You've done no trick yet, so it's the kind your deck has most of.";
+      return [{ id: `${full ? "waits" : "next"}_${SIGNS[kind]}`, name: `Next: ${enemyDef(at.es.game.content, foe(SIGNS[kind])).name}`, says: full ? `${why} But his row is full, so he waits until a sign is down.` : why, ...(full ? {} : { n: 1 }) }];
     },
-    does: (at, end) => {
-      if (end.t !== "land" || end.landing.endsFight) return null;
-      const kind = nextSign(at, at.s.printed, end.landing.fells.filter((uid) => leavesDown(end, uid)));
-      return kind === null || kind === nextSign(at, at.s.printed) ? null : { n: 1, later: true, name: capitalize(nextNo(kind)), says: signSays(kind) };
-    },
-    // Half of what he came with each time, and not of what he last got up with.
-    rises: (at, enemy, felled) => {
-      if (enemy !== foe("old_no")) return null;
-      const half = Math.ceil(enemyMaxHp(at.es.game, at.es.run, enemyDef(at.es.game.content, enemy)) / 2);
-      return { yet: banned(at, felled).length === 0 ? [] : [half], whole: half, says: `As long as one of his signs stands he gets back up with ${half} health.` };
-    },
-    at: (at) => banned(at).length / KINDS.length,
+    at: (at) => signsUp(at) / ROW_HOLDS,
   },
   // He nets the kind of trick she does most, so a deck with one good line needs a second one for the turn after.
   "a2-hunt": {
@@ -357,13 +348,14 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
     },
     chalked: ({ es, now }) => [fists(now.n) * fist(isHard(es)) || null],
   },
-  // What the guests were asked to see: a looking-glass, so that they could look at themselves. Bare, it has her line in it.
+  // The whole dome rests on one slab, and the slab on the shoulders of whoever stands in here. With one of them left the ceiling
+  // holds; a block comes down on her for each where all of them fall at once, and when the last fall she is out of the door.
   "a3-private": {
     says: (h) => `The landing that clears a room costs you ${head(h).health} health for each one it fells.`,
     rule: (h) => `The place does this by itself, all fight. A landing that leaves nobody up costs you something for each one it fells, and what it costs goes by the kind your bar has most of. Spins, grinds, or two kinds level: ${head(h).health} health each, which Block doesn't stop. Hand tricks: ${head(h).coin} coin each as far as your coin goes, and ${head(h).health} health for each one you can't pay in full. Flips: for each one you draw one card fewer next turn, but never less than one. Those who step in take the coin and the cards. Fell one now and the other next turn, and you pay for one. A landing that leaves somebody up costs nothing. Nor does the one that wins the fight.`,
     more: BY_KIND,
     now: (at) => ({ says: clearingCosts(at), rule: BY_KIND }),
-    name: "The mirror",
+    name: "The ceiling",
     thing: "cloth",
     // What one of them costs, by the kind she lands most of; what clearing this room comes to stands on LAND.
     sign: (h, at) => figure(null, [], { tags: priceTags(h, at), bad: at !== null && paidFor(at.es, landsNow(at.es, at.s)) > 0, rests: at !== null && lotsLeft(at.es) === 0 }),
@@ -385,7 +377,7 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
       const owes = short === 0 ? "" : `, and you lose ${health} health for ${cantPay(short)}`;
       return { does: "fee", n: coin, ...mark, paid: true, asks: `Most of your bar is hand tricks: they take ${each} coin for each one that landing fells${owes}.`, says: n === 0 ? "" : short === 0 ? `It clears the room: they take ${coin} coin as they step in.` : `They take ${coin} coin as they step in.` };
     },
-    // The cloth is off while this line would clear the room.
+    // The slab sags while this line would clear the room.
     at: (at) => (paidFor(at.es, landsNow(at.es, at.s)) > 0 ? 1 : 0),
   },
 };

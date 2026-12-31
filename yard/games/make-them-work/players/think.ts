@@ -5,7 +5,7 @@ import { whoOf } from "../fight/joins.ts";
 import { words } from "../content/words.ts";
 import { FIGHT_VERBS, inAnyOrder } from "../fight/cards.ts";
 import { type Does, ME, PEOPLE } from "../fight/people.ts";
-import { type Do, type Fight, HOME, apply, cardOf, clone, freeSeats, legal, manyOf, stoodOver, weeksAfter } from "../fight/rules.ts";
+import { type Do, type Fight, HOME, apply, cardOf, clone, freeSeats, lastWords, legal, manyOf, stoodOver, weeksAfter } from "../fight/rules.ts";
 
 export type Sight = {
   /** How many plans go on after each card, and how many days are looked at. */
@@ -66,7 +66,7 @@ const BESIDE: ReadonlySet<Does> = new Set<Does>(["again", "again2", "callsToWork
 /** The rows worth a look: one of those anywhere, and anybody else next to one of them, or first, or last. Of two who change places one goes. */
 function seats(f: Fight, a: Extract<Do, { kind: "seat" }>): boolean {
   // Nobody is sent home while there is a seat for whoever comes, but by Exit Interview, for the work.
-  if (a.to === HOME) return (f.stands.exit ?? 0) > 0 || (freeSeats(f) < 1 && lowest(f, a.at));
+  if (a.to === HOME) return lastWords(f) || (freeSeats(f) < 1 && lowest(f, a.at));
   const row = f.crew.some((m) => m.id === a.at) ? f.crew : f.room, i = row.findIndex((m) => m.id === a.at);
   if (a.to === i - 1 && row[a.to]!.top !== true && !((f.stands.moves ?? 0) > 0)) return false;
   if (BESIDE.has(PEOPLE[row[i]!.who]!.does)) return true;
@@ -131,4 +131,63 @@ export function think(now: Fight, sight: Sight): readonly string[] {
     front = lays === undefined ? all.slice(0, beam) : [...all.slice(0, beam), lays];
   }
   return best.keys;
+}
+
+/** Who goes first where a whole row is sent home: whoever fills the table, then whoever has others work, then whoever hands over. */
+const HOMEWARD: Readonly<Partial<Record<Does, number>>> = { calls: 0, emails: 0, push: 0, lift: 0, shrug: 0, callsToEmails: 0.5, callsToWork: 1, again: 1, again2: 1, fullboat: 1, crunch: 1 };
+/** A win that costs no more than this is not looked for any further, and one that costs more than an evening does is none. */
+const CHEAP = 2, DEAR = 8;
+/** So many states at the most, and one in which a thousand jobs were done counts for many: a full row that sets itself off takes the hundredfold of a small one. */
+const MOST_LOOKED = 6000;
+const free = (f: Fight): number => left(f) - f.patience / 100;
+/** What is left up there of the room as it stands, and after everybody of his has gone home where Exit Interview is out, in the better of two orders. */
+function couldBe(f: Fight): number {
+  if (f.over !== null || !lastWords(f)) return free(f);
+  let least = free(f);
+  for (const order of [(m: Fight["crew"][number]) => HOMEWARD[PEOPLE[m.who]!.does] ?? 2, () => 0]) {
+    let x = clone(f);
+    for (const m of x.crew.filter((q) => q.who !== ME).sort((a, b) => order(a) - order(b))) {
+      if (x.over !== null) return x.over === "won" ? -1 : least;
+      if (x.crew.some((q) => q.id === m.id)) x = apply(x, `seat:${m.id}:${HOME}`);
+    }
+    if (x.over === "won") return -1;
+    least = Math.min(least, free(x));
+  }
+  return least;
+}
+/**
+ * The keys that win the fight today before either button is pressed, or null where it finds none: what somebody who reads looks for once their row stands. `think` weighs days to come and never found that a row
+ * sent home one after the other wins a room before its first evening, as three of six players did all run long (31 December 2026).
+ */
+export function byDay(now: Fight, beam = 6, long = 22): readonly string[] | null {
+  type Way = { readonly f: Fight; readonly keys: readonly string[]; readonly v: number };
+  const was: Fight = { ...now, peeks: { lot: false } };
+  // With Doug on his feet and with Doug sitting: what he does himself costs patience, and nobody who reads pays it for a win that is there without him.
+  let front: readonly Way[] = [{ f: was, keys: [], v: couldBe(was) }, { f: apply(clone(was), "sit"), keys: ["sit"], v: couldBe(was) }];
+  let looked = 0, won: Way | undefined;
+  for (let i = 0; i < long && front.length > 0 && looked < MOST_LOOKED; i++) {
+    const next: Way[] = [];
+    for (const p of front) {
+      const seen = new Set<string>();
+      for (const a of legal(p.f)) {
+        if (a.kind === "end" || a.kind === "overtime" || a.kind === "sit" || (a.kind === "aim" && p.keys.at(-1)?.startsWith("aim") === true)) continue;
+        if (a.kind === "seat" && !seats(p.f, a)) continue;
+        if (a.kind === "play") {
+          const c = cardOf(p.f, a.uid), who = whoOf(c.id), same = `${c.id}+${c.level}:${a.a}:${a.b}`;
+          if (seen.has(same) || (who !== null && (a.b === null ? !places(p.f, who, a.a!) : !lowest(p.f, a.b)))) continue;
+          seen.add(same);
+        }
+        const f = apply(clone(p.f), a.key), keys = [...p.keys, a.key];
+        looked += 1 + f.works / 40;
+        if (looked > MOST_LOOKED) break;
+        if (f.over === "won" && f.patience > (won?.f.patience ?? now.patience - DEAR - 1)) won = { f, keys, v: 0 };
+        // What a day of the row would make of it tells a step, a call or a seat apart that hands nothing over by itself.
+        if (f.over === null) next.push({ f, keys, v: couldBe(f) + 0.3 * ((x) => (x.over === "won" ? 0 : left(x)))(apply(clone(f), "end")) });
+      }
+    }
+    if (won !== undefined && won.f.patience >= now.patience - CHEAP) break;
+    const got = new Set<string>();
+    front = next.sort((a, b) => a.v - b.v).filter(({ f, v }) => ((same) => !got.has(same) && got.add(same).size > 0)(`${v.toFixed(1)}:${f.hand.length}:${f.energy}`)).slice(0, beam);
+  }
+  return won?.keys ?? null;
 }

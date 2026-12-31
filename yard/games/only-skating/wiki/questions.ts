@@ -23,6 +23,7 @@ import { game } from "../content/index.ts";
 import type { CardKey, FoeKey } from "../content/keys.ts";
 import { STARTER, fight, foe, wayOf } from "../content/keys.ts";
 import { MAP, STASH } from "../content/map.ts";
+import { PARK_LEVEL } from "../content/park-level.ts";
 import { PARTS } from "../content/parts.ts";
 import { SIGN_HERE_DEF } from "../mechanics/debt/fight.ts";
 import { debtPrice } from "../mechanics/debt/price.ts";
@@ -231,12 +232,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "What is the red splash?", "What does the red number mean?", "What is the red number over his head?", "What is the number over a foe's head?", "What does the red star mean?", "What do the signs over his head mean?", "What are the numbers over their heads?", "What are the numbers above the enemies?", "What do the signs over the foes mean?", "What are the icons over the foes?", "What does the arrow over a foe mean?",
         "What does the crossed out splash mean?", "Why is the splash crossed out?", "How much will he hit me for?", "How hard will he hit me?", "How much damage will I take?", "What will he do next?", "What is he going to do?", "How do I see what a foe will do?",
       ],
-    },
-    {
-      id: "hidden-move",
-      q: "Why can't I see what he does next?",
-      a: "Some of them hide it for as long as you ride on with a line. Land, and your next turn shows it.",
-      also: ["Why can't I see his next move?", "Why is his move hidden?", "Why is his next move hidden?", "Why is there a question mark over him?", "What does the question mark over a foe mean?", "How do I see what he does next?", "Can a foe hide what it does?"],
     },
     {
       id: "close-the-game",
@@ -930,7 +925,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "pocket-and-blindside",
       q: `Does Pocket save a card when ${card("blindside")} discards my hand?`,
       a: `No. Pocket only keeps a card in your hand when your turn ends. ${card("blindside")} discards it with the rest, and puts up a spin for it as for the others.`,
-      also: ["Do I keep my Pocket cards if I play Curl Up?", "Does Pocket save a card from Call It a Night?"],
+      also: ["Do I keep my Pocket cards if I play Curl Up?", "Does Pocket save a card from Call It a Day?"],
     },
   ],
   // ---- cards -----------------------------------------------------------------------------------------------------------------
@@ -992,7 +987,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "copy-a-copy",
       q: `Can ${card("double_take")} copy another ${card("double_take")}?`,
       a: `No. It looks back past every card that repeats another, to the last trick that doesn't. One trick and two ${card("double_take")}s is that trick three times.`,
-      also: ["What if I play two Double Takes in a row?", "Does Double Take repeat Encore?", "Does Fingerflip work on Ghost Ride?", "Can I copy a copy?"],
+      also: ["What if I play two Double Takes in a row?", "Does Double Take repeat Last Try?", "Does Fingerflip work on Ghost Ride?", "Can I copy a copy?"],
     },
   ],
   "c:stomp": [
@@ -1230,8 +1225,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "what-is-coming",
       q: `What does ${card("duck")} count as coming at me?`,
-      a: `Every hit you'd take if you rode on now: the foes' own, hidden ones too, the closing-in hit, and what hangs over you if it comes down. While a move is hidden the card says “? now”. Play ${card("duck")} last, ride on, and it stops them all. From turn ${t.closing.enough} the closing-in hit isn't in it, because no Block stops that one.`,
-      also: ["What is coming at me this turn?", "Why does Duck! say ? now?", "Does Duck! count a hidden move?", "Does Duck! stop what is hanging over me?", "Is Duck! enough to ride on?", "Does Duck! block the closing-in hit?", "What does Come At Me count?", "Does Come At Me count the closing-in hit?"],
+      a: `Every hit you'd take if you rode on now: the foes' own, the closing-in hit, and what hangs over you if it comes down. Play ${card("duck")} last, ride on, and it stops them all. From turn ${t.closing.enough} the closing-in hit isn't in it, because no Block stops that one.`,
+      also: ["What is coming at me this turn?", "Does Duck! stop what is hanging over me?", "Is Duck! enough to ride on?", "Does Duck! block the closing-in hit?", "What does Come At Me count?", "Does Come At Me count the closing-in hit?"],
     },
   ],
   "c:lunch_money": [
@@ -1440,10 +1435,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "e:old_no": [
     {
-      id: "old-no-gets-up",
-      q: "I had three kinds up. Why did he still get back up?",
-      a: "One of his signs was still standing. While there is one he gets up every time he falls, with half his health, whatever is on your bar.",
-      also: ["He has got up three times now", "He won't stay down", "Why does he get up every time?", "How do I keep Old No down?", "Why does Old No keep getting up?"],
+      id: "trick-against-a-sign",
+      q: "Can I do a trick he has a sign against?",
+      a: "Yes. It counts as ever, and each sign against its kind hits you. A trick of two kinds is hit for both. Block stops that.",
+      also: ["What do his signs do?", "Does a trick count if there's a sign against it?", "Am I not allowed to do spins here?", "Why do I get hurt when I play a trick here?", "How do I get rid of his signs?", "How do I beat The Great No?"],
     },
   ],
   "e:brute": [
@@ -1508,22 +1503,22 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "e:receiver": [
     {
-      id: "what-to-give",
-      q: "What do I give it when it gets up?",
-      a: `On Hard you give it each of the four things once, so all you choose is when. The price by the trick is small after a short line, and the quarter is small once you have little health. If you give it its hit, it makes no move that turn, but the hit grows each turn you wait. On Regular it asks for nothing.`,
-      also: ["What does it want from me?", "What should I give the last boss?", "Which of the four things should I give it first?", "It asks for my health each time it gets up", "Can I get out of giving it anything?"],
-    },
-    {
       id: "block-at-the-last",
       q: "Does it help to pile up Block against the last boss?",
       a: "Only against the hit that's coming. It takes whatever Block you have left after that and wears it, and hits you harder by half as much.",
-      also: ["It took all my Block", "Why does it hit harder after I blocked?", "How much Block should I have here?", "Why does it wear my Block?"],
+      also: ["Why does it hit harder after I blocked?", "How much Block should I have here?", "Why does it wear my Block?"],
     },
     {
-      id: "kept-cards",
-      q: "Where did the cards I landed go?",
-      a: "It keeps every card of the landing that put it down, all through your next turn. Then they go to your discard pile, and after the fight your deck is whole.",
-      also: ["It kept my cards, do I get them back?", "I knocked it down and half my deck is gone", "My best cards don't come round any more", "Does it keep my cards for good?"],
+      id: "block-did-nothing",
+      q: "Why did my Block do nothing against the last boss?",
+      a: "You rode on in a turn in which it takes all your Block before it hits. That's its first turn out and every second one after that, and a struck-out shield stands over it then. Land in those turns and your Block works.",
+      also: ["It took all my Block", "It hit me through my Block", "What does the struck-out shield mean?", "When should I land in the last fight?", "When can I ride against the last boss?"],
+    },
+    {
+      id: "bailiffs-at-the-last",
+      q: "Do my Bailiffs fight beside the last boss?",
+      a: `No. Everybody goes as it comes out, and no more of them come. It wears ${PARK_LEVEL.regular.owed} Block for each debt you still owe then, ${PARK_LEVEL.hard.owed} on Hard. A debt you pay with the landing that brings it out counts no more.`,
+      also: ["Where did my Bailiffs go?", "Why does it come out with Block on?", "Should I fell the Bailiffs in the last fight?", "What do my debts do in the last fight?", "Do I have to beat the Bailiffs after the last boss?"],
     },
   ],
   "t:the-crowd": [
@@ -1819,7 +1814,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "plate-and-takers",
       q: `I have ${PARTS.unbending_plate.name}. Can they still take my Block?`,
       a: `Yes. It only keeps your Block from falling as your turn starts. ${capital(gods.grind.name)}'s Bailiff still takes half of it before he hits, and a move that takes the Block you have left takes all of it.`,
-      also: ["Why did my Block go when it is supposed to stay?", "Does the Picture Framer take Block that stays?", "Half my Block vanished before he hit me", "Can they take Block that stays?"],
+      also: ["Why did my Block go when it is supposed to stay?", "Does the Magnet take Block that stays?", "Half my Block vanished before he hit me", "Can they take Block that stays?"],
     },
   ],
   // ---- the dark gods ---------------------------------------------------------------------------------------------------------

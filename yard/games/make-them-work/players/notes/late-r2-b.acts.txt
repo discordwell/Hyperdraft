@@ -1,0 +1,297 @@
+1 Take the Old Bike Helmet
+2 Go to 1a, Two Lawns
+3 End turn
+4 The Lawn on Intern B
+5 Press Intern C
+6 The Garage on Intern C
+7 Promotion on Intern B
+8 End turn
+9 The Lawn on the Accountability Partner
+10 The Gutters on the Accountability Partner
+11 The Drawer Nobody Opens on the Accountability Partner
+12 Overtime
+13 Take Quick Call+
+14 Accountability Partner goes on your list
+15 Go to 2a, Elevator Pitch
+16 Let him invest $25
+17 Go on
+18 Go to 3a, Ride the Bus
+19 Swap with him
+20 Go on
+21 Go on
+22 Look in the mirror
+23 Put on: Dish Gloves
+24 Go on
+25 Go to 4a, The House on the Golf Course
+26 The Drawer Nobody Opens on Intern D
+27 The Lawn on Intern D
+28 Set down Accountability Partner behind Intern D
+29 Quick Call+ on Intern D
+30 End turn
+31 Promotion on Intern D
+32 The Gutters on the First-Year Lawyer
+33 The Garage on the First-Year Lawyer
+34 End turn
+35 Quick Call+ on the Junior Banker
+36 Promotion on the First-Year Lawyer
+37 Move the Accountability Partner behind the First-Year Lawyer
+38 Press the Senior Partner
+39 Overtime
+40 Take Reply All
+41 Senior Partner goes on your list
+42 Put on: Green Coat
+43 Go on
+44 Go to 5a, Closing-down sale
+45 Buy Cc Everybody
+46 Go on
+47 Go to 6b, The House with the Moving Boxes
+48 Reply All
+49 Press the Run Club Captain
+50 Set down Senior Partner behind Doug
+51 Set down Accountability Partner behind the Senior Partner
+52 Mine Too on Accountability Partner I
+53 Press Accountability Partner D
+54 Send the Run Club Captain home
+55 Shrug
+56 End turn
+57 Overtime
+58 Take Please Hold
+59 Team Lead goes on your list
+60 Put on: Laced Boots
+61 Go on
+62 Go to 7a, A bed
+63 Go over your list
+64 Underline Senior Partner
+65 Go to 8a, Lunch with Dad
+66 Reply All
+67 Cc Everybody
+68 Press the Accountability Partner
+69 Set down Senior Partner+ behind Doug
+70 Set down Team Lead behind the Senior Partner
+71 Shrug
+72 End turn
+73 Take Reply All
+74 Nobody
+75 Go on
+76 Go to 1a, The Night Desk
+77 Reply All
+78 Doug sits down
+79 Set down Senior Partner+ behind Doug
+80 Set down Team Lead behind Senior Partner H
+81 Quick Call+ on the Team Lead
+82 Shrug
+83 End turn
+84 Take URGENT
+85 Nobody
+86 Go to 2a, Elevator Pitch
+87 Look out of the window
+88 Go on
+89 Go to 3a, Closing-down sale
+90 Buy Everybody, Now
+91 Cross a line off your list
+92 Cross off The Gutters
+93 Go on
+94 Go to 4a, Ride the Bus
+95 Ride along to the office
+96 Reply All
+97 Doug sits down
+98 Set down Senior Partner+ behind Doug
+99 Set down Team Lead behind the Senior Partner
+100 Promotion on the Team Lead
+101 Quick Call+ on the Team Lead
+102 End turn
+103 Take Forty Voicemails
+104 Nobody
+105 Put on: Flat Cap
+106 Go on
+107 Go to 5b, The Garage
+108 Please Hold
+109 Doug sits down
+110 Set down Senior Partner+ at the front
+111 Set down Team Lead behind the Senior Partner
+112 Quick Call+ on Team Lead I
+113 Take Inbox Zero
+114 Nobody
+115 Put on: Pressed Chinos
+116 Go on
+117 Go to 6b, The Penthouse
+118 Doug sits down
+119 Set down Senior Partner+ at the front
+120 The Garage on the Intern
+121 The Drawer Nobody Opens on the Intern
+122 Press the Networker
+123 Set down Team Lead behind the Senior Partner
+124 Cc Everybody
+125 End turn
+126 Inbox Zero
+127 Press the Chief of Staff
+128 Quick Call+ on the Networker
+129 URGENT on the Senior Partner
+130 End turn
+131 Take Headcount
+132 Nobody
+133 Go on
+134 Go to 7b, A bed
+135 Go over your list
+136 Underline Team Lead
+137 Go to 8a, The Thirteenth Car Wash
+138 Please Hold
+139 Doug sits down
+140 Press the Networker
+141 Set down Senior Partner+ at the front
+142 Set down Team Lead+ behind the Senior Partner
+143 Headcount
+144 Quick Call+ on the Networker
+145 Cc Everybody
+146 The Lawn+ on King of the Car Washes L
+147 End turn
+148 Mine Too on the Team Lead
+149 None of them
+150 Nobody
+151 Go on
+152 Go to 1a, The Boathouse
+153 Please Hold
+154 Reply All
+155 Doug sits down
+156 Set down Senior Partner+ at the front
+157 URGENT on the Senior Partner
+158 Set down Team Lead+ behind the Senior Partner
+159 End turn
+160 Take Per My Last Email
+161 Nobody
+162 Go to 2a, Elevator Pitch
+163 Wait it out
+164 Go to 3a, Eight Screens
+165 Reply All
+166 Doug sits down
+167 Press Junior Banker C
+168 Set down Senior Partner+ at the front
+169 Set down Team Lead+ behind Senior Partner I
+170 Press Junior Banker E
+171 Mine Too on the Team Lead
+172 Move Junior Banker C to the front
+173 End turn
+174 URGENT on Senior Partner I
+175 End turn
+176 None of them
+177 Junior Banker goes on your list
+178 Go to 4b, Ride the Bus
+179 Go ashore
+180 Go to 5b, Closing-down sale
+181 Buy The Long Thread
+182 Cross a line off your list
+183 Cross off Accountability Partner
+184 Go on
+185 Go to 6a, The Charity Run
+186 Inbox Zero
+187 The Long Thread on the Run Club Captain
+188 Doug sits down
+189 Set down Senior Partner+ at the front
+190 Promotion on the Senior Partner
+191 Set down Team Lead+ behind the Senior Partner
+192 Headcount
+193 Mine Too on the Team Lead
+194 Shrug
+195 Lean on the horn
+196 End turn
+197 Please Hold
+198 Send the Motivational Speaker home
+199 Set down Junior Banker at the front
+200 Quick Call+ on the Team Lead
+201 End turn
+202 Take Crate of Cans
+203 Nobody
+204 Go to 7a, Elevator Pitch
+205 Ask him what it does
+206 Cross off The Drawer Nobody Opens
+207 Go on
+208 Go to 8b, A bed
+209 Go over your list
+210 Underline Junior Banker
+211 Go to 9a, The Trading Floor
+212 Doug sits down
+213 Please Hold
+214 The Long Thread on First-Year Lawyer B
+215 Set down Senior Partner+ at the front
+216 URGENT on Senior Partner L
+217 Set down Team Lead+ behind Senior Partner L
+218 End turn
+219 Take Open Plan+
+220 Nobody
+221 Go on
+222 Go to 1a, The Weather Room
+223 Doug sits down
+224 Reply All
+225 Set down Senior Partner+ at the front
+226 URGENT on the Senior Partner
+227 Set down Team Lead+ behind the Senior Partner
+228 Move the Newsletter Editor to the front
+229 End turn
+230 The Long Thread on the Chief Efficiency Officer
+231 Mine Too on the Team Lead
+232 Overtime
+233 Take Overqualified+
+234 Nobody
+235 Go to 2a, The Graveyard of Good Ideas
+236 Doug sits down
+237 Reply All+
+238 Reply All
+239 Press the Newsletter Editor
+240 Set down Senior Partner+ at the front
+241 Set down Team Lead+ behind the Senior Partner
+242 Everybody, Now
+243 End turn
+244 Overqualified+ on the Team Lead
+245 Take Sleep In
+246 Nobody
+247 Put on: Running Shoes
+248 Go on
+249 Go to 3a, Elevator Pitch
+250 Introduce them
+251 Cross off The Garage
+252 Underline URGENT
+253 Go on
+254 Go to 4a, A bed
+255 Go over your list
+256 Underline Please Hold
+257 Go to 5a, Closing-down sale
+258 Buy Everybody, Now+
+259 Cross a line off your list
+260 Cross off The Lawn+
+261 Go on
+262 Go to 6a, Ride the Bus
+263 Bury something of yours
+264 Cross off Shrug
+265 Cross off Shrug
+266 Go on
+267 Go to 7a, The Cold Plunge
+268 Doug sits down
+269 Please Hold+
+270 The Long Thread on the Intern
+271 Set down Senior Partner+ at the front
+272 Promotion on the Senior Partner
+273 Set down Team Lead+ behind the Senior Partner
+274 Headcount
+275 Overqualified+ on the Team Lead
+276 End turn
+277 Take Per My Last Email
+278 Nobody
+279 Go to 8a, A bed
+280 Go over your list
+281 Underline Per My Last Email
+282 Go to 9a, Hundred Zeros
+283 Doug sits down
+284 Reply All+
+285 Set down Junior Banker+ at the front
+286 Set down Team Lead+ behind Junior Banker L
+287 Promotion on the Team Lead
+288 Overqualified+ on the Team Lead
+289 Everybody, Now+
+290 Per My Last Email+ on the Department
+291 End turn
+292 Send the Rocket Scientist home
+293 Send Junior Banker F home
+294 Set down Senior Partner+ at the front
+295 URGENT+ on the Senior Partner
+296 End turn
+297 Per My Last Email on the One-Thing Man

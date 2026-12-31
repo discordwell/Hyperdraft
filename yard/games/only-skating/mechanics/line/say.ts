@@ -2,7 +2,7 @@
 // words (words.ts), the registry of what cards do (effects.ts) and the screens all say them from here.
 
 import { andList, capitalize } from "../../../../packages/core/src/index.ts";
-import type { FoeParts, GodTrick, Kind, LineView, Symbols } from "../types.ts";
+import type { GodTrick, Kind, LineView, Symbols } from "../types.ts";
 import { KINDS } from "../types.ts";
 import type { Closer } from "./in-place.ts";
 import { closes } from "./in-place.ts";
@@ -21,7 +21,7 @@ export function numberWord(n: number): string {
 export const whoCloses = (alone: Closer | null): string => capitalize(closes(alone));
 
 /** What `who` takes of her Block after an end of the turn, what it wears then where that is another number (a move of its own gives it more), and what else it does. */
-export const takesBlockWords = (who: string, n: number, wears: number, ...other: readonly string[]): string => `${who} ${andList([`takes the ${n} Block you have left`, ...(wears === n ? [] : [`wears ${wears} then`]), ...other])}.`;
+export const takesBlockWords = (who: string, { n, wears, first }: { readonly n: number; readonly wears: number; readonly first?: boolean }, ...other: readonly string[]): string => `${who} ${andList([first === true ? `takes all ${n} of your Block before it hits` : `takes the ${n} Block you have left`, ...(wears === n ? [] : [`wears ${wears} then`]), ...other])}.`;
 
 /** The points on her line that no card on it brought: what lay on it as it began (the last landing's Style, Block she lost), and what came besides. */
 export const ofNoCard = (v: Pick<LineView, "cards" | "points">): number => Math.max(0, Math.round((v.points.tricks - v.cards.reduce((n, c) => n + (c.framed !== undefined ? 0 : c.plain ? c.into ?? 0 : c.points), 0)) * 100) / 100);
@@ -73,14 +73,6 @@ export const figure = (x: number): string => String(Number(x.toFixed(2)));
 
 /** A card's words where she holds the Best Trick Medal: it changes what these mean. */
 export const medalSaid = (words: string): string => words.replaceAll("the trick before it", "the biggest trick in the line").replaceAll("the last trick in your line", "the biggest trick in your line");
-
-// What the Receiver asks for (tolls.ts), in words. They stand here since spots4.ts writes its sentences with them as it loads, and tolls.ts
-// asks half the rules: a ring that closed on 2026-12-25, and the wiki could not be built.
-export type Terms = NonNullable<FoeParts["hard"]["tolls"]>;
-/** So much of a hit of its in words: "its hit", "half its hit". */
-export const ofHit = (t: Terms, hit: string): string => (t.hit === 1 ? hit : `${shareWord(1 / t.hit)} ${hit}`);
-/** All four in one breath: "10 health, 2 a trick, a quarter of your health, or its hit". */
-export const tollsSaid = (t: Terms): string => `${t.flat} health, ${t.trick} a trick, ${shareWord(1 / t.share)} of your health, or ${ofHit(t, "its hit")}`;
 
 /** One of a band by the name they all have, "A Greedygut"; whoever is alone of his name, or is told from the others by a number, is called by it. Regression (played by thumb, 2026-12-28): "You can land only on Greedygut", whom the map calls the Greedyguts, read as two of them. */
 export const oneOf = (name: string): string => (/^(The|A) | the |\d$/.test(name) ? name : `A ${name}`);

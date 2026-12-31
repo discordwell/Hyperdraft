@@ -44,7 +44,9 @@ export type Stands = {
   corner?: number;
   /** Whoever signs starts on the step of the highest. */
   nepotism?: number;
-  /** Jobs for whoever goes home, before they go; and he can have any of his go home. */
+  /** Exit Interview: jobs for whoever goes home, before they go, for each evening they have stayed; and he can have any of his go home. */
+  farewell?: number;
+  /** The same as it was until 31 December 2026: so many for anybody. Only a fight that was saved then has it. */
   exit?: number;
   /** From the second round of a night on all that his hand over is so many times more: 1 doubled, 2 three times. */
   redeye?: number;
@@ -219,7 +221,7 @@ export const FIGHT_VERBS = {
   corner: verb<N, Work>({ run: (c, p) => c.stand("corner", p.n), words: (p) => `Whoever sits last in your row does everything ${p.n === 1 ? "twice" : `${p.n + 1} times`}`, worth: (p) => 22 * p.n, reads: ["people"] }),
   chairs: verb<N, Work>({ run: (c, p) => { c.stand("chairs", p.n); c.brings(p.n); }, words: (p) => `There are ${p.n} more seats in your row. ${["", "One", "Two", "Three", "Four"][p.n]} of yours come up for them, and cost nothing today`, worth: (p) => 12 * p.n, makes: ["people"] }),
   nepotism: verb<N, Work>({ run: (c, p) => { for (let i = 0; i < p.n; i++) c.highest(0); c.stand("nepotism", 1); }, words: (p) => `Your highest goes up ${one(p.n, "step")}. Whoever signs starts on the same one`, worth: (p) => 14 + 7 * p.n, reads: ["steps", "people"], makes: ["steps"] }),
-  exit: verb<N, Work>({ run: (c, p) => c.stand("exit", p.n), words: (p) => `From now on whoever goes home works ${p.n} times first`, worth: (p) => 5 * p.n, reads: ["people"] }),
+  exit: verb<N, Work>({ run: (c, p) => c.stand("farewell", p.n), words: (p) => `Whoever goes home does ${p.n} last jobs per evening they stayed`, worth: (p) => 8 * p.n, reads: ["people"] }),
   redeye: verb<N, Work>({ run: (c, p) => { c.cans(1, "all"); c.stand("redeye", p.n); }, words: (p) => `Everybody awake gets a can. After one round of Overtime hours count ${p.n === 1 ? "double" : p.n === 2 ? "triple" : `${p.n + 1} times`}`, worth: (p) => 6 + 16 * p.n, makes: ["cans"], reads: ["cans"] }),
   hold: verb<N, Work>({ run: (c, p) => { c.calls(p.n); c.stand("hold", 1); }, words: (p) => `Make ${one(p.n, "call")}. Whoever picks up leaves them ringing`, worth: (p) => 12 + 4 * p.n, reads: ["calls"], makes: ["calls"] }),
   returns: verb<N, Work>({ run: (c, p) => c.stand("returns", p.n), words: (p) => `Whatever you shrug off goes back up to them as hours${times(p.n).replace(/^ /, ", ")}`, worth: (p) => 10 * p.n }),
@@ -328,7 +330,8 @@ export const CARDS: Readonly<Record<string, Card>> = {
   // Ten more of what stays (30 December 2026): a given rare came in seven of ten runs, and people won where cards did not. Each does what no other card
   // does, and each may be the card a run is built on. Five of them ask who sits where, who goes home, or what a night is for.
   corner: card("rare", "people", 1, [{ v: "corner", n: 1 }], { does: [{ v: "corner", n: 2 }] }),
-  exit: card("rare", "people", 1, [{ v: "exit", n: 5 }], { does: [{ v: "exit", n: 8 }] }),
+  // Five times for whoever went, also for who had come the same morning, was the end of a room before its first evening, and nothing one had to wait or choose for (31 December 2026, players/notes/late.md).
+  exit: card("rare", "people", 1, [{ v: "exit", n: 3 }], { does: [{ v: "exit", n: 5 }] }),
   parachute: card("rare", "people", 1, [{ v: "parachute", n: 1 }], { does: [{ v: "parachute", n: 10 }] }),
   redeye: card("rare", "night", 1, [{ v: "redeye", n: 1 }], { does: [{ v: "redeye", n: 2 }] }),
   // His people and theirs share the seats, and here are two more of them (main, 30 December 2026: "a card, a piece of clothing or an act that brings one more chair is a find worth having").

@@ -176,7 +176,7 @@ export function stands(at: { readonly trick: Did; readonly next: Did | null; rea
 
 /**
  * Keeps the things of the place where the fight has them, and plays one's move as it moves, at the feet of whoever it is
- * done to. What came down on somebody stays on him; what comes again (the tram, the pram) is back in its place as her next
+ * done to. What came down on somebody stays on him; what comes again (the tram, the barrow) is back in its place as her next
  * turn begins (`turn`). The chalk on the thing is awake while the line would do the trick (`lit`), and struck as it is done.
  * `guard`: the Block a boss has as the page shows it now, whose plates go as it does.
  */
@@ -299,7 +299,7 @@ export function Pours(props: { readonly landed: Landed | null; readonly paid: Pa
 /** The things that take longer than a trick, ms: the bag goes with him who has it, the sand of the Deep End's cart is on her as his blow lands, his collection goes back up on its chains, and the Ditch's flood stands until it has cost her what it costs. */
 const LASTS: Readonly<Record<string, number>> = { falls: FALLS_MS, ...Object.fromEntries(Object.entries(TIPPED).map(([name, pots]) => [name, tipsFor(pots)])), bag: GOES_WITH_IT, water: 2300, cart: SAND_CART.ms, [DIPPED]: DIPS.ms, [HAULS]: HAULS_MS + SWINGS_ON };
 
-/** What stands loose on a stair and rolls to its foot as she first comes down there; where the pram is the trick's own thing, the trick has it. */
+/** What stands loose on a stair and rolls to its foot as she first comes down there; where the barrow (`pram`) is the trick's own thing, the trick has it. */
 const LOOSE = "pram";
 
 /** Where a new best is cut on the Stairs of Old: on the low wall, under her name as it goes up it (skin/spots/old-stairs.ts `hers`), clear of the ring, as shares of the stage. */

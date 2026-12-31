@@ -25,7 +25,7 @@ import type { ActDef, ActNo, ActionDef, ActionId, Amount, CaseDef, CaseId, Enemy
 import { HERO, actionId, leadId } from "../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../packages/lint/src/story/types.ts";
 import { parties, story } from "../bible/story.ts";
-import type { CaseLine, DebtFoeEv, FoeDebt, FoeHabit, FoeParts, FoeLine, HitFlag, Kind, LineFoeEv } from "../mechanics/types.ts";
+import type { CaseLine, DebtFoeEv, FoeDebt, FoeHabit, FoeTakes, FoeLine, HitFlag, Kind, LineFoeEv } from "../mechanics/types.ts";
 import { DEBT, KINDS, LINE, SHAPE_KIND } from "../mechanics/types.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import { habitTrait, getsUpTrait, noKind } from "../mechanics/line/habits.ts";
@@ -58,7 +58,7 @@ export type Does =
 export type Move = { readonly name: string; readonly how?: HowDone; readonly does: readonly Does[] };
 
 /** A foe: its name, its health, its moves once in order (`first`, core's opener) and its cycle after, its traits, and its habit, which is a trait with a rule of its own (line/habits.ts); `getsUp`, that it gets back up once (types.ts `FoeLine`); `other`, moves its order never comes to, which a rule puts in their place (Velvet's arm, line/park.ts). */
-export type Foe = { readonly name: string; readonly hp: number; readonly first?: readonly Move[]; readonly cycle: NonEmpty<Move>; readonly other?: readonly Move[]; readonly traits?: readonly TraitDef[]; readonly habit?: FoeHabit; readonly parts?: FoeParts; readonly getsUp?: true };
+export type Foe = { readonly name: string; readonly hp: number; readonly first?: readonly Move[]; readonly cycle: NonEmpty<Move>; readonly other?: readonly Move[]; readonly traits?: readonly TraitDef[]; readonly habit?: FoeHabit; readonly takes?: FoeTakes; readonly getsUp?: true };
 
 export const hit = (n: Amount, ...flags: HitFlag[]): Does => (flags.length === 0 ? { hit: n } : { hit: n, flags });
 export const hits = (n: number, times: number): Does => ({ hit: n, times });
@@ -102,7 +102,7 @@ export function foeDefOf(key: FoeKey, f: Foe, more: FoeMore = {}): EnemyDef {
   (f.other ?? []).forEach(idOf);
   const actions = distinct.map((m, i): ActionDef => ({ id: actionId(`${key}_${i}`), name: m.name, effect: effectOf(m), ...(m.how === undefined ? {} : { how: m.how }) })) as unknown as NonEmpty<ActionDef>;
   const role = more.role ?? (spec.kind === "boss" ? "boss" : undefined);
-  const data: FoeLine = { party: spec.party, ...(role === undefined ? {} : { role }), ...(f.habit === undefined ? {} : { habit: f.habit }), ...(f.getsUp === true ? { getsUp: true } : {}), ...(f.parts === undefined ? {} : { parts: f.parts }) };
+  const data: FoeLine = { party: spec.party, ...(role === undefined ? {} : { role }), ...(f.habit === undefined ? {} : { habit: f.habit }), ...(f.getsUp === true ? { getsUp: true } : {}), ...(f.takes === undefined ? {} : { takes: f.takes }) };
   const traits = [...(f.habit === undefined ? [] : [habitTrait(f.habit)]), ...(f.getsUp === true ? [getsUpTrait] : []), ...(f.traits ?? [])];
   return {
     id: foe(key),
@@ -155,9 +155,8 @@ const WALL = (block_: number, shove: number): Move => move("Plate Wall", "club",
 
 const CAPTAIN = { wall: WALL(14, 5), turn: TURN(7) };
 const hammer = (r: number): Move => move("Great Hammer", "club", hit(13 + 3 * (r - 1)));
-const OLD_NO = { post: move("Mind the Post", "club", block(6), hit(6)), nono: move("No, No, No", "club", hits(4, 3)) };
-/** One of his signs: it does nothing in his turn, and is against one kind of trick in hers. */
-const sign = (kind: Kind): Foe => ({ name: noKind(kind), hp: 14, habit: { does: "bans", kind, n: 2, hard: 4 }, cycle: [move("Stands There", null)] });
+/** One of The Great No's signs: it does nothing in his turn, and is against one kind of trick in hers. What each hits for is the number to turn for a harder or a kinder fight of his, and his health after it (players/below.ts `--read`). */
+const sign = (kind: Kind): Foe => ({ name: noKind(kind), hp: 14, habit: { does: "bans", kind, n: 4, hard: 8 }, cycle: [move("Stands There", null)] });
 const PROVOST = { whistle: move("Whistle", "fist", hit(7), line("whistle")), call: move("Call the Watch", null, { call: "trooper", upTo: 2 }) };
 const pistol = (r: number): Move => move("Pistol", "gun", hit(12 + 3 * (r - 1)));
 const CATHEDRAL = { glass: move("Stained Glass", "club", block(10), hit(7)) };
@@ -186,7 +185,7 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
     cycle: [move("Bless the Wheels", null, { mend: 5, all: "wright" }), move("Censer", "club", hit(6)), move("Grab at the Wheels", "fist", hit(5))],
   },
   // sim `attendant`: 21 health; polish with a hit of 4, the rope with a hit of 5, hit 7.
-  attendant: { name: "Attendant", hp: 21, cycle: [move("Polish", "club", hit(4), line("polish", 1)), move("Rope Off", "club", hit(5), line("rope")), move("Broom", "club", hit(7))] },
+  attendant: { name: "Attendant", hp: 21, cycle: [move("Polish", "club", hit(4), line("polish", 1)), move("Rope Off", "club", hit(5), line("rope")), move("Sweep", "club", hit(7))] },
   // sim `unbending_lite`: 40 health; the wall (Block 12, a shove of 4), hit 12, a turn spent turning for 5.
   knight: { name: "Unbending Sentry", hp: 40, cycle: [WALL(12, 4), move("Hammer", "club", hit(12)), TURN(5)] },
   // sim `the_provost`: 52 health; the whistle with a hit of 7, a pistol of 12 and 3 more each round, a trooper called.
@@ -229,24 +228,26 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
   // Whoever the Pay Wagon owes: one hit, for his money (mechanics/line/spots-bosses.ts).
   unpaid: { name: "Unpaid Trooper", hp: TROOPER_HP, traits: [{ id: "back_pay", name: "Back Pay", says: backPay(false), hardSays: backPay(true) }], cycle: [move("Take His Pay", "club", hit(2, "loot"))] },
   // The undercity's: each has a habit that goes after how she skates, and its moves are only hits. They hit half as hard
-  // again as the street's: whoever waits past Old No is the strongest thing in the act, and nobody has to come down here.
+  // again as the street's: whoever waits past The Great No is the strongest thing in the act, and nobody has to come down here.
   many: {
     name: "Brother Many",
     hp: 38,
-    traits: [{ id: "comes_apart", name: "Comes Apart", says: "When he falls, two Handfuls crawl out of the robe." }],
+    traits: [{ id: "comes_apart", name: "Comes Apart", says: "When he falls, two Tangles crawl out of the robe." }],
     cycle: [move("Laying On of Hands", "fist", hit(13)), move("A Long Sermon", "club", hits(4, 3)), move("Warm Embrace", "fist", hit(16))],
   },
-  handful: { name: "Handful", hp: 11, habit: { does: "worms", n: 1 }, cycle: [move("Nibble", "knife", hit(5)), move("Tickle", "fist", hit(6))] },
-  bedtime: { name: "Bedtime", hp: 32, habit: { does: "upLate", n: 3 }, cycle: [move("Tick", "club", hit(6)), move("Tock", "club", hit(6)), move("Lights Out", "knife", hit(12))] },
-  inspector: { name: "The Inspector", hp: 35, habit: { does: "unimpressed", n: 12 }, cycle: [move("Clipboard", "club", hit(10)), move("Tick a Box", "fist", block(8), hit(6)), move("Fail", "club", hit(14))] },
-  quiet: { name: "Quiet Please", hp: 34, habit: { does: "hush", n: 3 }, cycle: [move("Shh", "fist", hit(7)), move("Shh!", "fist", hit(10)), move("SHH", "fist", hit(14))] },
-  lost: { name: "Lost Property", hp: 33, habit: { does: "keeps", n: 4 }, cycle: [move("Umbrella", "knife", hit(9)), move("Rummage", "fist", hits(4, 2)), move("Chew", "club", hit(11))] },
+  handful: { name: "Tangle", hp: 11, habit: { does: "worms", n: 1 }, cycle: [move("Bite", "knife", hit(5)), move("Crawl In", "fist", hit(6))] },
+  bedtime: { name: "Hungry Tick", hp: 32, habit: { does: "upLate", n: 3 }, cycle: [move("Latch On", "club", hit(6)), move("Drink", "club", hit(6)), move("Drink Deep", "knife", hit(12))] },
+  inspector: { name: "Limpet", hp: 35, habit: { does: "unimpressed", n: 12 }, cycle: [move("Shove", "club", hit(10)), move("Clamp Down", "fist", block(8), hit(6)), move("Come Down on Her", "club", hit(14))] },
+  quiet: { name: "The Lapse", hp: 34, habit: { does: "hush", n: 3 }, cycle: [move("Long Fingers", "fist", hit(7)), move("Lean Over", "fist", hit(10)), move("Close Round Her", "fist", hit(14))] },
+  lost: { name: "Picker", hp: 33, habit: { does: "keeps", n: 4 }, cycle: [move("Jab", "knife", hit(9)), move("Rummage", "fist", hits(4, 2)), move("Tear", "club", hit(11))] },
+  // He never hits her: his signs do (`sign`), and when one goes up is his place's (mechanics/line/spots-hard.ts). His
+  // fight is the cast's (docs/yard/only-skating/cast.md, 2; the owner, 31 December 2026, BRIEF 5.260: "his whole thing was
+  // just putting up no-no skating signs").
   old_no: {
-    name: "Old No",
-    hp: 92,
-    // The small one first: nobody is met with a No before she has seen what his signs do.
-    ...rounds((r) => [OLD_NO.post, move("No", "club", hit(11 + 3 * (r - 1))), OLD_NO.nono]),
-    traits: [{ id: "firmer", name: "Louder Each Time", says: "His No hits 3 more each time he says it." }],
+    name: "The Great No",
+    hp: 137,
+    cycle: [move("No.", null)],
+    traits: [{ id: "one_more", name: "One More Every Turn", says: "As each of your turns starts he nails up one more sign, against the kind you did most." }],
   },
   no_spin: sign("spin"),
   no_grind: sign("grind"),
@@ -569,15 +570,15 @@ export const ACT1_ROOMS: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a1-boss": ["unpaid", "unpaid", "pay_wagon"], // the first of the queue
   "a1-clock": ["town_clock"], // nobody else
   "a1-giant": ["giant"], // nobody has room beside him
-  // The undercity: a clock that wants her down at once beside an inspector who takes only big landings, and a hush on her
-  // third trick beside a trunk that eats what she does not play.
+  // The undercity: a tick that fills with every turn she rides beside a limpet that only big landings tip over, and one that
+  // swallows her third trick beside one that takes what she does not play.
   "a1-under-robe": ["many"],
   "a1-under-safety": ["bedtime", "inspector"],
   "a1-under-hush": ["quiet", "lost"],
   "a1-under-last": ["old_no"],
 };
 
-/** What crawls out of a fight once its room is cleared: Brother Many's two Handfuls. */
+/** What crawls out of a fight once its room is cleared: Brother Many's two Tangles. */
 const ACT1_WAVES: Readonly<Record<string, NonEmpty<FoeKey>>> = { "a1-under-robe": ["handful", "handful"] };
 
 /** Act 1, as the story's act card names it. Its midpoint is the nave, the plain fight nearest the act's middle row. */

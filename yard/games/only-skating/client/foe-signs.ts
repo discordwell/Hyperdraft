@@ -32,6 +32,7 @@ export const MECH_GLYPH: Readonly<Record<string, GlyphName>> = {
   frame: "framed",
   aim: "aim",
   collect: "collect",
+  strip: "no-guard",
   lift: "shorthanded",
   pocket: "seized",
 };

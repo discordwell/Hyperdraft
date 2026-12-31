@@ -1,0 +1,281 @@
+1 Take the Track Pants
+2 Go to 1a, Two Lawns
+3 The Gutters on Intern B
+4 The Drawer Nobody Opens on Intern B
+5 Shrug
+6 End turn
+7 The Lawn on the Accountability Partner
+8 The Garage on the Accountability Partner
+9 Promotion on Intern B
+10 End turn
+11 Overtime
+12 Take Quick Call
+13 Accountability Partner goes on your list
+14 Go to 2a, Ride the Bus
+15 Look under the seats
+16 Go on
+17 Go to 3a, Elevator Pitch
+18 Help her carry
+19 Go on
+20 Undo
+21 Put on: Work Jacket
+22 Go on
+23 Go on
+24 Go to 4a, The House with the Three Phones
+25 The Garage on Intern B
+26 The Drawer Nobody Opens on Intern B
+27 Set down Accountability Partner behind Intern B
+28 The Lawn on the Networker
+29 End turn
+30 Mine Too on the Networker
+31 Quick Call on the Networker
+32 Promotion on Intern B
+33 Press the Side Hustler
+34 End turn
+35 Quick Call on Intern B
+36 Take Read Receipts
+37 Networker goes on your list
+38 Go on
+39 Go to 5a, Closing-down sale
+40 Buy Micromanager
+41 Buy The Seating Plan+
+42 Go on
+43 Go to 6b, The House on the Golf Course
+44 Set down Networker behind Doug
+45 Set down Accountability Partner behind the Networker
+46 The Lawn on Intern D
+47 The Garage on Intern D
+48 Shrug
+49 End turn
+50 Read Receipts
+51 Quick Call on the Networker
+52 Shrug
+53 Press the Note Taker
+54 End turn
+55 The Drawer Nobody Opens on the Note Taker
+56 The Seating Plan+
+57 Quick Call on the Networker
+58 End turn
+59 Take URGENT
+60 Senior Partner goes on your list
+61 Put on: Old Bike Helmet
+62 Go on
+63 Go to 7b, A bed
+64 Go over your list
+65 Underline Senior Partner
+66 Go to 8a, Lunch with Dad
+67 Press Bryce
+68 Set down Networker+ behind Doug
+69 Promotion on the Networker
+70 Quick Call on the Networker
+71 Set down Senior Partner+ behind the Networker
+72 End turn
+73 Take Trophy Shelf
+74 Nobody
+75 Go on
+76 Go to 1b, The Law Office
+77 Set down Networker+ behind Doug
+78 Micromanager
+79 The Drawer Nobody Opens on First-Year Lawyer B
+80 Quick Call on the Networker
+81 Set down Senior Partner+ behind the Networker
+82 Take The Passwords
+83 Nobody
+84 Go to 2b, Elevator Pitch
+85 Hold the tray for somebody
+86 Go on
+87 Go to 3c, The Penthouse
+88 Read Receipts+
+89 Set down Networker+ behind Doug
+90 Set down Senior Partner+ behind Networker I
+91 Promotion on the Senior Partner
+92 Move Networker C behind Networker I
+93 End turn
+94 The Passwords
+95 End turn
+96 Take Everybody, Now
+97 Nobody
+98 Put on: Rubber Boots
+99 Go on
+100 Go to 4b, Elevator Pitch
+101 Wait it out
+102 Go to 5b, Closing-down sale
+103 Buy Quick Call
+104 Buy Reply All
+105 Cross a line off your list
+106 Cross off The Lawn
+107 Go on
+108 Go to 6b, The Retirement Villa
+109 Set down Networker+ behind Doug
+110 Read Receipts+
+111 Mine Too on the Networker
+112 Quick Call on the Networker
+113 Set down Senior Partner+ behind the Networker
+114 Take Inbox Zero
+115 Nobody
+116 Put on: Dish Gloves
+117 Go on
+118 Go to 7b, A bed
+119 Go over your list
+120 Underline Everybody, Now
+121 Go to 8a, The Writing Retreat
+122 Reply All
+123 Read Receipts+
+124 Set down Networker+ behind Doug
+125 Everybody, Now+
+126 Quick Call+ on the Networker
+127 Set down Senior Partner+ behind the Networker
+128 Take The Red-Eye
+129 Nobody
+130 Go on
+131 Go to 1a, The Glass Floor
+132 Inbox Zero
+133 Set down Senior Partner+ behind Doug
+134 Set down Networker+ behind Doug
+135 Quick Call on the Networker
+136 URGENT on Senior Partner I
+137 End turn
+138 None of them
+139 Nobody
+140 Go on
+141 Go to 2a, Elevator Pitch
+142 Say: "Let's circle back."
+143 Write again Quick Call+
+144 Go on
+145 Go to 3a, The Red Telephone
+146 Press the Networker
+147 Set down Networker+ behind Doug
+148 Set down Senior Partner+ behind Networker I
+149 Move Networker C behind Networker I
+150 Press Side Hustler E
+151 Everybody, Now+
+152 Mine Too on Networker I
+153 Move Side Hustler B behind the Accountability Partner
+154 End turn
+155 Set down Accountability Partner behind Networker I
+156 Mine Too on Networker I
+157 Shrug
+158 Press Side Hustler F
+159 End turn
+160 Promotion on the Senior Partner
+161 Quick Call+ on Networker I
+162 Crate of Cans+
+163 Press the Press Secretary
+164 End turn
+165 The Seating Plan+
+166 Overtime
+167 Take Please Hold+
+168 Nobody
+169 Go on
+170 Go to 4a, A bed
+171 Go over your list
+172 Underline URGENT
+173 Go to 5a, The Embassy
+174 Please Hold+
+175 Set down Networker+ behind Doug
+176 Quick Call on the Networker
+177 Set down Senior Partner+ behind the Networker
+178 End turn
+179 None of them
+180 Nobody
+181 Put on: Flat Cap
+182 Go on
+183 Go to 6a, Closing-down sale
+184 Buy The Long Thread+
+185 Cross a line off your list
+186 Cross off The Drawer Nobody Opens
+187 Go on
+188 Go to 7b, Elevator Pitch
+189 Say that you do nothing
+190 Go on
+191 Go to 8b, A bed
+192 Go over your list
+193 Underline Promotion
+194 Go to 9a, Second Breakfast
+195 Answer: Sure: 3 energy, 2 cards, then 14 h an evening
+196 Set down Networker+ behind Doug
+197 Inbox Zero
+198 The Seating Plan+
+199 Everybody, Now+
+200 Mine Too on Doug
+201 Mine Too on Doug
+202 Quick Call+ on Doug
+203 The Long Thread+ on the Angel Investor
+204 The Passwords+
+205 Set down Senior Partner+ behind the Networker
+206 End turn
+207 End turn
+208 Take Read Receipts+
+209 Nobody
+210 Go on
+211 Go to 1a, The Launch Pad
+212 Set down Networker+ behind Doug
+213 The Seating Plan+
+214 Everybody, Now+
+215 Quick Call+ on Doug
+216 The Long Thread+ on the Rocket Scientist
+217 Set down Senior Partner+ behind the Networker
+218 Take Bring a Friend+
+219 Nobody
+220 Go to 2a, Ride the Bus
+221 Count them
+222 Go on
+223 Go to 3a, The House of the Man Who Finished the Board Game
+224 Set down Networker+ behind Doug
+225 Inbox Zero
+226 The Seating Plan+
+227 Bring a Friend+
+228 Quick Call+ on Doug
+229 Out of Office+
+230 Undo
+231 Undo
+232 Set down Senior Partner+ behind the Networker
+233 Quick Call+ on Doug
+234 URGENT+ on the Senior Partner
+235 End turn
+236 Take Everybody, Now+
+237 Nobody
+238 Put on: Running Shoes
+239 Go on
+240 Go to 4a, Elevator Pitch
+241 Don't say anything
+242 Write again URGENT+
+243 Go on
+244 Go to 5a, The Power Station
+245 Set down Networker+ behind Doug
+246 Inbox Zero
+247 Please Hold+
+248 The Long Thread+ on the Morning Person
+249 Set down Senior Partner+ behind Networker H
+250 The Passwords+
+251 End turn
+252 None of them
+253 Nobody
+254 Go to 6b, A bed
+255 Go over your list
+256 Underline Reply All
+257 Go to 7c, Closing-down sale
+258 Buy Somebody's Wedding
+259 Cross a line off your list
+260 Cross off The Garage
+261 Go on
+262 Go to 8c, A bed
+263 Go over your list
+264 Underline Somebody's Wedding
+265 Go to 9a, Hundred Zeros
+266 Set down Networker+ behind Doug
+267 Please Hold+
+268 Set down Senior Partner+ behind the Networker
+269 Read Receipts+
+270 Move the Department behind the Other Department
+271 End turn
+272 Press the Rocket Scientist
+273 Set down Accountability Partner behind the Senior Partner
+274 Everybody, Now+
+275 Somebody's Wedding+
+276 The Passwords+
+277 Inbox Zero
+278 Read Receipts+
+279 Quick Call+ on the Networker
+280 URGENT+ on the Senior Partner
+281 End turn

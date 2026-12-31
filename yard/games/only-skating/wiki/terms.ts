@@ -316,7 +316,7 @@ export function termsFor(g: Game): GameTerms {
   const mark = (id: string, name: string): Draft => {
     const all = sentencesOf(rules.get("line.marks") ?? "");
     const from = all.findIndex((s) => s.startsWith(`${name}: `));
-    const to = all.findIndex((s, i) => i > from && /^[A-Z][a-z]+(: | takes )/.test(s));
+    const to = all.findIndex((s, i) => i > from && /^(?:[A-Z][a-z]+(?: (?:[A-Z][a-z]+|to))*: |[A-Z][a-z]+ takes )/.test(s));
     const own = from < 0 ? [] : all.slice(from, to < 0 ? undefined : to);
     const said = own.map((s, i) => (i === 0 ? capitalize(s.slice(name.length + 2)) : s));
     return { id, name, kind: "term", forms: [name], short: said.slice(0, 2).join(" "), rules: only("line.marks"), page: said, glyph: id };
@@ -437,9 +437,9 @@ export function termsFor(g: Game): GameTerms {
     mark("roped", "Roped"),
     mark("whistled", "Whistled"),
     mark("marked", "Off Balance"),
-    mark("heckled", "Heckled"),
+    mark("heckled", "Seen Before"),
     mark("shorthanded", "Shorthanded"),
-    mark("framed", "Framed"),
+    mark("framed", "Stuck to Him"),
     { id: "stale", name: "Stale", kind: "term", forms: ["stale"], short: `The same card again in one line counts ${stepsSaid(t)}.`, rules: only("line.stale"), glyph: "stale" },
     { id: "round", name: "Round", kind: "term", forms: ["gone round", "rounds in a turn"], short: "Under No Brakes, all you play from one trick to that same card again, in one turn.", rules: only("line.stale") },
     { id: "sand", name: "Sand", kind: "term", forms: ["Sand"], short: about("line.marks", "Sand")[0] ?? "", rules: only("line.marks"), page: about("line.marks", "Sand"), glyph: "sand" },

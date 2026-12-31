@@ -125,18 +125,18 @@ const cast: Bible["cast"] = [
   // (names/searched.json holds both names).
   { id: "restless", name: "one of the Bought", role: "minor" },
   { id: "hunter", name: "the Huntsman", role: "minor" },
-  { id: "clown", name: "a Mummer", role: "minor" },
+  { id: "clown", name: "a Crusher", role: "minor" },
   { id: "turncoat", name: "an Oathless knight", role: "minor" },
   { id: "seer", name: "one of the Forewarned", role: "minor" },
   { id: "taker", name: "a Bailiff", role: "minor" },
-  // Two who came to see the collection: one reviews it, and one hangs it.
-  { id: "reviewer", name: "a critic", role: "minor" },
-  { id: "hanger", name: "a picture framer", role: "minor" },
-  // The undercity's: each keeps one petty rule of the Management's, and means it.
+  // Two more of Lord Alabaster's steel dead (docs/yard/only-skating/cast.md, 3): the one at his guns, and the one who fetches his iron home.
+  { id: "reviewer", name: "a Gunner", role: "minor" },
+  { id: "hanger", name: "a Magnet", role: "minor" },
+  // The undercity's: the swarm of the front, grown old under the city, where it eats time.
   { id: "robe", name: "Brother Many", role: "minor" },
-  { id: "warden", name: "the Inspector", role: "minor" },
-  { id: "hush", name: "Quiet Please", role: "minor" },
-  { id: "refuser", name: "Old No", role: "minor" },
+  { id: "warden", name: "the Limpet", role: "minor" },
+  { id: "hush", name: "the Lapse", role: "minor" },
+  { id: "refuser", name: "the Great No", role: "minor" },
 ];
 
 // ---- What is so on every page --------------------------------------------------------------------------------------
@@ -168,7 +168,7 @@ const facts: Bible["facts"] = [
   { id: "boss-1.tie", says: "The Pay Wagon runs on the gods' power, which Velvet sold the Colonel.", tie: { from: "boss-1", to: "villain", how: "staked by" } },
   { id: "boss-2.why", says: "Suet the Cook has promised his whole camp that she is dinner, and the camp sits across the only road to the dome." },
   { id: "boss-2.harm", says: "The Cook has carried Nibs off to the pot for refusing to bring her in.", harm: { by: "boss-2", to: "tagalong" } },
-  { id: "boss-2.tie", says: "Velvet sold the Cook his glowing cleaver.", tie: { from: "boss-2", to: "villain", how: "staked by" } },
+  { id: "boss-2.tie", says: "Velvet sold the Cook his cleaver.", tie: { from: "boss-2", to: "villain", how: "staked by" } },
   { id: "boss-3.harm", says: "Lord Alabaster will have the Deep End filled with sand sooner than see it skated.", harm: { by: "boss-3", to: "player" } },
   { id: "boss-3.tie", says: "At the pool's edge the lord buys the gods' power from Velvet to keep her off his floor.", tie: { from: "boss-3", to: "villain", how: "staked by" } },
   { id: "turn.cost", says: "Velvet asked the dark gods never to let her fall, and the price is that she never lands: her wheels have not touched the ground since." },
@@ -199,8 +199,8 @@ const act1: Scene[] = [
     meets: meet(["player", "narrator"], ["sweeper", "narrator"], ["boss-3", "boss-3"], ["mentor", "mentor"], ["sellers", "mentor"]),
     objects: ["obj.hook"], states: ["hook.goal", "want.ground"],
     lines: [
-      say("narrator", "Everybody in this city is at war. Scuff would rather be skating.", { when: "the first picture: a black cathedral city under searchlights and far guns, a column of the Levy marching over a bridge, a row of the Unbending standing on the wall as still as pillars, drop ships crossing the sky, and high above them all one small, slight woman on a handrail" }),
-      say("boss-3", "Please get off. You're standing on my collection.", { when: "the second picture: a square of the street goes up on four taut chains with Scuff's wheels on it, earth, roots and a broken pipe hanging from its under side, and the hole it was torn from is in the street below it; a velvet rope is round it already and an Attendant sweeps up at the hole, and Lord Alabaster stands in front, more than twice her height, a little carved hand on a rod held out to her" }),
+      say("narrator", "Everybody in this city is at war. Scuff would rather be skating.", { when: "the first picture: a black cathedral city under searchlights and far guns, a column of the Levy marching over a bridge, a row of the Unbending standing on the wall as still as pillars, candle wax down their shoulders, drop ships crossing the sky, and high above them all one small, slight woman on a handrail" }),
+      say("boss-3", "Please get off. You're standing on my collection.", { when: "the second picture: a square of the street goes up on four taut chains with Scuff's wheels on it, earth, roots and a broken pipe hanging from its under side, and the hole it was torn from is in the street below it; a red rope is round it already and an Attendant kneels at the hole, and Lord Alabaster stands in front, a steel skeleton with slabs of white stone for shoulders, more than twice her height, one flat hand held out to her and in the other the blade he has just cut the square out with" }),
       say("player", "I'm not taking anything. I'm only skating it."),
       say("player", "So I jumped. Lord Alabaster's got the Deep End too, our oldest pool. I'm going to skate it.", { when: "the third picture, in Wheels's shop, where she tells her of the street that went up: the whole road as a page of the zine, from the city to the dome with the pool in it, and under the road one long black hand held out of the dark, with DON'T written over it in an old skater's hand" }),
       say("mentor", "Velvet will offer you a hand. It never ends well."),
@@ -232,7 +232,7 @@ const act1: Scene[] = [
   ...his("a1-boss", {
     key: "a1-late", act: 1, day: 10, slot: "late", title: "The Gate", fight: false,
     meets: meet(["boss-1", "boss-1"]), names: { people: ["boss-1", "villain"] }, states: ["boss-1.why", "boss-1.tie"],
-    opening: say("boss-1", "Men! That skater is carrying your back pay! Bring it to me and you'll all be paid in full!", { when: "from the top of the Pay Wagon, a strongbox on tracks with a cannon on it, parked in the only gate out of the city, to the whole Levy drawn up before it; two of the Unbending stand either side of the gate; a crack of dark light runs along its cannon, in the shape of the sign the zine draws for spin, and Velvet is skating away from it" }),
+    opening: say("boss-1", "Men! That skater is carrying your back pay! Bring it to me and you'll all be paid in full!", { when: "from the top of the Pay Wagon, a strongbox on tracks with a cannon on it, parked in the only gate out of the city, to the whole Levy drawn up before it; two of the Unbending stand either side of the gate; the sign the zine draws for spin is burnt black into its cannon, and Velvet is skating away from it" }),
   }),
   { key: "a1-boss", act: 1, day: 12, slot: "boss", title: "The Pay Wagon", fight: true, names: { people: ["boss-1"] } },
   { key: "a1-clock", act: 1, day: 12, slot: "boss", title: "The Gatehouse Clock", fight: true },
@@ -269,14 +269,16 @@ const act1: Scene[] = [
 //
 // The owner, by voice, on the undercity: "the most gnarly cosmic horror shit from the 80s and all of it is out to get you
 // because they all hate fun. [...] You just have to have a creepy-ass robed alien humanoid that's made of fucking worms,
-// okay?" Brother Many is that one, and the first thing down there on every run. The rest are his colleagues: municipal,
-// polite, and wrong. No war reaches here, and nobody wants her loot; they want her to stop.
+// okay?" Brother Many is that one, and the first thing down there on every run. The others are the same swarm that eats the
+// ground at the front (`swarm`), only older: down here it eats time. Whoever waits feeds it, and a skater starves it,
+// because time flies when you're having fun, so they want her to stop. (The owner, 31 December 2026, BRIEF 5.260: "the whole
+// bedtime theme needs to go"; docs/yard/only-skating/cast.md, 1.)
 
 act1.push(
   fight("a1-under-robe", 1, 4, "Brother Many", { meets: meet(["robe", "robe"]) }),
-  fight("a1-under-safety", 1, 5, "Health and Safety", { meets: meet(["warden", "warden"]) }),
-  fight("a1-under-hush", 1, 5, "The Reading Room", { meets: meet(["hush", "hush"]) }),
-  hard("a1-under-last", 1, 8, "Old No", { meets: meet(["refuser", "refuser"]) }),
+  fight("a1-under-safety", 1, 5, "The Waiting Room", { meets: meet(["warden", "warden"]) }),
+  fight("a1-under-hush", 1, 5, "Two Out of Three", { meets: meet(["hush", "hush"]) }),
+  hard("a1-under-last", 1, 8, "The Great No", { meets: meet(["refuser", "refuser"]) }),
 );
 
 // ---- 7.2 Act 2, No Man's Land ---------------------------------------------------------------------------------------
@@ -307,7 +309,7 @@ const act2: Scene[] = [
   ...his("a2-boss", {
     key: "a2-mid", act: 2, day: 6, slot: "midpoint", title: "The Cook's Fire", fight: false,
     meets: meet(["boss-2", "villain"]), names: { people: ["boss-2", "villain"] }, states: ["boss-2.tie", "boss-4.harm"],
-    opening: shown("From the lip of a trench she watches Velvet hand the Cook a cleaver that glows with dark light; in the firelight Velvet's shadow on the trench wall has horns."),
+    opening: shown("From the lip of a trench she watches Velvet hand the Cook a cleaver, handle first, as long as a propeller blade; in the firelight Velvet's shadow on the trench wall has horns."),
     lines: [
       say("villain", "I sell to everybody in your way, Scuff."),
       say("villain", "I can make it so you never fall again, if you want.", { hint: { cover: "It is one more thing she sells." } }),
@@ -371,7 +373,7 @@ const act3: Scene[] = [
     opening: shown("The dome's door, a hundred feet high, and she is very small in it; inside, under a painted blue noon, bowls and ramps and stair sets stand on plinths behind ropes."),
   },
   { key: "a3-first-brooms", act: 3, day: 1, slot: "cold-open", group: "a3-first", title: "Attendants", fight: true },
-  { key: "a3-first-play", act: 3, day: 1, slot: "cold-open", group: "a3-first", title: "The Play", fight: true, meets: meet(["clown", "clown"]) },
+  { key: "a3-first-play", act: 3, day: 1, slot: "cold-open", group: "a3-first", title: "Three Locks", fight: true, meets: meet(["clown", "clown"]) },
   // Home, a picture: who else got this far. Beside the top name somebody has scratched the four kinds' signs twice over:
   // the 8x4, for whoever looks, and no line points at it.
   {
@@ -384,7 +386,7 @@ const act3: Scene[] = [
     key: "a3-mid", act: 3, day: 6, slot: "midpoint", title: "The Exhibits", fight: false,
     names: { people: ["villain"] },
     opening: shown("Every famous spot she has ever heard of stands on a plinth behind a rope, kept like new. At the far end of the dome something as big as a cathedral stands under a dust sheet, with no rope round it."),
-    drawn: [{ what: "Two Attendants polish her wheel marks off an old stair set behind her with the light of their blades. Velvet has drifted down the same stairs, and there is nothing behind her to polish; her shadow on the plinths reaches the ribs of the dome.", hint: { cover: "An Attendant: \"Madam Velvet never leaves any marks, miss.\"" } }],
+    drawn: [{ what: "Two Attendants on one knee scrape her wheel marks off an old stair set behind her with their blades. Velvet has drifted down the same stairs, and there is nothing behind her to scrape off; her shadow on the plinths reaches the ribs of the dome.", hint: { cover: "An Attendant: \"Madam Velvet never leaves any marks, miss.\"" } }],
     lines: [say("sweeper", "Madam Velvet never leaves any marks, miss. Please try to be more like her.")],
   },
   // The turn (7.5): the first thing nothing explains away. She cannot come down. The lord's threat has a condition and
@@ -401,7 +403,7 @@ const act3: Scene[] = [
   },
   // She drops in once, here, as the fight opens (LN283), and calls his threat: the last fight is skated in the pool
   // itself, with the sand coming in because she rolled in and never on a count. The lord buys what she would not, in
-  // front of her. His glove is dress, and the scuff on it is the story's.
+  // front of her. The crack in him is the story's: his floor and he are one stone.
   {
     key: "a3-boss", act: 3, day: 12, slot: "boss", title: "Lord Alabaster", fight: true,
     names: { people: ["boss-3", "villain"] }, states: ["boss-3.tie"],
@@ -413,9 +415,9 @@ const act3: Scene[] = [
     key: "a3-close", act: 3, day: 13, slot: "cutscene", title: "One Session", fight: false,
     meets: meet(["chaser", "chaser"]), names: { people: ["boss-3"] }, states: ["want.loot", "end.ridden"],
     lines: [
-      say("boss-3", "Don't clean that off. It's in my collection now.", { when: "Scuff carving the Deep End under the painted noon; over her the lord has got hold of the broom an Attendant is about to take her line off the wall with" }),
+      say("boss-3", "Don't clean that off. It's in my collection now.", { when: "Scuff carving the Deep End under the painted noon; over her the lord holds an Attendant's blade back by its edge, and with the other hand hangs a paper label on her line" }),
       // 2026-12-13, LN259, the owner's word, kept: "booty", in a sergeant's mouth, in earnest.
-      say("chaser", "She can keep her rucksack, lads. Put it down as lost booty.", { when: "on the plinth behind the pool, his section sitting on the coping to watch, their sacks still empty; he is the oldest of them, bareheaded, with the three stripes" }),
+      say("chaser", "She can keep her rucksack, lads. Put it down as lost booty.", { when: "on the edge of the pool, barefoot, his sacks folded beside him; he is sixty and bareheaded, with the three stripes, and far behind him his men climb out through a hole in the glass, going home" }),
     ],
   },
 
@@ -424,17 +426,17 @@ const act3: Scene[] = [
   after("a3-ledges", fight("a3-seen", 3, 4, "More Attendants")),
   fight("a3-masks", 3, 3, "The Forewarned", { meets: meet(["seer", "seer"]) }),
   fight("a3-ditch", 3, 3, "The Ditch"),
-  fight("a3-review", 3, 2, "First Night", { meets: meet(["reviewer", "reviewer"]) }),
-  // He takes her best trick for the wall, and she gets it back by landing on him.
+  fight("a3-review", 3, 2, "The Proving Ground", { meets: meet(["reviewer", "reviewer"]) }),
+  // He pulls her best trick off her line, and she gets it back by landing on him.
   fight("a3-hook", 3, 3, "One for the Wall", { meets: meet(["hanger", "hanger"]) }),
   fight("a3-blind", 3, 4, "Bad News", { meets: meet(["seer", "seer"]) }),
-  fight("a3-next", 3, 5, "Next in Line", { meets: meet(["taker", "taker"]) }),
-  after("a3-hook", fight("a3-bids", 3, 7, "Two Bidders", { meets: meet(["hanger", "hanger"]) })),
-  hard("a3-private", 3, 5, "Private View", { meets: meet(["hanger", "hanger"]) }),
+  fight("a3-next", 3, 5, "Single File", { meets: meet(["taker", "taker"]) }),
+  after("a3-hook", fight("a3-bids", 3, 7, "Poles Apart", { meets: meet(["hanger", "hanger"]) })),
+  hard("a3-private", 3, 5, "Load-Bearing", { meets: meet(["hanger", "hanger"]) }),
   hard("a3-oath", 3, 4, "The Oathless", { meets: meet(["turncoat", "turncoat"]) }),
   // It reads whether or not the run owes: either they are collecting, or they are early.
   fight("a3-early", 3, 5, "The Bailiffs", { meets: meet(["taker", "taker"]) }),
-  after("a3-first-play", fight("a3-rewrite", 3, 7, "The Play, Again", { meets: meet(["clown", "clown"]) })),
+  after("a3-first-play", fight("a3-rewrite", 3, 7, "Play Dead", { meets: meet(["clown", "clown"]) })),
   fight("a3-lost", 3, 7, "A Long Way for a Bag"),
   fight("a3-famous", 3, 8, "The Stairs of Old"),
 ];
@@ -455,7 +457,7 @@ const act4: Scene[] = [
     key: "a4-open", act: 4, day: 0, slot: "cutscene", title: "Not That One", fight: false,
     names: { people: ["boss-3", "villain"] }, states: ["boss-3.price"],
     lines: [
-      say("villain", "This is the one park he never showed anybody. Skate it with me, and free me from the dark gods. I want to touch the ground again, even if I fall.", { when: "drifting down beside Scuff, a finger's width above the tiles; at the far end of the dome the dust sheet as big as a cathedral is sliding off something by itself, with dark light under it, and the lord stands before it one hand out" }),
+      say("villain", "This is the one park he never showed anybody. Skate it with me, and free me from the dark gods. I want to touch the ground again, even if I fall.", { when: "drifting down beside Scuff, a finger's width above the tiles; at the far end of the dome the dust sheet as big as a cathedral is sliding off something by itself, and the lord stands before it and looks small for once" }),
       say("player", "I will. I need to sit down first."),
     ],
   },
@@ -475,7 +477,7 @@ const act4: Scene[] = [
   {
     key: "a4-boss", act: 4, day: 2, slot: "boss", title: "The Last Park", fight: true,
     meets: meet(["holder", "holder"]), names: { people: ["villain"] }, states: ["boss-4.why"],
-    opening: say("villain", "They'll let me go if I bring them you. Knock me down first, love.", { when: "the Last Park in the dark: a stair set, rails, a bowl and a ramp in white concrete nobody has touched, the dust sheet in folds round it, one god's sign burning in dark light in each of its four corners, and Bailiffs sitting along its rails; Velvet waits in the middle, a finger's width above the floor" }),
+    opening: say("villain", "They'll let me go if I bring them you. Knock me down first, love.", { when: "the Last Park in the dark: a stair set, rails, a bowl and a ramp in white concrete nobody has touched, the dust sheet behind it in a heap as high as a hill, one god's sign cut an arm deep into the concrete in each of its four corners, black, and Bailiffs sitting along its rails; Velvet waits in the middle, a finger's width above the floor" }),
     drawn: [{ what: "Hit again, Velvet's shadow stands up off the floor of the park, horned, in a long coat, with a hooked blade in one hand, and lifts her by the collar with the other.", hint: { cover: null } }],
     lines: [
       say("villain", "I can't fall. I asked them.", { when: "beaten once: she hangs in the air with her head down, at 1 health, and nothing holds her up", hint: { cover: null } }),
@@ -635,31 +637,31 @@ export type Party = {
 export const parties = {
   conscripts: { name: "the Levy", trope: "the empire's conscript infantry", acts: [1, 2, 3], want: "her loot, which they call booty: it is their back pay", glance: "mismatched helmets, long mud-heavy greatcoats, long guns with bayonets fixed, empty sacks; they come in ranks" },
   officers: { name: "the Provosts", trope: "the political officers", acts: [1], want: "to make an example of her, so that no trooper thinks of skating off", glance: "peaked caps, long black leather coats, a whistle and a heavy pistol, always drawn" },
-  nuns: { name: "the Sisters of the Stair", trope: "the warrior nuns", acts: [1], want: "her back up the holy stair on her knees", glance: "armoured nuns in tall starched white headdresses over black plate, with door-shaped shields and long swords, a hand bell at the belt" },
-  priests: { name: "the Wrights", trope: "the machine priests", acts: [1], want: "her wheels: every wheel is holy, and hers are unblessed", glance: "hooded robes of soot grey over iron bodies, brass hands, heavy long-handled cutters, and smoking censers swung on chains" },
+  nuns: { name: "the Sisters of the Stair", trope: "the warrior nuns", acts: [1], want: "her back up the holy stair on her knees", glance: "armoured nuns in starched white headdresses as wide as their shoulders over black plate, with a real church door for a shield, a long sword, a string of beads and a hand bell" },
+  priests: { name: "the Wrights", trope: "the machine priests", acts: [1], want: "her wheels: every wheel is holy, and hers are unblessed", glance: "soot-black hoods with two round glass lenses, iron bodies under the robes, a spoked wheel strapped to the back, cutters as long as a man, and smoking censers on chains" },
   // The glance is the trope's free parts (research grimdark.md, the armoured knights' row: a giant in plate with the face
   // hidden, a squad that moves as one) and none of LN281's cues (the T2 referee's finding 4). Broad, for the trope's
   // weight (LN519, LN553). They fight in Act 1 only, and ride in Velvet's drop ship in the secret ending.
-  knights: { name: "the Unbending", trope: "the armoured knights of a fanatic empire", acts: [1], want: "her standing still: nothing in the city moves without orders", glance: "giants as broad as a church door in scarred plate, under smooth bell helms that hide their faces, with bell-headed war hammers as long as a man; they move as one and turn slowly" },
-  // LN520: a long staff that ends in a blade with a lit core. The blade's light polishes a mark off stone, or a skater off
-  // a floor, so the joke of their polish stays and what they hold is a weapon. Stoppers and rope are what they fit to a
-  // spot, never what they fight with. The core is lit cold white, never green: the research's row xenos-29 gives green-lit
-  // machines to the theme's metal dead. Their lord carries no staff (xenos-22: the theme's collector carries one).
-  keepers: { name: "Lord Alabaster's Attendants", trope: "the skeletal metal undead", acts: [1, 2, 3], want: "her off whatever their lord has acquired, and her wheel marks polished out", glance: "tall skeletons of dark, ancient metal in long museum guards' coats, each with a long staff that ends in a blade with a core lit cold white" },
-  brutes: { name: "the Greedyguts", trope: "the green brutes", acts: [2], want: "to eat her", glance: "huge, green and wide-jawed, in scrap armour and bibs, with cleavers, meat hooks and spits as long as spears" },
-  swarm: { name: "the Teeming", trope: "the devouring swarm", acts: [2], want: "the ground she is standing on, and her with it", glance: "pale grey crawling things in their thousands, chewing the concrete" },
-  debtors: { name: "the Bought", trope: "the mutants: what the gods' price looks like when it lands", acts: [2], want: "to hand her one of their debts, since the gods do not mind who pays", glance: "skaters changed by what they bought: one floats, with fingers a joint too long, and one cannot stop, with eyes that catch the dark light" },
-  privateers: { name: "the Licensed", trope: "the licensed privateers", acts: [2], want: "her loot, with a licence", glance: "long coats, a stamped paper waved in one hand and a cutlass or a heavy pistol in the other" },
+  knights: { name: "the Unbending", trope: "the armoured knights of a fanatic empire", acts: [1], want: "her standing still: nothing in the city moves without orders", glance: "giants as broad as a church door in black plate, under smooth closed helms, candle wax down their shoulders from people who took them for statues, with square-headed hammers as long as a man; they move as one and turn slowly" },
+  // LN520: a long straight blade on a steel pole. It scrapes a mark off stone, or a skater off a floor, so the joke of their
+  // polish stays and what they hold is a weapon. Stoppers and rope are what they fit to a spot, never what they fight with.
+  // Nothing on them is lit: the research's row xenos-29 gives green-lit machines to the theme's metal dead.
+  keepers: { name: "Lord Alabaster's Attendants", trope: "the skeletal metal undead", acts: [1, 2, 3], want: "her off whatever their lord has acquired, and her wheel marks polished out", glance: "dark steel skeletons, long straight blades, a coil of red rope over one shoulder, a paper label round the neck" },
+  brutes: { name: "the Greedyguts", trope: "the green brutes", acts: [2], want: "to eat her", glance: "huge, black-green and without a neck, each with an iron lower jaw beaten out of whatever he won it with, a meat hook on a chain, and the manhole cover he eats off" },
+  swarm: { name: "the Teeming", trope: "the devouring swarm", acts: [2], want: "the ground she is standing on, and her with it", glance: "pale loaves of ringed shell in their thousands, no eyes, a man's worn teeth, and dust where there was a street" },
+  debtors: { name: "the Bought", trope: "the mutants: what the gods' price looks like when it lands", acts: [2], want: "to hand her one of their debts, since the gods do not mind who pays", glance: "skaters changed by what they bought: they hang in the air over their own boards, a sandbag roped to each ankle, fingers a joint too long, eyes with no white" },
+  privateers: { name: "the Licensed", trope: "the licensed privateers", acts: [2], want: "her loot, with a licence", glance: "a licence of parchment worn from chin to knee over armour, with a seal as big as a plate, and a pistol with an axe blade under the barrel" },
   // LN553: no mask, net or belt of trophies (the research's row xenos-89). He takes wheels.
-  hunter: { name: "the Huntsman", trope: "the trophy hunter", acts: [2], want: "the wheels of the fastest thing left on the world, for his string", glance: "a tall hunter in a hood, with a long gun and a string of skate wheels rattling at his belt" },
-  troupe: { name: "the Mummers", trope: "the clown troupe", acts: [3], want: "her as the Fool in their play, the one who falls", glance: "ragged painted masks, a cart stage, bells, and thin blades they dance with" },
-  turncoats: { name: "the Oathless", trope: "the traitor knights", acts: [3], want: "her signed up to the gods, as they are", glance: "knights' armour split with cracks of dark light, swords gone black along the edge, and a paper to sign" },
-  seers: { name: "the Forewarned", trope: "the space elves", acts: [3], want: "her turned back, from an end they have already seen", glance: "tall and thin, in long masks with the eyeholes too high, with long thin glaives" },
+  hunter: { name: "the Huntsman", trope: "the trophy hunter", acts: [2], want: "the wheels of the fastest thing left on the world, for his coat", glance: "a tall bareheaded man in a coat of mail made of skate wheels, with a net and a long knife" },
+  // The rest of his steel dead, each built again for one job: his doors, his guns, and whatever fetches the iron home.
+  troupe: { name: "Lord Alabaster's Guard", trope: "the skeletal metal undead, built for one job each", acts: [3], want: "her off his ground", glance: "squat steel skeletons whose arms are the two plates of a press, and others on one knee behind a gun longer than they are" },
+  turncoats: { name: "the Oathless", trope: "the traitor knights", acts: [3], want: "her signed up to the gods, as they are", glance: "plate split down the front and riveted back crooked, a sword gone black along the edge and run through a stack of papers, and a pen" },
+  seers: { name: "the Forewarned", trope: "the space elves", acts: [3], want: "her turned back, from an end they have already seen", glance: "tall and narrow, in ash-blue plates under closed helms of horn without eyeholes, with long thin glaives and a clean bandage where she is going to hit them" },
+  // The undercity's (the owner's "cosmic horror shit from the 80s", above `a1-under-robe`): the Teeming too, the old ones
+  // that have lived under the city for longer than anybody knows. Every NO SKATING sign in the city is theirs.
+  undercity: { name: "the Teeming", trope: "the cosmic horror under the city", acts: [1], want: "her to stop: they eat the time of people who wait, and get nothing from somebody who is having fun", glance: "pale, blind, ringed with shell, too many long arms, and everything round them gone old" },
   // They come wherever a debt lands, in any act (T3's), and sit along the Last Park's rails (7.4; whom for is the rules').
-  // The undercity's (the owner's "cosmic horror shit from the 80s", above `a1-under-robe`): old things that came up
-  // through the drains and found work with the council. Every NO SKATING sign in the city is theirs.
-  undercity: { name: "the Management", trope: "the cosmic horror under the city", acts: [1], want: "her to stop: they hate fun, and she is having it", glance: "a robe full of worms, a clock with a mouth, a librarian made of ears, an inspector made of eyes, a trunk on a dozen hands, and the old thing behind every NO SKATING sign, with fists wrapped round the signposts" },
-  collectors: { name: "the Bailiffs", trope: "the daemons: the dark gods' collectors", acts: [1, 2, 3, 4], want: "what she owes", glance: "horned, hooved and tailed, in long coats, with long hooked blades for taking things, each blade cut with the sign of the god it collects for" },
+  collectors: { name: "the Bailiffs", trope: "the daemons: the dark gods' collectors", acts: [1, 2, 3, 4], want: "what she owes", glance: "goats' heads with the horns grown round and a slot like a collecting box's for a mouth, long coats, and hooked poles, each blade cut with the sign of the god it collects for" },
 } as const satisfies Readonly<Record<string, Party>>;
 
 export type PartyId = keyof typeof parties;
@@ -687,9 +689,9 @@ export type God = {
 // LN274). No god has a colour, a number, a star or a mark on a body: the research keeps those for the theme's four.
 export const gods = {
   // Cracks and no cut: a cut lengthwise on an arm reads as somebody who has hurt herself (the owner's side, 24 December 2026, ADDENDUM-424).
-  spin: { name: "the Carver", is: "the god of slaughter, who likes things cut", shape: "a long, thin shape with too many edges, like knives hung on a rack", change: "fine forking cracks over one hand and up the arm to the shoulder, as in old glaze, with dark light in them", bought: { by: "boss-1", what: "the Pay Wagon's cannon" } },
+  spin: { name: "the Carver", is: "the god of slaughter, who likes things cut", shape: "a long, thin shape with too many edges, like knives hung on a rack", change: "fine forking cracks over one hand and up the arm to the shoulder, as in old glaze, and black", bought: { by: "boss-1", what: "the Pay Wagon's cannon" } },
   grind: { name: "the Scab", is: "the god of rot, who outlasts everything", shape: "a heavy, slow shape crusted like old plaster, that never moves", change: "a grey crust over one elbow and one knee, as hard as plate", bought: { by: "boss-3", what: "the heave in the Deep End's floor" } },
-  flip: { name: "the Kick", is: "the god of excess, who never has enough", shape: "a shape that never keeps still, all bright eyes", change: "her eyes catch the dark light, and she cannot keep her feet still", bought: { by: "boss-2", what: "the glowing cleaver" } },
+  flip: { name: "the Kick", is: "the god of excess, who never has enough", shape: "a shape that never keeps still, all bright eyes", change: "no white is left in her eyes, and she cannot keep her feet still", bought: { by: "boss-2", what: "the cleaver" } },
   hands: { name: "the Catch", is: "the god of schemes, who deals", shape: "many long hands reaching out of the dark, each holding something out", change: "her fingers grow a joint too long, and her grip will not let go", bought: { by: "villain", what: "never to fall, long ago; it keeps the Receiver in her" } },
 } as const satisfies Readonly<Record<Kind, God>>;
 

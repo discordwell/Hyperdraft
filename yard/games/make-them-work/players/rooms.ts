@@ -1,5 +1,5 @@
 // One room by itself, from its door on, with lists that came as far as its act: what it costs evening by evening, who did the work, and what everybody up there got to do before they signed.
-//   node games/make-them-work/players/rooms.ts play SAVED.json [...] [--room all|ID,ID] [--luck 1,2] [--who reads|knows|looks] [--part 1/7] [--rule act3.first=4,coach.n=2]
+//   node games/make-them-work/players/rooms.ts play SAVED.json [...] [--room all|ID,ID] [--luck 1,2] [--who finds|reads|knows|looks] [--part 1/7] [--rule act3.first=4,coach.n=2] [--swap exit=chairs]
 //       each list, saved on the map before its act (before4.ts save [--act 3]), against each room of that act where it stands; a line of JSON for each fight. --each 5: with rooms by name, so many of the lists for each
 //   node games/make-them-work/players/rooms.ts door RUN ACT OUT.json     somebody's run as it stood on the map before that act, to be played on by somebody else
 //   node games/make-them-work/players/rooms.ts played RUN [...]     the same lines for every fight of a run somebody played at the interface: RUN is its folder, with log.jsonl
@@ -17,16 +17,16 @@ import type { Shown } from "../fight/door.ts";
 import { BUILDINGS, standsIn } from "../fight/people.ts";
 import { type Ev, type Fight, apply, clone, step } from "../fight/rules.ts";
 import { turned } from "./bite.ts";
-import { EXPERT, NEWCOMER, type Sight, think } from "./think.ts";
+import { EXPERT, NEWCOMER, type Sight, byDay, think } from "./think.ts";
 
 type S = RunState<Mine>;
 /** What somebody up there got to do: the days they stood there, how often they worked, what of it came to him and what he shrugged off, and how they went: signed, there to the end, or never come down. */
 type Up = { readonly who: string; readonly step: number; readonly top: boolean; days: number; works: number; hit: number; held: number; signed: boolean; came: boolean };
 /** One evening: patience after it, what the room took and what was shrugged off, what Doug's own work took, the cards played, and whether either button would have won as the day began. */
 type Day = { patience: number; hours: number; hit: number; held: number; tired: number; plays: number; night: boolean; endWins: boolean; nightWins: boolean };
-export type Room = { readonly file: string; readonly who: string; readonly room: string; readonly act: number; readonly rank: string; readonly from: number; to: number; most: number; won: boolean; early: boolean; days: Day[]; by: Record<string, number>; up: Up[] };
+export type Room = { readonly file: string; readonly who: string; readonly room: string; readonly act: number; readonly rank: string; readonly from: number; to: number; most: number; won: boolean; early: boolean; /** By what the last day was decided: before either button, or by one of them. */ how?: "day" | "end" | "night"; days: Day[]; by: Record<string, number>; up: Up[] };
 
-const READER: Sight = { beam: 8, deep: 3, long: 12, lives: true }, SIGHTS: Readonly<Record<string, Sight>> = { reads: READER, knows: { ...EXPERT, fair: true }, looks: { ...NEWCOMER, fair: true } };
+const READER: Sight = { beam: 8, deep: 3, long: 12, lives: true }, SIGHTS: Readonly<Record<string, Sight>> = { reads: READER, finds: { beam: 4, deep: 2, long: 10, lives: true }, knows: { ...EXPERT, fair: true }, looks: { ...NEWCOMER, fair: true } };
 /** Whoever stands there for so long has neither won nor lost, and is counted with those who lost. */
 const LONGEST = 16;
 
@@ -83,7 +83,7 @@ class Book {
     this.room.days.push({ ...this.day, patience: f.patience, night: key === "ot" });
     this.room.to = f.patience;
     if (f.over === null) this.day = this.fresh(f);
-    else Object.assign(this.room, { won: f.over === "won", early: f.early === true, up: [...this.up.values()] });
+    else Object.assign(this.room, { won: f.over === "won", early: f.early === true, how: key === "end" ? "end" : key === "ot" ? "night" : "day", up: [...this.up.values()] });
   }
 }
 
@@ -100,13 +100,20 @@ export function room(file: string, s: S, id: string, luck: number, who: string):
   let f = (comesTo({ ...s, dice: { ...s.dice, seed: s.dice.seed + 1_000_003 * luck } }, id).place as { readonly fight: Fight }).fight;
   const book = new Book(f, { file, who });
   while (f.over === null && f.day <= LONGEST)
-    for (const key of think(f, SIGHTS[who]!)) {
+    for (const key of (who === "finds" ? byDay(f) : null) ?? think(f, SIGHTS[who]!)) {
       const { state, events } = step(f, key);
       book.takes(f, key, events, state);
       f = state;
       if (key === "end" || key === "ot" || f.over !== null || events.some((e) => e.t === "draw")) break;
     }
   return book.room;
+}
+/** The same run with another card in the place of each of these, as good as it was: `exit=chairs`; `line` is a plain line of the fridge, the first there is. Null where the list has none of them. */
+function swapped(s: S, how: string | undefined): S | null {
+  if (how === undefined) return s;
+  const [out, into] = how.split("=") as [string, string], lines = ["lawn", "gutters", "garage", "drawer"], first = s.deck.find((c) => lines.includes(c.id))?.uid;
+  const [id, better] = [into.replace("+", ""), into.endsWith("+")], goes = (c: S["deck"][number]): boolean => (out === "line" ? c.uid === first : c.id === out);
+  return s.deck.some(goes) ? { ...s, deck: s.deck.map((c) => (goes(c) ? { ...c, id: id === "line" ? "garage" : id, level: better ? 1 : c.level } : c)) } : null;
 }
 /** A run that was played at the interface, state by state and key by key; what was taken back is not in it. */
 function walked(dir: string): { readonly ways: readonly S[]; readonly keys: readonly string[] } {
@@ -148,7 +155,7 @@ const sureOn = (r: Room): number => ((i) => (i < 0 ? r.days.length : i + 1))(r.d
 const best = (r: Room): readonly [string, number] => ((all, n) => all.map(([who, x]) => [who, x / Math.max(1, n)] as const).sort((a, b) => b[1] - a[1])[0] ?? (["nobody", 0] as const))(Object.entries(r.by).filter(([who]) => who !== "card"), Object.values(r.by).reduce((a, b) => a + b, 0));
 function line(name: string, of: readonly Room[]): string {
   const won = of.filter((r) => r.won), costs = won.map(cost);
-  return `${name.padEnd(14)} lost ${String(of.length - won.length).padStart(2)} of ${String(of.length).padEnd(3)} | costs ${mean(costs).toFixed(1).padStart(4)} (middle ${mid(costs)}, quarters ${mid(costs, 0.25)} ${mid(costs, 0.75)}, most ${Math.max(0, ...costs)}), 0 to 2 in ${pc(won.map((r) => cost(r) < 3))} | ${mean(won.map((r) => r.days.length)).toFixed(1)} days, sure on ${mean(won.map(sureOn)).toFixed(1)} | evenings ${[0, 1, 2, 3].map((d) => mean(of.filter((r) => r.days.length > d).map((r) => r.days[d]!.hit)).toFixed(0)).join(" ")} (shrugged ${[0, 1, 2, 3].map((d) => mean(of.filter((r) => r.days.length > d).map((r) => r.days[d]!.held)).toFixed(0)).join(" ")}) | best one ${Math.round(100 * mean(of.map((r) => best(r)[1])))}%`;
+  return `${name.padEnd(14)} lost ${String(of.length - won.length).padStart(2)} of ${String(of.length).padEnd(3)} | costs ${mean(costs).toFixed(1).padStart(4)} (middle ${mid(costs)}, quarters ${mid(costs, 0.25)} ${mid(costs, 0.75)}, most ${Math.max(0, ...costs)}), 0 to 2 in ${pc(won.map((r) => cost(r) < 3))} | before any evening ${pc(of.map((r) => r.won && r.days.length === 1))}, by day ${pc(of.map((r) => r.won && r.how === "day"))} | ${mean(won.map((r) => r.days.length)).toFixed(1)} days, sure on ${mean(won.map(sureOn)).toFixed(1)} | evenings ${[0, 1, 2, 3].map((d) => mean(of.filter((r) => r.days.length > d).map((r) => r.days[d]!.hit)).toFixed(0)).join(" ")} (shrugged ${[0, 1, 2, 3].map((d) => mean(of.filter((r) => r.days.length > d).map((r) => r.days[d]!.held)).toFixed(0)).join(" ")}) | best one ${Math.round(100 * mean(of.map((r) => best(r)[1])))}%`;
 }
 function tell(all: readonly Room[], how: { readonly people?: boolean; readonly fights?: boolean; readonly act?: boolean }): void {
   if (how.fights === true) for (const r of all) console.log(`${r.file.padEnd(8)} ${r.act} ${r.rank.padEnd(5)} ${r.room.padEnd(13)} ${r.from}: ${r.days.map((d) => `${d.patience}${d.night ? "*" : ""}(${Math.round(d.hours)}h ${d.plays}c${d.held > 0 ? ` held ${d.held}` : ""}${d.endWins ? " END WINS" : d.nightWins ? " sure" : ""})`).join(" ")} ${r.won ? (r.early ? "won early" : "won") : "LOST"}; ${best(r)[0]} ${Math.round(100 * best(r)[1])}%`);
@@ -165,7 +172,7 @@ function tell(all: readonly Room[], how: { readonly people?: boolean; readonly f
 }
 
 if (process.argv[1] === import.meta.filename) {
-  const { values: v, positionals: [what, ...files] } = parseArgs({ allowPositionals: true, options: { room: { type: "string", default: "all" }, luck: { type: "string", default: "1" }, who: { type: "string", default: "reads" }, part: { type: "string", default: "1/1" }, rule: { type: "string", default: "" }, each: { type: "string", default: "1000" }, people: { type: "boolean" }, fights: { type: "boolean" }, act: { type: "boolean" } } });
+  const { values: v, positionals: [what, ...files] } = parseArgs({ allowPositionals: true, options: { swap: { type: "string" }, room: { type: "string", default: "all" }, luck: { type: "string", default: "1" }, who: { type: "string", default: "reads" }, part: { type: "string", default: "1/1" }, rule: { type: "string", default: "" }, each: { type: "string", default: "1000" }, people: { type: "boolean" }, fights: { type: "boolean" }, act: { type: "boolean" } } });
   turned(v.rule);
   const say = (x: unknown): void => console.log(JSON.stringify(x));
   if (what === "door") {
@@ -180,7 +187,8 @@ if (process.argv[1] === import.meta.filename) {
     let i = 0;
     const lists = files.filter((x) => existsSync(x));
     for (const [n, file] of lists.entries()) {
-      const s = JSON.parse(readFileSync(file, "utf8")) as S;
+      const s = swapped(JSON.parse(readFileSync(file, "utf8")) as S, v.swap);
+      if (s === null) continue;
       for (const id of Object.keys(BUILDINGS)) for (const luck of v.luck.split(",").map(Number)) {
         const b = BUILDINGS[id]!;
         if (b.act !== s.act || b.past === true || (v.room === "all" ? b.rank === "boss" || !standsIn(id, cityOf(s.chart)) : !some.includes(id) || (n + 3 * some.indexOf(id)) % lists.length >= Number(v.each))) continue;

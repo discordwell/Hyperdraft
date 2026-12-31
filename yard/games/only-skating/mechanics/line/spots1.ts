@@ -33,8 +33,8 @@ const homes = (n: number, hard: boolean): SpotDid | null => (n === 0 ? null : { 
 const FLIGHTS = 3;
 const climbed = (now: SpotAt["now"], n: number, deals: number): void => void ((now.n = n), (now.on = [deals]));
 
-/** The pram, where there is an energy left to kick it with and a Wright to run after it. */
-const kicked = (es: EncSim, him: number | undefined): SpotDid | null => (es.enc.player.energy < 1 || him === undefined ? null : { n: 1, foe: him, later: true, says: "The front Wright runs after the pram." });
+/** The barrow, heaped with wheels, where there is an energy left to kick it with and a Wright to run after it. */
+const kicked = (es: EncSim, him: number | undefined): SpotDid | null => (es.enc.player.energy < 1 || him === undefined ? null : { n: 1, foe: him, later: true, says: "The front Wright runs after the barrow." });
 
 /** A bell on whoever stands under it, the tram on all of them, a stopper on the one in front. */
 const BELL = { hard: 18, regular: 12 } as const;
@@ -100,10 +100,10 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     },
   },
   "a1-first-shrine": {
-    says: "Keep 1 energy and a Wright runs after the pram instead of hitting you.",
-    rule: "Every turn: end it with an energy left, and she kicks the pram with it. The front Wright runs after it and loses the move he shows. He brings it back up.",
-    more: "It's the front Wright, and he loses the move he shows. He brings the pram back up, so it works every turn.",
-    name: "Kick the pram",
+    says: "Keep 1 energy and a Wright runs after the barrow instead of hitting you.",
+    rule: "Every turn: end it with an energy left, and she kicks the barrow with it. The front Wright runs after it and loses the move he shows. He brings it back up.",
+    more: "It's the front Wright, and he loses the move he shows. He brings the barrow back up, so it works every turn.",
+    name: "Kick the barrow",
     thing: "pram",
     sign: (_, at) => figure(at === null ? 1 : null, [SPARES]),
     pays: [],
@@ -467,8 +467,8 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   // The undercity's three stand as they are: each of their people has a habit that is a rule about how she skates already, and
   // the board says it.
   "a1-under-robe": {
-    says: "Fell him and two Handfuls crawl out. Each spoils a spin in every landing.",
-    rule: "When he falls two Handfuls crawl out of the robe. While one of them stands, one spin of each landing counts for nothing.",
+    says: "Fell him and two Tangles crawl out. Each spoils a spin in every landing.",
+    rule: "When he falls two Tangles crawl out of the robe. While one of them stands, one spin of each landing counts for nothing.",
     name: "Two of him",
     thing: "bones",
     sign: (_, at) => figure(at === null ? 2 : null, [wordsOnly({ does: "forbids", kind: "spin", n: "0" })]),
@@ -483,9 +483,9 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     at: ({ now }) => now.n,
   },
   "a1-under-safety": {
-    says: "Each ride, Bedtime hits 3 harder. A landing under 12 spares the Inspector.",
-    rule: "Bedtime's hits are 3 more for each turn you ride on, until you land on it. A landing under 12 does nothing to the Inspector.",
-    name: "Lights out",
+    says: "The Tick hits 3 harder each ride. A landing under 12 only rocks the Limpet.",
+    rule: "The Tick's hits are 3 more for each turn you ride on, until you land on it. A landing under 12 only rocks the Limpet, and it loses nothing.",
+    name: "Kept waiting",
     thing: "rules",
     sign: (_, at) => figure(at === null || kindOf(at.es, "inspector").length > 0 ? "12+" : null, [{ does: "harder", n: "+3" }]),
     pays: [],
@@ -498,10 +498,10 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     at: ({ now }) => Math.min(1, now.n / 10),
   },
   "a1-under-hush": {
-    says: "Your third trick each turn scores nothing. The last card in hand is eaten.",
-    rule: "The third trick of a turn scores no points. Each turn Lost Property eats the last card left in your hand, up to four, and coughs them up when it falls.",
-    more: "Its symbols still count. Lost Property eats the last card left in your hand, four at most, and coughs them up when it falls.",
-    name: "Shh",
+    says: "Your third trick each turn scores nothing. The last card in hand is taken.",
+    rule: "The third trick of a turn scores no points. Each turn the Picker takes the last card left in your hand, up to four, and you have them back when it falls.",
+    more: "Its symbols still count. The Picker takes the last card left in your hand, four at most, and you have them back when it falls.",
+    name: "Every third",
     thing: "lamp",
     sign: (_, at) => {
       const n = at === null ? 0 : Math.min(at.s.tricksThisTurn, 3);

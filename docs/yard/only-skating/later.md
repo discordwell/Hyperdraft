@@ -65,14 +65,7 @@ The rest, one line each:
 - At the Plaza on a phone the plate of what the place favours touches the front man's star while the sentence stands.
 - The Gatehouse Clock's bell and the Giant's hammers are begun when the page has been written (`skin/clock.ts`, `skin/giant.ts`), where all else a
   place moves is as far along as its moment is due (`spot-play.ts` `since`): on a slow page they come a little after the number.
-- On Hard, when the Receiver is given what it wants, only the number, the health running down and its struck-out hit say so: it makes no gesture and no
-  sound of its own as it takes it.
-- On a phone with three foes up at the Last Park, LAND has no room for the clock with what the Receiver wants, which the desk shows: the held slip says it.
 - The hourglass of Finders Keepers gives way to any other stamp on the same card.
-- At the Last Park LAND's slip on the Receiver can be nine lines long on the desk, when it takes cards out of the hand and Block as well.
-- The slip of the Receiver's own hit says that each of its hits grows by 4 every turn. Its next move can be two smaller hits: after a 14 came
-  a 14 again (7 twice) and then a 19, where a reader had reckoned with 18. The slip could give the sum of its next move if she waits; the page
-  has that number only once it no longer asks.
 
 **Three parts that help little when they come early** (28 December, somebody who had built none of it, 24 first acts on Hard with each put in after the
 first fight). They were left as they are:

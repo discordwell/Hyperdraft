@@ -28,7 +28,7 @@ import { decayOf, holds, spinTimes } from "./bar.ts";
 import { liftedFrom } from "./cardop.ts";
 import { crowdAdds, deckTricks, ofTheCall } from "./crowd.ts";
 import { cardFxOf, cardLineOf, isPlain, symbolsAt } from "./data.ts";
-import { lineOf, lineRunOf } from "../state.ts";
+import { debtsOwed, lineOf, lineRunOf } from "../state.ts";
 import { NO_COMPANY, companyWorth, lineStarts, noCompany, waitsAdds, waitsWorth } from "./company.ts";
 import type { Prices } from "./effects.ts";
 import { ACTS, COUNTS, clausesOf, fxWorth, jammedAt } from "./effects.ts";
@@ -38,7 +38,7 @@ import { ownFoes, risesYet, secondPart } from "./habits.ts";
 import { landingUntold } from "./landing.ts";
 import type { UsualFight } from "./parts.ts";
 import { PART_ROWS, partKey } from "./parts.ts";
-import { partsAfter, receiverOf, velvetOf } from "./park.ts";
+import { owedBlock, receiverOf, velvetOf } from "./park.ts";
 import { landable, thingInReach } from "./payload.ts";
 import { closingHit, fallTakes, lineKeepsBlock, rideTakes } from "./ride.ts";
 import { spotBrings, spotNet, spotStays, spotWorth } from "./spots.ts";
@@ -107,7 +107,7 @@ export function nextHand(es: EncSim, energy: number, more = 0, first = 0): NextH
   return { tricks, plain, bar, of };
 }
 
-/** That hand with the card Lost Property holds for her, which goes off as often as it has waited and once. */
+/** That hand with the card the Picker holds for her, which goes off as often as it has waited and once. */
 function withWaiting(es: EncSim, s: LineState, hand: NextHand): NextHand {
   const w = waitsAdds(es, s);
   if (w === null) return hand;
@@ -121,10 +121,10 @@ function withWaiting(es: EncSim, s: LineState, hand: NextHand): NextHand {
 /** The foes' health and Block standing: what any landing can take at most. */
 const standing = (es: EncSim): number => es.enc.enemies.filter((e) => e.hp > 0).reduce((n, e) => n + e.hp + e.block, 0);
 
-/** The Receiver's health while it is still in Velvet: she stops at 1, so the fight has all of it to go. */
+/** The Receiver's health while it is still in Velvet, and the Block it comes out in for what she owes: she stops at 1, so the fight has all of it to go. */
 function inVelvet(es: EncSim): number {
   const id = velvetOf(es) === null ? null : receiverOf(es.game);
-  return id === null || es.enc.enemies.some((e) => e.enemy === id) ? 0 : enemyMaxHp(es.game, es.run, enemyDef(es.game.content, id)) + partsAfter(es.game, id, es.run.difficulty === "hard" ? "hard" : "regular");
+  return id === null || es.enc.enemies.some((e) => e.enemy === id) ? 0 : enemyMaxHp(es.game, es.run, enemyDef(es.game.content, id)) + owedBlock(es, debtsOwed(es).length);
 }
 
 /** The foes of the rooms still to come, by the health each comes in with. */
@@ -243,7 +243,7 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   const grip = RIDE_SHARE * (t.wipeOut.hp + t.wipeOut.energy * energyHp);
   // What an open line is worth over an empty one wears off as she rides on it: without this a player whom nothing hurts rides for
   // ever. One that is enough as it lies gains nothing by another turn, and the fight's clock runs on: without this a line of ten
-  // times the Receiver's health was ridden for three turns at each of its parts, until they closed in on her on turn 23.
+  // times the last boss's health was ridden for three turns, and again, until they closed in on her on turn 23.
   const enough = landsFor(es, s, s.trickPoints, s.plainPoints, barAtStart(es, s), 0) >= open;
   const keeps = Math.max(0, 1 - TIRES * Math.max(0, s.ridden - (enough ? 0 : RIDES_FREE)));
   let v = FOE_HP * (open - plain) * (open > plain ? keeps : 1);
