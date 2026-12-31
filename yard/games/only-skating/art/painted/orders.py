@@ -75,7 +75,7 @@ class Orders:
                 order = ["FIRST", "SECOND", "THIRD", "FOURTH", "FIFTH", "SIXTH"]
                 poses = " ".join(f"{order[i]}, {t}" for i, t in enumerate(s["poses"].values()))
                 prompt = (f"The pictures you are given are the model for the hand{' and, the first of them, for who this is' if n or like else ''}: {self.h['hand']} Everything is in focus from head to foot. "
-                          f"Paint a SHEET OF {SMALL[len(s['poses'])]} PHOTOGRAPHS OF ONE AND THE SAME FIGURE: {self.who(key)}{'. ' + stands if stands else ''}. Cut out on a fully transparent background, {laid}, all in exactly the same scale, seen exactly from the side at the height of the hips, {facing}, each whole from top to bottom; nothing touches or overlaps. The same figure to the last detail in each, only the pose is another; two arms and two legs and no more, but where the words give it others. {poses} "
+                          f"Paint a SHEET OF {SMALL[len(s['poses'])]} PHOTOGRAPHS OF ONE AND THE SAME FIGURE: {self.who(key)}{'. ' + stands if stands else ''}. Cut out on a fully transparent background, {laid}, all in exactly the same scale, seen exactly from the side at the height of the hips, {facing}, each whole from top to bottom; nothing touches or overlaps. The same figure to the last detail in each, only the pose is another{'; two arms and two legs and no more' if p.get('man') else ''}. {poses} "
                           f"No ground, no scenery, no cast shadow on the ground.{OWN}")
                 self.add(2 if n or like else 1, "figures", name, prompt + (NUMBER if p.get("number") else END), ([self.raw(f"{key if n else like}-1")] if n or like else []) + self.model("stage", "scene"), clear=True)
 

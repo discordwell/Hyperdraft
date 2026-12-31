@@ -224,7 +224,8 @@
      "sits": "he sits on the ground, knees up, chin on his fists, the belt round his waist."
     }
    }
-  ]
+  ],
+  "man": true
  },
  "trooper": {
   "who": "a thin tired conscript, unshaven, ten thousand years into a war of the far future, and nothing on him is of any army there has ever been: a helmet like half a broken egg of dull grey ceramic that comes down over his ears and his neck, cable sockets along its edge, a cracked dark visor pushed up; a black rubber breathing mask that hangs on its ribbed hose on his chest; a battery as big as a loaf at his belt and from it a thick cable into his rifle, a long heavy gun with cooling fins down its whole barrel and a long bayonet under the muzzle; over a coat far too big for him that drags on the ground one curved plate of armour strapped on in front, a long number burnt into it; new boots that hurt; and an empty sack that he holds wide open",
@@ -246,7 +247,8 @@
   ],
   "called": "soldiers?",
   "sheet": "trooper-1",
-  "number": true
+  "number": true,
+  "man": true
  },
  "unpaid": {
   "like": "trooper",
@@ -280,7 +282,8 @@
     }
    }
   ],
-  "number": true
+  "number": true,
+  "man": true
  },
  "front_trooper": {
   "like": "trooper",
@@ -328,7 +331,8 @@
     }
    }
   ],
-  "number": true
+  "number": true,
+  "man": true
  },
  "marshal": {
   "like": "provost",
@@ -561,7 +565,7 @@
   "facing": "facing left, turned half towards us"
  },
  "handful": {
-  "who": "an old wooden cart wheel so full of pale, dry, ringed, eyeless worms as thick as an arm that it can't turn: they are wound round every spoke and the axle, and it drags itself along by the ends that hang out, each with a round mouth of small flat worn teeth",
+  "who": "an old wooden cart wheel lying half on its side, so full of pale, dry, ringed, eyeless worms as thick as an arm that it can't turn: they are wound round every spoke and the axle, and it drags itself along by the ends that hang out, each with a round mouth of small flat worn teeth; nothing but wheel and worms, no legs, no feet, no hands",
   "sheets": [
    {
     "poses": {
@@ -601,7 +605,7 @@
   ]
  },
  "inspector": {
-  "who": "a living thing under a shell like an upturned lifeboat, twice as wide as it is high, rim on the floor, thick with musket balls, spear points and splinters that were shot at it and grew in; thirty grey old man's fingertips show under the rim; what is under there is pale and soft",
+  "who": "a living thing under one single shell as large as an upturned lifeboat, and the shell is a limpet's: grey, ridged from its low crown down to the rim, as thick as a kerbstone, dull as old bone, with musket balls, spear points and bent nails grown into it that were once shot at it; no wood, no paint, no rope, no iron bands; rim on the floor, twice as wide as it is high, and under the rim show thirty grey old man's fingertips; what is under there is one pale soft belly with thirty short arms, and it has no legs and no head",
   "sheets": [
    {
     "poses": {
@@ -642,7 +646,7 @@
   "facing": "facing left, turned half towards us"
  },
  "lost": {
-  "who": "a dry thing, pale as tallow, dry and wrinkled, rings of grey shell down its back, no eyes and no place where eyes would be, that squats with its knees above its head, all ribs, arms as long as oars, two fingers to a hand as fine as tweezers; four bags of clear skin hang along its side under the ribs, and in two of them one sees a playing card with a plain grey back",
+  "who": "a dry naked thing, pale as tallow, dry and wrinkled, rings of grey shell down its back, no eyes and no place where eyes would be, that squats with its knees above its head, all ribs, arms as long as oars, two fingers to a hand as long and as fine as tweezers; out of its own side under the ribs grow four clear bags of thin dry skin, one behind the other like the pockets of a wallet, two of them empty and flat, and in two one sees a playing card with a plain back; it wears nothing, no strap, no buckle, no bag that was made",
   "sheets": [
    {
     "poses": {
@@ -694,7 +698,7 @@
   "facing": "facing left, turned half towards us"
  },
  "signs": {
-  "who": "a round enamel road sign as high as a man's chest on a wooden post, chipped and bent because it has been knocked down before, a red ring and a red bar, four square nails; one long pale hand with too many joints comes from behind and holds the post",
+  "who": "a round enamel road sign as high as a man's chest on a rough wooden post that stands in the ground, chipped and bent because it has been knocked down before, a red ring and a red bar, four square nails; low over the ground one single long bare pale arm with two elbows comes in from the right, an old man's hand at its end holds the post, and at the right the arm simply stops, cut off straight; there is no body, no legs, nobody",
   "facing": "turned three quarters to the left",
   "stands": "Its post stands in the ground, without a base",
   "sheets": [
@@ -748,7 +752,8 @@
    }
   ],
   "called": "Greedygut|bucket of a digger",
-  "sheet": "brute-1"
+  "sheet": "brute-1",
+  "man": true
  },
  "crawler": {
   "who": "a pale loaf of dry shell rings as long as a cart, no eyes, all mouth in front with a man's worn teeth, half out of its own hole",
@@ -828,6 +833,7 @@
     }
    }
   ],
+  "man": true,
   "called": "sheet of parchment",
   "sheet": "privateer-1"
  },
@@ -848,7 +854,8 @@
      "lies": "he sits against nothing in a heap of loose wheels, coat half empty."
     }
    }
-  ]
+  ],
+  "man": true
  },
  "prizefighter": {
   "who": "a very big, very old bare-knuckle boxer, both ears gone, white bristles, a broken nose, huge bent back, two pale bandaged fists as large as his head, torn army trousers, a champion's belt plate welded out of name tags",
@@ -879,6 +886,7 @@
     }
    }
   ],
+  "man": true,
   "called": "huge old man",
   "sheet": "prizefighter-1"
  },
@@ -945,6 +953,7 @@
     }
    }
   ],
+  "man": true,
   "called": "biggest orc of all",
   "sheet": "cook-1"
  },
@@ -1079,13 +1088,13 @@
    },
    {
     "poses": {
-     "draws": "he draws back for a blow, the staff level in both hands far back beside his hip.",
-     "hit": "rocked back, his free arm flung up, a piece of the white stone breaking off his shoulder."
+     "hit": "rocked back, his free arm flung up, a piece of the white stone breaking off his shoulder.",
+     "kneels": "down on one knee, bent far over, both hands on the staff."
     }
    },
    {
     "poses": {
-     "kneels": "down on one knee, bent far over, both hands on the staff.",
+     "draws": "he draws back for a blow, the staff level in both hands far back beside his hip.",
      "lies": "he sits collapsed on the base, skull on his chest, the white slabs broken off and lying about him, the staff flat to the left."
     }
    },
@@ -1099,7 +1108,7 @@
   ]
  },
  "seer": {
-  "who": "a warrior of a people from another star, not a man: far too tall and far too narrow, long thin limbs and a waist one could close two hands round, light on his feet; ash-blue lacquered plates tied with cord; a high closed helm of grey horn that runs back to a long point, quite blank, with no slit and no hole for eyes; a thin glaive half as long again as he is; and round his chest a clean white bandage, tied there before anybody has hit him",
+  "who": "a proud living warrior of an old people from another star, no man and no dead thing: a head taller and far slimmer than any man, long limbs, graceful as a dancer, full and strong under smooth close plates of ash-blue lacquer that are whole, clean and finely edged in white, laced with white silk cord; a high closed helm of pale polished horn that runs back into one long point, quite blank in front, with no slit and no hole for eyes; a slim glaive with a clean leaf-shaped blade, half as long again as he is; and round his chest a clean white bandage, tied there before anybody has hit him; no rust, no rags, no rope",
   "sheets": [
    {
     "poses": {
@@ -1256,7 +1265,8 @@
      "rides": "she rides, low, knees bent, wheels on the ground, arms out, delighted."
     }
    }
-  ]
+  ],
+  "man": true
  },
  "receiver": {
   "who": "a horned thing twice as tall as a tall woman, hide like wet slate, a hooked blade, and in its chest a hollow in the exact shape of a woman with her arms up; over the hide it wears guards, plates and pads that were other people's; turned half towards us",
