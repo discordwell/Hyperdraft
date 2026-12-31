@@ -828,7 +828,7 @@ function AtTheStart(props: Waiting & { readonly geo: ZineGeometry }) {
   );
 }
 
-/** Where Lord Alabaster's dome stands on an act's page, in stops: how wide, and how far its foot is over the road's end. Inside it (Act 3) and past it, nowhere. */
+/** Where the Collector's dome stands on an act's page, in stops: how wide, and how far its foot is over the road's end. Inside it (Act 3) and past it, nowhere. */
 const DOME: Readonly<Record<number, { readonly wide: number; readonly up: number; /** Its daylight held back, so that the stops and the white lord before it are seen first. */ readonly dim: string }>> = { 1: { wide: 3.7, up: 1.15, dim: "brightness(.6) saturate(.7)" }, 2: { wide: 6.6, up: 0.4, dim: "brightness(.66) saturate(.8)" } };
 /** How large a boss may stand at the road's end, and how far below its middle his feet are, in the last stop's rings: under the sign of what he does who stands before the dome (`AT_THE_DOME`). */
 const BOSS_IN_RINGS = { tall: 1.24, broad: 1.45, foot: 0.46 } as const, BOSS_BASE = 1.5;
@@ -908,16 +908,16 @@ function usePageOf(s: Pick<Stop, "kind" | "name" | "case">, word: string): strin
   return boss === null ? page : pageOf({ kind: "foe", id: boss });
 }
 
-/** Lord Alabaster's page before his dome: the way he fights this time has one of its own, which the wiki holds back until his act was reached; till then the one that tells of all three. */
-function useAlabaster(kase: string, name: string, act: number): string | null {
+/** The Collector's page before his dome: the way he fights this time has one of its own, which the wiki holds back until his act was reached; till then the one that tells of all three. */
+function useCollector(kase: string, name: string, act: number): string | null {
   const way = usePageOf({ kind: LAST_STOP, name, case: kase }, name);
-  return reachedNow().act >= act ? way : "u:alabaster";
+  return reachedNow().act >= act ? way : "u:collector";
 }
 
 /** Why she is on her way to him at all, before how he fights: somebody new (2026-12-25) read only the rule of his act and could not say who he was. */
 const WHY_HIM = "He takes the best places to skate and keeps them in his dome.";
 
-/** Before his dome, from the run's first step: Lord Alabaster. The way he fights this time is said where he is pointed at, and is on his stop in his own act: a stranger (2026-12-24) could make nothing of a sign of it from the first day. */
+/** Before his dome, from the run's first step: the Collector. The way he fights this time is said where he is pointed at, and is on his stop in his own act: a stranger (2026-12-24) could make nothing of a sign of it from the first day. */
 function AtTheDome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; readonly act: number; readonly hard: boolean }) {
   const { map, geo } = props, him = map.bosses?.[0], last = map.stops.find((s) => s.kind === LAST_STOP);
   if (last === undefined || him === undefined || DOME[props.act] === undefined) return null;
@@ -925,7 +925,7 @@ function AtTheDome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; 
 }
 function BeforeIt(props: { readonly kase: string; readonly name: string; readonly act: number; readonly hard: boolean; readonly x: number; readonly y: number; readonly tall: number }) {
   const { kase, tall } = props, who = bossFoe(kase), key = trickOf({ case: kase });
-  const tip = useTip({ title: withWay(`${props.name}, Act\u00a0${props.act}`, kase), line: `${WHY_HIM} ${key === null ? "" : (spotSays(key, props.hard)?.ahead ?? "")} ${THEN_LAST}` }, { focusable: false, page: useAlabaster(kase, props.name, props.act) });
+  const tip = useTip({ title: withWay(`${props.name}, Act\u00a0${props.act}`, kase), line: `${WHY_HIM} ${key === null ? "" : (spotSays(key, props.hard)?.ahead ?? "")} ${THEN_LAST}` }, { focusable: false, page: useCollector(kase, props.name, props.act) });
   if (who === null) return null;
   const broad = (tall * AT_THE_DOME.broad) / AT_THE_DOME.tall;
   return (

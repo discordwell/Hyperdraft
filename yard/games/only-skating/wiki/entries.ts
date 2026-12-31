@@ -184,8 +184,8 @@ const RULES: Readonly<Record<string, string>> = {
   crater_attendant: "Ride on while he shows Polish, and he takes the last trick of your line. Then he ropes off your grinds.",
   deep_attendant: "Ride on while he shows Polish, and he takes the last two tricks of your line.",
   front_trooper: "He holds the trench, and takes a toll from whoever comes along it.",
-  deep_trooper: "Lord Alabaster stopped his bayonet charge and put it behind glass. You broke the glass, and he charges on.",
-  deep_brute: "Lord Alabaster stopped him with his axe in the air. You broke the glass, so he finishes that swing first. Then he needs a turn to pull the axe out of the ground.",
+  deep_trooper: "The Collector stopped his bayonet charge and put it behind glass. You broke the glass, and he charges on.",
+  deep_brute: "The Collector stopped him with his axe in the air. You broke the glass, so he finishes that swing first. Then he needs a turn to pull the axe out of the ground.",
   knight: "Slow. He guards himself, swings his Hammer hard, and needs a turn to come round again.",
   brute: "He grabs you. Then you can land on nobody else until he falls.",
   crawler: "Weak alone. But every one you leave standing brings another.",
@@ -205,7 +205,7 @@ const RULES: Readonly<Record<string, string>> = {
   bailiff_hands: `He comes for a debt you owe the Catch. If he hurts you it costs you a Grip. ${doubling("hands")}`,
   bailiff_flip: `He comes for a debt you owe the Kick. If he hurts you, your flips save nothing that turn. ${doubling("flip")}`,
 };
-const SWEEPER = "steel skeleton long blade red rope", BAILIFF = "goat head horns slot hook coat", SOLDIER = "soldier helmet long coat rifle bayonet", SIGN = "round red road sign", ALABASTER = "skeleton king steel gold green eyes white hood cloak staff cube museum";
+const SWEEPER = "steel skeleton long blade red rope", BAILIFF = "goat head horns slot hook coat", SOLDIER = "soldier helmet long coat rifle bayonet", SIGN = "round red road sign", COLLECTOR = "skeleton king steel gold green eyes white hood cloak staff cube museum";
 const LOOKS: Readonly<Record<string, string>> = {
   trooper: `${SOLDIER} sack`, front_trooper: `${SOLDIER} muddy toll`, deep_trooper: `${SOLDIER} brass museum label dust broken glass case exhibit`, unpaid: `${SOLDIER} sack`, sergeant: `${SOLDIER} sack`,
   provost: "policeman officer black coat peaked cap pistol", marshal: "policeman officer cape black coat peaked cap pistol",
@@ -213,7 +213,7 @@ const LOOKS: Readonly<Record<string, string>> = {
   attendant: SWEEPER, crater_attendant: SWEEPER, deep_attendant: SWEEPER, knight: "giant marine knight black power armour big shoulder plates candle wax tower gun hammer", knight_captain: "giant marine knight black power armour big shoulder plates candle wax tower gun hammer", oathless: "marine knight traitor spikes red power armour big shoulder plates gun chainsaw sword papers",
   shrine_walker: "church house on bare legs", pay_wagon: "tank cannon tracks strongbox padlocks", many: "monk hood brown robe worms name tags", handful: "wheel full of worms", bedtime: "tick bug flat round legs", inspector: "big shell fingers", quiet: "tall thin mouth fingers", lost: "long arms ribs bags cards", old_no: "big mouth nails hammers signs",
   no_spin: `${SIGN} arrow`, no_grind: `${SIGN} rail`, no_hands: `${SIGN} hand`, no_flip: `${SIGN} arrow`, brute: "orc ogre big iron jaw meat hook manhole cover", deep_brute: "orc ogre big iron jaw axe brass museum label dust broken glass case exhibit", cook: "orc ogre big iron jaw leather apron propeller cleaver pot lid", crawler: "grub worm maggot woodlouse teeth armour", swarm_mother: "big grub worm maggot woodlouse teeth armour", bought: "floating skater sandbags", privateer: "paper seal pistol", huntsman: "coat of wheels net knife",
-  mummer: "steel skeleton two plates press door", seer: "tall thin blue closed helmet spear bandage", critic: "steel skeleton kneeling long gun", framer: "steel skeleton magnet crane junk", lord: ALABASTER, lord_collection: ALABASTER, lord_deep: `${ALABASTER} pool cart`, velvet: "woman black velvet coat high collar horned shadow skateboard", receiver: "devil horns grey hide hooked blade armour hollow chest", town_clock: "tower clock face iron man sledgehammer", giant: "stone giant statue soldier sitting two hammers gate", prizefighter: "huge old man boxer bent back bandaged fists", rails_bailiff: BAILIFF, bailiff_spin: BAILIFF, bailiff_grind: BAILIFF, bailiff_hands: BAILIFF, bailiff_flip: BAILIFF,
+  mummer: "steel skeleton two plates press door", seer: "tall thin blue closed helmet spear bandage", critic: "steel skeleton kneeling long gun", framer: "steel skeleton magnet crane junk", lord: COLLECTOR, lord_collection: COLLECTOR, lord_deep: `${COLLECTOR} pool cart`, velvet: "woman black velvet coat high collar horned shadow skateboard", receiver: "devil horns grey hide hooked blade armour hollow chest", town_clock: "tower clock face iron man sledgehammer", giant: "stone giant statue soldier sitting two hammers gate", prizefighter: "huge old man boxer bent back bandaged fists", rails_bailiff: BAILIFF, bailiff_spin: BAILIFF, bailiff_grind: BAILIFF, bailiff_hands: BAILIFF, bailiff_flip: BAILIFF,
 };
 /**
  * Whose blow is another with every trick she plays or every ride, and the Bailiffs, whose blow goes by the act and by what
@@ -221,7 +221,7 @@ const LOOKS: Readonly<Record<string, string>> = {
  */
 const BY_WHAT_SHE_DOES: readonly string[] = ["town_clock", "giant", "old_no", "prizefighter", "lord_deep", ...Object.values(BAILIFF_OF)];
 const FOES: Readonly<Record<string, OwnFoe>> = Object.fromEntries(Object.keys(content.enemies).map((id): [string, OwnFoe] => [id, { ...(RULES[id] === undefined ? {} : { rule: RULES[id] }), ...(LOOKS[id] === undefined ? {} : { looks: [LOOKS[id], placeLooks[id]].filter((x) => x !== undefined).join(", ") }), ...(BY_WHAT_SHE_DOES.includes(id) ? { turns: false as const } : {}) }]));
-/** Lord Alabaster fights in three ways and has one name: each way by its own, as the map and the fight say it. */
+/** The Collector fights in three ways and has one name: each way by its own, as the map and the fight say it. */
 const WAYS: OwnEntries["beside"] = { ...Object.fromEntries((["lord", "lord_collection", "lord_deep"] as const).map((id) => [`e:${id}`, wayOf(Object.values(content.cases).find((c) => c.enemies.some((e) => e.enemy === id))!.id)!])), "e:velvet": content.cases[caseId("a4_park")]!.name };
 
 const ruleOf = new Map(moduleRules(game).map((r) => [r.id, r.text]));
@@ -342,7 +342,7 @@ const MEET = "Who you meet";
 const PEOPLE: OwnEntries["pages"] = [
   {
     id: "scuff", name: "Scuff", under: MEET, pic: "person/player", looks: "skater woman board", asks: ["who am I", "my character", "the player"],
-    text: ["The skater you play.", "Lord Alabaster has the Deep End, the oldest pool there is. She is on her way to skate it.", "What she takes from the dark gods shows on her body for the rest of the run."],
+    text: ["The skater you play.", "The Collector has the Deep End, the oldest pool there is. She is on her way to skate it.", "What she takes from the dark gods shows on her body for the rest of the run."],
   },
   {
     id: "wheels", name: "Wheels", under: MEET, pic: "person/mentor", looks: "woman wooden legs wheels cart", asks: ["shopkeeper", "seller", "who runs the shop", "the cart"],
@@ -353,7 +353,7 @@ const PEOPLE: OwnEntries["pages"] = [
     text: ["She sells for the dark gods. You see two of their gifts at each Rest, and you can take them or walk on.", "A gift is yours for the run, and you owe the god it comes from. His Bailiff comes to your fights until you have paid.", "She sells to everybody who stands in your way, too."],
   },
   {
-    id: "alabaster", name: "Lord Alabaster", under: MEET, pic: "e:lord", looks: ALABASTER, asks: ["the villain", "the bad guy", "the last boss", "who is the lord", "the collector", "the skeleton king"],
+    id: "collector", name: "The Collector", under: MEET, pic: "e:lord", looks: COLLECTOR, asks: ["the villain", "the bad guy", "the last boss", "who is the lord", "the collector", "the skeleton king"],
     text: ["He collects everything: the best places to skate, streets, stairs, and whole battles, stopped in the middle with the soldiers still in them. It all stands in his dome behind red ropes, and nobody may touch it. The Deep End is in there.", "He never comes in person. What you fight is a surrogate, and when one is beaten he can send the next.", "On the map his men come behind you: every place you've skated is roped off and shut.", "You fight him at the end of Act 3, in one of three ways: [[e:lord|The Clean Floor]], [[e:lord_collection|The Collection]] or [[e:lord_deep|The Deep End]]. The map shows which. The last fight comes after him."],
   },
 ];

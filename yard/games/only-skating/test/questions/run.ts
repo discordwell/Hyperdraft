@@ -356,7 +356,7 @@ export const PROOFS: Proofs = {
   },
   "gets-up-once": {
     says: "no",
-    shows: "up once, he is felled with nothing on the bar and stays down; Lord Alabaster in the Deep End is up three times running, and what stands on him says so",
+    shows: "up once, he is felled with nothing on the bar and stays down; the Collector in the Deep End is up three times running, and what stands on him says so",
     run: () => {
       const up = upTo({});
       expect(up.screen.screen).toBe("encounter");

@@ -1,4 +1,4 @@
-// The Deep End as a painting, and Lord Alabaster, his guards and Scuff as painted miniatures in it: the first fight that
+// The Deep End as a painting, and the Collector, his guards and Scuff as painted miniatures in it: the first fight that
 // stands so (31 December 2026). What the fight does to its place moves as ever: her wheels' tracks up the tiles, his two
 // loads of sand, the cart that never stops tipping.
 

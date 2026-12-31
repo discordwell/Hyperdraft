@@ -25,7 +25,7 @@ function blows(events: readonly EventBlock[]): readonly { readonly by: number; r
   return [...by].map(([who, n]) => ({ by: who, n }));
 }
 
-// Regression (whole runs, 2026-12-22 and 23): a debt's man hit for 54 to 72 on turn 1 at Lord Alabaster, two and three of them at once on turn 2,
+// Regression (whole runs, 2026-12-22 and 23): a debt's man hit for 54 to 72 on turn 1 at the Collector, two and three of them at once on turn 2,
 // and one for 150 in a plain fight of Act 3, for whoever held many gifts; and three soldiers of a plain fight came to 90 on turn 1, with
 // nothing owed. And the Carver's, who hits half as hard again, came to 90 in Acts 3 and 4 (2026-12-25): he is asked by himself.
 it("nobody with all her health falls to one blow, whoever stands there; a debt's man hits from turn 2 on, one of them a turn", { timeout: 60_000 }, () => {

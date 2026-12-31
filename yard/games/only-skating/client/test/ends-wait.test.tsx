@@ -69,7 +69,7 @@ it("turns the page once whoever fell last lies there, on every place, at Normal 
   for (const place of FIGHT_KEYS) {
     let s = opens(place), was = s, key = "";
     for (let i = 0; i < 20 && inFight(s); i++) {
-      // Lord Alabaster's floor wants the marks of tricks played, and Same as His is hit by his own kind of trick alone.
+      // The Collector's floor wants the marks of tricks played, and Same as His is hit by his own kind of trick alone.
       for (let p = plays(s); p !== undefined; p = plays(s)) s = p;
       was = tricksFor(unhurt(s), [[900_000, KINDS[i % KINDS.length]!]]);
       key = endsOf(was).find((k) => k !== "endTurn:ride") ?? legalActions(game, was)[0]!.key;

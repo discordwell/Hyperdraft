@@ -109,7 +109,7 @@ const HATCH: PartShot = { from: [-14, 4], build(k) {
 } };
 
 /**
- * What Lord Alabaster's people leave where she has been (grid.tsx): two brass posts, his red rope between them, and on it
+ * What the Collector's people leave where she has been (grid.tsx): two brass posts, his red rope between them, and on it
  * his card, white, with the little carved hand of his rod on it. Large and few, since the map has it a thumb's nail wide.
  */
 const ROPED: PartShot = { from: [-10, 8], fill: 1, edge: LAMP, build(k) {

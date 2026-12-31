@@ -446,7 +446,7 @@ const fallsOn = (at: At): number => (at.log ?? []).flatMap(flat).filter((e) => i
 const keyAt = (at: At): string | undefined => mechOf(at.before ?? null)?.line.spot.trick?.key;
 /** A Crawler's meal (the shell's cinema/figure/crawl.ts), ms at Normal: how long, when its teeth close on it, and how far one's is behind the next one's. */
 const EATS = "eats", MEAL = { ms: 720, taken: 230, apart: 70 } as const;
-/** Lord Alabaster's rod tips the cart that hangs over her at the Deep End: it is up at it for `raises`, and that goes over with it (skin/spots/deep.ts). He holds it so, for as long as `holds`, while the sand runs, until all that was in it is on her (`actBeats`). */
+/** The Collector's rod tips the cart that hangs over her at the Deep End: it is up at it for `raises`, and that goes over with it (skin/spots/deep.ts). He holds it so, for as long as `holds`, while the sand runs, until all that was in it is on her (`actBeats`). */
 const TIPS_IT = { raises: 110, holds: 1600 } as const;
 const tipsIt = (who: FigureId, at: At): readonly Beat[] => (at.level === "off" ? [] : [{ beat: "turn", who }, { beat: "attack", who, at: [], hits: 0, swing: "sweep", weight: weightOf(who, at), with: "carts", ...TIPS_IT }]);
 /** The Cook calls the next pot in, on his lid, as long as it is on its way (`BOSS_MOVES`). */
@@ -606,7 +606,7 @@ function ofHerHit(cue: EventCue): boolean {
   const was = list.slice(0, i).findLast((x) => !isBlock(x) && ((x.e === "hit" && x.target.unit === "player" && x.amount > x.absorbed) || (x.e === "hp" && x.unit.unit === "player")));
   return was !== undefined && !isBlock(was) && was.e === "hit";
 }
-/** Whose thing came over to her just before this event, to cost her as it is there: the bell of a clock that strikes at her, Lord Alabaster's cart of sand, or the Cook's pot. */
+/** Whose thing came over to her just before this event, to cost her as it is there: the bell of a clock that strikes at her, the Collector's cart of sand, or the Cook's pot. */
 function struckBy(cue: EventCue): FigureId | null {
   const { list, i } = placeOf(cue), last = list[i - 1];
   if (last === undefined || isBlock(last) || !isMech(last, LINE, LINE_EV.spotMoved) || last.about?.foe === undefined) return null;
@@ -620,7 +620,7 @@ function ofThePlace(e: Of<"hp">, cue: EventCue): boolean {
   const { list, i } = placeOf(cue), was = list[i - 1];
   return cue.within.some((b) => b.block === "endTurn") && e.by?.src === "module" && e.by.id === LINE && !(was !== undefined && !isBlock(was) && isMech(was, LINE, LINE_EV.wipedOut));
 }
-/** What gets past her Block with this blow of his, whatever that stops: of the pieces of Lord Alabaster's collection that came down in it. */
+/** What gets past her Block with this blow of his, whatever that stops: of the pieces of the Collector's collection that came down in it. */
 function pastWith(cue: EventCue): number {
   const { list, i } = placeOf(cue), next = list.slice(i + 1).find((x) => !isBlock(x) && (isHerHit(x) || isMech(x, LINE, LINE_EV.spotMoved)));
   return next !== undefined && !isBlock(next) && isMech(next, LINE, LINE_EV.spotMoved) && (next.about?.own as SpotMoved | undefined)?.thing === PAST ? next.n : 0;

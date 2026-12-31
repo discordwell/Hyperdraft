@@ -31,7 +31,7 @@ const named = (boss: Pick<Beaten, "name">): string => `${boss.name.charAt(0).toU
 /**
  * That a boss is beaten, as the page says it: "The Gatehouse Clock is beaten". None of them is "down". Regressions (readers new to
  * it, 2026-12-25 and 2026-12-27): the page said so of the Giant, who stood there with his eyes lit, of the Pay Wagon with
- * its officer shouting on top, of the Two Brothers with one of them up in the air, and of Lord Alabaster on his own hook.
+ * its officer shouting on top, of the Two Brothers with one of them up in the air, and of the Collector on his own hook.
  */
 export const isBeaten = (boss: Pick<Beaten, "name" | "both">): string => `${named(boss)} ${boss.both === true ? "are" : "is"} beaten`;
 

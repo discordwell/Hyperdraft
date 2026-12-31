@@ -2,7 +2,7 @@
 // debts, how many times over the place counts them, and how often all of it happens. The card says it as it is played by the
 // same (`cardop.ts` `join`, `linePlaying`; `landing.ts` `counted`), so what stands on a card in the hand is what comes.
 //
-// Regression (played at Lord Alabaster's, 2026-12-24): a flip said +39 in the hand and lay in the line for 78.
+// Regression (played at the Collector's, 2026-12-24): a flip said +39 in the hand and lay in the line for 78.
 
 import type { CardUid, EncSim } from "../../../../packages/core/src/index.ts";
 import { defOf, faceOf, playCost } from "../../../../packages/core/src/index.ts";

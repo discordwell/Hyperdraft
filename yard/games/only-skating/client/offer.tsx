@@ -474,7 +474,7 @@ function HeldClose(props: { readonly id: BlessingId }) {
  * Walk on: the way past the offer, on the page's tail, apart from the gifts, or on a strip over it (`strip`), with what it
  * does under it. Regression (somebody new to it, 2026-12-24): at the last Rest it stood beside DROP IN, and which of the two
  * went on was told by neither. Where the page stays when she has pressed it (`stays`, a Rest; beside DROP IN) it is no way
- * on, and says what it does alone. Regression (somebody new to it, 2026-12-25): at the Rest after Lord Alabaster it said WALK ON, she feared to lose the
+ * on, and says what it does alone. Regression (somebody new to it, 2026-12-25): at the Rest after the Collector it said WALK ON, she feared to lose the
  * Rest by it, and it went nowhere; and with one gift taken it still said to take none.
  */
 export function WalkOn(props: { readonly k: ActionKey; readonly strip?: true; readonly took?: boolean; readonly stays?: boolean }) {

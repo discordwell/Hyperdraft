@@ -357,7 +357,7 @@ export const FOES = {
   deep_attendant: { party: "keepers", act: 3, kind: "plain", sim: "attendant3" },
   mummer: { party: "troupe", act: 3, kind: "plain", sim: "mummer" },
   seer: { party: "seers", act: 3, kind: "plain", sim: "forewarned" },
-  // The two who get out of Lord Alabaster's glass cases. The trooper is of no army she has met; the Greedygut has an axe, and moves of his own.
+  // The two who get out of the Collector's glass cases. The trooper is of no army she has met; the Greedygut has an axe, and moves of his own.
   deep_trooper: { party: "preserved", act: 3, kind: "plain", sim: "trooper3" },
   deep_brute: { party: "preserved", act: 3, kind: "plain", sim: "none" },
   critic: { party: "troupe", act: 3, kind: "plain", sim: "mummer" },

@@ -1,4 +1,4 @@
-// The Deep End: one of the ways Lord Alabaster fights (docs/yard/only-skating/bosses.md, which has the why and the
+// The Deep End: one of the ways the Collector fights (docs/yard/only-skating/bosses.md, which has the why and the
 // counts). He stands on the far side of the pool with his carts, alone, and what she is up against is how deep she has
 // gone: one number counts both her landing and his blow. So it asks how much of it her Block and her Grip will hold.
 
@@ -41,7 +41,7 @@ const DEEPER = "Each ride goes a step deeper: your landing and his blow count ×
 export const DEEP_POOL: SpotRow = {
   says: DEEPER,
   ahead: `If he falls before step ${DEEP.bottom}, he walks in in another body. ${DEEPER}`,
-  rule: (hard) => `You start at the top of the pool, on step 1. Each time you ride on you go a step deeper, and there is no last step. On step 2 your landing counts ×2, on step 3 ×3, and so on. Every turn Lord Alabaster tips a cart of sand over you: a hit of ${blowOf(hard)} on step 1, ${blowOf(hard) * 2} on step 2, ${blowOf(hard) * 3} on step 3. Some of the sand gets past your Block as well: ${sandOf(hard)} health on step 1, ${sandOf(hard) * 2} on step 2, ${sandOf(hard) * 3} on step 3. A landing takes you back up to step 1 before he tips it. On turn 1 he tips it only if you ride on. When he falls while you are on step ${DEEP.bottom} or deeper, he stays down. When he falls while you are higher up, he walks in in another body with ${upOf(hard)} health.`,
+  rule: (hard) => `You start at the top of the pool, on step 1. Each time you ride on you go a step deeper, and there is no last step. On step 2 your landing counts ×2, on step 3 ×3, and so on. Every turn the Collector tips a cart of sand over you: a hit of ${blowOf(hard)} on step 1, ${blowOf(hard) * 2} on step 2, ${blowOf(hard) * 3} on step 3. Some of the sand gets past your Block as well: ${sandOf(hard)} health on step 1, ${sandOf(hard) * 2} on step 2, ${sandOf(hard) * 3} on step 3. A landing takes you back up to step 1 before he tips it. On turn 1 he tips it only if you ride on. When he falls while you are on step ${DEEP.bottom} or deeper, he stays down. When he falls while you are higher up, he walks in in another body with ${upOf(hard)} health.`,
   more: (hard) => `Some of the sand gets past your Block: ${sandOf(hard)} health a step. Fell him from step ${DEEP.bottom} or deeper, or he walks in in another body.`,
   name: "Deeper",
   thing: "deep",

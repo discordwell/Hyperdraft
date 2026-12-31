@@ -106,7 +106,7 @@ const [penance] = wordOf("sister", "penance");
 const calls = game.content.enemies[foe("crawler")]!.pattern.actions.flatMap((a) => opsIn(a.effect)).flatMap((o) => (o.op === "summon" ? [{ stand: o.upTo!, all: o.inAll! }] : []))[0]!;
 /** How often a foe of a boss's place gets up again, in words. */
 const often = (n: number): string => (n === 1 ? "once" : n === 2 ? "twice" : `${numberWord(n)} times`);
-/** Which way of Lord Alabaster's a fight is. */
+/** Which way of the Collector's a fight is. */
 const way = (k: string): string => wayOf(fight(k))!;
 
 // ---- the road ----------------------------------------------------------------------------------------------------------------
@@ -1498,7 +1498,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "one-shot-the-lord",
       q: `Can one huge landing finish ${foeName("lord")}?`,
       a: `Only in ${way("a3-deep")}, from step ${DEEP.bottom} or deeper. On ${way("a3-boss")} he walks in again in another body ${often(LORD.floor.length - 1)}, and in ${way("a3-collection")} ${often(COLLECTION.hp.length - 1)}, each time with full health, however big the landing was.`,
-      also: ["I landed for thousands and he is still up", "Can I one-shot Lord Alabaster?", "How many times do I have to beat him?", "Does the extra damage count on his next floor?", "How often does Lord Alabaster get up?"],
+      also: ["I landed for thousands and he is still up", "Can I one-shot the Collector?", "How many times do I have to beat him?", "Does the extra damage count on his next floor?", "How often does the Collector get up?"],
     },
   ],
   "e:receiver": [
@@ -1593,7 +1593,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "no-way-back",
       q: "Can I go back to a stop I passed?",
-      a: "No. Every road on the map goes one way, and you visit one stop of a row. Lord Alabaster ropes off each one behind you. The next act has a map of its own.",
+      a: "No. Every road on the map goes one way, and you visit one stop of a row. The Collector ropes off each one behind you. The next act has a map of its own.",
       also: ["Can I go back on the map?", "Can I visit every stop?", "Can I turn around on the map?", "Can I do both stops?", "I took the wrong road", "Can I change to another road on the map?", "Can I go to every stop?", "What is the red rope on the map?", "Why is a stop shut?"],
     },
     {

@@ -61,7 +61,7 @@ for(const id of ['lineup','no_pass','changes','gods']) add('panel.'+id,'panel');
 // Her changes at the size she stands in a fight at 1024 x 768, where each must still read (T6 r5, the referee's finding 2).
 add(CHANGES_AT_FIGHT.id, 'panel', CHANGES_AT_FIGHT.width, CHANGES_AT_FIGHT.height);
 // The story's pictures (scene.*, panel.intro_*) are painted (art-runs/yard-only-skating/asks): nothing here draws them.
-// Lord Alabaster's dome by itself, as the act's page has it on the horizon at the end of the road.
+// The Collector's dome by itself, as the act's page has it on the horizon at the end of the road.
 add('thing.dome','figure',1200,480);
 // The Two Brothers on the two ends of their plank, as one: the map's, the wiki's and the sign's (render/wiki.ts).
 add('thing.brothers','figure',1600,1100);

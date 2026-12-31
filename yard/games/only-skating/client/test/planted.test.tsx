@@ -112,7 +112,7 @@ const PLANTED: Readonly<Record<string, Plant>> = {
   "the last Crawler falls before the pots do": { at: "a2-pots", plain: 400, foes: (_, i) => (i < 2 ? {} : null) },
   "a debt's Bailiff falls in no hole": { at: "a2-first-swarm", owes: ["regrowth"], plain: 5 },
   "the ditch takes no Bailiff": { at: "a3-ditch", owes: ["regrowth"], plain: 900, foes: (n) => (n.startsWith("bailiff") ? { intent: null } : null) },
-  // Velvet, Lord Alabaster, Suet, the Pay Wagon.
+  // Velvet, the Collector, Suet, the Pay Wagon.
   "what is in her comes out on a landing that deals something": { at: "a4-park", line: [[4, "spin"]], foes: (n) => (n === "velvet" ? { hp: 1 } : {}) },
   "and on no other": { at: "a4-park", line: [[0, "spin"]], foes: (n) => (n === "velvet" ? { hp: 1 } : {}) },
   "and where what is left of one on another reaches her": { at: "a4-park", line: WON, foes: (n) => (n === "velvet" ? { hp: 1 } : {}) },

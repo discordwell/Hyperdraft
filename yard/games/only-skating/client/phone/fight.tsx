@@ -298,7 +298,7 @@ const NAME_HIGH = 48, SAID_LEAST = 120;
  * words, and what is added after (the Last Park's rule) over the kerb. Regression (2026-12-22): said across the stage
  * under the line, it stood over Scuff, and a long line over the first foe's intent. `under`: how far down what
  * the place has there reaches, its rule while that is said whole and what hangs: what is said stands under that (2026-12-24, it
- * lay on the rule's second row, and on the first piece of Lord Alabaster's collection). `theirs`: one of them says it, and it ends
+ * lay on the rule's second row, and on the first piece of the Collector's collection). `theirs`: one of them says it, and it ends
  * where they begin and points at them (2026-12-25, by thumb: a Trooper's line stood at Scuff's mouth and was read as hers).
  * Who says it stands on the first row of it: on one of its own (by thumb, 2026-12-28) two rows of words lay on the Styles in play.
  */

@@ -103,7 +103,7 @@ const cast: Bible["cast"] = [
   // The third: two men and one boss. They stand in the road and say nothing either.
   { id: "pair", name: "the Two Brothers", role: "boss", want: "to be the heavier one", fear: "being the one who is up in the air" },
   // The collector (LN261, LN270): a name and a design of his own. He keeps ground, and nothing alive.
-  { id: "boss-3", name: "Lord Alabaster", role: "boss", want: "nothing he keeps ever touched", fear: "a mark", voice: ["You're standing on my collection."] },
+  { id: "boss-3", name: "the Collector", role: "boss", want: "nothing he keeps ever touched", fear: "a mark", voice: ["You're standing on my collection."] },
   // Four of them (LN624), each named in `gods` by its kind of trick, with no colour or number of its own. They sell,
   // and never chase. Their lines are in lower case.
   { id: "sellers", name: "the dark gods", role: "recurring", want: "a buyer, and something they have not seen", fear: "being bored for ever" },
@@ -128,7 +128,7 @@ const cast: Bible["cast"] = [
   { id: "turncoat", name: "an Oathless knight", role: "minor" },
   { id: "seer", name: "one of the Forewarned", role: "minor" },
   { id: "taker", name: "a Bailiff", role: "minor" },
-  // Two more of Lord Alabaster's steel dead (docs/yard/only-skating/cast.md, 3): the one at his guns, and the one who fetches his iron home.
+  // Two more of the Collector's steel dead (docs/yard/only-skating/cast.md, 3): the one at his guns, and the one who fetches his iron home.
   { id: "reviewer", name: "a Gunner", role: "minor" },
   { id: "hanger", name: "a Magnet", role: "minor" },
   // The undercity's: the swarm of the front, grown old under the city, where it eats time.
@@ -159,7 +159,7 @@ const cast: Bible["cast"] = [
 const facts: Bible["facts"] = [
   { id: "hook.goal", says: "Scuff is a skater in a city at war, and all she wants is to skate the Deep End, the oldest pool there is, on the far side of the war." },
   { id: "want.loot", says: "The Levy, the city's unpaid conscripts, want her loot, and they call it booty." },
-  { id: "want.ground", says: "Lord Alabaster lifts every great skating ground out of the world to keep it untouched, and wants her off all of it." },
+  { id: "want.ground", says: "The Collector lifts every great skating ground out of the world to keep it untouched, and wants her off all of it." },
   { id: "want.meal", says: "The Greedyguts, the green brutes of No Man's Land, want to eat her." },
   // LN611: the feat that lets a debt go grows by act (6.5). The first home states Act 1's, before she can owe.
   { id: "price.later", says: "The dark gods give their power first and always collect later, unless she shows them a trick worth watching. In Act 1 that is an Ultimate, the top of one kind of trick as the 720 is spin's, or a Hat Trick of three kinds; each act after asks for more." },
@@ -167,10 +167,10 @@ const facts: Bible["facts"] = [
   { id: "boss-1.tie", says: "The Pay Wagon runs on the gods' power, which Velvet sold the Colonel.", tie: { from: "boss-1", to: "villain", how: "staked by" } },
   { id: "boss-2.why", says: "Suet the Cook has promised his whole camp that she is dinner, and the camp sits across the only road to the dome." },
   { id: "boss-2.tie", says: "Velvet sold the Cook his cleaver.", tie: { from: "boss-2", to: "villain", how: "staked by" } },
-  { id: "boss-3.harm", says: "Lord Alabaster will have the Deep End filled with sand sooner than see it skated.", harm: { by: "boss-3", to: "player" } },
+  { id: "boss-3.harm", says: "The Collector will have the Deep End filled with sand sooner than see it skated.", harm: { by: "boss-3", to: "player" } },
   { id: "boss-3.tie", says: "At the pool's edge the lord buys the gods' power from Velvet to keep her off his floor.", tie: { from: "boss-3", to: "villain", how: "staked by" } },
   { id: "turn.cost", says: "Velvet asked the dark gods never to let her fall, and the price is that she never lands: her wheels have not touched the ground since." },
-  { id: "boss-3.price", says: "There is one park Lord Alabaster has never shown anybody." },
+  { id: "boss-3.price", says: "There is one park the Collector has never shown anybody." },
   { id: "boss-4.harm", says: "Velvet sells the gods' power to everybody who stands in Scuff's way.", harm: { by: "villain", to: "player" } },
   { id: "boss-4.why", says: "The gods have told Velvet they will let her come down if she brings them Scuff, and she has brought her." },
   { id: "end.ridden", says: "Scuff skates the Deep End, and her line stays in it." },
@@ -178,14 +178,14 @@ const facts: Bible["facts"] = [
 
 // ---- 7.1 Act 1, Holy Ground ------------------------------------------------------------------------------------------
 
-/** The front seen through the gate, whoever stood in it, and Lord Alabaster's dome behind it: nobody else is named here. */
+/** The front seen through the gate, whoever stood in it, and the Collector's dome behind it: nobody else is named here. */
 const throughTheGate = (when: string): Line[] => [
   say("player", "That's the best skatepark I've ever seen.", { when }),
   say("mentor", "That's a war."),
 ];
 
 const act1: Scene[] = [
-  // Three pictures, one or two lines each: the war she would rather skate through; Lord Alabaster, who takes the ground
+  // Three pictures, one or two lines each: the war she would rather skate through; the Collector, who takes the ground
   // from under her; and the road to the pool he has. The owner, 2026-12-24: "Referencing the final boss from the beginning
   // is generally good, in the way that villains work", so he stands in front in the second, on every run, and his name is
   // over his own line. Wheels says the owner's "never ends well" (LN262, 2026-12-13), and Scuff the title (LN258). The
@@ -198,9 +198,9 @@ const act1: Scene[] = [
     objects: ["obj.hook"], states: ["hook.goal", "want.ground"],
     lines: [
       say("narrator", "Everybody in this city is at war. Scuff would rather be skating.", { when: "the first picture: a black cathedral city under searchlights and far guns, a column of the Levy marching over a bridge, a row of the Unbending standing on the wall as still as pillars, candle wax down their shoulders, drop ships crossing the sky, and high above them all one small, slight woman on a handrail" }),
-      say("boss-3", "Please get off. You're standing on my collection.", { when: "the second picture: a square of the street goes up on four taut chains with Scuff's wheels on it, earth, roots and a broken pipe hanging from its under side, and the hole it was torn from is in the street below it; a red rope is round it already and an Attendant kneels at the hole, and Lord Alabaster stands in front, a steel skeleton with slabs of white stone for shoulders, more than twice her height, one flat hand held out to her and in the other the blade he has just cut the square out with" }),
+      say("boss-3", "Please get off. You're standing on my collection.", { when: "the second picture: a square of the street goes up on four taut chains with Scuff's wheels on it, earth, roots and a broken pipe hanging from its under side, and the hole it was torn from is in the street below it; a red rope is round it already and an Attendant kneels at the hole, and the Collector stands in front, a steel skeleton with slabs of white stone for shoulders, more than twice her height, one flat hand held out to her and in the other the blade he has just cut the square out with" }),
       say("player", "I'm not taking anything. I'm only skating it."),
-      say("player", "So I jumped. Lord Alabaster's got the Deep End too, our oldest pool. I'm going to skate it.", { when: "the third picture, in Wheels's shop, where she tells her of the street that went up: the whole road as a page of the zine, from the city to the dome with the pool in it, and under the road one long black hand held out of the dark, with DON'T written over it in an old skater's hand" }),
+      say("player", "So I jumped. The Collector's got the Deep End too, our oldest pool. I'm going to skate it.", { when: "the third picture, in Wheels's shop, where she tells her of the street that went up: the whole road as a page of the zine, from the city to the dome with the pool in it, and under the road one long black hand held out of the dark, with DON'T written over it in an old skater's hand" }),
       say("mentor", "Velvet will offer you a hand. It never ends well."),
     ],
   },
@@ -293,7 +293,7 @@ const act2: Scene[] = [
     key: "a2-open", act: 2, day: 0, slot: "cutscene", title: "Meals on Wheels", fight: false,
     meets: meet(["scout", "scout"]), names: { people: ["boss-3"] }, states: ["want.meal"],
     lines: [
-      say("scout", "Lord Alabaster's nicked our crater, with the dinner in it.", { when: "a camp of starving brutes round a cold fire at the edge of a clean round hole; the crater that was there goes up into the sky on chains, with their pots still on it; over the rim behind them Scuff has just rolled in" }),
+      say("scout", "The Collector's nicked our crater, with the dinner in it.", { when: "a camp of starving brutes round a cold fire at the edge of a clean round hole; the crater that was there goes up into the sky on chains, with their pots still on it; over the rim behind them Scuff has just rolled in" }),
       say("scout", "Hang on, lads. Meals on wheels."),
     ],
   },
@@ -337,11 +337,11 @@ const act2: Scene[] = [
     key: "a2-close", act: 2, day: 13, slot: "cutscene", title: "The Dome", fight: false,
     names: { people: ["boss-2", "boss-3"] },
     lines: [
-      say("mentor", "The Deep End's in there, with everything else Lord Alabaster has taken.", { when: "at the end of the old highway: a dome as big as a city with a blue sky inside it, and lifted squares and craters going in on their chains; the camp wanders off across the craters" }),
+      say("mentor", "The Deep End's in there, with everything else the Collector has taken.", { when: "at the end of the old highway: a dome as big as a city with a blue sky inside it, and lifted squares and craters going in on their chains; the camp wanders off across the craters" }),
     ],
   }, {
     names: { people: ["boss-3"] },
-    lines: [say("mentor", "The Deep End's in there, with everything else Lord Alabaster has taken.", { when: "at the end of the old highway: a dome as big as a city with a blue sky inside it, and lifted squares and craters going in on their chains" })],
+    lines: [say("mentor", "The Deep End's in there, with everything else the Collector has taken.", { when: "at the end of the old highway: a dome as big as a city with a blue sky inside it, and lifted squares and craters going in on their chains" })],
   }),
 
   // ---- the pool (11) ----
@@ -407,7 +407,7 @@ const act3: Scene[] = [
   // itself, with the sand coming in because she rolled in and never on a count. The lord buys what she would not, in
   // front of her. The crack in him is the story's: his floor and he are one stone.
   {
-    key: "a3-boss", act: 3, day: 12, slot: "boss", title: "Lord Alabaster", fight: true,
+    key: "a3-boss", act: 3, day: 12, slot: "boss", title: "The Collector", fight: true,
     names: { people: ["boss-3", "villain"] }, states: ["boss-3.tie"],
     opening: say("boss-3", "Fill it in.", { when: "to his Attendants, as Scuff tips over the coping and drops into the Deep End, and the first cart goes over the edge after her" }),
   },
@@ -439,7 +439,7 @@ const act3: Scene[] = [
   // It reads whether or not the run owes: either they are collecting, or they are early.
   fight("a3-early", 3, 5, "The Bailiffs", { meets: meet(["taker", "taker"]) }),
   after("a3-first-play", fight("a3-rewrite", 3, 7, "Play Dead", { meets: meet(["clown", "clown"]) })),
-  // A bayonet charge Lord Alabaster stopped three hundred years ago and put behind glass. She rides through the glass.
+  // A bayonet charge the Collector stopped three hundred years ago and put behind glass. She rides through the glass.
   fight("a3-lost", 3, 7, "Still Charging"),
   fight("a3-famous", 3, 8, "The Stairs of Old"),
 ];
@@ -658,7 +658,7 @@ export const parties = {
   // LN520: a long straight blade on a steel pole. It scrapes a mark off stone, or a skater off a floor, so the joke of their
   // polish stays and what they hold is a weapon. Stoppers and rope are what they fit to a spot, never what they fight with.
   // Nothing on them is lit: the research's row xenos-29 gives green-lit machines to the theme's metal dead.
-  keepers: { name: "Lord Alabaster's Attendants", trope: "the skeletal metal undead", acts: [1, 2, 3], want: "her off whatever their lord has acquired, and her wheel marks polished out", glance: "dark steel skeletons, long straight blades, a coil of red rope over one shoulder, a paper label round the neck" },
+  keepers: { name: "the Collector's Attendants", trope: "the skeletal metal undead", acts: [1, 2, 3], want: "her off whatever their lord has acquired, and her wheel marks polished out", glance: "dark steel skeletons, long straight blades, a coil of red rope over one shoulder, a paper label round the neck" },
   brutes: { name: "the Greedyguts", trope: "the green brutes", acts: [2], want: "to eat her", glance: "huge, black-green and without a neck, each with an iron lower jaw beaten out of whatever he won it with, a meat hook on a chain, and the manhole cover he eats off" },
   swarm: { name: "the Teeming", trope: "the devouring swarm", acts: [2], want: "the ground she is standing on, and her with it", glance: "pale loaves of ringed shell in their thousands, no eyes, a man's worn teeth, and dust where there was a street" },
   debtors: { name: "the Bought", trope: "the mutants: what the gods' price looks like when it lands", acts: [2], want: "to hand her one of their debts, since the gods do not mind who pays", glance: "skaters changed by what they bought: they hang in the air over their own boards, a sandbag roped to each ankle, fingers a joint too long, eyes with no white" },
@@ -666,8 +666,8 @@ export const parties = {
   // LN553: no mask, net or belt of trophies (the research's row xenos-89). He takes wheels.
   hunter: { name: "the Huntsman", trope: "the trophy hunter", acts: [2], want: "the wheels of the fastest thing left on the world, for his coat", glance: "a tall bareheaded man in a coat of mail made of skate wheels, with a net and a long knife" },
   // The rest of his steel dead, each built again for one job: his doors, his guns, and whatever fetches the iron home.
-  troupe: { name: "Lord Alabaster's Guard", trope: "the skeletal metal undead, built for one job each", acts: [3], want: "her off his ground", glance: "squat steel skeletons whose arms are the two plates of a press, and others on one knee behind a gun longer than they are" },
-  // Whoever was in a battle when Lord Alabaster took it: he stopped them, and put them behind glass with it.
+  troupe: { name: "the Collector's Guard", trope: "the skeletal metal undead, built for one job each", acts: [3], want: "her off his ground", glance: "squat steel skeletons whose arms are the two plates of a press, and others on one knee behind a gun longer than they are" },
+  // Whoever was in a battle when the Collector took it: he stopped them, and put them behind glass with it.
   preserved: { name: "the Preserved", trope: "the exhibits: battles stopped dead in glass cases", acts: [3], want: "nothing of hers: they go on with what they were stopped in, and she is what stands before them", glance: "a brass museum label on the chest, dust all over, and splinters of glass on helmet and shoulders" },
   turncoats: { name: "the Oathless", trope: "the traitor knights", acts: [3], want: "her signed up to the gods, as they are", glance: "the same powered armour gone bad: split down the front and riveted back crooked, the tower scratched out of the shoulder plate, spikes on every rim, a sword with teeth run through a stack of papers, and a pen" },
   seers: { name: "the Forewarned", trope: "the space elves", acts: [3], want: "her turned back, from an end they have already seen", glance: "tall and narrow, in ash-blue plates under closed helms of horn without eyeholes, with long thin glaives and a clean bandage where she is going to hit them" },

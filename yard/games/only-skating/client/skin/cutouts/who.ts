@@ -30,7 +30,7 @@ const ROPES = { drawn: 'walks', lands: 'ropes', tip: [.01, .28] } as const, CUTS
 const attendant = (sheet: string, moves: Partial<Acts['moves']> = {}): Person => person(sheet, {}, { walks: ['walks', 'stands'], wide: .16, tone: STEEL, blows: { any: CUTS }, moves: { Polish: { ...CUTS, drawn: 'threatens' }, Sweep: CUTS, 'Rope Off': ROPES, 'Rope It Off': ROPES, ...moves } });
 
 const SHOVES = { drawn: 'draws', lands: 'shoves', tip: [.01, .39] } as const, POINTS = { drawn: 'calls', lands: 'calls', tip: [.02, .387] } as const;
-/** Lord Alabaster. What he takes or lets go goes by the cube in his hand. */
+/** The Collector. What he takes or lets go goes by the cube in his hand. */
 export const LORD: Person = person('lord', {}, {
   idles: { pose: 'reads', every: 13, for: 3.2 }, wide: .3, boss: true, tone: STEEL, blows: { any: SHOVES },
   moves: { 'Off the Floor, Please': SHOVES, 'Call an Attendant': POINTS, "Please Don't Touch": { ...POINTS, drawn: 'chains' }, 'Tip a Cart In': { ...SHOVES, lands: 'carts' } },

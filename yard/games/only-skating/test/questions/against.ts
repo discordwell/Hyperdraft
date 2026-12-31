@@ -364,7 +364,7 @@ export const PROOFS: Proofs = {
   },
   "up-and-the-rest": {
     says: "no",
-    shows: "felled by his last point or by a million more, the Huntsman is up with the same health, and so is Lord Alabaster beside his next floor",
+    shows: "felled by his last point or by a million more, the Huntsman is up with the same health, and so is the Collector beside his next floor",
     run: () => {
       const same = (s: GameState, k: FoeKey): void => {
         const [least, most] = [his(s, k).hp, HUGE].map((n) => his(landsOn(s, k, n), k).hp) as [number, number];

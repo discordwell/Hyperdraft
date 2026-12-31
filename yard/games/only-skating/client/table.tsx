@@ -163,7 +163,7 @@ export const kindOfFoe = (enemy: string): string | null => {
 /**
  * Scuff's drawn height, as a share of the stage's height, and each figure's in Scuffs: the composed screens' sizes
  * (packet-vigil.md section 4: Scuff 0.279 of the stage, a trooper 0.358, an Unbending Sentry 0.615, a Greedygut 0.586,
- * a Bailiff 0.526, an Attendant 0.483, Lord Alabaster 0.494; client/skin/pictures.ts `heights` in a trooper's unit:
+ * a Bailiff 0.526, an Attendant 0.483, the Collector 0.494; client/skin/pictures.ts `heights` in a trooper's unit:
  * Velvet 1.14, the Receiver 1.95, the Pay Wagon 1.92). A party the look has not built (a plain stand-in) stands by its
  * glance in the bible: a nun, an officer or a priest a head over her, a huntsman or a seer taller, the Teeming a heap.
  */
@@ -198,7 +198,7 @@ const FOE_SCALE: Readonly<Record<string, number>> = {
   lord: inScuffs(1.95),
   prizefighter: inScuffs(1.95),
   brother: inScuffs(1.5),
-  // Whichever people he is one of: the one in Lord Alabaster's glass case is as large as those at the front.
+  // Whichever people he is one of: the one in the Collector's glass case is as large as those at the front.
   brute: inScuffs(1.6),
   velvet: inScuffs(1.2),
   receiver: inScuffs(2.1),
@@ -1347,7 +1347,7 @@ function chipOf(p: PartView, i: IntentView, e: Pick<EnemyView, "traits">, over: 
     case "hit": {
       const flags = p.flags ?? [];
       const traits = traitWords(e, SIZES);
-      // A place that holds his hit back for a turn sizes it at none (Lord Alabaster under his collection, the lighter of the Two Brothers).
+      // A place that holds his hit back for a turn sizes it at none (the Collector under his collection, the lighter of the Two Brothers).
       if (p.hits === 0 && !comesAll(over)) return { glyph: "spares", n: null, times: 1, tip: `${said(NO_HIT)}${traits === "" ? "" : ` ${traits}`}` };
       const tricks = i.parts.reduce((n, x) => n + (x.part === "mech" && x.ev === "penance" ? x.n : 0), 0), line = said(hitLine(p, over, tricks));
       return { glyph: hitGlyphOf(flags), n: p.perHit, times: Math.max(1, p.hits), tip: traits === "" || p.hits === 0 || (over?.n === 0 && !over.ride) ? line : `${line} ${traits}`, ...(flags.includes("cue") && cueIn(p) === 0 ? { later: true as const } : {}) };
@@ -1655,7 +1655,7 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
  */
 export const hitsBackFor = (turn: LineTurn | null, uid: number, presses: End | null): string | undefined => (turn?.oneBlow?.includes(uid) === true ? presses?.trick?.then : undefined);
 
-/** Who he is under the pointer: a man of Lord Alabaster's by whose he is as well, and so a giant of the Cook's where the act ends on him (`cooks`, stop-figure.tsx `endsOnTheCook`), which the map says of them too; anybody else by his name, his own where two of a kind have one each. */
+/** Who he is under the pointer: a man of the Collector's by whose he is as well, and so a giant of the Cook's where the act ends on him (`cooks`, stop-figure.tsx `endsOnTheCook`), which the map says of them too; anybody else by his name, his own where two of a kind have one each. */
 export function whoHeIs(e: Pick<EnemyView, "enemy" | "name" | "cast">, cooks: boolean): string {
   const party = weightOf(e.enemy as string) === "boss" ? null : partyOf(e.enemy as string);
   return party === "keepers" || party === "troupe" ? `${castName("boss-3")}'s ${e.name}` : party === "brutes" && cooks ? `The Cook's ${e.name}` : (e.cast ?? e.name);

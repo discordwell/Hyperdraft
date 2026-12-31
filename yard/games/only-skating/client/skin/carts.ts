@@ -1,4 +1,4 @@
-// The carts Lord Alabaster has the Deep End filled in from, and their sand on its way down: those along its edge (spots/pool.ts),
+// The carts the Collector has the Deep End filled in from, and their sand on its way down: those along its edge (spots/pool.ts),
 // the one that hangs over her as he fights there with it (spots/deep.ts), and the one he has let down over her elsewhere (crosses.ts).
 
 import * as T from 'three';

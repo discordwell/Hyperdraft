@@ -41,7 +41,7 @@ export function NextUp(props: { readonly box: DesignBox; readonly difficulty: Di
 
 /**
  * Who waits in the last fight, left of the tail that goes there: her picture, her name and what she is. Nothing on a map that
- * does not say who. Regression (somebody new to it, 2026-12-24): after Lord Alabaster DROP IN was taken for the way to the next
+ * does not say who. Regression (somebody new to it, 2026-12-24): after the Collector DROP IN was taken for the way to the next
  * run, and that one more boss waits there stood nowhere.
  */
 export function WaitsThere(props: { readonly box: DesignBox; readonly o: SkateObs; /** What the page leaves of its width left of the tail, where something else stands there. */ readonly room?: number | undefined }) {
