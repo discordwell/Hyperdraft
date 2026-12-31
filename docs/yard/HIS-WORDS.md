@@ -165,6 +165,8 @@ The page is public, as `BRIEF.md` is, where every line stands with its context. 
   one major villain." (12-24) Of the boss of an earlier act: "It just doesn't exist before Act Two. It doesn't exist after Act Two." Nor does it need
   "a whole story" about the bad things it does.
 - A wink stays a wink: a whole act is "a reference" to houses everybody knows, "though this is never explicitly stated". (12-30, Make Them Work!)
+- And it is seen for what it is: an act called The Frontier had been painted as wagons, tents and shacks. "The Frontier is frontier labs, so like an ai research [...] campus environment". (12-30, Make Them Work!) A name
+  with two meanings is painted for the one the joke is about.
 - A twelve-foot skeleton as a boss in a store: "it's fine because that's an actual thing." Of a number that gives no size: "I don't care if it's 11 or 100
   or 2." (12-23)
 - "Go very light on essential story beats." (12-02)

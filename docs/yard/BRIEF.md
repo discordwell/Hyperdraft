@@ -6985,3 +6985,19 @@ About 21:03 UTC, in the middle of the second act:
 > okay in make them work I don't understand how calls work
 
 Calls are made by one person and used by another, and wait in between. On the board that was a sign with "+3" over one head and "4 ×" over another; nothing showed that they lie there, who will take them, or that they come to nothing if nobody does. (Compare 12-21: "Make the mechanic something that a human will infer, without text, simply from how the visual elements work.")
+
+### 5.256 A name painted for what it says and not for what it means (Make Them Work!, 2026-12-30)
+
+About 23:27 UTC, standing at the arrival in The Frontier. Names are left out, as in 5.254:
+
+> okay a couple of things I wanted to build: in make them work The Frontier is frontier labs, so like an ai research/[C] campus/[A] campus environment
+>
+> last boss looks like [...] based on which biome you get
+
+What stood there was the word taken at its word: covered wagons, tents to the horizon, shacks, a ball of yarn. 5.254 had said what it refers to.
+
+### 5.257 Stack Rank (a new roguelike deckbuilder, 2026-12-30)
+
+About 23:30 UTC, a few minutes later:
+
+> also I want a new came, Stack Rank. Hand-drawn dark fantasy aesthetic, card stacking as mechanic, game about office politics
