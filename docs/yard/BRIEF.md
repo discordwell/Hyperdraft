@@ -7170,3 +7170,23 @@ And right after:
 - **A black page**, a golden two-headed eagle of the game's own drawing, and under it "In the grim darkness of the far future, there is": gone after two and a half seconds, or at a press or a key. Then the title, and a spray can writes ONLY SKATING on it, pull by pull.
 - **Once, as the page is loaded**, and never when the title is come back to from a run. It stands with the first page, before the script.
 - **The sentence no longer stands under the name on the title:** the can has just finished it. It stays the game's description everywhere else, word for word (LN535).
+
+### 5.269 The Collector, the wall, and how the plain run ends (Only Skating, 2026-12-31)
+
+About 21:37 UTC, the opening and the palace being up:
+
+> Scuff is good, we'll keep it.
+>
+> on The Wall, it should show the symbols and then x8, indicating what you need to do to redeem her.
+>
+> you also only get the Emperor's Own Grind ending if you have all 8 blessings of the dark gods, paid for.
+>
+> if you don't redeem Velvet then when you beat the demon you do get the scene where she lands for the first time. The curse is broken and she's old now, so white hair Velvet, but it shows the two of you skating the final park together.
+>
+> In the nromal ending, last scene, there's a cryptek who look like Orikan talking to The Collector. (we're renaming him The Collector; Lord Alabaster got too many dumb mime / circus slop enemies). "What's this? Intruders in your exhibit hall, pharon?" "I'm trying something new. Call it a living exhibit. What's the point of a skatepark without tricks?"
+
+- **The skater is Scuff**, and stays Scuff.
+- **The lord of Act 3 is The Collector** everywhere a player reads; "Lord Alabaster" in older entries is he. Nothing in his act looks or sounds like a mime, a clown or a circus: he collects, and his people guard and restore.
+- **The wall:** WHEELS WAS HERE, under it the faded VELVET, and under that, as faded, the four signs once and x8.
+- **Two endings.** The good one, all of it from the kiss to the palace, asks for both: the 8x4 in the last fight, and all eight blessings held with no debt left. The rules had it so and keep it (decided by the coordinator: the palace is not a third ending with a price of its own).
+- **The plain one:** Velvet's wheels come down for the first time and her hair goes white; she and Scuff skate the whole Last Park hand in hand; the zine's last page; and last the two of the steel dead on the gallery over the park, with the two lines above to the letter ("phaeron" as the word is spelt). The black sign that went on pulsing in this ending's last picture is gone: the curse is broken, and the wall now says what else there is.
