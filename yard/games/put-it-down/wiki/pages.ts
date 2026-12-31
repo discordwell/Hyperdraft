@@ -1,46 +1,28 @@
-// The wiki's pages, made from the data the rules read: a new card, artifact or foe has its page the day it is written.
-// The build writes them beside the page (wiki/ask.json), for whoever asks the site a question, and build.ts makes the wiki's own page. What RULES opens
-// is book.ts, which takes its words from here. The questions a page answers (questions.ts) stand under its lines, and in its text each is a line too,
-// which is what the ask reads.
+// The rules of the game in sentences: a page for each, and what is said of somebody. Every number and every name is read from where the rules
+// read it. book.ts makes the wiki of them. What needs ../content/index.ts is worked out as it is asked for, and not as the file loads: the
+// game's pack leads here (ask.ts).
 
-import { type AskFile, type AskKind, type AskPage, questionLine } from "../../../packages/wiki/src/registry.ts";
-import { ARTIFACTS } from "../content/artifacts.ts";
-import { NAMES, STOPS, WAY, words } from "../content/words.ts";
-import { CARDS, KEPT } from "../fight/cards.ts";
-import type { Kind, Way } from "../fight/foes.ts";
+import type { Pic, Waits } from "../../../packages/wiki/src/entries.ts";
+import { BOOK } from "../content/house.ts";
+import { MORNING, TURN_MINUTES, book } from "../content/index.ts";
 import { TO_AN_ACT } from "../content/says.ts";
-import { CAGE, CORNER, HEAVIER, KINDS, NOON, RISES, TAKES, TRIPS, WET, everySo } from "../fight/foes.ts";
-import { CLINGS } from "../fight/beam.ts";
-import { PLAYED, QUESTIONS } from "./questions.ts";
-import { terms } from "./terms.ts";
-
-const page = (kind: AskKind, id: string, title: string, lines: readonly string[]): AskPage => {
-  const said = lines.join("\n"), questions = QUESTIONS[id], text = [said, ...(questions ?? []).map(questionLine)].join("\n");
-  const links = kind === "term" ? [] : terms.terms.filter((t) => (t.forms ?? [t.name]).some((f) => new RegExp(`\\b${f}\\b`).test(said))).map((t) => `t:${t.id}`);
-  return { id, kind, title, text, links, ...(questions && { questions }), ...(kind === "term" ? { short: lines[0] ?? "" } : {}) };
-};
+import { STOPS } from "../content/words.ts";
+import { CLINGS, OWN, PLAYS, START, TIRE } from "../fight/beam.ts";
+import { BREATH } from "../fight/door.ts";
+import type { Kind, Way } from "../fight/foes.ts";
+import { CAGE, CORNER, HEAVIER, KINDS, NOON, RISES, TAKES, TRIPS, UPPER, WET, everySo, tiredOn } from "../fight/foes.ts";
+import { loudest, strengths, wanted } from "./numbers.ts";
 
 /** What each way of being is: the line that tells him from everybody else first, and what he does when the turn ends at the latest second. */
-export const DOES: Readonly<Record<Way, readonly [string, ...string[]]>> = {
+export const DOES: Readonly<Record<Exclude<Way, "lift" | "none">, readonly [string, ...string[]]>> = {
   settle: ["Sits, and weighs 1 more each turn, twice.", "Fallen off, he is as light as he came."],
   put: ["Puts a crate on at the other end each time a turn ends, also when she fell off and gets on again."],
-  play: [`Plays each time a turn ends that finds her on it: everybody else on the floor wants it ${PLAYED}.`, "Throw her off and she does not."],
+  play: [`Plays each time a turn ends that finds her on it: everybody else on the floor wants it ${PLAYS} more.`, "Throw her off and she does not."],
   jump: ["Jumps as the piano tips: the first throw of a turn passes under him, as long as somebody who is no boy sits on it too.", "When a turn ends he runs to the other end, and in the next he jumps there: 2 more weight that turn.", "Whoever runs into him takes him along.", "Fallen off, he runs round and gets on at the other end."],
   tug: ["Hangs from the end he is nearer to when the turn ends, and pulls: 1 more than he weighs.", "Pull the other end down and he is pulled up onto the lid, or throw somebody off where he hangs: he is hit.", "Alone he gets on like everybody."],
   rope: [`Has a rope round him: where it slopes more than ${CLINGS} he holds on by it, and only somebody or a crate that runs into him takes him along.`, "When the turn ends he does nothing."],
   sleep: ["Is asleep: no slide of his takes anything off him, nor does a push. What runs into him does, and so do music and every key that takes it off him itself.", "When a turn ends he goes 3 places towards the middle seat, and lies there.", "Whoever runs into him stops, and he does not wake. On the middle seat he weighs on neither end.", "With nobody else left he wakes, and a slide takes it off him like anybody."],
-  lift: ["One way to meet the lift: Full Up. It stands at her end. Whoever is on the floor there stands in it, and each weight of his lights a square of its sign. A crate lights none.", `It takes ${TAKES.hard} and not one more, on Regular ${TAKES.regular}. When a throw is over and it is just full it goes down with them, and they are home. Too full it stays where it is, and they get on again when the turn ends. It makes ${TRIPS.length} trips.`, "When it has gone down it is back at the end of the turn with the next people, more than it takes, who get on at once. Every turn one more comes up in it, and stands in it as the next one begins."],
-  none: ["Wants nothing."],
 };
-/** The lift's other way, in Mind the Step. */
-export const STEP: readonly [string, ...string[]] = [
-  `The other way to meet the lift: Mind the Step. Its brake has failed, and the cage hangs under her end, every turn somewhere else: ${CAGE.stops.join(", ")} rungs down, and then from the first again.`,
-  "Her end goes down as far as the cage and no further. When the piano is level again it was the lift that took her end up: she carries nothing for it, and each rung lights a square. Pull his end down first, and it was his end that took hers up: those rungs light nothing.",
-  `Each time it has taken her end up the piano weighs ${HEAVIER.hard} more at each end, on Regular ${HEAVIER.regular}, for the rest of the fight, whether it was one rung or five.`,
-  `When all ${CAGE.squares} squares are lit the piano goes in, and it is won, whoever is still on it. Sending them home wins nothing here, but whoever is home stands at her end no more.`,
-  `${everySo(RISES.hard)} one more gets out, on Regular every ${RISES.regular} turns, and at once when nobody is left up here.`,
-  "A key that says it is level again has the lift take her end up too: so there can be squares twice in one turn, and it grows heavier twice.",
-];
 /** From which slope somebody slides. */
 export const slidesOf = (k: Kind): string => `Slides ${k.way === "rope" ? `where it slopes ${k.grip} to ${CLINGS}` : `from a slope of ${k.grip} on`}.`;
 /** The one question each of them puts to whoever carries it. */
@@ -48,30 +30,92 @@ export const ASKS: Readonly<Record<string, string>> = {
   sitter: "Now, or when he hits harder?", aunt: "Whom does it roll through?", boy: "Who runs into him, or do you throw twice?", widow: "Is she off by then?", keeper: "Which end pulls him up again?",
   sailor: "Is a deep pull worth it without him?", night: "Who runs into him?", lift: "Who goes, and who stays?", cage: "This stop, or the next one?",
 };
-/** The last fight of the second act. */
-export const CORNERS: readonly string[] = [
-  `Floor ${2 * TO_AN_ACT} is the corner. The stairs are too narrow to turn there, and one end always hangs ${CORNER.awry} rungs lower. Whoever can't hold on slides to it as the turn ends, and loses nothing by that.`,
-  `Bring each end down once as far as the disc beside its ladder, and the piano comes round a bit. Then the other end is the low one. ${CORNER.takes.hard} bits and it is round, on Regular ${CORNER.takes.regular}, and that wins the floor, whoever still sits on it. Sending everybody home wins it too.`,
-];
-const costs = (id: string, cost: number | null): string => (cost === null ? "" : `Costs ${cost === 0 ? "nothing" : `${cost}, ${{ his: "his", hers: "hers", both: "half his and half hers" }[CARDS[id]!.by]}`}. `);
 
-const pages: readonly AskPage[] = [
-  page("rule", "u:fight", "A fight", ["A turn begins with the piano level and everybody on it. Your keys put people and things where you want them: along the lid, onto the middle seat, a crate behind them.", "Then you pull one end down, as far as you like. Whoever can't hold on slides, and each place takes off as much as it slopes. The numbers show what will be left before you let go. Somebody is thrown once a turn.", "When you end the turn, they do what the signs over their heads say, whoever fell gets on again, and the two lift the piano level. Each weight that nobody carries breaks a rung, and so does each rung an end hung low that nobody has the strength to lift.", "Everywhere but at the lift it is won when nobody on this floor wants it put down any more, and lost when no rung is left.", "The keys left in your hand go on the discard pile, and you draw new ones."]),
-  page("rule", "u:key", "A key", ["What you hold in your hand and play are keys of the piano. The black keys on one are what it costs: his at its left, hers at its right. Each of them has 2 to spend every turn.", "One that can't be played now lies pressed down, and says why where you point at it."]),
-  page("rule", "u:undo", "UNDO", ["Takes back what you did last, as often as you like. On Regular it goes back to where the fight began, even after the last rung has broken, or to when you came to the stop you are at. On Hard it goes back until something hidden is shown: a key drawn, a turn ended, a stop come to."]),
-  page("rule", "u:afternoon", "The afternoon", [
-    `On floors ${NOON + 1} to ${WET} some of them lie asleep on the piano. Whoever sleeps weighs as much as ever and does nothing. A slide, a push or a hit takes it off him like off anybody, and wakes him: he is cross, and wants it a quarter more than he did at first. Music takes it off him and lets him sleep. When only sleepers are left they wake by themselves, and are not cross.`,
-    `On floors ${WET + 1} to ${2 * TO_AN_ACT - 1} the stairs have been washed, and everybody lets go one rung sooner. The dots over a head say how steep it has to be for him.`,
-    ...CORNERS,
-  ]),
-  page("rule", "u:map", WAY.name, Object.values(STOPS).map((s) => `${s.name}: ${s.says}`)),
-  ...terms.terms.map((t) => page("term", `t:${t.id}`, t.name, t.page)),
-  ...KEPT.map((id) => {
-    const [now, up] = [words.card(id, 0), words.more(id, 0) ? words.card(id, 1) : null];
-    return page("card", `c:${id}`, now.name, [`${costs(id, now.cost)}${now.text}`, ...(up === null ? [] : [`${now.name}+: ${costs(id, up.cost)}${up.text}`])]);
-  }),
-  ...Object.keys(ARTIFACTS).map((id) => page("trophy", `r:${id}`, NAMES[id] ?? id, [words.artifactWords(id)])),
-  ...Object.entries(KINDS).map(([id, k]) => page("foe", `e:${id}`, k.name, [...(k.way === "lift" ? [] : [`${k.thing ? "" : "Wants it more on every floor, and more on Hard. "}Weighs ${k.weight}.${k.grip < 9 ? ` ${slidesOf(k)}` : ""}`]), ...(id === "cage" ? STEP : [DOES[k.way].join(" ")])])),
-];
+// ---- what is still ahead ---------------------------------------------------------------------------------------------
 
-export const ask: AskFile = { v: 1, game: terms.game, title: "Put It Down", relic: ["thing on the lid", "things on the lid"], build: "1", pages };
+/**
+ * What is still ahead, and until when. Whoever is met in the first act is told of from the first day on, for all of them can stand on the
+ * second floor. By these names the wiki is told that one has stood before a last fight (../client/kept.ts).
+ */
+export const waits: Readonly<Record<"afternoon" | "lift" | "cage" | "corner", Waits>> = { afternoon: { act: 2 }, lift: { met: ["lift"] }, cage: { met: ["cage"] }, corner: { act: 2, met: ["corner"] } };
+
+// ---- the three last fights -------------------------------------------------------------------------------------------
+
+/** What each does, in one plain line, and then the rest of it. */
+export const LAST: Readonly<Record<"lift" | "cage" | "corner", readonly [line: string, ...rest: string[]]>> = {
+  lift: [
+    `Whoever falls off at her end stands in it. When they weigh exactly ${TAKES.regular} together, on Hard ${TAKES.hard}, it goes down with them. ${TRIPS.length} trips, and you have won.`,
+    "Each of them lights as many squares of its sign as he weighs. A crate lights none.",
+    "The rungs of her end say beforehand how full a pull to each of them would make it.",
+    "It goes once the throw is over, and only if it is just full then. Too full it stays where it is, and they get on again when the turn ends.",
+    "When it has gone down it is back at the end of the turn with the next people, more than it takes, who get on at once. Every turn one more comes up in it, and stands in it as the next one begins.",
+  ],
+  cage: [
+    `It hangs under her end, some turns higher and some lower. Pull her end down to it, and it takes that end up again. ${CAGE.squares} rungs in all, and you have won.`,
+    `It hangs ${CAGE.stops.join(", ")} rungs down, another one every turn, and then begins with the first again. Her end goes down as far as the cage and no further.`,
+    "Each rung lights a square when the piano is level again, and she carries nothing for it. Pull his end down first, and it was his end that took hers up: those rungs light nothing.",
+    `Each time it has taken her end up the piano weighs ${HEAVIER.regular} more at each end, on Hard ${HEAVIER.hard}, for the rest of the fight, whether it was one rung or five.`,
+    `Sending them home wins nothing here, but whoever is home stands at her end no more. ${everySo(RISES.regular)} one more gets out, on Hard ${everySo(RISES.hard).toLowerCase()}, and at once when nobody is left up here.`,
+    "A key that says it is level again has the lift take her end up too: so there can be squares twice in one turn, and it grows heavier twice.",
+  ],
+  corner: [
+    `The stairs are too narrow to turn. Bring each end down once to its mark, and the piano comes round a bit. After ${CORNER.takes.regular} bits, on Hard ${CORNER.takes.hard}, you have won. Or send everybody home.`,
+    `The mark is the disc beside each ladder, ${CORNER.mark} rungs down. The two ends need not go down in the same turn.`,
+    `One end always hangs ${CORNER.awry} rungs lower than the other, and after each bit it is the other one. Whoever can't hold on slides to it as the turn ends, and loses nothing by that.`,
+  ],
+};
+
+// ---- the rules -------------------------------------------------------------------------------------------------------
+
+export type RulePage = { readonly id: string; readonly name: string; readonly lines: readonly string[]; readonly pic: Pic; readonly asks?: readonly string[]; readonly waits?: Waits };
+/** The head they stand under at the end of how it goes. */
+export const RULES = "The rules, one by one";
+
+export function rulePages(): readonly RulePage[] {
+  const [his, hers] = strengths(), lunch = (on: "regular" | "hard"): string => `${wanted("sitter", 1, on)} on the first floor and ${wanted("sitter", BOOK.last, on)} on the eleventh`;
+  const mend = book.numbers.mend!, share = ({ 0.75: "only three rungs of four are", 1: "all rungs are" } as Readonly<Record<number, string>>)[mend.hard];
+  if (share === undefined || mend.regular !== 1) throw new Error("the wiki says what is whole again after the lift, and the rules have changed it (wiki/pages.ts)");
+  return [
+    { id: "win", name: "How you win a floor", pic: "map/two", asks: ["lose", "game over", "goal", "win"], lines: [
+      "Send everybody home: take the number over each head down to 0. When nobody is left on the piano, beside it or behind the doors, you go on up.",
+      "With your last rung the piano stays on this floor, and the run is over. Later runs pass it there.",
+      `On floor ${TO_AN_ACT} waits the lift, and there it is something else that wins.`] },
+    { id: "fight", name: "A turn", pic: "how/pull", asks: ["round", "order", "sequence"], lines: [
+      "A turn begins with the piano level. Your keys put people and crates where you want them: along the lid, onto the middle seat, a crate behind them.",
+      `Then you pull one end down, up to ${START - 1} rungs. Whoever can't hold on slides, and each place takes as much off him as the piano slopes. The numbers show what will be left before you let go.`,
+      "One pull a turn moves somebody or a crate. As long as nothing moves pulling is free, and you can pull on or put the end back.",
+      "Press END TURN, and everybody does what the sign over his head says. Whoever fell gets on again. Then the two lift the piano level, and what they can't carry breaks rungs.",
+      `The keys left in your hand go on the discard pile, and you draw ${BOOK.draws} new ones.`] },
+    { id: "key", name: "What a key costs", pic: "c:seesaw", asks: ["card", "cards", "cost", "energy", "mana", "black"], lines: [
+      `Your cards are the piano's own keys. The black keys on one are what it costs: his at its left, hers at its right. Each of the two has ${BREATH[0]} to spend every turn, and neither can pay for the other.`,
+      "One that can't be played now lies pressed down, and says why where you point at it."] },
+    { id: "carry", name: "What the end of a turn costs", pic: "how/turn", asks: ["damage", "lose health", "lift", "squares and dots"], lines: [
+      `He can carry ${his} at his end and she ${hers} at hers. Everybody weighs on the end he is nearer to, the piano weighs ${OWN} on each, and every rung an end hangs low counts 1 more.`,
+      "Each one too many breaks a rung. What he has to spare is no help to her. END TURN says how many rungs it will cost before you press it.",
+      `Every ${TIRE} turns the piano weighs 1 more at each end, until the fight is over. From floor ${UPPER + 1} on it does so from the first turn.`] },
+    { id: "doors", name: "Behind the doors", pic: "glyph:door", asks: ["reinforcements", "waiting", "more enemies", "next one"], lines: [
+      "From the second floor on others hear it through the wall, and wait behind their doors. They are the small figures under the bar at the top.",
+      "When somebody goes home, the next one comes out and gets on as the turn ends. So as many as began are on it until nobody is left behind the doors.",
+      `From floor ${UPPER + 1} on, where the stairs say ${STOPS.hard.name}, the first of them gets on as the first turn ends and waits for nobody.`] },
+    { id: "clock", name: "The clock", pic: "glyph:gold", asks: ["time", "minutes", "noon", "late", "money", "gold"], lines: [
+      `You have ${MORNING / 60} hours till noon, and they are all your money. A turn of a fight takes ${TURN_MINUTES} minutes, and at a stop each thing says how many it takes. While you think the clock stands still.`,
+      "At noon people come home: from then on one more of them is on the piano as each fight begins.",
+      `After the lift you have ${MORNING / 60} hours more, and keep what was left.`] },
+    { id: "undo", name: "UNDO", pic: "frame:undo", asks: ["take back", "back"], lines: [
+      "It takes back what you did last, as often as you like.",
+      "On Regular it goes back to where the fight began, even after the last rung has broken, or to when you came to the stop you are at. On Hard it goes back until something new was shown to you: a key drawn, a turn ended, a stop come to."] },
+    { id: "hard", name: "What Hard adds", pic: "glyph:hard", asks: ["difficulty", "hard mode", "regular"], lines: [
+      `Everybody wants it more. The man with his lunch wants it ${lunch("hard")}. On Regular it is ${lunch("regular")}.`,
+      `The lift asks for more, and after it ${share} whole again, on Regular all of them.`,
+      "UNDO goes less far back.", "Your first ten keys, your rungs and your minutes are the same."] },
+    { id: "afternoon", name: "The afternoon", pic: "bg/fight/siesta", waits: waits.afternoon, asks: ["siesta", "sleepers", "wet", "washing"], lines: [
+      `On floors ${NOON + 1} to ${WET} some of them lie asleep on the piano. Whoever sleeps weighs as much as ever and does nothing. A slide, a push or a hit takes it off him like off anybody, and wakes him: he is cross, and wants it a quarter more than he did at first. Music takes it off him and lets him sleep. When only sleepers are left they wake by themselves, and are not cross.`,
+      `On floors ${WET + 1} to ${2 * TO_AN_ACT - 1} the stairs have been washed, and everybody lets go one rung sooner. The dots over a head say how steep it has to be for him.`,
+      `The piano weighs ${tiredOn(NOON, false, false)} more at each end from the first turn on, on Hard ${tiredOn(NOON, true, false)}. When the widow plays, everybody else wants it ${loudest()[0]} to ${loudest()[1]} more.`,
+      `They have eaten, and want it less than on floor ${BOOK.last}: the man with his lunch ${wanted("sitter", NOON + 1, "regular")} on floor ${NOON + 1}. Then it is more again with every floor.`] },
+  ];
+}
+
+/** How much he wants it on the first floor of an act and on the last one with people on it. */
+export const wantsIn = (who: string, act: 1 | 2, on: "regular" | "hard"): readonly [number, number] => [0, BOOK.last - 1].map((row) => wanted(who, (act - 1) * TO_AN_ACT + row + 1, on)) as unknown as readonly [number, number];
+export const weighs = (who: string): number => KINDS[who]!.weight;

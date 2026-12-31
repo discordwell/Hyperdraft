@@ -23,13 +23,6 @@ export const oftener = (n: number): { readonly title: string; readonly line: str
 export const cameDown = (it: { readonly end: 0 | 1; readonly weight: number; readonly held: number } | null): string =>
   it === null || it.weight <= it.held ? "The last rung is broken." : ((who, whose) => `${who} had ${it.weight} on ${whose} end and could carry ${it.held === 0 ? "nothing" : `only ${it.held}`}. That broke the last rung.`)(it.end === 0 ? "He" : "She", it.end === 0 ? "his" : "her");
 
-/** The first sheet of the rules: a turn, each step by its sign. */
-export const TURN = [
-  { glyph: "crate", says: "Your keys put people and crates where you want them." },
-  { glyph: "slope", says: "Pull one end down. Whoever can't hold on slides, and wants it less." },
-  { glyph: "health", says: "End the turn. What the two can't carry breaks rungs, and with the last one the piano stays on this floor." },
-] as const;
-
 /** What stands on the notes of the man underneath, for whoever points at one (../under.md). */
 export const NOTE = "Yours, if they put it down here. 39th floor";
 

@@ -31,6 +31,8 @@ const CSS = `
 .wk-root .wk-act h2 small, .wk-peek h4:has(~ .wk-few) small, .wk-left p > span:has(> .wk-hp:empty), .wk-left p > span:not(:has(> .wk-hp)), .wk-root .wk-eyes > p { display: none; }
 .wk-left p > span:has(> .wk-hp) { font-size: 0; }
 .wk-left p > span:has(> .wk-hp)::before { content: "Wants it "; font-size: 21px; }
+/* Whoever stands there stands before the wall, and his name is read over it. */
+.wk-root .wk-act .wk-ground { opacity: .55; }
 .wk-root .wk-foe { max-width: 124px; }
 .wk-root .wk-foe b { min-height: 3.4em; font-size: 14px; line-height: 1.1; letter-spacing: 0; text-wrap: balance; }
 .wk-root .wk-foe::before { bottom: calc(14px * 3.4 - 6px); }
@@ -41,6 +43,11 @@ const CSS = `
 /* On a phone the answer to a lit person has room only over him, and it opens as the finger's press begins: until the press is over it lets it through, or the press ends on the answer, which shuts it. */
 @keyframes pid-opens { from, 99% { opacity: 1; pointer-events: none; } }
 [data-form="phone"].wk-root .wk-peek { animation: pid-opens .3s; }
+/* A step's picture is a moment of the game, and seen whole. Whoever stands in one without a picture stands before the wall of a landing. */
+.wk-root .wk-steps:has(.wk-ph-scene) .wk-ph.wk-ph { min-height: 0; }
+.wk-root .wk-ph:not(.wk-ph-scene) { background: linear-gradient(${INK.wall} 0 30%, ${INK.linen} 30% 32%, ${INK.band} 32% 84%, ${INK.slab} 84%); }
+/* A name in a list of names is one, and never goes on in the next column. */
+.wk-root .wk-allw a { break-inside: avoid; }
 .pid-slope { display: flex; align-items: center; gap: 18px; font-size: 19px; line-height: 1.3; }
 .pid-slope svg { flex: none; width: 300px; height: auto; }
 [data-form="phone"].wk-root .pid-slope { gap: 12px; font-size: 15px; }
