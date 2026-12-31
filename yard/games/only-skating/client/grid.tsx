@@ -2,7 +2,7 @@
 // 11). As the engine shows it (`RunLayer.map` = the observation's `run.map`) it is laid out left to right, the boss at the far
 // end. Every road is drawn in ink: the way taken in her verdigris, dashed the ways she can go now, dotted the ways ahead. On
 // each stop stands a figure on a base, whoever waits there or what the place is (stop-figure.tsx), so the map has no key: a
-// fight's biggest foe, a shape in ink where nobody can say yet who it is, Wheels, a hammock, a Stash's coins, and Scuff where
+// fight's biggest foe, a shape in ink where nobody can say yet who it is, Wheels, a Rest's drum, a Stash's coins, and Scuff where
 // she is; one she has ridden is roped off after her (roped.tsx). The base's rim says the rest: bone where she can go now, verdigris where she is, red round a hard fight, which is
 // bigger too. What a place helps and pays is said by the stop she points at, and what can't be reached yet lies quieter. No
 // word crosses a stop, a road or the place's sky.
@@ -100,7 +100,7 @@ export function layerOf(m: Model): RunLayer<string> {
   return { passed, open, map: mapWithBehind(game, map, o) };
 }
 
-/** The glyph a kind of stop draws (packet 5): a fight, a hard fight, the marker X of a Stash, a Rest's sleeping bag, a Shop's rose wheel, the boss. */
+/** The glyph a kind of stop draws (packet 5): a fight, a hard fight, the marker X of a Stash, a Rest's drum with its fire, a Shop's rose wheel, the boss. */
 export function mapGlyphs(g: Game = game): Readonly<Record<string, GlyphName>> {
   const kinds = g.content.map?.kinds ?? {};
   const of = Object.entries(kinds).map(([k, d]): readonly [string, GlyphName] => {

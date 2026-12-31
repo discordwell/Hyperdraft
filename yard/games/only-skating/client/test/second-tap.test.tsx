@@ -34,7 +34,7 @@ const CHOSEN: readonly (readonly [page: string, state: () => GameState, acts: st
   ["a card to take out", () => working({ does: "remove" }), "removeCard:"],
   ["a card to double", () => working({ does: "copy", of: Object.keys(frame("fix").run.deck).slice(0, 3).map(Number) }), "copyCard:"],
   ["the stash's coin and card", () => frame("stash-stop"), "takeThing:"],
-  ["the hammock", () => frame("rest-offer"), "offDuty:rest"],
+  ["the drum of a Rest", () => frame("rest-offer"), "offDuty:rest"],
   ["the gods' offer at a Rest", () => frame("rest-offer"), "mech:debt:take:"],
   ["the gods' offer beside the map", () => frame("scene-a2-home"), "mech:debt:take:"],
 ];
@@ -123,7 +123,7 @@ it.each(FORMS)("a card of her hand (%s): the first tap picks it up, one beside i
   expect(stands(store)).not.toBe(before);
 });
 
-// Regression (played by thumb, 2026-12-24): the hammock and the tools moved as the gods' gift was taken, and a tap on FIX raised REST.
+// Regression (played by thumb, 2026-12-24): what hangs at a Rest moved as the gods' gift was taken, and a tap on FIX raised REST.
 it.each(FORMS)("what hangs at a Rest stays where it was once the gods' gift is taken (%s)", async (form) => {
   const { store, on } = await open(frame("rest-offer"), form), lies = () => on.styles("data-placed").map(({ left, top, width, height }) => ({ left, top, width, height }));
   const before = lies();

@@ -22,7 +22,7 @@
 //   mech:debt:take:<id>          the same, on a gift of the dark gods               offer.tsx
 //   takeCard, takeRelic          a click on it, which chooses it, then on the       raise.tsx
 //                                tail (TAKE IT) or on it again
-//   offDuty, to rest             the same, on the Rest's hammock; its tools, one    rest.tsx
+//   offDuty, to rest             the same, on the Rest's drum;   its tools, one    rest.tsx
 //                                click, which opens the deck
 //   takeThing                    the same, on a Stash's card or coin; on work for    stash.tsx
 //                                the deck, one click, which opens the deck

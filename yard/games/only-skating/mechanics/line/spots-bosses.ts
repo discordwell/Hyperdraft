@@ -390,8 +390,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // The only way out of the city goes between his feet. He has a hammer for whoever stops and one for whoever doesn't.
   "a1-giant": {
     // Which hammer is for which end, and both halves of what a hit does: somebody new found either only by pointing (2026-12-24).
-    says: `Left hits if you land, right if you ride. It gains ${HAMMERS.by}, the other loses ${HAMMERS.by}.`,
-    rule: `As your turn ends he hits you once: with the left hammer if you landed, with the right one if you rode on. Each starts at ${HAMMERS.least}. The one that hit is ${HAMMERS.by} heavier from then on and the other ${HAMMERS.by} lighter, but never less than ${HAMMERS.least}. Only how your turn ends counts, not a landing in the middle of it. Block stops the hammer. He doesn't close in before turn ${LINE_TUNING.closing.enough}; from then on he does every turn, landed or not, and Block doesn't stop that.`,
+    says: `Land: the near hammer. Ride: the far one. It gains ${HAMMERS.by}, the other loses ${HAMMERS.by}.`,
+    rule: `As your turn ends he hits you once: with the near hammer if you landed, with the far one if you rode on. Each starts at ${HAMMERS.least}. The one that hit is ${HAMMERS.by} heavier from then on and the other ${HAMMERS.by} lighter, but never less than ${HAMMERS.least}. Only how your turn ends counts, not a landing in the middle of it. Block stops the hammer. He doesn't close in before turn ${LINE_TUNING.closing.enough}; from then on he does every turn, landed or not, and Block doesn't stop that.`,
     more: `Neither goes below ${HAMMERS.least}, and Block stops them. He doesn't close in before turn ${LINE_TUNING.closing.enough}; from then on he does every turn, and Block doesn't stop that.`,
     name: "Two Hammers",
     thing: "hammers",
@@ -405,7 +405,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     opens: ({ now }) => void (now.on = [HAMMERS.least, HAMMERS.least]),
     quiet: () => true,
     // The one move he shows is one of the two: this says both, and the page has their numbers on the hammers (client/table.tsx `intentOf`).
-    stands: (at, uid) => (uid !== giantOf(at) || !acts(at.es, uid) ? [] : [{ id: "two_hammers", name: "Two Hammers", says: `The left one hits you for ${hammerHits(at, LANDS)} if you land, the right one for ${hammerHits(at, RIDES)} if you ride on.` }]),
+    stands: (at, uid) => (uid !== giantOf(at) || !acts(at.es, uid) ? [] : [{ id: "two_hammers", name: "Two Hammers", says: `The near one hits you for ${hammerHits(at, LANDS)} if you land, the far one for ${hammerHits(at, RIDES)} if you ride on.` }]),
     attack: (at, uid, as) => (uid === giantOf(at) ? { ...as, amount: weighs(at, inHand(at)), times: 1 } : null),
     // The blow that comes back after it, on LAND.
     asksAfter: true,
@@ -413,13 +413,13 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       const he = giantOf(at);
       if (he === null || end.t === "ride" || end.landing.fells.includes(he)) return null;
       const n = end.t === "land" && end.comes !== undefined ? end.comes.get(he) : hammerHits(at, LANDS);
-      return (n ?? 0) === 0 ? null : hitsBack("the left hammer", n!);
+      return (n ?? 0) === 0 ? null : hitsBack("the near hammer", n!);
     },
     turnEnds: (at) => {
       const he = giantOf(at);
       if (he === null) return;
       at.now.n = (at.s.rode ? RIDES : LANDS) + 1;
-      if (acts(at.es, he)) moved(at.es, hammerHits(at, inHand(at)), 1, () => `He swings the ${at.s.rode ? "right" : "left"} hammer.`, he, at.s.rode ? "hammer_rides" : "hammer_lands");
+      if (acts(at.es, he)) moved(at.es, hammerHits(at, inHand(at)), 1, () => `He swings the ${at.s.rode ? "far" : "near"} hammer.`, he, at.s.rode ? "hammer_rides" : "hammer_lands");
     },
     acted: (at, uid) => {
       if (uid !== giantOf(at) || at.now.n === 0) return;
@@ -592,13 +592,13 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     },
     stands: (at, uid) => {
       const s = swing(at);
-      return s === null || s.uid === uid || !kindOf(at.es, "brother").includes(uid) ? [] : [{ id: "up_in_the_air", name: "Up in the Air", says: uid === at.now.on[0] ? "He does nothing while his brother has more health left." : "He does nothing unless he has more health left than his brother." }];
+      return s === null || s.uid === uid || !kindOf(at.es, "brother").includes(uid) ? [] : [{ id: "up_in_the_air", name: "Hanging On", says: uid === at.now.on[0] ? "He does nothing while his brother has more health left." : "He does nothing unless he has more health left than his brother." }];
     },
     at: plankLies,
-    // The plank is at both of them, and is drawn from the feet of the one to the feet of the other.
+    // The girder is in the hands of both of them, and is drawn from the one to the other.
     who: ({ now }) => now.on,
     things: (at) => ({ plank2: plankLies(at) }),
-    // What the one has more than the other, on the barrel.
+    // What the one has more than the other, on the girder.
     chalked: (at) => {
       const [a, b] = brothersLeft(at);
       return [a === undefined || b === undefined || a.hp === b.hp ? null : Math.abs(a.hp - b.hp)];

@@ -93,7 +93,7 @@ export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
   hat_on_the_ground: { name: "Hat on the Ground", rarity: "rare", from: "shop", run: { noFightGold: 1 } },
   unbending_plate: { name: "Unbending Plate", rarity: "rare", from: { fight: "a1-orders" } },
   bolt_cutters: { name: "Bolt Cutters", rarity: "uncommon", run: { anyStop: 1 } },
-  all_nighter: { name: "All-Nighter", rarity: "uncommon", run: { noRest: 1, studyUpgrades: LINE_TUNING.parts.allNighter } },
+  all_nighter: { name: "Double Shift", rarity: "uncommon", run: { noRest: 1, studyUpgrades: LINE_TUNING.parts.allNighter } },
   // The board it is off was taken in the middle of a line (round.md): in the pile the Wood Chipper stands on.
   no_brakes: { name: "No Brakes", rarity: "rare", from: { fight: ["a2-road", "a3-private"], too: true } },
   can_of_worms: { name: "Can of Worms", rarity: "boss", from: "road" },

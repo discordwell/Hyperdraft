@@ -509,7 +509,7 @@ const framerOf = (o: SkateObs, uid: number): string => (o.screen.view === "encou
  */
 export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, mech: FightMech | null, locals = false): Stamp | null {
   const stamp = countedUp(h, mech, stampBesides(h, mech, locals)), bail = mech?.line.brings[String(h.uid)]?.now?.bail;
-  // Regression (dealt, 2026-12-28): at 3 health Break a Leg said that it takes 3, and all her coin went, 337.
+  // Regression (dealt, 2026-12-28): at 3 health Walk It Off said that it takes 3, and all her coin went, 337.
   if (bail !== undefined && stamp?.barred !== true) return { glyph: "gold", says: `\u2212${bail.coin}`, coin: bail.coin, line: `Play it and it takes all your health: ${bailSays(bail.coin, bail.to)}.`, ...(scoresNothing(stamp) ? { nothing: true } : {}) };
   if (h.health === undefined || stamp?.barred === true) return stamp;
   // Blood Tape: what it takes of her health, since her energy is short; whatever else is so of the card is said after it.

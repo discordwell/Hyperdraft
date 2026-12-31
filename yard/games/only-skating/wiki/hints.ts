@@ -84,7 +84,7 @@ export const hints: Hints = {
     no_grind: "Get your Block from cards with no symbol, or from hand tricks like Nosebone.",
     no_hands: "Body Armour is a grind, and still puts a hand trick on the bar and gives you Grip.",
     no_flip: "Nosebone is a hand trick, and still puts a flip on the bar for nothing.",
-    brute: "Land on him until he falls, or keep 2 Grip to tear loose and ride. When he shows Bib Up he doesn't hit.",
+    brute: "Land on him until he falls, or keep 2 Grip to tear loose and ride. When he shows Plate Up he doesn't hit.",
     crawler: "Fell all of them in one landing if you can: each calls another on its second move. Three fights are different: at The Teeming let your landing stop in one of them, because that shuts its hole; at The Teeming, Grown one left at an end keeps the next ones down; and at Acquired leave them up.",
     bought: "What he passes on waits until you land, so bring a little more than you need. At The Bought end your turn on his kind of trick, and he doesn't hit.",
     privateer: "Land on the turn he shows Collect the Fee. If you ride with no coin, it costs you health.",

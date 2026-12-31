@@ -98,7 +98,7 @@ const PLANTED: Readonly<Record<string, Plant>> = {
   "a sign that falls first is up again": { at: "a1-under-last", deal: ENCORE, line: WON, foes: () => ({ hp: 5 }) },
   "and one that stays down leaves him less": { at: "a1-under-last", deal: ENCORE, line: WON, then: ({ enc }, line) => { for (const e of enc.enemies) if ((e.enemy as string) !== "old_no") line.gotUp.push(e.uid); } },
   "whoever has just come sits out though he gets up": { at: "a1-first-boots", deal: ENCORE, line: WON, foes: () => ({ hp: 5, justIn: true }) },
-  "a Wright who gets up runs after the pram": { at: "a1-first-shrine", deal: ENCORE, line: WON, foes: () => ({ hp: 5 }) },
+  "a Wright who gets up runs after the barrow": { at: "a1-first-shrine", deal: ENCORE, line: WON, foes: () => ({ hp: 5 }) },
   "a sign that gets up needs no new one": { at: "a1-under-last", deal: ENCORE, line: [[9, "hands"]], foes: (n) => ({ hp: n === "old_no" ? 900 : 5 }), then: (_, line) => void (line.printed.hands = 3) },
   "three acts keep the next ones away, and a Bailiff stands": { at: "a3-first-play", owes: ["upTheSleeve"], line: ALL, foes: (n) => ({ hp: n.startsWith("bailiff") ? 5000 : 5 }) },
   "Dominoes fells nobody who only then comes in": { at: "a3-first-play", plays: ["dominoes", "kickflip"], foes: (_, i) => (i === 0 ? { hp: 1 } : null) },

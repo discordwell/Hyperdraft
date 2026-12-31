@@ -8,7 +8,7 @@ import { LAST_STOP, andList, capitalize } from "../../../../packages/core/src/in
 import type { PartyId, SpotShape } from "../../bible/story.ts";
 import { parties } from "../../bible/story.ts";
 import { BESIDE2 } from "../../content/act2.ts";
-import { FOES, wayOf } from "../../content/keys.ts";
+import { FIGHTS, FIGHT_KEYS, FOES, fight, wayOf } from "../../content/keys.ts";
 import { PARTS } from "../../content/parts.ts";
 import type { ActMarks, CaseLine, Kind, LineRun } from "../types.ts";
 import { LINE } from "../types.ts";
@@ -51,11 +51,14 @@ export function endsOnTheCook(g: Game, map: { readonly stops: readonly (Named & 
 /** A foe's party (content/keys.ts `FOES`), or null for a foe the pack does not key. */
 export const partyOf = (enemy: string): PartyId | null => (FOES as Readonly<Record<string, { readonly party: PartyId }>>)[enemy]?.party ?? null;
 
-/** The party a stop's or a case's first mark names ("The Levy"), by the bible's name for it; null for none. */
-export function partyOfMark(mark: string | undefined): PartyId | null {
-  if (mark === undefined) return null;
-  const hit = (Object.entries(parties) as [PartyId, { readonly name: string }][]).find(([, p]) => p.name.toLowerCase() === mark.toLowerCase());
-  return hit === undefined ? null : hit[0];
+const PARTY_AT: ReadonlyMap<string, PartyId> = new Map(FIGHT_KEYS.map((k) => [fight(k), FIGHTS[k]!.party]));
+/**
+ * The party a stop's or a case's first mark names ("The Levy"), by the bible's name for it; null for none. Those at the front and the old ones under
+ * the city are both the Teeming: `kase`, the fight's case, says which of the two it is.
+ */
+export function partyOfMark(mark: string | undefined, kase?: string): PartyId | null {
+  const named = (Object.entries(parties) as [PartyId, { readonly name: string }][]).flatMap(([k, p]) => (p.name.toLowerCase() === mark?.toLowerCase() ? [k] : [])), own = kase === undefined ? undefined : PARTY_AT.get(kase);
+  return own !== undefined && named.includes(own) ? own : (named[0] ?? null);
 }
 
 const SPOTS: readonly SpotShape[] = ["stairs", "rail", "ledges", "bowl", "ramp", "gap", "floor"];
@@ -63,7 +66,7 @@ const SPOTS: readonly SpotShape[] = ["stairs", "rail", "ledges", "bowl", "ramp",
 /** The party and the spot's shape a fight's marks name ("The Levy", "Stairs"), each null where the stop shows none yet. */
 export function marksOf(s: Marked): { readonly party: PartyId | null; readonly spot: SpotShape | null } {
   const spot = s.marks?.[1]?.toLowerCase();
-  return { party: partyOfMark(s.marks?.[0]), spot: spot !== undefined && (SPOTS as readonly string[]).includes(spot) ? (spot as SpotShape) : null };
+  return { party: partyOfMark(s.marks?.[0], s.case), spot: spot !== undefined && (SPOTS as readonly string[]).includes(spot) ? (spot as SpotShape) : null };
 }
 
 /**

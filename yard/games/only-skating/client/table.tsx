@@ -1429,7 +1429,7 @@ const growsChip = (g: FightMech["line"]["grows"][number], times: number, move: s
 /** One of The Great No's signs makes no move of its own: what stands over it is what a trick of its kind costs her. Undefined for anybody else. */
 const banOf = (e: Pick<EnemyView, "uid">, enc: Pick<EncounterView, "mech">) => (enc.mech as Partial<FightMech> | undefined)?.line?.management.bans.find((b) => b.uid === (e.uid as number));
 
-/** What one who gets himself ready does the turn after (a Greedygut with his bib on), said after what he does now; "" for anybody else. */
+/** What one who gets himself ready does the turn after (a Greedygut with his plate up), said after what he does now; "" for anybody else. */
 const readyFor = (e: Pick<EnemyView, "uid">, enc: Pick<EncounterView, "mech">): string => {
   const r = (enc.mech as Partial<FightMech> | undefined)?.line?.readied?.find((x) => x.uid === (e.uid as number));
   return r === undefined ? "" : ` ${readySaid(r)}`;

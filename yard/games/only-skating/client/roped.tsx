@@ -1,5 +1,5 @@
 // What she has skated is taken from behind her: on the map Lord Alabaster's rope stands across every stop she has ridden,
-// his card on it, and one stop behind her an Attendant with his broom has just done that one. So the page says where she
+// his card on it, and one stop behind her an Attendant with his blade has just done that one. So the page says where she
 // has been, that he takes the city after her, and why she can't go back. Under the street it is no work of his: there the
 // undercity bars a stop behind her with its own No (`old_no`). Pointed at, held or come to by the keys, a stop behind her
 // says it is over (`behindWords`), and the Attendant who he is.

@@ -33,8 +33,8 @@ const homes = (n: number, hard: boolean): SpotDid | null => (n === 0 ? null : { 
 const FLIGHTS = 3;
 const climbed = (now: SpotAt["now"], n: number, deals: number): void => void ((now.n = n), (now.on = [deals]));
 
-/** The pram, where there is an energy left to kick it with and a Wright to run after it. */
-const kicked = (es: EncSim, him: number | undefined): SpotDid | null => (es.enc.player.energy < 1 || him === undefined ? null : { n: 1, foe: him, later: true, says: "The front Wright runs after the pram." });
+/** The barrow, heaped with wheels, where there is an energy left to kick it with and a Wright to run after it. */
+const kicked = (es: EncSim, him: number | undefined): SpotDid | null => (es.enc.player.energy < 1 || him === undefined ? null : { n: 1, foe: him, later: true, says: "The front Wright runs after the barrow." });
 
 /** A bell on whoever stands under it, the tram on all of them, a stopper on the one in front. */
 const BELL = { hard: 18, regular: 12 } as const;
@@ -100,10 +100,10 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     },
   },
   "a1-first-shrine": {
-    says: "Keep 1 energy and a Wright runs after the pram instead of hitting you.",
-    rule: "Every turn: end it with an energy left, and she kicks the pram with it. The front Wright runs after it and loses the move he shows. He brings it back up.",
-    more: "It's the front Wright, and he loses the move he shows. He brings the pram back up, so it works every turn.",
-    name: "Kick the pram",
+    says: "Keep 1 energy and a Wright runs after the barrow instead of hitting you.",
+    rule: "Every turn: end it with an energy left, and she kicks the barrow with it. The front Wright runs after it and loses the move he shows. He brings it back up.",
+    more: "It's the front Wright, and he loses the move he shows. He brings the barrow back up, so it works every turn.",
+    name: "Kick the barrow",
     thing: "pram",
     sign: (_, at) => figure(at === null ? 1 : null, [SPARES]),
     pays: [],

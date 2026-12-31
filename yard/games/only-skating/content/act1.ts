@@ -185,7 +185,7 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
     cycle: [move("Bless the Wheels", null, { mend: 5, all: "wright" }), move("Censer", "club", hit(6)), move("Grab at the Wheels", "fist", hit(5))],
   },
   // sim `attendant`: 21 health; polish with a hit of 4, the rope with a hit of 5, hit 7.
-  attendant: { name: "Attendant", hp: 21, cycle: [move("Polish", "club", hit(4), line("polish", 1)), move("Rope Off", "club", hit(5), line("rope")), move("Broom", "club", hit(7))] },
+  attendant: { name: "Attendant", hp: 21, cycle: [move("Polish", "club", hit(4), line("polish", 1)), move("Rope Off", "club", hit(5), line("rope")), move("Sweep", "club", hit(7))] },
   // sim `unbending_lite`: 40 health; the wall (Block 12, a shove of 4), hit 12, a turn spent turning for 5.
   knight: { name: "Unbending Sentry", hp: 40, cycle: [WALL(12, 4), move("Hammer", "club", hit(12)), TURN(5)] },
   // sim `the_provost`: 52 health; the whistle with a hit of 7, a pistol of 12 and 3 more each round, a trooper called.

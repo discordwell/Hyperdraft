@@ -32,7 +32,8 @@ export const THINGS = {
   // ---- Act 1 ----
   /** The back two's helmets, going down the stair without them. */
   helmets: F("M1 23V12.500h5v3.700h5v3.700h5V23Z") + T(helmet, 9.800, 7.600, 14) + T(helmet, 18.300, 14.800, 38, 0.800),
-  pram: F("M3 9.600h15.400a7.700 6.800 0 0 1-15.400 0Z") + F("M10 8.200V1.700A7.400 7.400 0 0 0 3 8.200Z") + P("M18.200 9.600l2.200-4.400h2", 1.900) + O(7.200, 20.200, 2.300, 1.900) + O(14.400, 20.200, 2.300, 1.900),
+  /** A Wright's barrow, heaped with wheels. */
+  pram: O(7.600, 6.900, 2.900, 2.200) + O(13.700, 6.900, 2.900, 2.200) + D(10.700, 2.700, 1.900) + F("M2.600 11h15.200l-2.600 6.600H6.400Z") + P("M16.800 12.300L23 10.700", 2.200) + P("M14.300 17.600l1.700 4.600", 2.200) + O(5.600, 19.900, 2.600, 2.200),
   bell,
   /** The press gang's doors, and the Pay Wagon's, open. */
   doors: P("M2.500 2.400h19", 2.200) + F("M3 4.200l6.400 2.400v14L3 23ZM4.800 8.200v4.600l2.800.7V9.200Z") + F("M21 4.200l-6.400 2.400v14L21 23ZM19.200 8.200v4.600l-2.800.7V9.200Z"),
@@ -103,8 +104,8 @@ export const THINGS = {
   pot: F("M2.500 9h19v2.400h-19ZM3.700 12.500h16.600a8.300 7.400 0 0 1-16.600 0Z") + P("M7.500 19.400L6 22.400M16.500 19.400l1.500 3", 2.100) + P("M8 6.600q-1.500-1.400 0-2.800t0-2.600M12.300 6.600q-1.500-1.400 0-2.800t0-2.600M16.600 6.600q-1.500-1.400 0-2.800t0-2.600", 1.600),
   /** One of the Prizefighter's two, up: he hits back. */
   fists: T(F(icons["fist"]!), 12, 11.6, 0, 0.9),
-  /** The Two Brothers' plank over its drum, one end down, and the two on it. */
-  plank: P("M2.6 17.400L21.400 10.600", 2.400) + F("M8.600 15.900a3.900 3.900 0 0 1 6.800 0L16 22H8Z") + F("M1.900 14.900V9.700a2.500 2.500 0 0 1 5 0v3.400ZM17.100 9.400V5.900a2.500 2.500 0 0 1 5 0v1.700Z") + D(4.400, 4.800, 2) + D(19.600, 1.900, 1.700),
+  /** The Two Brothers' girder: the one has it over his head, and the other hangs on to its end. */
+  plank: P("M1.500 3.400L22.500 11.200M1 7.600L21.900 15.400", 1.900) + P("M4.300 4.700L6.100 9.200L9.400 6.700L11.200 11.200L14.500 8.700L16.300 13.200L19.600 10.700", 1.500) + D(5.200, 13, 2.200) + F("M1.900 22.800v-3.400a3.300 3.300 0 0 1 6.600 0v3.400Z") + D(19.200, 18.500, 1.900) + P("M16.400 22.300q2.800-3.300 5.600 0", 2.200),
   // ---- Act 3 ----
   /** A glass come down over a card of hers. */
   case: P("M4.800 17V9.700a7.200 7.200 0 0 1 14.400 0V17", 2) + D(12, 1.800, 1.500) + F("M9.300 7h5.400v8H9.300Z") + F("M2.500 18.400h19v3.400h-19Z"),
@@ -149,7 +150,7 @@ export const THINGS = {
 } as const;
 export type SpotThing = keyof typeof THINGS;
 /** What a thing is called whose key is the name of what stood there before it. */
-export const THING_NAMES: Readonly<Partial<Record<SpotThing, string>>> = { rules: "Waiting", lamp: "Two out of three", sea: "Three locks", stars: "The plates", frame: "The wall", number: "The stone door", paddle: "Two magnets", curtain: "An empty niche", cloth: "The slab" };
+export const THING_NAMES: Readonly<Partial<Record<SpotThing, string>>> = { rules: "Waiting", lamp: "Two out of three", pram: "Barrow", plank: "Girder", sea: "Three locks", stars: "The plates", frame: "The wall", number: "The stone door", paddle: "Two magnets", curtain: "An empty niche", cloth: "The slab" };
 
 // ---- what a rule does: the marks ----------------------------------------------------------------------------------------------
 

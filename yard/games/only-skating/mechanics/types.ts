@@ -1122,7 +1122,7 @@ export type LineView = {
   readonly stamps: { readonly most: number; readonly last: string | null; readonly firsts: readonly { readonly uid: number; readonly name: string }[] } | null;
   /** The foes whose shown hit is harder the next time with nothing done about it (`line/grows.ts`): what each hit of it will be then, how many there are where they aren't as many as now, whether that is every turn or each time the move comes round, and whether it comes in his next turn (`soon`). */
   readonly grows: readonly { readonly uid: number; readonly to: number; readonly times?: number; readonly every: boolean; readonly soon: boolean }[];
-  /** Whoever gets himself ready this turn for the next (a Greedygut ties his bib on): what he does then, by his own order, and what it hits her for. */
+  /** Whoever gets himself ready this turn for the next (a Greedygut holds his plate up): what he does then, by his own order, and what it hits her for. */
   readonly readied: readonly { readonly uid: number; readonly move: string; readonly n: number; readonly times: number }[];
   /** What each foe owes her under the Hit List: what it has hit her for since she last landed on it. */
   readonly owes: readonly Owes[];
@@ -1280,7 +1280,7 @@ export type LineTuning = {
     /** Stamp of Approval: how many cards of turn 1's line it turns into its last trick, and how many of the copies it made last are free. */
     readonly stampCards: number;
     readonly stampFree: number;
-    /** All-Nighter: the cards a Rest fixes. */
+    /** Double Shift: the cards a Rest fixes. */
     readonly allNighter: number;
   };
 };

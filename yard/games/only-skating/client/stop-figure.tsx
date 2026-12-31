@@ -1,4 +1,4 @@
-// Who stands at a stop of the map, or what it is, as a picture: a fight's biggest foe, Wheels at her cart, the hammock of
+// Who stands at a stop of the map, or what it is, as a picture: a fight's biggest foe, Wheels at her cart, the drum with its fire of
 // a Rest, a Stash's coins, and Scuff where she stands. The ring under them is the stop (grid.tsx). And a foe small, as a sign. Pictures, never controls.
 
 import type { ReactNode } from "react";

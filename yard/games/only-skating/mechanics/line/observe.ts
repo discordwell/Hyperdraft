@@ -436,7 +436,7 @@ function nextIn(now: EncSim, s: LineState, landing: Landing | null = null, found
 }
 
 /** The move by which one of them gets ready for the one after it: that says as much of him as the 6 Block it gives. */
-const READIES: Readonly<Record<string, string>> = { brute: "Bib Up" };
+const READIES: Readonly<Record<string, string>> = { brute: "Plate Up" };
 /** What each who gets ready now does the turn after (`LineView.readied`), as the place has it and as hard as it hits then: none where that is no hit. */
 function readied(es: EncSim, s: LineState): LineView["readied"] {
   return es.enc.enemies.flatMap((e) => {

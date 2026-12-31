@@ -574,7 +574,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   all_nighter: {
     suits: (c) => c.tier === 0,
     tidies: true,
-    says: (p) => `At a Rest you fix ${numberWord(p.allNighter)} card${p.allNighter === 1 ? "" : "s"}. You can't sleep there any more.`,
+    says: (p) => `At a Rest you fix ${numberWord(p.allNighter)} card${p.allNighter === 1 ? "" : "s"}. You can't patch yourself up there any more.`,
     did: (n) => `${n} fixed`,
     worth: (w) => 0.4 * w.card,
   },

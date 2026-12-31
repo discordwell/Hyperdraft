@@ -276,8 +276,8 @@ const FACE: { readonly [P in PartyId]: string } = {
   officers: cut("M3.5 9C4 3.5 7.5 1.5 12 1.5S20 3.5 20.5 9v3.5H1l2.5-2ZM5.5 14h13v2.5q-1 6-6.5 6t-6.5-6Z"),
   // a tall starched headdress, two stiff wings
   nuns: cut("M1.5 1.5L12 6.5 22.5 1.5 19 13H5ZM6.5 14.5h11q0 5-5.5 5t-5.5-5ZM3 23q9-4.5 18 0Z"),
-  // a plain pointed hood, the face in its shadow
-  priests: cut("M12 .8c6 4 9.5 13 9 22H3C2.5 13.8 6 4.8 12 .8ZM8 12v6.5q4 3 8 0V12q-4-4-8 0Z"),
+  // a sooty hood with two round lenses in it
+  priests: cut("M12 .8c6 4 9.5 13 9 22H3C2.5 13.8 6 4.8 12 .8ZM8.600 10.200a2.900 2.900 0 1 0 0 5.800 2.900 2.900 0 1 0 0-5.800ZM15.400 10.200a2.900 2.900 0 1 0 0 5.800 2.900 2.900 0 1 0 0-5.800Z") + dot(8.600, 13.100, 1.200) + dot(15.400, 13.100, 1.200),
   // a smooth bell helm with no face
   knights: cut("M10.5.5h3v2.2c4 .6 6 3.5 6 7.3v8l2.5 5H2l2.5-5v-8c0-3.8 2-6.7 6-7.3Z"),
   // a blank steel skull with one dark slit in it, on a neck of cables
@@ -288,10 +288,10 @@ const FACE: { readonly [P in PartyId]: string } = {
   swarm: cut("M12 6.5c4.5 0 6.5 2.5 6.5 5.5s-2 5.5-6.5 5.5S5.5 15 5.5 12 7.5 6.5 12 6.5Z") + strip("M8.5 8.5L4 3M15.5 8.5L20 3M8.5 15.5L4 21M15.5 15.5L20 21M6 12H.5M18 12h5.5", 2.8),
   // a skater the price landed on
   debtors: board(18, 3, 21) + cut("M8.5 8.2h7l1.8 6.6H6.7Z") + dot(12, 4.2, 3.3) + crack("M12.5 8.2l-1.5 2.3 2 1.5-1.2 2.6", 1.1),
-  // a wide plain hat and a seal on a ribbon
-  privateers: cut("M1 10.5C5 8 6 7 6.5 4.5 7 2 9 1.5 12 1.5s5 .5 5.5 3C18 7 19 8 23 10.5q-11-3-22 0ZM6.5 11.5q5.5-1 11 0V14q-.5 4.5-5.5 4.5T6.5 14ZM9 19.5h6l1 4-4-1.5-4 1.5Z"),
-  // a tall mask, longer than a face
-  hunter: cut("M12 .5C18 5 18.5 15.5 17 23H7C5.5 15.5 6 5 12 .5ZM8.3 9v3h3V9ZM12.7 9v3h3V9Z"),
+  // a licence with a seal as big as a plate
+  privateers: cut("M4 .8h16v13.700H4ZM6.800 3.600v1.800h10.400V3.600ZM6.800 7.200V9h10.400V7.200ZM6.800 10.800v1.800h5.600v-1.800Z") + cut("M15.500 10.800a5.200 5.200 0 0 1 2.700 9.600l1.300 3-4-1.300-4 1.300 1.300-3a5.200 5.200 0 0 1 2.700-9.600ZM15.500 13.600a2.400 2.400 0 1 0 0 4.800 2.400 2.400 0 1 0 0-4.800Z"),
+  // the wheels his coat is made of
+  hunter: ring(7.200, 7, 4.600, 2.600) + ring(17, 7, 4.600, 2.600) + ring(12.100, 16.700, 4.900, 2.600) + dot(7.200, 7, 1.400) + dot(17, 7, 1.400) + dot(12.100, 16.700, 1.500),
   // the same skull between the two plates of a press
   troupe: cut("M.8 1h22.4v5.400H.8ZM.8 17.600h22.4V23H.8Z") + cut("M8.700 7.400h6.600l1.600 2.200v3.600l-2.200 3.400H9.300l-2.200-3.400V9.600ZM8.700 10.200v1.900h6.600v-1.900Z"),
   // a great helm split down its middle by the gods' light
@@ -299,8 +299,8 @@ const FACE: { readonly [P in PartyId]: string } = {
   // a high closed helm of horn with no eyeholes
   seers: cut("M12 .5C18 5 18.5 15.5 17 23H7C5.500 15.500 6 5 12 .5ZM11.200 5.500V19h1.600V5.500ZM8.200 19.800v1.500h7.600v-1.500Z"),
   undercity: UNDERCITY_SIGN,
-  // curled horns over a long face
-  collectors: cut("M7 7.5h10l-1 10.5-4 4.5-4-4.5ZM8.8 10.5v3h2.2v-3ZM13 10.5v3h2.2v-3Z") + strip("M7.5 9C6.5 2.5 1 2 2.5 8.5M16.5 9c1-6.5 6.5-7 5-.5", 3.2),
+  // curled horns over a long face, and a slot in it like a collecting box's
+  collectors: cut("M7 7.500h10l-1 10.500-4 4.500-4-4.500ZM8.600 15v2h6.800v-2Z") + strip("M7.5 9C6.5 2.5 1 2 2.5 8.5M16.5 9c1-6.5 6.5-7 5-.5", 3.2),
 };
 
 /** A party's name as a title: "the Levy" said as "The Levy". */

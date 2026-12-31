@@ -43,11 +43,11 @@ const LOOKS: Readonly<Record<string, string>> = {
 
 /** Each place's sign, by the thing it is drawn as. */
 const THINGS: Readonly<Record<string, string>> = {
-  helmets: "helmets on the stairs", pram: "pram, baby carriage", bell: "bell", doors: "two open doors", steps: "steps, pyramid", flight: "staircase, stairs", wheels: "two hanging wheels", wheel: "wheel with spokes", poster: "wanted poster, portrait",
+  helmets: "helmets on the stairs", pram: "wheelbarrow, wheels in it", bell: "bell", doors: "two open doors", steps: "steps, pyramid", flight: "staircase, stairs", wheels: "two hanging wheels", wheel: "wheel with spokes", poster: "wanted poster, portrait",
   "great-bell": "bell ringing", windows: "window", scales: "scales, balance, justice", tram: "tram, train from the front", reflection: "skateboard and its reflection", stopper: "block knocked off a kerb", statue: "statue without a head", parapet: "crumbling castle wall",
   bones: "bone", rules: "two people on a bench", lamp: "two pillars, columns", signs: "red road sign, post", hour: "clock, dial", hammers: "two hammers",
   furrow: "man dragged, sliding", holes: "three holes in a row", daylight: "light through a wall", stamp: "rubber stamp", forms: "stack of papers, forms", chains: "bowl on two chains", floater: "man floating over a ring", letters: "the letters OWE", lid: "tank, lid coming off, brick on it",
-  poles: "two striped poles", shelves: "shelves", pots: "stack of cooking pots", gap: "arrow jumping a gap", beam: "girder with a crowd on either end", pot: "steaming cauldron, pot on legs", fists: "raised fist", plank: "seesaw, two people",
+  poles: "two striped poles", shelves: "shelves", pots: "stack of cooking pots", gap: "arrow jumping a gap", beam: "girder with a crowd on either end", pot: "steaming cauldron, pot on legs", fists: "raised fist", plank: "girder, two men",
   case: "glass case, dome", sea: "three keyholes", ledges: "six squares", rope: "rope between two posts", shadow: "sundial", water: "pipe pouring water, waves", stars: "steel plate with a hole", frame: "skateboard on a wall", letter: "closed envelope", number: "door open a little",
   paddle: "two magnets, horseshoes", cloth: "cracked slab, broken stone", hand: "stone hand, broken fingers", shapes: "dashed outlines, dotted squares", curtain: "empty arch, archway", bag: "backpack, rucksack", wall: "notice board, writing", marks: "floor with two streaks", hung: "hanging hook, coat hanger", deep: "steps down, arrow",
   receiver: "hook and two cards",

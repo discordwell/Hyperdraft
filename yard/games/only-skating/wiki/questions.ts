@@ -924,7 +924,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "pocket-and-blindside",
       q: `Does Pocket save a card when ${card("blindside")} discards my hand?`,
       a: `No. Pocket only keeps a card in your hand when your turn ends. ${card("blindside")} discards it with the rest, and puts up a spin for it as for the others.`,
-      also: ["Do I keep my Pocket cards if I play Curl Up?", "Does Pocket save a card from Call It a Night?"],
+      also: ["Do I keep my Pocket cards if I play Curl Up?", "Does Pocket save a card from Call It a Day?"],
     },
   ],
   // ---- cards -----------------------------------------------------------------------------------------------------------------
@@ -986,7 +986,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "copy-a-copy",
       q: `Can ${card("double_take")} copy another ${card("double_take")}?`,
       a: `No. It looks back past every card that repeats another, to the last trick that doesn't. One trick and two ${card("double_take")}s is that trick three times.`,
-      also: ["What if I play two Double Takes in a row?", "Does Double Take repeat Encore?", "Does Fingerflip work on Ghost Ride?", "Can I copy a copy?"],
+      also: ["What if I play two Double Takes in a row?", "Does Double Take repeat Last Try?", "Does Fingerflip work on Ghost Ride?", "Can I copy a copy?"],
     },
   ],
   "c:stomp": [
