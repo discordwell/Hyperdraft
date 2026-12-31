@@ -68,3 +68,16 @@ I won on Hard, on day 3 of the last boss, with 18 patience of 60. No fight was l
 - Bored: Law Office and Front Door, 60 to 60, and the stretch of beds and sale before the end with nothing missing.
 - Work: from act 3 on, reading thirty forecasts a turn. I played the numbers on the buttons more than the people. Tree d2 was arithmetic.
 - To tell a friend: the Penthouse. The boss has 1,150 hours, 39 phones are ringing, I play one card for 1 energy, and my Thought Leader works 41 times and fills the whole building before the first evening.
+
+**Asked afterwards which rooms they still remember, and what somebody up there did to their row:**
+
+1. **The Penthouse** (act 2): 39 phones ringing, one Quick Call, and the whole building full before the first evening.
+2. **The Food Truck** (act 3): coming in with 38 patience and reading 61 for tomorrow, then the Rowing Coach making my full row work everything twice.
+3. **Surveygirl's building** (act 3): paying 14 patience to keep the Networker, with END TURN saying I give in and OVERTIME beside it saying I win.
+4. **The Tree** (act 4): fitting day 2 so that two weak people stayed in the room and the Chief of Staff stayed upstairs, and going to 18 on purpose.
+
+What I remember is mostly a number or a trick, not the place. I could not tell you what any of these rooms looked like, and Law Office and Front Door have run together for me.
+
+**Hardest: act 3.** I started it at 60, but from the second fight on I was always short of patience, and I ended two fights in a row at about 15. Act 4 had bigger numbers but gave me more beds, and I was only in real danger at Sold at a Loss and at the Tree.
+
+**Easiest: act 2.** Three fights in a row cost me nothing at all, and only its boss took any patience. Act 1 was harder than act 2, because I did not have my engine yet.

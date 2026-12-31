@@ -65,3 +65,16 @@ At the interface (`packages/players/bin/make-them-work-session.ts`), from the fi
 - Bored: acts 3 and 4 before the last boss. The question was only whether Exit Interview or a Senior Partner would come up.
 - Work: days 2 to 4 in the Gym, and reading rows with three "works again" people who leave each other out.
 - The moment: the Angel Investor, 8,820 hours, on his first morning. I sent one Team Lead home, the Rocket Scientist worked 47 times, and 6,880 hours were gone before I had pressed END TURN.
+
+**Asked afterwards which rooms they still remember, and what somebody up there did to their row:**
+
+1. **Second Breakfast (Angel Investor):** I sent one Team Lead home and 6,880 of his 8,820 hours were gone, on the first morning.
+2. **The Embassy (Philanthropist):** "taken back" appeared on my Senior Partner, so I took the promotion back and gave it to the Networker as bait. He came back the next day with a week of only 7 hours, and his phones won the fight.
+3. **The House with the Three Phones:** I came in with 45 patience and read "tomorrow −30: you give in". Then the Networker signed, and I saw for the first time what calls do to a Senior Partner.
+4. **The Tree (Worried Builder):** I had settled in to build for days, and his first week was full the same evening. All the people waiting upstairs signed along with it.
+
+What I remember is what happened with my own people. Of the rooms as places I remember almost nothing: a noise in the top line, and a name. Several of the others run together for me, above all the three or four where a Senior Partner was the boss.
+
+**Hardest:** act 1. It was the only act where the people up there really cost me patience, and where I looked at a shrug and a hit and had to choose.
+
+**Easiest:** act 3. Its boss had the longest week I had met until then, and he fell in one day. I lost one patience in the whole act, and that was Doug's own work. Act 4 was nearly as easy until its last boss, who at least took 12 from me that I could not shrug off.

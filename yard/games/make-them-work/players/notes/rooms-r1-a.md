@@ -1,6 +1,6 @@
 # Round 1, from act 3 on Hard, player A, 31 December 2026
 
-At the interface (`packages/players/bin/make-them-work-session.ts`), from the map before act 3, with player A's own list of the first round, on the game as of 0a. They had seen nothing of the game before, and had only the words of a friend. What they did, act by act: `rooms-r1-a.acts.txt`. Their report, whole:
+At the interface (`packages/players/bin/make-them-work-session.ts`), from the map before act 3, with player A's own list of the first look, on the game as of c9d27c9b29. They had seen nothing of the game before, and had only the words of a friend. What they did, act by act: `rooms-r1-a.acts.txt`. Their report, whole:
 
 I won the run. It went through act 3 and act 4 to the last boss, on Hard, without losing a fight. Patience was 22 of 60 at the end. I never used UNDO and never took the Angel Investor's loan. I opened no game file. My notes are at `r1/a/notes.md`.
 

@@ -66,3 +66,16 @@ Won on Hard on the first try, last fight on its day 4, with 12 of 60 patience le
 - Bored: Cold Plunge and Keep Me Posted. I was at 60 the whole time and the button had told me the end.
 - Work: Job Swap with six people in the row is up to 30 lines to compare. Choosing one of three cards after a fight became "none" by act 4.
 - What I would tell a friend: the two Departments. You push one man out of the way, they stand next to each other, one says "You do this too?", and neither does anything for the rest of the fight.
+
+**Asked afterwards which rooms they still remember, and what somebody up there did to their row:**
+
+- **Hundred Zeros (the last building):** the two Departments pushed side by side, "You do this too?", and then dropping from 60 to 12 in one evening with nothing I could do about it.
+- **Lunch with Dad (Bryce):** opening it and seeing 1,050 hours after rooms of 210. Then the Team Lead making Bryce work three times, until I moved him to the front, where he had nobody before him.
+- **The Golf Cart Garage (Retired at Forty):** feeding him a Junior Banker so that he only wrote emails. Then 28 patience left against −48, and moving the Chief of Staff back and forth three times until it was won.
+- **The Launch Pad:** over on the first day. I remember it for that and not for anything in the room.
+
+The others I remember by what my own row did, not by the place. I could not tell you what set the Penthouse apart from the Three Phones, apart from the size of the number.
+
+**Hardest:** act 3. I went into the Charity Run at 41 and was at 26 on its last day, and nearly every first forecast there said I would give in within two days. The single worst moment was in act 2, though, at the Golf Cart Garage.
+
+**Easiest:** act 4, clearly. I lost no patience in its first three fights, and only the last boss's second day cost me anything. By then the Chief of Staff with a few cards won whatever the room was. Act 1 was harder than act 4.
