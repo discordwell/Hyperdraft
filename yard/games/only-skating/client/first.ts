@@ -16,7 +16,7 @@ import { LESSON_FIGHTS, LESSON_FOES } from "./lesson.ts";
 import { lessonFirst, told } from "./newcomer.ts";
 import { drawnWith, firstPictures, headsOf, picturesOf } from "./next.ts";
 import type { Model, Shape } from "./shape.tsx";
-import { allCame, bodiesCame, comesFirst, fightNeeds, wantBodies, wantBodiesSoon, wantSets } from "./skin/site.tsx";
+import { allCame, bodiesCame, comesFirst, fightNeeds, wantBodies, wantBodiesSoon, wantHer, wantSets } from "./skin/site.tsx";
 import type { SpotId } from "./spots.ts";
 import { overNeeds } from "./over.tsx";
 import { SPOT_IDS, spotOfFight } from "./spots.ts";
@@ -59,7 +59,7 @@ type Errand = { readonly name: string; readonly go: () => Promise<unknown> };
 function firstMinute(): readonly Errand[] {
   const { map, kerb, cards } = firstPictures();
   const errandsOf = (of: typeof FIGHT | typeof TUTORIAL): readonly Errand[] => [
-    { name: `the place of ${of.name}`, go: () => Promise.all([ahead(kerb), wantBodiesSoon(HERS, foesNext), wantSets(of.spots)]) },
+    { name: `the place of ${of.name}`, go: () => Promise.all([ahead(kerb), wantHer(), wantBodiesSoon(HERS, foesNext), wantSets(of.spots)]) },
     { name: `who is in ${of.name}`, go: () => wantBodiesSoon(of.bodies).then(() => ahead(of === FIGHT ? cards : [])) },
   ];
   const [now, then] = lessonFirst() ? [TUTORIAL, FIGHT] : [FIGHT, TUTORIAL];

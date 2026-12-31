@@ -9,12 +9,13 @@ const held = new Map<string, { value: T.Texture | null }>();
 /** A painting for a material of one's own: nothing until it is here, and it from then on. */
 export const painted = (url: string): T.IUniform<T.Texture | null> => held.get(url) ?? held.set(url, { value: null }).get(url)!;
 
-/** Fetches a painting. A stage waits this long for it at most, ms. */
-const WAITS = 5000;
+/** Fetches a painting, once however many ask for it. A stage waits this long for it at most, ms. */
+const WAITS = 5000, coming = new Map<string, Promise<void>>();
 export async function fetchPainted(url: string): Promise<void> {
   // Where nothing is drawn (the tests) no picture comes.
   if (painted(url).value !== null || typeof createImageBitmap !== 'function') return;
-  const comes = new T.TextureLoader().loadAsync(url).then((t) => { t.anisotropy = 4; painted(url).value = t; }, () => undefined);
+  const comes = coming.get(url) ?? new T.TextureLoader().loadAsync(url).then((t) => { t.anisotropy = 4; painted(url).value = t; }, () => undefined).finally(() => coming.delete(url));
+  coming.set(url, comes);
   await Promise.race([comes, new Promise((done) => setTimeout(done, WAITS))]);
 }
 

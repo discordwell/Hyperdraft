@@ -26,6 +26,10 @@ const COMES_UP: Readonly<Partial<Record<SpotId, readonly string[]>>> = { no: ['n
 /** What is on the stage as the last enemy of the game falls. */
 const PRINTED = ['scuff', 'board', 'receiver', 'place.last-park-far', 'place.last-park-ground', ...KINDS.map((k) => `scuff-${k}`)];
 
+/** Her sheet and her board's, with the board she has: the wooden one or the golden. */
+const hers = (golden: boolean): readonly string[] => ['scuff', 'board'].map((name) => (golden ? inHand('gold', name) : null) ?? file(name));
+export const fetchHer = async (golden: boolean): Promise<void> => void (await Promise.all(hers(golden).map(fetchPainted)));
+
 /** How a spot's fight is painted, or the Last Park's; and where there is no fight (null: the title), how she is. */
 export function paintsOf(id: PlaceId | null): Paints {
   const own = id === 'pool' ? poolPlace : null, pictures = own?.pictures ?? (id === null ? null : picturesOf(id));
@@ -48,8 +52,8 @@ export function paintsOf(id: PlaceId | null): Paints {
       return paintedFoe(key, file(who.sheet), sheetOf(who.sheet)!, who.acts, n);
     },
     ...(own ? { cart: own.cart } : {}),
-    her: (key) => { const hers = (name: string): string => (onGolden(key) ? inHand('gold', name) : null) ?? file(name); void fetchPainted(hers('scuff')); void fetchPainted(hers('board')); const marks = (heroGodsOf(key) ?? []).flatMap((god) => (MARKS[god] === undefined ? [] : [{ god, url: file(`scuff-${god}`), sheet: MARKS[god] }]));
+    her: (key) => { const [body, board] = hers(onGolden(key)) as [string, string]; void fetchHer(onGolden(key)); const marks = (heroGodsOf(key) ?? []).flatMap((god) => (MARKS[god] === undefined ? [] : [{ god, url: file(`scuff-${god}`), sheet: MARKS[god] }]));
       for (const { url } of marks) void fetchPainted(url);
-      return paintedScuff(key, hers('scuff'), SHEETS.scuff, { url: hers('board'), sheet: SHEETS.board }, marks, onGolden(key)); },
+      return paintedScuff(key, body, SHEETS.scuff, { url: board, sheet: SHEETS.board }, marks, onGolden(key)); },
   };
 }
