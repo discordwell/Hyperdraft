@@ -23,6 +23,8 @@ export type Step<S> = {
   given(now: S): boolean;
   /** What stays open beside the end of the turn once it is given; with it the end is one of the ways on, and is not marked as the one. */
   readonly also?: RegExp;
+  /** The end of the turn stays closed then: what `also` opens is the only way on. */
+  readonly shut?: true;
   readonly asks: Say<S>;
   /** Said once it is given, and after each end of a turn but the last: so many ends it has. None, and the order itself is the end of it. */
   readonly then: readonly Say<S>[];
@@ -51,7 +53,7 @@ export const played = <S extends Turns>(l: Step<S>, now: S): boolean => ends(l, 
 export function opens<S extends Turns>(l: Step<S>, now: S, key: string): boolean {
   if (played(l, now)) return false;
   if (ends(l, now) > 0) return key === END;
-  return l.given(now) ? key === END || l.also?.test(key) === true : l.moves.test(key);
+  return l.given(now) ? (key === END && l.shut !== true) || l.also?.test(key) === true : l.moves.test(key);
 }
 /** The sentence for this state, and how it went once it is played. `fought`: the fight has ended, and this was its last state: a step that won it went well, whatever else it asked for. */
 export function told<S extends Turns>(l: Step<S>, now: S, fought: Fought | null = null): Pick<Said, "text" | "waits" | "good"> {

@@ -8,7 +8,7 @@ import type { Step } from "../../../../packages/shell/src/lesson/lead.ts";
 import { opens, played, told } from "../../../../packages/shell/src/lesson/lead.ts";
 import { game } from "../../content/index.ts";
 import type { At } from "../lesson.ts";
-import { lesson, press, steps } from "../lesson.ts";
+import { fightIn, lesson, press, steps } from "../lesson.ts";
 import client from "../index.tsx";
 import type { SkateObs } from "../shape.tsx";
 import { mechOf } from "../shape.tsx";
@@ -61,12 +61,31 @@ describe("the lesson", () => {
     // Whichever of the two she lands on goes down.
     expect(solve(1)).toEqual(["ollie_180, land:1", "ollie_180, land:2"]);
     expect(solve(2)).toEqual(["end"]);
-    expect(solve(3)).toEqual(["ollie_flip, ollie_180, land:1", "ollie_180, ollie_flip, land:1"]);
+    // In any order, and landed on the last of them it runs on to the captain too.
+    expect(new Set(solve(3).map((w) => w.replace(/^.*(?=land)/, "")))).toEqual(new Set(["land:1", "land:3"]));
+    expect(solve(3).every((w) => ["ollie_180", "five_o", "nose_grab"].every((c) => w.includes(c)))).toBe(true);
     // The card that adds to the line and blocks is the one: the bigger trick leaves the blow, and the bigger Block leaves both of them up.
     expect(solve(4)).toEqual(["boneless, land:1"]);
     expect(solve(5)).toEqual(["end"]);
     // The first cannot go wrong; the others can, by what they leave open.
     expect(all.map((w) => w.some((x) => !x.good))).toEqual([false, true, true, true, true, true]);
+  });
+
+  // Regression (three strangers, 2027-01-01): the lesson's ride cost 23 health and a wipe-out for 9 points more than two landings, and all three took RIDE ON for a mistake.
+  it("rides on only where that costs nothing, and the line ridden on hits for at least twice what two landings do", () => {
+    const rode = six.filter((l) => l.given(l.state) === false && l.then.length === 0 && opens(l, l.state, "end")), run = (l: (typeof six)[number]): GameState => lesson.run(l.state) as GameState;
+    expect(rode).toHaveLength(2);
+    for (const l of rode) {
+      const was = run(l), foes = (s: GameState): number => fightIn(s).enemies.length;
+      expect(press(was, "endTurn:ride").run.hp).toBe(was.run.hp);
+      // Landing puts nobody down there.
+      for (const e of fightIn(was).enemies) expect(foes(press(was, `endTurn:land:${e.uid}`))).toBe(foes(was));
+    }
+    const hits = (s: GameState): number => mechOf(client.engine.observe(s) as SkateObs)!.line.lands[0]!.landing.deals;
+    const put = (s: GameState): GameState => { const k = legalActions(game, s).find((a) => a.action.t === "play"); return k === undefined ? s : put(press(s, k.key as string)); };
+    const twoFlips = run(six[2]!), ridden = press(twoFlips, "endTurn:ride"), landed = press(twoFlips, "endTurn:land:1");
+    expect(hits(put(ridden))).toBeGreaterThanOrEqual(2 * (hits(twoFlips) + hits(put(landed))));
+    for (const l of six.filter((x) => !rode.includes(x))) expect(l.shut === true || l.then.length === 0, l.over).toBe(true);
   });
 });
 
