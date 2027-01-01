@@ -7190,3 +7190,18 @@ About 21:37 UTC, the opening and the palace being up:
 - **The wall:** WHEELS WAS HERE, under it the faded VELVET, and under that, as faded, the four signs once and x8.
 - **Two endings.** The good one, all of it from the kiss to the palace, asks for both: the 8x4 in the last fight, and all eight blessings held with no debt left. The rules had it so and keep it (decided by the coordinator: the palace is not a third ending with a price of its own).
 - **The plain one:** Velvet's wheels come down for the first time and her hair goes white; she and Scuff skate the whole Last Park hand in hand; the zine's last page; and last the two of the steel dead on the gallery over the park, with the two lines above to the letter ("phaeron" as the word is spelt). The black sign that went on pulsing in this ending's last picture is gone: the curse is broken, and the wall now says what else there is.
+
+### 5.270 An old hand, a modern office (Stack Rank, 2026-12-31)
+
+About 03:20 UTC on 1 January, of the page with four ways to draw Stack Rank and one story set in a castle:
+
+> okay very nice, thanks for that. I'm going to give you picks in some order!
+>
+> stack rank: I like old manuscript, but brush is the clearest. I would actually like to see a tapestry look as well
+>
+> the story is perfectly serviceable; it doesn't read as slop. I don't particularly like it; I want it with the hand-drawn aesthetic but set in a modern office.
+
+- **The place is a modern office:** desks, badges, lifts, meeting rooms, a fridge. What is old and dark is the hand that draws it, and what it finds there. No castle, no crowns, no courtiers.
+- **The hand** is between an old manuscript (the one they like), the brush (the one that reads best) and a tapestry, which they asked to see; it is shown sewn and woven, each with the same room and the same six cards, so that they can be
+  compared. The pick is theirs.
+- **The story** is told three times anew for them to pick from. What went wrong with the first was no fault of its telling.
