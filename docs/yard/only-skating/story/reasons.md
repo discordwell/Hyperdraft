@@ -16,6 +16,16 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
 - **Velvet** fell in the Deep End, asked the gods never to let her fall again, and has not touched the ground since; she sells for them
   because they have told her she may come down when somebody takes her place.
 - **The dark gods** are bored. They give first and collect later, and let a debt go for a trick they have not seen.
+- **Their daemons** come because a god doesn't walk. Each is what his god is like: the Carver's want it now, the Scab's outlast it, the Kick's have
+  seen it all and want something new, and the Catch's have read what she signed.
+- **The first stops are free** because a gift nobody has enjoyed yet is no debt worth collecting.
+- **Every daemon wants to see a trick** because that is what the gods gave the gift for. Who has seen it goes home content, and who is beaten goes home sore.
+- **He waits beside the act's boss** because there is one way on, and it goes through there.
+- **The Skinners** have no skin themselves, and look at her knees: pads are what they collect. **Hill Bomb** rides what they have made of an old mine cart.
+  **Butcher's Bill** is what comes after the fight is paid for.
+- **The Weepers** cry for each other and hold each other up. **Good Boy** is only playing. **Old Bellyful** never throws anything away.
+- **The Heels** were dancers once and count themselves in. **Seen It** has. **Too Much** has found one thing better than the mirror, and it is somebody doing all four.
+- **The Two-for-Ones** give you two of everything, themselves too. **The Fine Print** holds her to the last line. **Told You So** knew it, and hates to be wrong.
 
 ## What the run hands her, and who for
 
@@ -38,7 +48,7 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
 - **What a place pays** is the place's own: what was in the pots, on the shelves, in a pocket. Why each of them is there is under *Why* in
   `../spots.md`.
 - **A Stash** is a hole in a wall that another skater has used: one thing out of it, and the rest stays for the next.
-- **The Shop** is Wheels's cart, with what the Levy left her. She sells to soldiers, brutes and Bailiffs alike, and nobody robs a plague
+- **The Shop** is Wheels's cart, with what the Levy left her. She sells to soldiers, brutes and daemons alike, and nobody robs a plague
   flag, which is what her shawl is. So the cart is always a little ahead on the road, and she stands by it.
 - **A Rest** is a squat skaters have used for years. There is one evening, and she sees to herself or to the board.
 - **The gods' offer at a Rest** is there because she is hurt, alone and in the dark, which is when they ask.
@@ -119,7 +129,7 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
 - **The Preserved** were in a battle when the lord took it. She breaks the glass, and each goes on with what he was stopped in. They want nothing
   of hers: she is what stands before them.
 - **The Oathless** sold their knights' oath to the gods and are paid by the name for new ones.
-- **The Bailiffs** come where there is a debt. The ones who wait here with no debt of hers have come early.
+- **The four loose daemons** are out of the lord's collection: he had one small one of each god behind glass, and she has broken the glass.
 - **The act ends in the pool** because it is what she came for. She has won when she has skated it with him in it: a mark is on it now, and
   he hangs a rope round the mark.
 
@@ -151,7 +161,7 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
   standing the ceiling holds. When the last fall she is out of the door.
 - **The hand and the sword:** the statue of the Oathless and their oath. It let go before they did. It is a sworn hand, and wants the
   sword back: it shuts a finger for each trick she does on the blade.
-- **The empty room:** the Bailiffs took what was owed, and the wallpaper shows what it was.
+- **The empty room:** the gods' daemons took what was owed, and the wallpaper shows what it was.
 - **The Stairs of Old:** he has them under glass. The wall beside them has every name on it, because each of them cut his own.
 - **The pool:** he is filling it in, so that nobody skates it after her.
 
@@ -161,7 +171,7 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
 - **Velvet asks her in** because the gods have said she may come down if she brings Scuff.
 - **The pump room** is behind the pool, and is the last place with a door that shuts.
 - **Velvet cannot be beaten by falling**, since she cannot fall: what holds her up has to come out, and that is the Receiver.
-- **Two Bailiffs sit on the rails** for what Velvet owes; the rest are for Scuff.
+- **Nobody sits on the rails:** in the last fight all four gods are in the walls themselves, and she who comes out of Velvet collects.
 - **It is won** when Velvet's wheels touch the ground, or when Scuff has done so much that the gods let Velvet keep the air for nothing.
 - **It is lost, anywhere,** when she can no longer stand up on the board: whoever was there has what they wanted, and the road starts again
   at the zine, because the page is still open on it.
@@ -181,7 +191,7 @@ People who would not stand together in this world need a sentence of their own.
 - **An Attendant and the Teeming** (Acquired): he is lifting the ground before they eat it, and both have got as far as her.
 - **An Attendant and a Greedygut** (The Ditch): the Greedygut is an exhibit, and the Attendant was minding him.
 - **Two Crushers and one of the Forewarned** (Bad News): they keep the door to the stamps, and he has come ahead to turn her round before it.
-- **A Crusher and a Bailiff** (Single File): he has come for what the lord owes the Scab, for the heave in the floor of his pool.
+- **A Crusher and a Weeper** (Single File): he has come for what the lord owes the Scab, for the heave in the floor of his pool.
 - **An Attendant and a Crusher** (The Plaza): the one ropes off what she skates, and the other shuts whatever she could leave by.
 - **An Attendant and one of the Forewarned** (The Stairs of Old): the one wants her off the stairs and the other wants her to turn back, so for
   once they agree.
