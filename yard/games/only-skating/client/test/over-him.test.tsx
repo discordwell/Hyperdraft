@@ -93,7 +93,7 @@ it("what one who waits beside a boss will hit for stands beside his struck splas
 it("one of the gods' daemons says that he collects a debt of hers where he came for one, and nowhere else", () => {
   const says = (s: GameState): readonly boolean[] => {
     const o = engine.observe(s) as SkateObs, enc = encounterOf(o)!;
-    return enc.enemies.filter((e) => daemonGod(e.enemy as string) !== null).flatMap((e) => [false, true].map((phone) => foePlate(e, enc, null, mechOf(o), o.gods, [], phone).statuses.some((c) => c.tip.includes("come for what you owe"))));
+    return enc.enemies.filter((e) => daemonGod(e.enemy as string) !== null).flatMap((e) => [false, true].map((phone) => ((p) => [p.tip ?? "", ...p.statuses.map((c) => c.tip)].some((x) => x.includes("come for what you owe")))(foePlate(e, enc, null, mechOf(o), o.gods, [], phone))));
   };
   const rooms = FIGHT_KEYS.flatMap((f) => says(fightOf(game, fight(f), STARTER, { act: 3, hp: 900 })));
   expect([rooms.length > 0, rooms.includes(true)]).toEqual([true, false]);

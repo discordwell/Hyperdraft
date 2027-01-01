@@ -164,7 +164,7 @@ export const kindOfFoe = (enemy: string): string | null => {
 /**
  * Scuff's drawn height, as a share of the stage's height, and each figure's in Scuffs: the composed screens' sizes
  * (packet-vigil.md section 4: Scuff 0.279 of the stage, a trooper 0.358, an Unbending Sentry 0.615, a Greedygut 0.586,
- * a Bailiff 0.526, an Attendant 0.483, the Collector 0.494:
+ * a daemon 0.526, an Attendant 0.483, the Collector 0.494:
  * Velvet 1.14, Her Highness 1.95, the Pay Wagon 1.92). A party the look has not built (a plain stand-in) stands by its
  * glance in the bible: a nun, an officer or a priest a head over her, a huntsman or a seer taller, the Teeming a heap.
  */
@@ -918,6 +918,23 @@ function drivenOut(enc: EncounterView, l: FightLayout): { readonly scenery?: Rea
  * What the stage stands now (shape.tsx `SceneOf`): Scuff and each foe the presented view still shows, where the layout
  * puts them, on the place's plate; Scuff drawn with the changes of the gods whose blessings she holds (`heroArt`).
  */
+/**
+ * How the deed of one of the gods' daemons stands on his body (skin/cutouts/who.ts): Hill Bomb further back for every turn she has left him
+ * alone, the axe over Butcher's Bill's head or at his hip, Good Boy on his back once her line would fell him, Old Bellyful open once it
+ * would reach what he has in there, and Too Much enchanted with a trick of every kind in it.
+ */
+function deedMood(o: NonNullable<ReturnType<typeof pageObs>>, e: EnemyView): Readonly<Record<string, number>> {
+  const uid = e.uid as number, d = mechOf(o)?.line.daemons.find((x) => x.uid === uid), land = o.turn?.ends.find((x) => x.foe === uid && x.key.startsWith("endTurn:land")), on = land?.took.find((t) => t.uid === uid);
+  if (d === undefined) return {};
+  return {
+    ...((d.left ?? 0) > 0 ? { back: Math.min(3, d.left!) } : {}),
+    ...(d.axe === true ? { axe: 1 } : {}),
+    ...(d.key === "good_boy" && on !== undefined && (on.goes === true || (on.falls && on.up === undefined)) ? { rolls: 1 } : {}),
+    ...(d.under !== undefined && (land?.deals ?? 0) >= d.under ? { open: 1 } : {}),
+    ...((d.held?.length ?? 0) >= KINDS.length ? { spellbound: 1 } : {}),
+  };
+}
+
 export const sceneOf: SceneOf = (m, box) => {
   const o = pageObs(m);
   const enc = laidFoes(m);
@@ -943,7 +960,7 @@ export const sceneOf: SceneOf = (m, box) => {
         const f = placeOf(there, e.uid as number);
         const many = manyOf(e, enc), figure = `${look.figureArt(drawnAs(e))}${many > 1 ? `~${many}` : ""}`, coming = onHisWay(e, m);
         const held = heldNow(e, m.view), ready = held ? HELD : (m.view?.encounter?.turn ?? 0) > enc.turn ? undefined : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
-        const his = { ...(has(e, "in_the_air") ? { air: 1 } : {}), ...(many > 1 ? { bodies: bodiesNow(e, m) } : {}), ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(e.enemy === foe("receiver") ? { [WORN]: block, [FROM]: fromVelvet(f, foes.find((x) => x.enemy === foe("velvet")), there) } : {}), ...(!held && (m.view?.encounter?.turn ?? 0) <= enc.turn && showsMove(e, enc) ? { [moveMood(e.intent!.name)]: 1 } : {}), ...(e.enemy === "bedtime" ? { late: turnsWaited(now?.statuses ?? e.statuses) } : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
+        const his = { ...(has(e, "in_the_air") ? { air: 1 } : {}), ...deedMood(o, e), ...(many > 1 ? { bodies: bodiesNow(e, m) } : {}), ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(e.enemy === foe("receiver") ? { [WORN]: block, [FROM]: fromVelvet(f, foes.find((x) => x.enemy === foe("velvet")), there) } : {}), ...(!held && (m.view?.encounter?.turn ?? 0) <= enc.turn && showsMove(e, enc) ? { [moveMood(e.intent!.name)]: 1 } : {}), ...(e.enemy === "bedtime" ? { late: turnsWaited(now?.statuses ?? e.statuses) } : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
         return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(held ? { staysReady: true as const } : {}), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...(waits.includes(e) ? { value: litBy(e.enemy as string)!.dark } : coming ? { value: ON_HIS_WAY.value } : {}) };
       }),
       ...freed(m, enc, there, local),
@@ -1629,7 +1646,7 @@ const moveSays = (i: IntentView, over: Over | undefined): string => (over?.ride 
 
 /** A foe's plate: its numbers as presented, its statuses and what it holds of hers, its intent, and its next move behind the hover. */
 /**
- * A foe's plate. `phone`: whose one of the gods' is has no chip of its own there: on a phone each chip
+ * A foe's plate. `phone`: whose one of the gods' is has no chip of its own there but is said with his health: on a phone each chip
  * is a tap's press area, and a narrow plate wrapped to three rows (T7 r5, the verifier's finding 1).
  * `back`: a press on him lands there, and this is whose blow comes back for it (`hitsBackFor`): said in the place of what he
  * means to do as things stand.
@@ -1644,7 +1661,7 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
   const falls = left?.falls === true;
   const traits = traitWords({ traits: (e.traits ?? []).filter((x) => !(falls && HOLDS_BLOWS.has(x.id)) && (!SIGNED.has(x.id) || STANDS[x.id] === "health" || STANDS[x.id] === "unreached") && !(back !== undefined && SIZES.has(x.id))) });
   // One of the gods' says what sends him home.
-  const due = gods.daemons.find((d) => d.uid === (e.uid as number));
+  const due = gods.daemons.find((d) => d.uid === (e.uid as number)), god = phone ? daemonGod(e.enemy as string) : null;
   return {
     figure: FIG.foe(e.uid as number),
     hp,
@@ -1653,7 +1670,7 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
     owner: "enemy",
     statuses: [...statusChips(p?.statuses ?? e.statuses).map((c) => dances(c, mech)), ...holdsChips(e, seized, mech, phone)],
     intent,
-    tip: `Health ${hp} of ${e.maxHp}.${barLine(left)}${next}${due === undefined ? "" : ` ${due.asks} That sends ${due.bodies > 1 ? "one of them" : "him"} home.`}${traits === "" ? "" : ` ${traits}`}`,
+    tip: `Health ${hp} of ${e.maxHp}.${god === null ? "" : ` ${collectsFor(god, forDebt(mech, e.uid as number))}`}${barLine(left)}${next}${due === undefined ? "" : ` ${due.asks} That sends ${due.bodies > 1 ? "one of them" : "him"} home.`}${traits === "" ? "" : ` ${traits}`}`,
     page: foePage(e.enemy as string),
   };
 }

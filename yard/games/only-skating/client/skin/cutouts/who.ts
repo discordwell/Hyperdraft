@@ -26,7 +26,7 @@ export const sheetOf = (name: string): Sheet | null => (SHEETS as Readonly<Recor
 const BLOW = ['draws', 'lands'] as const;
 
 /** One of the gods' own: in his own sheet, or until that is laid in that of who collected for his god before (../../stands-in.ts). He leaves in a way of his own, and has one blow unless a row says more. */
-const daemon = (sheet: string, looks: Looks = {}, more: Partial<Acts> = {}): Person => (sheetOf(sheet) === null ? person(standsIn(sheet), {}, more.leaps === undefined ? {} : { leaps: more.leaps }) : person(sheet, looks, { goes: 'goes', ...more }));
+const daemon = (sheet: string, looks: Looks = {}, more: Partial<Acts> = {}): Person => (sheetOf(sheet) === null ? person(standsIn(sheet), {}, { ...(more.leaps === undefined ? {} : { leaps: more.leaps }), ...(more.backs === undefined ? {} : { backs: more.backs }) }) : person(sheet, looks, { goes: 'goes', ...more }));
 const BROTHERS: Person = { ...person('brother', {}, { boss: true }), pair: true };
 /** A sign stands where he nailed it up, and the hand that holds its post whips it down at her. */
 const sign = (sheet: string): Person => person(sheet, {}, { rooted: true, strikes: 'hits' });
@@ -87,10 +87,10 @@ const WHO: Readonly<Record<string, Person>> = {
   oathless: person('oathless', { 'Great Swing': BLOW, Backswing: BLOW, 'Offer the Pen': 'second' }),
   lord: LORD, lord_collection: LORD, lord_deep: LORD,
   // ---- whoever is owed, and the last ----
-  skinner: daemon('skinner'), hill_bomb: daemon('hill_bomb'), butchers_bill: daemon('butchers_bill', { Axe: BLOW, Chain: 'second' }, { boss: true }),
-  weeper: daemon('weeper'), good_boy: daemon('good_boy'), old_bellyful: daemon('old_bellyful', {}, { boss: true }),
+  skinner: daemon('skinner'), hill_bomb: daemon('hill_bomb', {}, { backs: { by: 'back', each: .2 } }), butchers_bill: daemon('butchers_bill', { Axe: BLOW, Chain: ['stands', 'second'] }, { boss: true, fills: { by: 'axe', poses: [[0, 'stands'], [1, 'draws']] } }),
+  weeper: daemon('weeper'), good_boy: daemon('good_boy', {}, { fills: { by: 'rolls', poses: [[0, 'stands'], [1, 'second']] } }), old_bellyful: daemon('old_bellyful', {}, { boss: true, fills: { by: 'open', poses: [[0, 'stands'], [1, 'second']] } }),
   // Every second turn she is in the air for the whole of it, where nothing reaches her.
-  heel: daemon('heel', {}, { leaps: { by: 'air', pose: 'draws', up: .24 } }), seen_it: daemon('seen_it'), too_much: daemon('too_much', {}, { boss: true }),
+  heel: daemon('heel', {}, { leaps: { by: 'air', pose: 'draws', up: .24 } }), seen_it: daemon('seen_it'), too_much: daemon('too_much', {}, { boss: true, fills: { by: 'spellbound', poses: [[0, 'stands'], [1, 'second']] } }),
   two_for_one: daemon('two_for_one'), two_for_one_half: daemon('two_for_one_half'), fine_print: daemon('fine_print'), told_you_so: daemon('told_you_so', {}, { boss: true }),
   // At 1 she hangs there, and somebody else's arm comes out of her collar (highness.ts `withArm`).
   velvet: person('velvet', { 'Make an Offer': 'stands', Shove: BLOW, 'One Arm': 'hangs' }, { boss: true, shadow: [.44, .01, 1.12], shows: { [HELD]: 'hangs' }, blows: { any: { drawn: 'draws', lands: 'lands' }, [HELD]: { drawn: 'hangs', lands: 'hangs' } } }),

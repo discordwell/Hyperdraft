@@ -58,6 +58,7 @@ import { COMES_OUT } from "./her-entrance.ts";
 import { HELD, LETS_GO, falls, flightOf, hurts, joltOf, liftsOf, pullsHer, sentBy, shakesHer, withOf } from "./blows.ts";
 import { DIPPED, HAULS, PAST } from "../mechanics/line/spots-bosses.ts";
 import { CASTS, SIGNS } from "../mechanics/line/spots-hard.ts";
+import { MARK_COMES } from "./mark-hangs.tsx";
 import { BOOT, DIE, GONG, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
 import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, TURNS_OVER, fallsBy, guards, goesRound, inLine, isFall, leavesBy, slam, trickFor } from "./skin/plays.ts";
 import type { Downed } from "./skin/tricks.ts";
@@ -1212,6 +1213,17 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       return e.about?.relic === "wood_chipper" ? [hold(HOLD.chews, at.level)] : [];
     case LINE_EV.enough:
       return [stamp(HERO, "closing"), hold(HOLD.closing, at.level)];
+    // What a god has hung over this fight comes down on her (mark-hangs.tsx): the number stands at her as it is there (the `hp` after it).
+    case LINE_EV.mark: {
+      const axe = mechOf(at.before ?? at.obs)?.line.mark?.god === "spin";
+      return at.level === "off" ? [] : [{ beat: "sound", sound: axe ? "mark.axe" : "mark.whip" }, { beat: "hold", ms: axe ? MARK_COMES.spin : MARK_COMES.flip }];
+    }
+    // The long hand has the first trick of her turn; it is back, or gone for this fight.
+    case LINE_EV.baited:
+    case LINE_EV.kept:
+      return [{ beat: "sound", sound: "mark.hand", ...(e.ev === LINE_EV.kept ? { rate: 0.8 } : {}) }, ...(e.ev === LINE_EV.kept ? [hold(HOLD.line, at.level)] : [])];
+    case LINE_EV.givenBack:
+      return [{ beat: "sound", sound: "mark.hand", rate: 1.3 }, stamp(HERO, "mark-hands"), hold(HOLD.line, at.level)];
     case LINE_EV.spotDone:
       return [{ beat: "sound", ...TRICK }, ...thrownBy(e, cue, at), ...trickHold(e, cue, at)];
     case LINE_EV.spotLost:

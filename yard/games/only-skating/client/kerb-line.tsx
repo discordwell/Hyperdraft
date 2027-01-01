@@ -109,6 +109,8 @@ export type LineChip = {
   readonly asks?: { readonly of: "third" | "grip"; readonly has: number; readonly asks: number };
   /** What the line as it stands costs her of it, were it landed. */
   readonly loses?: { readonly glyph: GlyphName; readonly says: string };
+  /** The Fine Print keeps the place on it with a finger: how many times what it is worth he hits for. */
+  readonly finger?: number;
   /** The free card the Limpet turns it into as this turn ends. */
   readonly turns?: string;
 };
@@ -144,6 +146,7 @@ function chipWords(t: LineChip): TipWords {
     ...(t.asks === undefined ? [] : [asksWords(t.asks)]),
     ...(t.framed === undefined ? [] : [`Stuck to ${t.framed}: it counts only if you land there.`]),
     ...(t.loses === undefined ? [] : [t.loses.says]),
+    ...(t.finger === undefined ? [] : [`The Fine Print has its finger on it: it hits you for ${numberWord(t.finger)} times what this trick is worth.`]),
     ...(t.turns === undefined ? [] : [t.turns === t.name ? "As this turn ends the Limpet makes it free." : `As this turn ends the Limpet turns it into a free ${t.turns}.`]),
   ];
   return { title: t.name, line: line.join(" ") };
@@ -283,6 +286,7 @@ export function Stuck(props: { readonly card: LineChip; readonly room?: number; 
       {t.had !== undefined && t.loses === undefined && <span data-had={t.had} style={{ position: "absolute", top: 1, left: 1, padding: "0 3px", borderRadius: 2, background: "var(--ink)", color: "var(--game-bone)", fontSize: 15, textDecoration: "line-through", textDecorationColor: "var(--hot)", textDecorationThickness: 2 }}>+{figure(t.had)}</span>}
       {waits !== undefined && <Asks {...waits} room={seen - (t.fixed === true ? PLUS.after : 0)} stays={props.stays === true && waits.has < waits.asks} least={!beside && !apart} />}
       {t.closes !== undefined && t.loses === undefined && <span style={{ position: "absolute", top: 1, right: CARD.w - room + 1 }}><ClosingHit n={t.closes.n} by={t.closes.by} h={17} /></span>}
+      {t.finger !== undefined && t.loses === undefined && <span data-finger={t.finger} style={{ position: "absolute", top: 0, right: CARD.w - room, display: "inline-flex", alignItems: "center", padding: "1px 2px", borderBottomLeftRadius: 3, background: "var(--ink)", color: "var(--game-gods)" }}><Glyph name="mark-hands" size={13} />×{t.finger}</span>}
       {t.loses !== undefined && (
         <span data-loses={t.loses.glyph} style={{ position: "absolute", top: 0, right: 0, display: "inline-flex", alignItems: "center", gap: 1, padding: "1px 3px", borderBottomLeftRadius: 3, background: "var(--paper)", color: WORSE_ON_PAPER, fontSize: asText(13) }}>
           <Glyph name={t.loses.glyph} size={13} />
@@ -592,11 +596,11 @@ const LIES = "0 3px 2px rgba(9,11,16,.6)";
  * Her line. A press on it and a drag onto a foe lands it there (the foe's `data-drop`); a drop anywhere else springs back.
  * With nothing open to land it on, it is not lifted. `cards`: as she looks at a card, with that card on it.
  */
-export function Line(props: { readonly line: LineView; readonly lies: FightLayout["line"]; readonly phone?: boolean; /** On a phone, the card of her hand that is up. */ readonly up?: Rect | null; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; /** The landing under way, by which her wheel stands and goes on (brakes.tsx). */ readonly counted: Parameters<typeof WheelInLine>[0]["counted"]; /** What it would be with what she looks at. */ readonly then?: Numbers["line"] | null; readonly gets?: Gets | null; /** The card of her hand she looks at, by its uid: where it lies in the line already, it comes up there. */ readonly same?: number | null; /** The foe she points at. */ readonly on?: number | null; /** A px of the page as drawn. */ readonly k: number; /** The card held goes on it: how its place at the end is marked (takes.tsx). */ readonly takes?: Taken | null }) {
+export function Line(props: { readonly line: LineView; readonly lies: FightLayout["line"]; readonly phone?: boolean; /** On a phone, the card of her hand that is up. */ readonly up?: Rect | null; readonly cards: readonly LineChip[]; /** The turn's first trick, where the long hand has it (mark-hangs.tsx): it lies before the others, on no bar and in no sum. */ readonly his?: LineChip | null; readonly turn: LineTurn | null; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; /** The landing under way, by which her wheel stands and goes on (brakes.tsx). */ readonly counted: Parameters<typeof WheelInLine>[0]["counted"]; /** What it would be with what she looks at. */ readonly then?: Numbers["line"] | null; readonly gets?: Gets | null; /** The card of her hand she looks at, by its uid: where it lies in the line already, it comes up there. */ readonly same?: number | null; /** The foe she points at. */ readonly on?: number | null; /** A px of the page as drawn. */ readonly k: number; /** The card held goes on it: how its place at the end is marked (takes.tsx). */ readonly takes?: Taken | null }) {
   const { line: v, lies, cards, turn, k, phone = false } = props, then = props.dealt ? (props.then ?? null) : null, gets = props.gets ?? null;
   const ground: Ground = phone ? "phone" : lies.on, g = GROUND[ground], as = useTextPx();
   // The wheel that never stopped lies before its first card, as high as one, and keeps its place however close they lie.
-  const wheel = CARD.h * g.k, from = v.wheel === null ? 0 : wheel + WHEEL_GAP * g.k, long = lies.w / k - from;
+  const wheel = CARD.h * g.k, his = props.his ?? null, round = v.wheel === null ? 0 : wheel + WHEEL_GAP * g.k, from = round + (his === null ? 0 : (CARD.w + 2 * WHEEL_GAP) * g.k), long = lies.w / k - from;
   const ends = landings(turn), tally = tallyOf(v, props.on ?? null), bar = then?.bar ?? v.bar, stars = then === null ? v.stars : starsIn(then);
   const loose = looseOn(KINDS.some((x) => bar[x] === UNSURE) ? v.bar : (bar as Bar), cards);
   // What is in her hand as she looks at a card is what would be left there; where that can't be known, what is there now.
@@ -667,6 +671,7 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
               <span style={drawn}><Loose signs={lying} room={n === 0 ? CARD.w : lay.loose.room} /></span>
             </Told>
           )}
+          {his !== null && <CardOn card={his} words={{ title: his.name, line: HIS_WORDS }} phone={phone} up={false} style={{ ...place(round - from), opacity: 0.62, zIndex: 0 }} drawn={drawn} room={CARD.w} stays={false} />}
           {piles === 1 && <CardOn card={pileOf(pile)} words={pileWords(pile)} phone={phone} up={pile.some((c) => c.uid === props.same)} style={{ ...place(lay.at(0)), zIndex: 1 }} drawn={drawn} room={lay.seen} stays={props.on != null} />}
           {rest.map((c, i) => (
             <CardOn key={`${c.uid}:${cards.slice(0, pile.length + i).filter((x) => x.uid === c.uid).length}`} card={c.comes === true && props.takes?.over === true ? { ...c, lies: true } : c} words={chipWords(c)} phone={phone} up={c.uid === props.same && c.comes !== true} style={{ ...place(lay.at(piles + i)), zIndex: i + 2 }} drawn={drawn} room={piles + i === last ? CARD.w : lay.seen} stays={props.on != null} />
@@ -697,6 +702,8 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
   );
 }
 
+/** What is said of the trick the long hand has. */
+const HIS_WORDS = "He has it. Ride on, and it's back in your line, and counts twice. Land, and he keeps the card for this fight.";
 /** What of it is seen on the stone while it is in the air, and when it has come back. */
 const LIFTED: CSSProperties = { opacity: 0.25 }, LIES_THERE: CSSProperties = { transition: `opacity var(--short) var(--ride-ease), ${GOES_UP}` };
 /** How long it is in the air at the most, in px of the page as drawn, and between its last card and its total. */

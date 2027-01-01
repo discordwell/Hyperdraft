@@ -90,7 +90,7 @@ const sized = (svg: string, size: Size): string => svg.replace("<svg ", `<svg wi
 function figureUrl(key: string, pose: string): string | null {
   const id = finalIdOf(key);
   if (id === null) return null;
-  return FINALS[`char.${id}.${pose}`] ?? (pose === "idle" ? (CUT_OUT[`foe/${id}`] ?? CUT_OUT[`foe/${SAME_FIGURE[id] ?? id}`] ?? CUT_OUT[`person/${SAME_FIGURE[id] ?? id}`] ?? null) : null);
+  return FINALS[`char.${id}.${pose}`] ?? (pose === "idle" ? (CUT_OUT[`foe/${id}`] ?? CUT_OUT[`foe/${standsIn(id)}`] ?? CUT_OUT[`foe/${SAME_FIGURE[id] ?? id}`] ?? CUT_OUT[`person/${SAME_FIGURE[id] ?? id}`] ?? null) : null);
 }
 
 /** Which of a story picture a page shows that cannot show all of it, in shares of what it leaves out: all from its upper edge down. Each is cut so that what it tells lies there (a page is about twice as wide as high); on a phone the signs at the page's corner lie over what is highest, and the words over its foot. */

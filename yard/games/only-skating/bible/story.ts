@@ -707,7 +707,7 @@ export const parties = {
   // that have lived under the city for longer than anybody knows. Every NO SKATING sign in the city is theirs.
   undercity: { name: "the Teeming", trope: "the cosmic horror under the city", acts: [1], want: "her to stop: they eat the time of people who wait, and get nothing from somebody who is having fun", glance: "pale, blind, ringed with shell, too many long arms, and everything round them gone old" },
   // They come wherever a debt lands, in any act (T3's), and sit along the Last Park's rails (7.4; whom for is the rules').
-  collectors: { name: "the Bailiffs", trope: "the daemons: the dark gods' collectors", acts: [1, 2, 3, 4], want: "what she owes", glance: "goats' heads with the horns grown round and a slot like a collecting box's for a mouth, long coats, and hooked poles, each blade cut with the sign of the god it collects for" },
+  collectors: { name: "the dark gods' daemons", trope: "the daemons, each of its own god's kind", acts: [1, 2, 3, 4], want: "what she owes", glance: "a red swordsman with no skin and somebody's knee pads on his belt; a grey-green one-eyed devil in bandages with an arm out for a friend; a dancer as white as wax with a crab's claw; a pink barrel that is all mouth and hands" },
 } as const satisfies Readonly<Record<string, Party>>;
 
 export type PartyId = keyof typeof parties;

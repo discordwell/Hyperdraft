@@ -46,6 +46,8 @@ export type Acts = {
   /** How he stands by something the page says of him (`Told.mood`): the last of these he has come to. */
   /** In the turns in which the page says so (`Told.mood`), so high in the air in a pose of its own, in heights: a landing goes under. */
   readonly leaps?: { readonly by: string; readonly pose: string; readonly up: number };
+  /** He stands so much further back for each that the page says (`Told.mood`), in heights, and comes from there. */
+  readonly backs?: { readonly by: string; readonly each: number };
   readonly fills?: { readonly by: string; readonly poses: readonly (readonly [from: number, pose: string])[] };
   /** He never comes in person: a surrogate that is beaten stays lying there, and he comes back in the next. How many of them lie there by now. */
   readonly spare?: () => number;
@@ -243,6 +245,14 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
     // He is of iron and does not breathe: what moves in him is that he is old, and gives a little.
     const creaks = time > 0 ? Math.sin(time*.9+own) : 0;
     show(idle ?? resting(told), time, { over: .008*creaks, gives: .004*creaks });
+    if (acts.backs !== undefined) him.mesh.position.x += backed((told?.mood?.[acts.backs.by] ?? 0)*acts.backs.each, time);
+  };
+  let back = { from: 0, to: 0, since: -9 };
+  /** How far back he stands: he rolls there slowly, as one who takes a run up. */
+  const backed = (to: number, time: number): number => {
+    const t = time > 0 ? Math.min(1, (time-back.since)/.9) : 1, now = back.from+(back.to-back.from)*soft(t);
+    if (to !== back.to) back = { from: time > 0 ? now : to, to, since: time > 0 ? time : -9 };
+    return time > 0 ? now : to;
   };
   let air = { is: false, since: -9 };
   /** How far up he is, 0 to 1: he goes up as the page first says so, and is down again at once as he strikes (`swing`). */

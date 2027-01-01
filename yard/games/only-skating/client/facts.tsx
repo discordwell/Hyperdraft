@@ -12,7 +12,7 @@
 // hand deals every card of it; a moment that needs a bar of one kind plants each turn's hand from the pack's own tricks
 // of that kind (`kindHand`), as the game's own tests plant theirs. A moment the script cannot reach is left out and named
 // in `script(...).missed`; the client's test fails on any. (T4 r4 unit client, 2026-12-20: the line of four kinds, Grip,
-// the closing-in hit, Dead Hang, a Bailiff in every fight while she owes, a feat that lets a debt go.)
+// the closing-in hit, Dead Hang, a daemon in every fight while she owes, a feat that lets a debt go.)
 
 import type { CaseDef, EncounterView, Game, GameState, Observation } from "../../../packages/core/src/index.ts";
 import { cardId, caseId, createLog, dealsOf, gameForRun, needsTarget, newRun, observe, relicId, seed, startEncounter, stateUnder } from "../../../packages/core/src/index.ts";
@@ -137,7 +137,7 @@ export const facts: FactsTable<Shape> = {
   reach: ["hand"],
   // Each figure as the observation holds it, by the chips its plate draws under it: her statuses, her marks (the line's
   // Grabbed, Roped, Whistled and the Bought's mark) and the debts she owes, a crack with their count; a foe's statuses,
-  // the tricks it has seized from her discard pile or framed off her line, and a Bailiff's god's mark. Its intent is the chips the fight draws it
+  // the tricks it has seized from her discard pile or framed off her line, and a daemon's god's mark. Its intent is the chips the fight draws it
   // with (table.tsx `intentOf`: a glyph by the party's want or its act, and a number), or unread while hidden.
   figures: (o) => {
     if (o.screen.view !== "encounter") return [];
@@ -263,7 +263,7 @@ function build(s: S, n = Number.POSITIVE_INFINITY): S {
 }
 
 /**
- * The turn's end a plain player takes: the line landed where it fells a foe, else on a Bailiff (his hit doubles each turn
+ * The turn's end a plain player takes: the line landed where it fells a foe, else on a daemon (his hit doubles each turn
  * he stands), else on the foe with the least health, or the ride with an empty line.
  */
 function endOf(s: S): string {
@@ -312,7 +312,7 @@ const withHealth = (s: S, h: Health): S => ({ ...s, run: { ...s.run, ...h } });
 const TOUGH: Health = { hp: 999, maxHp: 999 };
 /**
  * Turns a walk fights before its foes are worn to 1 health: `turn` is no player, a swarm that calls more outlasts its
- * starter deck, and the park's Bailiffs, whose hook doubles each turn, are past any health by their ninth. Suet takes
+ * starter deck, and the park's daemons, whose hook doubles each turn, are past any health by their ninth. Suet takes
  * four turns however little is left, one for each pot, and he has to be through by then.
  */
 const WALK_TIRES = 4;
@@ -749,7 +749,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
       if (!offered && gift?.t === "take") {
         offered = true;
         push("run-offer", shown(s));
-        // The walk goes on without it: a plain player who owes meets a Bailiff in every fight (`turn` is no player).
+        // The walk goes on without it: a plain player who owes meets a daemon in every fight (`turn` is no player).
         push("run-owing", shown(press(s, HUB.take(gift.id))));
       }
       if (!firstBoard.has(s.run.act)) {
@@ -908,7 +908,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   });
 
   // The Last Park (LN613, LN614, LN620, LN621; synthesis 2.10), entered on the park's case. She holds the run's eight blessings, as many of each god as the run allows, the last still owed,
-  // so its Bailiff stands beside Velvet and the rails' two. The line is built to the 8x4 in one turn, a hand at a time:
+  // so its daemon stands beside Velvet and the rails' two. The line is built to the 8x4 in one turn, a hand at a time:
   // each hand planted from the deck's tricks of the kinds the bar holds fewest of, and the turn's Energy given again.
   // Landed on Velvet, she hangs at 1, and Skate with her is
   // listed beside the kicktail (`compose:last`; promise 32); taken it is the secret ending. Hit again instead, Her Highness

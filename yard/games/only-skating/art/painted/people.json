@@ -920,6 +920,7 @@
  },
  "brother": {
   "who": "two orcs, brothers, each as heavy as a small truck, skin as thick as an old boot, green like moss on an old wall, two steps lighter than their iron, so that they stand out against a dark place, and much more iron on him than skin shows: thick plates they have beaten themselves out of road signs, tank hatches and boiler doors, old paint still on them, bolted together over shoulders, chest, forearms, thighs and shins; heavy iron-shod boots; a broad belt full of spanners, hooks and keys, and as trophies a door handle, a street sign's bolt and one old boot, no part of anybody; the head hangs in front of the shoulders and lower than they are, no neck, short black bristles on the crown, ragged ears flat to the skull, a torn nose, small dark eyes far under one ridge of bone. THE FIRST THING ONE SEES OF THEM is each one's lower jaw: iron, as wide as the chest, standing far out before the face, one half of one and the same mantrap, a bow of iron with long teeth: the left one wears the one half, the right one the other. The left one is all in red and white road signs, the right one all in black boiler plate; between them one riveted bridge girder four metres long that both pull at like two dogs with one bone. Nobody owns them: no collar, no chain round them, no rags, no fur, no stitches, hardly a scar",
+  "head": [0.6, 0.02, 0.52],
   "boss": true,
   "stands": "They stand on the bare ground, without a base",
   "facing": "the left one facing right, the right one facing left",
