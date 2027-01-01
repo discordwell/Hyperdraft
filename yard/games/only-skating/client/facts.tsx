@@ -270,10 +270,10 @@ function endOf(s: S): string {
   const lands = (skateObs(s).turn?.ends ?? []).filter((e) => e.kind === "land");
   const foe = (uid: number | null) => encOf(s)?.enemies.find((e) => (e.uid as number) === uid);
   const hp = (uid: number | null): number => foe(uid)?.hp ?? Number.POSITIVE_INFINITY;
-  const bailiff = lands.find((e) => daemonGod(String(foe(e.foe)?.enemy ?? "")) !== null);
+  const his = lands.find((e) => daemonGod(String(foe(e.foe)?.enemy ?? "")) !== null);
   // Suet stands behind his pots, and only a landing on the pot tips one.
   const pot = s.screen.screen === "encounter" && String(s.screen.enc.caseId) === SUET ? skateObs(s).turn?.ends.find((e) => e.kind === "thing") : undefined;
-  const best = pot ?? lands.find((e) => e.took.some((t) => t.falls)) ?? bailiff ?? [...lands].sort((a, b) => hp(a.foe) - hp(b.foe))[0];
+  const best = pot ?? lands.find((e) => e.took.some((t) => t.falls)) ?? his ?? [...lands].sort((a, b) => hp(a.foe) - hp(b.foe))[0];
   return best?.key ?? must(s, (k) => k === END.ride, "end of the turn");
 }
 

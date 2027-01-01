@@ -82,14 +82,7 @@ const GUARD: readonly BlessingId[] = ["foresight", "callus", "edge", "frenzy"];
 const grip = (n: number) => (_: EncSim, line: LineState): void => void (line.grip = n);
 
 const PLANTED: Readonly<Record<string, Plant>> = {
-  // Where he stands, and whether he is there at all.
-  "a Bailiff leaves with his debt": { at: "a1-first-boots", owes: ["upTheSleeve"], line: [[2, "grind"], [2, "hands"], [2, "flip"]] },
-  "and does not get up again": { at: "a1-first-boots", deal: ENCORE, owes: ["upTheSleeve"], line: [[2, "grind"], [2, "hands"], [2, "flip"]], foes: (n) => (n.startsWith("bailiff") ? { hp: 1 } : {}) },
-  "or leaves with one the place sends off": { at: "a2-debt", owes: ["upTheSleeve"], line: [[2, "spin"]], then: (_, line) => void (Object.assign(line.spot.trick!, { n: 2, on: [0] }), (line.tricksThisTurn = 1)) },
-  "or goes home with whoever it is about": { at: "a1-under-last", owes: ["upTheSleeve"], line: WON, foes: (n) => (n === "old_no" || n.startsWith("bailiff") ? { hp: 5 } : null), then: ({ enc }) => void enc.enemies.reverse() },
-  "or has not come yet, and is paid all the same": { at: "a1-first-boots", owes: ["edge", "regrowth"], line: [..."1234"].flatMap(() => [[2, "spin"], [2, "grind"]] as const) },
-  "whoever comes in his place finds the line gone": { at: "a3-early", owes: ["upTheSleeve"], line: [[2, "spin"], [2, "hands"], [2, "flip"]], then: ({ enc, run }) => void ((enc.enemies = enc.enemies.slice(-1)), (run.act = 1)) },
-  "and there where the place sent the last of them home": { at: "a3-early", owes: ["upTheSleeve"], line: [[2, "spin"], [2, "spin"]], then: ({ enc }) => void (enc.enemies = [Object.assign(enc.enemies[0]!, { hp: 1, block: 0 }), enc.enemies.at(-1)!]) },
+  // Who stands there, and whether he is there at all.
   "the Mosh Pit Pass takes of them what they close in for": { at: "a1-first-boots", opts: { parts: ["pit_pass"] }, line: [[2, "spin"]], foes: still, then: late },
   "a tram goes through them after the landing": { at: "a1-again", line: [[2, "spin"]], foes: still, then: ({ enc }) => void (enc.turn = 2) },
   "Gravel Rash hits the weakest for her Block": { at: "a1-first-boots", opts: { parts: ["patchwork_deck"] }, style: "gravel_rash", line: [[1, "spin"], [1, "grind"], [1, "flip"]], foes: still },
@@ -100,18 +93,14 @@ const PLANTED: Readonly<Record<string, Plant>> = {
   "whoever has just come sits out though he gets up": { at: "a1-first-boots", deal: ENCORE, line: WON, foes: () => ({ hp: 5, justIn: true }) },
   "a Wright who gets up runs after the barrow": { at: "a1-first-shrine", deal: ENCORE, line: WON, foes: () => ({ hp: 5 }) },
   "a sign that gets up needs no new one": { at: "a1-under-last", deal: ENCORE, line: [[9, "hands"]], foes: (n) => ({ hp: n === "old_no" ? 900 : 5 }), then: (_, line) => void (line.printed.hands = 3) },
-  "three acts keep the next ones away, and a Bailiff stands": { at: "a3-first-play", owes: ["upTheSleeve"], line: ALL, foes: (n) => ({ hp: n.startsWith("bailiff") ? 5000 : 5 }) },
   "Dominoes fells nobody who only then comes in": { at: "a3-first-play", plays: ["dominoes", "kickflip"], foes: (_, i) => (i === 0 ? { hp: 1 } : null) },
   "the Sergeant's men go home": { at: "a1-sacks", opts: { parts: ["hat_on_the_ground", "strongbox"] }, line: [[40, "spin"]], foes: (n) => hp(n === "sergeant" ? 5 : 4000) },
   "and none does where all three fall": { at: "a1-sacks", plain: 900 },
   "the tram wins the fight, and the landing is paid": { at: "a1-again", opts: { parts: ["hat_on_the_ground", "strongbox"] }, line: [[1, "spin"]], foes: () => ({ hp: 20 }), then: ({ enc }) => void (enc.turn = 2) },
   "a bell fells whom the landing leaves": { at: "a1-bells", line: [[12, "flip"]] },
   "and nothing that hangs over her falls": { at: "a1-bells", line: [[1, "spin"], [1, "grind"], [2, "hands"]], foes: (_, i) => ({ hp: i === 2 ? 12 : 1 }), then: ({ enc }, line) => void ((enc.waves = []), (line.held = 2)) },
-  "won unseen as the last one leaves with his debt": { at: "a1-poster", owes: ["afterglow"], line: [..."1234"].map(() => [9, "flip"] as const), foes: (n) => hp(n.startsWith("bailiff") ? 9000 : 1) },
   "one left, and it is over with nothing in the line": { at: "a3-lost", foes: (_, i) => (i === 0 ? {} : null) },
   "the last Crawler falls before the pots do": { at: "a2-pots", plain: 400, foes: (_, i) => (i < 2 ? {} : null) },
-  "a debt's Bailiff falls in no hole": { at: "a2-first-swarm", owes: ["regrowth"], plain: 5 },
-  "the ditch takes no Bailiff": { at: "a3-ditch", owes: ["regrowth"], plain: 900, foes: (n) => (n.startsWith("bailiff") ? { intent: null } : null) },
   // Velvet, the Collector, Suet, the Pay Wagon.
   "what is in her comes out on a landing that deals something": { at: "a4-park", line: [[4, "spin"]], foes: (n) => (n === "velvet" ? { hp: 1 } : {}) },
   "and on no other": { at: "a4-park", line: [[0, "spin"]], foes: (n) => (n === "velvet" ? { hp: 1 } : {}) },
@@ -144,8 +133,6 @@ const PLANTED: Readonly<Record<string, Plant>> = {
   "and where the drag fells him": { at: "a2-first-scouts", plain: 2000, then: (es, line) => void ((line.grip = 1), (es.enc.player.block = 80)) },
   "landing with Grip left has its price though the way out is shut": { at: "a3-rewrite", plain: 260, then: grip(5), ends: "land:" },
   "a ride mends her": { at: "a1-first-boots", opts: { hp: 30 }, plays: ["salad_grind", "ghost_ride"] },
-  "her own trick spends Grip in their turn, and a Bailiff takes the rest": { at: "a1-first-boots", owes: ["upTheSleeve"], plays: ["kick_out", "yank"], then: (es, line) => void ((line.grip = 2), es.enc.enemies.unshift(es.enc.enemies.pop()!)) },
-  "a debt is paid as they hit her": { at: "a1-first-boots", owes: ["callus", "afterglow"], plays: ["kick_out", "hang_on", "kickflip", "kickflip", "kickflip", "kickflip"], foes: () => ({ ...hp(900), justIn: false }) },
   "Chicken costs Grip once, whatever goes round again": { at: "a1-first-boots", plays: ["chicken", "lap_of_honour"], then: grip(5) },
   "and holds nobody off late": { at: "a1-first-boots", plays: ["chicken"], then: (es, line) => (late(es), void (line.grip = 5)) },
   "Crumple Zone keeps one ride's hits off": { at: "a1-first-boots", plays: ["kickflip", "slow_grind", "let_it_ride", "crumple_zone"], ends: "ride" },

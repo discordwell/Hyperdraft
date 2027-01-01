@@ -54,7 +54,7 @@ it("stands everybody of a fight in the order a landing runs in", () => {
   const row = (...enemies: string[]) => enemies.map((enemy, i) => ({ uid: i + 1, enemy }));
   const fights = FIGHT_KEYS.map((key) => laidIn(encounterOf(storeAt(spotFight(key)).getSnapshot().model.obs)!));
   const rows = [...fights, { place: "holy-ground", foes: row("knight_captain", "trooper", "trooper") }, { place: "gate", foes: row("unpaid", "unpaid", "unpaid", "unpaid", "unpaid", "pay_wagon") }] as const;
-  for (const form of FORMS) for (const { place, foes } of rows) for (const owed of [[], ["bailiff_grind", "bailiff_spin"]]) {
+  for (const form of FORMS) for (const { place, foes } of rows) for (const owed of [[], ["weeper", "skinner"]]) {
     const all = [...foes, ...owed.map((enemy, i) => ({ uid: 90 + i, enemy }))], l = layoutLaid(boxAt(form), { place, foes: all, more: false });
     expect([...l.foes].sort((a, b) => a.feet.x - b.feet.x).map((f) => f.uid), `${place}, ${owed.length} owed, ${form}`).toEqual(all.map((f) => f.uid));
   }
