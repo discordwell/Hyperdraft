@@ -26,7 +26,7 @@ import { CARD_KEYS, fight as fightId, foe } from "../content/keys.ts";
 import { PARK } from "../content/park.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
-import { cardLineOf } from "../mechanics/line/data.ts";
+import { cardLineOf, symbolsAt } from "../mechanics/line/data.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { BlessingId, Kind, LineState } from "../mechanics/types.ts";
 import { BLESSINGS, DEBT, KINDS, LINE } from "../mechanics/types.ts";
@@ -791,18 +791,20 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   // how many more as it comes within reach; the 4x4 on the bar to land (`compose:boss`); landed, he goes home with the debt
   // (LN263, LN498) and the gods say the owner's line.
   moment("a feat at the boss", () => {
-    let s = withHealth(at("a1_boss", { deck: [...kindDeck("spin"), ...KINDS.filter((k) => k !== "spin").flatMap((k) => tricksOf(k).slice(0, 2))], owes: ["frenzy"] }), TOUGH);
+    const others = KINDS.filter((k) => k !== "spin").map((k) => tricksOf(k)[1]!), spins = [CARD_KEYS.find((k) => ((d) => d !== null && d.kind === "spin" && symbolsAt(d, 0).spin >= 4)(lineData(k)))!];
+    let s = withHealth(at("a1_boss", { deck: [...spins, ...others, "ollie", "ollie", "ollie"], owes: ["frenzy"] }), TOUGH);
     if (!mechIn(s).debt.owed.some((d) => d.stands !== null)) throw new Missed("the boss opens with nobody beside him for the debt");
     push("boss-daemon", asDrawn(s));
+    // All of it in one hand.
+    s = structuredClone(plant(s, [...others, ...spins, "ollie", "ollie", "ollie"]));
+    if (s.screen.screen === "encounter") s.screen.enc.player.energy = 12;
     let counted = false;
-    const counts = (x: S): void => {
-      if (counted || mechIn(x).line.counter === null) return;
+    for (const [i, k] of [...spins, ...others].entries()) {
+      s = play(s, k);
+      if (counted || i === 0 || mechIn(s).line.counter === null) continue;
       counted = true;
-      push("line-counter", asDrawn(x));
-    };
-    for (const k of KINDS.filter((x) => x !== "spin")) s = kindLine(s, k, 1, counts);
-    s = kindLine(s, "spin", lineTuningOf(s).seven20, counts);
-    for (const k of KINDS.filter((x) => x !== "spin")) s = kindLine(withEnergy(s), k, 1, counts);
+      push("line-counter", asDrawn(s));
+    }
     if (!counted) missed.push("the counter never showed under the bar while the spins were built");
     push("boss-720", asDrawn(s), [composeTag("boss")]);
     // On whoever stands before the Wagon, and through him into it.
