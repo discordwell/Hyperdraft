@@ -56,6 +56,7 @@ function told(then: unknown, comes: unknown, at = ""): { readonly at: string; re
 
 /** Of a play that ends the fight nothing is told. */
 const NOTHING: Partial<Played> = { leaps: [] };
+const none = (): null => null;
 
 describe("a card's numbers before it is played", () => {
   // Regression (found, 2026-12-28): where a landing counts her hand, a card that draws said what the bar would come to by the
@@ -72,13 +73,13 @@ describe("a card's numbers before it is played", () => {
     for (const { id, state } of kept) {
       const was = JSON.stringify(state);
       for (const p of plays(state)) {
-        const { leaps: _, ...then } = played(state, p.key) ?? NOTHING;
+        const { leaps: _, keeps = none, ...then } = played(state, p.key) ?? NOTHING;
         const comes = numbersOf(engine.observe(after(state, p.key)));
         if (comes === null) {
           expect(then?.foes ?? {}, `${id}: ${p.key} ends the fight`).toEqual({});
           continue;
         }
-        const all = told(then, { ...comes, keeps: ridden(engine.observe(after(state, p.key)))?.total ?? null });
+        const all = told({ ...then, keeps: keeps() }, { ...comes, keeps: ridden(engine.observe(after(state, p.key)))?.total ?? null });
         expect(all.filter((x) => !Object.is(x.then, x.comes)), `${id}: ${p.key}`).toEqual([]);
         cards++;
         sure += all.length;

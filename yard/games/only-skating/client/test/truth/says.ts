@@ -750,12 +750,12 @@ export function cardHolds(l: Look, key: string, answer: (n: number) => number): 
   const landed = new Set(line(d, LINE_EV.ultimate).map((y) => KINDS[y.n])), is = mechOf(engine.observe(to))?.line;
   // (A card that asks something lands it once it has its answer.)
   if ((encOf(d.to)?.pending ?? null) === null) for (const k of then.leaps) if (!landed.has(k) && is?.stars.includes(k) !== true && is?.lead !== k) l.out("held/leaps", `${name}: ${k} is said to come to its four, and the bar is ${JSON.stringify(is?.bar)}`);
-  const { leaps, ...numbers } = then;
+  const { leaps, keeps, ...numbers } = then;
   // A trick lights up for going back on her draw pile only where a landing would not put it there without this card.
   const sooner = new Set(Object.values(numbersOf(l.o)?.ends ?? {}).flatMap((e) => (typeof e === "object" ? Object.keys(e.back) : [])));
   const lit = (all: typeof comes.ends) => Object.fromEntries(Object.entries(all).map(([k, e]) => [k, typeof e !== "object" ? e : { ...e, back: Object.fromEntries(Object.entries(e.back).filter(([uid]) => !sooner.has(uid))) }]));
   const of = (all: typeof comes.costs) => Object.fromEntries(stay.map((uid) => [uid, all[uid]]));
-  for (const x of told({ ...numbers, ends: lit(then.ends), costs: of(then.costs) }, { ...comes, ends: lit(comes.ends), costs: of(comes.costs), keeps: ridden(engine.observe(to))?.total ?? null })) l.out(`held${x.at}`, `${name}: shown as ${JSON.stringify(x.then)}, and it is ${JSON.stringify(x.comes)}`);
+  for (const x of told({ ...numbers, keeps: keeps(), ends: lit(then.ends), costs: of(then.costs) }, { ...comes, ends: lit(comes.ends), costs: of(comes.costs), keeps: ridden(engine.observe(to))?.total ?? null })) l.out(`held${x.at}`, `${name}: shown as ${JSON.stringify(x.then)}, and it is ${JSON.stringify(x.comes)}`);
 }
 
 export function lookAt(g: Game, s: GameState, out: Out): Look | null {
