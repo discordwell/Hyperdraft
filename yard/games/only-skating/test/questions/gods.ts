@@ -166,7 +166,7 @@ export const PROOFS: Proofs = {
         for (let i = 0; i < 12 && s.screen.screen === "encounter"; i++) {
           sizes.push(...debtIn(game, s).standing.map((x) => x.size));
           expect(lineIn(game, s).spot.trick).toBeNull();
-          s = lands(all(s, 1), ["flip"], 999);
+          s = lands(all(s, 1), ["flip"], 9999);
         }
         const many = sizes.filter((x) => x === "small").length;
         expect([many > 0, sizes.slice(many)], `${act} ${k}`).toEqual([true, ["middle", "great"].slice(0, act - 1)]);
@@ -184,7 +184,7 @@ export const PROOFS: Proofs = {
         const near = edit(game, unhurt(s), (es) => { const line = lineIn(game, es.state), boss = es.enc.enemies[i]!; boss.hp = 1; boss.block = 0; if (key === "a3-boss") line.spot.trick = { ...line.spot.trick!, n: 9, on: [2] }; });
         const down = lands(near, ["flip"], 3, i);
         expect([down.screen.screen, standing(down).map((e) => e.uid)], key).toEqual(["encounter", [him]]);
-        expect(lands(all(down, 1), ["flip"], 999).screen.screen, key).not.toBe("encounter");
+        expect(lands(all(down, 1), ["flip"], 9999).screen.screen, key).not.toBe("encounter");
       }
     },
   },
