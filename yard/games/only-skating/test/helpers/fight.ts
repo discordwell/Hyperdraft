@@ -4,7 +4,7 @@
 import type { ActNo, EncSim, EventBlock, Game, GameEvent, GameState, Json, LogEntry, RunState } from "../../../../packages/core/src/index.ts";
 import { SCHEMA, caseId, cardId, cloneState, contentHash, createLog, encSim, finishEncounter, initialRun, legalAction, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { caseLineOf } from "../../mechanics/line/data.ts";
-import { fightOf as daemonCase, roomIsHis } from "../../mechanics/debt/daemons.ts";
+import { fightOf as daemonCase, godOfFight, roomIsHis } from "../../mechanics/debt/daemons.ts";
 import { NO_ROAD } from "../../mechanics/debt/road.ts";
 import { blessingDef } from "../../mechanics/debt/blessings.ts";
 import type { BlessingId, DebtRun, DebtState, Kind, LineState } from "../../mechanics/types.ts";
@@ -78,9 +78,14 @@ export const giftOf = (god: Kind): BlessingId => BLESSINGS.find((id) => blessing
 /** The fight of a god's daemon in an act, at his own stop, with the debt he has come for and nothing else owed: for who needs his own cards in it (client/doors.ts opens one on a real map). */
 export function hisFight(game: Game, god: Kind, act: ActNo, deck: readonly string[], opts: FightOpts = {}): GameState {
   const s = fightOf(game, daemonCase(god, act), deck, { act, ...opts, debt: (r, run) => { const d = holding([giftOf(god)])(r, run); return { ...d, owed: d.owed.map((x) => ({ ...x, act })) }; } });
+  return asHis(game, s);
+}
+/** The fight as one that is a debt's, for the first she owes: his own, by its case, or one under his mark. */
+export function asHis(game: Game, s: GameState): GameState {
   return edit(game, s, (es) => {
-    const debt = debtIn(game, es.state), id = debt.owed[0]!.id;
-    debt.here = { is: "him", debt: id, god };
+    const debt = debtIn(game, es.state), { id, god } = debt.owed[0]!, own = godOfFight(es.enc.caseId as string) !== null;
+    debt.here = { is: own ? "him" : "mark", debt: id, god };
+    if (!own) return;
     debt.standing = [];
     roomIsHis(es, debt, id);
   });

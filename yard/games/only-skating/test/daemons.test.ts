@@ -2,6 +2,7 @@
 // ends. The owner, 31 December 2026: "maybe they give you a few "free" fights before coming to collect. Maybe some things get harder, like they
 // mark some fights with a hazard and you have to path around them then kick the daemon's ass to pass. Daemons always show up for act bosses."
 
+import { type CardKey } from "../content/keys.ts";
 import { expect, it } from "vitest";
 import type { ActNo, GameState, MapStop, RunState } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, caseAt, initialRun, makeMap, observe, seed } from "../../../packages/core/src/index.ts";
@@ -11,10 +12,10 @@ import { sizeAt } from "../mechanics/debt/daemons.ts";
 import { giftPrice } from "../mechanics/debt/price.ts";
 import { FREE, layRoad } from "../mechanics/debt/road.ts";
 import { wholeSave } from "../mechanics/saved.ts";
-import type { Debt } from "../mechanics/types.ts";
+import type { Debt, Kind } from "../mechanics/types.ts";
 import { DEBT, KINDS } from "../mechanics/types.ts";
-import { debtIn, debtRunIn, edit, endTurn, giftOf, holding, lineIn, read } from "./helpers/fight.ts";
-import { spotFight, standing, tricksFor, unhurt } from "./helpers/spots.ts";
+import { debtIn, debtRunIn, edit, endTurn, giftOf, holding, inHand, lineIn, plantHand, play, read } from "./helpers/fight.ts";
+import { spotFight, standing, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
 import { keysOf, stepped, wonHere } from "./helpers/stops.ts";
 
 const ACTS: readonly ActNo[] = [1, 2, 3];
@@ -127,4 +128,69 @@ it("a run saved while a Bailiff came to every fight goes on: its two newest debt
 it("what a boss does by himself stands over him alone", () => {
   const s = spotFight("a1-clock", { debt: holding([giftOf("grind")]) }), page = observe(game, s).screen, strikes = page.view === "encounter" ? page.enemies.filter((e) => e.traits?.some((t) => (t.id as string).startsWith("strikes_"))) : [];
   expect([strikes.map((e) => e.enemy as string), debtIn(game, s).standing.length]).toEqual([["town_clock"], 1]);
+});
+
+// ---- what each of them does, and the marks ---------------------------------------------------------------------------------------
+
+const line = (s: GameState) => viewOf(s);
+/** One of his before her, past the turn he comes in, with health enough, and no trick of a place. */
+const before = (door: string, seedOf = 1): { readonly s: GameState; readonly uid: number; readonly i: number } => {
+  const s = edit(game, unhurt(into(DEBTS[door]!(seedOf))), (es) => {
+    lineIn(game, es.state).spot.trick = null;
+    for (const e of es.enc.enemies) e.hp = e.maxHp = 90_000;
+  });
+  let next = s;
+  while (debtIn(game, next).standing[0]!.from > read(game, next).enc.turn) next = turns(next, "ride");
+  const { uid } = debtIn(game, next).standing[0]!;
+  return { s: next, uid, i: standing(next).findIndex((e) => e.uid === uid) };
+};
+/** Nothing hurts her, and nobody has hold of her. */
+const free = (s: GameState): GameState => edit(game, unhurt(s), (es) => void (lineIn(game, es.state).grabbedBy = null));
+/** Her turn ended with these tricks laid in it: a landing on one of them by his uid, or a ride. */
+const turns = (s: GameState, on: number | "ride", tricks: readonly Kind[] = ["flip"], points = 1): GameState => free(endTurn(game, tricksFor(s, tricks.map((k) => [points, k] as const)), on === "ride" ? "ride" : `land:${on}`).state);
+/** What he hits her for after each end of this turn. */
+const blows = (s: GameState, uid: number, tricks: readonly Kind[] = ["flip"], points = 1) => {
+  const v = line(tricksFor(s, tricks.map((k) => [points, k] as const)));
+  return { ride: v.ride.blows![uid]!, land: v.lands.find((l) => l.foe === uid)!.blows![uid]!, v };
+};
+
+it("each of the bigger ones does what he says", () => {
+  // Hill Bomb: twice as hard for each turn he is left alone, and from the start again once she has landed on him.
+  const bomb = before("gate-1-spin"), first = blows(bomb.s, bomb.uid), second = blows(turns(bomb.s, "ride"), bomb.uid);
+  expect([second.ride, second.land, blows(turns(turns(bomb.s, "ride"), bomb.uid), bomb.uid).ride]).toEqual([2 * first.ride, first.ride, first.ride]);
+  // Good Boy: he jumps at a landing that doesn't fell him, past her Block, and sits otherwise.
+  const boy = before("gate-1-grind"), { ride, land } = blows(boy.s, boy.uid), blocked = edit(game, tricksFor(boy.s, [[1, "flip"]]), (es) => void (es.enc.player.block = 500));
+  expect([ride, land > 0, 999 - endTurn(game, blocked, `land:${boy.uid}`).state.run.hp >= land]).toEqual([0, true, true]);
+  // Seen It: still for a kind she didn't do in her last turn.
+  const seen = before("gate-1-flip"), does = (s: GameState, k: CardKey): GameState => { const x = plantHand(game, s, [k]); return play(game, x, inHand(game, x, k)[0]!).state; };
+  const after = unhurt(endTurn(game, does(seen.s, "ollie_flip")).state), whips = (s: GameState): boolean => line(s).ride.blows![seen.uid]! > 0;
+  expect([after, does(after, "ollie_flip"), does(after, "ollie_180")].map(whips)).toEqual([true, true, false]);
+  // The Fine Print: the last trick's worth, and no other's.
+  const print = before("gate-1-hands"), worth = (tricks: readonly (readonly [number, Kind])[]): number => line(tricksFor(print.s, tricks)).ride.blows![print.uid]!;
+  expect([worth([[40, "flip"], [3, "spin"]]) / worth([[1, "flip"], [1, "spin"]]), worth([[3, "spin"], [40, "flip"]]) / worth([[1, "flip"]])]).toEqual([3, 40]);
+  // Butcher's Bill: the axe and the whip by turns, and what lands on him knocks off the axe alone.
+  const bill = before("gate-2-spin"), axe = blows(bill.s, bill.uid, ["flip"], 300), whip = blows(turns(bill.s, "ride"), bill.uid, ["flip"], 300);
+  expect([axe.land < axe.ride, whip.land === whip.ride, whip.ride < axe.ride]).toEqual([true, true, true]);
+  // Old Bellyful: what is under his number lies in his belly, and comes out with one that reaches it.
+  const belly = before("gate-2-grind"), hp = (s: GameState): number => standing(s).find((e) => e.uid === belly.uid)!.hp, has = (s: GameState): number => line(s).daemons[0]!.belly!;
+  const deals = (s: GameState, points: number): number => line(tricksFor(s, [[points, "flip"]])).lands.find((l) => l.foe === belly.uid)!.landing.deals;
+  const small = deals(belly.s, 1), fed = turns(belly.s, belly.uid), big = deals(fed, line(fed).daemons[0]!.under!), full = turns(fed, belly.uid, ["flip"], line(fed).daemons[0]!.under!);
+  expect([hp(fed) - hp(belly.s), has(fed), hp(full) - hp(fed), has(full)]).toEqual([0, small, -(big + small), 0]);
+  // Too Much: an arm is held back for each kind in the line.
+  const much = before("gate-2-flip"), arms = KINDS.map((_, n) => blows(much.s, much.uid, KINDS.slice(0, n + 1)).ride);
+  expect(arms).toEqual([3, 2, 1, 0].map((n) => (arms[0]! / 3) * n));
+  // Told You So: what his first board says, and never three boards alike.
+  for (let n = 1; n <= 6; n++) {
+    const told = before("gate-2-hands", n), [now, ...then] = line(told.s).daemons[0]!.boards!, { ride: r, land: l } = blows(told.s, told.uid);
+    expect([r > 0, l > 0, new Set([now, ...then]).size], `${n}`).toEqual([now === "ride", now === "land", 2]);
+  }
+});
+
+// The owner, 21 December 2026: "Taking unavoidable T1 damage feels bad."
+it("none of the bigger ones, no axe and no whip comes down on a fight's first turn", () => {
+  for (const act of ACTS) for (const k of KINDS) for (const at of ["gate", "mark"]) {
+    const { ride, lands, daemons } = line(tricksFor(unhurt(into(DEBTS[`${at}-${act}-${k}`]!(1))), [[1, "flip"]]));
+    for (const end of [ride, ...lands]) expect([end.mark?.n ?? 0, ...Object.values(end.blows ?? {})].every((n) => n === 0), `${at} ${act} ${k}`).toBe(true);
+    expect(daemons.every((d) => d.hits === 0)).toBe(true);
+  }
 });

@@ -19,11 +19,13 @@ import type { Bar, BarRead, BlessingId, Kind, Landing, LandingItem, LineCard, Li
 import { KINDS, LINE, LINE_EV, barSize, emptyBar, kindsOn } from "../types.ts";
 import { barLands, blessingSize, holds, ridesOf, spotPays, timesOf, timesParts } from "./bar.ts";
 import { encoreTimes } from "./boards.ts";
-import { moreOfHis } from "./daemons.ts";
+import { moreOfHis, onBelly, swallows } from "./daemons.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 import { GODS, keepers, loseHealth, plainCounts, spinsCounted, timesMore } from "./effects.ts";
 import { partNow } from "./fit.ts";
 import { getsUpWith, keepsDown, landedOnHabit, seenShare, shrugsOff } from "./habits.ts";
+import { fliesAbout, fliesRaise } from "./marks.ts";
+import { notesLanded } from "./watched.ts";
 import { partDid } from "./parts.ts";
 import type { ThingNow } from "./spots.ts";
 import { beforeBlow, bossesHere, spotAdds, spotCounts, spotMultiplies, spotOut, spotRestSkips, withTrick } from "./spots.ts";
@@ -302,6 +304,7 @@ function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nul
     items,
     fells: carry.fells,
     up: carry.up,
+    ...(carry.flies.length === 0 ? {} : { flies: carry.flies }),
     takes: carry.takes,
     hurts: carry.hurts,
     endsFight,
@@ -317,16 +320,17 @@ function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nul
 /** What it lands on each of them it reaches, and that as the one landing it is: each has the whole of it against his own Block, and nothing carries on. Reads, never writes. */
 const onEach = (es: EncSim, s: LineState): readonly { readonly uid: EnemyUid; readonly landing: Landing }[] => es.enc.enemies.filter((e) => e.hp > 0 && inReach(es, s).includes(e.uid)).map((e) => ({ uid: e.uid, landing: landingUntold(es, s, e.uid) }));
 export function landingOnAll(es: EncSim, s: LineState): Landing {
-  const each = onEach(es, s), { door: _, ...first } = each[0]!.landing, { fells, up } = felledBy(each);
-  const clears = (x: ReturnType<typeof felledBy>): boolean => x.up.length === 0 && !moreOfHis(es, x.fells) && es.enc.enemies.every((e) => e.hp <= 0 || x.fells.includes(e.uid));
-  const door = doorOf(es, s, (x) => clears(felledBy(x === s ? each : onEach(es, x))));
+  const each = onEach(es, s), { door: _, flies: __, ...first } = each[0]!.landing, { fells, up, flies } = felledBy(es, each);
+  const clears = (x: Pick<ReturnType<typeof felledBy>, "fells" | "up">): boolean => x.up.length === 0 && !moreOfHis(es, x.fells) && es.enc.enemies.every((e) => e.hp <= 0 || x.fells.includes(e.uid));
+  const door = doorOf(es, s, (x) => clears(felledBy(es, x === s ? each : onEach(es, x))));
   const endsFight = each.some((x) => x.landing.endsFight) || (clears({ fells, up }) && lotsLeft(es) === (door?.shuts ?? 0));
-  return { ...first, fells, up, endsFight, ...(door === null ? {} : { door }), heldLands: endsFight ? 0 : s.held };
+  return { ...first, fells, up, ...(flies.length === 0 ? {} : { flies }), endsFight, ...(door === null ? {} : { door }), heldLands: endsFight ? 0 : s.held };
 }
 /** Whom such a landing fells, each by his own blow, and who of them gets back up. */
-function felledBy(each: ReturnType<typeof onEach>): { readonly fells: EnemyUid[]; readonly up: EnemyUid[] } {
-  const own = each.filter((x) => x.landing.fells.includes(x.uid));
-  return { fells: own.map((x) => x.uid), up: own.filter((x) => x.landing.up.includes(x.uid)).map((x) => x.uid) };
+function felledBy(es: EncSim, each: ReturnType<typeof onEach>): { readonly fells: EnemyUid[]; readonly up: EnemyUid[]; readonly flies: readonly number[] } {
+  // Each of the landings by itself leaves the others standing, and the flies would be about it: what they do goes by all of them together.
+  const own = each.filter((x) => x.landing.fells.includes(x.uid)), fells = own.map((x) => x.uid), up = own.filter((x) => x.landing.up.includes(x.uid) && x.landing.flies === undefined).map((x) => x.uid), flies = fliesRaise(es, fells, up);
+  return { fells, up: flies.length > 0 ? fells : up, flies };
 }
 
 /** What the line as it stands lands on the first of the fight's own, or with none of them up on whoever else stands there, or null with nothing on it: for whatever goes by its size, whoever it is on. */
@@ -381,7 +385,7 @@ function leastFor(es: EncSim, foe: EnemyUid, left: number, need: number): number
 function onFoe(es: EncSim, s: LineState, uid: EnemyUid, reaches: number): { readonly dealt: number; readonly fells: boolean; readonly on: number } {
   const e = enemyByUid(es, uid)!;
   const less = seenShare(es, s, uid, reaches);
-  const left = floorOf(reaches / less);
+  const own = floorOf(reaches / less), belly = onBelly(es, s, uid as number, own), left = belly?.deals ?? own;
   const amount = hitOn(es, uid, left);
   const through = amount - Math.min(e.block, amount);
   const floor = isVelvet(es, uid) ? lineTuning(es.game).velvetFloor : 0;
@@ -389,11 +393,12 @@ function onFoe(es: EncSim, s: LineState, uid: EnemyUid, reaches: number): { read
     const room = Math.max(0, e.hp - floor);
     return { dealt: through > room ? leastFor(es, uid, left, room + e.block) : left, fells: false, on: 0 };
   }
-  if (shrugsOff(es, uid, left)) return { dealt: 0, fells: false, on: 0 };
+  if (left === 0 || shrugsOff(es, uid, left)) return { dealt: 0, fells: false, on: 0 };
   if (through < e.hp) return { dealt: left, fells: false, on: 0 };
   const used = leastFor(es, uid, left, e.hp + e.block);
   // Kicker: what carries on is doubled, at each foe it carries on past.
-  return { dealt: used, fells: true, on: (reaches - used * less) * (holds(es, "kicker") ? lineTuning(es.game).parts.kicker : 1) };
+  // What he had swallowed stays with him: no more goes on than came.
+  return { dealt: used, fells: true, on: Math.min(reaches, reaches + (left - own) - used * less) * (holds(es, "kicker") ? lineTuning(es.game).parts.kicker : 1) };
 }
 
 /**
@@ -403,14 +408,14 @@ function onFoe(es: EncSim, s: LineState, uid: EnemyUid, reaches: number): { read
 export function standsAt(es: EncSim, s: LineState, uid: EnemyUid, deals: number): number {
   const e = enemyByUid(es, uid)!;
   if (shrugsOff(es, uid, deals)) return e.hp;
-  const amount = hitOn(es, uid, floorOf(deals / seenShare(es, s, uid, deals)));
+  const own = floorOf(deals / seenShare(es, s, uid, deals)), amount = hitOn(es, uid, onBelly(es, s, uid as number, own)?.deals ?? own);
   const through = amount - Math.min(e.block, amount);
   const floor = isVelvet(es, uid) ? Math.min(e.hp, lineTuning(es.game).velvetFloor) : 0;
   return Math.max(floor, e.hp - through);
 }
 
 /** The foes a landing of `deals` on `at` fells, in order, and which of them get back up (with no `at`, each of them gets the whole of it and nothing carries on, and where a thing tips (`falls`) it comes down on whoever stood behind it too, and what is over goes on into the one of them it says); what it takes off the foes in all, the health one would have got back up with among it; whether it clears the room for good, and whether that ends the fight (no wave is left to come). Reads, never writes. */
-function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, falls: Falls | null = null): { readonly fells: EnemyUid[]; readonly up: EnemyUid[]; readonly takes: number; readonly hurts: Readonly<Record<number, number>>; readonly clears: boolean } {
+function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, falls: Falls | null = null): { readonly fells: EnemyUid[]; readonly up: readonly EnemyUid[]; readonly flies: readonly number[]; readonly takes: number; readonly hurts: Readonly<Record<number, number>>; readonly clears: boolean } {
   const fells: EnemyUid[] = [];
   const up: EnemyUid[] = [];
   const hurts: Record<number, number> = {};
@@ -440,8 +445,9 @@ function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, fa
     left = r.on;
     if (isVelvet(es, uid)) break;
   }
-  const clears = !moreOfHis(es, fells) && (over() || (es.enc.enemies.length > 0 && fells.length === es.enc.enemies.length && up.length === 0));
-  return { fells, up, takes, hurts, clears };
+  const flies = fliesRaise(es, fells, up);
+  const clears = flies.length === 0 && !moreOfHis(es, fells) && (over() || (es.enc.enemies.length > 0 && fells.length === es.enc.enemies.length && up.length === 0));
+  return { fells, up: flies.length > 0 ? fells : up, flies, takes, hurts, clears };
 }
 
 /**
@@ -562,7 +568,9 @@ function reachedBy(es: EncSim, s: LineState, uid: EnemyUid, left: number): { rea
   const e = enemyByUid(es, uid)!;
   const r = onFoe(es, s, uid, left);
   if (!s.landedOn.includes(uid)) s.landedOn.push(uid);
-  if (r.fells && getsUpWith(es, s, e) > 0 && keepsDown(es, s, e)) s.keptDown.push(uid);
+  if (r.fells && !fliesAbout(es, uid as number) && getsUpWith(es, s, e) > 0 && keepsDown(es, s, e)) s.keptDown.push(uid);
+  notesLanded(es, s, uid as number, r.dealt);
+  swallows(es, s, uid as number, floorOf(left));
   const over = (): number => {
     if (r.on > 0 && es.enc.outcome === null && holds(es, "kicker")) partDid(es, "kicker", r.on - Math.floor(r.on / lineTuning(es.game).parts.kicker));
     // One that fell lost all it had, whether or not it got back up.
