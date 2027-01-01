@@ -650,6 +650,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      */
     readonly costs?: (game: Game, r: R, run: RunState) => ReadonlyMap<StopId, StopCost>;
     /**
+     * How many times over the fights still ahead pay their coin, by stop (run/map.ts `coinTimesAt`): the map says it, and the
+     * fight pays what the map said as she went in. Only-skating's fights under a god's mark. Absent: once.
+     */
+    readonly coinTimes?: (game: Game, r: R, run: RunState) => ReadonlyMap<StopId, number>;
+    /**
      * Sets right what follows the deck by itself, as a step between fights changes it: pelagic's plain sources, which no
      * player sets. Asked after a card is taken, bought, taken out or made better, after a card is passed, and as each
      * day starts, before the run goes straight on into a fight. Its run state is stored back. Asked twice on one deck, it

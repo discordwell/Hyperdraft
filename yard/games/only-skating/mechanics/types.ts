@@ -1379,6 +1379,8 @@ export type DebtTuning = {
   readonly daemons: Readonly<Record<string, DaemonNumbers>>;
   /** The blow of a mark, by its god: 0 where it has none. */
   readonly marks: Readonly<Record<Kind, PerAct>>;
+  /** How many times over a fight under a mark pays its coin. */
+  readonly markPays: number;
   /** Regular's share of a daemon's health in every act, and of his blows and the marks' in Act 1; from Act 2 on they hit as on Hard. */
   readonly regular: { readonly hp: number; readonly hit: number };
   /** Each blessing's numbers, by id. */

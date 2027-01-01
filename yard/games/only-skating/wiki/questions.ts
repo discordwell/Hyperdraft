@@ -1913,7 +1913,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "marks",
       q: "What does a mark over a fight do?",
-      a: `It adds a rule to that fight. ${KINDS.map((k) => `${capital(gods[k].name)}: ${MARK_SAYS[k]}`).join(" ")}`,
+      a: `It adds a rule to that fight, and the fight pays double coin. ${KINDS.map((k) => `${capital(gods[k].name)}: ${MARK_SAYS[k]}`).join(" ")}`,
       also: ["What is the axe over the fight?", "Why did an axe fall on me?", "What are the flies?", "Why did they get up again?", "What is the whip?", "What is the black arm?", "Why did he take my trick?", "What is a mark?"],
     },
     {

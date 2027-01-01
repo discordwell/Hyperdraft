@@ -818,6 +818,8 @@ export type EncounterState = {
   encounterSpendDelta: number;
   /** The case pays no relic as it closes: whoever it says to spare went down (content CaseDef `spare`). Absent: it pays. */
   noRelic?: true;
+  /** How many times over it pays its coin, as the map said it (`Mechanic.run.coinTimes`). Absent: once. */
+  coinTimes?: number;
   /** Gold paid in this encounter, to an enemy (engine/answer.ts) or onto the case. Absent while none is. */
   goldPaid?: number;
   /** The cards of the deck this fight is played without (content CaseDef.dealt). Absent where all are in it. */

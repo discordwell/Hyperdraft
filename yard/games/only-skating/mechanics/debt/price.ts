@@ -11,7 +11,7 @@ import { askWords, waysHome } from "../feats.ts";
 import { debtRunOf } from "../state.ts";
 import type { DebtTuning, Kind, Road, Size } from "../types.ts";
 import { PARK_LEVEL } from "../../content/park-level.ts";
-import { MARK_SAYS } from "../line/marks.ts";
+import { MARK_PAYS, MARK_SAYS } from "../line/marks.ts";
 import { numberWord } from "../line/say.ts";
 import type { DaemonKey, Where } from "./daemons.ts";
 import { DOES, NAMES, blowWords, daemonAt, healthAt, him, lotsOf, sizeAt } from "./daemons.ts";
@@ -54,7 +54,7 @@ export const comerWords = (c: Comer): string =>
 /** What a stop of the map says more of to somebody who owes (core `run.atStop`): that his mark hangs there, who he is at his own stop, or who stands beside the act's boss. */
 export function debtAtStop(game: Game, _: unknown, run: RunState, __: unknown, stop: { readonly id: string }): string | null {
   const t = debtTuning(game), hard = run.difficulty === "hard", all = hisStops(run).get(stop.id) ?? [];
-  return all.map((x, i) => (x.is === "mark" ? `${cap(gods[x.god].name)}'s mark hangs there. ${MARK_SAYS[x.god]}` : x.is === "him" ? comerWords(comerAt(t, x.god, run.act, "road", hard)) : `${i === 0 ? "Beside the boss" : "After that one"} for what you owe ${gods[x.god].name}: ${comerWords(comerAt(t, x.god, run.act, "gate", hard))}`)).join(" ") || null;
+  return all.map((x, i) => (x.is === "mark" ? `${cap(gods[x.god].name)}'s mark hangs there. ${MARK_SAYS[x.god]} ${MARK_PAYS}` : x.is === "him" ? comerWords(comerAt(t, x.god, run.act, "road", hard)) : `${i === 0 ? "Beside the boss" : "After that one"} for what you owe ${gods[x.god].name}: ${comerWords(comerAt(t, x.god, run.act, "gate", hard))}`)).join(" ") || null;
 }
 
 /** All of a gift's price in words, for whoever has no picture of the road. */
