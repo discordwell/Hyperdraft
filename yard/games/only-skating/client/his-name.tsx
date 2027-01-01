@@ -33,12 +33,13 @@ export function himself(mech: Pick<FightMech, "debt"> | null, act: number): { re
 /** Over the stage, `at` and no wider than that; written from left to right. */
 export function HisName(props: { readonly who: ReturnType<typeof himself>; readonly at: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } }) {
   const { who, at } = props, clock = useStore().clock, still = levelOf(useSnap().shell.settings.motion) === "off" || clock.frozen();
-  const [said, setSaid] = useState<number | null>(null), now = who === null || said === who.uid ? null : who;
+  // Said once: who of several alike is the first of them changes as one goes.
+  const [said, setSaid] = useState<DaemonKey | null>(null), now = who === null || said === who.key ? null : who;
   useEffect(() => {
     if (now === null) return;
-    const t = setTimeout(() => setSaid(now.uid), WRITES + STANDS + GOES);
+    const t = setTimeout(() => setSaid(now.key), WRITES + STANDS + GOES);
     return () => clearTimeout(t);
-  }, [now?.uid]);
+  }, [now?.key]);
   const it = useMemo(() => (now === null ? null : sprayedName(NAMES[now.key].many)), [now?.key]);
   if (it === null) return null;
   const k = Math.min(at.w / it.w, at.h / it.h), w = it.w * k, h = it.h * k, style: CSSProperties = { position: "absolute", left: at.x + (at.w - w) / 2, top: at.y + (at.h - h) / 2, width: w, height: h, transform: "rotate(-2.4deg)", pointerEvents: "none", background: `url("${it.url}") 0 0 / 100% 100% no-repeat` };
