@@ -263,7 +263,7 @@ export const bringsDown = (on: readonly number[], puts: Readonly<Partial<Record<
 /** What a piece that is down does for her: said wherever it is, in the words a trick's points have everywhere. With no kind named it is the one spoken of. */
 export const doubles = (...kinds: readonly Kind[]): string => `${kinds.length === 0 ? "that kind's points" : `the points of ${andList(kinds.map((k) => KIND_WORD[k].many))}`} count double`;
 /** The same of what she carries: a line she rides on with has its tricks doubled as well, which is the reason to. */
-export const doublesAll = (...kinds: readonly Kind[]): string => `${doubles(...kinds)}, in your line too`;
+export const doublesAll = (...kinds: readonly Kind[]): string => `${doubles(...kinds)}, those in your line too`;
 /**
  * When a piece she has brought loose hits her, for how much, and what comes of it and when: one way for the sign, the piece
  * itself, the card and what is said under each. Regression (2026-12-24, a first-time player): "hits you for 20. Then that
@@ -337,7 +337,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   "a1-clock": {
     // What the hour brings and what it costs, both: with only the cost said, somebody new played few tricks and landed small (2026-12-24).
     says: "Each trick is an hour. A later one lands bigger but costs more health.",
-    ahead: "Each trick is an hour: a late one lands bigger but costs more health a turn, past Block. After twelve comes one.",
+    ahead: "Each trick moves the clock on an hour. Late hours land bigger, but cost more health each turn, past Block. After twelve it is one again.",
     rule: `The hand starts at ${numberWord(CLOCK.opens)}. Each trick moves it one hour on, and after twelve comes one; a card that is no trick, like an Ollie, leaves it where it is. The hour is added to your multiplier. From turn ${CLOCK.from} it strikes as your turn ends, whether you land or ride on: you lose as much health as the hour, and Block doesn't stop it. Then, if you landed, the hand drops back to ${numberWord(CLOCK.opens)}; if you rode on, it stays where it is. A landing that fells the clock comes before it strikes.`,
     more: `From turn ${CLOCK.from} it strikes as your turn ends, land or ride, past Block. If you landed, the hand then drops to ${numberWord(CLOCK.opens)}: a second landing that turn still has the hour.`,
     name: "The Hour",
@@ -435,7 +435,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   "a2-boss": {
     says: COOKS,
     rule: (hard) => `Land on the pot for its heat or more and it goes over: that much on each of them, and 1 on you for each 100 of it, which Block doesn't stop. A landing with the heat for the next pot too goes on into that one, and so on. What isn't enough for the next is lost, and what is over after the last one goes into Suet. You can't land on him while a pot hangs. As your turn ends a Greedygut brings the next one, hotter than the last, and hits you for ${POT.swing[+hard]!} as he comes. Each turn a pot hangs it is ${POT.grows[+hard]!} hotter. Ride on under one and he dips you in it: you lose ${POT.dip[+hard]!} health for each 100 of its heat, and Block doesn't stop that either. When one goes over you're out of anybody's hands. After ${numberWord(potsOf(hard))} pots there are no more, and he swings his cleaver twice every turn, harder each time.`,
-    more: (hard) => `What is over tips the next pot too or is lost, and after the last it goes into him. A dip costs ${POT.dip[+hard]!} health for each 100 of heat and a splash 1, past your Block.`,
+    more: (hard) => `A landing with enough left over tips the next pot too. Less than that is lost, and what is left after the last pot goes into him. A dip costs ${POT.dip[+hard]!} health for each 100 of heat and a splash 1, past your Block.`,
     now: ({ es, now }) => (now.on[0]! >= potsOf(isHard(es)) ? { says: "Nothing stands before him now. Land on him.", rule: "The pots are gone. He swings his cleaver twice every turn, harder each time." } : { says: COOKS }),
     name: "Over it goes",
     thing: "pot",
@@ -679,7 +679,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // never thought anybody would want them down. The first time she does what one of them is for, it comes off its chain.
   "a3-collection": {
     says: pieceSays,
-    ahead: (hard) => `Your first trick of each kind hits you for ${pieceHits(hard)}, ${piecePast(hard)} of it past your Block. From the next turn that kind's points double.`,
+    ahead: (hard) => `Your first trick of each kind brings a piece down on you for ${pieceHits(hard)}, ${piecePast(hard)} of it past your Block. From then on that kind scores double.`,
     rule: (hard) => `Four pieces of the park hang over the pool, one for each kind of trick. The first time you do a trick of a kind its piece comes loose, and as your turn ends it falls on you for ${pieceHits(hard)}. Block stops ${pieceHits(hard) - piecePast(hard)} of it, and ${piecePast(hard)} get past. Then it stands in the pool: from your next turn ${doublesAll()}. A card with two kinds on it brings two pieces down, and a card with no symbol brings none. The Collector himself does nothing on your first turn, and hits you every turn after it. When he falls he walks in once more in another body, hangs up again what stands in the pool, and hits you that same turn. What you brought loose in it still falls on you.`,
     more: (hard) => `${piecePast(hard)} of each piece gets past your Block. When he falls he walks in once more in another body and hangs up what stands in the pool.`,
     name: "The collection",

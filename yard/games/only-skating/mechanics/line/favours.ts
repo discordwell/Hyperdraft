@@ -14,7 +14,7 @@ const gives = (game: Game): { readonly [K in Kind]: string } => {
     spin: "Each spin adds a third to the multiplier here, in place of a quarter.",
     grind: `Each grind gives ${t.spot.grindBlock} more Block here.`,
     hands: `Each Grip you hold takes ${t.spot.handsOff} off the closing-in hit here.`,
-    flip: "Each flip keeps one more symbol on the bar here when you ride.",
+    flip: "Here each flip saves one more symbol of your line when you ride on.",
   } as const;
 };
 

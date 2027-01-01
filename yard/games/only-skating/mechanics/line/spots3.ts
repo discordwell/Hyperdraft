@@ -356,7 +356,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   "a3-blind": {
     says: `Land, and the Spear hits you for ${BLOWS.foretold}. Ride on unhurt, and he leaves.`,
     rule: `He says you'll get hurt, and while he stands he hits you for ${BLOWS.foretold} each time you land, unless it fells him. Block stops it. Prove him wrong: end your turn on a ride, and if none of their hits takes your health, he is out of the fight as your next turn begins. He stands at the back: no landing reaches him while anybody stands before him, nor runs on to him from one of them.`,
-    more: "It counts when none of their hits takes your health. No landing reaches him while anybody stands before him.",
+    more: "Unhurt means that none of their hits takes health off you. You can't land on the Spear while anybody stands before him.",
     name: "He gives up",
     thing: "letter",
     sign: () => figure(null, [{ does: "out", n: "1" }, hits(BLOWS.foretold)]),

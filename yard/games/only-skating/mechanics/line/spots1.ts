@@ -223,9 +223,9 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     },
   },
   "a1-rite": {
-    says: "The front Wright takes your last trick. Leave him up a turn: it's Fixed.",
+    says: "The front Wright takes your last trick. Leave him up one turn, and he Fixes it.",
     rule: "At the end of a turn the front Wright takes the last trick you played. If he is still up at the end of the next, he does nothing else that turn, and the card is Fixed for good (or 4 points better, if it was already). You have it back when he falls. The other Wright takes nothing.",
-    more: "Fixed already, it gets 4 points better instead. Fell him sooner and you just have it back.",
+    more: "You have it back when he falls, Fixed for good if he had his turn with it. One that is Fixed already gets 4 points better.",
     name: "Let him bless it",
     thing: "wheel",
     sign: (_, at) => (at !== null && at.now.on.length > 1 ? figure(1, [], { card: at.now.on[0]!, awake: true }) : figure(2, [wordsOnly({ does: "keeps" })])),
