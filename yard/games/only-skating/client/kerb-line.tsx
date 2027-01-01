@@ -109,6 +109,8 @@ export type LineChip = {
   readonly asks?: { readonly of: "third" | "grip"; readonly has: number; readonly asks: number };
   /** What the line as it stands costs her of it, were it landed. */
   readonly loses?: { readonly glyph: GlyphName; readonly says: string };
+  /** The Fine Print keeps the place on it with a finger: how many times what it is worth he hits for. */
+  readonly finger?: number;
   /** The free card the Limpet turns it into as this turn ends. */
   readonly turns?: string;
 };
@@ -144,6 +146,7 @@ function chipWords(t: LineChip): TipWords {
     ...(t.asks === undefined ? [] : [asksWords(t.asks)]),
     ...(t.framed === undefined ? [] : [`Stuck to ${t.framed}: it counts only if you land there.`]),
     ...(t.loses === undefined ? [] : [t.loses.says]),
+    ...(t.finger === undefined ? [] : [`The Fine Print has its finger on it: it hits you for ${numberWord(t.finger)} times what this trick is worth.`]),
     ...(t.turns === undefined ? [] : [t.turns === t.name ? "As this turn ends the Limpet makes it free." : `As this turn ends the Limpet turns it into a free ${t.turns}.`]),
   ];
   return { title: t.name, line: line.join(" ") };
@@ -283,6 +286,7 @@ export function Stuck(props: { readonly card: LineChip; readonly room?: number; 
       {t.had !== undefined && t.loses === undefined && <span data-had={t.had} style={{ position: "absolute", top: 1, left: 1, padding: "0 3px", borderRadius: 2, background: "var(--ink)", color: "var(--game-bone)", fontSize: 15, textDecoration: "line-through", textDecorationColor: "var(--hot)", textDecorationThickness: 2 }}>+{figure(t.had)}</span>}
       {waits !== undefined && <Asks {...waits} room={seen - (t.fixed === true ? PLUS.after : 0)} stays={props.stays === true && waits.has < waits.asks} least={!beside && !apart} />}
       {t.closes !== undefined && t.loses === undefined && <span style={{ position: "absolute", top: 1, right: CARD.w - room + 1 }}><ClosingHit n={t.closes.n} by={t.closes.by} h={17} /></span>}
+      {t.finger !== undefined && t.loses === undefined && <span data-finger={t.finger} style={{ position: "absolute", top: 0, right: CARD.w - room, display: "inline-flex", alignItems: "center", padding: "1px 2px", borderBottomLeftRadius: 3, background: "var(--ink)", color: "var(--game-gods)" }}><Glyph name="mark-hands" size={13} />×{t.finger}</span>}
       {t.loses !== undefined && (
         <span data-loses={t.loses.glyph} style={{ position: "absolute", top: 0, right: 0, display: "inline-flex", alignItems: "center", gap: 1, padding: "1px 3px", borderBottomLeftRadius: 3, background: "var(--paper)", color: WORSE_ON_PAPER, fontSize: asText(13) }}>
           <Glyph name={t.loses.glyph} size={13} />
