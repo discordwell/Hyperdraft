@@ -1464,6 +1464,7 @@
     }
    },
    {
+    "size": 1.05,
     "poses": {
      "lands": "it has rammed something at the left, brow down, the back wheels in the air, the rider thrown forward onto its neck.",
      "hit": "it has been stopped dead: the beast rears up, sparks off its iron wheels, the rider half out of the saddle."
@@ -1607,6 +1608,7 @@
     }
    },
    {
+    "size": 1.03,
     "poses": {
      "lands": "the whip has cracked far out to the left, the rider looks the other way.",
      "hit": "the beast staggers on its two legs, neck in a knot, the rider holds on to the saddle and for the first time looks at us, astonished."
@@ -1698,6 +1700,7 @@
     }
    },
    {
+    "size": 1.07,
     "poses": {
      "lands": "it points forward with one long finger, the scroll flying out before it.",
      "hit": "the scroll has wound itself round its own hood and hands, and the fish under it tips."

@@ -671,7 +671,7 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
               <span style={drawn}><Loose signs={lying} room={n === 0 ? CARD.w : lay.loose.room} /></span>
             </Told>
           )}
-          {his !== null && <CardOn card={his} words={{ title: his.name, line: HIS_WORDS }} phone={phone} up={false} style={{ ...place(round - from), opacity: 0.62, zIndex: 0 }} drawn={drawn} room={CARD.w} stays={false} />}
+          {his !== null && <CardOn card={his} words={{ title: his.name, line: HIS_WORDS }} phone={phone} up={false} style={{ ...place(round - from), opacity: his.lit === true ? 1 : 0.62, zIndex: 0 }} drawn={drawn} room={CARD.w} stays={false} />}
           {piles === 1 && <CardOn card={pileOf(pile)} words={pileWords(pile)} phone={phone} up={pile.some((c) => c.uid === props.same)} style={{ ...place(lay.at(0)), zIndex: 1 }} drawn={drawn} room={lay.seen} stays={props.on != null} />}
           {rest.map((c, i) => (
             <CardOn key={`${c.uid}:${cards.slice(0, pile.length + i).filter((x) => x.uid === c.uid).length}`} card={c.comes === true && props.takes?.over === true ? { ...c, lies: true } : c} words={chipWords(c)} phone={phone} up={c.uid === props.same && c.comes !== true} style={{ ...place(lay.at(piles + i)), zIndex: i + 2 }} drawn={drawn} room={piles + i === last ? CARD.w : lay.seen} stays={props.on != null} />
