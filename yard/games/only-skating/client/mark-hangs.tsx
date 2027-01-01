@@ -1,5 +1,5 @@
-// What a god has hung over a fight that is his (mechanics/line/marks.ts), seen over the stage: the Carver's axe on its chain beside her
-// head, the Scab's flies over them all, the Kick's whip coiled between her and them, and the Catch's long hand over the first place of her
+// What a god has hung over a fight that is his (mechanics/line/marks.ts), seen over the stage: the Carver's axe on its chain before
+// her face, the Scab's flies over them all, the Kick's whip coiled between her and them, and the Catch's long hand over the first place of her
 // line, with the trick in it that it has taken. It hangs lower and stirs while a ride now would bring it down, and when it comes down it
 // does so on the frame its number stands at her. Pictures, never controls: the sign says the rule (mark-sign.tsx).
 
@@ -38,9 +38,9 @@ function useDoes(hung: MarkDone | null, does: MarkDone["does"], frames: () => Ke
 /** How large it hangs: as she is high, and where she is small by the stage. */
 const largeOf = (l: At["l"]): number => Math.max(l.hero.height, l.stage.h * 0.4);
 function Axe({ mark, l, hung }: At) {
-  const large = largeOf(l), w = large * 0.56, h = large * 1.05, her = l.hero.feet.y - l.hero.height, x = l.hero.feet.x + l.hero.height * 0.3;
-  // Its edge, over her head: low while it is due, and drawn up again once somebody has fallen.
-  const edge = her - l.hero.height * (mark.fell === true ? 0.5 : mark.due ? 0.08 : 0.2), falls = l.hero.feet.y - l.hero.height * 0.45 - edge, aside = l.hero.height * 0.26;
+  const large = largeOf(l), w = large * 0.56, h = large * 1.05, her = l.hero.feet.y - l.hero.height, before = 0.52, x = l.hero.feet.x + l.hero.height * before + w / 2;
+  // Its edge, close before her face and clear of the signs at her side: low while it is due, and drawn up again once somebody has fallen.
+  const edge = her + l.hero.height * (mark.fell === true ? -0.4 : mark.due ? 0.14 : 0.02), falls = l.hero.feet.y - l.hero.height * 0.45 - edge, aside = x - l.hero.feet.x - l.hero.height * 0.04;
   const el = useDoes(hung, "strikes", () => [{ transform: "none" }, { transform: `translate(0, ${-0.12 * large}px) rotate(3deg)`, offset: 0.24, easing: "cubic-bezier(.6,0,1,1)" }, { transform: `translate(${-aside}px, ${falls}px) rotate(-7deg)`, offset: MARK_COMES.spin / (MARK_COMES.spin + MARK_COMES.after) }, { transform: `translate(${-aside}px, ${falls}px) rotate(-5deg)`, offset: 0.62 }, { transform: "none" }], MARK_COMES.spin + MARK_COMES.after);
   return (
     <span data-hangs-over="spin" style={{ ...over(x, edge), transition: "top 420ms cubic-bezier(.3,.7,.3,1)" }}>
