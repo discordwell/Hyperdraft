@@ -92,7 +92,7 @@ import { againFirst, againOf } from "../again.ts";
 import { SCUFFED, Scuffed } from "../scuffed.tsx";
 import { HandStamp, darkened } from "../line.tsx";
 import type { Worn } from "../asks.tsx";
-import { Asks, Owes, asksSize, asksThen, debtOn, overHis, owesBeside, pricesOver } from "../asks.tsx";
+import { Asks, Owes, asksSize, asksThen, debtOn, overHis, owedPx, owesBeside, pricesOver } from "../asks.tsx";
 import { handCard } from "../hand-keys.ts";
 import { Carried, HerLight, inTheAir, teaches } from "../hand-moves.tsx";
 import type { Lifts } from "../hand-on.ts";
@@ -569,7 +569,7 @@ export function PhoneFight(props: Props) {
       <OverStage takes={takes} act={act}>
       {mech !== null && <Line phone line={mech.line} lies={l.line} k={l.u} his={hisChip(mech.line, o, dealt ? lineThen : null, m.hung ?? null)} up={peek} then={lineThen} gets={gets} same={looksAt} on={landedOn(o.turn, asked)} cards={laidChips(mech.line, o, m.wiped ?? [], dealt ? lineThen : null, dealt && !theirs && (asksRide || goesRound(o, looksAt)), dealt && !theirs ? back : undefined)} turn={o.turn} dealt={dealt} land={act} blocked={blocked} takes={onHer} counted={counted} />}
       <RideSum sum={sum} l={l} form="phone" lift={owesThere} />
-      {mech !== null && <Owes debt={mech.debt} then={would?.then.debts ?? null} px={ASKS_PX.beside} bare={bare} at={{ left: beside.x, bottom: box.size.h - l.kerb.y + OVER_PLATE, flexWrap: "wrap", maxWidth: Math.min(beside.w, clearOfChalk(chalked, beside.x, l.kerb.y - OWES_HIGH, l.kerb.y) - beside.x) }} />}
+      {mech !== null && <Owes debt={mech.debt} then={would?.then.debts ?? null} px={mech.debt.owed.some((d) => d.ways.length > 0) ? owedPx(mech.debt.owed, beside.w, ASKS_PX.beside) : ASKS_PX.beside} bare={bare} at={{ left: beside.x, bottom: box.size.h - l.kerb.y + OVER_PLATE, flexWrap: "wrap", maxWidth: Math.min(beside.w, clearOfChalk(chalked, beside.x, l.kerb.y - OWES_HIGH, l.kerb.y) - beside.x) }} />}
       <HisName who={himself(mech, o.run.act)} at={{ x: 10, y: 6, w: Math.min(...l.foes.map((f) => f.feet.x - f.height * 0.5), ...[...does.values()].map((d) => d.x - d.wide / 2), l.stage.w * 0.55) - 16, h: 66 }} />
       {mech !== null && mech.line.mark !== null && <MarkHangs mark={mech.line.mark} l={l} hung={m.hung ?? null} />}
       {mech !== null && <MarkSign line={mech.line} box={box} l={l} price={costs.place} fresh={fresh} />}
