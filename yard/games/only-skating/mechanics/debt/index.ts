@@ -15,6 +15,7 @@ import { debtAtStop } from "./price.ts";
 import { blessingsHeld, debtCarried, debtRunClose, debtRunInit } from "./run.ts";
 import { DEBT_TUNING, debtTuning } from "./tuning.ts";
 import { debtCardWorth, debtRelicWorth, debtValue } from "./value.ts";
+import { stopCosts } from "./weigh.ts";
 
 export const debt: Mechanic<DebtState, DebtRun> = {
   id: DEBT,
@@ -31,7 +32,7 @@ export const debt: Mechanic<DebtState, DebtRun> = {
   rulesAt: (game) => debtRules(debtTuning(game)),
   check: debtCheck,
   init: (es) => debtInit(es),
-  run: { init: debtRunInit, close: debtRunClose, carried: debtCarried, holds: blessingsHeld, atStop: debtAtStop },
+  run: { init: debtRunInit, close: debtRunClose, carried: debtCarried, holds: blessingsHeld, atStop: debtAtStop, costs: stopCosts },
   hub: debtHub,
   foes: { came: daemonCame, gone: debtGone },
   hooks: { turnStart: debtTurnStart, afterDraw: debtAfterDraw, turnEnd: debtTurnEnd, cardHeard: debtHears },

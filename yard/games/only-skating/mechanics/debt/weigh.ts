@@ -21,7 +21,7 @@
 // it had as it began. `fightCostTable` is that rule over a list of fights played. The tuning's numbers are the
 // architect's draft until the acts are levelled on the reference player (LN640), when T5 reads the table again.
 
-import type { Game, MapRules, MapState, MapStop, RunState, StopKind } from "../../../../packages/core/src/index.ts";
+import type { Game, MapRules, MapState, MapStop, RunState, StopCost, StopId, StopKind } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, cardDef, deckCards, mapRulesOf, rowOf, spacingOf, stopAt } from "../../../../packages/core/src/index.ts";
 import { cardLineOf, symbolsAt } from "../line/data.ts";
 import type { Bar, BarRead, BlessingId, Debt, DebtRun, DebtTuning, Kind, PerAct, Road, Size } from "../types.ts";
@@ -29,7 +29,7 @@ import { KINDS, emptyBar } from "../types.ts";
 import { blessingDef, blessingNumbers } from "./blessings.ts";
 import { sizeAt } from "./daemons.ts";
 import { giftPrice } from "./price.ts";
-import { LAST_GATE } from "./road.ts";
+import { LAST_GATE, hisStops } from "./road.ts";
 import { debtTuning } from "./tuning.ts";
 
 // ---- the road ahead --------------------------------------------------------------------------------------------------
@@ -237,12 +237,28 @@ const MET = 0.4;
 const STOOD = 0.5;
 const per = (n: PerAct, act: number): number => n[Math.min(3, Math.max(1, act)) - 1]!;
 
+/** What a debt costs where it is met, his trick reckoned in: `road`, his own fight; `gate`, the act's boss with him beside; `mark`, a fight under his mark. */
+function metAt(t: DebtTuning, debt: { readonly god: Kind; readonly act: number }, mu: BarRead): { readonly road: number; readonly gate: number; readonly mark: number } {
+  const less = (where: "road" | "gate"): number => 1 - STOOD * featChance(sizeAt(debt.act, where), debt.god, mu);
+  return { road: per(t.weigh.him, debt.act) * less("road"), gate: per(t.weigh.gate, debt.act) * less("gate"), mark: per(t.weigh.mark, debt.act) };
+}
+
 /** What a debt still costs her, by what of its road lies ahead: his own fight or the boss with him beside, the cheaper of the two, and his marks. */
 export function debtCost(t: DebtTuning, debt: { readonly god: Kind; readonly act: number; readonly road: Road }, mu: BarRead): number {
   if (debt.act > LAST_GATE) return t.weigh.last;
-  const less = (where: "road" | "gate"): number => 1 - STOOD * featChance(sizeAt(debt.act, where), debt.god, mu);
-  const gate = per(t.weigh.gate, debt.act) * less("gate"), him = per(t.weigh.him, debt.act) * less("road");
-  return (debt.road.his === null ? gate : Math.min(him, gate)) + MET * debt.road.marks.length * per(t.weigh.mark, debt.act);
+  const { road, gate, mark } = metAt(t, debt, mu);
+  return (debt.road.his === null ? gate : Math.min(road, gate)) + MET * debt.road.marks.length * mark;
+}
+
+/** What each stop ahead costs her for the debts she owes, and what beating him there spares her at the boss: what the sim's players weigh a road by (core `run.costs`). */
+export function stopCosts(game: Game, r: DebtRun, run: RunState): ReadonlyMap<StopId, StopCost> {
+  const his = hisStops(run, r);
+  if (his.size === 0) return new Map();
+  const t = debtTuning(game), mu = linePerTurn(game, run);
+  return new Map([...his].map(([id, all]) => [id, all.reduce<StopCost>((c, x) => {
+    const met = metAt(t, { god: x.god, act: Number(run.act) }, mu);
+    return x.is === "mark" ? { ...c, more: c.more + met.mark } : x.is === "gate" ? { ...c, more: c.more + met.gate } : { more: c.more + met.road, last: c.last + met.gate };
+  }, { more: 0, last: 0 })] as const));
 }
 
 /** A debt with the stops she has walked past taken off it, and his fight where she is in it: what of it is still to come. */

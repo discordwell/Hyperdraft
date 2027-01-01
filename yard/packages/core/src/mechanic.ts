@@ -17,7 +17,7 @@ import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, RelicId, Ste
 import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
 import type { DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, GameState, ListChoice, MapStop, ModuleWord, RewardChoice, RunState, StopId } from "./state.ts";
 import { keepOpen } from "./state.ts";
-import type { MapStopView, MapView } from "./run/map.ts";
+import type { MapStopView, MapView, StopCost } from "./run/map.ts";
 import type { CardSymbol } from "./symbols.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
@@ -644,6 +644,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      * what the place does. Out of the stop as the map shows it, so what the map hides stays hidden. Absent, or null: nothing.
      */
     readonly atStop?: (game: Game, r: R, run: RunState, map: MapView, stop: MapStopView) => string | null;
+    /**
+     * What the stops still ahead cost beyond what their kinds do, by stop, for the sim's players to weigh a route by
+     * (run/map.ts `MapStopView.costs`): only-skating's fights that are a debt's. Absent: nothing.
+     */
+    readonly costs?: (game: Game, r: R, run: RunState) => ReadonlyMap<StopId, StopCost>;
     /**
      * Sets right what follows the deck by itself, as a step between fights changes it: pelagic's plain sources, which no
      * player sets. Asked after a card is taken, bought, taken out or made better, after a card is passed, and as each
