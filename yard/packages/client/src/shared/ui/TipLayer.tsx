@@ -219,7 +219,7 @@ const READ_MS = 1000;
  * would look like upgraded"; 2026-12-19: "right clicking on a card selection should show upgrades".
  */
 function CardPart(props: { readonly face: CardFaceView; readonly mark: TipWords["mark"]; readonly marks: readonly string[]; readonly only: readonly string[] | null | undefined; readonly held: boolean; readonly anchor: HTMLElement; readonly phone: boolean; readonly room: number; readonly line: ReactNode; readonly wiki: ReactNode }) {
-  const store = useContext(StoreContext);
+  const store = useContext(StoreContext), larger = useTextFactor();
   const { now, up: better } = upgradeOf(props.face);
   // A card whose better self says and gives the same is shown once.
   const up = better !== null && better.text === now.text && better.cost === now.cost && better.symbols.join() === now.symbols.join() ? null : better;
@@ -309,7 +309,7 @@ function CardPart(props: { readonly face: CardFaceView; readonly mark: TipWords[
           )}
         </div>
       )}
-      <div style={{ width: COLUMN * useTextFactor(), minWidth: 0 }}>
+      <div style={{ width: COLUMN * larger, minWidth: 0 }}>
         {props.line}
         {better === null && (
           <div data-upgrades-none="" style={{ fontSize: "var(--fs-sm)", fontStyle: "italic", marginTop: 4 }}>
@@ -353,9 +353,9 @@ function Explanation(props: { readonly open: Open; readonly place: At | null; re
   const page = held ? pageOf(words) : null;
   const anchor = o.from ?? o.el;
   const card = depth === 1 ? words.card : undefined;
-  const by = useRef("");
+  const by = useRef(""), larger = useTextFactor();
   const button: CSSProperties = { flex: "none", minWidth: tap, minHeight: tap, padding: 0 };
-  const widest = card !== undefined && held ? undefined : `${(words.width ?? WIDTH) * useTextFactor()}px`;
+  const widest = card !== undefined && held ? undefined : `${(words.width ?? WIDTH) * larger}px`;
   const style: CSSProperties = {
     position: "absolute",
     left: props.place?.x ?? 0,

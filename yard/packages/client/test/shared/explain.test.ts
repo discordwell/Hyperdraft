@@ -15,6 +15,7 @@ import { cardWords } from "../../src/shared/ui/card/words.ts";
 import { newOn, printedCard } from "../../src/shared/wiki/pages.ts";
 import { cardTerms, wordRead } from "../../src/shared/wiki/terms.ts";
 import { assets, s1 } from "../encounter/helpers.ts";
+import { mounted } from "../mounted.ts";
 
 type FakeDoc = EventTarget & { closest: (sel: string) => unknown };
 function page() {
@@ -151,6 +152,19 @@ describe("a card's explanation", () => {
     expect(draw({ ...cardWords(duck), only: null }, false)).not.toContain("data-definitions");
     expect(draw({ ...cardWords(duck), only: learnt }, false)).not.toContain(`>${duck.name}<`);
     expect(draw({ ...cardWords(duck), only: null }, true)).toContain("data-definitions");
+  });
+
+  // Regression (2026-12-31): Shift+F10 on a card come to by key holds the explanation that is open. Held, it asked React for one thing less than before, and the game stopped.
+  it("is held where it stands by the key", async () => {
+    await assets();
+    const { store } = s1(), anchor = el(), words = cardWords(duck), id = pageTips.id();
+    pageTips.show(id, words, anchor, false);
+    const page = await mounted(createElement(StoreContext.Provider, { value: store }, createElement(TipLayer, { height: 900 })));
+    const upgrades = () => page.of("div").filter((d) => "data-upgrade" in d).length;
+    expect([page.says().includes(duck.name), upgrades()]).toEqual([true, 0]);
+    await page.after(() => pageTips.hold({ id, words, el: anchor, from: anchor }, "keys"));
+    expect(upgrades()).toBe(1);
+    await page.after(() => pageTips.clear());
   });
 
   // Regression (a stranger, 2026-12-24): three offers in a row said "Paired:", and none said what that is: he had taken the first of them.
