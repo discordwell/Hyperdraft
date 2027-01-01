@@ -5,7 +5,9 @@ import * as T from "three";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import { game } from "../../content/index.ts";
 import { FIGHT_KEYS, looksLike } from "../../content/keys.ts";
+import { NAMES } from "../../mechanics/debt/daemons.ts";
 import { spotFight } from "../../test/helpers/spots.ts";
+import { LEAVES } from "../skin/below/names.ts";
 import { paintsOf } from "../skin/cutouts/fight.ts";
 import { SPOT_IDS, spotOf } from "../spots.ts";
 import { encounterOf, laidIn, layoutLaid } from "../table.tsx";
@@ -54,5 +56,23 @@ it("stands everybody of a fight in the order a landing runs in", () => {
   for (const form of FORMS) for (const { place, foes } of rows) for (const owed of [[], ["bailiff_grind", "bailiff_spin"]]) {
     const all = [...foes, ...owed.map((enemy, i) => ({ uid: 90 + i, enemy }))], l = layoutLaid(boxAt(form), { place, foes: all, more: false });
     expect([...l.foes].sort((a, b) => a.feet.x - b.feet.x).map((f) => f.uid), `${place}, ${owed.length} owed, ${form}`).toEqual(all.map((f) => f.uid));
+  }
+});
+
+// Regression (2027-01-01, filmed): since everybody is painted, nobody played it any more: one whose debt was paid stood where he was for two
+// seconds and was gone.
+it("whoever is let go walks off to the right", () => {
+  const paints = paintsOf(null);
+  for (const id of Object.keys(NAMES)) {
+    const it = paints.cast(`enemy/${looksLike(id)}`), x = (at: number): number => {
+      it.animate(2, 0, 0, { name: LEAVES, began: 0, at, to: null, blows: { landed: 0, of: 0, next: 0 } } as never);
+      const all: number[] = [];
+      it.root.traverse((o) => void (o instanceof T.Mesh && o.visible && o.geometry.getAttribute("position").count > 4 && all.push(o.position.x)));
+      return Math.max(...all);
+    };
+    expect(it.plays?.(LEAVES), id).toBe("goes");
+    const [stands, half, off] = [x(0), x(0.5), x(1)];
+    expect(half, id).toBeGreaterThan(stands + 0.5);
+    expect(off, id).toBeGreaterThan(half + 1);
   }
 });
