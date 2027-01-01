@@ -21,7 +21,7 @@ import { hisStops } from "../mechanics/debt/road.ts";
 import { heldBy } from "../mechanics/line/fit.ts";
 import { wholeSave } from "../mechanics/saved.ts";
 import { lineRunOf } from "../mechanics/state.ts";
-import { debtTuning } from "../mechanics/debt/tuning.ts";
+import { godOfFight } from "../mechanics/debt/daemons.ts";
 import type { Kind, LineState } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
 import { chanceOf } from "./chance.ts";
@@ -53,6 +53,19 @@ const readsAs = (state: SkateState, read: Shape["obs"]): Shape["obs"] => {
   return obs;
 };
 
+/**
+ * At the stop of one of the gods' daemons the fight is fought where whoever he drove out was to be met (mechanics/line/state.ts `groundOf`):
+ * the page is told whose place it is with the fight's name (table.tsx `groundCase`).
+ */
+function onHisGround<O extends Observation>(state: GameState, obs: O): O {
+  const { screen } = obs, map = state.run.map;
+  if (screen.view !== "encounter" || godOfFight(String(screen.case.id)) === null) return obs;
+  const was = map?.stops.find((s) => s.id === map.at)?.case ?? null, act = Number(state.run.act);
+  // A stop that had nobody yet: the act's first plain fight, as good a ground as any.
+  const ground = was ?? Object.values(game.content.cases).find((c) => Number(c.act) === act && c.tier === "normal" && godOfFight(String(c.id)) === null)!.id;
+  return { ...obs, screen: { ...screen, case: { ...screen.case, ground: String(ground) } } };
+}
+
 /** A state as its page has it, but for what is written down of the run. */
 function look(state: GameState): Shape["obs"] {
   const g = played(state);
@@ -63,7 +76,7 @@ function look(state: GameState): Shape["obs"] {
   const inFight = state.screen.screen === "encounter" ? (state.screen.enc.mech?.[LINE] as unknown as LineState | undefined) : undefined, marks = (inFight ?? lineRunOf(state.run))?.marks;
   const offered = "hub" in obs.screen ? (obs.screen.hub ?? []).flatMap((h) => ((x) => (x?.t === "take" ? [x.id] : []))(readHub(h.key as string))) : [];
   const gifts = Object.fromEntries(offered.map((id) => [id, giftPrice(g, state.run, blessingDef(id).god)])), his = inFight === undefined ? Object.fromEntries(hisStops(state.run)) : {};
-  return { ...freeInDeck(state, obs), turn: turnIn(g, state, obs), gods: godsIn(g, state, obs), ...(offered.length === 0 ? {} : { gifts }), ...(Object.keys(his).length === 0 ? {} : { his }), seized: seizedOf(state, obs), held: heldBy(state.run), ...(marks === undefined ? {} : { marks }), ...(trace === null ? {} : { trace }), ...(barred === undefined ? {} : { barred }), ...(tally === undefined ? {} : { tally }) };
+  return { ...onHisGround(state, freeInDeck(state, obs)), turn: turnIn(g, state, obs), gods: godsIn(g, state, obs), ...(offered.length === 0 ? {} : { gifts }), ...(Object.keys(his).length === 0 ? {} : { his }), seized: seizedOf(state, obs), held: heldBy(state.run), ...(marks === undefined ? {} : { marks }), ...(trace === null ? {} : { trace }), ...(barred === undefined ? {} : { barred }), ...(tally === undefined ? {} : { tally }) };
 }
 const observed = (state: SkateState): Shape["obs"] => readAs.get(state) ?? readsAs(state, look(state));
 
