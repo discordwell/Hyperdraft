@@ -72,7 +72,7 @@ export type ParkRow = {
   readonly hpIn: number;
   readonly hpOut: number;
   readonly turns: number;
-  /** The turn the Receiver stood up on, her health then, and what it had left. */
+  /** The turn Her Highness stood up on, her health then, and what it had left. */
   readonly rose: number | null;
   readonly roseHp: number | null;
   readonly left: number | null;

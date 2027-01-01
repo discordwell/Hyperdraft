@@ -3,7 +3,7 @@
 // - `CrowdAsk`: as the last fight opens, over the stage and never over her hand, since what she holds is half the answer:
 //   Velvet's line, what the crowd asks, and the four kinds as four signs on paper, the one her deck holds most of first, each
 //   with how many of it she has. Under them, what a call is worth.
-// - `AskOver`: the ground of that, which the Receiver's question on Hard stands on too (tolls.tsx): the same place, the same
+// - `AskOver`: the ground of that, which Her Highness's question on Hard stands on too (tolls.tsx): the same place, the same
 //   paper, so whoever has answered the one knows the other.
 // - `CrowdSign`: from then on, the sign they hold up: the kind she called, what its tricks add to the multiplier now and
 //   what one more would. It lights with each trick of that kind, and the crowd under it stands taller each time.

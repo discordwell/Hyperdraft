@@ -95,6 +95,7 @@ import { LetOff, saidThen } from "./let-off.tsx";
 import { NoBrakes } from "./brakes.tsx";
 import { PayFlight, PaysHere, Pours, SpotMoves, SpotThing, WayUp, guardOf, liveThings, thingAt, wakes, wouldDo } from "./spot-board.tsx";
 import { PlaceSign, besideSign, costOf, onSign, openEnd, saidOn, signFoot, usePlaceAsked } from "./spot-sign.tsx";
+import { HisName, himself } from "./his-name.tsx";
 import { FallenWords, FoePlate, shortOf, walksOff } from "./fallen.tsx";
 import { FightKerb } from "./kerb-fight.tsx";
 import { kerbFalls } from "./kerb.tsx";
@@ -734,11 +735,11 @@ export function saidLines(said: Said, mech: FightMech | null): readonly Line_[] 
   }
 }
 
-/** The Last Park's odd rules, each in one short line as it begins to matter: at the fight's start, with Velvet held up at 1, and with the Receiver out. */
+/** The Last Park's odd rules, each in one short line as it begins to matter: at the fight's start, with Velvet held up at 1, and with Her Highness out. */
 export const PARK_RULE = {
-  start: "At 1 health she stops. Land on her again, and everybody else goes.",
-  hangs: "What holds her up hits harder every turn. Land on her again.",
-  receiver: "If you ride, its first move takes all your Block before it hits.",
+  start: "At 1 health she stops. Then land on her again.",
+  hangs: "That arm hits harder every turn. Land on her again.",
+  receiver: "If you ride, her first move takes all your Block before it hits.",
 } as const;
 
 /** What one of the Last Park's two says in the fight (the bible's `a4-boss`), as captions under their name. */
@@ -769,7 +770,7 @@ export function saidBy(lines: readonly Line_[], foes: readonly Pick<EnemyView, "
  * Regression (played by somebody new, 2026-12-24): a Trooper's line stood over Scuff's head, 700 px from him, and was read as her answer.
  * `alone`: nobody is to come after them, so the page's top row is free up to the signs at its corner. `signs`: how far each
  * one's reach, his own among them. Where he is so tall that not all of it has room over him, it stands from the page's top down beside his signs.
- * Regression (seen on a page of the last fight, 2026-12-28): the Receiver's first words, who it is, were cut off at the page's top;
+ * Regression (seen on a page of the last fight, 2026-12-28): Her Highness's first words, who it is, were cut off at the page's top;
  * and where he stands far to the right, the signs at the page's corner lay over them: they begin under those.
  * `sign`: how far the place's own sign goes in that row; with no room between it and his signs it stands on their other side.
  * Regression (played by mouse, 2026-12-28): what Velvet says lay over the tags of the Last Park for as long as it stood.
@@ -1168,6 +1169,7 @@ export function Fight(props: Props) {
       <OverStage takes={takes} act={act} onAsk={setAsksStage}>
       {mech !== null && <Line line={mech.line} lies={l.line} k={l.u} then={lineThen} gets={gets} same={looksAt} on={landedOn(o.turn, asked)} cards={laidChips(mech.line, o, m.wiped ?? [], dealt ? lineThen : null, dealt && !theirs && (asksRide || goesRound(o, looksAt)), dealt && !theirs ? back : undefined)} turn={o.turn} dealt={dealt} land={act} blocked={blocked} takes={onHer} counted={counted} />}
       {mech !== null && <Owes debt={mech.debt} then={would?.then.debts ?? null} px={ASKS_PX.beside} bare={(uid) => rows.has(uid) && !prices.has(uid)} at={{ left: besideHer.from, maxWidth: besideHer.to - besideHer.from, bottom: box.size.h - l.kerb.y + 6 * l.u, flexWrap: "wrap" }} />}
+      <HisName who={himself(mech, o.run.act)} at={{ x: l.stage.x + 30 * l.u, y: l.stage.y + 26 * l.u, w: Math.min(...l.foes.map((f) => f.feet.x - f.height * 0.5), l.stage.w * 0.62) - 60 * l.u, h: 190 * l.u }} />
       {mech !== null && <PlaceSign key={trick?.key ?? "none"} line={mech.line} place={wayOf(String(enc.case.id)) ?? enc.case.name} lit={trick !== null && wouldDo(o.turn, trick)} then={would?.then.spot} price={costs.place} paid={m.paid ?? null} struck={m.struck === true || pointed?.loses === true} box={box} l={l} fresh={fresh} plays={m.shell.replayKind !== null} card={(uid) => cardSeen(o, uid)} />}
       <div data-goes="all-out" style={{ display: "contents" }}>
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} live={liveThings(trick, enc.enemies, v?.encounter?.enemies, pointed)} l={l} />}

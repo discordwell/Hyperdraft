@@ -27,7 +27,9 @@ const HEARD: Readonly<Partial<Record<string, Heard>>> = {
   trooper: boots(), unpaid: boots(), sergeant: boots(), front_trooper: boots(), deep_trooper: boots(), privateer: boots(),
   // An officer's heels ring a little higher than his men's, and a nun has felt on.
   provost: boots(1.12), marshal: boots(1.06), wright: boots(0.9), huntsman: boots(0.94), sister: { tread: { sound: "foe.step.felt" } },
-  bailiff: heavy(), bailiff_spin: heavy(), bailiff_grind: heavy(), bailiff_hands: heavy(), bailiff_flip: heavy(), rails_bailiff: heavy(),
+  // Worn hooves, wet rags, the tips of small hooves like a dancer's shoes, and bare feet, too quick for somebody that round.
+  skinner: { tread: { sound: "foe.step.hoof", rate: 0.86 } }, weeper: { tread: { sound: "foe.step.wet" } }, heel: { tread: { sound: "foe.step.hoof", rate: 1.5, gain: -3 } }, two_for_one: { tread: { sound: "foe.step.wet", rate: 1.5, gain: -2 } },
+  bailiff_spin: heavy(), bailiff_grind: heavy(), bailiff_hands: heavy(), bailiff_flip: heavy(),
   brute: heavy(), prizefighter: heavy(), brother: heavy(1.1), swarm_mother: heavy(), crawler: { tread: { sound: "foe.step.many" } },
   // The Cook's lid goes over on its rim and settles.
   cook: { ...heavy(), lies: "foe.lid" },
@@ -75,6 +77,7 @@ const DOWNS_BY: Readonly<Partial<Record<string, Readonly<Record<string, Downed>>
   attendant: { blow: "back", club: "back" }, crater_attendant: { blow: "back", club: "back" }, deep_attendant: { blow: "back", club: "back" },
   pay_wagon: { blow: "back" }, critic: { blow: "back" }, velvet: { blow: "back" }, lord: { blow: "back", reach: "under", order: "under", carts: "under", pieces: "under" },
   knight: { turn: "back", wall: "back" }, knight_captain: { turn: "back", wall: "back" }, oathless: { offer: "back", back: "back" }, framer: { straighten: "back", frames: "back" }, mummer: { fist: "under", cue: "back" },
+  skinner: { all: "back" }, weeper: { all: "under" }, heel: { all: "back" }, two_for_one: { all: "thrown" },
   brute: { blow: "thrown", fist: "thrown", grab: "thrown" }, cook: { knife: "under", grab: "under", gong: "back" }, prizefighter: { all: "thrown" },
   no_spin: { all: "under" }, no_grind: { all: "under" }, no_hands: { all: "under" }, no_flip: { all: "under" },
 };

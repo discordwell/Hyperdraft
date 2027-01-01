@@ -21,6 +21,7 @@ import { paintsOf } from './cutouts/fight.ts';
 import { spotOfPlate } from '../spots.ts';
 import { DECK, type Paints } from './cutouts/paints.ts';
 import { withChipper } from './cutouts/chipper.ts';
+import { withDrivenOut } from './cutouts/driven-out.ts';
 import { grain } from './cutouts/place.ts';
 import type { PaintedScuff } from './cutouts/scuff.ts';
 
@@ -166,7 +167,7 @@ function cinema(mode: Step): Cinema & { step: Step } {
       paints.begins(); cartIs(paints.cart ?? null);
       // Where a fight's pictures have not come it is dark: nothing else stands in for a place.
       const world = paints.world?.() ?? { root: new Group(), animate() {} };
-      return title ? world : withStreet(withChipper(world));
+      return title ? world : withStreet(withChipper(withDrivenOut(world)));
     },
     lit: () => LAMP,
     // In a painting nobody has a light of his own behind him.

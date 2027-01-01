@@ -11,15 +11,15 @@ import { game } from "../content/index.ts";
 import { wayOf } from "../content/keys.ts";
 import { MAP } from "../content/map.ts";
 import { PARK_LEVEL } from "../content/park-level.ts";
-import { DAEMONS, NAMES, lotsOf } from "../mechanics/debt/daemons.ts";
-import { comerAt, comerWords } from "../mechanics/debt/price.ts";
-import { FREE, LAST_GATE } from "../mechanics/debt/road.ts";
+import { DAEMONS, NAMES, SIZES } from "../mechanics/debt/daemons.ts";
+import { comerAt } from "../mechanics/debt/price.ts";
+import { FREE } from "../mechanics/debt/road.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { askWords } from "../mechanics/feats.ts";
 import { caseLineOf } from "../mechanics/line/data.ts";
 import { spotSays } from "../mechanics/line/spots.ts";
 import { KIND_WORD, numberWord } from "../mechanics/line/words.ts";
-import type { Kind } from "../mechanics/types.ts";
+import type { Size } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { PAGES } from "./questions.ts";
 
@@ -31,21 +31,17 @@ const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const page = (id: string): readonly string[] => PAGES.find((p) => p.id === id)!.text.split("\n");
 const nameOf = (id: string): string => game.content.relics[id as RelicId]!.name;
 
-/** The acts a daemon comes to for a debt: the last has nobody but the boss. */
-const COLLECTED = ACTS.filter((a) => a <= LAST_GATE);
-
-/** Everywhere one of the gods' daemons is met, a line each: on the road and beside an act's boss, with what he has there and what he does (Regular's numbers, and Hard's beside them where they are others). */
-export function metAt(key: string): string[] {
-  return COLLECTED.flatMap((act) => KINDS.flatMap((god) => [
-    ...lotsOf(d, god, act, false).flatMap((x, i) => (x.key !== key ? [] : [`Act ${act}, on your road: ${x.n > 1 ? `${numberWord(x.n)} of them` : "one"}${i === 0 ? "" : ", after the others"}.`])),
-    ...(comerAt(d, god, act, "gate", false).key !== key ? [] : [`Act ${act}, beside the boss: ${comerAt(d, god, act, "gate", false).hp} health, ${comerAt(d, god, act, "gate", true).hp} on Hard.`]),
-  ]));
+/** One of the gods' own on his page: where he is met, with what health and blow, and what sends him home. */
+export function daemonParts(foe: string): readonly OwnPart[] {
+  const god = KINDS.find((k) => SIZES.some((s) => DAEMONS[k][s] === foe)), act = (a: number): string => `Act ${a}`;
+  if (god === undefined) return [];
+  const met = ([1, 2, 3] as const).flatMap((a) => (["road", "gate"] as const).flatMap((where) => {
+    const [plain, hard] = [comerAt(d, god, a, where, false), comerAt(d, god, a, where, true)];
+    return plain.key !== foe ? [] : [`${act(a)}, ${where === "road" ? "at his own stop" : "beside the boss"}: ${plain.hp} health${plain.n > 1 && plain.key !== "weeper" ? " each" : ""} (${hard.hp} on Hard). ${plain.blow}${hard.blow === plain.blow ? "" : ` On Hard: ${hard.blow}`}`];
+  }));
+  const size = SIZES.find((s) => DAEMONS[god][s] === foe)!;
+  return [{ title: "Where he is met", lines: met }, { title: "What sends him home", lines: [`${askWords(god, size)} Right in front of him, whatever health he has left.`] }];
 }
-
-/** What sends each of a god's three home. */
-const pays = (kind: Kind): string => `${capital(gods[kind].name)}, for ${KIND_WORD[kind].many}. ${(["small", "middle", "great"] as const).map((size) => `${capital(NAMES[DAEMONS[kind][size]].many)}: ${lower(askWords(kind, size))}`).join(" ")}`;
-/** Who comes for a god, act by act, in the words of the offer. */
-const comes = (kind: Kind): readonly string[] => COLLECTED.map((act) => `Act ${act}. On your road: ${comerWords(comerAt(d, kind, act, "road", false))} Beside the boss: ${comerWords(comerAt(d, kind, act, "gate", false))}`);
 
 /** A boss's parts that a hard fight can have too, one an act at most. */
 function finds(): readonly string[] {
@@ -74,17 +70,22 @@ const bosses = (act: ActNo): readonly string[] => bossesOf(game.content.acts[act
 
 const [under] = MAP.detours!;
 
+/** The three ranks and what each wants to see, said of all four gods at once. */
+const SIZE_SAID: Readonly<Record<Size, string>> = { small: "The small ones:", middle: "The middle ones:", great: "The great ones:" };
+const SIZE_WANTS: Readonly<Record<Size, string>> = { small: "Four of their god's kind in one line, or one of it and two other kinds.", middle: "Four of his god's kind and one of each other kind.", great: "Four of every kind." };
+
 export const runParts: readonly OwnPart[] = [
   {
     title: "What a debt costs",
     lines: [
-      "Only a blessing puts you in debt: you owe the god who gives it, in the act you took it in.",
-      `For ${numberWord(FREE)} stops nobody comes. Then one plain fight in every row is his: his daemon stands at one of them, and his mark hangs over the others. The map shows all of it before you take the gift.`,
-      "Beat his daemon there and the debt is gone. Go round him, and he stands beside the act's boss, one size bigger.",
+      "Only a blessing puts you in debt: you owe the god who gives it, in the act you take it in.",
+      `For ${numberWord(FREE)} stops nobody comes for it. After that one fight in every row of the map is his. At one he stands himself, and his mark hangs over the others.`,
+      "One road always goes round all of it, and one comes to him past no mark. The map shows it before you take the gift.",
+      "Beat him at his stop, and you're quits: his marks go, and the blessing stays yours.",
+      "Go round him, and he stands beside the act's boss, one size bigger. The fight isn't won until both are down.",
     ],
   },
-  ...KINDS.map((k): OwnPart => ({ title: `Who comes for ${gods[k].name}`, lines: comes(k) })),
-  { title: "What sends them home", lines: ["Land it in one line, right in front of him. It counts for nobody who isn't there.", ...KINDS.map(pays)] },
+  { title: "What sends him home", lines: ["Land the trick he wants to see right in front of him, and he goes, whatever health he has left. Anywhere else it pays nothing.", ...SIZES.map((size) => `${SIZE_SAID[size]} ${KINDS.map((k) => NAMES[DAEMONS[k][size]].many).join(", ")}. ${SIZE_WANTS[size]}`)] },
   { title: "A boss's part on the road", lines: finds() },
   ...ACTS.flatMap((act): OwnPart[] => {
     const names = bosses(act);
@@ -96,5 +97,5 @@ export const runParts: readonly OwnPart[] = [
     return lines.length === 0 ? [] : [{ title: `The tricks of Act ${act}'s spots`, lines, act }];
   }),
   { title: PAGES.find((p) => p.id === "deals")!.title, lines: page("deals") },
-  { title: "Debts in the last act", lines: [`Nobody stands there for a debt. Whoever collects in the last fight comes out in ${PARK_LEVEL.regular.owed} Block for each one you still owe, ${PARK_LEVEL.hard.owed} on Hard.`], act: LAST },
+  { title: "Debts in the last act", lines: [`A gift from the last Rest is collected in the last fight: whoever collects there stands on ${PARK_LEVEL.regular.owed} Block for each, ${PARK_LEVEL.hard.owed} on Hard.`], act: LAST },
 ];

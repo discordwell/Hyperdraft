@@ -34,6 +34,8 @@ type G = { readonly svg: string; readonly title: string };
 // one weight, that are still themselves at 24 px. What is inside a shape is cut out of it (`cut`), and what is long and
 // narrow is a strip with square ends, never a line drawn round something.
 const strip = (d: string, w = 3.6): string => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}"/>`;
+/** The same with round ends: a cord, a finger. */
+const lash = (d: string, w: number): string => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const ring = (cx: number, cy: number, r: number, w = 3.4): string => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="currentColor" stroke-width="${w}"/>`;
 /** A star of `n` points, `R` to their ends and `r` between them. */
 const burst = (n: number, R: number, r: number, cx = 12, cy = 12): string =>
@@ -50,6 +52,9 @@ const kind = (k: Kind): string => look(k, KIND_INK[k]);
 
 /** A god's mark: its kind's symbol cut as the gods' crack (the look's `godMark`, LN624). */
 const god = (k: Kind): string => `<g transform="translate(12 12) scale(0.76)">${godMark(k)}</g>`;
+
+/** A fly from above, its head at `turn` degrees. */
+const fly = (x: number, y: number, turn: number, k: number): string => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${k})">${cut("M0-9.600a2.700 2.700 0 0 1 2.500 3.700C3.300-5 3.600-3.400 3.600-1.400c0 5-1.300 9.600-3.600 9.600s-3.600-4.600-3.600-9.600c0-2 .3-3.600 1.100-4.500A2.700 2.700 0 0 1 0-9.600Z") + cut("M-4.400-3.800L-8.600 5.600c-.7 2.400 1.800 3.600 3.300 2L-3.600 4.400C-4.400 1.800-4.700-1-4.400-3.800ZM4.400-3.800L8.600 5.600c.7 2.400-1.800 3.600-3.300 2L3.600 4.400C4.400 1.800 4.700-1 4.400-3.800Z")}</g>`;
 
 /** The gods' crack through a dark ring: a Bailiff's Dues (the look's chip). */
 const dues = `<g transform="translate(12 12) scale(0.76)"><path fill-rule="evenodd" d="${icons["dues"]}" fill="${PALETTE.pitch}" stroke="${PALETTE.violet}" stroke-width="2"/><path d="M-4-14L1-6L-3 0L3 4L1 14" fill="none" stroke="${PALETTE.violet}" stroke-width="4"/><path d="M-4-14L1-6L-3 0L3 4L1 14" fill="none" stroke="${PALETTE.pitch}" stroke-width="1.45"/></g>`;
@@ -171,6 +176,13 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   "god-grind": { svg: god("grind"), title: godTitle("grind") },
   "god-hands": { svg: god("hands"), title: godTitle("hands") },
   "god-flip": { svg: god("flip"), title: godTitle("flip") },
+  // ---- what each god hangs over a fight that is his daemon's: an axe on a chain, flies, a whip, a long arm with its hand open ----
+  /** Somebody with horns, and nobody says who: who collects in the last fight. */
+  horned: { svg: cut("M6.500 10.500C6.500 7 9 5.200 12 5.200s5.500 1.800 5.500 5.300c0 3.400-.9 5.300-2.100 6.700 3.600.7 6.100 2.600 6.600 6.300H2c.5-3.700 3-5.600 6.600-6.300-1.200-1.400-2.100-3.300-2.100-6.700Z") + strip("M8 8.500C5 7.500 4 4.500 5.400 1M16 8.500c3-1 4-4 2.600-7.500", 2.8), title: "Somebody" },
+  "mark-spin": { svg: cut("M10.600 0h2.800v1.600h-2.800ZM9.400 2.200h5.200v4.600H9.400ZM11.100 3.700v1.600h1.800V3.700ZM10.400 7.400h3.200v5h-3.200Z") + cut("M4.200 11.400h15.600l3.200 7.400C19.800 22 16.200 23.600 12 23.600S4.200 22 1 18.800Z"), title: "The axe" },
+  "mark-grind": { svg: fly(9.6, 13, -28, 1) + fly(19, 5.2, 30, 0.46), title: "Flies" },
+  "mark-flip": { svg: strip("M1.600 22.400L7.200 15.400", 4.2) + lash("M7 15.800C10.600 10.600 2.600 7.400 7.400 3.400c4.400-3.400 10.600.2 9 4.800-1.300 3.700-5.400 4.400-4.200 7.800 1 2.700 4.800 2.700 7.400.6", 2.5) + lash("M20.200 11.800l.5 2.300M23.300 14.700l-1.500.8M23 19.400l-1.600-1.200", 1.7), title: "The whip" },
+  "mark-hands": { svg: `<g transform="translate(9.800 14.400) rotate(-132) scale(.94)">${strip("M0 3V22", 4) + cut("M-4.300-4.600h8.600l.4 6.600c-.6 2.400-2.400 3.600-4.700 3.600s-4.100-1.200-4.700-3.600Z") + lash("M-3.300-3.600L-4.400-10.200M-1.100-4L-1.400-12M1.100-4L1.600-11.800M3.300-3.600L4.600-9.600", 1.9) + lash("M4 2.200L8.600-2.400", 2.2)}</g>`, title: "The arm" },
   // ---- statuses on a foe, and her marks ----
   dues: { svg: dues, title: "Dues" },
   grows: { svg: cut("M8.5 1.8h13.7v13.7h-4.8V10L5.3 22.1 1.9 18.7 14 6.6H8.5Z"), title: "Next turn" },
@@ -181,8 +193,8 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   oath: { svg: LINK(6.7) + LINK(17.3) + strip("M9 9L15 15", 3), title: "Oath" },
   // What it would have hit with, broken: its deed is off this turn.
   yanked: { svg: cut("M3 14.2H16.6V17.4H3ZM8.1 17.4H11.5V23.4H8.1ZM6.6 14.2V8.6L8.9 10.6L10.9 7.7L13 9.7V14.2Z") + `<g transform="translate(17.6 6.6) rotate(48)">${cut("M-3.2 4.8V-2.6L0-7L3.2-2.6V3.2L1.1 5.4L-1 2.8Z")}</g>`, title: "Disarmed" },
-  // The Receiver's: what its hits have grown by; and the Block it takes, in a grab (an open hand under it gives).
-  interest: { svg: cut("M17.5 1.5h4.8L6.5 22.5H1.7Z") + ring(6, 6.5, 3.3, 3.2) + ring(18, 17.5, 3.3, 3.2), title: "Interest" },
+  // Her Highness's: what her line has made her hits harder by, in the middle of her leap; and the Block she takes, in a grab (an open hand under it gives).
+  interest: { svg: `<circle cx="12" cy="3.600" r="2.700" fill="currentColor"/>` + cut("M9.800 7h4.400l.8 5.200h-6ZM6.200 11.200h11.600l1.700 3H4.500Z") + strip("M1.500 17.500Q7.500 16.800 12 14.200Q16.500 16.800 22.500 17.500", 3.200) + strip("M3.200 5.200Q6.500 9 10.500 8.600M20.800 5.200Q17.500 9 13.500 8.600", 2.200), title: "Her Line" },
   "no-guard": { svg: struck(look("shield")), title: "Takes all your Block first" },
   collect: { svg: `<g transform="translate(6.6 12) scale(.62)"><path fill-rule="evenodd" d="${icons["shield"]}" fill="currentColor"/></g>` + LESS, title: "Takes your Block" },
   marked: { svg: `<g transform="translate(12.5 10.5) rotate(-36)">${cut("M-11.5-4.2h3.6l1.8 2H6.1l1.8-2h3.6L8.3 1.2H-8.3ZM-7.4 1.8h4v3.6h-4ZM3.4 1.8h4v3.6h-4Z")}</g>` + strip("M1 22.3H23", 2), title: "Off Balance" },
@@ -303,7 +315,7 @@ const FACE: { readonly [P in PartyId]: string } = {
   seers: cut("M12 .5C18 5 18.5 15.5 17 23H7C5.500 15.500 6 5 12 .5ZM11.200 5.500V19h1.600V5.500ZM8.200 19.800v1.500h7.600v-1.500Z"),
   undercity: UNDERCITY_SIGN,
   // curled horns over a long face, and a slot in it like a collecting box's
-  collectors: cut("M7 7.500h10l-1 10.500-4 4.500-4-4.500ZM8.600 15v2h6.800v-2Z") + strip("M7.5 9C6.5 2.5 1 2 2.5 8.5M16.5 9c1-6.5 6.5-7 5-.5", 3.2),
+  collectors: cut("M6.500 9h11l-1.200 7.500-4.300 6-4.300-6ZM8.300 11.400l.6 2.300 2.400.4ZM15.700 11.400l-.6 2.300-2.400.4Z") + strip("M8 9.500C5 7.500 3.800 4.500 4.600 1.500M16 9.500c3-2 4.200-5 3.400-8", 3),
 };
 
 /** A party's name as a title: "the Levy" said as "The Levy". */

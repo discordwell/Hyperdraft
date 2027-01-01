@@ -314,7 +314,7 @@ export function level(runs: readonly RunRecord[]) {
 
 // ---- the forks' measures ------------------------------------------------------------------------------------------------
 
-/** A placed player's fights by its deck plan and fight (`<plan>@<case>`): won, Velvet stopped, the Receiver met, skated (the secret ending), health lost. */
+/** A placed player's fights by its deck plan and fight (`<plan>@<case>`): won, Velvet stopped, Her Highness met, skated (the secret ending), health lost. */
 export function placed(fights: readonly FightRecord[]) {
   const decks = [...new Set(fights.map((f) => `${f.deck}@${f.fight}`))].sort();
   return Object.fromEntries(

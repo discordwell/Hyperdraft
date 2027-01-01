@@ -67,6 +67,9 @@ import { thingGlyph } from "./place-marks.ts";
 import { NO_HIT } from "../mechanics/line/spots.ts";
 import type { SpotId } from "./spots.ts";
 import { SPOTS, spotOf } from "./spots.ts";
+import { ONE_BAR, manyAt } from "../mechanics/debt/daemons.ts";
+import { debtTuning } from "../mechanics/debt/tuning.ts";
+import { SIDE_BY_SIDE } from "./side-by-side.ts";
 import { PAINTED } from "./painted-spans.ts";
 import { bareHead } from "./hammers.ts";
 import { HIGHEST, headOn, upOf } from "./plank.ts";
@@ -149,7 +152,7 @@ export function lineLies(joint: number, u: number): FightLayout["line"] {
 
 // ---- the foes as the story draws them ---------------------------------------------------------------------------------
 
-/** A foe's kind (content/keys.ts `FOES`), a boss by the pack's own role too (the Last Park's Velvet and the Receiver). */
+/** A foe's kind (content/keys.ts `FOES`), a boss by the pack's own role too (the Last Park's Velvet and Her Highness). */
 export const kindOfFoe = (enemy: string): string | null => {
   const role = (game.content.enemies as Readonly<Record<string, { readonly role?: string }>>)[enemy]?.role;
   return role === "boss" ? "boss" : ((FOES as Readonly<Record<string, { readonly kind: string }>>)[enemy]?.kind ?? null);
@@ -158,8 +161,8 @@ export const kindOfFoe = (enemy: string): string | null => {
 /**
  * Scuff's drawn height, as a share of the stage's height, and each figure's in Scuffs: the composed screens' sizes
  * (packet-vigil.md section 4: Scuff 0.279 of the stage, a trooper 0.358, an Unbending Sentry 0.615, a Greedygut 0.586,
- * an Attendant 0.483, the Collector 0.494:
- * Velvet 1.14, the Receiver 1.95, the Pay Wagon 1.92). A party the look has not built (a plain stand-in) stands by its
+ * a Bailiff 0.526, an Attendant 0.483, the Collector 0.494:
+ * Velvet 1.14, Her Highness 1.95, the Pay Wagon 1.92). A party the look has not built (a plain stand-in) stands by its
  * glance in the bible: a nun, an officer or a priest a head over her, a huntsman or a seer taller, the Teeming a heap.
  */
 const SCUFF_SHARE = 0.279;
@@ -197,6 +200,10 @@ const FOE_SCALE: Readonly<Record<string, number>> = {
   brute: inScuffs(1.6),
   velvet: inScuffs(1.2),
   receiver: inScuffs(2.1),
+  skinner: inScuffs(1.15),
+  weeper: inScuffs(1.1),
+  heel: inScuffs(1.1),
+  two_for_one: inScuffs(1),
   swarm_mother: inScuffs(0.95),
   shrine_walker: inScuffs(2.0),
   marshal: inScuffs(1.22),
@@ -242,9 +249,11 @@ export function weightOf(enemy: string): Weight {
 
 // ---- the place ------------------------------------------------------------------------------------------------------------
 
+/** The fight whose place this one is fought in, by its case: its own, and at the stop of one of the gods' daemons that of whoever he drove out (engine.tsx). */
+export const groundCase = (enc: Pick<EncounterView, "case">): string => (enc.case as { readonly ground?: string }).ground ?? String(enc.case.id);
 /** The place a fight stands in (shape.tsx `placeOfFight`), from its case: the case's act, and its id as core keys it. */
 export function placeIn(enc: Pick<EncounterView, "case">, act?: number): FightPlace {
-  const id = String(enc.case.id);
+  const id = groundCase(enc);
   const def = (game.content.cases as Readonly<Record<string, { readonly act?: number }>>)[id];
   return placeOfFight(def?.act ?? act ?? 1, id);
 }
@@ -276,13 +285,13 @@ const APART = 0.5;
 /** How much of it one of a swarm lies over whoever stands before it by, where there is no more room, as a share of its height: it is long and low, and its head comes to the front of the other's tail. */
 const HEAPS = 0.55;
 /** The room a foe's drawing takes either side of its feet, in shares of its height, with the ground before one who stands apart. */
-export const roomOf = (f: Pick<LaidFoe, "enemy" | "apart">): Reach => {
-  const reach = spanOf(look.figureArt(f.enemy)), span = partyOf(f.enemy) === "swarm" ? { ...reach, left: Math.max(reach.right, reach.left - HEAPS) } : reach;
+export const roomOf = (f: Pick<LaidFoe, "enemy" | "apart" | "many">): Reach => {
+  const one = spanOf(look.figureArt(f.enemy)), more = ((f.many ?? 1) - 1) * 0.5 * SIDE_BY_SIDE * DRAWN_SHARE, reach = { left: one.left + more, right: one.right + more }, span = partyOf(f.enemy) === "swarm" ? { ...reach, left: Math.max(reach.right, reach.left - HEAPS) } : reach;
   return f.apart === true ? { ...span, left: span.left + APART } : span;
 };
 /** What of its room a foe covers as it stands: he may keep more ground than he has (`KEEPS`). */
-const coversOf = (f: Pick<LaidFoe, "enemy" | "apart">): Reach => {
-  const room = roomOf(f), has = PAINTED[figureId(look.figureArt(f.enemy)) ?? ""] ?? room;
+const coversOf = (f: Pick<LaidFoe, "enemy" | "apart" | "many">): Reach => {
+  const room = roomOf(f), has = (f.many ?? 1) > 1 ? room : PAINTED[figureId(look.figureArt(f.enemy)) ?? ""] ?? room;
   return { left: Math.min(room.left, has.left), right: Math.min(room.right, has.right) };
 };
 /** What a place has standing on a foe it sets apart from the others (mechanics/line/spots2.ts). */
@@ -545,7 +554,7 @@ export const overFrom = (l: FightLayout, f: FightLayout["foes"][number], place: 
 
 /**
  * How far to the right, for a row whose top is at `top`: up to the signs at the page's corner, where it stands as high as they
- * do. Regression (2026-12-24, somebody's whole evening): `overFrom` had no other side, and five signs over the Receiver's head
+ * do. Regression (2026-12-24, somebody's whole evening): `overFrom` had no other side, and five signs over Her Highness's head
  * ran on under the deck's picture.
  */
 export const overTo = (top: number, box: DesignBox): number => { const { x, foot } = cornerSizes(box.size.w, false); return top < foot ? x - GAP : box.size.w - GAP; };
@@ -761,7 +770,13 @@ function foesLaid(enc: EncounterView): readonly LaidFoe[] {
   // Whoever stands as his place has him stand (the Prizefighter, one of the Two Brothers by his end of the plank) holds his head by the same share.
   const stands = mech?.line?.spot.trick?.things ?? {}, head = (e: EnemyView): number => ((up) => (up === null ? headAt(e.enemy as string, stands) : headOn(up)))(upOf(e, enc.enemies));
   const ruled = (uid: number): number => (rules === undefined ? 0 : [rules.seen, rules.fat, rules.getsUp].filter((of) => of.some((x) => x.uid === uid)).length);
-  return enc.enemies.map((e, i) => ({ uid: e.uid as number, enemy: e.enemy as string, chips: statusChips(e.statuses).length + ruled(e.uid as number), ...(clearOf(enc.enemies, i) ? { apart: true as const } : {}), ...(owed.some((d) => d.stands === (e.uid as number)) ? { asks: true as const } : {}), ...(head(e) < 1 ? { head: head(e) } : {}), ...(drawnAs(e) === (e.enemy as string) ? {} : { drawn: drawnAs(e) }) }));
+  return enc.enemies.map((e, i) => ({ uid: e.uid as number, enemy: e.enemy as string, ...((n) => (n > 1 ? { many: n } : {}))(manyOf(e, enc)), chips: statusChips(e.statuses).length + ruled(e.uid as number), ...(clearOf(enc.enemies, i) ? { apart: true as const } : {}), ...(owed.some((d) => d.stands === (e.uid as number)) ? { asks: true as const } : {}), ...(head(e) < 1 ? { head: head(e) } : {}), ...(drawnAs(e) === (e.enemy as string) ? {} : { drawn: drawnAs(e) }) }));
+}
+
+/** How many of a foe stood there as he came, where several are one foe with one bar (mechanics/debt/daemons.ts `ONE_BAR`): he keeps the room of all of them, whoever has been sent home since. */
+function manyOf(e: Pick<EnemyView, "uid" | "enemy">, enc: EncounterView): number {
+  const key = String(e.enemy), his = (enc.mech as Partial<FightMech> | undefined)?.debt?.daemons.some((d) => d.uid === (e.uid as number)) === true;
+  return his && ONE_BAR.has(key) ? manyAt(debtTuning(game), key, game.content.cases[enc.case.id]!.act) : 1;
 }
 
 /**
@@ -864,7 +879,7 @@ function ringOn({ hero, foes }: Pick<FightLayout, "hero" | "foes">): Readonly<Re
 }
 
 /**
- * Velvet on her board where the Receiver stood, from the moment it goes down for good: she fades in there as it falls.
+ * Velvet on her board where Her Highness stood, from the moment it goes down for good: she fades in there as it falls.
  * Regression (a reader new to it, 2026-12-28): "You set Velvet free." stood over an empty park.
  */
 function freed({ obs, view: v }: Presented, enc: EncounterView, there: FightLayout, local: (p: Point) => Point): readonly StageFigure[] {
@@ -872,6 +887,15 @@ function freed({ obs, view: v }: Presented, enc: EncounterView, there: FightLayo
   if (it === undefined || encounterOf(obs) !== null || (v?.encounter ?? null) === null || standing(enc, v).some((e) => e.uid === it.uid)) return [];
   const { feet, height } = placeOf(there, it.uid as number), art = look.figureArt("velvet");
   return [{ id: FIG.free, art, faces: "left", feet: local(feet), height: (height * FOE_SCALE["velvet"]!) / FOE_SCALE["receiver"]!, weight: "small", kind: "bystander", dark: false }];
+}
+
+/** How many of those who are one foe are still there. */
+const bodiesNow = (e: EnemyView, m: Parameters<SceneOf>[0]): number => mechOf(m.obs ?? m.shown)?.debt.daemons.find((d) => d.uid === (e.uid as number))?.bodies ?? 1;
+
+/** Whoever was to be at a daemon's stop lies about on its ground (skin/cutouts/driven-out.ts): who, how high one of them would stand, and where the floor is, in shares of the stage. */
+function drivenOut(enc: EncounterView, l: FightLayout): { readonly scenery?: Readonly<Record<string, string | number>> } {
+  const was = groundCase(enc), them = was === String(enc.case.id) ? [] : (game.content.cases[was as keyof typeof game.content.cases]?.enemies ?? []).map((e) => String(e.enemy));
+  return them.length === 0 ? {} : { scenery: { lies: them.slice(0, 3).join(" "), wide: l.stage.w / l.stage.h, floor: Math.max(...l.foes.map((f) => f.feet.y - l.stage.y)) / l.stage.h, high: scaleOf(them[0]!) * SCUFF_SHARE } };
 }
 
 /**
@@ -894,15 +918,16 @@ export const sceneOf: SceneOf = (m, box) => {
     rect: l.stage,
     // The place's plate: the key the 2D stage draws and the Theatre's world is chosen by (shape.tsx `PLATE`).
     backdrop: PLATE[placeIn(enc, o.run.act)],
+    ...drivenOut(enc, l),
     // Under a quarter of her health the light behind her goes down to her board (skin/cutouts/places.ts).
     mood,
     figures: [
       hero,
       ...foes.map((e): StageFigure => {
         const f = placeOf(there, e.uid as number);
-        const figure = look.figureArt(drawnAs(e)), coming = onHisWay(e, m);
+        const many = manyOf(e, enc), figure = `${look.figureArt(drawnAs(e))}${many > 1 ? `~${many}` : ""}`, coming = onHisWay(e, m);
         const held = heldNow(e, m.view), ready = held ? HELD : (m.view?.encounter?.turn ?? 0) > enc.turn ? undefined : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
-        const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(!held && (m.view?.encounter?.turn ?? 0) <= enc.turn && showsMove(e, enc) ? { [moveMood(e.intent!.name)]: 1 } : {}), ...(e.enemy === "bedtime" ? { late: turnsWaited(now?.statuses ?? e.statuses) } : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
+        const his = { ...(many > 1 ? { bodies: bodiesNow(e, m) } : {}), ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(!held && (m.view?.encounter?.turn ?? 0) <= enc.turn && showsMove(e, enc) ? { [moveMood(e.intent!.name)]: 1 } : {}), ...(e.enemy === "bedtime" ? { late: turnsWaited(now?.statuses ?? e.statuses) } : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
         return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(held ? { staysReady: true as const } : {}), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...(waits.includes(e) ? { value: litBy(e.enemy as string)!.dark } : coming ? { value: ON_HIS_WAY.value } : {}) };
       }),
       ...freed(m, enc, there, local),

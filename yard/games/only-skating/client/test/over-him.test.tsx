@@ -96,11 +96,11 @@ it("what each who waits will hit for stands beside his struck splash, and that i
 
 // Regression (played by thumb, 2026-12-28): the Scab's Bailiff, whom a room of Act 3 has of its own, "collects your debt to the Scab", and
 // she owed nobody.
-it("a Bailiff says that he collects a debt of hers where he came for one, and nowhere else", () => {
+it("a daemon says that he is here for a debt of hers where he came for one, and nowhere else", () => {
   const says = (f: (typeof FIGHT_KEYS)[number], owes: boolean): readonly boolean[] => {
     const s = fightOf(game, fight(f), STARTER, { act: 3, hp: 900, ...(owes ? { debt: (r) => ({ ...r, owed: [{ id: 1, god: "grind" as const, blessing: null, act: 1, from: "foe" as const }], nextId: 2 }) } : {}) });
     const o = engine.observe(s) as SkateObs, enc = encounterOf(o)!;
-    return enc.enemies.filter((e) => bailiffGod(e.enemy as string) !== null).flatMap((e) => [false, true].map((phone) => foePlate(e, enc, null, mechOf(o), o.gods, [], phone).statuses.some((c) => c.tip.includes("collects your debt"))));
+    return enc.enemies.filter((e) => bailiffGod(e.enemy as string) !== null).flatMap((e) => [false, true].map((phone) => foePlate(e, enc, null, mechOf(o), o.gods, [], phone).statuses.some((c) => c.tip.includes("Here for what you owe"))));
   };
   const rooms = FIGHT_KEYS.map((f) => says(f, false));
   expect(rooms.flat().length).toBeGreaterThan(0);

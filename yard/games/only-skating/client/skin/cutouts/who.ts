@@ -4,6 +4,7 @@
 // its pictures are.
 
 import type { Acts } from './foes.ts';
+import { looksLike } from '../../../content/keys.ts';
 import { SHEETS, type Sheet } from './sheets.ts';
 
 /** Steel is painted darker than her coat and her face: so much lighter, and it stands in the same fire. */
@@ -83,6 +84,8 @@ const WHO: Readonly<Record<string, Person>> = {
   oathless: person('oathless', { 'Great Swing': BLOW, Backswing: BLOW, 'Offer the Pen': 'second' }),
   lord: LORD, lord_collection: LORD, lord_deep: LORD,
   // ---- whoever is owed, and the last ----
+  // Until he is painted each has the pictures of who collected for his god before (content/keys.ts `looks`).
+  bailiff_spin: person('bailiff_spin'), bailiff_grind: person('bailiff_grind'), bailiff_hands: person('bailiff_hands'), bailiff_flip: person('bailiff_flip'),
   skinner: collector('spin', 'Swing'), hill_bomb: collector('spin', 'Run Her Down'), butchers_bill: collector('spin', 'Axe', 'Chain'),
   weeper: collector('grind', 'Lean on Her'), good_boy: collector('grind', 'Jump Up'), old_bellyful: collector('grind', 'Ring the Bell'),
   heel: collector('flip', 'Come Down'), seen_it: collector('flip', 'Whip'), too_much: collector('flip', 'Four Arms'),
@@ -94,4 +97,4 @@ const WHO: Readonly<Record<string, Person>> = {
 
 export const sheetOf = (name: string): Sheet | null => (SHEETS as Readonly<Record<string, Sheet>>)[name] ?? null;
 /** How a foe is painted, or null for one whose pictures are not all here. */
-export const paintedAs = (foe: string): Person | null => { const p = WHO[foe]; return p === undefined || sheetOf(p.sheet) === null ? null : p; };
+export const paintedAs = (foe: string): Person | null => { const p = WHO[foe] ?? WHO[looksLike(foe)]; return p === undefined || sheetOf(p.sheet) === null ? null : p; };

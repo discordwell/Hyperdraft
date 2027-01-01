@@ -99,7 +99,7 @@ export function Asks(props: { readonly debt: Pick<Asking, "ways" | "asks">; read
 }
 
 /** What one on the stage asks, by his uid, or null for anybody who asks nothing. */
-export const debtOn = (mech: Pick<FightMech, "debt"> | null, uid: number): Asking | null => (mech === null || !mech.debt.daemons.some((d) => d.uid === uid) ? null : (askingIn(mech.debt).find((a) => a.id === uid) ?? null));
+export const debtOn = (mech: Pick<FightMech, "debt"> | null, uid: number): Asking | null => (mech === null || askedForBy(mech.debt).has(uid) || !mech.debt.daemons.some((d) => d.uid === uid) ? null : (askingIn(mech.debt).find((a) => a.id === uid) ?? null));
 
 /**
  * How wide what one asks stands with its signs `px` large, and how high. Regression (2026-12-25, the Collector with two
@@ -144,8 +144,14 @@ const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w 
 /** The price over his signs, where `pricesOver` has it. */
 export const overHis = ({ side, up }: Pick<Worn, "side" | "up">): CSSProperties => ({ position: "absolute", left: `calc(50% + ${side}px)`, bottom: `calc(100% + ${up}px)`, transform: "translateX(-50%)" });
 
+/** Those for whom another asks: of several alike, one god's of one size, the one in the middle has the signs, and they are everybody's. Three rows of the same four signs said that each wanted something of his own. */
+export function askedForBy(mech: Pick<FightMech["debt"], "daemons">): ReadonlySet<number> {
+  const alike = new Map<string, number[]>();
+  for (const d of mech.daemons) if (d.ways.length > 0) alike.set(d.key, [...(alike.get(d.key) ?? []), d.uid]);
+  return new Set([...alike.values()].flatMap((uids) => uids.filter((_, i) => i !== Math.floor((uids.length - 1) / 2))));
+}
 /** Those who have no room over them for what they ask (`bare`), and in the last fight every debt. */
-export const owesBeside = (mech: FightMech["debt"], bare?: (uid: number) => boolean): readonly Asking[] => askingIn(mech).filter((a) => !mech.daemons.some((d) => d.uid === a.id && d.ways.length > 0) || bare?.(a.id) === true);
+export const owesBeside = (mech: FightMech["debt"], bare?: (uid: number) => boolean): readonly Asking[] => askingIn(mech).filter((a) => !askedForBy(mech).has(a.id)).filter((a) => !mech.daemons.some((d) => d.uid === a.id && d.ways.length > 0) || bare?.(a.id) === true);
 /** Over the iron, what each of those asks, by its god's mark. */
 export function Owes(props: { readonly debt: FightMech["debt"]; readonly then: Numbers["debts"] | null; readonly px: number; readonly bare?: (uid: number) => boolean; readonly at: CSSProperties }) {
   const owed = owesBeside(props.debt, props.bare);

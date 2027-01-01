@@ -133,7 +133,7 @@ export type End = {
   /** The debts its feats let go, a ride's where the line lands as they hit her (`LandPrice.letsGo`, `EndPrice.letsGo`), and the line's sentence for them. */
   readonly letsGo: number;
   readonly gone?: string;
-  /** A landing that leaves her Block to the Receiver (`by`): how much it takes, and how much is on it then (`LandPrice.collected`). */
+  /** A landing that leaves her Block to Her Highness (`by`): how much it takes, and how much is on it then (`LandPrice.collected`). */
   readonly collects?: { readonly by: number; readonly n: number; readonly wears: number };
   /** A landing that lets in who stands next, where they do something as they come (`LandPrice.arrives`). */
   readonly arrives?: SpotArrival;
@@ -668,7 +668,7 @@ export const GLYPHS = [
   // the line: the four kinds, one more of any other kind (a Hat Trick's), a card of none, Grip, the closing-in hit, what Dead Hang holds, decay, a wipe-out, an Ultimate
   "line", "trick", "spin", "grind", "hands", "flip", "otherkind", "plain", "times", "grip", "closing", "held", "decay", "wipeout", "ultimate", "land", "landed", "inhand", "ride", "skate", "sand", "seized", "crowd",
   // the gods: a debt is a crack, a blessing its god's mark
-  "debt", "god-spin", "god-grind", "god-hands", "god-flip",
+  "debt", "god-spin", "god-grind", "god-hands", "god-flip", "mark-spin", "mark-grind", "mark-hands", "mark-flip", "horned",
   // what a hit that grows by itself will be the next time
   "grows",
   // statuses on a foe, and her marks
@@ -710,6 +710,8 @@ export const kindGlyph = (k: Kind | null): GlyphName => (k === null ? "plain" : 
 
 /** A god's mark, by its kind: its blessings and its Bailiff wear it (LN624). */
 export const godGlyph = (k: Kind): GlyphName => `god-${k}`;
+/** What a god hangs over a fight that is his daemon's, by its kind. */
+export const markGlyph = (k: Kind): GlyphName => `mark-${k}`;
 
 /**
  * A party's face (packet section 5: each fight on the map is its party's face in an inked ring over its spot's shape),
@@ -871,10 +873,10 @@ export type FightLayout = {
  */
 export type LayoutOf = (box: DesignBox, foes: readonly LaidFoe[], place?: FightPlace, /** How much of a desk's top, before the signs at the corner, no foe's intent stands in: who is next in has it. */ kept?: number) => FightLayout;
 /** A foe as a layout stands it; `chips`: how many stand on its plate, which a phone's is made wide enough for; `apart`: he stands well clear of the one before him (table.tsx `roomOf`); `asks`: he asks a debt back, which stands over his signs. */
-export type LaidFoe = { readonly uid: number; readonly enemy: string; readonly chips?: number; readonly apart?: true; readonly asks?: true; /** How high he holds his head, of his drawing's height, where he doesn't stand upright (stands.ts). */ readonly head?: number; /** The figure he is drawn as, where he is one of two alike and has a body of his own. */ readonly drawn?: string };
+export type LaidFoe = { readonly uid: number; readonly enemy: string; /** So many of him stand there side by side and are one foe (the Weepers). */ readonly many?: number; readonly chips?: number; readonly apart?: true; readonly asks?: true; /** How high he holds his head, of his drawing's height, where he doesn't stand upright (stands.ts). */ readonly head?: number; /** The figure he is drawn as, where he is one of two alike and has a body of his own. */ readonly drawn?: string };
 
 /** The gods' offer on a page (offer.tsx): the acts legal now, each its own control in its own place, Walk on apart. */
-export type OfferProps = { readonly offer: readonly HubView[]; readonly gifts: Gifts; readonly gods: Gods; readonly act: number; /** The tricks of each kind her deck holds. */ readonly deck: Readonly<Record<Kind, number>>; readonly held: Held };
+export type OfferProps = { readonly offer: readonly HubView[]; readonly gods: Gods; readonly act: number; /** The tricks of each kind her deck holds. */ readonly deck: Readonly<Record<Kind, number>>; readonly held: Held; readonly gifts: Gifts; /** Who ends this act, by key; null where nobody says yet. */ readonly boss: string | null };
 
 /** The look's readings the fight and the stage draw with (art.tsx `look`). */
 export type Look = {

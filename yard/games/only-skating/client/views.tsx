@@ -15,7 +15,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, DeckWork, Observation, StudyView } from "../../../packages/core/src/index.ts";
 import type { CardFace } from "../../../packages/shell/src/game.ts";
 import { changeIn } from "../../../packages/shell/src/ui/card/diff.ts";
-import { cardLabel, relicsOffered } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, cardLabel, relicsOffered } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -46,7 +46,10 @@ import { DeckDrawer, DiscardDrawer, DrawDrawer } from "./card-drawers.tsx";
 import { CardList, LISTED, Large } from "./card-list.tsx";
 import { BARE, LookAt, WithCloser } from "./closer.tsx";
 import { ZineMap, lastDoor, layerOf, readsOf, stopsOpen } from "./grid.tsx";
-import { GODS_SLIP, offerHigh, Offer, blessingCloser, deckTricks, WalkOn, offerParts } from "./offer.tsx";
+import { GODS_SLIP, offerHigh, Offer, blessingCloser, giftAt, offerProps, WalkOn, offerParts } from "./offer.tsx";
+import { stoodAt, wouldStand } from "./daemons-seen.ts";
+import { WouldCome } from "./his-stops.tsx";
+import type { BlessingId } from "../mechanics/types.ts";
 import type { Beaten, Kind, Model, PagesBetween, PlacePaid, Shape, SkateObs } from "./shape.tsx";
 import { fallPicture, isBeaten } from "./fall.tsx";
 import { DROP, TERM, ZONE, offerOf, pageObs, plateNow, readHub } from "./shape.tsx";
@@ -104,11 +107,11 @@ function useBand(o: SkateObs | null, box: Props["box"]): number | undefined {
 }
 
 /** The gods' offer at the left end of the page's foot, over the kerb, with the way past it on the tail; nothing with none. */
-function OfferAtFoot(props: Props & { readonly o: SkateObs | null }) {
+function OfferAtFoot(props: Props & { readonly o: SkateObs | null; /** Which gift she points at. */ readonly onPoint?: (id: BlessingId | null) => void }) {
   const o = props.o, { box } = props, k = unitOf(box);
   if (offerOf(o).length === 0 || o === null) return null;
-  const offer = { offer: offerOf(o), gifts: o.gifts ?? {}, gods: o.gods, act: o.run.act, deck: deckTricks(o), held: o.held }, x = OFFER_EDGE * k;
-  return <WithCloser room={box.size} zone="offer" find={(key) => blessingCloser(offer, key)} page={(look) => <><Offer {...offer} k={k} w={slipW(box)} onLook={look} style={{ position: "absolute", left: x, bottom: kerbH(box) + GODS_SLIP.desk.apart * k }} /><WalkTail offer={offer.offer} /></>} />;
+  const offer = offerProps(o), x = OFFER_EDGE * k;
+  return <WithCloser room={box.size} zone="offer" find={(key) => blessingCloser(offer, key)} page={(look) => <><Offer {...offer} k={k} w={slipW(box)} onLook={look} {...(props.onPoint === undefined ? {} : { onPoint: props.onPoint })} style={{ position: "absolute", left: x, bottom: kerbH(box) + GODS_SLIP.desk.apart * k }} /><WalkTail offer={offer.offer} /></>} />;
 }
 /** How far from the page's edge its slips begin, and how wide one is, in px of the page as drawn. */
 const OFFER_EDGE = 28;
@@ -174,19 +177,22 @@ function Run(props: Props) {
   const map = layerOf(m).map;
   const band = useBand(o, props.box);
   const whole = mapRoom(props.box), r = { w: whole.w, h: whole.h - (band === undefined ? 0 : band + PAD) };
+  const [gift, setGift] = useState<BlessingId | null>(null), pointed = gift === null || o === null || band === undefined ? undefined : giftAt(o, gift);
   return (
     <>
       <KerbBar {...props} />
       <div data-region="run" style={{ position: "absolute", left: 0, top: 0, width: r.w, height: r.h }}>
-        {o !== null && map !== undefined && <ZineMap map={map} open={stopsOpen(m.legal)} w={r.w} h={r.h} act={o.run.act} reads={readsOf(o, m.came)} bound={offTo(m.shown, m.obs)} wall={whole.h} />}
+        {o !== null && map !== undefined && <ZineMap map={map} open={stopsOpen(m.legal)} w={r.w} h={r.h} act={o.run.act} reads={readsOf(o, m.came)} bound={offTo(m.shown, m.obs)} wall={whole.h} his={stoodAt(o)} {...(pointed === undefined ? {} : { would: wouldStand(pointed, gift!, map.stops.find((s) => s.kind === LAST_STOP)?.id) })} />}
         {o !== null && (
           <div style={{ position: "absolute", left: 48, top: 30, ...WRITTEN }}>
             <PartNote part="bolt_cutters" relics={o.run.relics} />
           </div>
         )}
       </div>
-      {band !== undefined && !atPump(o) && <Person who={{ ...HOME_PEOPLE.velvet, shadow: false }} x={besideOffer(props.box)} feet={whole.h + 6} h={band + VELVET_OVER * unitOf(props.box)} />}
-      <OfferAtFoot {...props} o={o} />
+      {/* Whoever would come for the gift she points at stands where Velvet does, and she behind him: he is what it costs. */}
+      {band !== undefined && !atPump(o) && <span style={{ transition: "opacity .14s ease-out", opacity: pointed?.gate == null ? 1 : 0 }}><Person who={{ ...HOME_PEOPLE.velvet, shadow: false }} x={besideOffer(props.box)} feet={whole.h + 6} h={band + VELVET_OVER * unitOf(props.box)} /></span>}
+      {pointed !== undefined && <WouldCome price={pointed} x={besideOffer(props.box)} feet={whole.h} k={unitOf(props.box)} />}
+      <OfferAtFoot {...props} o={o} onPoint={setGift} />
     </>
   );
 }

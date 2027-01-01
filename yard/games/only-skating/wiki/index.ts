@@ -5,8 +5,8 @@
 // - `glyphs`, `partGlyphs`, `mechChips`, `hitGlyph`: a foe's move as the fight draws it, and what each sign means (./signs.ts).
 // - `look`: the game's own colours and letters (./look.ts).
 // - `own.cardType`: what kind of card one is, as its face says it.
-// - `own.caseParts`: what a fight's spot has of its own (mechanics/line/spots.ts), its sign and the words said beside it, and the signs The Great No puts up in his.
-// - `own.health`, `own.enemyParts`: the health of one of the gods' daemons, which goes by where he is met, and where that is.
+// - `own.caseParts`: what a fight's spot has of its own (mechanics/line/spots.ts), its sign and the words said beside it, who comes to a daemon's own fight, and the signs The Great No puts up in his.
+// - `own.health`, `own.enemyParts`: a daemon's size, which the debt sets by the act and by where he stands.
 // - `differ`: the quick start (./start.ts). `own.runParts`: the page of debts, spots and boards (./run.ts).
 // - `own.held`: what gives the end of the game away.
 // - `own.strongDeck`: the deck every fourth fight of the wiki's check of the foes' pages is played with.
@@ -22,18 +22,31 @@ import { CREDITS } from "../client/credits.ts";
 import { signRows, thingGlyph } from "../client/place-marks.ts";
 import { LIES_ON, card, fight, foe as foeId, looksLike } from "../content/keys.ts";
 import { game } from "../content/index.ts";
-import { daemonOf, healthAt } from "../mechanics/debt/daemons.ts";
+import { gods } from "../bible/story.ts";
+import { NAMES, ONE_BAR, daemonOf, godOfFight, healthAt, lotsOf } from "../mechanics/debt/daemons.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { cardLineOf, caseLineOf } from "../mechanics/line/data.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
 import { CLOCK, HAMMERS } from "../mechanics/line/spots-bosses.ts";
 import { rowOf, spotSays, spotSign } from "../mechanics/line/spots.ts";
+import { numberWord } from "../mechanics/line/words.ts";
 import { letters } from "./letters.ts";
 import { IDS } from "./terms.ts";
 import { LOOK } from "./look.ts";
-import { metAt, paysSaid, runParts } from "./run.ts";
+import { daemonParts, paysSaid, runParts } from "./run.ts";
 import { START } from "./start.ts";
 import { glyphs, hitGlyph, mechChips, partGlyphs } from "./signs.ts";
+
+const tuned = debtTuning(game), capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Who comes to a daemon's own fight, by the act and the setting: his people first, and he last. */
+function hisLots(caseId: string): readonly OwnPart[] {
+  const god = godOfFight(caseId), act = Number(/^daemon_(\d)/.exec(caseId)?.[1] ?? 0);
+  if (god === null) return [];
+  const said = (hard: boolean): readonly string[] => lotsOf(tuned, god, act, hard).map((l) => `${l.n > 1 ? `${numberWord(l.n)} ${NAMES[l.key].many}` : NAMES[l.key].one}: ${healthAt(tuned, l.key, act, "road", hard) * (ONE_BAR.has(l.key) ? l.n : 1)} health${l.n === 1 ? "" : ONE_BAR.has(l.key) ? " in one bar" : " each"}${l.stepsIn > 0 ? `, and ${l.stepsIn} damage as he steps in` : ""}.`);
+  const [plain, hard] = [said(false), said(true)];
+  return [{ title: "Who comes", lines: [...plain.map((x, i) => (x === hard[i] ? capital(x) : `${capital(x)} On Hard: ${hard[i]}`)), `He has driven out whoever was there. The fight pays what theirs would have paid, and with him down you owe ${gods[god].name} nothing for that gift.`] }];
+}
 
 /** The place's sign as the fight's page and the map show it (client/place-marks.ts): its thing with the number that counts, then each picture beside it. */
 function signOf(key: string): readonly OwnSign[] {
@@ -63,20 +76,19 @@ function itsSigns(caseId: string, game: Game): readonly OwnPart[] {
 export function caseParts(caseId: string, game: Game): readonly OwnPart[] {
   const key = caseLineOf(game, caseId as CaseId)?.trick;
   const [plain, hard] = key === undefined ? [null, null] : [spotSays(key, false), spotSays(key, true)];
-  const its = itsSigns(caseId, game);
+  const its = [...hisLots(caseId), ...itsSigns(caseId, game)];
   if (plain === null || hard === null) return its;
   const { passes } = rowOf(key!)!;
-  return [...its, { title: "The spot", signs: signOf(key!), lines: [plain.says, plain.rule, ...(plain.pays === "" ? [] : [paysSaid(plain.pays)]), ...(hard.rule === plain.rule || hard.rule === "" ? [] : [`On Hard: ${hard.rule}`]), ...(hard.tag === null ? [] : [`${hard.rule === "" ? "On Hard, in its place" : "And on Hard"}: ${hard.tag}`]), ...(passes === undefined ? [] : [`One of the gods' own is none of them. ${passes}`])] }];
+  return [...its, { title: "The spot", signs: signOf(key!), lines: [plain.says, plain.rule, ...(plain.pays === "" ? [] : [paysSaid(plain.pays)]), ...(hard.rule === plain.rule || hard.rule === "" ? [] : [`On Hard: ${hard.rule}`]), ...(hard.tag === null ? [] : [`${hard.rule === "" ? "On Hard, in its place" : "And on Hard"}: ${hard.tag}`]), ...(passes === undefined ? [] : [`A daemon beside them for a debt is not one of them. ${passes}`])] }];
 }
 
-/** The health of one of the gods' daemons: in a fight by that fight's own, and on his own page from the least to the most he is met with. */
+/** The health of one of the gods' daemons, which the debt sets by the act and by where he stands (mechanics/debt/daemons.ts): from the least to the most. */
 function health(foe: string, caseId: string | null): string | null {
   const his = daemonOf(game.content.enemies[foe as EnemyId]);
   if (his === null) return null;
-  const slot = caseId === null ? undefined : ((c) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].find((e) => e.enemy === foe))(game.content.cases[caseId as CaseId]!);
-  if (slot?.hp !== undefined) return slot.hardHp === undefined || slot.hardHp === slot.hp ? String(slot.hp) : `${slot.hp}, ${slot.hardHp} on Hard`;
-  const t = debtTuning(game), all = [1, 2, 3].flatMap((act) => (["road", "gate"] as const).flatMap((where) => healthAt(t, foe, act, where, false))).filter((n) => n > 0);
-  return Math.min(...all) === Math.max(...all) ? String(all[0]) : `${Math.min(...all)} to ${Math.max(...all)}`;
+  const act = /^daemon_(\d)/.exec(caseId ?? "")?.[1];
+  const all = (act !== undefined ? [healthAt(tuned, foe, Number(act), "road", false)] : [1, 2, 3].flatMap((a) => (["road", "gate"] as const).map((at) => healthAt(tuned, foe, a, at, false)))).filter((n) => n > 0);
+  return all.length === 0 ? null : Math.min(...all) === Math.max(...all) ? String(all[0]) : `${Math.min(...all)} to ${Math.max(...all)}`;
 }
 
 /** Who else is painted of a foe, and what becomes of it. */
@@ -103,8 +115,7 @@ function enemyParts(foe: string): readonly OwnPart[] {
     return [{ title: "What it does", place: "moves", lines: [`${andList(movesOf(game.content.enemies[foe as EnemyId]!.pattern).map((m) => m.name))}: ${BEGINS[foe] ?? ""}${plain}`, ...(WHEN[foe] === undefined ? [] : [WHEN[foe]]), ...(other.length === 0 ? [] : [`On Hard: ${other.join(" ")}`])] }, ...(PAINTED[foe] ?? [])];
   }
   if (signs.some((id) => id === foe)) return [{ title: "Where it stands", lines: [`${game.content.enemies[foeId("old_no")]!.name} puts it up in his fight, at the end of the undercity.`] }];
-  const met = daemonOf(game.content.enemies[foe as EnemyId]) === null ? [] : metAt(foe);
-  return met.length === 0 ? [] : [{ title: "Where you meet him", lines: met }];
+  return daemonParts(foe);
 }
 
 /** The two cards that bring down the first foes of a hard fight or a boss, so that the check meets whoever comes in after them. */
@@ -118,8 +129,8 @@ function cardType(id: string): string {
   return (cardLineOf(game, def)?.kind ?? null) === null ? "Plain card" : "Trick";
 }
 
-/** Whose figure a foe is drawn with, where it is another's by name (art/painted/lay.py): one of the gods' who has none of his own yet, and Velvet's by the story's name for her. */
-const figure = (foe: string): string => ((who) => (who.includes("bailiff") ? "bailiff" : who === "velvet" ? "villain" : who))(looksLike(foe));
+/** Whose figure a foe is drawn with, where it is another's by name (art/painted/lay.py), and Velvet's by the story's name for her. */
+const figure = (foe: string): string => (foe === "velvet" ? "villain" : looksLike(foe));
 const PICTURES: Readonly<Record<string, string>> = {
   ...Object.fromEntries(Object.keys(game.content.enemies).map((id) => [`char/${id}/idle`, `foe/${figure(id)}`])),
   ...Object.fromEntries(Object.values(game.content.cases).map((c) => [c.place.plate, `place/${c.id.replaceAll("_", "-")}`])),

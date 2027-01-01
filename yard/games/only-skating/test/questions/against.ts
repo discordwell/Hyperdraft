@@ -63,7 +63,7 @@ const trickOf = (s: GameState) => lineIn(game, s).spot.trick!;
 const ends = (s: GameState): string[] => legal(s).flatMap((k) => (k.startsWith("endTurn:") ? [k.slice(8)] : []));
 
 /**
- * The Last Park with the Receiver just out of Velvet and her next turn begun, the rails cleared: the landing that brought it
+ * The Last Park with Her Highness just out of Velvet and her next turn begun, the rails cleared: the landing that brought it
  * out was these cards.
  */
 function receiverOut(cards: readonly CardKey[] = ["kickflip"]): GameState {
@@ -559,7 +559,7 @@ export const PROOFS: Proofs = {
   },
   "block-at-the-last": {
     says: "fact",
-    shows: "the Receiver out and landed on, and its hit met: Block for the hit alone leaves it bare; eight more go onto it, and its next move hits for four more",
+    shows: "Her Highness out and landed on, and its hit met: Block for the hit alone leaves it bare; eight more go onto it, and its next move hits for four more",
     run: () => {
       const out = receiverOut();
       const show = (x: GameState): number => hitsOn(marked(blockIs(x, 0), { closing: 0 })).slice(1).reduce((n, h) => n + h, 0);

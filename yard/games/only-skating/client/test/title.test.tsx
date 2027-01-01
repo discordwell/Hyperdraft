@@ -132,7 +132,7 @@ it("the board she laid down first after his last run is among them until she lay
 
 // Regression (the same evening): a small x was all the title had of a run of thirty-one days, and who, where and how it went stood under the pointer alone.
 it("her last runs say without pointing who stood over her, in which act and how much she landed, and a kept one opens its page at a press", async () => {
-  const runs: readonly Partial<PastRun>[] = [{ where: "in Act 4", by: "The Receiver", foe: "receiver", best: 41_865, run: "r-3" }, { won: true, where: "in Act 4", best: 5791 }], storage = begun("hard", true);
+  const runs: readonly Partial<PastRun>[] = [{ where: "in Act 4", by: "Her Highness", foe: "receiver", best: 41_865, run: "r-3" }, { won: true, where: "in Act 4", best: 5791 }], storage = begun("hard", true);
   writePast(storage, client.ns, runs.toReversed().reduce((p, r) => withRun(p, { won: false, difficulty: "hard", at: null, where: null, by: null, ...r }).past, NO_PAST));
   storage.setItem(storageKey(client.ns, KEY.runs), JSON.stringify([{ runId: "r-3", startedAt: null, endedAt: null, result: "lost", difficulty: "hard", actions: 1 }]));
   const store = opens(storage), past = drawn(store).filter((e) => "data-past-run" in e.attrs), signs = (e: (typeof past)[number]): readonly string[] => [...(e.attrs["data-foe-sign"] ? [e.attrs["data-foe-sign"]] : []), ...e.kids.flatMap(signs)];
