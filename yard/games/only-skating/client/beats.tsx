@@ -112,6 +112,8 @@ export const HOLD = {
    * letters, too short to read while the eye was on the landing). Where the fight goes on it stands until she acts.
    */
   letGo: 1000 + 60 * Math.max(...LET_OFF_LINES.map((l) => l.length)),
+  /** That she owes nobody any more, where the last of them is beaten and the page goes with the fight. */
+  beaten: 1900,
   /** What the golden hand gives besides its coin waits till the coin's stamp is off the same place. */
   coin: 280,
   /** The golden hand with motion off: the two hands together, long enough to be seen. */
@@ -1340,6 +1342,8 @@ function debtBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       if (isWon(at)) return [{ beat: "hold", ms: HOLD.letGo - (walks && at.level !== "off" ? PAID.ms : 0), press: "ends" }];
       return [nextOwedComes(cue) && !walks ? { beat: "hold", ms: LET_OFF_MS, press: "ends" } : hold(PAID.after, at.level)];
     }
+    case DEBT_EV.beaten:
+      return isWon(at) ? [{ beat: "hold", ms: HOLD.beaten, press: "ends" }] : nextOwedComes(cue) ? [{ beat: "hold", ms: LET_OFF_MS, press: "ends" }] : [];
     default:
       // One's coming in is his `arrived`; nothing else of the debt's is watched.
       return [];

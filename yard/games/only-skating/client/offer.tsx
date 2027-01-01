@@ -255,13 +255,15 @@ function BlessingTile(props: { readonly gifts: OfferProps["gifts"]; readonly bos
   );
 }
 
-/** How a comer stands on the large page: how tall his picture is, and how wide his half of it. */
-const CLOSE = { desk: { h: 132, w: 250, px: 22 }, phone: { h: 52, w: 262, px: 15 } } as const;
+/** How a comer stands on the large page: how tall his picture is, and how wide his half of it: so wide that on a desk the trick that sends him home, the last line of it, is in sight (2027-01-01: at 1280 by 720 one had to scroll for it). */
+const CLOSE = { desk: { h: 124, w: 340, px: 22 }, phone: { h: 52, w: 325, px: 14 } } as const;
 /** The price as a closer look holds it: who stands on the road and who at the act's end if she goes round him, side by side. */
 function PriceClose(props: { readonly price: GiftPrice; readonly deck: OfferProps["deck"]; readonly near: Gods["near"] }) {
   const phone = useForm() === "phone", { price } = props;
   if (price.gate === null) return <p data-words="rules" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.35 }}>Somebody collects in the last fight, and wears {price.block} more Block for it.</p>;
-  const two = price.him === null ? [{ at: price.bossNext ? "He is next, beside the boss" : "Beside the act's boss", who: price.gate }] : [{ at: "On the road", who: price.him }, { at: "If you go round him", who: price.gate }];
+  // In the last act the same one comes on the road and at its end: he is told once, with both his healths.
+  if (price.him !== null && price.him.key === price.gate.key && !price.bossNext) return <span data-price-close="" style={{ display: "flex", justifyContent: "center" }}><ComerClose at="On the road" who={price.him} later={price.gate} god={price.god} deck={props.deck} near={props.near} phone={phone} /></span>;
+  const two = price.him === null ? [{ at: price.bossNext ? "He is next, beside the boss" : "Beside the act's boss", who: price.gate }] : [{ at: "On the road", who: price.him }, { at: `If you go round ${price.him.n > 1 ? "them" : "him"}`, who: price.gate }];
   return (
     <span data-price-close="" style={{ display: "flex", justifyContent: "center", alignItems: "stretch", gap: phone ? 10 : 18 }}>
       {two.map((x) => <ComerClose key={x.at} at={x.at} who={x.who} god={price.god} deck={props.deck} near={props.near} phone={phone} />)}
@@ -269,33 +271,29 @@ function PriceClose(props: { readonly price: GiftPrice; readonly deck: OfferProp
   );
 }
 /** One of them: himself over his name, his health and his blow, what he does, and the trick that sends him home. */
-function ComerClose(props: { readonly at: string; readonly who: Comer; readonly god: Kind; readonly deck: OfferProps["deck"]; readonly near: Gods["near"]; readonly phone: boolean }) {
+function ComerClose(props: { readonly at: string; readonly who: Comer; /** The same one at the act's end, if she goes round him here. */ readonly later?: Comer; readonly god: Kind; readonly deck: OfferProps["deck"]; readonly near: Gods["near"]; readonly phone: boolean }) {
   const { who, god, phone } = props, z = CLOSE[phone ? "phone" : "desk"], best = nearestTo(props.near, god, who.size);
-  const wide = phone ? z.h * 1.3 : z.w * 0.8, picture = <span aria-hidden="true" style={{ display: "block", width: wide, height: z.h }}><Art artKey={cutOut(who.key)} w={wide} h={z.h} fit="contain" /></span>;
+  const wide = phone ? z.h * 1.3 : Math.min(z.w, 250) * 0.8, picture = <span aria-hidden="true" style={{ display: "block", width: wide, height: z.h }}><Art artKey={cutOut(who.key)} w={wide} h={z.h} fit="contain" /></span>;
   return (
-    <span data-comer={who.key} style={{ display: "flex", flexDirection: phone ? "row" : "column", alignItems: phone ? "flex-start" : "center", gap: phone ? 8 : 6, width: z.w, textAlign: phone ? "left" : "center", fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
+    <span data-comer={who.key} style={{ display: "flex", flexDirection: phone ? "row" : "column", alignItems: phone ? "flex-start" : "center", gap: phone ? 8 : 6, width: props.later === undefined ? z.w : z.w * 1.45, textAlign: phone ? "left" : "center", fontSize: phone ? 13 : "var(--fs-sm)", lineHeight: phone ? 1.22 : 1.3 }}>
       <Named title={who.name} line={who.says} page={foePage(who.key)} style={{ flex: "none" }}>{picture}</Named>
       <span style={{ display: "flex", flexDirection: "column", alignItems: phone ? "flex-start" : "center", gap: 3, minWidth: 0 }}>
-        <span style={{ color: GODS_SAY_INK }}>{props.at}</span>
+        {/* Who comes before him stands with it. Regression (the same stranger's second debt): two Skinners were there first, and the page had said nothing of them but under the pointer. */}
+        <span style={{ color: GODS_SAY_INK }}>{props.at}{who.people === null ? "" : `, after ${who.people}`}</span>
         <span className="row" style={{ gap: 7, alignItems: "center", flexWrap: "nowrap" }}>
           <span className="display" style={{ fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", lineHeight: 1 }}>{who.n > 1 ? `${who.n} ` : ""}{who.name}</span>
           <Named title={`${who.hp} health`} line={who.n > 1 ? "Each of them." : who.people === null ? "All of it." : `After ${who.people}.`} style={{ background: COSTS.theirs, color: COSTS.bone, border: `2px solid ${COSTS.theirsDeep}`, padding: "1px 6px 0", fontFamily: "var(--font-display)", fontSize: z.px, lineHeight: 1 }}>{who.hp}</Named>
+          {props.later !== undefined && <span style={{ color: GODS_SAY_INK }}>If you go round him</span>}
+          {props.later !== undefined && <Named title={`${props.later.hp} health`} line={props.later.people === null ? "All of it." : `After ${props.later.people}.`} style={{ background: COSTS.theirs, color: COSTS.bone, border: `2px solid ${COSTS.theirsDeep}`, padding: "1px 6px 0", fontFamily: "var(--font-display)", fontSize: z.px, lineHeight: 1 }}>{props.later.hp}</Named>}
         </span>
         <span data-words="rules">{who.says} {who.blow}</span>
-        <span className="row" style={{ gap: 7, alignItems: "center", flexWrap: "nowrap", marginTop: 2 }}>
-          <Named title="This sends him home" line="Land it in front of him, whatever health he has left. He gets one turn first."><LandLabel /></Named>
+        {/* What it does stands with it. Regression (a stranger's first offer, 2027-01-01): "what happens when I land it is not said: do they let me off, do they die?" */}
+        <span style={{ display: "flex", flexDirection: "column", alignItems: phone ? "flex-start" : "center", gap: 3, marginTop: 2 }}>
+          <span style={{ color: GODS_SAY_INK }}>{who.n > 1 ? "They get one turn. Then land this, and one of them goes home:" : "He gets one turn. Then land this, and he goes home:"}</span>
           <Ways ways={who.ways} god={god} deck={props.deck} px={z.px} says />
         </span>
-        {best !== null && <Named title="Nearest landing" line={BEST_SAYS}><BestSoFar way={who.ways[0]!} god={god} bar={best} px={z.px * 0.8} /></Named>}
+        {best !== null && <Named title="Your closest so far" line={BEST_SAYS}><BestSoFar way={who.ways[0]!} god={god} bar={best} px={z.px * 0.8} /></Named>}
       </span>
-    </span>
-  );
-}
-
-function LandLabel() {
-  return (
-    <span className="display" style={{ color: GODS_SAY_INK }}>
-      Land
     </span>
   );
 }
@@ -359,7 +357,7 @@ function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck:
 }
 
 /** What the line under a feat is, for whoever points at it. */
-const BEST_SAYS = "The landing of this run that came nearest to it.";
+const BEST_SAYS = "The landing of this run that came closest to it, and how many of each it had.";
 /** Under a feat too long for most landings, the one of this run that came nearest to it, in the same signs: whatever it was short of is in the colour of a loss. */
 function BestSoFar(props: { readonly way: Way; readonly god: Kind; readonly bar: BarRead; readonly px: number }) {
   const { way, god, bar } = props, order = [god, ...KINDS.filter((k) => k !== god)];
@@ -367,7 +365,7 @@ function BestSoFar(props: { readonly way: Way; readonly god: Kind; readonly bar:
   const px = props.px * Math.min(1, 1.12 - 0.03 * order.reduce((n, k) => n + String(bar[k]).length, 0));
   return (
     <span data-best={order.map((k) => bar[k]).join(" ")} style={{ display: "inline-flex", alignItems: "center", gap: "0.36em", whiteSpace: "nowrap", fontSize: px * 0.92, lineHeight: 1.1 }}>
-      <span style={{ opacity: 0.85 }}>Nearest landing:</span>
+      <span style={{ opacity: 0.85 }}>Your closest:</span>
       {order.map((k) => {
         const short = bar[k] < way.needs[k];
         return (
@@ -392,7 +390,7 @@ function Held(props: { readonly id: BlessingId; readonly px: number; /** Round, 
 
 /** The gift as a closer look holds it. */
 function HeldClose(props: { readonly id: BlessingId }) {
-  return <Held id={props.id} px={useForm() === "phone" ? 88 : 170} />;
+  return <Held id={props.id} px={useForm() === "phone" ? 60 : 128} />;
 }
 
 /**

@@ -8,10 +8,11 @@ import { gameForRun, legalActions, step } from "../../../../packages/core/src/in
 import { rand } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { CARD_KEYS, FIGHTS, FIGHT_KEYS, STARTER, fight } from "../../content/keys.ts";
-import { LINE_EV } from "../../mechanics/types.ts";
+import { type Kind, LINE_EV } from "../../mechanics/types.ts";
 import { debtIn, edit, endTurn, fightOf, flat, lineIn } from "../../test/helpers/fight.ts";
 import { lineFor, spotFight, tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { keysOf, stepped } from "../../test/helpers/stops.ts";
+import { askedForBy, askingIn, asksThen } from "../asks.tsx";
 import { OverHim, overSays } from "../does.tsx";
 import { DEBTS } from "../doors.ts";
 import { engine } from "../engine.tsx";
@@ -98,6 +99,19 @@ it("one of the gods' daemons says that he collects a debt of hers where he came 
   const rooms = FIGHT_KEYS.flatMap((f) => says(fightOf(game, fight(f), STARTER, { act: 3, hp: 900 })));
   expect([rooms.length > 0, rooms.includes(true)]).toEqual([true, false]);
   expect(says(into("gate-1-grind"))).toEqual([true, true]);
+});
+
+// Regression (a stranger's first debt, 2027-01-01): a flip, a spin and a grab were in the line, which sends one of three Heels home, and the
+// signs over them showed only what the next one still wanted: as if the line had nothing for them.
+it("of several alike, the one whom the line already sends home stands stamped over them, and a card that would do it is seen to", () => {
+  const over3 = (...line: readonly Kind[]) => {
+    const s = tricksFor(edit(game, into("him-1-flip"), (es) => es.enc.enemies.forEach((e) => void (e.hp = 300))), line.map((k) => [7, k] as const)), debt = mechOf(engine.observe(s) as SkateObs)!.debt;
+    return { asks: askingIn(debt).find((a) => !askedForBy(debt).has(a.id))!, then: Object.fromEntries(askingIn(debt).map((a) => [a.id, a.ways])) };
+  };
+  const none = over3("flip", "spin"), one = over3("flip", "spin", "hands"), two = over3("flip", "spin", "hands", "flip", "grind", "spin");
+  const stamps = (x: typeof one): number => x.asks.sends.length + x.asks.ways.filter((w) => w.pays).length;
+  expect([none, one, two].map(stamps)).toEqual([0, 1, 2]);
+  expect((asksThen(one.then, none.asks) as readonly { readonly pays: boolean }[]).some((w) => w.pays)).toBe(true);
 });
 
 // Regression (2026-12-24, played): his sign followed RIDE ON alone, and the 40 on it came off the Wagon's Block first, which
