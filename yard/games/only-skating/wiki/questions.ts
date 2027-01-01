@@ -1927,7 +1927,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "his-own-fight",
       q: "Who is in his own fight?",
-      a: "In Act 1 his small ones. In Act 2 one or two of those, and the middle one after them. In Act 3 the great one comes last. Whoever was there before lies about on the ground, and the place has no rule of its own.",
+      a: "In Act 1 his small ones. In Act 2 one or two of those, and the middle one after them. In Act 3 the great one comes last. The next of them steps in once the ones before him are down, and as every second turn ends, whoever still stands. Whoever was there before lies about on the ground, and the place has no rule of its own.",
       also: ["How many daemons come?", "Which daemon comes first?", "Who are the daemons?", "What happens at his stop?"],
     },
     {

@@ -3,14 +3,15 @@
 // costs, over the same fight without him.
 //
 //   node games/only-skating/players/daemons.ts --runs 20 [--from 0] [--players ahead,genre] [--gifts none,likes,all] [--regular] [--limit 1500] --out runs.jsonl [--doors doors.jsonl]
-//   node games/only-skating/players/daemons.ts --price doors.jsonl [--arms him,mark,gate] [--gods spin,hands] [--acts 1,2] [--part 0/4] [--as careful] [--held 4] [--limit 200] --out price.jsonl
+//   node games/only-skating/players/daemons.ts --price doors.jsonl [--arms him,mark,gate] [--gods spin,hands] [--acts 1,2] [--part 0/4] [--as careful] [--held own|4] [--limit 200] --out price.jsonl
 //   node games/only-skating/players/daemons.ts --read runs.jsonl ... | price.jsonl ...
 //
 // `--doors` keeps the run as it stands before each plain fight from an act's fifth row on, and before each boss. `--price` goes into that stop from
 // there, owing nobody, and then once for each arm: the stop is his own, or under his mark, or he stands beside the boss. The
 // run is the same and so are its dice, so the two differ by him alone. A fight given up after so many seconds of thinking is out of
 // the page for every arm. Players are last-park.ts's; `--as` has one of them fight every door, whoever came to it,
-// and with `--held` the debt is one taken with so many blessings held.
+// and with `--held` the debt is one taken with so many blessings held
+// (`own`: as many as she brought into the act, and in every second run one more: how he really comes).
 
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
@@ -156,9 +157,12 @@ function planted(d: Door, arm: string, held: number): GameState {
   return state;
 }
 
-function price(d: Door, arm: string, bot: Bot, limit: number, held: number): Priced {
+/** What she would have held as she took a blessing of this act: all she brought into it, and every second run one more. */
+const heldBy = (d: Door): number => debtRunOf(d.state.run)!.blessings.filter((b) => b.act < d.act).length + (d.seed % 2);
+
+function price(d: Door, arm: string, bot: Bot, limit: number, held: number | "own"): Priced {
   const t0 = spent();
-  let state = planted(d, arm, held), turns = 0, given = false, his = 0, marked = 0, acted = 0, fresh = false;
+  let state = planted(d, arm, held === "own" ? heldBy(d) : held), turns = 0, given = false, his = 0, marked = 0, acted = 0, fresh = false;
   bot.reset();
   const hpIn = state.run.hp, goes = step(game, state, { t: "travel", stop: d.stop } as Action);
   if (!goes.ok) throw new Error(`no way to ${d.stop}`);
@@ -222,7 +226,7 @@ export function pricePage(all: readonly Priced[]): string {
         const rs = mine.filter((r) => (r.arm === arm || r.arm.startsWith(`${arm}-`)) && none.has(r.door));
         if (rs.length === 0) continue;
         const more = rs.map((r) => r.took - none.get(r.door)!.took), sd = Math.sqrt(mean(more.map((x) => (x - mean(more)) ** 2)) / rs.length);
-        out.push(`  ${arm.padEnd(11)} ${String(rs.length).padStart(4)}  ${mean(more) >= 0 ? "+" : ""}${mean(more).toFixed(1).padStart(4)} health (±${sd.toFixed(1)}), ${mean(rs.map((r) => r.turns - none.get(r.door)!.turns)).toFixed(1).padStart(4)} turns more, longest ${Math.max(...rs.map((r) => r.turns))}, lost ${of(rs.filter((r) => r.dead).length, rs.length)} where without him ${rs.filter((r) => none.get(r.door)!.dead).length}; sent home ${of(rs.filter((r) => r.sent).length, rs.length)}${rs.some((r) => r.acted === undefined) ? "" : `, ${rs.filter((r) => r.fresh).length} of them as he came; he acted in ${mean(rs.map((r) => r.acted)).toFixed(1)} turns, and in none of ${of(rs.filter((r) => r.acted === 0).length, rs.length)}`}; ${mean(rs.map((r) => r.his)).toFixed(1)} by his blows, ${mean(rs.map((r) => r.marked)).toFixed(1)} by the mark`);
+        out.push(`  ${arm.padEnd(11)} ${String(rs.length).padStart(4)}  ${mean(more) >= 0 ? "+" : ""}${mean(more).toFixed(1).padStart(4)} health (±${sd.toFixed(1)}), ${mean(rs.map((r) => r.turns - none.get(r.door)!.turns)).toFixed(1).padStart(4)} turns more, ${[...rs].map((r) => r.turns).sort((a, b) => a - b)[rs.length >> 1]} at the median, over nine in ${rs.filter((r) => r.turns > 9).length}, longest ${Math.max(...rs.map((r) => r.turns))}, lost ${of(rs.filter((r) => r.dead).length, rs.length)} where without him ${rs.filter((r) => none.get(r.door)!.dead).length}; sent home ${of(rs.filter((r) => r.sent).length, rs.length)}${rs.some((r) => r.acted === undefined) ? "" : `, ${rs.filter((r) => r.fresh).length} of them as he came; he acted in ${mean(rs.map((r) => r.acted)).toFixed(1)} turns, and in none of ${of(rs.filter((r) => r.acted === 0).length, rs.length)}`}; ${mean(rs.map((r) => r.his)).toFixed(1)} by his blows, ${mean(rs.map((r) => r.marked)).toFixed(1)} by the mark`);
       }
     }
   }
@@ -239,7 +243,7 @@ type Told = { readonly row: RunRow | Priced; readonly doors: readonly Door[] };
 
 if (!isMainThread && (workerData as { readonly daemons?: true } | null)?.daemons === true) {
   compareRiskWrites(false);
-  const { doors: file, difficulty, limit, as, held } = workerData as { readonly doors: string | null; readonly difficulty: Difficulty; readonly limit: number; readonly as: string | null; readonly held: number }, doors = file === null ? [] : rowsIn<Door>([file]), bots = new Map<string, Bot>();
+  const { doors: file, difficulty, limit, as, held } = workerData as { readonly doors: string | null; readonly difficulty: Difficulty; readonly limit: number; readonly as: string | null; readonly held: number | "own" }, doors = file === null ? [] : rowsIn<Door>([file]), bots = new Map<string, Bot>();
   const botOf = (name: string): Bot => bots.get(name) ?? (bots.set(name, playerBy(name)), bots.get(name)!);
   parentPort!.on("message", (j: Job) => {
     const kept: Door[] = [];
@@ -261,7 +265,7 @@ if (!isMainThread && (workerData as { readonly daemons?: true } | null)?.daemons
       jobs = doors.flatMap((d, door) => (!acts.includes(d.act) || door % parts !== part ? [] : ["none", ...arms.filter((a) => (a === "gate") === d.boss).flatMap((a) => gods.map((g) => `${a}-${g}`))].filter((arm, _, all) => all.length > 1 && !done.has(`${d.player}:${d.seed}:${d.act}:${d.stop} ${arm}`)).map((arm) => ({ door, arm }))));
     }
     await Promise.all(Array.from({ length: Math.min(Number(arg("--workers") ?? availableParallelism()), jobs.length) }, () => new Promise<void>((resolve, reject) => {
-      const w = new Worker(new URL(import.meta.url), { workerData: { daemons: true, doors: price ?? null, difficulty, as: arg("--as") ?? null, held: Number(arg("--held") ?? 0), limit: Number(arg("--limit") ?? (price === undefined ? 1500 : 200)) } });
+      const w = new Worker(new URL(import.meta.url), { workerData: { daemons: true, doors: price ?? null, difficulty, as: arg("--as") ?? null, held: arg("--held") === "own" ? "own" : Number(arg("--held") ?? 0), limit: Number(arg("--limit") ?? (price === undefined ? 1500 : 200)) } });
       const next = (): void => { const j = jobs.shift(); if (j === undefined) void w.terminate().then(() => resolve()); else w.postMessage(j); };
       w.on("message", (t: Told) => {
         appendFileSync(out, `${JSON.stringify(t.row)}\n`);

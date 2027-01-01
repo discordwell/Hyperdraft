@@ -11,7 +11,7 @@ import { KINDS, kindsOn } from "../types.ts";
 import { lastTrick } from "./effects.ts";
 import { counted } from "./landing.ts";
 
-const NOTHING: Watched = { now: [], before: [], last: null, end: null, fell: false, landed: {}, left: {}, belly: {}, hand: null, taken: false };
+const NOTHING: Watched = { now: [], before: [], last: null, end: null, fell: false, landed: {}, aimed: [], left: {}, belly: {}, hand: null, taken: false };
 /** What is kept of this fight so far. */
 export const watchedOf = (s: LineState): Watched => s.watched ?? NOTHING;
 /** Whether this fight is a debt's: his own, one under his mark, or the act's boss with him beside. */
@@ -35,6 +35,13 @@ export function notesLanded(es: EncSim, s: LineState, uid: number, n: number): v
   const { landed } = watchedOf(s);
   if (isHis(es) && n > 0) keeps(s, { landed: { ...landed, [uid]: (landed[uid] ?? 0) + n } });
 }
+
+/** A landing is made on this one, and doesn't only run on to him out of another. */
+export function notesAimed(es: EncSim, s: LineState, uid: number): void {
+  if (isHis(es) && !aimedAt(s, uid)) keeps(s, { aimed: [...(watchedOf(s).aimed ?? []), uid] });
+}
+/** Whether a landing was made on him this turn. */
+export const aimedAt = (s: LineState, uid: number): boolean => watchedOf(s).aimed?.includes(uid) === true;
 
 /** What the last trick of her line is worth, as the line says it. */
 export function lastWorth(es: EncSim, s: LineState): number {

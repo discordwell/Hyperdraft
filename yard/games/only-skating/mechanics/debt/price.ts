@@ -36,7 +36,7 @@ export function comerAt(t: DebtTuning, god: Kind, act: number, where: Where, har
   const times = timesAt(t, held), key = daemonAt(god, act, where), size = sizeAt(act, where), lots = where === "gate" ? [] : lotsOf(t, god, act, hard, times), his = lots.at(-1);
   const n = his?.n ?? 1, each = healthAt(t, key, act, where, hard, times), bar = key === "weeper";
   const people = lots.slice(0, -1).map((x) => COUNTED(x.n, x.key));
-  return { key, god, name: n > 1 || bar ? NAMES[key].many : NAMES[key].one, size, where, n, hp: bar ? each * n : each, blow: blowWords(t, key, act, hard, times), says: DOES[key], ways: waysHome(god, size), asks: askWords(god, size), people: people.length === 0 ? null : andList(people) };
+  return { key, god, name: n > 1 || bar ? NAMES[key].many : NAMES[key].one, size, where, n, hp: bar ? each * n : each, blow: blowWords(t, key, act, where, hard, times), says: DOES[key], ways: waysHome(god, size), asks: askWords(god, size), people: people.length === 0 ? null : andList(people) };
 }
 
 /** The Block Her Highness comes out in for one debt, taken with so many blessings held. */

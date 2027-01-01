@@ -223,6 +223,47 @@ it("he gets one turn before his trick counts, and LAND says so: the same line la
   }
 });
 
+// Regression (counted, 2027-01-01): the next came as the room was cleared, so she left two of his people there with 2 and 3 health and built up her
+// line behind her Block: nearly half of his fights in Act 2 went on past nine turns.
+it("in his own fight the next steps in as every second turn ends, whoever still stands: so nobody sits his people out, and the button says it", () => {
+  for (const act of [2, 3] as const) for (const god of KINDS) {
+    let s = withHealth(into(DEBTS[`him-${act}-${god}`]!(1)), 90_000);
+    const came: number[] = [];
+    for (let turn = 1; turn <= 5; turn++) {
+      const left = (x: GameState): number => x.screen.screen === "encounter" ? x.screen.enc.waves.filter((w) => w.came === 0).length : 0, before = left(s), says = viewOf(unhurt(s)).ride.words;
+      const after = endTurn(game, unhurt(s), "ride").state;
+      if (left(after) < before) came.push(turn);
+      expect(/the next steps? in and hits? you for/i.test(says), `act ${act}, ${god}, turn ${turn}: ${says}`).toBe(left(after) < before);
+      s = after;
+    }
+    expect(came, `act ${act}, ${god}`).toEqual(act === 2 ? [2] : [2, 4]);
+  }
+});
+
+it("Good Boy bites for a landing on him and for none on another that runs on to him", () => {
+  let s = into(DEBTS["him-2-grind"]!(1));
+  // He steps in as turn 2 ends, and under Loophole sits out the next.
+  for (let turn = 1; turn <= 3; turn++) s = endTurn(game, unhurt(s), "ride").state;
+  const [weepers, dog] = ["weeper", "good_boy"].map((k) => standing(s).find((e) => e.enemy === k)!.uid), by = (on: number, n: number) => viewOf(tricksFor(unhurt(s), [[n, "flip"]])).lands.find((l) => l.foe === on)!;
+  const runsOn = by(weepers!, 300), onHim = by(dog!, 20);
+  expect([runsOn.landing.fells, runsOn.blows?.[dog!], (onHim.blows?.[dog!] ?? 0) > 0]).toEqual([[weepers], 0, true]);
+  // It did reach him.
+  const after = endTurn(game, tricksFor(unhurt(s), [[300, "flip"]]), `land:${weepers}`).state;
+  expect(standing(after).find((e) => e.uid === dog)!.hp).toBeLessThan(standing(s).find((e) => e.uid === dog)!.hp);
+});
+
+it("Old Bellyful never swallows a landing that would fell him", () => {
+  for (const door of ["him-3-grind", "gate-2-grind"]) {
+    const at = withHealth(into(DEBTS[door]!(1)), 90_000);
+    // At his own stop he comes last, as turn 4 ends.
+    let s = at;
+    for (let i = 0; i < 6 && debtIn(game, s).standing.every((x) => x.size !== "great"); i++) s = endTurn(game, unhurt(s), "ride").state;
+    const him = debtIn(game, s).standing.find((x) => x.size === "great")!.uid, left = edit(game, unhurt(s), (es) => { lineIn(game, es.state).spot.trick = null; for (const e of es.enc.enemies) if ((e.uid as number) === him) e.hp = 40; });
+    const lands = (n: number) => viewOf(tricksFor(left, [[n, "flip"]])).lands.find((l) => l.foe === him)!.landing;
+    expect([lands(10).fells.includes(him as never), lands(60).fells.includes(him as never)], door).toEqual([false, true]);
+  }
+});
+
 it("each blessing she holds makes the next daemon bigger: he is what the offer said of him, twice himself with four held in health and in every blow her Block can stop, in no other, and his people before him are as ever", () => {
   const t = debtTuning(game), withHeld = (s: GameState, held: number): GameState => { const x = structuredClone(s); for (const d of debtRunIn(x.run).owed) (d as { held?: number }).held = held; return x; };
   // What stands there for the debt, lot after lot: who, his health, and the blow of his that is not hung on what she does.

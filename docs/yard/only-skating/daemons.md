@@ -55,7 +55,8 @@ Each god has three: small ones who come in numbers, a middle one and a great one
 | Act 2 | the small ones, then the middle one | the great one |
 | Act 3 | the small ones, the middle one, then the great one | the great one |
 
-At his own stop the place has no rule. It pays what the fight he drove out would have paid. Beside a boss he is there from the start and does
+At his own stop the place has no rule, and the next of them steps in as every second turn ends, whoever still stands (`line/spots.ts` `nextOnTurn`), or at once where the room is
+cleared before that. So he is there by the end of turn 2 in Act 2, and the great one by the end of turn 4 in Act 3. NEXT says which turn, and RIDE ON and LAND what he hits for. It pays what the fight he drove out would have paid. Beside a boss he is there from the start and does
 nothing on turn 1. Either of the two can be landed on, and what is left of a landing that fells one goes on into the other. With the boss
 down his rule is over and his men go home, and the two who are left finish it. Of two debts the second steps in as the first is gone.
 
@@ -75,8 +76,8 @@ what comes if she rides on now, and each LAND says what comes after it.
 | Hill Bomb | Twice as hard for each turn she doesn't land on him. A landing on him starts him again. |
 | Butcher's Bill | The axe and the whip by turns. What she lands on him in the axe's turn takes something off it. |
 | Weepers | One bar for all of them. |
-| Good Boy | He jumps at a landing on him that doesn't fell him. Past her Block. |
-| Old Bellyful | A landing under his number goes into his belly. One that reaches it brings all of that out with it. A bell every turn. |
+| Good Boy | He jumps at a landing on him that doesn't fell him. One on another that runs on to him doesn't count. Past her Block. |
+| Old Bellyful | A landing under his number goes into his belly, never one that would fell him. One that reaches it brings all of that out with it. A bell every turn. |
 | Heels | Every second turn nothing reaches them, and they come down on her as it ends. |
 | Seen It | A whip, unless she has done a kind of trick this turn that she hadn't in the last. Past her Block. |
 | Too Much | Four blows, one less for each kind of trick in her line. |
@@ -133,20 +134,31 @@ himself. So it is a quarter. `perHeld` is the one number to turn.
 
 ### What he costs (1 January 2027)
 
-Health more than the same fight without him, for a first blessing; a fight lost is all the health she began it with. On Hard the decks held two blessings in Act 1 and four or more
-after it, on Regular every second one held none. The careful test player fought all of them.
+Health more than the same fight without him, at the size he really comes: for a blessing taken with all she brought into the act, and in every second run one more
+(`players/daemons.ts --price … --held own`). On Hard, the careful test player; a fight lost is all the health she began it with.
 
-| | Hard | Wanted | Regular |
+| | Health more | Turns at the median, the longest | Lost, and without him |
 |---|---|---|---|
-| His own fight, Acts 1, 2, 3 | 4.8, 6.2, 6.1 (±1 to 2) | 3 to 8 | 1.6, 9.1, 1.9 |
-| Beside the boss | 7.7, 6.5, 3.3 (±1 to 2.5) | 8, 12, 15 | 3.7, 5.5, 3.0 |
-| Under his mark | 1.2, 3.6, 3.5 | | 0.0, 1.5, 0.2 |
+| His own fight, Act 1 | 7.1 (±0.8) | 3, 5 | 0 and 0 of 100 |
+| Act 2 | 7.3 (±1.0) | 3, 6 | 7 and 5 |
+| Act 3 | 5.5 (±1.7) | 4, 17 | 5 and 2 |
+| Beside Act 1's boss | 8.1 (±1.3) | 4, 12 | 8 and 6 |
+| Act 2's | 7 to 10 (±2) | 4, 12 | 20 and 12 |
+| Act 3's | 6.2 (±2.4) | 4, 14 | 17 and 9 |
+
+In health the two lie close together. In fights lost going in is the better way in every act: 0, 2 and 3 more of 100 than without him, and 2, 8 and 8 at the gate. Act 3's two fights over nine turns are one deck with four cards left in it.
+
+**What was wrong until that evening:** he had been priced as for a first blessing, which never happens in Act 2. At his real size his own fight there cost 28 more and went on for nine turns at the
+median, up to 18, and 45 of 100 were lost. Turn by turn it was not his health and not his deed: the next came only once the room was cleared, so she left two of his people there with
+2 and 3 health, who did her no harm, and built up her line for nine turns. Letting the next in as soon as a single one was left took the median to four with
+all his health; only the second turn's end took away the long ones. His health then set the price.
 
 A deck that holds no blessing pays 12.5 beside Act 2's boss. What was found on the way:
 
 - His trick sent 64 of 100 home on Act 2's road, most before he had done anything, and those cost her less than nobody. Since then he gets one turn first, and it is 35.
 - More health makes the fights longer and costs her little. Harder blows cost her health and make them hardly longer.
-- Old Bellyful swallowed what was under 200 in Act 2, where nine of ten landings deal more than 632. The lines the great ones draw stand where her landings are now.
+- Old Bellyful swallowed what was under 200 in Act 2, where nine of ten landings deal more than 632. The lines the great ones draw stand where her landings are now, and Old Bellyful's at
+  three quarters of his health at the most.
 - At 162 places where she could go round a marked fight the test players went in three times. It pays double coin since.
 - His numbers alone can't make a blessing a bad deal: with everything of his doubled, 6 of 27 runs were won with them and 2 without, and his blow ended half of the
   lost ones.

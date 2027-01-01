@@ -25,9 +25,9 @@ import type { End, FightLayout, FightMech, LineView } from "./shape.tsx";
 import { deedGlyph } from "./shut-out.tsx";
 import { COSTS } from "./skin/palette.ts";
 
-export type NextLine = Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes" | "nextAtOne" | "nextComes">;
+export type NextLine = Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes" | "nextAtOne" | "nextOn" | "nextComes">;
 /** Of a line, what NEXT says. */
-export const nextLine = ({ next, nextThen, nextHits, nextSwing, nextSays, nextNoHit, nextDoes, nextAtOne, nextComes }: NextLine): NextLine => ({ next, nextThen, nextHits, nextSwing, nextSays, nextNoHit, nextDoes, nextAtOne, nextComes });
+export const nextLine = ({ next, nextThen, nextHits, nextSwing, nextSays, nextNoHit, nextDoes, nextAtOne, nextOn, nextComes }: NextLine): NextLine => ({ next, nextThen, nextHits, nextSwing, nextSays, nextNoHit, nextDoes, nextAtOne, nextOn, nextComes });
 
 /** The same with the daemon of a second debt beside a boss, who steps in once the one before him is gone (mechanics/debt/fight.ts): after whoever else is still to come. `came`: he has by now, as the step is played. */
 export function withWaiting(line: NextLine, debt: FightMech["debt"], act: number, came = false): NextLine {
@@ -35,7 +35,7 @@ export function withWaiting(line: NextLine, debt: FightMech["debt"], act: number
   if (first === undefined) return line;
   if (line.next.length > 0) return { ...line, nextThen: [...line.nextThen, ...lots] };
   const stands = debt.daemons[0], name = first[0]!.name;
-  return { ...line, next: first, nextThen: more, nextHits: null, nextSwing: 0, nextDoes: null, nextAtOne: false, nextComes: `Once ${stands === undefined ? "the one beside the boss" : NAMES[stands.key as DaemonKey].one} is gone, ${name} steps in.`, nextSays: `${name} does nothing that turn.` };
+  return { ...line, next: first, nextThen: more, nextHits: null, nextSwing: 0, nextDoes: null, nextAtOne: false, nextOn: null, nextComes: `Once ${stands === undefined ? "the one beside the boss" : NAMES[stands.key as DaemonKey].one} is gone, ${name} steps in.`, nextSays: `${name} does nothing that turn.` };
 }
 
 /** How many they are, all these lots together. */
@@ -58,7 +58,7 @@ export const letsIn = (end: Pick<End, "arrives" | "beside"> | null | undefined):
 /** What NEXT says while an end of the turn is pointed at that clears the room: what they do then goes by what she has once that end is through (On Guard's Block with it), as the end's own words do. */
 export const nextAs = (line: NextLine, end: Pick<End, "arrives" | "goesOn"> | null | undefined): NextLine => (end?.arrives === undefined || end.goesOn === true ? line : { ...line, nextDoes: end.arrives });
 /** When they come, where that is with one of them still standing. */
-const AT_ONE = "at 1 left";
+const whenOf = (l: Pick<NextLine, "nextAtOne" | "nextOn">): string | null => (l.nextOn !== null ? `turn ${l.nextOn}` : l.nextAtOne ? "at 1 left" : null);
 
 // ---- how large it is ----------------------------------------------------------------------------------------------------------
 
@@ -77,7 +77,7 @@ export function nextWide(l: NextLine, shown: NextShown, phone: boolean): number 
   const n: Look = NEXT[phone ? "phone" : "desk"], digits = (x: number | string): number => String(x).length * n.digit;
   const lot = (x: Lot, size: number, each: boolean): number => x.reduce((w, k) => w + (each ? k.n * (size + n.gap) : size + n.gap + (k.n === 1 ? 0 : digits(k.n) + n.gap)), -n.gap);
   const much = doesMuch(l), rest = heads(l.nextThen.slice(shown.lots));
-  return n.end + 2 * n.pad + (l.nextAtOne ? digits(AT_ONE) + n.gap : 0) + lot(l.next, n.head, shown.each)
+  return n.end + 2 * n.pad + (whenOf(l) === null ? 0 : digits(whenOf(l)!) + n.gap) + lot(l.next, n.head, shown.each)
     + (l.nextSwing > 0 ? n.gap + splashOf(n.hit, l).w + 2 * splashOf(n.hit, l).air : 0)
     + (deedOf(l) === null ? 0 : n.gap + n.deed * 1.2 + (much === null ? 0 : 5 + digits(much)))
     + l.nextThen.slice(0, shown.lots).reduce((w, x) => w + 2 * n.gap + 1.5 + lot(x, n.head, true), 0)
@@ -161,7 +161,7 @@ function Kept(props: { readonly out: boolean; readonly style: CSSProperties; rea
 
 /** Who steps in next. `room`: what it may take, in px of the page as drawn. `at`: where it hangs. `out`: so many of the lots stay out (would.ts `staysOut`): they are crossed out. `comes`: an end of the turn is pointed at that lets them in (`letsIn`), and when they come and what they do then is lit. */
 export function NextIn(props: { readonly line: NextLine; readonly at: CSSProperties; readonly room: number; readonly phone?: boolean; readonly out?: number; readonly comes?: boolean }) {
-  const { next, nextThen, nextSwing, nextAtOne } = props.line;
+  const { next, nextThen, nextSwing } = props.line, when = whenOf(props.line);
   const phone = props.phone === true, z = NEXT[phone ? "phone" : "desk"], out = props.out ?? 0;
   const stays = out === 0 ? "" : out === 1 ? "Land now and they stay out. " : `Land now and the next ${numberWord(out)} lots stay out. `;
   const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${lotNames(next)}`, line: `${stays}${nextSaid(props.line)}` }));
@@ -183,7 +183,7 @@ export function NextIn(props: { readonly line: NextLine; readonly at: CSSPropert
       <Strip h={z.h} f={z.word} end="Next" endPad={`0 ${u(z.wordPad)}`} pad={`0 ${u(z.pad)}`}>
         <span style={row}>
           <Kept out={out > 0} style={row}>
-            {nextAtOne && <span data-next-at-one={props.comes === true && out === 0 ? "comes" : ""} style={{ whiteSpace: "nowrap", ...(props.comes === true && out === 0 ? { color: COSTS.theirs } : {}) }}>{AT_ONE}</span>}
+            {when !== null && <span data-next-at-one={props.comes === true && out === 0 ? "comes" : ""} style={{ whiteSpace: "nowrap", ...(props.comes === true && out === 0 ? { color: COSTS.theirs } : {}) }}>{when}</span>}
             {lot(next, z.head, shown.each)}
             {nextSwing > 0 && <span style={{ display: "inline-flex", padding: `0 ${u(hit.air)}` }}><Splash w={hit.w} h={hit.h} f={hit.f} attrs={{ "data-next-hits": hit.says }}>{hit.says}</Splash></span>}
             {deed !== null && (
