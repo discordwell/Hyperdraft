@@ -753,6 +753,11 @@ export const PATCHES = {
     truck(s, 0.012, s.vary(520, 0.04), 0.07, 0.3);
     stone(s, 0, 0.45, 140, 78);
   }),
+  // The hard block in Her Highness's shoe, on a stage's boards: small, dry and exactly on time.
+  "her.toe": fx(110, -15, (s) => {
+    ply(s, 0, s.vary(620, 0.02), 0.7);
+    knock(s, 0, 1450, 0.9, 0.009, 1.4);
+  }),
   // She gets her breath back.
   "her.breath": fx(620, -15, (s) => {
     breath(dark(s, 2600), 0, 0.3, 350, 540, 1);

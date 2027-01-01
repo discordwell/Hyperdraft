@@ -7,5 +7,5 @@ import { foe } from "../content/keys.ts";
 
 export const ParkDark = (props: { readonly foes: readonly { readonly enemy: string }[]; readonly rect: Rect }) => {
   const out = props.foes.some((e) => e.enemy === foe("receiver"));
-  return <div aria-hidden="true" data-park-dark={out} style={{ ...at(props.rect), pointerEvents: "none", opacity: out ? 0.6 : 0, transition: "opacity 1200ms ease", background: "radial-gradient(ellipse 60% 76% at 52% 58%, transparent 38%, var(--ink) 100%)" }} />;
+  return <div aria-hidden="true" data-park-dark={out} style={{ ...at(props.rect), pointerEvents: "none", opacity: out ? 0.38 : 0, transition: "opacity 1200ms ease", background: "radial-gradient(ellipse 60% 76% at 52% 58%, transparent 38%, var(--ink) 100%)" }} />;
 };

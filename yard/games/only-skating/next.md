@@ -26,6 +26,9 @@ Last changed: 1 January 2027, 06:50 UTC.
 - In the round of 27 and 28 December three people who had never seen the game played it by hand for hours (a desk on Regular, a phone held sideways on Regular, somebody with the wiki beside them on Hard), and most of
   what they wrote down was mended while they played ([hands.md](hands.md)). The next round begins with new players, for these have seen the game: two rounds in which somebody new finds nothing wrong and nothing they cannot tell, and
   this part is done.
+- **Who comes out of Velvet is Her Highness** since 1 January 2027, a daemon princess (the owner: "they are very strong and everyone loves them and they never mess up their ballet moves"). The rule and the numbers are as they were; what one
+  sees of them is new and stands in [bosses.md](../../../docs/yard/only-skating/bosses.md), section 4. She moves by a file of her own (`client/skin/cutouts/highness.ts`), and so do those who adore her (`house.ts`, driven by `client/her-house.tsx`). Their small pictures are
+  cut out of the painted foes by `art/painted/house.py`: whoever paints a foe anew runs it after `lay.py`. She waits for her leap in the middle of it on purpose. All of it lies over the next turn and holds nothing up.
 - **The last fight is one boss with one bar** since 31 December (the owner: "way too many phases"). The parts, the cards it kept and the prices are gone, and the Bailiffs of her own debts go as it comes out. What it does
   now, why, and the counts before and after are in [bosses.md](../../../docs/yard/only-skating/bosses.md), section 4; its numbers are `content/park-level.ts`, and `players/last-park.ts` counts them. The counts of the Last Park in point 5 below are from before.
 - **The measure for "it has to be earned" is there for this game** (27 December): nothing breaks it any more, and nothing pops. So no strong card was made weaker, and one find was added that lets a line

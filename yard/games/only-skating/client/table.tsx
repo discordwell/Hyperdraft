@@ -60,6 +60,8 @@ import { art, look } from "./art.tsx";
 import { type SmallCard, faceTitle, smallCard } from "./card-plus.tsx";
 import { HELD, withOf, moveMood } from "./blows.ts";
 import { DARK, litBy } from "./boss-comes.ts";
+import { canDance } from "./her-line.tsx";
+import { FROM, WORN } from "./her-entrance.ts";
 import { hangsInAir } from "./people.ts";
 import { HITS, MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
 import type { MarkOn } from "./marks.tsx";
@@ -200,7 +202,7 @@ const FOE_SCALE: Readonly<Record<string, number>> = {
   // Whichever people he is one of: the one in the Collector's glass case is as large as those at the front.
   brute: inScuffs(1.6),
   velvet: inScuffs(1.2),
-  receiver: inScuffs(2.1),
+  receiver: 2.2,
   skinner: inScuffs(1.15),
   weeper: inScuffs(1.1),
   heel: inScuffs(1.1),
@@ -889,6 +891,9 @@ function ringOn({ hero, foes }: Pick<FightLayout, "hero" | "foes">): Readonly<Re
   return { ringFar: Math.max(1.6, (last - hero.feet.x) / hero.height), ringDown: Math.max(0, (low - hero.feet.y) / hero.height), ringBold: Math.min(2, Math.max(1, 100 / hero.height)), ringStands: hero.feet.x };
 }
 
+/** How far to the left of Her Highness's place Velvet hangs, in Her Highness's heights: that is where she comes from. */
+const fromVelvet = (f: FightLayout["foes"][number], velvet: EnemyView | undefined, l: FightLayout): number => (velvet === undefined ? 0 : (f.feet.x - placeOf(l, velvet.uid as number).feet.x) / f.height);
+
 /**
  * Velvet on her board where Her Highness stood, from the moment it goes down for good: she fades in there as it falls.
  * Regression (a reader new to it, 2026-12-28): "You set Velvet free." stood over an empty park.
@@ -938,7 +943,7 @@ export const sceneOf: SceneOf = (m, box) => {
         const f = placeOf(there, e.uid as number);
         const many = manyOf(e, enc), figure = `${look.figureArt(drawnAs(e))}${many > 1 ? `~${many}` : ""}`, coming = onHisWay(e, m);
         const held = heldNow(e, m.view), ready = held ? HELD : (m.view?.encounter?.turn ?? 0) > enc.turn ? undefined : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
-        const his = { ...(has(e, "in_the_air") ? { air: 1 } : {}), ...(many > 1 ? { bodies: bodiesNow(e, m) } : {}), ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(!held && (m.view?.encounter?.turn ?? 0) <= enc.turn && showsMove(e, enc) ? { [moveMood(e.intent!.name)]: 1 } : {}), ...(e.enemy === "bedtime" ? { late: turnsWaited(now?.statuses ?? e.statuses) } : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
+        const his = { ...(has(e, "in_the_air") ? { air: 1 } : {}), ...(many > 1 ? { bodies: bodiesNow(e, m) } : {}), ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(e.enemy === foe("receiver") ? { [WORN]: block, [FROM]: fromVelvet(f, foes.find((x) => x.enemy === foe("velvet")), there) } : {}), ...(!held && (m.view?.encounter?.turn ?? 0) <= enc.turn && showsMove(e, enc) ? { [moveMood(e.intent!.name)]: 1 } : {}), ...(e.enemy === "bedtime" ? { late: turnsWaited(now?.statuses ?? e.statuses) } : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
         return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(held ? { staysReady: true as const } : {}), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...(waits.includes(e) ? { value: litBy(e.enemy as string)!.dark } : coming ? { value: ON_HIS_WAY.value } : {}) };
       }),
       ...freed(m, enc, there, local),
@@ -1192,6 +1197,12 @@ export function statusChips(s: Statuses): StatusChip[] {
     return [{ glyph: k, n, tip: noteLine(def, String(k)), ...(shown === undefined ? {} : { shown }) }];
   });
 }
+
+/** What Her Highness's line has made her hits harder by has her line before it; with nothing on that yet it is all her Block's, and she stands on that. */
+const dances = (c: StatusChip, mech: FightMech | null): MarkOn => {
+  const line = c.glyph === "interest" && canDance() ? (mech?.line.herLine ?? null) : null;
+  return line === null ? c : line.length === 0 ? { ...c, glyph: thingGlyph("receiver") } : { ...c, dance: line };
+};
 
 /** A foe's name as the fight shows it, by uid. */
 const nameIn = (enc: EncounterView, uid: number): string => enc.enemies.find((e) => (e.uid as number) === uid)?.name ?? "one of them";
@@ -1640,7 +1651,7 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
     maxHp: e.maxHp,
     block: p?.block ?? e.block,
     owner: "enemy",
-    statuses: [...statusChips(p?.statuses ?? e.statuses), ...holdsChips(e, seized, mech, phone)],
+    statuses: [...statusChips(p?.statuses ?? e.statuses).map((c) => dances(c, mech)), ...holdsChips(e, seized, mech, phone)],
     intent,
     tip: `Health ${hp} of ${e.maxHp}.${barLine(left)}${next}${due === undefined ? "" : ` ${due.asks} That sends ${due.bodies > 1 ? "one of them" : "him"} home.`}${traits === "" ? "" : ` ${traits}`}`,
     page: foePage(e.enemy as string),

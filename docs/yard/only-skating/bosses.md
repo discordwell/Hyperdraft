@@ -715,11 +715,12 @@ hand against 7,000 with one or two kinds a turn: *18 cards, 42 health:* three tu
 nothing, behind 121 Block and then 429. *20 cards, 40 health:* four turns, 1 health. *14 cards, 63 health and hardly any
 Block:* 27 for the first two pieces and 7 a turn after that, two big landings, and at 15 health he still had 3,609.
 
-## 4. Velvet and the Receiver (`a4-park`): built
+## 4. Velvet and Her Highness (`a4-park`): built
 
-> **It takes the Block you have left, and hits you harder by half of it.**
+> **She stands on the Block you have left, and kicks harder by half of it.**
 
-The rule is `mechanics/line/park.ts`, its sentence and its sign `mechanics/line/spots4.ts`, every number is in `content/park-level.ts`.
+The rule is `mechanics/line/park.ts`, its sentence and its sign `mechanics/line/spots4.ts`, every number is in `content/park-level.ts`. Her
+key is `receiver`, for the Receiver, a horned thing with a hook that stood there until 1 January 2027. The rule and the numbers are its.
 
 **One boss since 31 December 2026.** The owner: "The final fight that isn't the secret ending has way
 too many phases and it's just, not going to say "good you are," but it is genuinely just kind of a slog." What they had asked for on
@@ -727,23 +728,39 @@ too many phases and it's just, not going to say "good you are," but it is genuin
 Receiver had been given four bars, one after another, each out of reach until her next turn; it kept the cards that put it down, and
 on Hard it asked one of four prices for each time it got up. All of that is gone, and nothing counts in its place.
 
+**Her Highness since 1 January 2027.** The owner: "daemon princess (they are very strong and everyone loves them and they never mess up their
+ballet moves)", and "IDK daemon princess just seems kinda funny as a final enemy".
+
 How it goes:
 
 - **Velvet** has 60 health and stops at 1, however large the landing. Then an arm comes out of her that hits harder every turn. That is
-  an answer to a huge landing with something to see and no cap.
-- **Land on her again and the Receiver comes out,** alone, with one bar. When that is empty the fight is over.
-- **It takes the Block she has left** after each of its moves and wears it, and its next move is harder by half of that. A landing goes
-  into that Block first, so it breaks it off, and the number over its head is less at once.
-- **It hits harder every turn,** by the same step each time, all the hits of a move together. All its move does in one turn has a top
-  too, which it says over itself: without one the Block she had kept as she let it out came back as its first blow.
-- **Every second turn, from its first, it takes all her Block before it hits, if she rides.** A struck-out shield stands beside that hit,
-  and the turn before says it. If she lands that turn her Block works as ever.
-- **What she owes the gods:** every Bailiff goes as it comes out, Velvet's two and hers, and none walks in after. It comes out in
-  Block for each debt she has not paid by then. So debts make its first turn as hard as that turn can be, and are no second fight
+  an answer to a huge landing with something to see and no cap. She stands there alone: the two Bailiffs on the rails are gone.
+- **Land on her again and Her Highness comes out,** alone, with one bar. When that is empty the fight is over.
+- **She takes the Block Scuff has left** after each of her moves and stands on it, and her next move is harder by half of that. A landing
+  goes into that Block first, so it breaks it off, and the number over her head is less at once.
+- **She hits harder every turn,** by the same step each time, all the hits of a move together. All her move does in one turn has a top
+  too, which she says over herself: without one the Block Scuff had kept as she let her out came back as her first blow.
+- **Every second turn, from her first, she leaps, and takes all Scuff's Block before she hits, if Scuff rides.** A struck-out shield stands
+  beside that hit, and the turn before says it. If Scuff lands that turn her Block works as ever.
+- **What Scuff owes the gods:** whoever came for it goes as she comes out, and nobody walks in after. She comes out in
+  Block for each debt not paid by then. So debts make her first turn as hard as that turn can be, and are no second fight
   before it or after it.
 
+**What one sees of it,** and nothing says so:
+
+| The rule | On the page |
+|---|---|
+| Harder every turn | Her own line over her bar: a small dance figure for each move she has made, and what they come to. She never lands it (`client/her-line.tsx`) |
+| The Block she takes | It slides over and lies under her as slabs, up to four. A landing knocks them out from under her, and she stays up there and sinks when she likes (`client/skin/cutouts/highness.ts`) |
+| The leap every second turn | She hangs in the middle of it, legs level, and waits for the turn to end |
+| How she is loved | Everybody who ever chased Scuff stands along the rim. After each leap they are on their feet, wreaths come down round her, and a black hand comes out of each god's sign in the walls with a 10 (`client/skin/cutouts/house.ts`, `client/her-house.tsx`) |
+| The crowd's call | For each card of the called kind in Scuff's line one of them turns round and looks at Scuff |
+| The last blow | She spins and dies like a swan while the picture is a skateboard's graphic, to a standing ovation and four tens |
+
+All of it lies over whatever the fight does next. Nothing waits for it.
+
 **What a turn asks.** A line that rides one turn more is worth several landed one after another, since what it is multiplied by
-grows with it. Whoever could ride behind Block until one landing is enough never needs to look at the boss. So half of its turns ask
+grows with it. Whoever could ride behind Block until one landing is enough never needs to look at the boss. So half of her turns ask
 for the landing: she lands small and keeps her health, or she pays the blow, and a Grip for it, and carries the line on. In the turns
 between she rides, and counts her Block: too little is a hit, and what is too much comes back by half.
 
@@ -786,8 +803,8 @@ the boss out, and 2 of 8 now, in 2 to 6. That is too few to say how many whole r
 they came, with 80,000 health and 30 a turn, Hard was won 23 of 29 times; a pump room's two more blessings for 20 health, which the player took
 for the old fight and not for this one, is most of what looked like a difference there.
 
-**Harder on Hard since 1 January 2027.** As one fight it cost the strongest player half of what it had: of 23 whole runs that came there 2 ended, where 10 of 19 had. Every hit is about half as hard again now (35 to 50 a turn harder, Take It All from 22 to 32,
-Reach from 14 to 20, Hooks from 6 to 9 twice, the arm from 14 to 20), its health is the same and it is as short. From 25 doors that player had come to, each fought twice, every arrival that both could finish in five minutes of thinking: 31 of 36 won and
+**Harder on Hard since 1 January 2027.** As one fight it cost the strongest player half of what it had: of 23 whole runs that came there 2 ended, where 10 of 19 had. Every hit is about half as hard again now (35 to 50 a turn harder, the leap from 22 to 32,
+the arabesque from 14 to 20, the pirouette from 6 to 9 twice, the arm from 14 to 20), her health is the same and it is as short. From 25 doors that player had come to, each fought twice, every arrival that both could finish in five minutes of thinking: 31 of 36 won and
 15 health lost before, 26 of 40 and 22 now, in about four turns both times. With No Brakes 18 of 25 are won, without it 8 of 15. Regular is as it was.
 
 **By hand,** 31 December, each to its end, with no turn in which there was nothing to decide (at the numbers of that day):

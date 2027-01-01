@@ -54,14 +54,14 @@ const velvet = (at: ParkLevel): Foe => ({
 
 /** Her Highness: an arabesque and a pirouette, after each of which she takes the Block Scuff has left, and between them, every second turn, the great leap, before which she takes all of it from a line that rides. What her line has grown to is on every one. */
 const receiver = (at: ParkLevel): Foe => {
-  const all = move("Grand Jeté", "club", line("strip"), hit(at.all), line("collect"));
+  const all = move("Grand Jeté", "fist", line("strip"), hit(at.all), line("collect"));
   return {
     name: castName("holder"),
     hp: at.hp,
     habit: INTEREST,
     takes: { regular: PARK_LEVEL.regular, hard: PARK_LEVEL.hard },
     traits: [{ id: "collects", name: "Everybody Loves Her", says: "Even your Block. She stands on what you have left, and kicks harder by half of it." }],
-    cycle: [all, move("Arabesque", "reach", hit(at.reach), line("pocket", 1), line("collect")), all, move("Pirouette", "hook", hits(at.hooks, 2), line("collect"))],
+    cycle: [all, move("Arabesque", "fist", hit(at.reach), line("pocket", 1), line("collect")), all, move("Pirouette", "fist", hits(at.hooks, 2), line("collect"))],
   };
 };
 
