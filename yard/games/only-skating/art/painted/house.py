@@ -2,6 +2,7 @@
 """The house at the last fight: everybody who ever chased Scuff, small, out of the pictures they fight in; and what is thrown, held up and stood on there.
 
   python3 house.py RAW     (after lay.py, whose pictures the people are cut from)
+  python3 house.py --her   her own sheet as the graphic of the last blow, made here where nobody has printed it by hand (prints.py)
 
 RAW/hh-tens.png, hh-slabs.png, hh-arm.png, hh-gifts.png, hh-line.png and hh-label.png are the painted sheets (THINGS, LINE: what each has, left to right, row by row).
 Written: cutouts/house.webp (the people, two poses each, 1 of theirs a Scuff high), cutouts/her-things.webp, cutouts/her-line.webp (the moves
@@ -46,12 +47,12 @@ def poses_of(name):
     return float(m[1]), {q: [float(v) for v in c.split(",")] for q, c in re.findall(r'"(\w+)": \[([^\]]*)\]', m[2])}
 
 
-def printed(page):
-    """The same as a skateboard's graphic, for the last blow of the game (prints.py): flat inks inside a black line, the blacks and the bones first."""
-    a = np.asarray(page).astype(float); on = a[..., 3] > 110; rgb = np.stack([ndimage.gaussian_filter(a[..., i], 1.1) for i in range(3)], -1); lum = rgb.mean(-1); hue = rgb.max(-1) - rgb.min(-1)
+def printed(page, px=1):
+    """The same as a skateboard's graphic, for the last blow of the game (prints.py): flat inks inside a black line, the blacks and the bones first. `px`: how many times as large as the people of the house it is painted."""
+    a = np.asarray(page).astype(float); on = a[..., 3] > 110; rgb = np.stack([ndimage.gaussian_filter(a[..., i], 1.1 * px) for i in range(3)], -1); lum = rgb.mean(-1); hue = rgb.max(-1) - rgb.min(-1)
     out = np.zeros_like(a); out[..., :3] = INKS[0]; out[lum > 104, :3] = INKS[1]
     for k, ink in ((0, INKS[2]), (1, INKS[3])): out[(hue > 46) & (rgb.argmax(-1) == k), :3] = ink
-    edge = on & ~ndimage.binary_erosion(on, iterations=2); out[edge, :3] = INKS[0]; out[..., 3] = np.where(on, 255, 0)
+    edge = on & ~ndimage.binary_erosion(on, iterations=round(2 * px)); out[edge, :3] = INKS[0]; out[..., 3] = np.where(on, 255, 0)
     return Image.fromarray(out.astype("uint8"))
 
 
@@ -94,4 +95,8 @@ def main(raw):
     CUTS.write_text("// Written by art/painted/house.py: do not edit. Where everybody and everything of the last fight's house lies on its picture, as sheets.ts has it.\n\nimport type { Sheet } from './sheets.ts';\n\n" + "\n".join(f"export const {k} = {v} as const satisfies Sheet;" for k, v in rows.items()) + "\n")
 
 
-if __name__ == "__main__": main(Path(sys.argv[1]).resolve())
+def her():
+    printed(Image.open(OUT / "receiver.webp").convert("RGBA"), 2.6).save(OUT / "print/receiver.webp", quality=80, method=6, alpha_quality=92, exact=True)
+
+
+if __name__ == "__main__": her() if sys.argv[1] == "--her" else main(Path(sys.argv[1]).resolve())
