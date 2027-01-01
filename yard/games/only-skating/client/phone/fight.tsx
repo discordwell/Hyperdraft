@@ -61,6 +61,7 @@ import { CarriedCard } from "../carried.tsx";
 import { Brings } from "../brings.tsx";
 import { LiftFlight } from "../lifted.tsx";
 import { SignAnswers, goesOut } from "../answers.tsx";
+import { useDeathNear } from "../death.tsx";
 import { LetOff, saidThen } from "../let-off.tsx";
 import { NoBrakes } from "../brakes.tsx";
 import { PayFlight, PaysHere, Pours, SpotMoves, SpotThing, WayUp, guardOf, liveThings, thingAt, thingStrip, wakes, wouldDo } from "../spot-board.tsx";
@@ -356,6 +357,7 @@ const AIM_RING = 46;
 export function PhoneFight(props: Props) {
   const { model: m, send, box } = props;
   const underStory = useStrips(m.shell.intro, box.size.w);
+  useDeathNear(m.obs ?? null);
   const on = useHandOn(), text = useTextFactor();
   /** The card the last press of a finger was on. */
   const pressed = useRef<number | null>(null);

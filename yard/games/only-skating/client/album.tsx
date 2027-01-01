@@ -46,7 +46,7 @@ export function Album(props: { readonly box: DesignBox; readonly died: readonly 
   const { w, h } = props.box.size, form = props.box.form === "phone" ? "phone" : "desk", z = WALL[form], [large, setLarge] = useState<Death | null>(null);
   const shut = (): void => (large === null ? props.onShut() : setLarge(null));
   useEscape(true, shut);
-  const wide = Math.floor((w - 2 * z.at - (z.row - 1) * z.gap) / z.row), print = (on: boolean): CSSProperties => ({ width: wide, height: Math.round((wide * 2) / 3), padding: 0, boxSizing: "border-box", border: `${z.edge}px solid ${on ? COSTS.bone : "#252b36"}`, background: on ? COSTS.bone : "#11151c", borderRadius: 0, overflow: "hidden", display: "grid", placeItems: "center", color: "#3a4352", fontSize: Math.round(wide * 0.3), lineHeight: 1 });
+  const wide = Math.floor((w - 2 * z.at - (z.row - 1) * z.gap) / z.row), print = (on: boolean): CSSProperties => ({ width: wide, height: Math.round((wide * 2) / 3), padding: 0, boxSizing: "border-box", border: `${z.edge}px solid ${on ? COSTS.bone : "#252b36"}`, background: "#11151c", borderRadius: 0, overflow: "hidden", display: "grid", placeItems: "center", color: "#3a4352", fontSize: Math.round(wide * 0.3), lineHeight: 1 });
   const big = Math.min(w * 0.94, (h * 0.94 * 3) / 2);
   return (
     <div data-region="album" role="dialog" aria-label={ALBUM} onClick={shut} style={{ position: "absolute", inset: 0, zIndex: "var(--z-dialog)", background: "rgb(7 10 16 / .97)", color: COSTS.bone, display: "flex", flexDirection: "column", justifyContent: "center", gap: form === "phone" ? 8 : 20, padding: `0 ${z.at}px`, boxSizing: "border-box", cursor: "pointer" }}>
@@ -67,7 +67,7 @@ export function Album(props: { readonly box: DesignBox; readonly died: readonly 
       </div>
       {large !== null && (
         <div onClick={(e) => (e.stopPropagation(), setLarge(null))} style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: "rgb(7 10 16 / .92)" }}>
-          <div style={{ width: Math.round(big), height: Math.round((big * 2) / 3), boxSizing: "content-box", border: `${z.edge * 2}px solid ${COSTS.bone}`, overflow: "hidden" }}><Art artKey={deathKey(large)} w={Math.round(big)} h={Math.round((big * 2) / 3)} fit="cover" /></div>
+          <div style={{ width: Math.round(big), height: Math.round((big * 2) / 3), boxSizing: "content-box", border: `${z.edge * 2}px solid ${COSTS.bone}`, background: "#11151c", overflow: "hidden" }}><Art artKey={deathKey(large)} w={Math.round(big)} h={Math.round((big * 2) / 3)} fit="cover" /></div>
         </div>
       )}
     </div>

@@ -8,8 +8,12 @@ import { useEffect, useState } from "react";
 import type { DesignBox, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { FIGHTS } from "../content/keys.ts";
+import { art } from "./art.tsx";
+import { paintedBy } from "./deaths.ts";
 import { kerbH } from "./kerb.tsx";
 import { CURVE } from "./pace.ts";
+import type { SkateObs } from "./shape.tsx";
 import { COSTS } from "./skin/palette.ts";
 
 /** ms: the fight's last picture, the painting's coming down, how long it stands, and its way back. */
@@ -24,6 +28,18 @@ export const deathSounds: readonly SoundAsk[] = [{ sound: "land.hit.4", after: A
 const LIES = { desk: { x: 0.022, wide: 0.555, edge: 9, foot: 36, turned: -1.3, text: 20 }, phone: { x: 0.03, wide: 0.515, edge: 5, foot: 25, turned: -1, text: 14 } } as const;
 /** Over the whole page less of its height is seen than is painted: so much of that is cut from its top, the rest from its foot, which is only ground. */
 const FROM_TOP = 0.28;
+
+/**
+ * A page comes once its pictures are there, so on a slow line she lay there for seconds before the painting came (the public page, 1 January
+ * 2027). It is fetched as soon as it may be wanted: from the first turn at a hard fight and a boss's, else when she is down to two fifths.
+ */
+export function useDeathNear(o: SkateObs | null): void {
+  const enc = o?.screen.view === "encounter" ? o.screen : null, near = o !== null && enc !== null && ((FIGHTS[enc.case.id.replace(/_/g, "-")]?.tier ?? "normal") !== "normal" || o.run.hp * 5 <= o.run.maxHp * 2);
+  const by = near ? paintedBy(enc.enemies.filter((e) => e.hp > 0).map((e) => String(e.enemy))).join() : "";
+  useEffect(() => {
+    for (const key of by === "" ? [] : by.split(",")) new Image().src = art.picture(key)!;
+  }, [by]);
+}
 
 export function Death(props: { readonly picture: string; readonly box: DesignBox; /** The page has come out of the fight just now, and things may move. */ readonly comes: boolean; readonly onThere: () => void; readonly says: string; /** What is written on its edge, and opens more (album.tsx). */ readonly edge: ReactNode }): ReactNode {
   const { size } = props.box, form = props.box.form === "phone" ? "phone" : "desk", lies = LIES[form], page = size.h - kerbH(props.box);
