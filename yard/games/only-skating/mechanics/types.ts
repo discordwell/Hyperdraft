@@ -1136,6 +1136,8 @@ export type LineView = {
   readonly nextShuts: Shuts | null;
   /** Whoever is next steps in as soon as only one of them is left (`SpotRow.beside`). */
   readonly nextAtOne: boolean;
+  /** Whoever is next steps in as this turn ends, whoever still stands: in the fight of one of the gods' (`spots.ts` `nextOnTurn`). */
+  readonly nextOn: number | null;
   /** How he comes in, in a sentence, where it isn't as the room is cleared; `nextHits` says nothing where what he then does goes by his place among them. */
   readonly nextComes: string | null;
   /** The flips of this turn, a landing in the middle of it past or not: what Primo goes by. */

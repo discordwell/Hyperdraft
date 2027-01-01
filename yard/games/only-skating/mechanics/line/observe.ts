@@ -44,7 +44,7 @@ import { atHer, herLine, velvetOf, takesAllIn } from "./park.ts";
 import { asItEnds, asItRides, hatCoin, heldTo, landRefusal, landable, landsFree, landsOnThing, notched, oneWay, rideRefusal, skateFor, thingInReach, unreached } from "./payload.ts";
 import { comesToMuch, lotNames, nextSaid, takesBlock } from "./arrives.ts";
 import { figure as large, partsSaid } from "./multiplier.ts";
-import { READS_KINDS, arrivesHere, fallsFor, goWith, kindsReadBy, landCosts, payWords, rowOf, spotComes, spotAsksAfter, spotBeside, spotByPlace, spotHears, spotHearsLandings, spotRises, spotShows, spotSigns, spotView, stepIn, swingsHere, would } from "./spots.ts";
+import { READS_KINDS, arrivesHere, fallsFor, goWith, kindsReadBy, landCosts, nextOnTurn, payWords, rowOf, spotComes, spotAsksAfter, spotBeside, spotByPlace, spotHears, spotHearsLandings, spotRises, spotShows, spotSigns, spotView, stepIn, swingsHere, would } from "./spots.ts";
 import type { SpotHeard } from "./spot-verbs.ts";
 import { LEFT_ALONE, pastShut } from "./spot-verbs.ts";
 import { shutsOut } from "./shuts.ts";
@@ -428,7 +428,7 @@ function stepsIn(es: EncSim, wave: number, come: readonly EnemyId[]): number {
 /** What an end of her turn says that leaves one of them (`stepsInBeside`): who is next steps in beside him, and hits her. */
 function besideWords(es: EncSim, s: LineState, landing: Landing | null = null): string {
   const { next, nextSwing } = nextIn(es, s, landing), n = next.reduce((sum, x) => sum + x.n, 0);
-  return `One is left: ${stepIn(n)} and ${n === 1 ? "hits" : "hit"} you for ${nextSwing}.`;
+  return `${nextOnTurn(es) === null ? `One is left: ${stepIn(n)}` : capitalize(stepIn(n))} and ${n === 1 ? "hits" : "hit"} you for ${nextSwing}.`;
 }
 
 /** Those of a wave still to come who do come (a place can keep some away, spot-verbs.ts `onlyCome`). */
@@ -463,7 +463,7 @@ function firstTurnHits(es: EncSim, s: LineState): number | null {
 const withPurse = (es: EncSim, gold: number): EncSim => (gold === es.run.gold ? es : encSim({ game: es.game, state: { ...es.state, run: { ...es.state.run, gold } }, log: es.log }));
 
 /** The wave a cleared room brings, each kind of foe once with its count, or nobody, and each after it; and what they do as they come. */
-function nextIn(now: EncSim, s: LineState, landing: Landing | null = null, found: EncSim = now): Pick<LineView, "next" | "nextThen" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes" | "nextShuts" | "nextAtOne" | "nextComes"> {
+function nextIn(now: EncSim, s: LineState, landing: Landing | null = null, found: EncSim = now): Pick<LineView, "next" | "nextThen" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes" | "nextShuts" | "nextAtOne" | "nextOn" | "nextComes"> {
   const es = pastShut(now, landing);
   const i = es.enc.waves.findIndex((w) => w.came === 0);
   const slots = waveSlots(es, i);
@@ -483,6 +483,7 @@ function nextIn(now: EncSim, s: LineState, landing: Landing | null = null, found
     nextDoes,
     nextShuts: shutsOut(es, s, nextDoes),
     nextAtOne: slots.length > 0 && spotBeside(es, s),
+    nextOn: slots.length > 0 ? nextOnTurn(es) : null,
     nextComes: comes,
   };
 }

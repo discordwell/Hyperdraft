@@ -9,7 +9,7 @@
 
 import type { EncSim, EnemyUid, FoeAttack, FoeTrait, SizedAttack } from "../../../../packages/core/src/index.ts";
 import { emitMech, enemyByUid } from "../../../../packages/core/src/index.ts";
-import { PAST, blowTimes, DAEMONS, HALF, HALVES, NAMES, daemonAt, daemonOf, healthAt, nameIn, numberAt, numbersOf, timesAt } from "../debt/daemons.ts";
+import { PAST, blowTimes, DAEMONS, HALF, HALVES, NAMES, daemonAt, daemonOf, healthAt, nameIn, numberAt, numbersOf, swallowsAt, timesAt } from "../debt/daemons.ts";
 import type { DaemonKey } from "../debt/daemons.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import { daemonBy, daemonsStanding, debtOf } from "../state.ts";
@@ -61,12 +61,15 @@ export function leftAlone(es: EncSim, s: LineState): Readonly<Record<string, num
 
 // ---- Old Bellyful: a small landing is a meal ---------------------------------------------------------------------------------
 
+/** What a landing has to reach now or he swallows it: his number, and never more than what he has left, or he would swallow one that fells him and she would sit there and wait. */
+const underNow = (es: EncSim, uid: number, on: DaemonOn): number =>
+  Math.min(swallowsAt(debtTuning(es.game), es.run.act, debtOf(es)?.here?.is === "gate" ? "gate" : "road", es.run.difficulty === "hard", on.times), enemyByUid(es, uid as EnemyUid)?.hp ?? 0);
 /** What a landing of `n` is on him who swallows: all of it gone in (`deals` 0), or all of it and what he has in there with it; null for anybody else. */
 export function onBelly(es: EncSim, s: LineState, uid: number, n: number): { readonly deals: number; readonly belly: number } | null {
   const his = hisOf(es, uid);
   if (his?.key !== "old_bellyful" || his.on === null) return null;
   const has = watchedOf(s).belly[uid] ?? 0;
-  return n < size(es, numbers(es, his.key).under, his.on) ? { deals: 0, belly: has + n } : { deals: n + has, belly: 0 };
+  return n < underNow(es, uid, his.on) ? { deals: 0, belly: has + n } : { deals: n + has, belly: 0 };
 }
 /** The landing has come down on him: it lies in his belly, or what lay there is out. */
 export function swallows(es: EncSim, s: LineState, uid: number, n: number): void {
@@ -172,7 +175,7 @@ export function deedsNow(es: EncSim, s: LineState): readonly DeedView[] {
         case "seen_it": return { seen: w.before, fresh: newKind(s) };
         case "fine_print": return { card: lastTrick(s)?.uid ?? null, times: hitOf(es, key, on) };
         case "butchers_bill": return axeNow(es, uid) ? { axe: true, off: knocked(es, s, on) } : { axe: false };
-        case "old_bellyful": return { under: size(es, n.under, on), belly: w.belly[uid] ?? 0 };
+        case "old_bellyful": return { under: underNow(es, uid, on), belly: w.belly[uid] ?? 0 };
         case "too_much": return { held: t.kinds };
         case "told_you_so": return { boards: boardsNow(es, on) };
         default: return {};

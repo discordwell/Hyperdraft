@@ -79,6 +79,11 @@ export const PAST: ReadonlySet<string> = new Set<DaemonKey>(["good_boy", "seen_i
 export const blowTimes = (key: string, times: number | undefined): number => (PAST.has(key) ? 1 : (times ?? 1));
 /** His health, for one body of him. */
 export const healthAt = (t: DebtTuning, key: string, act: number, where: Where, hard: boolean, times = 1): number => numberAt(t, key === HALF ? numbersOf(t, key).half : numbersOf(t, key)[where], act, hard, "health", times);
+/** Of his health as he comes, the most Old Bellyful's number is: more, and only one landing for all of him would open him. */
+const BELLY_MOST = 0.75;
+/** What a landing has to reach or it goes into Old Bellyful's belly, as he comes. */
+export const swallowsAt = (t: DebtTuning, act: number, where: Where, hard: boolean, times = 1): number =>
+  Math.round(Math.min(numberAt(t, numbersOf(t, "old_bellyful").under, act, hard, "health", times), BELLY_MOST * healthAt(t, "old_bellyful", act, where, hard, times)));
 /** How many of a small one come at once. */
 export const manyAt = (t: DebtTuning, key: string, act: number): number => Math.max(1, numbersOf(t, key).n?.[at(act)] ?? 1);
 /** The Weepers are one foe with one bar, however many of them hold one another up. */
@@ -103,7 +108,7 @@ export const DOES: Readonly<Record<DaemonKey, string>> = {
   told_you_so: "His boards say what he has seen you do, this turn and the next two: LAND or RIDE, never three times the same. Do it, and the staff hits you. Do the other, and he can't believe it.",
 };
 /** His blow in a sentence, at the numbers of the act and the setting. */
-export function blowWords(t: DebtTuning, key: DaemonKey, act: number, hard: boolean, times = 1): string {
+export function blowWords(t: DebtTuning, key: DaemonKey, act: number, where: Where, hard: boolean, times = 1): string {
   const n = numbersOf(t, key), blow = (x: PerAct | undefined): number => numberAt(t, x, act, hard, "blow", times), size = (x: PerAct | undefined): number => numberAt(t, x, act, hard, "health", times), hit = numberAt(t, key === HALF ? n.halfHit : n.hit, act, hard, "blow", blowTimes(key, times));
   const past = "Block doesn't stop it.";
   switch (key) {
@@ -113,7 +118,7 @@ export function blowWords(t: DebtTuning, key: DaemonKey, act: number, hard: bool
     case "seen_it": return `The whip takes ${hit}. ${past}`;
     case "fine_print": return `${hit === 1 ? "Here it is once what that trick is worth." : hit === 2 ? "Here it is twice what that trick is worth." : `Here it is ${numberWord(hit)} times what that trick is worth.`} ${past}`;
     case "butchers_bill": return `The axe hits you for ${hit}, and ${blow(n.less)} less for each ${size(n.per)} you land on him in that turn. The whip hits you for ${blow(n.whip)}.`;
-    case "old_bellyful": return `He swallows a landing under ${size(n.under)}. The bell hits you for ${hit}.`;
+    case "old_bellyful": return `He swallows a landing under ${swallowsAt(t, act, where, hard, times)}. The bell hits you for ${hit}.`;
     case "too_much": return `Each arm hits you for ${hit}.`;
     case "told_you_so": return `The staff takes ${hit}. ${past}`;
     default: return `Each hits you for ${hit}.`;

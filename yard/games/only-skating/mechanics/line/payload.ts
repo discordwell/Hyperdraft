@@ -33,7 +33,7 @@ import { armOut, bringReceiver, heldUp, velvetOf, weigh } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
 import { closeInAnyway, grabber, payHeld, rideOn } from "./ride.ts";
 import { oneOf } from "./say.ts";
-import { bringingIn, landCost, landCosts, spotBehind, spotBeside, spotLands, spotNow, spotOut, spotOutSays, spotTakesCoin, spotTraits, spotTurnEnds, targetNow } from "./spots.ts";
+import { bringingIn, nextOnTurn, landCost, landCosts, spotBehind, spotBeside, spotLands, spotNow, spotOut, spotOutSays, spotTakesCoin, spotTraits, spotTurnEnds, targetNow } from "./spots.ts";
 import type { ThingNow } from "./spots.ts";
 import { freshLine, landingOpens } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
@@ -564,11 +564,13 @@ export function asItEnds<Foe extends EnemyUid | null>(es: EncSim, s: LineState, 
 /**
  * Act 2's rule on Hard (docs/yard/only-skating/hard-round-2.md): with only one of them left as her turn ends, whoever is next
  * steps in beside him and hits her at once. Not beside one who has only just come in: he is the room she has still to clear.
- * Whoever stands counts, one of the gods' too.
+ * Whoever stands counts, one of the gods' too. In one of the gods' own fight (daemons.md, 3) the next steps in as every second
+ * turn ends, however many stand, but not in the turn in which a cleared room has let somebody in already.
  */
 function stepsInBeside(es: EncSim, s: LineState): void {
-  const up = es.enc.enemies.filter((e) => e.hp > 0), next = es.enc.waves.findIndex((w) => w.came === 0);
-  if (es.enc.outcome !== null || next === -1 || up.length !== 1 || up[0]!.justIn === true || !spotBeside(es, s)) return;
+  const up = es.enc.enemies.filter((e) => e.hp > 0), next = es.enc.waves.findIndex((w) => w.came === 0), on = nextOnTurn(es);
+  if (es.enc.outcome !== null || next === -1 || up.length === 0) return;
+  if (on === null ? up.length !== 1 || up[0]!.justIn === true || !spotBeside(es, s) : on !== es.enc.turn || up.some((e) => e.justIn === true && /^w\d/.test(e.origin))) return;
   emitMech(es, LINE, LINE_EV.beside, waveSlots(es, next).length);
   callWave(es);
 }

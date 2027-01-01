@@ -11,7 +11,7 @@
 // what any one trick is.
 
 import type { ActionId, CardUid, CaseDef, EncSim, EnemyId, EnemySlot, EnemyUid, FallenFoe, FoeAttack, FoeTrait, Json, SizedAttack } from "../../../../packages/core/src/index.ts";
-import { caseDef, caseSlots, emitMech, enemyByUid } from "../../../../packages/core/src/index.ts";
+import { capitalize, caseDef, caseSlots, emitMech, enemyByUid } from "../../../../packages/core/src/index.ts";
 import { daemonsStanding, debtOf, featsInput, godsWatch } from "../state.ts";
 import { settle } from "../feats.ts";
 import { IN_THE_AIR, daemonOut, daemonTraits, moreOfHis } from "./daemons.ts";
@@ -125,11 +125,19 @@ export function swingsHere(es: EncSim, s: LineState, landing: Landing | null): S
 
 /** Whether whoever is next steps in here as soon as only one of them is left. */
 export const spotBeside = (es: EncSim, s: LineState): boolean => isHard(es) && here(es, s)?.row.beside === true;
+/** In the fight of one of the gods' at his own stop, the next lot steps in as every so manieth turn ends, whoever still stands. */
+const EVERY = 2;
+/**
+ * The turn whose end lets in whoever is next, this one or one to come, where it goes by the turn: in his own fight, on both settings; null anywhere else. Regression
+ * (counted, 2027-01-01): they came as the room was cleared, so she left two of his people there with 2 and 3 health, who did her no harm, and built up
+ * her line for nine turns: half of his fights in Act 2 went on past nine.
+ */
+export const nextOnTurn = (es: EncSim): number | null => (debtOf(es)?.here?.is !== "him" ? null : Math.ceil(Math.max(1, es.enc.turn) / EVERY) * EVERY);
 /** So many come at once, as a sentence goes on: "the next steps in", "the next two step in". */
 export const stepIn = (n: number): string => (n === 1 ? "the next steps in" : `the next ${numberWord(n)} step in`);
 /** How whoever is next, `n` of them, comes in, where the place has its own way, or null for as the room is cleared. `goesOn`: her turn goes on after the landing (Double Set), and one that clears the room lets them in there and then. */
 export const spotComes = (es: EncSim, s: LineState, n: number, goesOn: boolean): string | null =>
-  spotBeside(es, s) ? (goesOn ? `With none of them left ${stepIn(n)} at once, and with only one left as your turn ends.` : `With only one of them left, or none, ${stepIn(n)} as your turn ends.`) : (here(es, s)?.row.comes ?? null);
+  nextOnTurn(es) !== null ? `${capitalize(stepIn(n))} as turn ${nextOnTurn(es)} ends, whoever still stands.` : spotBeside(es, s) ? (goesOn ? `With none of them left ${stepIn(n)} at once, and with only one left as your turn ends.` : `With only one of them left, or none, ${stepIn(n)} as your turn ends.`) : (here(es, s)?.row.comes ?? null);
 /** Whether what he then does goes by his place among them. */
 export const spotByPlace = (es: EncSim, s: LineState): boolean => here(es, s)?.row.byPlace === true;
 

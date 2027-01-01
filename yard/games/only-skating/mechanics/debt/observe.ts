@@ -181,7 +181,7 @@ export function debtRules(t: DebtTuning = DEBT_TUNING): readonly MechRule[] {
     },
     {
       id: "debt.fight",
-      text: `Whoever was at his stop is driven out, and the place has no rule of its own while he is there. In Act 1 his small ones come: ${list(KINDS.map(small))}. In Act 2 they come first and the middle one after them: ${ranks("middle")}. In Act 3 the great one comes last: ${ranks("great")}. Win, and the debt is gone and his marks with it.`,
+      text: `Whoever was at his stop is driven out, and the place has no rule of its own while he is there. In Act 1 his small ones come: ${list(KINDS.map(small))}. In Act 2 they come first and the middle one after them: ${ranks("middle")}. In Act 3 the great one comes last: ${ranks("great")}. The next of them steps in once those before him are down, and as every second turn ends, whoever still stands. Win, and the debt is gone and his marks with it.`,
     },
     {
       id: "debt.gate",
