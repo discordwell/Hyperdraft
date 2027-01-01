@@ -637,6 +637,9 @@ export const story: Bible = {
     { path: "death/brother", text: "Yours is bigger.", story: true },
     { path: "death/lord", text: "Don't you think it's just like her?", story: true },
     { path: "death/own_doing", text: "Nobody touched her.", story: true },
+    { path: "death/weeper", text: "One more verse!", story: true },
+    { path: "death/two_for_one", text: "Two for the price of one.", story: true },
+    { path: "death/her_highness", text: "It was beautiful, though. Everybody cried.", story: true },
     // 2026-12-19, LN611 and LN621: the owner's names for the feats, kept as he gave them. The screen's words, T3's rules.
     { path: "feat/four-of-a-kind", text: "Ultimate", story: false },
     { path: "feat/three-kinds", text: "Hat Trick", story: false },
