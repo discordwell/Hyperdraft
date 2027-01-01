@@ -1325,35 +1325,44 @@
   "top": 1.021
  },
  "receiver": {
-  "who": "a horned thing twice as tall as a tall woman, hide like wet slate, a hooked blade, and in its chest a hollow in the exact shape of a woman with her arms up; over the hide it wears guards, plates and pads that were other people's; turned half towards us",
   "boss": true,
+  "who": "A ballerina of hell, twice as tall as a man and as strong as any giant: a champion's shoulders, powerful arms and legs, all of it a dancer's. She balances on the very tip of one black satin toe, clear air under it, both arms in a perfect round over her head. A high-necked black velvet bodice, black tights, a stiff tutu of small black wings in layers. Two curved horns bend together into a tiara over a sharp black bob. A woman of thirty-five, dark lips, radiantly happy",
   "sheets": [
    {
     "poses": {
-     "stands": "it stands and holds the hollow in its chest open with one hand, the blade low.",
-     "draws": "the blade raised high behind it."
+     "stands": "on one toe, the other foot at her knee, both arms in a perfect round over her head.",
+     "draws": "in the air in a huge flying split, legs stretched exactly level, arms wide."
+    },
+    "foot": {
+     "draws": [
+      0.5,
+      1
+     ]
     }
    },
    {
     "poses": {
-     "lands": "the blade has come round before it, low and hooked.",
-     "second": "it bows forward, the hollow wide open like a door."
-    },
-    "size": 1.14
+     "lands": "a high kick forward from one toe, the other leg shot out straight like a battering ram, arms still graceful, still smiling.",
+     "second": "a deep perfect curtsey, one leg far behind her, both arms spread like wings, head bowed, smiling."
+    }
    },
    {
     "poses": {
-     "takes": "it has reached far out to the left with the hooked blade, and the hook has caught behind the edge of a heavy steel shield that nobody holds any more and tears it away towards itself.",
-     "hit": "it is hit: plates and pads burst off it."
-    },
-    "size": 1.0
+     "takes": "an arabesque: on one toe she leans far forward to the left, one leg stretched high behind her, one arm reaching out as far as it goes, the fingers just closing on something small.",
+     "hit": "a whirling turn on one toe, tutu and wings flung out flat all round her, one foot at her knee, arms crossed over her chest."
+    }
    },
    {
     "poses": {
-     "kneels": "down on one knee, one hand on the ground, horns forward.",
-     "lies": "it has fallen in on itself, an empty hide with horns, plates round it."
+     "kneels": "the dying swan: she has sunk down over one stretched leg, folded forward over it, both arms crossed at the wrists before her, head on her arms.",
+     "lies": "she lies quite still on her side in the same perfect line, as if laid there, tutu like a fan, eyes shut, smiling."
     },
-    "size": 1.14
+    "foot": {
+     "lies": [
+      0.5,
+      1
+     ]
+    }
    }
   ]
  },
@@ -1782,36 +1791,6 @@
     "poses": {
      "hit": "he is hit: feathers burst off him in all colours, one wing over his face.",
      "lies": "he lies on his back like a shot parrot, wings open, claws in the air, the staff broken across him."
-    }
-   }
-  ]
- },
- "her_highness": {
-  "who": "A ballerina of hell, twice as tall as a man and as strong as any giant: a champion's shoulders, powerful arms and legs, all of it a dancer's. She balances on the very tip of one black satin toe, clear air under it, both arms in a perfect round over her head. A high-necked black velvet bodice, black tights, a stiff tutu of small black wings in layers. Two curved horns bend together into a tiara over a sharp black bob. A woman of thirty-five, dark lips, radiantly happy",
-  "boss": true,
-  "sheets": [
-   {
-    "poses": {
-     "stands": "on one toe, the other foot at her knee, both arms in a perfect round over her head.",
-     "draws": "in the air in a huge flying split, legs stretched exactly level, arms wide."
-    }
-   },
-   {
-    "poses": {
-     "lands": "a high kick forward from one toe, the other leg shot out straight like a battering ram, arms still graceful, still smiling.",
-     "second": "a deep perfect curtsey, one leg far behind her, both arms spread like wings, head bowed, smiling."
-    }
-   },
-   {
-    "poses": {
-     "takes": "an arabesque: on one toe she leans far forward to the left, one leg stretched high behind her, one arm reaching out as far as it goes, the fingers just closing on something small.",
-     "hit": "a whirling turn on one toe, tutu and wings flung out flat all round her, one foot at her knee, arms crossed over her chest."
-    }
-   },
-   {
-    "poses": {
-     "kneels": "the dying swan: she has sunk down over one stretched leg, folded forward over it, both arms crossed at the wrists before her, head on her arms.",
-     "lies": "she lies quite still on her side in the same perfect line, as if laid there, tutu like a fan, eyes shut, smiling."
     }
    }
   ]
