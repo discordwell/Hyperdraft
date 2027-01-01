@@ -244,7 +244,9 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   if (landing.fells.length > 0) words.push(`Fells ${andList(landing.fells.map((uid) => named(es, uid)))}.`);
   const go = goWith(es, s, landing);
   words.push(...fallenWords(es, s, landing, go));
-  if (!landing.endsFight) words.push(...comesThen(es, landing.fells.filter((uid) => !landing.up.includes(uid)), go));
+  // What the gods' own make of it: who comes as one of them falls, and what goes into a belly.
+  const own: string[] = landing.endsFight ? [] : [...comesThen(es, landing.fells.filter((uid) => !landing.up.includes(uid)), go)];
+  words.push(...own);
   const besides = es.enc.enemies.flatMap((e) => (landing.up.includes(e.uid) ? (spotRises(es, s, e.enemy)?.besides ?? []) : [])).join(" ");
   if (besides !== "") words.push(besides);
   if (landing.trick !== undefined) words.push(landing.trick.says);
@@ -253,6 +255,7 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   const her = velvetOf(es), brings = her !== null && run().heard.some((h) => h.ev === LINE_EV.receiver && h.at === "end"), onHer = brings && her.uid === target?.uid;
   const comesOut = brings ? outWords(es, onHer ? "her" : named(es, her.uid), her.uid, landing.fells, run().heard) : null;
   if (comesOut !== null) words.push(comesOut);
+  if (target !== undefined && !landing.fells.includes(foe) && !go.has(foe)) own.push(...bellyWords(es, s, target, landing.deals));
   if (!onHer && target !== undefined && !landing.fells.includes(foe) && !go.has(foe)) words.push(...stillStands(es, s, target, landing, landing.endsFight ? null : (run().stands.get(foe) ?? null)));
   if (landing.heldLands > 0) words.push(`The ${landing.heldLands} hanging lands on you.`);
   const hand = handFor(es, s), fixes = fixesOf(es, s, run);
@@ -312,7 +315,7 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   if (then !== null) words.push(then.says);
   if (s.bailed) words.push(CAUGHT);
   const signs = c === null || !heard ? [] : spotSigns(es, s, c.heard);
-  return { ...(signs.length === 0 ? {} : { signs }), ...(c === null || c.collected === 0 ? {} : { collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }), ...(c.wears === null ? {} : { wears: c.wears }) }), payload, foe: aim, words: words.join(" "), ...(beside === null ? {} : { beside }), landing: then === null ? landing : { ...landing, trick: then }, letsGo: home.debts.length, ...(gone === "" ? {} : { gone }), brings, ...(comesOut === null ? {} : { comesOut }), goesOn, ...(besides === "" ? {} : { besides }), ...(costs === null ? {} : { costs: costs.says, ...(costs.hook === true ? { hook: true as const } : {}) }), ...(lets?.mark === undefined || lets.n === 0 || lets.paid !== true ? {} : { lets: { mark: lets.mark, says: lets.says } }), ...(lets === null || !comesToMuch(lets) ? {} : { arrives: lets }), ...(hand === null ? {} : { longest: hand.tricks }), ...(fixes === null ? {} : { fixes }), ...(notches === null ? {} : { notches }), ...(pile === null ? {} : { pile }), ...(mark === null ? {} : { mark }), ...(blows === undefined ? {} : { blows }) };
+  return { ...(own.length === 0 ? {} : { own: own.join(" ") }), ...(signs.length === 0 ? {} : { signs }), ...(c === null || c.collected === 0 ? {} : { collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }), ...(c.wears === null ? {} : { wears: c.wears }) }), payload, foe: aim, words: words.join(" "), ...(beside === null ? {} : { beside }), landing: then === null ? landing : { ...landing, trick: then }, letsGo: home.debts.length, ...(gone === "" ? {} : { gone }), brings, ...(comesOut === null ? {} : { comesOut }), goesOn, ...(besides === "" ? {} : { besides }), ...(costs === null ? {} : { costs: costs.says, ...(costs.hook === true ? { hook: true as const } : {}) }), ...(lets?.mark === undefined || lets.n === 0 || lets.paid !== true ? {} : { lets: { mark: lets.mark, says: lets.says } }), ...(lets === null || !comesToMuch(lets) ? {} : { arrives: lets }), ...(hand === null ? {} : { longest: hand.tricks }), ...(fixes === null ? {} : { fixes }), ...(notches === null ? {} : { notches }), ...(pile === null ? {} : { pile }), ...(mark === null ? {} : { mark }), ...(blows === undefined ? {} : { blows }) };
 }
 
 /** What becomes of the cards, but in a fight that is won: one of them may put the line back on her draw pile (From the Top). */
@@ -386,15 +389,20 @@ function fallenWords(es: EncSim, s: LineState, landing: Landing, go: ReadonlySet
   });
 }
 
+/** What a landing is to Old Bellyful, in a sentence: it goes in, or what he has in there counts with it; none for anybody else. */
+function bellyWords(es: EncSim, s: LineState, foe: EnemyState, deals: number): readonly string[] {
+  const had = watchedOf(s).belly[foe.uid] ?? 0, belly = onBelly(es, s, foe.uid, deals);
+  return belly === null ? [] : belly.deals === 0 ? [`${capitalize(foeName(es, foe))} swallows it: ${belly.belly} in his belly.`] : had > 0 ? [`The ${had} he has swallowed come out with it.`] : [];
+}
 /** What a landing leaves of the foe it is on, one it does not fell: what the foe makes of it, where he `stands` as his turn comes, once the place, her cards and her parts are through with him too (null: he is down by then, or up again), and what comes back. */
 function stillStands(es: EncSim, s: LineState, foe: EnemyState, { deals }: Landing, stands: number | null): string[] {
   const name = capitalize(foeName(es, foe));
   if (shrugsOff(es, foe.uid, deals)) return [`${name} is not impressed.`];
-  const had = watchedOf(s).belly[foe.uid] ?? 0, belly = onBelly(es, s, foe.uid, deals);
-  if (belly?.deals === 0) return [`${name} swallows it: ${belly.belly} in his belly.`];
+  const belly = bellyWords(es, s, foe, deals);
+  if (onBelly(es, s, foe.uid, deals)?.deals === 0) return [...belly];
   const left = standsAt(es, s, foe.uid, deals);
   const back = spitHits(es, foe.uid, foe.hp - left);
-  return [...(belly !== null && had > 0 ? [`The ${had} he has swallowed come out with it.`] : []), ...(seenShare(es, s, foe.uid, deals) > 1 ? [`${name} has seen better.`] : []), ...(isVelvet(es, foe.uid) && left <= lineTuning(es.game).velvetFloor ? [`${name} stops at ${left}, and nothing carries on past her.`] : stands !== null ? [`${name} stands at ${stands}.`] : []), ...(back > 0 ? [`Hot fat hits you for ${back}.`] : [])];
+  return [...belly, ...(seenShare(es, s, foe.uid, deals) > 1 ? [`${name} has seen better.`] : []), ...(isVelvet(es, foe.uid) && left <= lineTuning(es.game).velvetFloor ? [`${name} stops at ${left}, and nothing carries on past her.`] : stands !== null ? [`${name} stands at ${stands}.`] : []), ...(back > 0 ? [`Hot fat hits you for ${back}.`] : [])];
 }
 
 /** What a wave's blow as it steps in (core `WaveDef.onIn`) comes to with these of it here. */

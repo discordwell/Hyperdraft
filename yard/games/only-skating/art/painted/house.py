@@ -26,7 +26,7 @@ WHO = {
     "skinner": ("skinner", 1.47, "stands", "draws"), "weeper": ("weeper", 1.41, "stands", "draws"), "heel": ("heel", 1.41, "stands", "draws"), "two_for_one": ("two_for_one", 1.28, "stands", "draws"),
 }
 #: What does not stand on its foot: the point of it that stays where it is, in shares of its cut (an arm by where it comes out).
-FEET = {"arm_up": (.9, .93), "arm_out": (.94, .5)}
+FEET = {"arm_up": (.68, .82), "arm_out": (.89, .62)}
 #: One Scuff, px, in the picture of the people; and how high each sheet of things is laid, px a row.
 UNIT = 96
 THINGS = {
@@ -38,7 +38,7 @@ THINGS = {
 #: The graphic's inks: black, bone, pink for what is red, and teal for what is green.
 INKS = [(22, 18, 18), (240, 230, 204), (236, 24, 142), (0, 158, 142)]
 #: What is left of a glass case of the Collector's, and what stood in it (specimens.ts).
-CASE = ["label", "tag", "shard", "base"]
+CASE = ["label", None, "shard", "base"]
 LINE = ["arm", "leap", "arabesque", "stag", "spin", "toe"]
 
 
@@ -52,7 +52,7 @@ def printed(page, px=1):
     """The same as a skateboard's graphic, for the last blow of the game (prints.py): flat inks inside a black line, the blacks and the bones first. `px`: how many times as large as the people of the house it is painted."""
     a = np.asarray(page).astype(float); on = a[..., 3] > 110; rgb = np.stack([ndimage.gaussian_filter(a[..., i], 1.1 * px) for i in range(3)], -1); lum = rgb.mean(-1); hue = rgb.max(-1) - rgb.min(-1)
     out = np.zeros_like(a); out[..., :3] = INKS[0]; out[lum > 104, :3] = INKS[1]
-    for k, ink in ((0, INKS[2]), (1, INKS[3])): out[(hue > 46) & (rgb.argmax(-1) == k), :3] = ink
+    for k, ink in ((0, INKS[2]), (1, INKS[3])): out[(hue > 46) & (lum < 132) & (rgb.argmax(-1) == k), :3] = ink
     edge = on & ~ndimage.binary_erosion(on, iterations=round(2 * px)); out[edge, :3] = INKS[0]; out[..., 3] = np.where(on, 255, 0)
     return Image.fromarray(out.astype("uint8"))
 
@@ -92,6 +92,7 @@ def main(raw):
         moves.append((name, Image.fromarray(part).resize((round((x1 - x0) * k), round((y1 - y0) * k)), Image.LANCZOS), (0, (low - y0) * k)))
     im = Image.open(raw / "hh-label.png").convert("RGBA"); px = np.asarray(im); case = []
     for name, (x0, y0, x1, y1, mask) in zip(CASE, cuts(im, len(CASE), 1)):
+        if name is None: continue
         part = px[y0:y1, x0:x1].copy(); part[..., 3] = np.where(mask[y0:y1, x0:x1], part[..., 3], 0); k = 250 / (x1 - x0); one = Image.fromarray(bleed(part)).resize((250, max(1, round((y1 - y0) * k))), Image.LANCZOS); case.append((name, one, (125, one.height)))
     rows = {"CASE_THINGS": packed(case, "case-things", 100), "HOUSE": packed(people, "house", UNIT, prints=True), "HER_THINGS": packed(things, "her-things", 100, prints=True), "HER_LINE": packed(moves, "her-line", 96, 640)}
     CUTS.write_text("// Written by art/painted/house.py: do not edit. Where everybody and everything of the last fight's house lies on its picture, as sheets.ts has it.\n\nimport type { Sheet } from './sheets.ts';\n\n" + "\n".join(f"export const {k} = {v} as const satisfies Sheet;" for k, v in rows.items()) + "\n")

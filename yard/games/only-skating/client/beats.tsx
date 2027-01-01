@@ -59,8 +59,9 @@ import { HELD, LETS_GO, falls, flightOf, hurts, joltOf, liftsOf, pullsHer, sentB
 import { HE_STRIKES } from "../mechanics/line/spot-verbs.ts";
 import { DIPPED, HAULS, PAST } from "../mechanics/line/spots-bosses.ts";
 import { CASTS, SIGNS } from "../mechanics/line/spots-hard.ts";
+import { HALF } from "../mechanics/debt/daemons.ts";
 import { MARK_COMES } from "./mark-hangs.tsx";
-import { BOOT, DIE, GONG, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
+import { BOOT, DIE, GONG, GULPS, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
 import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, TURNS_OVER, fallsBy, guards, goesRound, inLine, isFall, leavesBy, slam, trickFor } from "./skin/plays.ts";
 import type { Downed } from "./skin/tricks.ts";
 import { LET_OFF_MS } from "./let-off.tsx";
@@ -97,6 +98,8 @@ export const HOLD = {
   place: 420,
   /** Something of the place comes to somebody (a bell, the tram): until it is on him, and what it does to him is seen after. */
   comes: 560,
+  /** Old Bellyful swallows a landing. */
+  gulps: 760,
   /** The Wood Chipper chews on what it was fed. */
   chews: 620,
   /** One of the gods' comes in for a debt: until he stands (the last of his way in), and a breath more. What is said of it stands while her cards come (slice.tsx `saidAt`). */
@@ -529,6 +532,7 @@ const paidIsRead = (uid: number, cue: EventCue): readonly Beat[] =>
   paidOff(uid, placeOf(cue).list) && nextOwedComes(cue) ? [{ beat: "hold", ms: LET_OFF_MS, press: "ends" }] : [];
 
 /** What comes in as the room's next wave: a Tangle is what crawls together out of Brother Many, so it gets up from the floor there, on the cue after its own. One that fell in this step and is back gets up where it lies. */
+const HALF_UP = { ms: 560, apart: 260 } as const;
 function comesIn(e: Of<"arrived">, cue: EventCue, at: At): readonly Beat[] {
   if (fellBefore(e.enemy, cue)) {
     // One with an end of its own went down by that, so it comes up by the same run backwards, and stands by the stamp.
@@ -541,6 +545,8 @@ function comesIn(e: Of<"arrived">, cue: EventCue, at: At): readonly Beat[] {
   if (lit?.uid === (e.enemy as number)) return [{ beat: "arrive", who: lit.who, from: "right", drops: lit.drops, by: { pose: COMES_LIT, ms: BOSS_LIT.ms } }, BOSS_LIT];
   // She comes out of Velvet, who hangs there, and not from the street.
   if (foeLineOf(playedBy(at.before ?? at.obs), e.def)?.role === "receiver") return [{ beat: "arrive", who: FIG.foe(e.enemy), from: "right", by: COMES_OUT }];
+  // The halves climb out of what is left of him, where he fell, one after the other.
+  if (e.def === HALF) return [{ beat: "pose", who: FIG.foe(e.enemy), pose: RISE, as: "move", ms: HALF_UP.ms }, { beat: "sound", sound: "foe.step.wet", rate: 1.3, after: 120 }, { beat: "hold", ms: HALF_UP.apart }];
   // A sign has no turn of its own to be told after it, so it swings up as it comes in, and rings.
   if (isSign(e.def as string)) return [{ beat: "pose", who: FIG.foe(e.enemy), pose: RISE, as: "move", ms: SIGN_UP.ms }, { beat: "sound", sound: "foe.block", rate: 0.7, after: 300 }, { beat: "hold", ms: SIGN_UP.seen }];
   if (isTangle(e.def as string)) return [{ beat: "hold", ms: UP_AFTER }];
@@ -774,6 +780,9 @@ const metAtOne = (entries: readonly (GameEvent | Block<GameEvent>)[], at: At): n
 function landingBeats(entries: readonly (GameEvent | Block<GameEvent>)[], landed: Mech, at: At): readonly Beat[] {
   const hits = entries.filter((x): x is Of<"hit"> & { readonly target: Extract<UnitRef, { readonly unit: "enemy" }> } => !isBlock(x) && isFoeHit(x)).map((e) => FIG.foe(e.target.uid)), met = metAtOne(entries, at);
   if (met !== null) hits.push(FIG.foe(met));
+  // What goes into his belly is no hit, and she rides at him all the same.
+  const meal = entries.find((x) => !isBlock(x) && isMech(x, LINE, LINE_EV.swallowed));
+  if (meal !== undefined) hits.push(FIG.foe(Number((meal as Mech).about?.foe)));
   // From the last of them she rides home, further off him where she spun on her way there.
   const blowIn = (pose: string): readonly Beat[] => (hits.length === 0 ? [] : [{ beat: "attack", who: HERO, at: [...new Set(hits)], hits: hits.length, swing: "blow", weight: HERO_WEIGHT, ...(endsWith(entries, at) ? { past: true } : { rides: leavesBy(trickFor(pose)) }) }]);
   const landing = cardLanding(landed)?.landing ?? landingOn(at.before, landedOn(entries));
@@ -1224,6 +1233,11 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       return e.about?.relic === "wood_chipper" ? [hold(HOLD.chews, at.level)] : [];
     case LINE_EV.enough:
       return [stamp(HERO, "closing"), hold(HOLD.closing, at.level)];
+    // Old Bellyful opens for it, and it is gone.
+    case LINE_EV.swallowed: {
+      const him = FIG.foe(Number(e.about?.foe));
+      return [{ force: 0.3, jolt: 0, beat: "hit", who: him, amount: e.n, blocked: true, by: null }, { beat: "pose", who: him, pose: GULPS, as: "move", ms: HOLD.gulps }, { beat: "sound", sound: "foe.step.wet", rate: 0.5, gain: 5, after: 160 }, hold(HOLD.gulps, at.level)];
+    }
     // What a god has hung over this fight comes down on her (mark-hangs.tsx): the number stands at her as it is there (the `hp` after it).
     case LINE_EV.mark: {
       const axe = mechOf(at.before ?? at.obs)?.line.mark?.god === "spin";

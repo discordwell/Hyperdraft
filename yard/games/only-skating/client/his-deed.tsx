@@ -12,7 +12,7 @@ import type { DeedView, Ended, Kind } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { Deed, DeedSign, WOULD_LINE, deedWide, u } from "./cost.tsx";
 import { UNSURE, wouldCome } from "./num.tsx";
-import { kindGlyph } from "./shape.tsx";
+import { FIG, kindGlyph } from "./shape.tsx";
 import type { Maybe } from "./would.ts";
 
 /** A number or a kind as the page's would-be numbers have it: known, or not (would.ts). */
@@ -24,6 +24,9 @@ export function hangsOn(deeds: readonly DeedView[], uid: number, then: Readonly<
   const now = deeds.find((d) => d.uid === uid);
   return now === undefined || partsOf(now).length === 0 ? null : { now, then: then?.[String(uid)] ?? null };
 }
+
+/** How far to the left of his middle what he will do stands, as a share of his height: in the turn of the axe, which is over his head then. */
+export const asideOf = (deeds: readonly DeedView[] | undefined, uid: number): number => (deeds?.find((d) => d.uid === uid)?.axe === true ? 0.58 : 0);
 
 type Part = "seen" | "arms" | "boards" | "under" | "belly" | "times" | "off";
 const partsOf = (d: DeedView): readonly Part[] => [
@@ -112,3 +115,9 @@ export function HangsOn(props: { readonly hangs: Hangs; readonly h: number }) {
     </span>
   );
 }
+
+/** What goes into Old Bellyful is a number on him as what Block holds is, and no shield beside it: he has none. */
+export const WholeMeals = (props: { readonly line: { readonly daemons: readonly DeedView[] } }) => {
+  const his = props.line.daemons.filter((d) => d.under !== undefined).map((d) => `[data-fx-of="blocked"][data-fx-who="${FIG.foe(d.uid)}"] svg`);
+  return his.length === 0 ? null : <style>{`${his.join(", ")} { display: none }`}</style>;
+};

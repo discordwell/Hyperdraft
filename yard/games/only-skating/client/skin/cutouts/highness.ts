@@ -8,7 +8,7 @@ import * as T from 'three';
 import type { Cast } from '../../../../../packages/shell/src/cinema/scene.tsx';
 import type { Told } from '../../../../../packages/shell/src/stage/director.ts';
 import { HELD, moveMood } from '../../blows.ts';
-import { BOWS, COMES_OUT, FROM, WORN } from '../../her-entrance.ts';
+import { BOWS, COMES_OUT, FROM, OFF, UP, WORN } from '../../her-entrance.ts';
 import { DRAWN_SHARE, FEET_DROP } from '../../shape.tsx';
 import { heardNow } from '../../touches.ts';
 import { goes, wayOf } from '../goes.ts';
@@ -21,8 +21,8 @@ import type { Cut, Sheet } from './sheets.ts';
 
 /** Until when she is out of her collar, and when she is where she means to stand, in shares of it; how high over the ground that collar is, and how high she goes from there, in her heights. */
 const OUT = { up: .27, there: .74, collar: .42, leaps: .3 } as const;
-/** So much Block a slab: the first little lies there as one, and a wall of it is never higher than the last. */
-const SLABS = [1, 30, 75, 140] as const, THICK = .052, WIDE = .5;
+/** So much Block a slab: the first little lies there as one, and a wall of it is never higher than the last. Which of the five pieces of kerb lies there, from the ground up; how thick they are, in her heights, and how much longer than they are painted. */
+const SLABS = [1, 45, 110] as const, KERBS = [3, 1, 2] as const, THICK = .062, LONG = 1.6, WIDE = .5;
 /** Clear air under her, in her heights, and how fast she sinks back to it once nothing lies there, s. */
 const AIR = .03, SINKS = .9, RISES = .34;
 /** How long a blow keeps her spinning, s, and how often round; and for how long after it both her arms are up. */
@@ -58,7 +58,7 @@ export function highness(key: string, url: string, sheet: Sheet): Cast {
   let high = .32, flown = false;
   const meets = (told: Told | null | undefined): number => { const s = told?.swing; if (s?.tall === undefined) return high; const [, , , tall, , fy, tip] = cutOf('draws'); return high = Math.max(0, (s.rises ?? 0)+s.tall*.46-(fy-tip*tall)/sheet.unit); };
   /** A pose nobody has painted yet is the one nearest to it. */
-  const posed = (pose: string): string => (her.has(pose) ? pose : pose === 'kneels' || pose === 'lies' ? (her.has('hit') ? 'hit' : 'stands') : 'stands');
+  const posed = (pose: string): string => (her.has(pose) ? pose : 'stands');
   const show = (pose: string, held: Held = {}): void => her.show(posed(pose), held);
   /** Round on her toe: what is painted is her from the front of a turn, and she is seen from each side in it. */
   const spins = (turns: number, held: Held = {}): void => { const c = Math.cos(turns*Math.PI*2); show('hit', { ...held, wide: (held.high ?? 1)*(.24+.76*Math.abs(c)), flip: c < 0 }); };
@@ -77,12 +77,12 @@ export function highness(key: string, url: string, sheet: Sheet): Cast {
     // Knocked out from under her, she is where she was, and comes down when she likes.
     lifted = still || slabs.length === 0 ? to : to > lifted ? Math.min(to, lifted+THICK*SLABS.length*dt/RISES) : Math.max(to, lifted-THICK*SLABS.length*dt/SINKS*soft((time-Math.max(...slabs.map((s) => s.went))-.35)/.4));
     slabs.forEach(({ whole, broken, came, went, lies }, i) => {
-      const name = `slab${i+1}`, [, , w, h] = HER_THINGS.cuts[name as keyof typeof HER_THINGS.cuts], k = WIDE*(1-.06*i)*HER_THINGS.unit/w, high = THICK/(h/HER_THINGS.unit), t = still ? 1 : Math.min(1, Math.max(0, (time-came)/.3)), y = THICK*i, aside = .03*Math.sin(i*2.4+1);
+      const name = `slab${KERBS[i]}`, [, , , h] = HER_THINGS.cuts[name as keyof typeof HER_THINGS.cuts], high = THICK/(h/HER_THINGS.unit), k = high*LONG, t = still ? 1 : Math.min(1, Math.max(0, (time-came)/.3)), y = THICK*i, aside = .035*Math.sin(i*2.4+1);
       whole.mesh.visible = lies && t > 0;
       // It comes over from where Scuff had it up, flat along the ground, and under her.
       if (whole.mesh.visible) { whole.uniforms.time.value = time; whole.show(name, { at: [aside-1.5*(1-soft(t)), y+.12*Math.sin(t*Math.PI)], wide: k, high, turn: .5*(1-t)*(i%2 ? 1 : -1), about: [0, THICK/2] }); }
       const gone = time-went; broken.mesh.visible = !still && !lies && gone >= 0 && gone < .7;
-      if (broken.mesh.visible) { (broken.mesh.material as T.ShaderMaterial).opacity = 1-soft((gone-.4)/.3); broken.show(`broken${i+1}`, { at: [behind+aside+gone*(.5+.2*i), Math.max(0, y+gone*(.55+.12*i)-1.9*gone*gone)], wide: k*(1+gone*.7), high, turn: -gone*(2.2+i*.5), about: [0, THICK/2] }); }
+      if (broken.mesh.visible) { (broken.mesh.material as T.ShaderMaterial).opacity = 1-soft((gone-.4)/.3); broken.show(`broken${KERBS[i]}`, { at: [behind+aside+gone*(.5+.2*i), Math.max(0, y+gone*(.55+.12*i)-1.9*gone*gone)], wide: k*(1+gone*.7), high, turn: -gone*(2.2+i*.5), about: [0, THICK/2] }); }
     });
     shade.scale.set(.52-.5*Math.min(.3, lifted), .05, 1); (shade.material as T.ShaderMaterial).uniforms['dark']!.value = stands > 0 ? .62 : .46;
   }
@@ -111,7 +111,9 @@ export function highness(key: string, url: string, sheet: Sheet): Cast {
     if (ends || felled || over) {
       over = ends || over;
       const ms = ends ? act.at*BOSS_GOES.ms : over ? 9999 : felled!.ms;
-      if (ms < SWAN.sinks) spins(ms/170, { high: 1+.05*soft(ms/SWAN.sinks) });
+      // Until that is painted she goes over all of a piece, arms up.
+      if (!her.has('lies') && ms >= SWAN.sinks) { show('stands', { turn: -1.44*soft((ms-SWAN.sinks)/(SWAN.lies-SWAN.sinks))**2, about: [.1, .03] }); up.position.y = AIR; }
+      else if (ms < SWAN.sinks) spins(ms/170, { high: 1+.05*soft(ms/SWAN.sinks) });
       // Her arms go as a swan's wings do, slower each time, and then she has it perfectly still.
       else if (ms < SWAN.lies) { const u = (ms-SWAN.sinks)/(SWAN.lies-SWAN.sinks); show('kneels', { at: [-SWAN.aside*soft(u), 0], gives: .03*Math.sin(u*Math.PI*5)*(1-u), over: .03*Math.sin(u*Math.PI*3)*(1-u) }); up.position.y = AIR+(lifted-AIR)*(1-soft(u*2)); }
       else { show('lies', { at: [-SWAN.aside, 0] }); up.position.y = AIR; }
@@ -174,11 +176,12 @@ export function highness(key: string, url: string, sheet: Sheet): Cast {
   };
 }
 
-/** Where in Velvet's own heights, as she hangs there, the collar is that the arm comes out of; how long it is drawn up over her, and how far before Scuff's middle the hand ends. */
-const COLLAR = [.07, .93] as const, ARM = { high: .62, out: 1.5, thick: .2, short: .3 } as const;
+/** Where in Velvet's own heights, as she hangs there, the collar is that the arm comes out of; how large it is as it is held and how far over to the left, how thick it is out for a blow, and how far before Scuff's middle the hand ends. */
+const COLLAR = [.06, .9] as const, ARM = { high: .66, over: 1.12, thick: .4, short: .2 } as const;
+/** Where its hand is on the picture of it stretched out, from where it comes out: to the left and up, in shares of its cut. */
+const HAND = [.89, .44] as const;
 /**
- * One arm, beautifully held, out of the collar of whoever hangs there: curved up over her as she waits, and out to Scuff for a
- * blow, so far as that is. Velvet has nothing to do with any of it.
+ * One arm, beautifully held, out of the collar of whoever hangs there: curved out over her as she waits, and at Scuff for a blow, so far as that is. Velvet has nothing to do with any of it.
  */
 export function withArm(cast: Cast): Cast {
   const base = cast.root.children[0], url = fileOf('her-things');
@@ -195,8 +198,13 @@ export function withArm(cast: Cast): Cast {
       if (Number.isNaN(since)) since = time;
       const swing = told?.swing, out = swing === undefined ? 0 : swing.at > .5 ? soft((swing.at-.5)/.3)*soft(swing.left*1.6) : 0, [, , w, h] = cutOf(out > .04 ? 'arm_out' : 'arm_up'), unit = HER_THINGS.unit;
       arm.uniforms.time.value = time;
-      if (out > .04) { const far = Math.max(.5, (swing?.away ?? ARM.out+ARM.short)-ARM.short); arm.show('arm_out', { at: [x, y], wide: far*(.35+.65*out)/(w/unit), high: ARM.thick/(h/unit) }); }
-      else { const k = ARM.high/(h/unit), grows = time > 0 ? soft((time-since)/.5) : 1; arm.show('arm_up', { at: [x, y], wide: k*(.5+.5*grows), high: k*Math.max(.05, grows), over: .03*Math.sin(time*1.4), turn: swing === undefined ? 0 : -.16*soft(swing.at*2) }); }
+      if (out > .04) {
+        const far = Math.max(.5, x+(told?.mood?.[OFF] ?? 1.2)-ARM.short), down = y-(told?.mood?.[UP] ?? .4);
+        // It is painted with its hand a little higher than where it comes out.
+        const long = Math.hypot(far, down)*(.35+.65*out), thick = ARM.thick*Math.max(1, Math.min(1.9, far/1.5));
+        arm.show('arm_out', { at: [x, y], wide: long/(w*HAND[0]/unit), high: thick/(h/unit), turn: Math.atan2(down, far)+Math.atan2(thick*HAND[1], long) });
+      }
+      else { const k = ARM.high/(h/unit), grows = time > 0 ? soft((time-since)/.5) : 1; arm.show('arm_up', { at: [x, y], wide: k*(.5+.5*grows), high: k*Math.max(.05, grows), over: .03*Math.sin(time*1.4), turn: ARM.over*grows-(swing === undefined ? 0 : .3*soft(swing.at*2)) }); }
       return moved;
     },
   };

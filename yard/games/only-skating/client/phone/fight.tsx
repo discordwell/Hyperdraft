@@ -40,6 +40,7 @@ import { wayOf } from "../../content/keys.ts";
 import { Chipper, feedOf, mealOf } from "../chipper.tsx";
 import { BoardSign, noLanding } from "../board-sign.tsx";
 import type { Over, Seen } from "../costs.ts";
+import { WholeMeals, asideOf } from "../his-deed.tsx";
 import type { OverHead } from "../does.tsx";
 import { OverHim, overSays, overWide } from "../does.tsx";
 import { Pile, Undo, Wheel } from "../grip.tsx";
@@ -147,12 +148,12 @@ function skateAt(l: FightLayout, under: number = TOP.foot): { readonly x: number
 const SKATE_W = 190, SKATE_H = 40;
 
 /** What stands over each of them, how large it is drawn, and where its middle and its foot are: in his own column, over nobody's head and nothing of another's (signs.ts). */
-function overRows(l: FightLayout, foes: readonly { readonly uid: number; readonly intent: OverHead | null; readonly over: Over | undefined; readonly stops: boolean }[], W: number) {
+function overRows(l: FightLayout, foes: readonly { readonly uid: number; readonly intent: OverHead | null; readonly over: Over | undefined; readonly stops: boolean }[], W: number, aside: (uid: number) => number = () => 0) {
   const splash = foes.length >= CROWDED ? OVER_HEAD.crowd : OVER_HEAD.splash, sign = (OVER_HEAD.deed * splash) / OVER_HEAD.splash, signs = cornerSizes(W, true);
   const row = [...l.foes].sort((a, b) => a.feet.x - b.feet.x), way = (i: number, j: number): number => (row[j] === undefined ? (j < i ? 2 * (row[i]!.feet.x - foesPart(W).from) : 2 * (W - PHONE.gap - row[i]!.feet.x)) : Math.abs(row[j]!.feet.x - row[i]!.feet.x));
   const all = foes.map(({ uid, intent, over, stops }): Bearer => {
     const i = row.findIndex((x) => x.uid === uid), f = placeOf(l, uid), side = f.intent.starts === true ? 1 : f.intent.ends === true ? -1 : 0;
-    return { uid, x: f.intent.x - side * OVER_HEAD.half, left: way(i, i - 1), right: way(i, i + 1), foot: f.intent.y, side, wide: (of) => overWide(intent, over, stops, splash * of, sign * of) * l.u, high: (of) => splash * of * l.u };
+    return { uid, x: f.intent.x - side * OVER_HEAD.half - aside(uid) * f.height, left: way(i, i - 1), right: way(i, i + 1), foot: f.intent.y, side, wide: (of) => overWide(intent, over, stops, splash * of, sign * of) * l.u, high: (of) => splash * of * l.u };
   });
   const stood = signsStand(all, l.foes.filter((f) => foes.some((x) => x.uid === f.uid)).map((f) => f.head!), [{ x: signs.x, y: 0, w: W - signs.x, h: signs.foot }], { from: foesPart(W).from - PHONE.gap, to: W - PHONE.gap });
   return {
@@ -421,7 +422,7 @@ export function PhoneFight(props: Props) {
   const herSide = { [TIP_STANDS]: `foot ${overIron(l)} ${10 * l.u} ${400 * l.u}` };
   const look = landLook(l, { phone: true, w: box.size.w, to: box.size.w }, holdsOf([...lands.values()], costs, would), text);
   // What each will do, over his head: nobody's over another's.
-  const { does, rows } = overRows(l, foes.map((e) => ({ uid: e.uid as number, intent: overHead(e, enc, { costs, lost, moves }, mech, would?.then.deeds), over: costs.blows.get(e.uid as number), stops: stops.has(e.uid as number) })), box.size.w);
+  const { does, rows } = overRows(l, foes.map((e) => ({ uid: e.uid as number, intent: overHead(e, enc, { costs, lost, moves }, mech, would?.then.deeds), over: costs.blows.get(e.uid as number), stops: stops.has(e.uid as number) })), box.size.w, (uid) => 0.75 * asideOf(mech?.line.daemons, uid));
   const asking = asksOver(mech, does, box.size.w);
   const picked = aim === null ? undefined : held.hand.find((x) => x.uid === aim), aimName = aim === null ? "" : picked === undefined ? "the card" : cardLabel(picked);
   const heldUid = dragged ?? aim;
@@ -506,6 +507,7 @@ export function PhoneFight(props: Props) {
       <Foretold.Provider value={said}>
       <style>{WOULD_FRAMES}</style>
       {mech !== null && Object.keys(mech.line.worn).length > 0 && <style>{SCUFFED}</style>}
+      {mech !== null && <WholeMeals line={mech.line} />}
       {crowd !== null && <ParkDark foes={enc.enemies} rect={l.stage} />}
       {crowd !== null && <HerHouse n={crowd.n} foes={enc.enemies} line={mech!.line.herLine} draws={m.draws ?? null} over={isOver(enc.enemies, foes, encounterOf(m.obs) === null)} l={l} />}
       <div data-drop={DROP.stage} aria-hidden="true" {...(stageLit ? { "data-drop-lit": "true" } : {})} style={{ ...at(l.stage), pointerEvents: "none" }} />
@@ -562,7 +564,7 @@ export function PhoneFight(props: Props) {
       <OverStage takes={takes} act={act}>
       {mech !== null && <Line phone line={mech.line} lies={l.line} k={l.u} his={hisChip(mech.line, o, dealt ? lineThen : null)} up={peek} then={lineThen} gets={gets} same={looksAt} on={landedOn(o.turn, asked)} cards={laidChips(mech.line, o, m.wiped ?? [], dealt ? lineThen : null, dealt && !theirs && (asksRide || goesRound(o, looksAt)), dealt && !theirs ? back : undefined)} turn={o.turn} dealt={dealt} land={act} blocked={blocked} takes={onHer} counted={counted} />}
       {mech !== null && <Owes debt={mech.debt} then={would?.then.debts ?? null} px={ASKS_PX.beside} bare={bare} at={{ left: beside.x, bottom: box.size.h - l.kerb.y + OVER_PLATE, flexWrap: "wrap", maxWidth: Math.min(beside.w, clearOfChalk(chalked, beside.x, l.kerb.y - OWES_HIGH, l.kerb.y) - beside.x) }} />}
-      <HisName who={himself(mech, o.run.act)} at={{ x: 10, y: 6, w: Math.min(...l.foes.map((f) => f.feet.x - f.height * 0.5), l.stage.w * 0.55) - 16, h: 66 }} />
+      <HisName who={himself(mech, o.run.act)} at={{ x: 10, y: 6, w: Math.min(...l.foes.map((f) => f.feet.x - f.height * 0.5), ...[...does.values()].map((d) => d.x - d.wide / 2), l.stage.w * 0.55) - 16, h: 66 }} />
       {mech !== null && mech.line.mark !== null && <MarkHangs mark={mech.line.mark} l={l} hung={m.hung ?? null} />}
       {mech !== null && <MarkSign line={mech.line} box={box} l={l} price={costs.place} fresh={fresh} />}
       {mech !== null && <PlaceSign key={trick?.key ?? "none"} line={mech.line} place={wayOf(String(enc.case.id)) ?? enc.case.name} lit={trick !== null && wouldDo(o.turn, trick)} then={would?.then.spot} price={costs.place} paid={m.paid ?? null} struck={m.struck === true || pointed?.loses === true} box={box} l={l} fresh={fresh} plays={m.shell.replayKind !== null} card={(uid) => cardSeen(o, uid)} />}

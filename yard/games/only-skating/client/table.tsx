@@ -61,7 +61,7 @@ import { type SmallCard, faceTitle, smallCard } from "./card-plus.tsx";
 import { HELD, withOf, moveMood } from "./blows.ts";
 import { DARK, litBy } from "./boss-comes.ts";
 import { canDance } from "./her-line.tsx";
-import { FROM, WORN } from "./her-entrance.ts";
+import { FROM, OFF, UP, WORN } from "./her-entrance.ts";
 import { hangsInAir } from "./people.ts";
 import { HITS, MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
 import type { MarkOn } from "./marks.tsx";
@@ -72,7 +72,6 @@ import { SPOTS, spotOf } from "./spots.ts";
 import { ONE_BAR, manyAt } from "../mechanics/debt/daemons.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { SIDE_BY_SIDE } from "./side-by-side.ts";
-import { standsIn } from "./stands-in.ts";
 import { PAINTED } from "./painted-spans.ts";
 import { bareHead } from "./hammers.ts";
 import { HIGHEST, headOn, upOf } from "./plank.ts";
@@ -285,13 +284,13 @@ const KEEPS: Readonly<Record<string, Reach>> = { brute: { left: 0.6, right: 0.45
   old_no: { left: 0.74, right: 0.35 }, ...Object.fromEntries(["no_spin", "no_grind", "no_hands", "no_flip"].map((k) => [k, { left: 0.2, right: 0.2 }])), };
 export function spanOf(art: string): Reach {
   const id = figureId(art) ?? "";
-  return KEEPS[id] ?? PAINTED[id] ?? PAINTED[standsIn(id)] ?? WIDEST;
+  return KEEPS[id] ?? PAINTED[id] ?? WIDEST;
 }
 /** How high a foe stands as a share of its drawn height, what is over its head with it: its intent's row stands on that. */
 export function crestOf(enemy: string): number {
   // One of the Two Brothers with his end of the plank all the way up.
   if (enemy === "brother") return HIGHEST;
-  return (PAINTED[looksLike(enemy)] ?? PAINTED[enemy] ?? PAINTED[standsIn(enemy)])?.top ?? 1;
+  return (PAINTED[looksLike(enemy)] ?? PAINTED[enemy])?.top ?? 1;
 }
 /** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him), or no part of what the place does to them. */
 const APART = 0.5;
@@ -906,7 +905,7 @@ function freed({ obs, view: v }: Presented, enc: EncounterView, there: FightLayo
 }
 
 /** How many of those who are one foe are still there. */
-const bodiesNow = (e: EnemyView, m: Parameters<SceneOf>[0]): number => mechOf(m.obs ?? m.shown)?.debt.daemons.find((d) => d.uid === (e.uid as number))?.bodies ?? 1;
+const bodiesNow = (e: EnemyView, m: Parameters<SceneOf>[0]): number => Math.max(1, (mechOf(m.shown ?? m.obs)?.debt.daemons.find((d) => d.uid === (e.uid as number))?.bodies ?? 1) - (m.sent ?? []).filter((uid) => uid === (e.uid as number)).length);
 
 /** Whoever was to be at a daemon's stop lies about on its ground (skin/cutouts/driven-out.ts): who, how high one of them would stand, and where the floor is, in shares of the stage. */
 function drivenOut(enc: EncounterView, l: FightLayout): { readonly scenery?: Readonly<Record<string, string | number>> } {
@@ -921,9 +920,9 @@ function drivenOut(enc: EncounterView, l: FightLayout): { readonly scenery?: Rea
 /**
  * How the deed of one of the gods' daemons stands on his body (skin/cutouts/who.ts): Hill Bomb further back for every turn she has left him
  * alone, the axe over Butcher's Bill's head or at his hip, Good Boy on his back once her line would fell him, Old Bellyful open once it
- * would reach what he has in there, and Too Much enchanted with a trick of every kind in it.
+ * would reach what he has in there, Too Much enchanted with a trick of every kind in it, and Told You So when he was wrong.
  */
-function deedMood(o: NonNullable<ReturnType<typeof pageObs>>, e: EnemyView): Readonly<Record<string, number>> {
+function deedMood(m: Parameters<SceneOf>[0], o: NonNullable<ReturnType<typeof pageObs>>, e: EnemyView): Readonly<Record<string, number>> {
   const uid = e.uid as number, d = mechOf(o)?.line.daemons.find((x) => x.uid === uid), land = o.turn?.ends.find((x) => x.foe === uid && x.key.startsWith("endTurn:land")), on = land?.took.find((t) => t.uid === uid);
   if (d === undefined) return {};
   return {
@@ -932,6 +931,8 @@ function deedMood(o: NonNullable<ReturnType<typeof pageObs>>, e: EnemyView): Rea
     ...(d.key === "good_boy" && on !== undefined && (on.goes === true || (on.falls && on.up === undefined)) ? { rolls: 1 } : {}),
     ...(d.under !== undefined && (land?.deals ?? 0) >= d.under ? { open: 1 } : {}),
     ...((d.held?.length ?? 0) >= KINDS.length ? { spellbound: 1 } : {}),
+    // In his turn, once she has done what his first board doesn't say.
+    ...(d.boards !== undefined && m.theirs === true && d.boards[0] !== (m.landed == null ? "ride" : "land") ? { wrong: 1 } : {}),
   };
 }
 
@@ -960,7 +961,7 @@ export const sceneOf: SceneOf = (m, box) => {
         const f = placeOf(there, e.uid as number);
         const many = manyOf(e, enc), figure = `${look.figureArt(drawnAs(e))}${many > 1 ? `~${many}` : ""}`, coming = onHisWay(e, m);
         const held = heldNow(e, m.view), ready = held ? HELD : (m.view?.encounter?.turn ?? 0) > enc.turn ? undefined : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
-        const his = { ...(has(e, "in_the_air") ? { air: 1 } : {}), ...deedMood(o, e), ...(many > 1 ? { bodies: bodiesNow(e, m) } : {}), ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(e.enemy === foe("receiver") ? { [WORN]: block, [FROM]: fromVelvet(f, foes.find((x) => x.enemy === foe("velvet")), there) } : {}), ...(!held && (m.view?.encounter?.turn ?? 0) <= enc.turn && showsMove(e, enc) ? { [moveMood(e.intent!.name)]: 1 } : {}), ...(e.enemy === "bedtime" ? { late: turnsWaited(now?.statuses ?? e.statuses) } : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
+        const his = { ...(has(e, "in_the_air") ? { air: 1 } : {}), ...deedMood(m, o, e), ...(many > 1 ? { bodies: bodiesNow(e, m) } : {}), ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1, [OFF]: (f.feet.x - l.hero.feet.x) / f.height, [UP]: (f.feet.y - l.hero.feet.y + l.hero.height * 0.5) / f.height } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(e.enemy === foe("receiver") ? { [WORN]: block, [FROM]: fromVelvet(f, foes.find((x) => x.enemy === foe("velvet")), there) } : {}), ...(!held && (m.view?.encounter?.turn ?? 0) <= enc.turn && showsMove(e, enc) ? { [moveMood(e.intent!.name)]: 1 } : {}), ...(e.enemy === "bedtime" ? { late: turnsWaited(now?.statuses ?? e.statuses) } : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
         return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(held ? { staysReady: true as const } : {}), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...(waits.includes(e) ? { value: litBy(e.enemy as string)!.dark } : coming ? { value: ON_HIS_WAY.value } : {}) };
       }),
       ...freed(m, enc, there, local),

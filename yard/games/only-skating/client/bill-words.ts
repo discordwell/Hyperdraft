@@ -184,7 +184,9 @@ function comeLine({ trick, called }: Pick<End, "trick" | "called">): string {
 export const landLine = (e: End, name: Names, his: number | null, hp: number | null): string => {
   // Who goes as the last boss comes out is in that one's own sentence.
   const stay = e.comesOut === undefined ? e.took : e.took.filter((t) => t.goes !== true), on = e.comesOut !== undefined && !stay.some((t) => t.uid === e.foe) ? null : e.foe;
-  const does = [e.comesOut, e.besides, e.door?.says, e.fixes?.says, e.pile].reduce(andThen, doesLine({ ...e, foe: on, took: stay }, name, his));
+  // All of it goes into his belly: that is what it does to him.
+  const swallowed = e.his !== undefined && e.foe !== null && !e.took.some((t) => t.uid === e.foe);
+  const does = [e.comesOut, e.besides, e.door?.says, e.fixes?.says, e.pile].reduce(andThen, both(swallowed ? doesLine({ ...e, foe: null, took: stay }, name, his) : doesLine({ ...e, foe: on, took: stay }, name, his), e.his ?? ""));
   const { collects: c } = e, block = c === undefined ? "" : takesBlockWords(e.brings ? "It" : capitalize(name(c.by)), c);
   const steps = e.beside ?? stepsIn(e, hp);
   const after = withBeside(steps, afterLine(e, hp, e.goesOn !== true && !e.wins && steps === undefined, steps !== undefined)), last = hp !== null && e.after !== null && e.after.takes >= hp;
@@ -208,7 +210,7 @@ export function rideLine(e: Pick<End, "after" | "bill" | "rides" | "took" | "gon
 /** What the axe or the whip takes, after its number. */
 const fromMark = (p: BillPart): string => `from ${(p.name ?? "the mark").replace(/^The /, "the ")}`;
 /** What the mark over this fight makes of an end where it takes no health (`BillPart.mark`); whom the flies get up is said of each of them. */
-const markLine = (e: Partial<Pick<End, "bill">>): string => e.bill?.parts.find((p) => p.why === "mark" && p.n === 0 && p.mark !== "grind")?.says ?? "";
+const markLine = (e: Partial<Pick<End, "bill">>): string => e.bill?.parts.find((p) => p.why === "mark" && p.n === 0 && p.mark !== "grind")?.says?.replace(/^He keeps/, "The long hand keeps") ?? "";
 const STEPS_IN = "from whoever steps in next", TO_PLACE = "to this place";
 /** What each cause is in the sum: after its number. */
 const SUM: { readonly [K in BillPart["why"]]?: (p: BillPart, e: Partial<Pick<End, "trick">>) => string } = {
