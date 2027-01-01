@@ -1,11 +1,13 @@
 // The end of a run (end.tsx): what is counted as it is played and said of it, the ending a won one is told, who waits in the
 // next one (next-up.tsx), what is kept of it, the whole road behind its map (road.tsx), and the end of an act.
 
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, NEW_PROFILE, newRun, seed } from "../../../../packages/core/src/index.ts";
 import type { RunLog } from "../../../../packages/protocol/src/index.ts";
 import { stateHash } from "../../../../packages/protocol/src/runlog/hash.ts";
+import { useSnap } from "../../../../packages/shell/src/app/context.tsx";
+import { sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { filesOf } from "../../../../packages/shell/src/art/resolve.ts";
 import { tellRun } from "../../../../packages/shell/src/kept/tell.ts";
 import { RunLogBox } from "../../../../packages/shell/src/session/runlog.ts";
@@ -26,7 +28,7 @@ import { overNeeds, overPictures, pictureStands, toldAs } from "../over.tsx";
 import { offerOf, readHub } from "../shape.tsx";
 import { seamFromContent } from "../slice.tsx";
 import { laidEnd, roomTo } from "../stood.ts";
-import { FORMS, boxAt, elements, frame, live, markup, scripted, storeAt } from "./page.tsx";
+import { FORMS, boxAt, elements, frame, live, markup, opened, scripted, storeAt } from "./page.tsx";
 
 const desk = boxAt("desk"), hardRun = (n: number, profile = NEW_PROFILE): GameState => newRun(game, { seed: seed(n), difficulty: "hard", profile });
 
@@ -99,6 +101,24 @@ it("a run won at the Last Park ends on the secret page where the line skated wit
   const none = new Set<string>(), road = pictures("scene-a1-home", none), won = pictures("ending-secret", none), told = new Set([...road, ...won].map(toldAs));
   expect([road.length > 0, won[0]?.picture]).toEqual([true, "scene/a4-free"]);
   expect([pictures("scene-a1-home", told), pictures("ending-secret", told)]).toEqual([[], won]);
+});
+
+// Regression (the pages looked at on a phone, 2026-12-31): a picture over the whole window asked React for one thing less than the one before it, and on a phone
+// the game stopped on the last three pages of the good ending. Each was fine by itself: what breaks is the step from one to the next on a page that stays.
+it.each(FORMS.flatMap((form) => ["ending-secret", "ending-down"].map((id) => [id, form] as const)))("%s is gone through to its last picture on a page that stays (%s)", async (id, form) => {
+  for (const each of ["requestAnimationFrame", "cancelAnimationFrame"]) vi.stubGlobal(each, () => 0);
+  vi.stubGlobal("Image", class { src = ""; });
+  const page = opened(scripted().find((f) => f.id === id)!), pages = overPictures(page.getSnapshot().model).length, box = boxAt(form);
+  function Over() {
+    const { model } = useSnap() as unknown as ReturnType<typeof page.getSnapshot>, over = client.views.over(model);
+    return over === null ? null : <over.view box={box} model={model} send={sendOf(page)} />;
+  }
+  const on = await live(page, form, <Over />), shows = (): string[] => on.of("button").map((x) => String(x["data-control"]));
+  for (let n = 1; n < pages; n++) {
+    await on.after(() => void page.send({ kind: "local", msg: { t: "scene" } }));
+    expect(shows(), `picture ${n + 1} of ${pages}`).toContain("scene-continue");
+  }
+  expect(pages).toBeGreaterThan(3);
 });
 
 // Regression (a film of the last blow, 2026-12-31): the picture of a boss's end came down as she pressed, and he fell behind it.
