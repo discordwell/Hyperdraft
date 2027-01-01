@@ -19,6 +19,7 @@ import { LINE, LINE_EV } from "../../mechanics/types.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
 import { art } from "../art.tsx";
 import { bestOf, runSaid } from "../counted.ts";
+import { DEATHS, deathKey } from "../deaths.ts";
 import { NEW_DIARY, diaryAfter, endingOf } from "../diary.ts";
 import { Keeps } from "../end.tsx";
 import { engine } from "../engine.tsx";
@@ -27,7 +28,6 @@ import { NextUp } from "../next-up.tsx";
 import { overNeeds, overPictures, pictureStands, toldAs } from "../over.tsx";
 import { offerOf, readHub } from "../shape.tsx";
 import { seamFromContent } from "../slice.tsx";
-import { laidEnd, roomTo } from "../stood.ts";
 import { FORMS, boxAt, elements, frame, live, markup, opened, scripted, storeAt } from "./page.tsx";
 
 const desk = boxAt("desk"), hardRun = (n: number, profile = NEW_PROFILE): GameState => newRun(game, { seed: seed(n), difficulty: "hard", profile });
@@ -76,18 +76,22 @@ it("what beat her is whoever's blow took her last health, however much a bigger 
   expect(beat.map((x, i) => (x === "The foes closing in" ? told[i] === undefined : told[i]?.startsWith(x!) === true))).toEqual(beat.map(() => true));
 });
 
-// Regression (2026-12-27): the words began at the page's left edge, and her biggest landing lay over her.
-it.each(FORMS)("where he is across the place from her as a run is lost, the last page's words stand between them (%s)", (form) => {
+// Regression (2026-12-27): the words began at the page's left edge, and her biggest landing lay over her. Since 2026-12-31 the painting of how she died lies there.
+it.each(FORMS)("the words of a lost run stand clear of the painting of how she died (%s)", (form) => {
   const s = structuredClone(fightOf(game, fight("a1-clock"), ["kickflip", "kickflip", "ollie", "ollie", "ollie"]));
   s.run.hp = 1;
   const page = storeAt(s), box = boxAt(form);
   page.press("endTurn:ride");
   page.settleNow();
-  const at = laidEnd(page.getSnapshot().model, "lost", box), on = (x: number): number => ((x - at.part.x) * box.size.w) / at.part.w;
-  const words = elements(markup(page, box)).find((e) => e.tag === "h1")!.up!, px = (what: string): number => Number(new RegExp(`(?:^|;)${what}:([\\d.]+)px`).exec(words.attrs["style"]!)![1]);
-  expect(at.beside).toBe(true);
-  expect(px("left")).toBeGreaterThan(on(at.her.feet.x + 0.05 * at.her.height));
-  expect(px("left") + px("width")).toBeLessThan(on(2 * at.him!.feet.x - roomTo(at.him!)));
+  const all = elements(markup(page, box)), px = (style: string, what: string): number => Number(new RegExp(`(?:^|;)${what}:([\\d.]+)px`).exec(style)![1]);
+  const print = all.find((e) => e.attrs["role"] === "img")!.attrs["style"]!, words = all.find((e) => e.tag === "h1")!.up!.attrs["style"]!;
+  expect(print).toContain("rotate(");
+  expect(px(print, "left") + px(print, "width")).toBeLessThan(px(words, "left"));
+});
+
+// Whoever can fell her has his painting, but for those the gods send, who are still to be drawn: where a file is missing the page says nothing of it, and is the old one.
+it("every painting of how she dies is there", () => {
+  expect(DEATHS.filter((d) => art.picture(deathKey(d)) === null)).toEqual([]);
 });
 
 it("a run won at the Last Park ends on the secret page where the line skated with Velvet, else on Down at Last, and is told it each time; a scene of the road is told once in a browser", () => {
