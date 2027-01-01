@@ -14,7 +14,7 @@ import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Deed, PART_NAME, partWide, useThing } from "./cost.tsx";
 import type { Comes, Priced, SeenPart } from "./costs.ts";
 import { isAll } from "./costs.ts";
-import { rideLine } from "./bill-words.ts";
+import { countedLine, rideLine } from "./bill-words.ts";
 import { BECOMES } from "./kerb-line.tsx";
 import { NamedIn, useNamed } from "./named.tsx";
 import { UNSURE } from "./num.tsx";
@@ -151,6 +151,8 @@ type RideOnProps = {
   readonly choosing: { readonly says: string; readonly left: number; readonly done: ActionKey | null } | null;
   /** She has no Grip, and nobody has hold of her: whatever throws her off a ride does it for that. */
   readonly noGrip: boolean;
+  /** A card of her hand that she has played already, in words. */
+  readonly again: string | null;
   /** Where a small sign is told the first time. */
   readonly floor: Floor | null;
   /** Somebody waits for her answer. */
@@ -174,7 +176,7 @@ export function RideOn(props: RideOnProps) {
   const over = props.over && key === null, quiet = over || props.playing;
   const why = turn?.noRide ?? "You can't ride now.";
   const off = quiet || choosing !== null || key !== null ? null : props.asked ? why : props.open ? (/\bland\b/i.test(why) ? why : `${why} ${LAND_TO_END}`) : null;
-  const line = off ?? (end === null ? "Ends your turn." : rideLine(end, props.name, hp));
+  const line = off ?? (end === null ? "Ends your turn." : `${rideLine(end, props.name, hp)}${props.form === "phone" ? countedLine(end, props.block) : ""}`);
   // Her finger is on RIDE ON itself, and each line of a phone's slip comes off her health, which it would lie over.
   const tip = useTip({ title: props.form === "phone" ? "Ends your turn, no Undo" : `${RIDE_ON}: ends your turn, no Undo`, line, key: "E" }, { page: "t:ride" });
   const asks = useTip({ title: choosing?.says ?? "", line: choosing === null ? "" : choosing.done === null ? `Choose ${choosing.left} from your hand.` : `Choose up to ${choosing.left} more from your hand, or press here.` });
@@ -212,7 +214,7 @@ export function RideOn(props: RideOnProps) {
           {priced !== null && claimsOf(priced).map((s, i) => <Claim key={i} says={s} />)}
         </TailFace>
       </ActionButton>
-      {props.floor !== null && <SignTold form={props.form} on={props.floor} parts={priced?.bill.parts ?? null} noGrip={props.noGrip} keeps={priced === null || props.keeps === null || props.keeps.would ? null : keepsSaid(props.keeps)} />}
+      {props.floor !== null && <SignTold form={props.form} on={props.floor} parts={priced?.bill.parts ?? null} noGrip={props.noGrip} keeps={priced === null || props.keeps === null || props.keeps.would ? null : keepsSaid(props.keeps)} goes={priced?.rides?.decays ?? null} again={quiet ? null : props.again} />}
     </>
   );
 }

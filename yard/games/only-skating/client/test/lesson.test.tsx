@@ -13,6 +13,7 @@ import client from "../index.tsx";
 import type { SkateObs } from "../shape.tsx";
 import { mechOf } from "../shape.tsx";
 import { encounterOf } from "../table.tsx";
+import { FORMS, boxAt, markup, storeAt } from "./page.tsx";
 
 const six = steps();
 type Way = { readonly did: string; readonly good: boolean; readonly says: string };
@@ -67,4 +68,19 @@ describe("the lesson", () => {
     // The first cannot go wrong; the others can, by what they leave open.
     expect(all.map((w) => w.some((x) => !x.good))).toEqual([false, true, true, true, true, true]);
   });
+});
+
+// Regression (a stranger's first hour, 2027-01-01): RIDE ON said 14 under two blows of 4, and where the other 6 came from stood nowhere.
+it.each(FORMS)("what riding on costs in a first fight can be counted together where its parts stand (%s)", (form) => {
+  let seen = 0;
+  for (const laid of six.map((l) => lesson.run(l.state) as GameState)) for (const line of [laid, ...legalActions(game, laid).filter((l) => l.action.t === "play").map((l) => press(laid, l.key as string))]) {
+    const html = markup(storeAt(line), boxAt(form)), price = /data-price="\u2212(\d+)"/.exec(html.slice(html.indexOf('data-tail=""')))?.[1];
+    // A place may hold some of them off a ride, and says so over them.
+    if (price === undefined || /data-blow-does="ride"/.test(html)) continue;
+    const all = (of: RegExp): number => [...html.matchAll(of)].reduce((n, m) => n + Number(m[1]), 0);
+    const block = Number(/data-value-of="hero\.block"[^>]*>(\d+)/.exec(html)?.[1] ?? 0);
+    expect(all(/data-splash=""[^>]* data-chip-n="(\d+)"/g) + all(/data-part="(?:closes|falls)" data-part-n="(\d+)"/g) - block, line.screen.screen).toBe(Number(price));
+    seen++;
+  }
+  expect(seen).toBeGreaterThan(4);
 });

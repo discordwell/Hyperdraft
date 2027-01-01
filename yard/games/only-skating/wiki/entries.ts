@@ -46,7 +46,7 @@ const HOW: OwnEntries["how"] = {
   hard: [
     { head: "They close in", text: `For each turn you don't land they hit you once more: ${closes.join(", then ")}. Land, and it starts again at ${closes[0]}.`, shows: ["glyph:closing"] },
     { head: "You can fall off", text: `Get hurt while you ride and it costs you a [[t:grip|Grip]]. With none left you wipe out: ${t.wipeOut.hp} more health gone, and ${numberWord(t.wipeOut.energy)} energy less next turn. Every hand trick gives you a Grip.`, shows: ["glyph:grip", "glyph:wipeout"] },
-    { head: "The same card wears out", text: "Play the same card again in one line and it does half, then a quarter, then nothing. Another card does all it says.", shows: ["glyph:stale"] },
+    { head: "The same card wears out", text: "Play the very same card again in one line and it does half, then a quarter, then nothing. Another card does all it says, one of the same name too.", shows: ["glyph:stale"] },
     { head: "A gift is a debt", text: "The dark gods give you strong things for nothing. After three stops somebody waits on the road to collect. Beat him, or find him beside the act's boss.", shows: ["glyph:debt", "e:skinner"] },
   ],
   run: [

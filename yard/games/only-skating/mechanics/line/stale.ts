@@ -237,4 +237,6 @@ const countsSaid = (share: number): string => `counts ${share === 0 ? "for nothi
 /** 2026-12-23, the owner's own words: "Done it already this turn."; and of a card she did before this turn, in a line that has lain over it, "Done it already this line." */
 export const AGAIN = { turn: "Done it already this turn.", line: "Done it already this line." } as const;
 /** What stands under the pointer over a card of her hand that is stale; the page shows it by the card's own look and its smaller, paler number. */
+/** The first time one of her hand is: that it is this very card, and not every one of its name. Regression (a stranger, 2027-01-01): "the same card again counts half" was met at a reward, and two Ollies had counted in full. */
+export const againTold = (name: string, share: number, when: keyof typeof AGAIN): string => `You've played this very ${name} ${when === "turn" ? "this turn" : "in this line"} already. Again it ${countsSaid(share).slice(0, -1)}${share === 0 ? "" : ", and less each time after"}. Another ${name} counts in full.`;
 export const againLine = (share: number, when: keyof typeof AGAIN): string => `${AGAIN[when]} It ${countsSaid(share)}`;

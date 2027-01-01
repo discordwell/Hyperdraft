@@ -16,6 +16,7 @@
 // The run bar is the phone's (phone/bar.tsx): her health is her plate's. A choice from the hand the engine waits on says
 // so in the bar's middle, never over the hand, and the tail is DONE while it waits (L100).
 
+import { RideSum, fightId, floorBeside, sumStands, useFirstFights } from "../ride-sum.tsx";
 import { cardLabel } from "../../../../packages/core/src/index.ts";
 import type { FoeTrait } from "../../../../packages/core/src/index.ts";
 import type { CSSProperties, ReactNode } from "react";
@@ -87,7 +88,7 @@ import { hammersOf } from "../hammers.ts";
 import { Hung, hangsHere, hungFoot, looseEnd } from "../hung.tsx";
 import { dialIn } from "../hour.tsx";
 import { Written } from "../written.tsx";
-import { againOf } from "../again.ts";
+import { againFirst, againOf } from "../again.ts";
 import { SCUFFED, Scuffed } from "../scuffed.tsx";
 import { HandStamp, darkened } from "../line.tsx";
 import type { Worn } from "../asks.tsx";
@@ -378,7 +379,7 @@ export function PhoneFight(props: Props) {
   // The card she looks at: the one carried, the one under her finger, or the one picked up.
   const looksAt = dragged ?? on.looked ?? m.aim;
   // Over the Wood Chipper nothing of it is played.
-  const { would, said } = useWould(m, over === DROP.chipper ? null : looksAt, over), brings = useBrings(m, over === DROP.chipper ? null : looksAt, over), onEach = useOnEach(m, dragged ?? m.aim), foreseen = useOnHer(m, over === DROP.chipper ? looksAt : null), keeps = useKeeps(m, would);
+  const { would, said } = useWould(m, over === DROP.chipper ? null : looksAt, over), brings = useBrings(m, over === DROP.chipper ? null : looksAt, over), onEach = useOnEach(m, dragged ?? m.aim), foreseen = useOnHer(m, over === DROP.chipper ? looksAt : null), keeps = useKeeps(m, would), firstFight = useFirstFights(fightId(m.obs));
   const still = levelOf(useSnap().shell.settings.motion) === "off";
   usePaceVars();
   const store = useStore(), deal = store.deal(), toRead = asksToRead(store.lesson());
@@ -492,6 +493,10 @@ export function PhoneFight(props: Props) {
   const overPot = trick !== null && thingAt(l, trick.key).own && !speaks && skate === null && mech !== null && mech.line.next.length === 0;
   const beside = besideHer(l, box), bare = (uid: number): boolean => rows.has(uid) && !asking.has(uid);
   const owes: readonly Rect[] = mech === null || owesBeside(mech.debt, bare).length === 0 ? [] : [{ ...beside, y: l.kerb.y - OWES_HIGH, h: OWES_HIGH }];
+  const owesThere = owes.length > 0 ? OWES_ROW : 0;
+  // RIDE ON says nothing of its price meanwhile.
+  const plays = theirs || (enc.pending !== null && choice === null) || (store.lesson() !== null && !legal.has(m.obs?.turn?.sticker ?? "")), sticker = m.obs?.turn?.sticker ?? null;
+  const sum = sumStands(costs.tail, (firstFight || asksRide) && !plays && choice === null && sticker !== null && m.obs?.screen.view === "encounter");
   // Every name whole, in two rows where one is too narrow for them. Regression (played by thumb, 2026-12-25): of three of them stood "CROW", "VER +" and "SPIN".
   const styles = hangsHere(trick) ? besideSign(mech!.line, costs.place, box, IN_PLAY_H) : inPlayRect(l, box, overPot, 0, [...chalked, ...owes, ...(strip === null ? [] : [strip])], Math.min(2, stylesRows(beside.w, styleHeld === null ? held.inPlay : [...held.inPlay, styleHeld], "phone")));
   const herPlate = heroPlate(o, enc, v, mech), lineThen = would?.then.line ?? rides;
@@ -563,6 +568,7 @@ export function PhoneFight(props: Props) {
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch says={teaches(o, enc.turn, mech?.line ?? null)} />}
       <OverStage takes={takes} act={act}>
       {mech !== null && <Line phone line={mech.line} lies={l.line} k={l.u} his={hisChip(mech.line, o, dealt ? lineThen : null, m.hung ?? null)} up={peek} then={lineThen} gets={gets} same={looksAt} on={landedOn(o.turn, asked)} cards={laidChips(mech.line, o, m.wiped ?? [], dealt ? lineThen : null, dealt && !theirs && (asksRide || goesRound(o, looksAt)), dealt && !theirs ? back : undefined)} turn={o.turn} dealt={dealt} land={act} blocked={blocked} takes={onHer} counted={counted} />}
+      <RideSum sum={sum} l={l} form="phone" lift={owesThere} />
       {mech !== null && <Owes debt={mech.debt} then={would?.then.debts ?? null} px={ASKS_PX.beside} bare={bare} at={{ left: beside.x, bottom: box.size.h - l.kerb.y + OVER_PLATE, flexWrap: "wrap", maxWidth: Math.min(beside.w, clearOfChalk(chalked, beside.x, l.kerb.y - OWES_HIGH, l.kerb.y) - beside.x) }} />}
       <HisName who={himself(mech, o.run.act)} at={{ x: 10, y: 6, w: Math.min(...l.foes.map((f) => f.feet.x - f.height * 0.5), ...[...does.values()].map((d) => d.x - d.wide / 2), l.stage.w * 0.55) - 16, h: 66 }} />
       {mech !== null && mech.line.mark !== null && <MarkHangs mark={mech.line.mark} l={l} hung={m.hung ?? null} />}
@@ -674,7 +680,7 @@ export function PhoneFight(props: Props) {
         </div>
       </div>
       <span {...herSide} style={{ display: "contents" }}><Asked onAsk={setAsksRide}>
-        <RideOn form="phone" floor={(m.said == null && speaks && boardLine(o, deal) !== null) || (mech !== null && ruleFirst(mech.line, enc)) ? null : { x: beside.x, w: beside.w, foot: l.kerb.y - 4 - (mech !== null && owesBeside(mech.debt, bare).length > 0 ? OWES_ROW : 0) }} turn={m.obs?.turn ?? null} name={name} price={m.obs?.turn?.sticker == null ? undefined : costs.prices.get(m.obs.turn.sticker)} keeps={keeps} parts={costs.tail} thing={thing} block={enc.block} open={(mech?.line.cards.length ?? 0) > 0} noGrip={mech?.line.grip === 0 && mech.line.marks.grabbedBy === null} offSign={offSign(mech?.line ?? null, false)} choosing={choice === null ? null : { says: choiceWords(choice), left: choice.remaining, done }} asked={asksFirst(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} playing={theirs || (enc.pending !== null && choice === null) || (store.lesson() !== null && !legal.has(m.obs?.turn?.sticker ?? ""))} hp={m.obs?.run.hp ?? null} />
+        <RideOn form="phone" floor={(m.said == null && speaks && boardLine(o, deal) !== null) || (mech !== null && ruleFirst(mech.line, enc)) ? null : floorBeside({ x: beside.x, w: beside.w, foot: l.kerb.y - 4 - owesThere }, sum, l, "phone")} turn={m.obs?.turn ?? null} name={name} price={m.obs?.turn?.sticker == null ? undefined : costs.prices.get(m.obs.turn.sticker)} keeps={keeps} again={againFirst(m.obs)} parts={costs.tail} thing={thing} block={enc.block} open={(mech?.line.cards.length ?? 0) > 0} noGrip={mech?.line.grip === 0 && mech.line.marks.grabbedBy === null} offSign={offSign(mech?.line ?? null, false)} choosing={choice === null ? null : { says: choiceWords(choice), left: choice.remaining, done }} asked={asksFirst(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} playing={plays} hp={m.obs?.run.hp ?? null} />
       </Asked></span>
       {/* The card up or under the finger, whole, over the plates its top reaches: it is what is being read. */}
       {peeked !== null && peek !== null && (

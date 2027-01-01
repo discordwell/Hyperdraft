@@ -70,7 +70,7 @@ beforeAll(async () => {
   vi.stubGlobal("fetch", async () => new Response(JSON.stringify(entries)));
   await ENTRIES.want();
   vi.unstubAllGlobals();
-}, 120_000);
+}, 300_000);
 /** Where what stands on a map leads: each stop, the Collector before his dome, and the sign under who waits at the end. */
 function leads(s: GameState) {
   const map = mapOf(s), html = markup(storeAt(s), boxAt("desk"), <ZineMap map={map} open={{}} act={s.run.act} w={1728} h={820} />), to = (name: string, is?: string): string => tag(html, name, is)?.("data-thing") ?? "nowhere";

@@ -16,6 +16,7 @@ import { ACT1_ROOMS } from "../content/act1.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FoeKey } from "../content/keys.ts";
 import { NEWCOMER, fight, foe } from "../content/keys.ts";
+import { lineTuning } from "../mechanics/line/tuning.ts";
 import { engine } from "./engine.tsx";
 import { LAND as LAND_WORD, RIDE_ON } from "./line.tsx";
 import type { Shape, SkateObs } from "./shape.tsx";
@@ -193,7 +194,7 @@ export function steps(): readonly Step<At>[] {
       then: [],
       good: (now) => onLine(now) > 0,
       // The sign of Grip stands by her health from here on, with a 0.
-      answer: (now) => `My line's still up, less one flip: it hits for ${lands(now)}, and the next tricks go on top. I had no Grip, so they knocked me off: one energy less. Hand tricks give me Grip.`,
+      answer: (now) => `My line's still up. The ride would have taken my spin, but a flip goes in its place. It hits for ${lands(now)}. And with no Grip they knocked me off: ${lineTuning(game).wipeOut.hp} health and an energy. Hand tricks give me Grip.`,
       wrong: "He's still up, and my line's gone.",
     },
     {
