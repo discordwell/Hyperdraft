@@ -370,10 +370,10 @@ export const FOES = {
   lord_deep: { party: "keepers", act: 3, kind: "boss", sim: "lord", looks: "lord" },
   // Every act: each god's collector (2.8). His health and hit are the debt's by
   // act and by the blessings she held (`DebtTuning.bailiff`); his manner is his god's (`mech.debt.god`, `dueFlag`).
-  bailiff_spin: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff" },
-  bailiff_grind: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff" },
-  bailiff_hands: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff" },
-  bailiff_flip: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff" },
+  bailiff_spin: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff", looks: "skinner" },
+  bailiff_grind: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff", looks: "weeper" },
+  bailiff_hands: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff", looks: "two_for_one" },
+  bailiff_flip: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff", looks: "heel" },
   // Act 4, the Last Park (2.10; LN613, LN614, LN620 to LN622, LN633).
   velvet: { party: "collectors", act: 4, kind: "park", sim: "velvet" },
   receiver: { party: "collectors", act: 4, kind: "park", sim: "receiver" },

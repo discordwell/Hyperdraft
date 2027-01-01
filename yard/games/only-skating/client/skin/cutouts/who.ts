@@ -83,8 +83,6 @@ const WHO: Readonly<Record<string, Person>> = {
   oathless: person('oathless', { 'Great Swing': BLOW, Backswing: BLOW, 'Offer the Pen': 'second' }),
   lord: LORD, lord_collection: LORD, lord_deep: LORD,
   // ---- whoever is owed, and the last ----
-  // Until they are painted the old collectors stand there.
-  bailiff_spin: person('bailiff_spin'), bailiff_grind: person('bailiff_grind'), bailiff_hands: person('bailiff_hands'), bailiff_flip: person('bailiff_flip'),
   // Paid, each of them goes in a way of his own.
   skinner: person('skinner', {}, { goes: 'goes' }), weeper: person('weeper', {}, { goes: 'goes' }), heel: person('heel', {}, { goes: 'goes' }), two_for_one: person('two_for_one', {}, { goes: 'goes' }),
   // At 1 she hangs there, and somebody else's arm comes out of her collar (highness.ts `withArm`).

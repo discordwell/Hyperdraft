@@ -348,7 +348,7 @@ function Him(props: { readonly god: Kind; readonly says?: string; readonly gone:
   const { h, gone } = props, who = looksLike(BAILIFF_OF[props.god]), w = h * wideOf(who);
   return (
     <span data-him={gone ? "gone" : "after"} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, minWidth: 0, textAlign: "center", color: gone ? "inherit" : GODS_SAY_INK }}>
-      <span aria-hidden="true" style={{ flex: "none", width: w, height: h, ...(gone ? { transform: "scaleX(-1)", opacity: 0.3 } : { filter: `brightness(1.25) drop-shadow(0 0 1px ${GODS_INK}) drop-shadow(0 0 3px ${GODS_INK})` }) }}>
+      <span aria-hidden="true" style={{ flex: "none", width: w, height: h, ...(gone ? { transform: "scaleX(-1)", opacity: 0.3 } : { filter: "brightness(1.12) drop-shadow(0 1px 0 #000) drop-shadow(0 0 1px #000)" }) }}>
         <Art artKey={`foe/${who}`} w={w} h={h} fit="contain" />
       </span>
       {props.says}

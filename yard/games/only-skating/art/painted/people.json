@@ -1326,8 +1326,11 @@
   "top": 1.021
  },
  "receiver": {
+  "self": 0.93,
+  "top": 1.19,
   "boss": true,
   "who": "A ballerina of hell, twice as tall as a man and as strong as any giant: a champion's shoulders, powerful arms and legs, all of it a dancer's. She balances on the very tip of one black satin toe, clear air under it, both arms in a perfect round over her head. A high-necked black velvet bodice, black tights, a stiff tutu of small black wings in layers. Two curved horns bend together into a tiara over a sharp black bob. A woman of thirty-five, dark lips, radiantly happy",
+  "head": [0.135, 0.06, 0.18],
   "sheets": [
    {
     "poses": {
@@ -1515,6 +1518,7 @@
  },
  "skinner": {
   "who": "A lean swordsman of hell, a little taller than a man, red all over because he has no skin: every muscle lies open like raw beef. His face is a narrow goat's skull with black horns swept back, and his small white eyes look down at somebody's knees. Goat's legs, the shins worn to the bone. He drags a black sword as long as he is, its edge broken into teeth like a saw's. A scorched leather apron; from his belt hang four skaters' knee pads, no two alike",
+  "head": [0.13, 0, 0.28],
   "sheets": [
    {
     "poses": {
@@ -1581,6 +1585,7 @@
  },
  "weeper": {
   "who": "A pot-bellied rotting little devil as tall as a man, the grey-green of old cheese, wrapped in rags and dirty bandages. One big eye in the middle of his face runs, and what runs out has dried into a crust down to his chin. One stub of a horn, a tired grin. Grey crust like old plaster on knees and elbows. He leans on a rusty notched blade as on a walking stick, and holds his other arm out as if round the shoulder of a friend. Flies sit on him",
+  "head": [0.21, 0, 0.28],
   "sheets": [
    {
     "poses": {
@@ -1647,6 +1652,7 @@
  },
  "heel": {
   "who": "A slim grown dancer of hell, as tall as a man, white as candle wax, with eyes that are black all through, a long elegant horned head and hair like rising smoke. She stands on the very tips of two small hooves, one crossed before the other. One arm ends in a great lilac crab's claw, held behind her back like a waiter's; the other hand is fine and gloved. Dressed for a ball two hundred years ago: a high-necked lilac tailcoat with tarnished silver lace and long breeches, all in tatters",
+  "head": [0.08, 0, 0.28],
   "sheets": [
    {
     "poses": {
@@ -1713,6 +1719,8 @@
  },
  "two_for_one": {
   "who": "A grinning barrel of a devil without a head, as high as a man's chest, outside the loud pink of boiled ham. In the middle of his body a mouth as wide as he is, with a small eye on either side; the inside of the mouth and the palms of his hands are bright blue. Far too many long thin arms grow out of him in all directions, and every hand holds something out: a key, a coin, a sealed letter, a rabbit's foot, a skate wheel. Two short bandy legs",
+  "self": 0.8,
+  "head": [0.3, 0.19, 0.44],
   "sheets": [
    {
     "poses": {
