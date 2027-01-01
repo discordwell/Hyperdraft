@@ -15,7 +15,7 @@
 // for another of the same offer; and those cards gone, the starter she came from. What the first wins over the others is
 // what the run she built is worth in the last fight.
 //
-// `--limit 120` gives a run up after so many seconds and says which: a deck that goes round (No Brakes) can think for an hour.
+// `--limit 120` gives a run up after so many seconds of its own thinking and says which: a deck that goes round (No Brakes) can think for an hour.
 //
 // `--gifts` plays them once more with so many of the gods' blessings in place of her own, all of them paid for (`4`, `8`) or all
 // still owed (`4o`, `8o`): dealt at the park's gate, with the pump room behind her, so nothing before it is another run's.
@@ -114,6 +114,12 @@ export function gather(runSeed: number, difficulty: Difficulty, bot: Bot): Gate 
   return null;
 }
 
+/** The seconds of a processor this thread has had. By the clock a busy machine gave up 20 of 25 arrivals, and the same trial on an idle one 9 (1 January 2027). */
+const spent = (): number => {
+  const { user, system } = process.threadCpuUsage();
+  return (user + system) / 1e6;
+};
+
 /** Other numbers for the park: any of its level's, and `n`, what its hits grow by a turn. */
 type Level = Partial<ParkLevel> & { readonly n?: number };
 
@@ -149,7 +155,7 @@ export function dealt(state: GameState, gifts: string, roll: number): GameState 
 const contentHashOf = (word: string): number => [...word].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 export function fromGate(g: Game, gate: Gate, arm: ParkArm, shuffle: number, set: string, bot: Bot, gifts = "own", limit = Infinity): ParkRow | null {
-  const t0 = Date.now();
+  const t0 = spent();
   let state = structuredClone(gate.state) as GameState & { contentHash: unknown; run: { seed: number; deck: Record<string, { card: CardId }> } };
   state.contentHash = contentHash(g.content) as never;
   state.run.seed = seed(mix(gate.seed, 77 + shuffle) >>> 0) as never;
@@ -162,7 +168,7 @@ export function fromGate(g: Game, gate: Gate, arm: ParkArm, shuffle: number, set
   let s: GameState = state;
   let gods = godsOf(s);
   for (let i = 0; i < 20_000 && s.screen.screen !== "over"; i++) {
-    if (Date.now() - t0 > limit * 1000) return null;
+    if (spent() - t0 > limit) return null;
     if (s.screen.screen === "encounter") {
       const e = s.screen.enc;
       if (out.hpIn === 0) out.hpIn = s.run.hp;
@@ -189,7 +195,7 @@ export function fromGate(g: Game, gate: Gate, arm: ParkArm, shuffle: number, set
     s = next;
   }
   const won = (s.screen as { readonly result?: string }).result === "won";
-  return { arm, difficulty: gate.difficulty, seed: gate.seed, shuffle, set, gifts, held: gods.blessings.length, owed: gods.owed.length, won, came: gate.state.run.hp, ...out, left: won ? 0 : out.left, hpOut: Math.max(0, s.run.hp), cards: Object.keys(state.run.deck).length, secs: (Date.now() - t0) / 1000 };
+  return { arm, difficulty: gate.difficulty, seed: gate.seed, shuffle, set, gifts, held: gods.blessings.length, owed: gods.owed.length, won, came: gate.state.run.hp, ...out, left: won ? 0 : out.left, hpOut: Math.max(0, s.run.hp), cards: Object.keys(state.run.deck).length, secs: spent() - t0 };
 }
 
 // ---- the page ----------------------------------------------------------------------------------------------------------
@@ -233,6 +239,7 @@ if (!isMainThread && (workerData as { readonly park?: true } | null)?.park === t
   if (process.argv.includes("--read")) console.log(pageOf(linesOf<ParkRow>(process.argv.slice(process.argv.indexOf("--read") + 1))));
   else {
     const gates = arg("--play") ?? null;
+    if (gates !== null && linesOf<Gate>([gates]).length === 0) throw new Error(`no arrivals in ${gates}: it has to lie in a folder that goes to a rented machine with the game, such as the game's own`);
     const out = arg("--out") ?? null;
     const set = arg("--set") ?? "";
     const from = Number(arg("--from") ?? 0);

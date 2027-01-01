@@ -58,17 +58,21 @@ const handKey = (s: Strip, i: number, which: "open" | "again"): string => `wiggl
 
 /** Whether this picture is such a page, whose words are in it: no slip says them a second time. */
 export const isStrip = (picture: string | null): boolean => stripOf(picture) !== null;
-/** The last picture of all: two guards at the door, and then what they see. */
+/** Two guards at the door, and then what they see. */
 const ROOM = scenePictureKey("a4-free", 7);
-/** Whether it lies over the whole window: the comic's two pages and the throne room. */
-export const isWhole = (picture: string | null): boolean => isStrip(picture) || picture === ROOM;
+/** And then the two boards, each with a new name on it: hers, and last of all his. */
+const HERS = scenePictureKey("a4-free", 8), HIS = scenePictureKey("a4-free", 9);
+/** Whether it lies over the whole window: the comic's two pages, the throne room and the two boards. */
+export const isWhole = (picture: string | null): boolean => isStrip(picture) || picture === ROOM || picture === HERS || picture === HIS;
 /** What such a page lays over its picture, by art key: it is there before the page comes (over.tsx `overNeeds`), for a panel that comes empty is no joke. */
 export const movesOver = (picture: string): readonly string[] => {
   const s = stripOf(picture);
   return s === null ? [] : s.panels.flatMap((p, i) => [panelKey(s, i), ...(p.wiggles === undefined ? [] : [handKey(s, i, "open"), handKey(s, i, "again")])]).filter((key) => art.picture(key) !== null);
 };
-/** Velvet's first landing, as heavy as one gets, and then the two of them rolling: "I'd forgotten how loud wheels are." */
+/** Velvet's first landing, as heavy as one gets, and then the two of them rolling: "I'd forgotten how loud wheels are." And each board as it is laid down with its new name. */
 const WHEELS: Readonly<Record<string, readonly SoundAsk[]>> = {
+  [HERS]: [{ sound: "board.down", after: 120, real: true, gain: 4 }, { sound: "board.roll", after: 420, real: true }],
+  [HIS]: [{ sound: "board.down", after: 120, real: true, gain: 2, rate: 0.86 }],
   [scenePictureKey("a4-down", 1)]: [{ sound: "land.hit.4", after: 150, real: true, dip: 8 }, { sound: "board.down", after: 150, real: true, gain: 4 }],
   [scenePictureKey("a4-down", 2)]: [{ sound: "board.push", after: 200, real: true }, { sound: "board.roll", after: 420, real: true }, { sound: "board.push", after: 1100, real: true, rate: 0.93 }],
 };

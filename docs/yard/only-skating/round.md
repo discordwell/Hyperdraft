@@ -50,8 +50,9 @@ The turn that does it takes 12 to 21 cards, mostly on turn 1 to 4; less health t
 ## How one comes to it
 
 - **From Act 1 on**, in any shop and after any hard fight, as seldom as any rare part: about one run in 25 meets a given one before the first boss. No act is barred, rarity is the price (the owner, 27 December). Not in the first Stash: its three are drawn alike from seven, so three runs in eight would begin with it. Not on the board of one trick a turn (One-Trick Pony), where it would do nothing.
-- **Its own places are two hard fights:** The Teeming, Grown in Act 2, on the table beside the Wood Chipper, where she takes one of the two, what goes round or what makes a deck small; and since 29 December the Private View in Act 3
-  (`from: { fight: ["a2-road", "a3-private"], too: true }`), for with one place it came too seldom ([how often](#how-often-it-comes-together)).
+- **Its own place is one hard fight:** The Teeming, Grown in Act 2, on the table beside the Wood Chipper, where she takes one of the two, what goes round or what makes a deck small (`from: { fight: "a2-road", too: true }`).
+  From 29 to 31 December it lay at the Private View (Load-Bearing now) in Act 3 as well, on the table of every run that came there, and was rare no more: the strongest player held it in 30 of 39 runs on Hard, and won 19 of those 30 and
+  2 of the other nine. What it asks is little in the hands of somebody who counts every turn to its end, so it has to be luck to find it.
 - **What it asks then:** two or three free tricks of one kind that draw or pay, mostly commons that are fixed; starting cards out; offers passed.
 
 ## What makes a round, and who breaks one

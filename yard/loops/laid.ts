@@ -84,6 +84,8 @@ const scripted = (page: Page): Promise<readonly Opened[]> =>
 
 /** A page with no way to turn the sound off. */
 const UNHEARD: Laid = { what: "no speaker to press, which turns all sound off", at: [0, 0, 0, 0] };
+/** What stands in the place of a page whose drawing threw (packages/shell/src/app/stopped.tsx). */
+const STOPPED = '[data-region="stopped"]';
 /** What is read over a page and put away with one press may lie on it: the credits, and a card held up on a phone. */
 const silent = (page: Page): Promise<boolean> => page.evaluate(() => document.body.dataset["pageOver"] === "drawer:credits" || document.querySelector('[data-region="sheet"][role="dialog"]') !== null);
 
@@ -98,11 +100,21 @@ export function beginLooks(browser: Browser, url: string, o: { readonly flat: bo
   const from = performance.now();
   rmSync(o.pictures, { recursive: true, force: true });
   mkdirSync(o.pictures, { recursive: true });
-  const run: Opened[] = [], more: Opened[] = [], names = new Set<string>(), said = new Map<string, Said>(), missed = new Map<string, string>();
+  const run: Opened[] = [], more: Opened[] = [], names = new Set<string>(), said = new Map<string, Said>(), missed = new Map<string, string>(), stops = new Map<string, Set<string>>();
   let over = false, looked = 0, left = 0;
 
+  /**
+   * Whether the game has stopped on this page: it stands so until it is opened anew.
+   * Regression (2026-12-31): three pages of an ending stopped Only Skating on a phone, and all that was said of them, and of the 131 looked at after them, was that they had no speaker.
+   */
+  const stopped = async (page: Page, name: string, size: string): Promise<boolean> => {
+    if ((await page.locator(STOPPED).count()) === 0) return false;
+    stops.set(name, (stops.get(name) ?? new Set()).add(size));
+    return true;
+  };
   /** `speaks` only: the wiki's pages are laid out by themselves, and are asked for the speaker alone. */
   const read = async (page: Page, name: string, size: string, asks: "all" | "speaks" = "all"): Promise<void> => {
+    if (await stopped(page, name, size)) return;
     // Ponderous has a page of its own in the shell's.
     const look = async (): Promise<readonly Laid[]> => {
       const all = page.frames(), speaks = await Promise.all(all.map((f) => f.evaluate(speakerHere).catch(() => false)));
@@ -138,7 +150,7 @@ export function beginLooks(browser: Browser, url: string, o: { readonly flat: bo
     const ctx = await browser.newContext({ viewport, hasTouch: phone, isMobile: phone });
     ctx.setDefaultTimeout(PAGE_MS);
     try {
-      const page = await ctx.newPage(), settled = () => page.evaluate(() => (window as unknown as Win).__yard.settled());
+      const page = await ctx.newPage(), settled = () => page.evaluate(() => (window as unknown as Win).__yard.settled()), opens = () => openUp(page, `${url}index.html?hooks=1&frozen=1&motion=off`, PAGE_MS * 2);
       /**
        * The title as this player has it, on a phone at every size of PHONES: what stands in its rows goes by what he has behind him.
        * Regression (2026-12-27): with one button more and a run behind him, Pelagic's wiki stood off the page at 844 px.
@@ -160,7 +172,7 @@ export function beginLooks(browser: Browser, url: string, o: { readonly flat: bo
         await read(page, name, size);
       };
       if (o.flat) await page.addInitScript(no3d);
-      await openUp(page, `${url}index.html?hooks=1&frozen=1&motion=off`, PAGE_MS * 2);
+      await opens();
       await title(null, "the title");
       // The wiki lies over all of a page, and the music goes on under it.
       const wiki = page.locator('[data-control="rules"]:visible').first();
@@ -193,8 +205,9 @@ export function beginLooks(browser: Browser, url: string, o: { readonly flat: bo
         }, [next.state, next.tags] as const);
         const why = await Promise.race([opened.then(() => null, (x: unknown) => (x instanceof Error ? x.message : String(x)).split("\n")[0]!), new Promise<string>((on) => (bell = setTimeout(on, PAGE_MS, `it did not come to rest in ${PAGE_MS / 1000} s`)))]);
         clearTimeout(bell);
-        if (why === null) await read(page, next.name, size);
-        else missed.set(next.name, why);
+        if (await stopped(page, next.name, size)) await opens();
+        else if (why !== null) missed.set(next.name, why);
+        else await read(page, next.name, size);
       }
     } finally {
       await ctx.close();
@@ -215,10 +228,12 @@ export function beginLooks(browser: Browser, url: string, o: { readonly flat: bo
         const pages = [...on.keys()], sizes = [...new Set([...on.values()].flatMap((s) => [...s]))];
         return `${what}: at ${sizes.join(", ")}, on ${pages.slice(0, PAGES).join(", ")}${pages.length > PAGES ? ` and ${pages.length - PAGES} more` : ""} (${picture})`;
       });
-      writeFileSync(join(o.pictures, "said.txt"), `${[...lines, ...[...missed].map(([name, why]) => `not looked at: ${name}: ${why}`)].join("\n")}\n`);
+      const stand = [...stops].map(([name, sizes]) => `THE GAME STOPS on ${name}, at ${[...sizes].join(", ")}: drawing it threw, and a player sees "The page stopped."`);
+      writeFileSync(join(o.pictures, "said.txt"), `${[...stand, ...lines, ...[...missed].map(([name, why]) => `not looked at: ${name}: ${why}`)].join("\n")}\n`);
       const [first] = missed;
       return [
         `how its pages lie, at ${SIZES.map((s) => `${s.width}x${s.height}`).join(", ")} (${looked} looked at${left > 0 ? `, the time was up before ${left} more` : ""}${first === undefined ? "" : `, ${missed.size} did not open: ${first[0]}, ${first[1]}`}): ${lines.length === 0 ? "nothing over another, nothing off the edge" : `${lines.length} to look at, their pictures in ${o.called}`}`,
+        ...stand,
         ...lines.slice(0, MOST),
         ...(lines.length > MOST ? [`and ${lines.length - MOST} more, in said.txt there`] : []),
       ];

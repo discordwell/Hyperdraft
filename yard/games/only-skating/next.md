@@ -3,7 +3,7 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/only-skating/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 31 December 2026, 22:15 UTC.
+Last changed: 1 January 2027, 02:15 UTC.
 
 ## Where it stands
 
@@ -17,6 +17,9 @@ Last changed: 31 December 2026, 22:15 UTC.
 - **What a rule did on 31 December:** the Great No nails up a sign a turn against what she did most, five at the most, never hits her himself and never gets up; the Gunner no longer minds two tricks alike; a Forewarned Spear makes her first trick of each turn score nothing, and
   nobody hides his move. What a sign hits for (`content/act1.ts` `sign`, 8 on Hard and 4 on Regular) is the number to turn. From 48 doors of the careful player on Hard he costs 13.7 health in 2.9 turns, where he cost 16.1 in 3.2.
 - **Nobody follows her into the dome** ([cast.md](../../../docs/yard/only-skating/cast.md), 3, *What gets loose*): the Levy want her bag in Act 1 and nowhere else, orcs are Act 2's enemies and nothing else, and Act 3 has The Collector's own and what got loose out of his cases.
+- **What a trick throws off is painted too** since 31 December, evening (`client/skin/marks.ts`): the rail under a grind is a picture (`art/painted/rail.py`), and sparks, the strokes of a spin and a flip and the dust are laid on like
+  paint, darker at their edges, so that they are seen on the white wall of the pool as on a night. Nothing there is added light any more: on the title its tails were black on the wall.
+- **What a boss says first stands at his side** where there is no room over him (`nearHim`, `client/fight.tsx`); over Scuff's head it was read as hers.
 - In the round of 27 and 28 December three people who had never seen the game played it by hand for hours (a desk on Regular, a phone held sideways on Regular, somebody with the wiki beside them on Hard), and most of
   what they wrote down was mended while they played ([hands.md](hands.md)). The next round begins with new players, for these have seen the game: two rounds in which somebody new finds nothing wrong and nothing they cannot tell, and
   this part is done.
@@ -94,6 +97,8 @@ On a machine without a graphics card add `?sharp=0.4` to the page's address: the
 
 ## What surprised us
 
+- **A page that is fine by itself can stop the game as the page after another.** The good ending's last three pages did on every phone for an afternoon (31 December): a picture over the whole window asked React for one thing less than the one
+  before it. Pages drawn one by one never show that; `client/test/end.test.tsx` goes through both endings on a page that stays, and `yard playable` says THE GAME STOPS where it did say that a page has no speaker.
 - The kit's own check on a phone, `packages/shell/gfx/input/explain.touch.spec.ts`, says of this game that WIKI on a held card's note is 34 px high and wants 44. That is meant: only a tap on the word itself opens the wiki (asked on
   24 December; `client/sheet.ts` says so beside the rule). Leave it.
 - **Somebody who had never seen the game won their first run by hand** (Regular, a desk at 1500x811, 28 December; about five hours, 16 cards at the end, 17 of 70 health). Each of their great turns had been paid for an act earlier. What did much of the
