@@ -32,6 +32,7 @@ import { blessingNumbers } from "./blessings.ts";
 import { foeLabel } from "../line/payload.ts";
 import { partDid } from "../line/parts.ts";
 import { part } from "../../content/keys.ts";
+import { DAEMON } from "./manner.ts";
 import { saidAsItWent } from "./said.ts";
 import { debtTuning } from "./tuning.ts";
 import { numberWord } from "../line/say.ts";
@@ -213,7 +214,7 @@ export const debtCardOp: {
   },
   text(ev, n) {
     if (ev !== CALL) return `speak to the gods (${ev})`;
-    return typeof n !== "number" || n === 1 ? `${gods[SIGNED_GOD].name}'s Bailiff walks in for this fight` : `${numberWord(n)} of ${gods[SIGNED_GOD].name.replace(/^The /, "the ")}'s Bailiffs walk in for this fight`;
+    return typeof n !== "number" || n === 1 ? `${bailiffName(SIGNED_GOD)} walks in for this fight` : `${numberWord(n)} ${DAEMON[SIGNED_GOD].many} walk in for this fight`;
   },
 };
 

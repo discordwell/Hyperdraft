@@ -442,7 +442,7 @@ function eventAsks(cue: EventCue, at: At, beats: readonly Beat[]): readonly Ask[
   const e = cue.event, fight = at.view.encounter !== null && at.view.encounter !== undefined, won = cue.within.some((b) => b.block === "encounterEnd");
   switch (e.e) {
     case "mech": {
-      const own = crowdSound(e) ?? debtSound(e);
+      const own = crowdSound(e) ?? debtSound(e, (at.obs ?? at.before)?.gods.owed ?? []);
       if (own !== null) return [{ sound: own }];
       if (e.by === LINE && e.ev === LINE_EV.rode) return closeIn(cue, beats);
       // A round: the first of a fight is told by the wheel alone, and then she comes past.

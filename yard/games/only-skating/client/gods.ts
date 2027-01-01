@@ -12,10 +12,10 @@ export const GODS_SAY_INK = "var(--game-gods-say, currentColor)";
 export const godName = (k: Kind): string => gods[k].name;
 
 /** What a debt means while she owes it: when its Bailiff comes, and what sends him off. */
-export const DEBT_MEANS = "Its god's Bailiff walks into every fight until it is paid. Then he's gone for good. Knock him out and he's gone till the next fight.";
+export const DEBT_MEANS = "One of its god's daemons walks into every fight until it is paid. Then nobody comes for it any more. Knock it out, and it's back in the next fight.";
 
 /** Each debt she owes with what pays it now, by its god: "The Kick: land 4 flips in one line, or a flip and two other kinds." */
 export const owedWords = (g: Pick<Gods, "owed">): string => g.owed.map((d) => `${capital(godName(d.god))}: ${lower(d.asks)}`).join(" ");
 
-const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+export const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);

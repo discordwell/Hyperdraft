@@ -11,6 +11,7 @@ import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.
 import { gods } from "../bible/story.ts";
 import { BESIDE2 } from "../content/act2.ts";
 import { BAILIFF_OF } from "../content/gods.ts";
+import { DAEMON } from "../mechanics/debt/manner.ts";
 import { game } from "../content/index.ts";
 import { wayOf } from "../content/keys.ts";
 import { MAP } from "../content/map.ts";
@@ -106,10 +107,10 @@ const PLAIN: OwnEntries["plain"] = {
   "up-late": "It hits harder for each turn you waited. Hit it, and that is over.",
   interest: "It hits harder every turn.",
   yanked: "Its hits do half until your next turn.",
-  dues: "How hard he will hit you. It is twice as much every turn he stands there.",
+  dues: "How much harder he will hit you. It doubles every turn he stands there.",
   blessing: "A gift from the dark gods. It is strong, it works at once, and it is not free.",
   debt: "What a gift of the gods costs. Somebody comes to every fight to collect it, until you land what the gods ask for.",
-  bailiff: "The man who comes for a debt. Each turn he hits twice as hard as the last. Knock him out, and he is back in the next fight.",
+  bailiff: "Whoever a god sends for a debt: a Skinner, a Weeper, a Heel or a Two-for-One. Each turn he hits twice as hard as the last. Knock him out, and he is back in the next fight.",
   feat: "What you have to land to pay a debt. It takes a lot of symbols at once, and more in each act.",
   "the-carver": "One of the four dark gods. Spins are his.",
   "the-scab": "One of the four dark gods. Grinds are his.",
@@ -165,7 +166,7 @@ const DOES: readonly (readonly [string, RegExp])[] = [
 // ---- the foes -------------------------------------------------------------------------------------------------------
 
 /** What a Bailiff hits for, by the act; the one in the fight has it over his head. */
-const doubling = (k: Kind): string => ((first) => `He starts at ${first(1)} in Act 1 and ${first(2)} in Act 2, ${moreEach(d)} for each blessing you already had, and hits twice as hard every turn.`)((act: number) => debtPrice(game, k, act, 0, []).bailiff.hit);
+const doubling = (k: Kind): string => ((first) => `${DAEMON[k].he === "she" ? "She" : "He"} starts at ${first(1)} in Act 1 and ${first(2)} in Act 2, ${moreEach(d)} for each blessing you already had, and hits twice as hard every turn.`)((act: number) => debtPrice(game, k, act, 0, []).bailiff.hit);
 /** What makes a foe another than the rest, where its own first rule does not say it; of a boss and of whoever a fight turns on, how he wants to be fought. */
 const RULES: Readonly<Record<string, string>> = {
   marshal: "His Pistol hits harder each time he fires it. It comes the turn after his Whistle, when you can't ride on.",
@@ -203,9 +204,9 @@ const RULES: Readonly<Record<string, string>> = {
   bailiff_spin: `He comes for a debt you owe the Carver. ${doubling("spin")}`,
   bailiff_grind: `He comes for a debt you owe the Scab. Half your Block rots away before he hits. ${doubling("grind")}`,
   bailiff_hands: `He comes for a debt you owe the Catch. If he hurts you it costs you a Grip. ${doubling("hands")}`,
-  bailiff_flip: `He comes for a debt you owe the Kick. If he hurts you, your flips save nothing that turn. ${doubling("flip")}`,
+  bailiff_flip: `She comes for a debt you owe the Kick. If she hurts you, your flips save nothing that turn. ${doubling("flip")}`,
 };
-const SWEEPER = "steel skeleton long blade red rope", BAILIFF = "goat head horns slot hook coat", SOLDIER = "soldier helmet long coat rifle bayonet", SIGN = "round red road sign", COLLECTOR = "skeleton king steel gold green eyes white hood cloak staff cube museum";
+const SWEEPER = "steel skeleton long blade red rope", BAILIFF = "goat head horns slot hook coat", DEVIL = "demon devil daemon horns", SOLDIER = "soldier helmet long coat rifle bayonet", SIGN = "round red road sign", COLLECTOR = "skeleton king steel gold green eyes white hood cloak staff cube museum";
 const LOOKS: Readonly<Record<string, string>> = {
   trooper: `${SOLDIER} sack`, front_trooper: `${SOLDIER} muddy toll`, deep_trooper: `${SOLDIER} brass museum label dust broken glass case exhibit`, unpaid: `${SOLDIER} sack`, sergeant: `${SOLDIER} sack`,
   provost: "policeman officer black coat peaked cap pistol", marshal: "policeman officer cape black coat peaked cap pistol",
@@ -213,7 +214,7 @@ const LOOKS: Readonly<Record<string, string>> = {
   attendant: SWEEPER, crater_attendant: SWEEPER, deep_attendant: SWEEPER, knight: "giant marine knight black power armour big shoulder plates candle wax tower gun hammer", knight_captain: "giant marine knight black power armour big shoulder plates candle wax tower gun hammer", oathless: "marine knight traitor spikes red power armour big shoulder plates gun chainsaw sword papers",
   shrine_walker: "church house on bare legs", pay_wagon: "tank cannon tracks strongbox padlocks", many: "monk hood brown robe worms name tags", handful: "wheel full of worms", bedtime: "tick bug flat round legs", inspector: "big shell fingers", quiet: "tall thin mouth fingers", lost: "long arms ribs bags cards", old_no: "big mouth nails hammers signs",
   no_spin: `${SIGN} arrow`, no_grind: `${SIGN} rail`, no_hands: `${SIGN} hand`, no_flip: `${SIGN} arrow`, brute: "orc ogre big iron jaw meat hook manhole cover", deep_brute: "orc ogre big iron jaw axe brass museum label dust broken glass case exhibit", cook: "orc ogre big iron jaw leather apron propeller cleaver pot lid", crawler: "grub worm maggot woodlouse teeth armour", swarm_mother: "big grub worm maggot woodlouse teeth armour", bought: "floating skater sandbags", privateer: "paper seal pistol", huntsman: "coat of wheels net knife",
-  mummer: "steel skeleton two plates press door", seer: "tall thin blue closed helmet spear bandage", critic: "steel skeleton kneeling long gun", framer: "steel skeleton magnet crane junk", lord: COLLECTOR, lord_collection: COLLECTOR, lord_deep: `${COLLECTOR} pool cart`, velvet: "woman black velvet coat high collar horned shadow skateboard", receiver: "devil horns grey hide hooked blade armour hollow chest", town_clock: "tower clock face iron man sledgehammer", giant: "stone giant statue soldier sitting two hammers gate", prizefighter: "huge old man boxer bent back bandaged fists", rails_bailiff: BAILIFF, bailiff_spin: BAILIFF, bailiff_grind: BAILIFF, bailiff_hands: BAILIFF, bailiff_flip: BAILIFF,
+  mummer: "steel skeleton two plates press door", seer: "tall thin blue closed helmet spear bandage", critic: "steel skeleton kneeling long gun", framer: "steel skeleton magnet crane junk", lord: COLLECTOR, lord_collection: COLLECTOR, lord_deep: `${COLLECTOR} pool cart`, velvet: "woman black velvet coat high collar horned shadow skateboard", receiver: "devil horns grey hide hooked blade armour hollow chest", town_clock: "tower clock face iron man sledgehammer", giant: "stone giant statue soldier sitting two hammers gate", prizefighter: "huge old man boxer bent back bandaged fists", rails_bailiff: BAILIFF, bailiff_spin: `${DEVIL} red no skin skinless sword knee pads`, bailiff_grind: `${DEVIL} green fat one eye bandages rags flies`, bailiff_hands: `${DEVIL} pink blue barrel big mouth many arms hands`, bailiff_flip: `${DEVIL} white dancer hooves crab claw lilac coat`,
 };
 /**
  * Whose blow is another with every trick she plays or every ride, and the Bailiffs, whose blow goes by the act and by what
@@ -263,7 +264,7 @@ function asked(k: Kind): string {
 const eventKinds: readonly EventKind[] = KINDS.map((k) => ({ id: k, name: `From ${godName(k)}`, line: `${capital(KIND_WORD[k].many)} are his. You pay him with a landing. ${asked(k)}`, stop: "rest", pic: `glyph:god-${k}` }));
 const events: readonly EventEntry[] = blessingsOf(d).map((b) => ({
   id: b.id, name: b.name, kind: b.god, pic: `relic/gift_${b.id}`,
-  text: b.says, note: `It is yours for the run. You owe ${godName(b.god)} for it, and his Bailiff comes to every fight until you have paid.`,
+  text: b.says, note: `It is yours for the run. You owe ${godName(b.god)} for it, and a ${DAEMON[b.god].one} comes to every fight until you have paid.`,
 }));
 
 const pays = (tier: "normal" | "elite" | "boss"): string => (({ lo, hi }) => (lo === hi ? `${lo}` : `${lo} to ${hi}`))(goldRange(eco, tier));
@@ -321,11 +322,11 @@ const signs: readonly SignEntry[] = [
   { sign: "first", name: "At the front", line: "Only the one at the front hits you. The rest wait behind him." },
   ...KINDS.map((k): SignEntry => ({ sign: `no-${k}`, name: `No ${KIND_WORD[k].many}`, line: `Every ${KIND_WORD[k].one} you play costs you that much health while it stands there.`, to: `e:no_${k}` })),
   ...KINDS.map((k): SignEntry => ({ sign: `net-${k}`, name: `His net, over ${KIND_WORD[k].many}`, line: `Next turn every ${KIND_WORD[k].one} you play costs you health, and Block doesn't stop it.`, to: "e:huntsman" })),
-  ...KINDS.map((k): SignEntry => ({ sign: k, name: capital(KIND_WORD[k].one), line: `Over a Bailiff: play no ${KIND_WORD[k].many} this turn, and he does nothing. Over a Bought Skater: end your turn on a ${KIND_WORD[k].one}, and he does nothing.`, to: `t:${k}` })),
-  { sign: "god-spin", name: capital(godName("spin")), line: "A debt to the Carver, or his Bailiff.", to: "t:the-carver" },
-  { sign: "god-grind", name: capital(godName("grind")), line: "A debt to the Scab, or his Bailiff.", to: "t:the-scab" },
-  { sign: "god-hands", name: capital(godName("hands")), line: "A debt to the Catch, or his Bailiff.", to: "t:the-catch" },
-  { sign: "god-flip", name: capital(godName("flip")), line: "A debt to the Kick, or his Bailiff.", to: "t:the-kick" },
+  ...KINDS.map((k): SignEntry => ({ sign: k, name: capital(KIND_WORD[k].one), line: `Over a daemon: play no ${KIND_WORD[k].many} this turn, and he does nothing. Over a Bought Skater: end your turn on a ${KIND_WORD[k].one}, and he does nothing.`, to: `t:${k}` })),
+  { sign: "god-spin", name: capital(godName("spin")), line: "A debt to the Carver, or a Skinner, whom he sends for it.", to: "t:the-carver" },
+  { sign: "god-grind", name: capital(godName("grind")), line: "A debt to the Scab, or a Weeper, whom he sends for it.", to: "t:the-scab" },
+  { sign: "god-hands", name: capital(godName("hands")), line: "A debt to the Catch, or a Two-for-One, whom he sends for it.", to: "t:the-catch" },
+  { sign: "god-flip", name: capital(godName("flip")), line: "A debt to the Kick, or a Heel, whom he sends for it.", to: "t:the-kick" },
   ...MORE_SIGNS,
 ];
 
@@ -350,7 +351,7 @@ const PEOPLE: OwnEntries["pages"] = [
   },
   {
     id: "velvet", name: "Velvet", under: MEET, pic: "e:velvet", looks: "woman purple coat floating skateboard", asks: ["who sells the gifts", "the saleswoman"],
-    text: ["She sells for the dark gods. You see two of their gifts at each Rest, and you can take them or walk on.", "A gift is yours for the run, and you owe the god it comes from. His Bailiff comes to your fights until you have paid.", "She sells to everybody who stands in your way, too."],
+    text: ["She sells for the dark gods. You see two of their gifts at each Rest, and you can take them or walk on.", "A gift is yours for the run, and you owe the god it comes from. One of his daemons comes to your fights until you have paid.", "She sells to everybody who stands in your way, too."],
   },
   {
     id: "collector", name: "The Collector", under: MEET, pic: "e:lord", looks: COLLECTOR, asks: ["the villain", "the bad guy", "the last boss", "who is the lord", "the collector", "the skeleton king"],

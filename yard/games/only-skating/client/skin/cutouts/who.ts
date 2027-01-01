@@ -4,6 +4,7 @@
 // its pictures are.
 
 import type { Acts } from './foes.ts';
+import { looksLike } from '../../../content/keys.ts';
 import { SHEETS, type Sheet } from './sheets.ts';
 
 /** Steel is painted darker than her coat and her face: so much lighter, and it stands in the same fire. */
@@ -21,8 +22,6 @@ function person(sheet: string, looks: Looks = {}, more: Partial<Acts> = {}): Per
 }
 const BLOW = ['draws', 'lands'] as const;
 
-/** The four Bailiffs, each with his god's sign: `special` is what each of those who are like another has as his own (art/painted/people.json `like`). */
-const bailiff = (sheet: string): Person => person(sheet, { Hook: ['draws', 'special'] });
 const BROTHERS: Person = { ...person('brother', {}, { boss: true }), pair: true };
 /** A sign stands where he nailed it up, and the hand that holds its post whips it down at her. */
 const sign = (sheet: string): Person => person(sheet, {}, { rooted: true, strikes: 'hits' });
@@ -83,7 +82,10 @@ const WHO: Readonly<Record<string, Person>> = {
   oathless: person('oathless', { 'Great Swing': BLOW, Backswing: BLOW, 'Offer the Pen': 'second' }),
   lord: LORD, lord_collection: LORD, lord_deep: LORD,
   // ---- whoever is owed, and the last ----
-  bailiff_spin: bailiff('bailiff_spin'), bailiff_grind: bailiff('bailiff_grind'), bailiff_hands: bailiff('bailiff_hands'), bailiff_flip: bailiff('bailiff_flip'),
+  // Until they are painted the old collectors stand there.
+  bailiff_spin: person('bailiff_spin'), bailiff_grind: person('bailiff_grind'), bailiff_hands: person('bailiff_hands'), bailiff_flip: person('bailiff_flip'),
+  // Paid, each of them goes in a way of his own.
+  skinner: person('skinner', {}, { goes: 'goes' }), weeper: person('weeper', {}, { goes: 'goes' }), heel: person('heel', {}, { goes: 'goes' }), two_for_one: person('two_for_one', {}, { goes: 'goes' }),
   rails_bailiff: person('rails_bailiff', { Hook: ['stands', 'special'] }, { rooted: true }),
   velvet: person('velvet', { 'Make an Offer': 'stands', Shove: BLOW, 'Reach Out of Her': 'hangs' }, { boss: true, shadow: [.44, .01, 1.12] }),
   // Every second turn its hook goes into her guard and tears it off her, and it shows that the turn before.
@@ -92,4 +94,4 @@ const WHO: Readonly<Record<string, Person>> = {
 
 export const sheetOf = (name: string): Sheet | null => (SHEETS as Readonly<Record<string, Sheet>>)[name] ?? null;
 /** How a foe is painted, or null for one whose pictures are not all here. */
-export const paintedAs = (foe: string): Person | null => { const p = WHO[foe]; return p === undefined || sheetOf(p.sheet) === null ? null : p; };
+export const paintedAs = (foe: string): Person | null => { const p = WHO[foe] ?? WHO[looksLike(foe)]; return p === undefined || sheetOf(p.sheet) === null ? null : p; };

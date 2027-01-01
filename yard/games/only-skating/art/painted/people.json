@@ -1502,5 +1502,318 @@
    0.36
   ],
   "top": 1.3
+ },
+ "skinner": {
+  "who": "A lean swordsman of hell, a little taller than a man, red all over because he has no skin: every muscle lies open like raw beef. His face is a narrow goat's skull with black horns swept back, and his small white eyes look down at somebody's knees. Goat's legs, the shins worn to the bone. He drags a black sword as long as he is, its edge broken into teeth like a saw's. A scorched leather apron; from his belt hang four skaters' knee pads, no two alike",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he stands bent a little forward, the sword's point on the ground, and looks at somebody's knees.",
+     "draws": "the sword swung back over his shoulder with both hands, mouth open.",
+     "lands": "a long level slash, the sword far out before him."
+    }
+   },
+   {
+    "poses": {
+     "hit": "he is hit and thrown back, one hoof in the air, a knee pad flying off his belt.",
+     "lies": "he lies flat on his back, hooves up, the sword standing upright in the ground beside him.",
+     "goes": "turned away to the RIGHT he stalks off, the sword still lifted over his shoulder for a blow that never came, and looks back, deeply offended."
+    }
+   }
+  ]
+ },
+ "hill_bomb": {
+  "who": "A skinless red horned swordsman of hell rides an iron beast twice as long as he is tall, in full charge, he bent flat over its neck with a toothed black sword held level. The beast is all shoulder and has no eyes: riveted black boiler plate and dull brass, two round tram buffers for a brow, and the brow is polished bright by everything it has run into. Where hooves should be it has four solid iron wheels, as on an old mine cart, and they are worn hollow",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "the beast stands, leaning back on its wheels like a coiled spring, the rider with one hand on its neck.",
+     "draws": "in full charge, head low, the front wheels off the ground, the rider flat over its neck."
+    }
+   },
+   {
+    "poses": {
+     "lands": "it has rammed something at the left, brow down, the back wheels in the air, the rider thrown forward onto its neck.",
+     "hit": "it has been stopped dead: the beast rears up, sparks off its iron wheels, the rider half out of the saddle."
+    }
+   },
+   {
+    "poses": {
+     "lies": "the beast lies on its side, its four iron wheels in the air, the rider pinned under its neck.",
+     "goes": "turned round to the RIGHT the beast rolls off, the rider sits backwards in the saddle and glares at us."
+    }
+   }
+  ]
+ },
+ "butchers_bill": {
+  "who": "A winged red giant, two and a half times as tall as a man and many times as heavy, skinless, every muscle open. A bull's broad jaw full of teeth, heavy ridged horns, two huge bat's wings in tatters like torn awnings. Plain black iron plates are buckled over his chest and shins with worn straps. In his right fist, low at the hip, one broad square butcher's axe as wide as a door; in his left a whip made of heavy tram chain, trailing behind him. His breath steams",
+  "boss": true,
+  "sheets": [
+   {
+    "poses": {
+     "stands": "the axe low at his hip, the whip trailing behind him, wings half folded, he breathes out.",
+     "draws": "the axe lifted high over his head with one arm, wings spread."
+    }
+   },
+   {
+    "poses": {
+     "lands": "the axe has come down before him into the ground, his whole weight behind it.",
+     "second": "the axe back at his hip, he lashes the chain whip far out to the left."
+    }
+   },
+   {
+    "poses": {
+     "hit": "he is hit: his head thrown back with a roar, the axe knocked aside out of its path, one wing crumpled.",
+     "lies": "he has gone down like a wall: flat on his face, wings spread over him like a torn tent, one fist still on the axe."
+    }
+   }
+  ]
+ },
+ "weeper": {
+  "who": "A pot-bellied rotting little devil as tall as a man, the grey-green of old cheese, wrapped in rags and dirty bandages. One big eye in the middle of his face runs, and what runs out has dried into a crust down to his chin. One stub of a horn, a tired grin. Grey crust like old plaster on knees and elbows. He leans on a rusty notched blade as on a walking stick, and holds his other arm out as if round the shoulder of a friend. Flies sit on him",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he leans on his blade and holds out an arm to a friend.",
+     "draws": "he lifts the blade slowly with both hands as one lifts an axe to chop wood.",
+     "lands": "he has let it fall forward with a sigh."
+    }
+   },
+   {
+    "poses": {
+     "hit": "he is hit in the belly and folds over it, flies scattering, mildly surprised.",
+     "lies": "he sits on the ground with his legs apart, slumped forward, done for, still with his tired grin.",
+     "goes": "turned away to the RIGHT he shuffles off, and waves back at us sadly with one hand."
+    }
+   }
+  ]
+ },
+ "good_boy": {
+  "who": "A slug as big as a cart and as happy as a puppy, swollen and grey-green, with a crust like old roof tiles all down his back. He sits up with two short fat arms pressed to his chest and his tail high, in the middle of a wag. His face is nothing but one wide delighted mouth with a tongue as long as a man, and two little black eyes. Round his neck hangs a leather dog's collar that burst long ago. He drips a little",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he sits up, arms pressed to his chest, tongue out, tail high, and waits for somebody to play.",
+     "draws": "he crouches with his front down and his tail up, about to jump."
+    }
+   },
+   {
+    "poses": {
+     "lands": "he has leapt up forward with both arms out to hug somebody.",
+     "second": "he has rolled over onto his back, belly up, arms in the air, the tail beating, overjoyed."
+    }
+   },
+   {
+    "poses": {
+     "hit": "he is hit and is squashed flat like a cushion, tongue out, slime flying off him.",
+     "lies": "he lies burst and flat as an empty sack, tongue on the ground, the tail still up."
+    }
+   }
+  ]
+ },
+ "old_bellyful": {
+  "who": "A merry mountain of rotting fat, as wide as he is high, grey-green and crusted, a big apron of old sacking tied round him. A stag's antlers, with rags and socks hung on them to dry. A kind grandfather's face, laughing, the tongue too long. His belly stands open like an oven door, and inside one sees what has gone in: a dented helmet, a tram seat, three skateboards. In one fist he holds a cracked church bell by its crown. Small round toothy things peep out of his folds",
+  "boss": true,
+  "sheets": [
+   {
+    "poses": {
+     "stands": "he sits back and laughs, one hand on the edge of his open belly.",
+     "draws": "he swings the cracked bell back behind him."
+    }
+   },
+   {
+    "poses": {
+     "lands": "the bell swung out before him at arm's length.",
+     "second": "he holds his belly wide open with both hands like an oven door, and it is stuffed to the top with helmets, boards, wheels and scrap that are about to fall out."
+    }
+   },
+   {
+    "poses": {
+     "hit": "he is hit in the open belly: everything he has swallowed bursts out of him forward, he still laughs.",
+     "lies": "he has toppled onto his back like a hill, antlers in the ground, feet up, the belly empty."
+    }
+   }
+  ]
+ },
+ "heel": {
+  "who": "A slim grown dancer of hell, as tall as a man, white as candle wax, with eyes that are black all through, a long elegant horned head and hair like rising smoke. She stands on the very tips of two small hooves, one crossed before the other. One arm ends in a great lilac crab's claw, held behind her back like a waiter's; the other hand is fine and gloved. Dressed for a ball two hundred years ago: a high-necked lilac tailcoat with tarnished silver lace and long breeches, all in tatters",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "on tiptoe, one hoof crossed before the other, the claw held behind the back like a waiter, counting in.",
+     "draws": "high in the air in a leap, legs stretched, head back, coat tails flying.",
+     "lands": "landed in a low lunge, the claw snapping shut far out in front."
+    }
+   },
+   {
+    "poses": {
+     "hit": "she is hit in the middle of a turn and bends back like a bow, one arm over her eyes as on a stage.",
+     "lies": "she lies as a ballerina dies, folded forward over one stretched leg, the claw open beside her.",
+     "goes": "turned away to the RIGHT she struts off on the tips of her hooves, chin high, and looks back over her shoulder, deeply offended."
+    }
+   }
+  ]
+ },
+ "seen_it": {
+  "who": "Somebody grown, horned, white as wax, with black eyes, sits sideways and bored on a tall running beast and yawns behind a glove. A long lilac riding coat buttoned to the chin, tarnished silver lace, high boots. The beast is violet and dusty pink and runs on two slender bird's legs; it has a swan's long neck, no eyes that one can find, and a tongue as long and thin as a whip. In the rider's lap lies a real whip, very thin, coiled in many loops, endlessly long",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "the beast stands on one leg, the rider yawns behind a glove.",
+     "draws": "the beast has turned its long neck back, the rider's arm with the whip is drawn back."
+    }
+   },
+   {
+    "poses": {
+     "lands": "the whip has cracked far out to the left, the rider looks the other way.",
+     "hit": "the beast staggers on its two legs, neck in a knot, the rider holds on to the saddle and for the first time looks at us, astonished."
+    }
+   },
+   {
+    "poses": {
+     "lies": "the beast has sat down with its legs folded under it and its neck flat on the ground, the rider lies over its back like a dropped coat.",
+     "goes": "turned round to the RIGHT the beast trots off, the rider still sideways in the saddle and already yawning again."
+    }
+   }
+  ]
+ },
+ "too_much": {
+  "who": "A demon of excess, more than twice as tall as a man: a bull's head with long curved horns, long eyelashes and a ring in the nose, skin white going over into lilac. Four arms: two end in pink crab's claws as big as doors, two are long and fine, in gloves to the elbow with a ring on every finger, and one of those holds a hand mirror in which he admires himself. A floor-length robe of plum silk, a high collar, jewelled armour on the chest, cloven hooves under the hem",
+  "boss": true,
+  "sheets": [
+   {
+    "poses": {
+     "stands": "enchanted with what the mirror shows, both claws open and still.",
+     "draws": "all four arms raised and spread like a conductor's."
+    }
+   },
+   {
+    "poses": {
+     "lands": "both claws thrust forward and shut, the two fine hands applauding.",
+     "second": "all four arms hang still, the mirror forgotten, the eyes wide: for once somebody else is more beautiful."
+    }
+   },
+   {
+    "poses": {
+     "hit": "he is hit: the mirror breaks in his hand, his head thrown aside, one claw over his heart.",
+     "lies": "he has swooned: stretched out on his back in his silk robe, one gloved hand on his brow, claws fallen open."
+    }
+   }
+  ]
+ },
+ "two_for_one": {
+  "who": "A grinning barrel of a devil without a head, as high as a man's chest, outside the loud pink of boiled ham. In the middle of his body a mouth as wide as he is, with a small eye on either side; the inside of the mouth and the palms of his hands are bright blue. Far too many long thin arms grow out of him in all directions, and every hand holds something out: a key, a coin, a sealed letter, a rabbit's foot, a skate wheel. Two short bandy legs",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "all hands held out with their offers, he talks.",
+     "draws": "all the hands have closed into fists and are drawn back.",
+     "lands": "all the arms shoot forward at once."
+    }
+   },
+   {
+    "poses": {
+     "hit": "he is hit and begins to tear down the middle from top to bottom, bright blue inside, arms in all directions.",
+     "lies": "only his skin is left: an empty pink sack on the ground, turned inside out and blue within, its hands still holding out a key and a coin.",
+     "goes": "turned away to the RIGHT he waddles off with everything he had to offer clutched in his arms, and looks back with one small eye, deeply offended."
+    }
+   }
+  ]
+ },
+ "two_for_one_half": {
+  "who": "A small sour BLUE devil, no higher than a man's knee, like one half of a bigger pink one that has been torn in two and turned inside out: a round blue body without a head, a small down-turned mouth in the middle, one angry eye, four thin pink arms, two short legs, and a ragged pink edge all down one side as where cloth has been ripped",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "it stands with all its arms crossed.",
+     "draws": "it stamps its foot, fists up.",
+     "lands": "it bites forward."
+    }
+   },
+   {
+    "poses": {
+     "hit": "it is hit and flies backwards, arms and legs forward.",
+     "lies": "it lies on its back and kicks with all its arms and legs like a beetle.",
+     "goes": "turned away to the RIGHT it stamps off, fists clenched, grumbling."
+    }
+   }
+  ]
+ },
+ "fine_print": {
+  "who": "A tall hooded robe of blue and old gold with no face in the hood, only many long blue hands, and through the hands runs a parchment scroll far longer than he is, hanging down in loops and covered with fine wavy strokes that are no letters, smaller and smaller towards the end. One finger keeps the place. He stands upright on a flat round fish as broad as a cart, pink and blue, with teeth all round its rim, that swims in the air a step above the ground",
+  "sheets": [
+   {
+    "poses": {
+     "stands": "one finger keeps the place in the scroll.",
+     "draws": "it has raised the scroll in many hands over the hood like a judge."
+    }
+   },
+   {
+    "poses": {
+     "lands": "it points forward with one long finger, the scroll flying out before it.",
+     "hit": "the scroll has wound itself round its own hood and hands, and the fish under it tips."
+    }
+   },
+   {
+    "poses": {
+     "lies": "nothing but an empty robe on the ground under a heap of scroll, one blue hand still sticking up out of it with one finger raised, and the flat fish upside down beside it.",
+     "goes": "turned away to the RIGHT it glides off on its fish, rolling up the scroll, and one hand at the back is still wagging a finger at us."
+    }
+   }
+  ]
+ },
+ "told_you_so": {
+  "who": "A huge cunning bird-demon, two and a half times as tall as a man, with a bald wrinkled vulture's neck and a heavy hooked beak, its head on one side, looking past everybody. Feathers like a parrot's, blue, violet, green and pink, no two of one colour. Great wings folded round him like an old coat, robes hung with keys, two long arms with blue hands. He leans on a crooked staff taller than he is, and from its end hang three small square wooden boards on strings, each of them blank",
+  "boss": true,
+  "sheets": [
+   {
+    "poses": {
+     "stands": "wrapped in his wings, head on one side, looking past everybody.",
+     "draws": "the staff lifted, wings half opened."
+    }
+   },
+   {
+    "poses": {
+     "lands": "the staff brought down forward, beak open, quite delighted to have been right.",
+     "second": "he can't believe it: beak wide open, every feather on end, the staff almost dropped."
+    }
+   },
+   {
+    "poses": {
+     "hit": "he is hit: feathers burst off him in all colours, one wing over his face.",
+     "lies": "he lies on his back like a shot parrot, wings open, claws in the air, the staff broken across him."
+    }
+   }
+  ]
+ },
+ "her_highness": {
+  "who": "A ballerina of hell, twice as tall as a man and as strong as any giant: a champion's shoulders, powerful arms and legs, all of it a dancer's. She balances on the very tip of one black satin toe, clear air under it, both arms in a perfect round over her head. A high-necked black velvet bodice, black tights, a stiff tutu of small black wings in layers. Two curved horns bend together into a tiara over a sharp black bob. A woman of thirty-five, dark lips, radiantly happy",
+  "boss": true,
+  "sheets": [
+   {
+    "poses": {
+     "stands": "on one toe, the other foot at her knee, both arms in a perfect round over her head.",
+     "draws": "in the air in a huge flying split, legs stretched exactly level, arms wide."
+    }
+   },
+   {
+    "poses": {
+     "lands": "a high kick forward from one toe, the other leg shot out straight like a battering ram, arms still graceful, still smiling.",
+     "second": "a deep perfect curtsey, one leg far behind her, both arms spread like wings, head bowed, smiling."
+    }
+   },
+   {
+    "poses": {
+     "takes": "an arabesque: on one toe she leans far forward to the left, one leg stretched high behind her, one arm reaching out as far as it goes, the fingers just closing on something small.",
+     "hit": "a whirling turn on one toe, tutu and wings flung out flat all round her, one foot at her knee, arms crossed over her chest."
+    }
+   },
+   {
+    "poses": {
+     "kneels": "the dying swan: she has sunk down over one stretched leg, folded forward over it, both arms crossed at the wrists before her, head on her arms.",
+     "lies": "she lies quite still on her side in the same perfect line, as if laid there, tutu like a fan, eyes shut, smiling."
+    }
+   }
+  ]
  }
 }

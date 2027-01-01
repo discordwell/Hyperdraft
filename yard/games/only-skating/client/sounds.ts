@@ -1,5 +1,5 @@
-// The sounds with voices in them, the golden hand's two, the Last Park's crowd and a Bailiff gone over to her, each drawn in
-// the page beside what it belongs to; and the moments that ask for them, for a Bailiff's knock and for Wheels' boards. Every
+// The sounds with voices in them, the golden hand's two and the Last Park's crowd, each drawn in
+// the page beside what it belongs to; and the moments that ask for them, for whoever comes for a debt and for Wheels' boards. Every
 // other sound is audio/patches.ts's.
 
 import type { AudioSound, EventOf, PageKind, SoundAsk } from "../../../packages/shell/src/game.ts";
@@ -8,6 +8,9 @@ import { game } from "../content/index.ts";
 import type { Greeting } from "../mechanics/line/hand.ts";
 import { handAt } from "../mechanics/line/hand.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
+import type { SkateSound } from "../audio/patches.ts";
+import { SIGNED_GOD } from "../mechanics/debt/bailiff.ts";
+import type { Kind } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, LINE, LINE_EV } from "../mechanics/types.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { trickFor } from "./skin/plays.ts";
@@ -212,10 +215,13 @@ export function crowdSound(e: EventOf<Shape>): string | null {
   return e.ev === LINE_EV.called ? "crowd.roar.3" : e.ev === LINE_EV.cheered ? `crowd.cheer.${at(e.n)}` : e.ev === LINE_EV.roared ? `crowd.roar.${at(e.n)}` : null;
 }
 
-/** The sound of a Bailiff come for her; null for any other event. */
-export function debtSound(e: EventOf<Shape>): string | null {
-  if (e.e !== "mech" || e.by !== DEBT) return null;
-  return e.ev === DEBT_EV.bailiff ? "bailiff.knocks" : null;
+/** How each god's daemon is heard as he comes for what she owes. */
+const COMES: Readonly<Record<Kind, SkateSound>> = { spin: "daemon.skinner", grind: "daemon.weeper", flip: "daemon.heel", hands: "daemon.two_for_one" };
+/** The sound of somebody come for her; null for any other event. `owed`: her debts, by which it is known whose he is. */
+export function debtSound(e: EventOf<Shape>, owed: readonly { readonly id: number; readonly god: Kind }[]): string | null {
+  if (e.e !== "mech" || e.by !== DEBT || e.ev !== DEBT_EV.bailiff) return null;
+  // One who comes for no debt of hers is the Catch's (Sign Here).
+  return COMES[owed.find((d) => d.id === e.n)?.god ?? SIGNED_GOD];
 }
 
 /** The sound of a run dropping in on one of her boards from the pages a run is started on, or null: a saved one taken up again, from the title, has dropped in before. */

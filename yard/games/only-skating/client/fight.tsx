@@ -43,6 +43,7 @@ import { sceneOf } from "../content/act1.ts";
 import { castName } from "../content/act2.ts";
 import { game } from "../content/index.ts";
 import { PARK } from "../content/park.ts";
+import { DAEMON } from "../mechanics/debt/manner.ts";
 import { OWNER_LINE } from "../mechanics/debt/said.ts";
 import { countedFx } from "../mechanics/line/boards.ts";
 import { TAKES_ALL_NEXT } from "../mechanics/line/park.ts";
@@ -724,7 +725,7 @@ export function saidLines(said: Said, mech: FightMech | null): readonly Line_[] 
       return [{ by: said.who ?? GODS, text: said.told ?? OWNER_LINE }];
     case "bailiff": {
       const god = mech?.debt.owed.find((d) => d.id === said.n)?.god ?? null;
-      return [{ by: null, text: god === null ? "A Bailiff has come for what you owe." : `${godName(god).charAt(0).toUpperCase()}${godName(god).slice(1)}'s Bailiff has come for what you owe.` }];
+      return [{ by: null, text: god === null ? "A daemon has come for what you owe." : `A ${DAEMON[god].one} has come for what you owe ${godName(god)}.` }];
     }
     case "hangs":
       return [...lastWords("villain"), { by: null, text: PARK_RULE.hangs }];

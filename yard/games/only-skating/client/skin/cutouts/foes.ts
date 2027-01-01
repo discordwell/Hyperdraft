@@ -3,7 +3,7 @@ import type { Cast } from '../../../../../packages/shell/src/cinema/scene.tsx';
 import type { Told } from '../../../../../packages/shell/src/stage/director.ts';
 import { GOES_DOWN } from '../../../../../packages/shell/src/stage/timing.ts';
 import { DRAWN_SHARE, FEET_DROP } from '../../shape.tsx';
-import { blowAt, goes, wayOf } from '../goes.ts';
+import { blowAt, goes, turnedBy, wayOf } from '../goes.ts';
 import { OVER_HIM, cracks } from './cracks.ts';
 import { BOSS_GOES } from '../plays.ts';
 import { inPrint } from '../painted.ts';
@@ -29,6 +29,8 @@ export type Acts = {
   readonly walks: readonly [string, string];
   readonly blows: Readonly<Record<string, Blow>> & { readonly any: Blow };
   readonly hit: string; readonly kneels: string; readonly lies: string;
+  /** As he leaves for good, painted from behind or looking back: turned to the right, the way he goes. */
+  readonly goes?: string;
   /** Half of what he stands on, in his heights: as it is painted, where nothing is said. */
   readonly wide?: number;
   /** He never leaves his place. */
@@ -190,7 +192,10 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
       return;
     }
     if (hit > .12 && !steps) { show(acts.hit, time, { over: .1*hit, turn: -.05*hit, about: [wide*.8, 0] }); return; }
-    if (steps) { const n = Math.floor(steps.at), up = Math.sin(Math.PI*(steps.at%1)); show(acts.walks[n%2]!, time, { over: -.03*steps.way*up*-1 }); return; }
+    if (steps) { const n = Math.floor(steps.at), up = Math.sin(Math.PI*(steps.at%1));
+      // The stage has turned him round by then, and his picture with him: turned over it looks as it is painted.
+      if (acts.goes !== undefined && him.has(acts.goes) && turnedBy(steps) > .5) { show(acts.goes, time, { flip: true, over: .03*up }); return; }
+      show(acts.walks[n%2]!, time, { over: -.03*steps.way*up*-1 }); return; }
     const does = acts.idles, idle = does && time > 0 && (time+own)%does.every > does.every-does.for ? does.pose : null;
     // He is of iron and does not breathe: what moves in him is that he is old, and gives a little.
     const creaks = time > 0 ? Math.sin(time*.9+own) : 0;

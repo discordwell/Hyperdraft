@@ -463,8 +463,8 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     },
   },
   "a3-early": {
-    says: (h) => "Play none of a Bailiff's kind of trick in a turn, and he does nothing.",
-    rule: (h) => `All fight. One has come about grinds, one about hand tricks, one about flips, and one to come about spins: he takes ${dues(h)} health for each spin on the line that let him in. The first trick of his kind you play in a turn costs you ${dues(h)} health there and then. In a turn in which you play none, a Bailiff does nothing. In one in which you do, felling him is no help: his hook lands as he goes. If a landing fells him in such a turn your oldest debt goes with him, or he leaves ${NOTHING_FOR_HIM} coin if you owe nothing.`,
+    says: (h) => "Play none of a daemon's kind of trick in a turn, and he does nothing.",
+    rule: (h) => `All fight. One has come about grinds, one about hand tricks, one about flips, and one to come about spins: he takes ${dues(h)} health for each spin on the line that let him in. The first trick of his kind you play in a turn costs you ${dues(h)} health there and then. In a turn in which you play none, he does nothing. In one in which you do, felling him is no help: his hit lands as he goes. If a landing fells him in such a turn your oldest debt goes with him, or he leaves ${NOTHING_FOR_HIM} coin if you owe nothing.`,
     more: (h) => `The first trick of his kind each turn costs you ${dues(h)} health. Fell him in a turn without one, and he takes your oldest debt with him.`,
     passes: "He's here for your debt, and hits you whatever you play.",
     name: "Nothing for him",
@@ -477,7 +477,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     // Whoever has had his trick gets his hook in, though he falls to the same turn's landing.
     landCosts: (at, landing) => {
       const n = theirs(at.es).filter((uid) => landing.fells.includes(uid) && gaveHim(at, uid)).reduce((sum, uid) => sum + (wouldHit(at.es, uid as EnemyUid) ?? 0), 0);
-      return n === 0 ? null : { n, hit: true, says: `You gave them their trick: the hook lands all the same, for ${n}.` };
+      return n === 0 ? null : { n, hit: true, says: `You gave them their trick: the hit lands all the same, for ${n}.` };
     },
     // The first three leave her the spins; he has come about those.
     swings: ({ es, s }) => {
@@ -511,7 +511,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     did: ({ es, now }, _, did) => {
       now.n += did.n;
       const debt = debtOf(es);
-      for (const owed of debt === null ? [] : debtsOwed(es).slice(0, did.n).map((d) => d.id)) letGo(es, debt!, owed, "a Bailiff with nothing to collect");
+      for (const owed of debt === null ? [] : debtsOwed(es).slice(0, did.n).map((d) => d.id)) letGo(es, debt!, owed, "a daemon with nothing to collect");
     },
     stands: (at, uid) => {
       const k = theirs(at.es).includes(uid) ? cameFor(at.es, uid) : null;

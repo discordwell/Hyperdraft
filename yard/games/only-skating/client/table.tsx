@@ -46,6 +46,7 @@ import { ONCE_DONE } from "../mechanics/line/effects.ts";
 import { growsSaid, readySaid } from "../mechanics/line/grows.ts";
 import { longSays, risesSaid } from "../mechanics/line/habits.ts";
 import { turnSaid } from "../mechanics/debt/bailiff.ts";
+import { DAEMON } from "../mechanics/debt/manner.ts";
 import { HITS_BACK, POT } from "../mechanics/line/spots-bosses.ts";
 import { barLine } from "./bill-words.ts";
 import type { Left, Over } from "./costs.ts";
@@ -199,6 +200,10 @@ const FOE_SCALE: Readonly<Record<string, number>> = {
   brute: inScuffs(1.6),
   velvet: inScuffs(1.2),
   receiver: inScuffs(2.1),
+  skinner: inScuffs(1.15),
+  weeper: inScuffs(1.1),
+  heel: inScuffs(1.1),
+  two_for_one: inScuffs(1),
   swarm_mother: inScuffs(0.95),
   shrine_walker: inScuffs(2.0),
   marshal: inScuffs(1.22),
@@ -1219,10 +1224,10 @@ function phoneDues(chips: StatusChip[], god: Kind | null, owed: boolean): Status
 }
 
 /**
- * Whose debt a Bailiff collects, said under his god's mark: "The Carver. He collects for the Carver." said nothing
+ * Whose debt a daemon collects, said under the god's mark: "The Carver. He collects for the Carver." said nothing
  * (T7 r5 p1, first-timer 18; the cold read: "nobody says it this way").
  */
-export const collectsFor = (god: Kind, owed: boolean): string => (owed ? `This Bailiff collects your debt to ${godName(god)}.` : `This Bailiff is ${godName(god)}'s, and no debt of yours brought him.`);
+export const collectsFor = (god: Kind, owed: boolean): string => (owed ? `Here for what you owe ${godName(god)}.` : `One of ${godName(god)}'s, and no debt of yours brought ${DAEMON[god].he === "she" ? "her" : "him"}.`);
 /** Whether he came for a debt of hers. Regression (played by thumb, 2026-12-28): the Bailiff a room of Act 3 has of its own "collects your debt to the Scab", and she owed nobody. */
 const forDebt = (mech: FightMech | null, uid: number): boolean => mech?.debt.owed.some((d) => d.stands === uid) ?? false;
 

@@ -303,7 +303,7 @@ const FACE: { readonly [P in PartyId]: string } = {
   seers: cut("M12 .5C18 5 18.5 15.5 17 23H7C5.500 15.500 6 5 12 .5ZM11.200 5.500V19h1.600V5.500ZM8.200 19.800v1.500h7.600v-1.500Z"),
   undercity: UNDERCITY_SIGN,
   // curled horns over a long face, and a slot in it like a collecting box's
-  collectors: cut("M7 7.500h10l-1 10.500-4 4.500-4-4.500ZM8.600 15v2h6.800v-2Z") + strip("M7.5 9C6.5 2.5 1 2 2.5 8.5M16.5 9c1-6.5 6.5-7 5-.5", 3.2),
+  collectors: cut("M6.500 9h11l-1.200 7.500-4.300 6-4.300-6ZM8.300 11.400l.6 2.300 2.400.4ZM15.700 11.400l-.6 2.300-2.400.4Z") + strip("M8 9.500C5 7.500 3.800 4.500 4.600 1.500M16 9.500c3-2 4.200-5 3.400-8", 3),
 };
 
 /** A party's name as a title: "the Levy" said as "The Levy". */
