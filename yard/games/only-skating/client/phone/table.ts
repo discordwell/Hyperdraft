@@ -246,12 +246,12 @@ const LEAST_FOE = 1 / 7;
 const FACES: Readonly<Record<string, { readonly high: number; readonly side: number }>> = { town_clock: { high: 0.32, side: 0.3 }, giant: { high: 0.27, side: 0.3 }, prizefighter: { high: 0.32, side: 0.3 }, receiver: { high: 0.42, side: 0.34 }, velvet: { high: 0.36, side: 0.3 } };
 /** Who of them stands there alone; and how far over it Velvet's wheels are, a share of the stage's height (the owner, 31 December 2026: "remember that Velvet can't touch the ground!"). Her Highness is painted so. */
 const OVER_THE_FLOOR: ReadonlySet<string> = new Set(["velvet", "receiver"]), VELVET_OVER = 0.06;
-/** The last boss of the game stands among Bailiffs twice her weight: on a phone, where all of them are small, larger than the largest of them by so much. */
+/** Velvet stands among daemons twice her weight: on a phone, where all of them are small, larger than the largest of them by so much; but not beside Her Highness. */
 const OVER_THE_REST: Readonly<Record<string, number>> = { velvet: 1.18 };
 /** Each foe's height in Scuffs on a phone. */
 function scalesOf(foes: readonly LaidFoe[]): ReadonlyMap<number, number> {
   const own = foes.map((f) => scaleOf(f.enemy));
-  return new Map(foes.map((f, i) => [f.uid, Math.max(own[i]!, (OVER_THE_REST[f.enemy] ?? 0) * Math.max(0, ...own.filter((_, j) => j !== i)))]));
+  return new Map(foes.map((f, i) => [f.uid, Math.max(own[i]!, (OVER_THE_REST[f.enemy] ?? 0) * Math.max(0, ...own.filter((_, j) => j !== i && foes[j]!.enemy !== "receiver")))]));
 }
 
 /** The fight's layout where so much of the stage's top is taken over each of them (`tops`). Null where who leads has no place on this perch: the others have no room beside it. */
@@ -268,7 +268,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const scale = scalesOf(foes);
   const all = foes.map((f): Standing => {
     const contact = f.uid === perch?.uid ? at(perch.perch).y : floorY - (f.enemy === "velvet" ? Math.round(VELVET_OVER * stage.h) : 0), top = stage.y + (tops.get(f.uid) ?? 0), crest = crestOf(f.enemy);
-    return { uid: f.uid, contact, scale: scale.get(f.uid)!, span: roomOf(f), crest, head: f.head ?? 1, face: FACES[f.enemy], raises: raisesOf(f.enemy), top, over: top + signRoom(k, n, tops.has(f.uid)) + (f.asks === true ? OVER_HORNS : 0) };
+    return { uid: f.uid, contact, scale: scale.get(f.uid)!, span: roomOf(f), crest, head: f.head ?? 1, face: n > 1 && f.enemy === "velvet" ? undefined : FACES[f.enemy], raises: raisesOf(f.enemy), top, over: top + signRoom(k, n, tops.has(f.uid)) + (f.asks === true ? OVER_HORNS : 0) };
   });
   /** Scuff's height at which he is as high as that: what is over his head under it, or his head itself. */
   const least = (of: readonly Standing[], top: (s: Standing) => number): number => of.reduce((a, s) => Math.min(a, (s.contact - top(s)) / (s.scale * s.crest)), Infinity);

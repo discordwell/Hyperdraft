@@ -118,8 +118,8 @@ export const HOLD = {
   up: 460,
   /** Kept down where he would have got up: long enough to read what did it. */
   forGood: 1100,
-  /** Her Highness coming out of her: the run's last boss, held as a boss's coming (LN620). */
-  receiver: 1400,
+  /** Her Highness, once she has come out of her and stands there: the run's last boss, held as a boss's coming (LN620). */
+  receiver: 560,
 } as const;
 
 /** The Gatehouse Clock's strike, in ms from its cue at Normal: when the hammer is on the bell, and when what it costs is with her. */
@@ -334,8 +334,8 @@ export const BOSS_COMES = { there: 360, lit: 80, comes: 160, stands: 900, goes: 
 const CARDS_UNDER = 40;
 const BOSS_IN = { beat: "hold", ms: BOSS_COMES.there + BOSS_COMES.comes + CARDS_UNDER, press: "ends" } as const satisfies Beat;
 const BOSS_LIT = { beat: "hold", ms: BOSS_COMES.lit + BOSS_COMES.comes + CARDS_UNDER, press: "ends" } as const satisfies Beat;
-/** She has come out of Velvet: held as a boss's coming (LN620), her name as she is up on her toe where she means to stand. */
-const HER_IN = { beat: "hold", ms: HOLD.receiver } as const satisfies Beat, HER_THERE = Math.round(COMES_OUT.ms * (1 - COMES_OUT.waits));
+/** She has come out of Velvet: held as a boss's coming (LN620), her name at once. */
+const HER_IN = { beat: "hold", ms: HOLD.receiver } as const satisfies Beat, HER_THERE = 40;
 /** How long after this cue began the name of a boss, or of whoever a hard fight is against, is on its way, or null with neither coming in. */
 export const bossIn = (beats: readonly Beat[]): number | null => beats.includes(BOSS_IN) ? BOSS_COMES.there : beats.includes(HER_IN) ? HER_THERE : beats.includes(BOSS_LIT) ? BOSS_COMES.lit : null;
 /** The boss who waits in the dark of the place this step comes to, with how he is lit. */
