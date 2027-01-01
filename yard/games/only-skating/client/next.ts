@@ -9,7 +9,9 @@ import type { Condition } from "../../../packages/core/src/index.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
+import { FIGHTS } from "../content/keys.ts";
 import { CUT_OUTS, FINAL_NAMES, art, cutOut, headOf, look } from "./art.tsx";
+import { paintedBy } from "./deaths.ts";
 import { BEFORE_VELVET, fallPicture } from "./fall.tsx";
 import { INTRO } from "./intro.ts";
 import { KERB_PIECES } from "./kerb.tsx";
@@ -154,11 +156,25 @@ export const firstPictures = (): { readonly map: readonly Picture[]; readonly st
   cards: cardsOf(null),
 });
 
+/** Who may end a run's first act. */
+const FIRST_BOSSES = Object.values(game.content.cases).flatMap((c) => (c.tier === "boss" && c.act === 1 ? [bossFoe(String(c.id))] : [])).filter((f) => f !== null);
+/**
+ * What a lost run's last page is drawn with (end.tsx): how she died of whoever stands there, her board, and whoever may wait in the next run (next-up.tsx).
+ * Regression (the public page on a slow line, 1 January 2027): she lay there for four seconds before any of it came.
+ */
+function lastPage(o: SkateObs | null): readonly Picture[] {
+  if (o?.screen.view !== "encounter") return [];
+  return [...paintedBy(o.screen.enemies.filter((e) => e.hp > 0).map((e) => String(e.enemy))), "thing/her_board", ...FIRST_BOSSES.map(cutOut)].map((key) => art.picture(key));
+}
+/** Whether that may be the next page: at a hard fight and a boss's from the first turn, else once she is down to two fifths. */
+const mayFall = (o: SkateObs | null): boolean => o?.screen.view === "encounter" && ((FIGHTS[o.screen.case.id.replace(/_/g, "-")]?.tier ?? "normal") !== "normal" || o.run.hp * 5 <= o.run.maxHp * 2);
+
 export function nextPictures(o: SkateObs | null): readonly Picture[] {
   const act = o?.run.act ?? 1;
   const cards = Object.values(game.content.cards);
   const later = game.content.acts.map((a) => a.act).filter((a) => a > act), boss = dealtAt(o, act);
   const list = [
+    ...(mayFall(o) ? lastPage(o) : []),
     ...storyLeft(o === null),
     ...offeredIn(o),
     ...kerb(),
@@ -166,6 +182,7 @@ export function nextPictures(o: SkateObs | null): readonly Picture[] {
     ...(o === null ? [] : wonOn(o)),
     ...pageOf(act, o),
     ...nextStops(o),
+    ...lastPage(o),
     ...storyOf(act, boss),
     // The next act's opening is the page after this act's closing.
     ...later.slice(0, 1).flatMap((a) => storyOf(a, dealtAt(o, a)).slice(0, 1)),
