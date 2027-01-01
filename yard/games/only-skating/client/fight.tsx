@@ -17,6 +17,7 @@
 // "Energy" and the sticker's two (L60, L108); every sentence is behind a hover (L74). Nothing of the fight is drawn before
 // the presented view holds it, and a number not dealt yet is blank, never 0.
 
+import { HeldNote, heldSays } from "./held-note.tsx";
 import { RideSum, fightId, floorBeside, sumStands, useFirstFights } from "./ride-sum.tsx";
 import type { CSSProperties, MouseEvent, ReactNode, Ref } from "react";
 import { useRef, useState, useSyncExternalStore } from "react";
@@ -1129,6 +1130,8 @@ export function Fight(props: Props) {
   // RIDE ON says nothing of its price meanwhile.
   const plays = theirs || (enc.pending !== null && choice === null) || (store.lesson() !== null && !legal.has(m.obs?.turn?.sticker ?? "")), sticker = m.obs?.turn?.sticker ?? null;
   const sum = sumStands(costs.tail, (firstFight || asksRide) && !plays && choice === null && sticker !== null && m.obs?.screen.view === "encounter");
+  const noteFloor = floorBeside({ x: besideHer.from, w: besideHer.to - besideHer.from, foot: l.kerb.y - 8 * l.u - owesThere }, sum, l, "desk");
+  const heldNote = theirs ? null : heldSays(o, heldUid, heldFor.map((x) => x.target), l.foes.find((f) => DROP.foe(f.uid) === onWhom)?.uid ?? null);
   const placeSaid = usePlaceAsked() || fresh;
   const under = inPlayRect(l, box, false, mech === null ? 0 : placeSaid && trick !== null ? markFoot(mech.line, box, saidOn(trick, box, l).foot, fresh) : signFoot(mech.line, box)), hung = hangsHere(trick);
   const styles = hung ? endsBefore(besideSign(mech!.line, costs.place, box, IN_PLAY_H), signs) : under;
@@ -1216,6 +1219,7 @@ export function Fight(props: Props) {
       <OverStage takes={takes} act={act} onAsk={setAsksStage}>
       {mech !== null && <Line line={mech.line} lies={l.line} k={l.u} his={hisChip(mech.line, o, dealt ? lineThen : null, m.hung ?? null)} then={lineThen} gets={gets} same={looksAt} on={landedOn(o.turn, asked)} cards={laidChips(mech.line, o, m.wiped ?? [], dealt ? lineThen : null, dealt && !theirs && (asksRide || goesRound(o, looksAt)), dealt && !theirs ? back : undefined)} turn={o.turn} dealt={dealt} land={act} blocked={blocked} takes={onHer} counted={counted} />}
       <RideSum sum={sum} l={l} form="desk" lift={owesThere} />
+      {heldNote !== null && noteFloor !== null && <HeldNote says={heldNote} form="desk" on={noteFloor} />}
       {mech !== null && <Owes debt={mech.debt} then={would?.then.debts ?? null} {...(debts === null ? { px: Math.min(ASKS_PX.beside, owedPx(mech.debt.owed, besideHer.to - besideHer.from, ASKS_PX.beside)), bare: (uid: number) => rows.has(uid) && !prices.has(uid), at: { left: besideHer.from, maxWidth: besideHer.to - besideHer.from, bottom: box.size.h - l.kerb.y + 6 * l.u, flexWrap: "wrap" } } : { px: debts.px, at: { left: debts.x, width: debts.w, top: debts.y, height: debts.h } })} />}
       <HisName who={himself(mech, o.run.act)} at={{ x: l.stage.x + 30 * l.u, y: l.stage.y + 26 * l.u, w: Math.min(...l.foes.map((f) => f.feet.x - f.height * (0.5 + asideOf(mech?.line.daemons, f.uid))), l.stage.w * 0.62) - 60 * l.u, h: 190 * l.u }} />
       {mech !== null && mech.line.mark !== null && <MarkHangs mark={mech.line.mark} l={l} hung={m.hung ?? null} />}
@@ -1357,7 +1361,7 @@ export function Fight(props: Props) {
       {/* The newest turn's: the control is what is legal now. Drawn from the page's turn while a landing replays, it stood
           disabled with no reason on the screen (screen.pending-choice, 110 faults; the fixer, 2026-12-15). */}
       <Asked onAsk={setAsksRide}>
-        <RideOn form="desk" floor={mech !== null && ruleFirst(mech.line, enc) ? null : floorBeside({ x: besideHer.from, w: besideHer.to - besideHer.from, foot: l.kerb.y - 8 * l.u - owesThere }, sum, l, "desk")} turn={m.obs?.turn ?? null} name={name} price={m.obs?.turn?.sticker == null ? undefined : costs.prices.get(m.obs.turn.sticker)} keeps={keeps} again={againFirst(m.obs)} parts={costs.tail} thing={thing} block={enc.block} open={(mech?.line.cards.length ?? 0) > 0} noGrip={mech?.line.grip === 0 && mech.line.marks.grabbedBy === null} offSign={offSign(mech?.line ?? null, false)} choosing={choice === null ? null : { says: choiceWords(choice), left: choice.remaining, done }} asked={asksFirst(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} playing={plays} hp={m.obs?.run.hp ?? null} />
+        <RideOn form="desk" floor={heldNote !== null ? null : mech !== null && ruleFirst(mech.line, enc) ? null : noteFloor} turn={m.obs?.turn ?? null} name={name} price={m.obs?.turn?.sticker == null ? undefined : costs.prices.get(m.obs.turn.sticker)} keeps={keeps} again={againFirst(m.obs)} parts={costs.tail} thing={thing} block={enc.block} open={(mech?.line.cards.length ?? 0) > 0} noGrip={mech?.line.grip === 0 && mech.line.marks.grabbedBy === null} offSign={offSign(mech?.line ?? null, false)} choosing={choice === null ? null : { says: choiceWords(choice), left: choice.remaining, done }} asked={asksFirst(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} playing={plays} hp={m.obs?.run.hp ?? null} />
       </Asked>
       {mech !== null && <LineHeld line={mech.line} cards={() => laidChips(mech.line, o, [], null)} l={l} wide={box.size.w} strong={over !== null && mark(over)?.strong === true} />}
       <DragLayer

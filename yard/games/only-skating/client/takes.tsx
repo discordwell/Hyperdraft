@@ -39,7 +39,7 @@ export const marksOf = (held: HeldTo, over: string | null, matters: (place: stri
 export const takesAttrs = (place: string, t: Takes) => ({ "data-takes": place, ...(t.over ? { "data-takes-over": "" } : {}), ...(t.strong ? { "data-takes-strong": "" } : {}) });
 
 /** The line, and how thick it is, in px: round a place that takes it, and round the one it goes to. */
-const LINE = { desk: { can: 2, goes: 5 }, phone: { can: 1.5, goes: 3.5 } } as const;
+const LINE = { desk: { can: 3, goes: 6 }, phone: { can: 2, goes: 4 } } as const;
 const lineOf = (t: Takes, phone: boolean): { readonly ink: string; readonly px: number } => ({ ink: t.strong ? "var(--game-spin)" : "var(--game-bone)", px: LINE[phone ? "phone" : "desk"][t.over ? "goes" : "can"] });
 /** A hair of ink at both its sides: bone is not seen on a pale place without. */
 const HAIR = "0 0 0 1px var(--game-ink), inset 0 0 0 1px var(--game-ink)";
