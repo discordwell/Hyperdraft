@@ -114,7 +114,7 @@ const starsOf = (has: readonly Kind[]): Readonly<Record<Kind, boolean>> => Objec
 export const starsIn = (line: Pick<Numbers["line"], "stars">): readonly Kind[] => KINDS.filter((k) => line.stars[k] === true);
 
 /** A fight's numbers with a card played, and the kinds that card brings to their four or has lead a ride: what it lands itself in the middle of her turn too (brings.tsx). */
-export type Played = Numbers & { readonly leaps: readonly Kind[]; /** What the line comes to next turn if she rides on after it; null where nobody can know it. */ readonly keeps: N | null };
+export type Played = Numbers & { readonly leaps: readonly Kind[]; /** What the line comes to next turn if she rides on after it; null where nobody can know it. It takes as long as the play itself, so it is worked out once it is asked. */ readonly keeps: () => N | null };
 /** The kinds a step landed an Ultimate of. */
 const landedIn = (log: readonly LogEntry[]): readonly Kind[] => log.flatMap((x) => ("block" in x ? landedIn(x.children) : x.e === "mech" && x.by === LINE && x.ev === LINE_EV.ultimate ? [KINDS[x.n]!] : []));
 
@@ -226,6 +226,7 @@ export function* playing(state: GameState, key: string): Generator<undefined, Pl
   const play = legalAction(g, state, key);
   if (play === null || play.action.t !== "play") return null;
   const was = foursIn(g, state);
+  const came: SkateObs[] = [];
   let all: Numbers | null = null, keeps: N | null | undefined = undefined, leaps: readonly Kind[] = was === null ? [] : KINDS;
   /** The fight is over with it: won, none of them stands and nothing is left to count; or it takes the last of her health. */
   const over = (s: GameState): Numbers | null => {
@@ -233,8 +234,8 @@ export function* playing(state: GameState, key: string): Generator<undefined, Pl
     return now === null ? null : { ...now, hp: s.run.hp, ...(s.run.hp > 0 ? { foes: {} } : {}) };
   };
   const meet = (way: Way): boolean => {
-    const then = engine.observe(way.s) as SkateObs, lies = numbersOf(then), n = lies ?? over(way.s), stays = lies === null ? null : (ridden(then)?.total ?? null);
-    keeps = keeps === undefined || keeps === stays ? stays : UNSURE;
+    const then = engine.observe(way.s) as SkateObs, lies = numbersOf(then), n = lies ?? over(way.s);
+    if (lies !== null) came.push(then);
     if (leaps.length > 0) leaps = leapsTo(was!, way, foursIn(g, way.s)).filter((k) => leaps.includes(k));
     all = n === null ? null : all === null ? n : (common(all as Json, n as Json) as Numbers);
     return n !== null;
@@ -282,7 +283,7 @@ export function* playing(state: GameState, key: string): Generator<undefined, Pl
     if (way === undefined || !meet(way)) return null;
     yield;
   }
-  return all === null ? null : { ...(all as Numbers), leaps, keeps: keeps ?? null };
+  return all === null ? null : { ...(all as Numbers), leaps, keeps: () => (keeps === undefined ? (keeps = came.map((o) => ridden(o)?.total ?? null).reduce<N | null | undefined>((a, b) => (a === undefined || a === b ? b : UNSURE), undefined) ?? null) : keeps) };
 }
 
 /** What the multiplier is made of, where every number of that can be known. */
@@ -585,9 +586,17 @@ export function useWould(m: Model, uid: number | null, over: string | null): Loo
 /** What a ride keeps: what her line comes to next turn, and with the card looked at; null while nobody can know it, or she has nothing on it. */
 export type Keeps = { readonly n: N; readonly would: boolean };
 export function useKeeps(m: Model, would: Would | null): Keeps | null {
-  const o = m.obs, get = () => (o === null ? undefined : ahead.keeps(o)), now = useSyncExternalStore(ahead.subscribe, get, get);
+  const o = m.obs, get = () => (o === null ? undefined : ahead.keeps(o)), now = useSyncExternalStore(ahead.subscribe, get, get), asks = would?.then.keeps;
+  // The card she looks at has the page first, and this after it.
+  const [known, know] = useState<{ readonly of: () => N | null; readonly n: N | null } | null>(null), then = asks === undefined || known?.of !== asks ? undefined : known.n;
+  useEffect(() => {
+    if (asks === undefined) return;
+    let off = false;
+    later(() => void (off || know({ of: asks, n: asks() })));
+    return () => void (off = true);
+  }, [asks]);
   if (o === null || pageObs(m) !== o || m.shell.replayKind !== null) return null;
-  const then = would?.then.keeps, n = then === undefined ? now : then, lies = (mechOf(o)?.line.cards.length ?? 0) > 0 || (would !== null && then !== undefined && then !== null && then !== 0);
+  const lies = (mechOf(o)?.line.cards.length ?? 0) > 0 || (then !== undefined && then !== null && then !== 0), n = then === undefined ? now : then;
   return n == null || !lies ? null : { n, would: then !== undefined && then !== now };
 }
 

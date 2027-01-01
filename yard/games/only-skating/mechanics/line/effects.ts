@@ -872,7 +872,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
       at.s.crumples = { card: at.by as number, part: n >= 2 ? 2 : 1 };
       return true;
     },
-    say: (n) => `hits past your Block take ${n >= 2 ? "half as many " : ""}points off your line, and no health. Then this leaves the line`,
+    say: (n) => `hits past Block take ${n >= 2 ? "half as many " : ""}points off your line, not health. Then this leaves it`,
     worth: (n, p) => (9 + 3 * n) * p.block - 4 * p.point,
     terms: [],
     reads: ["line", "block"],
@@ -1039,7 +1039,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     bare: true,
   }),
   hang: isSo({
-    say: (n) => `a closing-in hit that wouldn't kill you doesn't touch you. Your line gets ${n === 1 ? "it" : n === 2 ? "twice as much" : `${numberWord(n)} times as much`} in points`,
+    say: (n) => `a closing-in hit you'd live through gives your line ${n === 1 ? "" : n === 2 ? "twice " : `${numberWord(n)} times `}its points, and doesn't hurt you`,
     worth: (n, p) => 5 * n * p.point + 8 * p.block,
     terms: ["closing-in"],
   }),
