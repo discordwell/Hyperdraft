@@ -10,7 +10,7 @@
 //
 // `--boards` plays whole runs on Hard to the end of the act (`--act 2,3`: of the last) and keeps the run as it stood at the
 // door of each ordinary fight. `--by` says who plays them (players/rows.ts): `giftless` owes nobody, `bold` and `habits` come
-// with the dark gods' Bailiffs behind them. `--fight` fights the named ones from those, the same boards and the same shuffles in every arm, a line as each is
+// with the dark gods' daemons behind them. `--fight` fights the named ones from those, the same boards and the same shuffles in every arm, a line as each is
 // known; `own` is whoever's run the board is out of; `--part` takes one share of them, for runs side by side. `--costs` reads the same files as a row of what single
 // meetings cost (a mean hides the room that costs nothing five times and the run the sixth), and who took it. `--told`
 // tells one fight turn by turn: what stood over their heads, what the page foretold of the end she chose, what came. `--state` prints one such fight as it opens, for a page
@@ -29,14 +29,14 @@ import { game } from "../content/index.ts";
 import { FIGHTS, fight } from "../content/keys.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import { wholeSave } from "../mechanics/saved.ts";
-import { bailiffsStanding } from "../mechanics/state.ts";
+import { daemonsStanding } from "../mechanics/state.ts";
 import type { CaseLine, SpotNow } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
 import { debtRunOf, lineOf, lineView } from "./record.ts";
 import { playerOf } from "./rows.ts";
 
 type Board = { readonly seed: number; readonly by?: string; readonly act: number; readonly from: string; readonly run: GameState["run"] };
-type Row = { readonly fight: string; readonly board: number; readonly player: string; readonly arm: "with" | "without" | "goes"; readonly hp: number; readonly took: number; readonly lost: boolean; readonly turns: number; readonly state: SpotNow["state"] | null; readonly won: number; readonly doneAt: number | null; readonly from?: Took; readonly most?: number; readonly unseen?: number; readonly shown?: number; readonly made?: number; /** What the gods' Bailiffs took, turn by turn. */ readonly gods?: readonly number[] };
+type Row = { readonly fight: string; readonly board: number; readonly player: string; readonly arm: "with" | "without" | "goes"; readonly hp: number; readonly took: number; readonly lost: boolean; readonly turns: number; readonly state: SpotNow["state"] | null; readonly won: number; readonly doneAt: number | null; readonly from?: Took; readonly most?: number; readonly unseen?: number; readonly shown?: number; readonly made?: number; /** What the gods' daemons took, turn by turn. */ readonly gods?: readonly number[] };
 /** The health a fight took, by who took it: a foe by his name, the line ("closing in", a fall), the place. */
 type Took = Readonly<Record<string, number>>;
 
@@ -62,11 +62,11 @@ function next(g: Game, bot: Bot, state: GameState, events = false): { readonly k
 }
 
 /** Whoever stands there for a debt of hers, by uid: he is the gods' and no part of the room. */
-const owedOnes = (g: Game, state: GameState): ReadonlySet<number> => new Set(state.screen.screen === "encounter" ? bailiffsStanding(encSim({ game: g, state, log: createLog(false) })).map((b) => b.uid) : []);
-/** What a debt's Bailiff's blows go under, whatever his name. */
+const owedOnes = (g: Game, state: GameState): ReadonlySet<number> => new Set(state.screen.screen === "encounter" ? daemonsStanding(encSim({ game: g, state, log: createLog(false) })).map((b) => b.uid) : []);
+/** What a debt's daemon's blows go under, whatever his name. */
 const GODS = "the gods";
 
-/** Who took how much of her health in a step's log: the foe whose act it fell in, a debt's Bailiff as the gods, else the line's own (they close in, she falls, the place). */
+/** Who took how much of her health in a step's log: the foe whose act it fell in, a debt's daemon as the gods, else the line's own (they close in, she falls, the place). */
 function tookIn(g: Game, state: GameState, entries: readonly LogEntry[], out: Record<string, number>): void {
   if (state.screen.screen !== "encounter") return;
   const gods = owedOnes(g, state);

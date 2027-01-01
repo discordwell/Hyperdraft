@@ -1,76 +1,69 @@
-// What a blessing costs, before she takes it: the feat its god asks in this act, the Bailiff who comes to every fight until
-// she lands it, and what he hits for once he is hers; and what the same debt comes to if she still owes it in the next act
-// (`laterWords`; the lead, 2026-12-25: whoever had never played took one for its price of the day, and he came with 20
-// health, then 180). The offer draws it (client/offer.tsx) and the hub
-// says it (hub.ts), both from here, and here it is read off the rules themselves: `feats.ts` for the feat, `bailiff.ts` for
-// his size. At the pump room the gods may want health there and then in place of a debt (`healthFor`).
+// What a blessing costs, before she takes it: the road of its debt from where she stands, who stands on it himself, and who beside
+// the act's boss if she goes round him; in the last act, where no road is left, the Block Her Highness wears for it. The offer draws it
+// (client/offer.tsx), the map shows it while a gift is pointed at, and the hub says it (hub.ts), all from here, and here it is read off the rules themselves:
+// `road.ts` for the stops, which are the ones taking it lays; `daemons.ts` for who comes and with what; `feats.ts` for the trick that sends him home.
 
-import type { Game } from "../../../../packages/core/src/index.ts";
+import type { Game, RunState } from "../../../../packages/core/src/index.ts";
+import { andList } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import type { Way } from "../feats.ts";
-import { askWords, wayWords, waysToPay } from "../feats.ts";
-import type { DebtTuning, Kind, Seen } from "../types.ts";
-import { bailiffFor } from "./bailiff.ts";
-import { DAEMON, MANNER } from "./manner.ts";
+import { askWords, waysHome } from "../feats.ts";
+import { debtRunOf } from "../state.ts";
+import type { DebtTuning, Kind, Road, Size } from "../types.ts";
+import { PARK_LEVEL } from "../../content/park-level.ts";
+import { MARK_SAYS } from "../line/marks.ts";
+import { numberWord } from "../line/say.ts";
+import type { DaemonKey, Where } from "./daemons.ts";
+import { DOES, NAMES, blowWords, daemonAt, healthAt, him, lotsOf, sizeAt } from "./daemons.ts";
+import type { RoadSign } from "./road.ts";
+import { LAST_GATE, NO_ROAD, bossIsNext, hisStops, layRoad, roadSigns } from "./road.ts";
 import { debtTuning } from "./tuning.ts";
-
-/** A debt's price in the act it is taken in. */
-export type DebtPrice = { readonly god: Kind; readonly act: number; readonly ways: readonly Way[]; readonly asks: string; readonly bailiff: { readonly hp: number; readonly hit: number; readonly most: number }; /** How much more he hits for with each blessing she holds already (`moreEach`); null with none. */ readonly each: string | null; /** What it comes to if she still owes it as the next act begins; null in the last. */ readonly later: { readonly asks: string | null; readonly hp: number } | null };
 
 /** The act whose one Rest is the pump room, with the last fight after it (2.10, LN614). */
 export const PUMP_ACT = 4;
 
-/** What a blessing costs: a debt, or health there and then. */
-export type GiftPrice = DebtPrice | { readonly hp: number };
+/** One who comes: whose numbers and sentence the page shows, and how he goes home. `n`: how many of him, for the small ones; `hp` is each one's, or the one bar's. `people`: who comes before him there, one lot after another, as a list says it. */
+export type Comer = { readonly key: DaemonKey; readonly god: Kind; readonly name: string; readonly size: Size; readonly where: Where; readonly n: number; readonly hp: number; readonly blow: string; readonly says: string; readonly ways: readonly Way[]; readonly asks: string; readonly people: string | null };
 
-/**
- * The health the gods take for a blessing there and then, or null where she owes for it; `held`, those she holds.
- * Regression (2026-12-24, a person's whole evening): at the pump room a debt is a Bailiff of 600 in the last fight, with
- * no fight after it to be rid of him in: "it cannot tempt anybody". So there they want health, which is worth less with
- * one fight left and is not the same to two people who stand there. Whoever can still hold all of a run's blessings owes
- * for these as for any other, since all of them, free and clear, are what the secret ending is for (LN614).
- */
-export function healthFor(t: DebtTuning, act: number, held: readonly { readonly act: number }[]): number | null {
-  const left = t.perAct - held.filter((b) => b.act === act).length;
-  return act >= PUMP_ACT && held.length + left < t.perRun ? t.atOnce.hp : null;
+/** What a debt to this god comes to: its `road` and that as signs, whether the act's boss is the very next fight, who stands on the road and who at the gate, and in the last act the Block she wears for it. */
+export type GiftPrice = { readonly god: Kind; readonly act: number; readonly road: Road; readonly signs: readonly RoadSign[]; readonly bossNext: boolean; readonly him: Comer | null; readonly gate: Comer | null; readonly block: number };
+
+const COUNTED = (n: number, key: DaemonKey): string => (n > 1 ? `${numberWord(n)} ${NAMES[key].many}` : key === "two_for_one" ? `a ${NAMES[key].one}` : NAMES[key].one);
+
+/** Who comes for a god in an act, on the road or at the gate. */
+export function comerAt(t: DebtTuning, god: Kind, act: number, where: Where, hard: boolean): Comer {
+  const key = daemonAt(god, act, where), size = sizeAt(act, where), lots = where === "gate" ? [] : lotsOf(t, god, act, hard), his = lots.at(-1);
+  const n = his?.n ?? 1, each = healthAt(t, key, act, where, hard), bar = key === "weeper";
+  const people = lots.slice(0, -1).map((x) => COUNTED(x.n, x.key));
+  return { key, god, name: n > 1 || bar ? NAMES[key].many : NAMES[key].one, size, where, n, hp: bar ? each * n : each, blow: blowWords(t, key, act, hard), says: DOES[key], ways: waysHome(god, size), asks: askWords(god, size), people: people.length === 0 ? null : andList(people) };
 }
 
-/** What a blessing of `god` costs in `act`, for a skater who holds `held` and whose feats the gods have `seen`. */
-export function giftPrice(game: Game, god: Kind, act: number, held: readonly { readonly act: number }[], seen: readonly Seen[]): GiftPrice {
-  const hp = healthFor(debtTuning(game), act, held);
-  return hp === null ? debtPrice(game, god, act, held.length, seen) : { hp };
+/** What one more debt to `god` would come to, taken now where she stands. */
+export function giftPrice(game: Game, run: RunState, god: Kind): GiftPrice {
+  const t = debtTuning(game), act = Number(run.act), hard = run.difficulty === "hard", map = run.map;
+  if (act > LAST_GATE || map === undefined) return { god, act, road: NO_ROAD, signs: ["gate"], bossNext: true, him: null, gate: null, block: PARK_LEVEL[hard ? "hard" : "regular"].owed };
+  const road = layRoad(game, map, (debtRunOf(run)?.owed ?? []).filter((d) => d.act === act));
+  return { god, act, road, signs: roadSigns(map, road), bossNext: bossIsNext(game, map), him: road.his === null ? null : comerAt(t, god, act, "road", hard), gate: comerAt(t, god, act, "gate", hard), block: 0 };
 }
 
-/** The price of one more debt to `god` in `act`, for a skater holding `held` blessings whose feats the gods have `seen`. */
-export function debtPrice(game: Game, god: Kind, act: number, held: number, seen: readonly Seen[]): DebtPrice {
-  const next = act + 1, ways = (a: number): string => waysToPay(god, a).map((w) => wayWords(w, god)).join(", or ");
-  const later = act >= PUMP_ACT ? null : { asks: ways(next) === ways(act) ? null : ways(next), hp: bailiffFor(game, god, next, held).hp };
-  return { god, act, ways: waysToPay(god, act, seen), asks: askWords(god, act, seen), bailiff: bailiffFor(game, god, act, held), each: held > 0 ? moreEach(debtTuning(game)) : null, later };
+const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+/** One who comes, as the map says him when he is pointed at: "Three Skinners: 50 health each. Land, and one of them swings. ..." */
+export const comerWords = (c: Comer): string =>
+  [`${cap(COUNTED(c.n, c.key))}${c.people === null ? "" : `, after ${c.people}`}: ${c.hp} health${c.n === 1 ? "" : c.key === "weeper" ? " between them" : " each"}.`, c.says, c.blow, `${c.asks} That sends ${him(c.key, c.n > 1)} home.`].filter((x) => x !== "").join(" ");
+
+/** What a stop of the map says more of to somebody who owes (core `run.atStop`): that his mark hangs there, who he is at his own stop, or who stands beside the act's boss. */
+export function debtAtStop(game: Game, _: unknown, run: RunState, __: unknown, stop: { readonly id: string }): string | null {
+  const t = debtTuning(game), hard = run.difficulty === "hard", all = hisStops(run).get(stop.id) ?? [];
+  return all.map((x, i) => (x.is === "mark" ? `${cap(gods[x.god].name)}'s mark hangs there. ${MARK_SAYS[x.god]}` : x.is === "him" ? comerWords(comerAt(t, x.god, run.act, "road", hard)) : `${i === 0 ? "Beside the boss" : "After that one"} for what you owe ${gods[x.god].name}: ${comerWords(comerAt(t, x.god, run.act, "gate", hard))}`)).join(" ") || null;
 }
 
-/** How much more a Bailiff hits for with each blessing she held as she took his: "as much again", or a share of it. */
-export const moreEach = (t: DebtTuning): string => (t.bailiff.perBlessing === 1 ? "as much again" : t.bailiff.perBlessing === 1 / 4 ? "a quarter more" : `${Math.round(t.bailiff.perBlessing * 100)} per cent more`);
-
-/**
- * What his Bailiff does that his numbers do not show: what makes his hit what it is, how it grows, and his manner (the
- * Carver's is the size of his hit). By hand, 2026-12-27: the Carver's first came with a 3, and the Kick's after him with a 3
- * too, and that the second is harder for the first one held stood nowhere on the page.
- */
-export function hisWords({ god, bailiff, each }: Pick<DebtPrice, "god" | "bailiff" | "each">): string {
-  const is = [...(god === "spin" ? ["half as hard again as another god's"] : []), ...(each === null ? [] : [`${each} for each blessing you have`])];
-  return `${DAEMON[god].his === "her" ? "Her" : "His"} hit ${is.length === 0 ? "" : `is ${is.join(", ")}, and `}doubles every turn, up to ${bailiff.most}.${god === "spin" ? "" : ` ${MANNER[god]}`}`;
-}
-
-/** What he wants and has if she still owes him in the next act, as a sentence; "" in the last. */
-export const laterWords = ({ god, act, later }: Pick<DebtPrice, "god" | "act" | "later">): string =>
-  later === null ? "" : `If you still owe ${gods[god].name} ${act + 1 === PUMP_ACT ? "in the last fight" : `in Act ${act + 1}`}, ${later.asks === null ? "" : `he wants ${later.asks}, and `}a ${DAEMON[god].one} has ${later.hp} health.`;
-
-/** That a blessing paid in health is paid. */
-export const PAID_NOW = "No daemon comes for it.";
-/** What a blessing costs, as words. */
-export const giftWords = (p: GiftPrice): string => ("hp" in p ? `${p.hp} health, now. ${PAID_NOW}` : priceWords(p));
-
-/** A debt's price as words: what pays it, who comes until then, whose he is, in what manner, and what it comes to in the next act. */
-export function priceWords(p: DebtPrice): string {
-  return `${p.asks} Until you pay, a ${DAEMON[p.god].one} is in every fight: ${p.bailiff.hp} health, a hit of ${p.bailiff.hit}. ${[hisWords(p), laterWords(p)].filter((x) => x !== "").join(" ")}`;
+/** All of a gift's price in words, for whoever has no picture of the road. */
+export function giftWords(p: GiftPrice): string {
+  const owes = `You owe ${gods[p.god].name}.`;
+  if (p.gate === null) return `${owes} Somebody collects in the last fight, and wears ${p.block} more Block for it.`;
+  const free = p.signs.findIndex((x) => x !== "free"), marks = p.signs.filter((x) => x === "mark").length, at = comerWords(p.gate);
+  if (p.bossNext) return `${owes} The boss is next, and so is he. ${at}`;
+  const under = marks === 0 ? "" : `${cap(numberWord(marks))} of the fights after that ${marks === 1 ? "has" : "have"} his mark.`;
+  const nobody = free <= 0 ? "" : `For ${numberWord(free)} ${free === 1 ? "stop" : "stops"} nobody comes.`;
+  return [owes, nobody, under, ...(p.him === null ? ["He stands beside the act's boss."] : [`At one stop he stands himself. ${comerWords(p.him)}`, "Go round him, and he stands beside the act's boss."]), at].filter((x) => x !== "").join(" ");
 }

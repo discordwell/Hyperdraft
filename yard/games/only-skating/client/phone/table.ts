@@ -69,7 +69,7 @@ const PLATE_HOLDS = 102;
 export const OVER_HEAD = { splash: 43, deed: 28, crowd: 27, gap: 3, half: 44, /** One blow and nothing beside it, which is all that the two at the ends of one thing do. */ blow: 28 } as const;
 /** How far a foe's head reaches to a side, as a share of his height: an intent beside it ends there. */
 const HEAD_SIDE = 0.2;
-/** How much more room there is over a Bailiff who asks a debt back: that stands over his splash (phone/fight.tsx `asksAt`), and not across the horns under it. */
+/** How much more room there is over a daemon who asks a debt back: that stands over his splash (phone/fight.tsx `asksAt`), and not across the horns under it. */
 const OVER_HORNS = 9;
 /** The least of its size what stands over a head is drawn at, where his column is narrow. */
 export const LEAST_OVER = 0.62;
@@ -243,7 +243,8 @@ export const LEAST_HERO = 1 / 14;
 /** The least the tallest of a fight's foes is, up to three of them, with who stands on him. */
 const LEAST_FOE = 1 / 7;
 /** Whose face is the fight: as large as the page has room for up to so much of its height, and what he does beside him, so far from his middle in shares of his height. */
-const FACES: Readonly<Record<string, { readonly high: number; readonly side: number }>> = { town_clock: { high: 0.32, side: 0.3 }, giant: { high: 0.27, side: 0.3 }, prizefighter: { high: 0.32, side: 0.3 }, receiver: { high: 0.42, side: 0.34 }, velvet: { high: 0.36, side: 0.3 } };
+const FACES: Readonly<Record<string, { readonly high: number; readonly side: number }>> = { town_clock: { high: 0.32, side: 0.3 }, giant: { high: 0.27, side: 0.3 }, prizefighter: { high: 0.32, side: 0.3 }, receiver: { high: 0.42, side: 0.34 }, velvet: { high: 0.36, side: 0.3 },
+  butchers_bill: { high: 0.3, side: 0.34 }, old_bellyful: { high: 0.3, side: 0.34 }, too_much: { high: 0.32, side: 0.3 }, told_you_so: { high: 0.32, side: 0.3 } };
 /** Who of them stands there alone; and how far over it Velvet's wheels are, a share of the stage's height (the owner, 31 December 2026: "remember that Velvet can't touch the ground!"). Her Highness is painted so. */
 const OVER_THE_FLOOR: ReadonlySet<string> = new Set(["velvet", "receiver"]), VELVET_OVER = 0.06;
 /** Velvet stands among daemons twice her weight: on a phone, where all of them are small, larger than the largest of them by so much; but not beside Her Highness. */

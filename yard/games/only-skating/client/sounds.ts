@@ -9,7 +9,7 @@ import type { Greeting } from "../mechanics/line/hand.ts";
 import { handAt } from "../mechanics/line/hand.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { SkateSound } from "../audio/patches.ts";
-import { SIGNED_GOD } from "../mechanics/debt/bailiff.ts";
+import { SIGNED_GOD } from "../mechanics/debt/daemons.ts";
 import type { Kind } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, LINE, LINE_EV } from "../mechanics/types.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
@@ -270,7 +270,7 @@ export function crowdSound(e: EventOf<Shape>): string | null {
 const COMES: Readonly<Record<Kind, SkateSound>> = { spin: "daemon.skinner", grind: "daemon.weeper", flip: "daemon.heel", hands: "daemon.two_for_one" };
 /** The sound of somebody come for her; null for any other event. `owed`: her debts, by which it is known whose he is. */
 export function debtSound(e: EventOf<Shape>, owed: readonly { readonly id: number; readonly god: Kind }[]): string | null {
-  if (e.e !== "mech" || e.by !== DEBT || e.ev !== DEBT_EV.bailiff) return null;
+  if (e.e !== "mech" || e.by !== DEBT || e.ev !== DEBT_EV.daemon) return null;
   // One who comes for no debt of hers is the Catch's (Sign Here).
   return COMES[owed.find((d) => d.id === e.n)?.god ?? SIGNED_GOD];
 }

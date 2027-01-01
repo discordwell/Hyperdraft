@@ -188,7 +188,7 @@ Rules and numbers stay. The keys of what moves (`sea`, `curtain`, `stars` and so
 | `a3-hook`, `frame` | **One for the Wall** (stays) | an Attendant and a Magnet, then an Attendant, then a Crusher | A wall of black iron four storeys high, and it pulls. Everything steel that ever came near it hangs there: helmets, breastplates, half a tram, and skateboards by their trucks. | a tram rail it has torn up, standing out from the wall | Her best trick flies onto the Magnet, and comes loose with everything else when she lands on him. |
 | `a3-bids`, `frame-sold` | **Poles Apart** (was Two Bidders) | two Magnets, then one more, twice | The same wall, stripped for moving. What hung on it lies in two heaps, and between them the floor is bare. | the torn rail, laid from heap to heap | The one she doesn't land on is flung out backwards, and what he carried falls off him: 35 coin, or a card. |
 | `a3-private`, `buffet` | **Load-Bearing** (was Private View) | a Crusher and a Magnet, two Attendants, a Crusher and a Magnet | The lowest cellar. The whole dome rests on one slab of stone, and the slab rests on the shoulders of whoever stands in here. | a piece of the slab that has come down already and leans like a ramp | While the line as it stands would fell all of them, the slab sags and dust runs out of its cracks. When it happens a block comes down on her for each. |
-| `a3-next`, `queue` | **Single File** (was Next in Line) | a Crusher and the Scab's Bailiff, then Crushers | A passage between two walls of black stone, wide enough for one. They stand in it one behind the other. | the brass handrail, which curls into a bowl at the mouth of the passage | The stone door at the far end opens a little further with each that falls. |
+| `a3-next`, `queue` | **Single File** (was Next in Line) | a Crusher and a Weeper, then Crushers | A passage between two walls of black stone, wide enough for one. They stand in it one behind the other. | the brass handrail, which curls into a bowl at the mouth of the passage | The stone door at the far end opens a little further with each that falls. |
 
 **Why each rule is so**
 - *Three Locks:* three locks want three different keys. Once the door is open one of its two keepers has nothing left to keep. Whoever comes next slams it back at her, as hard as she opened it.
@@ -197,7 +197,7 @@ Rules and numbers stay. The keys of what moves (`sea`, `curtain`, `stars` and so
 - *One for the Wall:* what sticks to him comes off when he is hit, and what comes down with her trick counts too. That is the double.
 - *Poles Apart:* two magnets push each other away. Land on one, and nothing holds the other. Whoever steps in after them pulls the Block she has left onto himself.
 - *Load-Bearing:* with one of them left standing the ceiling holds. When the last fall she is out of the door.
-- *Single File:* only one can get at her, and those behind him push, so he hits once for each. Two that fall at once in a passage that narrow fall on her. The Bailiff has come about the lord's own debt, for the heave in the floor of his pool.
+- *Single File:* only one can get at her, and those behind him push, so he hits once for each. Two that fall at once in a passage that narrow fall on her. The Weeper has come about the lord's own debt, for the heave in the floor of his pool.
 
 What stands over them as they open. Three Locks, Play Dead, The Proving Ground, Load-Bearing and Single File keep their sentences; two change:
 - One for the Wall: "Ride on while both stand: he pulls off your best trick. On him it doubles."
@@ -231,7 +231,7 @@ What stands over them as they open: Still Charging: "Ride on with one of the fir
 
 | Title | What changes |
 |---|---|
-| Attendants, The Stairs of Old, The Oathless, The Bailiffs | Only the bodies. The crack in the stone hand is a crack and has no light in it |
+| Attendants, The Stairs of Old, The Oathless, the daemons' room | Only the bodies. The crack in the stone hand is a crack and has no light in it |
 | The Plaza (`a3-ledges`) | A Crusher stands where the Mummer stood |
 | More Attendants (`a3-seen`) | Her scratch has a rope round it and a paper label. The gold frame goes |
 | The Forewarned (`a3-masks`) | The dial with the shadow of somebody who is not there stays. Whoever steps in does nothing extra any more: what he did is every Spear's own rule now (section 4) |
@@ -252,7 +252,30 @@ What stands over them as they open: Still Charging: "Ride on with one of the fir
 | **Velvet** (1.15) | half a toy: purple, horns on the collar | A tall woman in a long black velvet coat with a plum lining, perfectly clean, who can't touch the ground: her wheels hang as high as a stair step over whatever is under them, clear air between, her shadow on the ground. One hand held out, palm up, the gods' four signs burnt black into it. Horns on her shadow and nowhere else. | *Make an Offer:* the hand is out. *Shove:* both hands are flat. At 1 health she hangs by the collar, head down, and something holds the collar. |
 | **The dark gods** | work | Four shapes in a dark doorway: one all edges, one a heavy crust, one all open eyes, one all hands. They never come nearer. | What they do to Scuff is black as well: cracks up one arm, a crust over elbow and knee, eyes with no white left, fingers a joint too long. |
 | **The golden hand** | works | A statue's hand out of the clouds, as big as a house, the gold leaf half worn off the iron. It is dented, because it has done this before. | It gives her a high five. |
-| **The Bailiffs** (1.45) | toy: a friendly faun with a beard | Ram's horns grown round until they point back at his own face, a hairless grey goat's head, and where the mouth should be a slot with a worn brass edge, like a collecting box. A long coat, hooves, a hooked pole with his god's sign cut through the blade. The Carver's man has his coat in ribbons, the Scab's is crusted stiff, the Catch's has four sleeves with a hand in each, the Kick's never has both hooves on the ground. | The pole is in lengths. For each turn he stands there he screws on another, and his hit doubles. The two on the rails sit, with one length across their knees. |
+| **The gods' daemons** | | Three ranks for each god, in a table of their own below. The owner, 31 December 2026: "it should look like one of the daemons of their god". | |
+
+### The gods' daemons
+
+They come for what she owes (`daemons.md` has the rule). Small ones come in numbers, the middle one after them, the great one last of all. Heights
+are in soldiers. Colour is on their bodies alone; what belongs to the gods themselves, and every mark that hangs over a fight, stays black. None
+of them stands on a base, but the small four in the Collector's broken cases.
+
+| God | Key | Name | Height | First sight, what they hold | How one sees what they do |
+|---|---|---|---|---|---|
+| The Carver | `skinner` | Skinners | 1.15 | Lean horned swordsmen, red because they have no skin, a toothed black sword as long as they are, knee pads at the belt, no two alike | One sword is up under LAND, all of them under RIDE ON |
+| | `hill_bomb` | Hill Bomb | 1.7, three long | One of them on an iron beast that is all shoulder and no eyes, on four solid wheels, its brow polished by what it has run into | He starts from further back each time |
+| | `butchers_bill` | Butcher's Bill | 2.4 | A winged red giant with a bull's jaw, an axe as wide as a door, a whip of tram chain | The axe is at his hip, or over his head |
+| The Scab | `weeper` | Weepers | 1.1 | Pot-bellied one-eyed devils in rags, each with an arm round the next one's shoulder | One long bar under three of them |
+| | `good_boy` | Good Boy | 1.3, 2.6 long | A slug as big as a cart and as happy as a puppy, a burst dog's collar, the tail going | He sits; once her line would fell him he rolls over |
+| | `old_bellyful` | Old Bellyful | 2.1 and as broad | A merry mountain of fat with antlers, his belly open like an oven door, and in it a helmet, a tram seat and three boards | The number on the belly's edge, and what is in there already |
+| The Kick | `heel` | Heels | 1.1 | Slim grown dancers, white as wax, on the tips of small hooves, one arm a crab's claw, in tattered ballroom coats | They're up, or they're down |
+| | `seen_it` | Seen It | 1.8 | Somebody sitting sideways and bored on a two-legged beast with a swan's neck, a whip as long as the street in their lap | Four signs; last turn's kinds are struck through |
+| | `too_much` | Too Much | 2.3 | A bull's head with long lashes, two claws as big as doors, two lovely gloved arms, a plum silk robe and a hand mirror | A sign over each arm, and the arm sinks as she does that kind |
+| The Catch | `two_for_one`, `two_for_one_half` | Two-for-Ones, and the halves | 1.0, 0.5 | A pink barrel without a head, a mouth as wide as himself, far too many arms, every hand holding something out. Blue inside, and so are the halves | The blue in his mouth |
+| | `fine_print` | The Fine Print | 1.6, in the air | A hood with nothing in it but hands, a scroll longer than he is running through them; he stands on a flat fish with teeth all round its rim | One finger on the last card of her line |
+| | `told_you_so` | Told You So | 2.4 | A huge bird with a vulture's neck and a parrot's feathers, wings folded like an old coat, three small boards hung on his staff | The three boards |
+
+Whoever was to be at his stop lies about on the ground there, as they lie at the end of their own fights.
 
 ### Act 1
 
@@ -435,7 +458,7 @@ Nightmare Flip is a trick's own name and stays, and so do Night Wheels and Long 
 | card `break_a_leg` | Break a Leg; roses thrown at a leg in plaster | **Walk It Off**; a shin splinted with a bayonet's scabbard, back on the board |
 | card `showboat` | a rose in her teeth before a blue curtain | the name stays; the board turns under her and she has both hands in her pockets, looking the other way |
 | card `pop_out` | she springs out of a toy box | the name stays; she shoots out of a manhole with the cover on her head |
-| card `say_yes` (The More the Merrier) | two Bailiffs before a striped curtain | the name stays; Bailiffs one behind the other, all the way down a trench |
+| card `say_yes` (The More the Merrier) | two collectors before a striped curtain | the name stays; the gods' daemons one behind the other, all the way down a trench |
 | card `seeing_stars` | cartoon stars round her head | the name stays; flat on her back, looking up at star shells |
 | card `ghost_ride` | a bed sheet with feet | the name stays; the board rolls on through the smoke with nobody on it |
 
@@ -464,9 +487,9 @@ Nightmare Flip is a trick's own name and stays, and so do Night Wheels and Long 
 - Lord Alabaster takes places out of the world because skating wears them down.
 - The Crushers, the Gunners and the Magnets were built again with him: his doors, his guns, and whatever fetches the iron home.
 - The Forewarned have come ahead of her, to stand where her road ends.
-- The Shop sells to soldiers, brutes and Bailiffs alike, and nobody robs a plague flag.
+- The Shop sells to soldiers, brutes and daemons alike, and nobody robs a plague flag.
 - A Rest: there is one evening, and she sees to herself or to the board. Between acts she is whole again because she has got clear and had a rest.
-- A Crusher and a Bailiff (Single File): he has come for what the lord owes the Scab.
+- A Crusher and a Weeper (Single File): he has come for what the lord owes the Scab.
 - An Attendant and a Spear (The Stairs of Old): the one wants her off the stairs and the other wants her to turn back, so for once they agree.
 
 The reasons of the changed rooms are in section 3, *Why each rule is so*. What is left there of the Management, the critics, the framers, the Mummers, the guests and the private view goes.
@@ -496,8 +519,8 @@ The reasons of the changed rooms are in section 3, *Why each rule is so*. What i
 | Dominoes | The statues of the Unbending on the parade ground fall into one another, the first with her wheel mark on its chest |
 | Double Take | A Wright's hood close up, and in each of its two round lenses she is upside down |
 | It's All a Ledge | She grinds along the top of a Sister's door, and the Sister is still behind it |
-| Hush Money | Her hand drops a coin into the slot in a Bailiff's face |
-| Kick Out | Her boot, and a Bailiff leaving. His hook is still in the air |
+| Hush Money | Her hand drops a coin into one of a Two-for-One's many hands |
+| Kick Out | Her boot, and a Skinner leaving. His sword is still in the air |
 | Lunch Money | A Licensed Privateer held upside down, and everybody's coin falls out of him |
 | Noise Complaint | A Forewarned Spear with both hands over his ears already. She is still a dot on the horizon |
 | On the Nose | The tip of her board on the nose of a bronze saint as high as a house |
@@ -573,7 +596,7 @@ Crash Test, Take the Hit and Curl Up show Scuff's own dented helmet, with the de
 | `oathless` | Oathless Knight | 1.75 | An Unbending split open and riveted back crooked, wax burnt black, his sword run through a stack of her unpaid papers (4) | stays |
 | `lord`, `lord_collection`, `lord_deep` | Lord Alabaster | 2.2 | A skeleton king of dark steel and gold, green lamps for eyes, a white alabaster hood like a cobra's, a trailing cloak of brass scales, a black staff with a green glass ball, a small dark cube on his palm (3) | stays |
 | **Whoever is owed** | | | | |
-| `bailiff_spin`, `bailiff_grind`, `bailiff_hands`, `bailiff_flip` | The Carver's, the Scab's, the Catch's, the Kick's Bailiff | 1.45 | A grey goat's head with horns grown round and a collecting slot for a mouth, a long coat, a hooked pole that is longer each turn (4) | stays |
+| the thirteen daemons | section 4 has them | | | step 2, 1 January 2027 |
 | **Act 4** | | | | |
 | `velvet` | Velvet | 1.15 | A tall clean woman in black velvet with nothing under her wheels, her palm out with four black signs in it, horns only on her shadow (4) | stays |
 | `receiver` | Her Highness | 2.2 | A ballerina of hell on the tip of one toe, horns bent into a tiara, a tutu of small black wings (4) | stays |

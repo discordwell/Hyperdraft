@@ -94,7 +94,7 @@ const OF_GIFT: Readonly<Record<BlessingId, readonly [does: readonly Four[], acts
   again: [["gives"], "a trick's symbols a turn"],
   afterglow: [["gives", "saves"], `${G("afterglow")["energy"]} energy on turn 1 and after a ride; ${G("afterglow")["saves"]} symbol a flip`],
   foresight: [["saves"], `${G("foresight")["grip"]} Grip a turn, so a ride`],
-  loophole: [["denies"], `${G("loophole")["late"]} closings in, and a Bailiff's turn`],
+  loophole: [["denies"], `${G("loophole")["late"]} closings in, and a daemon's turn`],
   upTheSleeve: [["gives"], `${G("upTheSleeve")["less"]} energy a turn`],
 };
 
@@ -143,7 +143,7 @@ function price(key: CardKey, tier: 0 | 1): string {
     if (x.purse !== undefined || x.spend !== undefined) out.push(`${x.spend === "all" ? "all her" : x.spend} ${x.purse ?? "Grip"}`);
     for (const d of x.do) if (["lose", "wipe", "clear", "shave", "pebble"].includes(d.act)) out.push(d.act === "lose" ? `${d.n} health${d.per === undefined ? "" : " each"}` : d.act === "wipe" ? "a wipe-out" : d.act === "pebble" ? "a Pebble" : "the bar");
   }
-  if (c.calls !== undefined) out.push(`${c.calls} Bailiffs`);
+  if (c.calls !== undefined) out.push(`${c.calls} daemons`);
   return out.join(", ");
 }
 
@@ -192,7 +192,7 @@ function partRow(key: PartKey): PoolRow {
 /** Every card an offer deals and the starter's, each fixed too, every part, gift and prize. */
 export function poolRows(): readonly PoolRow[] {
   const cards = CARD_KEYS.filter((k) => POOL[k] !== undefined && POOL[k].rarity !== "special").flatMap((k) => [cardRow(k, 0), cardRow(k, 1)]);
-  const gifts = blessingsOf().map((b): PoolRow => ({ key: b.id, name: b.name, what: "gift", rarity: "gift", pays: "a debt and its Bailiffs", from: "Act 1, the gods", acts: OF_GIFT[b.id][1], does: Object.fromEntries(OF_GIFT[b.id][0].map((f) => [f, b.says])) }));
+  const gifts = blessingsOf().map((b): PoolRow => ({ key: b.id, name: b.name, what: "gift", rarity: "gift", pays: "a debt to its god", from: "Act 1, the gods", acts: OF_GIFT[b.id][1], does: Object.fromEntries(OF_GIFT[b.id][0].map((f) => [f, b.says])) }));
   return [...cards, ...PART_KEYS.map(partRow), ...gifts];
 }
 

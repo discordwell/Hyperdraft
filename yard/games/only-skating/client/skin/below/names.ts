@@ -9,8 +9,10 @@ export const DIE = 'die', RISE = 'rise';
 export const STRIKES = 'strikes', STRIKES_AT = .46;
 /** The Cook calls the next pot in: his cleaver on his lid, struck as far through (figures.ts). */
 export const GONG = 'gong';
-/** A Bailiff who is paid: round on his heel, and off the way he came (theatre.tsx). */
+/** A daemon who is paid: round on his heel, and off the way he came (theatre.tsx). */
 export const LEAVES = 'leaves';
+/** Old Bellyful opens, has what came, and is shut again. */
+export const GULPS = 'gulps';
 /** What the front one puts into her as she rides on past: whoever has a leg kicks with it (goes.ts). */
 export const BOOT = 'boot';
 export { staysPut } from '../../../mechanics/line/in-place.ts';

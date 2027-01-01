@@ -25,7 +25,7 @@ import type { Bot } from "../../../packages/sim/src/index.ts";
 import { mix, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS } from "../content/keys.ts";
-import { bailiffsStanding } from "../mechanics/state.ts";
+import { daemonsStanding } from "../mechanics/state.ts";
 import type { DebtRun } from "../mechanics/types.ts";
 import { tricksOf } from "../mechanics/line/spot-verbs.ts";
 import { playerBy } from "./last-park.ts";
@@ -98,13 +98,13 @@ function watched<T>(does: () => T): { readonly out: T; readonly stacks: readonly
 function blowsOf(before: GameState, entries: readonly LogEntry[], stacks: readonly string[]): Blow[] {
   if (before.screen.screen !== "encounter") return [];
   const turn = before.screen.enc.turn, out: Blow[] = [];
-  const debts = new Set(bailiffsStanding(encSim({ game, state: before, log: createLog(false) })).map((b) => b.uid as number));
+  const debts = new Set(daemonsStanding(encSim({ game, state: before, log: createLog(false) })).map((b) => b.uid as number));
   let i = 0;
   const walk = (xs: readonly LogEntry[], who: string | null): void => {
     let met = 0, hit = false;
     for (const x of xs) {
       if ("block" in x) {
-        walk(x.children, x.block === "enemyAct" ? (x.actor !== undefined && debts.has(x.actor as number) ? "a debt's Bailiff" : `${x.label}'s move`) : who);
+        walk(x.children, x.block === "enemyAct" ? (x.actor !== undefined && debts.has(x.actor as number) ? "a daemon" : `${x.label}'s move`) : who);
         continue;
       }
       if (x.e === "hit" && x.target.unit === "player") {

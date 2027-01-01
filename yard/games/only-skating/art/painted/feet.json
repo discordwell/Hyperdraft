@@ -98,11 +98,6 @@
   "stands": 359,
   "draws": 1121
  },
- "bailiff-1": {
-  "stands": 247,
-  "draws": 684,
-  "lands": 1241
- },
  "many-1": {
   "stands": 225,
   "draws": 696,
@@ -146,25 +141,5 @@
   "stands": 169,
   "draws": 585,
   "lands": 1234
- },
- "bailiff_spin-1": {
-  "stands": 202,
-  "special": 679,
-  "lies": 1282
- },
- "bailiff_grind-1": {
-  "stands": 229,
-  "special": 702,
-  "lies": 1245
- },
- "bailiff_hands-1": {
-  "stands": 233,
-  "special": 692,
-  "lies": 1241
- },
- "bailiff_flip-1": {
-  "stands": 210,
-  "special": 697,
-  "lies": 1249
  }
 }

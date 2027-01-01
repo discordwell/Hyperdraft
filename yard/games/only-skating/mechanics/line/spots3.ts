@@ -5,7 +5,7 @@
 
 import type { EncSim, EnemyUid, FoeTrait } from "../../../../packages/core/src/index.ts";
 import { andList, callWave, capitalize, enemyByUid, upgradable } from "../../../../packages/core/src/index.ts";
-import { godOf } from "../debt/bailiff.ts";
+import { daemonOf } from "../debt/daemons.ts";
 import { letGo } from "../debt/fight.ts";
 import { debtOf, debtsOwed } from "../state.ts";
 import type { Kind, Landing, LineCard, LineState, SpotPay } from "../types.ts";
@@ -74,10 +74,10 @@ const framedBy = (s: LineState, uid: number): LineCard | undefined => s.cards.fi
 // A second card and not one already Fixed: in Act 3 every card offered is that (content/index.ts `upgradedOfferByAct`, 2026-12-24).
 const BIDS: readonly SpotPay[] = [{ pays: "coin", n: 35 }, { pays: "card" }];
 
-/** The kind of trick a Bailiff has come about, and whether she has played it this turn. */
-const cameFor = (es: EncSim, uid: number): Kind | null => godOf(es.game.content.enemies[enemyByUid(es, uid as EnemyUid)!.enemy]);
+/** The kind of trick that wakes one of the Collector's specimens, his god's, and whether she has played it this turn. */
+const wokenBy = (es: EncSim, uid: number): Kind | null => daemonOf(es.game.content.enemies[enemyByUid(es, uid as EnemyUid)!.enemy])?.god ?? null;
 const gaveHim = ({ es, s }: SpotAt, uid: number): boolean => {
-  const k = cameFor(es, uid);
+  const k = wokenBy(es, uid);
   return k !== null && s.printed[k] > 0;
 };
 const NOTHING_FOR_HIM = 25;
@@ -159,7 +159,6 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     says: "Land exactly three tricks of three kinds: the one you don't land on leaves.",
     rule: `Once, while both of them stand: land a line of three tricks, each of another kind, and no other trick with them. Plain cards don't count. The one you didn't land on goes. If both of them fall to it, nobody else comes. Else whoever steps in slams the door back at you, as hard as you opened it: a hit of ${BLOWS.slam} for each trick you landed, up to ${BLOWS.most}.`,
     more: `Do it once, while both of them stand; plain cards don't count. The next one in slams the door at you: ${BLOWS.slam} for each trick you landed, up to ${BLOWS.most}.`,
-    passes: "He isn't on the door: your three tricks don't send him away.",
     name: "Three locks",
     thing: "sea",
     sign: (_, at) => figure(`${at === null ? 0 : actsOn(at.s)}/${ACTS}`, [{ does: "out", n: "1" }], { bad: at !== null && actsOn(at.s) < tricksOf(at.s).length }),
@@ -168,7 +167,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     does: ({ es, s }, end) => {
       if (end.t !== "land" || actsOn(s) < ACTS) return null;
       const up = leftUp(es, end);
-      // A Bailiff who stands is no keeper of the door: the fight goes on with him (LAND said it was won).
+      // One of the gods' who stands is no keeper of the door: the fight goes on with him (LAND said it was won).
       if (up.length === 0) return { n: ACTS, ...(nobodyUp(es, end) ? { ends: true } : {}), says: "Three locks: nobody else comes." };
       const other = up.find((uid) => uid !== end.foe) ?? up[0]!;
       return { n: ACTS, foe: other, goes: [other], says: "Three locks: one of them goes." };
@@ -212,7 +211,6 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     says: "Ride on, and each takes a trick off your line instead of hitting you.",
     rule: "The place does this by itself, all fight. When you ride on, each of them who was about to do something takes the last trick off your line instead, and nobody closes in. One who finds no trick left does what he shows.",
     more: "Nobody closes in, and one who finds no trick left does what he shows.",
-    passes: "He takes no trick: ride on and he hits you.",
     name: "On show",
     thing: "rope",
     sign: (_, at) => figure(at === null ? 2 : tricksOf(at.s).length === 0 ? active(at).length : Math.min(tricksOf(at.s).length, active(at).length), [{ does: "takes" }, SPARES]),
@@ -268,7 +266,6 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     says: (h) => `Your damage fills the ditch. At ${ditch(h)} a flood takes them and costs ${flood(h)} health.`,
     rule: (h) => `The place does this by itself, all fight. With the ditch between them a landing goes no further than the one you land on, and all of it runs into the ditch, whatever he had left. Once ${ditch(h)} is in it, it floods as that landing ends, before they act. The flood costs you ${flood(h)} health, which Block doesn't stop, and everyone who stood there as you landed and still stands is out of the fight. Then the ditch is empty again. Whoever steps in on that landing stays dry. A landing or a flood that wins the fight costs nothing.`,
     more: "A landing hits only the one you land on, and all of its damage goes in. Block doesn't stop the flood, and whoever steps in on that landing stays dry.",
-    passes: "The flood doesn't take him.",
     name: "In comes the water",
     thing: "water",
     // With the line on the bar in it already, so that nobody has to add it up.
@@ -385,7 +382,6 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     more: "As one falls the next steps in at the back, and does nothing that turn. Land on the one behind and leave him up, and he goes to the front instead.",
     comes: "As one falls he steps in at the back, and does nothing the turn he comes.",
     byPlace: true,
-    passes: "He isn't in the line, and hits you all the same.",
     name: "He's next",
     thing: "number",
     sign: (h, at) => figure(at === null ? LINE_UP.stand : theirs(at.es).length, [{ does: "harder" }, costs(pushing(h))], { bad: at !== null && outOfTurn(at.es, landsNow(at.es, at.s)) }),
@@ -415,7 +411,6 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     says: "Your first landing: the one you don't land on drops his load and leaves.",
     rule: "Your first landing of the fight. If the one you didn't land on still stands after it, he is flung out backwards, and what he carried falls off him: from one of them you get 35 coin, from the other a second card after the fight. Whoever steps in after them takes the Block you have left, and wears it.",
     more: "From one of them you get 35 coin, from the other a second card after the fight. Whoever steps in after them takes the Block you have left.",
-    passes: "He carries nothing, and if you land on him first nobody drops a thing.",
     name: "Flung out",
     thing: "paddle",
     sign: () => figure(null, [{ does: "out", n: "1" }]),
@@ -441,28 +436,26 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     },
   },
   "a3-early": {
-    says: "Play none of a daemon's kind of trick in a turn, and he does nothing.",
-    rule: `All fight. One has come about grinds, one about hand tricks, one about flips, and one to come about spins: he hits you for ${BLOWS.spin} for each spin on the line that let him in, up to ${BLOWS.most}. In a turn in which you play no trick of his kind, he does nothing. In one in which you do, felling him is no help: his hit lands as he goes. If a landing fells him in such a turn your oldest debt goes with him, or he leaves ${NOTHING_FOR_HIM} coin if you owe nothing.`,
-    more: "Play one, and his hit lands though you fell him. Fell him in a turn without one, and he takes your oldest debt with him.",
-    passes: "He's here for your debt, and hits you whatever you play.",
-    name: "Nothing for him",
+    says: "Each wakes to his own kind of trick. Fell him in a turn without one for coin.",
+    rule: `All fight. One wakes to grinds, one to hand tricks, one to flips, and the one who comes in after them to spins: he hits you for ${BLOWS.spin} for each spin on the line that let him in, up to ${BLOWS.most}. In a turn in which you play no trick of his kind, he does nothing. In one in which you do, felling him is no help: his blow lands as he goes. If a landing fells him in a turn without one, he leaves ${NOTHING_FOR_HIM} coin. They are the Collector's, and have come about no debt of yours.`,
+    more: "Play one, and his blow lands though you fell him. Play none, and he does nothing.",
+    name: "Still asleep",
     thing: "shapes",
     sign: () => figure(null, [{ does: "hits" }]),
-    pays: [{ pays: "here", says: `your oldest debt let go, or ${NOTHING_FOR_HIM} coin` }],
-    paysNow: ({ es }) => paysDebts(es, 1, NOTHING_FOR_HIM).pays,
+    pays: [{ pays: "coin", n: NOTHING_FOR_HIM }],
     allFight: true,
     again: true,
-    // Whoever has had his trick gets his hook in, though he falls to the same turn's landing.
+    // Whoever has had his trick gets his blow in, though he falls to the same turn's landing.
     landCosts: (at, landing) => {
       const n = theirs(at.es).filter((uid) => landing.fells.includes(uid) && gaveHim(at, uid)).reduce((sum, uid) => sum + (wouldHit(at.es, uid as EnemyUid) ?? 0), 0);
-      return n === 0 ? null : { n, hit: true, hook: true, says: `You gave them their trick: the hit lands all the same, for ${n}.` };
+      return n === 0 ? null : { n, hit: true, hook: true, says: `You woke them: the blow lands all the same, for ${n}.` };
     },
-    // The first three leave her the spins; he has come about those.
+    // The first three leave her the spins; he wakes to those.
     swings: ({ s }) => {
       const n = upTo(tricksOf(s).filter((c) => c.put.spin > 0).length * BLOWS.spin);
-      return { n, says: n === 0 ? "" : `Who steps in has come about the spins you land: he hits you for ${n}.` };
+      return { n, says: n === 0 ? "" : `Who steps in wakes to the spins you land: he hits you for ${n}.` };
     },
-    stills: ["bailiff_grind", "bailiff_hands", "bailiff_flip", "bailiff_spin"],
+    stills: ["weeper", "two_for_one", "heel", "skinner"],
     turnStarts: (at) => {
       for (const uid of active(at)) waits(at.es, uid);
     },
@@ -475,23 +468,17 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       if (end.t !== "land") return null;
       const fallen = theirs(at.es).filter((uid) => !leftUp(at.es, end).includes(uid) && !gaveHim(at, uid));
       if (fallen.length === 0) return null;
-      const { debts, pays, goes } = paysDebts(at.es, fallen.length, NOTHING_FOR_HIM);
-      const coin = (fallen.length - debts) * NOTHING_FOR_HIM;
-      const goes_ = debts === 0 ? "" : debts === 1 ? "your oldest debt goes" : `your ${numberWord(debts)} oldest debts go`;
-      return { n: fallen.length, says: `Nothing for ${fallen.length === 1 ? "him" : `${numberWord(fallen.length)} of them`}: ${[goes_, coin === 0 ? "" : `${coin} coin`].filter((x) => x !== "").join(", and ")}.`, pays, goes };
+      const coin = fallen.length * NOTHING_FOR_HIM;
+      return { n: fallen.length, says: `Still asleep: ${coin} coin.`, pays: [{ pays: "coin", n: coin }] };
     },
-    did: ({ es, now }, _, did) => {
-      now.n += did.n;
-      const debt = debtOf(es);
-      for (const owed of debt === null ? [] : debtsOwed(es).slice(0, did.n).map((d) => d.id)) letGo(es, debt!, owed, "a daemon with nothing to collect");
-    },
+    did: ({ now }, _, did) => void (now.n += did.n),
     stands: (at, uid) => {
-      const k = theirs(at.es).includes(uid) ? cameFor(at.es, uid) : null;
+      const k = theirs(at.es).includes(uid) ? wokenBy(at.es, uid) : null;
       if (k === null) return [];
       const { one, many } = KIND_WORD[k];
       // Until she plays one he shows no hit of his own, so what one would cost her stands here.
       const n = gaveHim(at, uid) || enemyByUid(at.es, uid as EnemyUid)?.justIn === true ? null : wouldHit(at.es, uid as EnemyUid);
-      return [{ id: `came_${k}`, name: `Here about ${many}`, says: gaveHim(at, uid) ? `You've played one this turn, so he can hit.` : `Play no ${many} this turn, and he does nothing.${n === null ? "" : ` Play a ${one}, and he hits for ${n}.`}`, ...(n === null ? {} : { n }) }];
+      return [{ id: `came_${k}`, name: `Wakes to ${many}`, says: gaveHim(at, uid) ? `You've played one this turn, so he can hit.` : `Play no ${many} this turn, and he does nothing.${n === null ? "" : ` Play a ${one}, and he hits for ${n}.`}`, ...(n === null ? {} : { n }) }];
     },
     at: ({ now }) => Math.min(1, now.n / 3),
   },
@@ -512,7 +499,6 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     says: "Ride on with one of the first three left: he calls off the charge. You win.",
     rule: `While the first three are here: end your turn on a ride with exactly one of them left standing. With nobody charging beside him he looks round, sees that his war is long over, and takes the others home, those still to come too. Otherwise the next ones charge through their glass at you, and each of them hits you for ${BLOWS.glass} as he steps in.`,
     more: `Nobody else comes then. Otherwise each one who steps in after them brings his glass down on you, for ${BLOWS.glass}.`,
-    passes: "He isn't out of the glass case, and doesn't count as the one left.",
     name: "His war is over",
     thing: "pane",
     sign: (_, at) => figure(at === null ? 2 : Math.max(0, theirs(at.es).length - 1), [OVER]),

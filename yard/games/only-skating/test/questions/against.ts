@@ -584,21 +584,6 @@ export const PROOFS: Proofs = {
       }
     },
   },
-  "bailiffs-at-the-last": {
-    says: "no",
-    shows: "with two debts and their Bailiffs at the door it comes out alone, in so much Block for each, and nobody comes in the turns after; for a debt the landing that brings it out has paid it wears none",
-    run: () => {
-      const out = (owed: number, bar: Partial<Bar> = {}): GameState => {
-        const held = landsOn(room("a4-park", { debt: owes([GIFT.spin, GIFT.hands].slice(0, owed)) }), "velvet", 99);
-        return landsOn(edit(game, held, (es) => void (es.enc.player.block = 0)), "velvet", 5, bar);
-      };
-      const [none, two, paid] = [out(0), out(2), out(2, { spin: 4, grind: 4, hands: 4, flip: 4 })];
-      expect([none, two, rides(rides(two)), paid].map((s) => enemies(s).map((e) => e.enemy))).toEqual(Array(4).fill([foe("receiver")]));
-      expect(his(two, "receiver").block - his(none, "receiver").block).toBe(2 * PARK_LEVEL.regular.owed);
-      expect(his(paid, "receiver").block - his(none, "receiver").block).toBe((2 - (debtIn(game, two).owed.length - debtIn(game, paid).owed.length)) * PARK_LEVEL.regular.owed);
-      expect(debtIn(game, paid).owed.length).toBeLessThan(2);
-    },
-  },
   // ---- a fight's own page ---------------------------------------------------------------------------------------------------
   "they-ran-off": {
     says: "yes",
@@ -636,52 +621,6 @@ export const PROOFS: Proofs = {
     },
   },
   // ---- the dark gods --------------------------------------------------------------------------------------------------------
-  "land-on-anybody": {
-    says: "no",
-    shows: "four grinds landed on a trooper pay the Scab: with his Bailiff standing, with him felled the turn before, and with only the other debt's Bailiff in; the landing that wins the fight pays too",
-    run: () => {
-      const four: Partial<Bar> = { grind: 4 };
-      const pay = (s: GameState): GameState => landsOn(s, "trooper", 1, four);
-      const s = room("a1-first-boots", { debt: owes([GIFT.grind]) });
-      expect(standing(s)).toHaveLength(1);
-      expect(owed(pay(s))).toBe(0);
-      const out = lands(lined(s, 20), foes(s).indexOf(standing(s)[0]!));
-      expect([standing(out).length, owed(out), owed(pay(out))]).toEqual([0, 1, 0]);
-      const two = room("a1-first-boots", { debt: owes([GIFT.flip, GIFT.grind]) });
-      expect(debtIn(game, two).standing.map((b) => b.god)).toEqual(["flip"]);
-      expect(debtIn(game, pay(two)).owed.map((x) => x.god)).toEqual(["flip"]);
-      const last = edit(game, s, (es) => es.enc.enemies.forEach((e) => (e.hp = 1))), won = landsOn(last, "trooper", 99, four);
-      expect([on(won), debtRunOf(won.run)!.owed]).toEqual([false, []]);
-    },
-  },
-  "bailiff-starts-small": {
-    says: "yes",
-    shows: "in every act a Bailiff alone with her: nothing on turn 1, then twice as much each turn until the answer's most, the Carver's too; and in the next fight nothing and then the small hit again",
-    run: (a) => {
-      const [early, late] = /up to (\d+) in the first two acts and (\d+) in the last two/.exec(a)!.slice(1).map(Number) as [number, number];
-      const blows = (s0: GameState, turns: number): { readonly hits: readonly number[]; readonly s: GameState } => {
-        let s = s0;
-        const hits: number[] = [];
-        for (let i = 0; i < turns; i++) {
-          const alone = only(s, (e) => standing(s).includes(e.uid));
-          hits.push(hitsOn(alone).slice(viewOf(alone).closing.next > 0 ? 1 : 0).reduce((n, h) => n + h, 0));
-          s = rides(alone);
-        }
-        return { hits, s };
-      };
-      for (const actNo of [1, 2, 3, 4] as const)
-        for (const god of ["hands", "spin"] as const) {
-          const top = actNo < 3 ? early : late;
-          const { hits, s } = blows(room("a1-first-boots", { act: actNo, debt: owes([GIFT[god]]) }), 9);
-          expect(hits[0], `act ${actNo} ${god}`).toBe(0);
-          expect(hits[1]).toBeGreaterThan(0);
-          for (let i = 2; i < 9; i++) expect(hits[i]).toBe(Math.min(top, hits[1]! * 2 ** (i - 1)));
-          expect(hits[8]).toBe(top);
-          const again = blows(nextFight(game, s, fight("a1-first-boots")), 2);
-          expect(again.hits).toEqual([0, hits[1]]);
-        }
-    },
-  },
   "no-offer-here": {
     says: "fact",
     shows: "at a Rest of Act 1 with two blessings of the act the gods offer nothing, owed for or paid; with one they do; in Act 2 those two make way for more; with eight there is nothing anywhere",
@@ -703,17 +642,17 @@ export const PROOFS: Proofs = {
   },
   "sign-here-and-debt": {
     says: "no",
-    shows: "the knight's paper signed: as many cards drawn as the answer says, a Bailiff in the fight, nothing owed; and none of either in the next fight",
+    shows: "the knight's paper signed: as many cards drawn as the answer says, a Two-for-One in the fight, nothing owed; and none of either in the next fight",
     run: (a) => {
       const s = rides(room("a3-oath"));
       expect(inHand(game, s, "sign_here")).toHaveLength(1);
       const cards = (x: GameState): number => read(game, x).enc.piles.hand.length;
       const signed = act(game, s, `play:${inHand(game, s, "sign_here")[0]}`).state;
       expect(a).toContain(`draw ${cards(signed) - cards(s) + 1} cards`);
-      expect(enemies(signed).filter((e) => (e.enemy as string).startsWith("bailiff")).length).toBe(1);
+      expect(enemies(signed).filter((e) => (e.enemy as string).startsWith("two_for_one")).length).toBe(1);
       expect([owed(signed), debtRunOf(signed.run)!.owed.length]).toEqual([0, 0]);
       const next = nextFight(game, wonHere(signed), fight("a3-masks"));
-      expect([owed(next), enemies(next).filter((e) => (e.enemy as string).startsWith("bailiff")).length]).toEqual([0, 0]);
+      expect([owed(next), enemies(next).filter((e) => (e.enemy as string).startsWith("two_for_one")).length]).toEqual([0, 0]);
     },
   },
   // ---- the run --------------------------------------------------------------------------------------------------------------
@@ -771,16 +710,12 @@ export const PROOFS: Proofs = {
   },
   "plate-and-takers": {
     says: "yes",
-    shows: "with the part her Block stands turn after turn, less the hits it stops; the Scab's Bailiff halves it before his hit, and after a Magnet's Strip the Armour there is none",
+    shows: "with the part her Block stands turn after turn, less the hits it stops; and after a Magnet's Strip the Armour there is none",
     run: () => {
       const parts: readonly PartKey[] = ["unbending_plate"];
-      const alone = (s: GameState): GameState => only(s, (e) => standing(s).includes(e.uid));
       const s = blockIs(room("a1-bridge", { parts }), 500);
       expect(blockOf(rides(s))).toBe(500 - hitsOn(s).reduce((n, h) => n + h, 0));
       expect(blockOf(rides(blockIs(room("a1-bridge"), 500)))).toBe(0);
-      const scab = blockIs(rides(alone(room("a1-first-boots", { parts, debt: owes([GIFT.grind]) }))), 500);
-      const [closing, blow] = hitsOn(scab) as [number, number];
-      expect(blockOf(rides(scab))).toBe(500 - closing - Math.round((500 - closing) / 2) - blow);
       const framer = blockIs(room("a3-bids", { parts }), 500);
       expect(shows(framer, his(framer, "framer"))).toBe("Strip the Armour");
       expect(blockOf(rides(framer))).toBe(0);
@@ -926,23 +861,6 @@ export const PROOFS: Proofs = {
         expect(foeHp(up)[0]! - foeHp(rode)[0]!).toBe(Math.floor(dealt / 2));
         expect([hp(up) - hp(rode) > 0, lineIn(game, rode).grip]).toEqual([true, 1]);
       }
-    },
-  },
-  "bailiff-hits-harder": {
-    says: "fact",
-    shows: "a Bailiff alone with her hits for twice as much on turn 3 as on turn 2; knocked out he is back in the next fight (that paying him is for good: after-paying)",
-    run: () => {
-      let s = room("a1-first-boots", { debt: owes([GIFT.hands]) });
-      const hits: number[] = [];
-      for (let i = 0; i < 3; i++) {
-        const alone = only(s, (e) => standing(s).includes(e.uid));
-        hits.push(hitsOn(alone).slice(viewOf(alone).closing.next > 0 ? 1 : 0).reduce((n, h) => n + h, 0));
-        s = rides(alone);
-      }
-      expect(hits[2]).toBe(hits[1]! * 2);
-      const out = lands(lined(s, HUGE), foes(s).indexOf(standing(s)[0]!));
-      expect(on(out), "he fell with the rest").toBe(false);
-      expect(standing(nextFight(game, out, fight("a1-pilgrims")))).toHaveLength(1);
     },
   },
   "got-away": {

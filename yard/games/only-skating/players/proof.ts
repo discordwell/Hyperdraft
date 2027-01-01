@@ -36,19 +36,20 @@ import { game } from "../content/index.ts";
 import { FIGHTS, PART_KEYS, part } from "../content/keys.ts";
 import type { PartKey } from "../content/keys.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
+import { NO_ROAD } from "../mechanics/debt/road.ts";
 import type { Feat } from "../mechanics/feats.ts";
 import { featsOf, featsOn } from "../mechanics/feats.ts";
 import { cardLineOf, symbolsAt } from "../mechanics/line/data.ts";
 import { landingOf } from "../mechanics/line/landing.ts";
 import { getsUpWith, secondPart } from "../mechanics/line/habits.ts";
 import { receiverOf, velvetOf } from "../mechanics/line/park.ts";
-import { bailiffsStanding, lineOf as lineIn } from "../mechanics/state.ts";
+import { daemonsStanding, lineOf as lineIn } from "../mechanics/state.ts";
 import type { Bar, BlessingId, CardLanding } from "../mechanics/types.ts";
 import * as saved from "../mechanics/saved.ts";
 import { DEBT, KINDS, LINE, LINE_EV, barSize, emptyBar, unpackBar } from "../mechanics/types.ts";
 import { playerFlags } from "./forks.ts";
 import { playerBy } from "./last-park.ts";
-import { lineView } from "./record.ts";
+import { lineView, sizeOfAct } from "./record.ts";
 import type { Run } from "./rows.ts";
 import { pageOf, playRow } from "./rows.ts";
 import { startOn } from "./spots.ts";
@@ -112,7 +113,7 @@ function toldRun(t: Told): RunNow {
   }
   const gods = blessingsOf();
   const gifts = (t.gifts ?? []).map(([id, act], i) => ({ id: id as BlessingId, god: (gods.find((b) => b.id === id) ?? fail(`no gift ${id}`)).god, act, debt: i + 1 }));
-  const owed = gifts.filter((_, i) => t.gifts![i]![2] !== "paid").map((b) => ({ id: b.debt, god: b.god, blessing: b.id, act: b.act, from: "stash" }));
+  const owed = gifts.filter((_, i) => t.gifts![i]![2] !== "paid").map((b) => ({ id: b.debt, god: b.god, blessing: b.id, act: b.act, from: "stash", road: NO_ROAD }));
   run.mech[LINE] = { ...(run.mech[LINE] as object | null), company: { eaten, stamped: [], waits: null } };
   run.mech[DEBT] = { ...(run.mech[DEBT] as object | null), blessings: gifts, owed, letGo: gifts.map((b) => b.debt).filter((d) => !owed.some((o) => o.id === d)), nextId: gifts.length + 1 };
   return run;
@@ -151,10 +152,10 @@ function leftOf(state: GameState): number {
   return Math.max(1, up.reduce((n, e) => n + e.hp + e.block + (s === null ? 0 : getsUpWith(es, s, e)), 0) + to.reduce((n, x) => n + x.hp + secondPart(game, es.run.act, x.enemy, x.hp), 0) + receiver);
 }
 
-/** The room's own, not a debt's Bailiffs, with a move to make this turn. */
+/** The room's own, not a debt's daemons, with a move to make this turn. */
 function due(state: GameState): readonly EnemyUid[] {
   if (state.screen.screen !== "encounter") return [];
-  const gods = new Set(bailiffsStanding(encSim({ game, state, log: createLog(false) })).map((b) => b.uid));
+  const gods = new Set(daemonsStanding(encSim({ game, state, log: createLog(false) })).map((b) => b.uid));
   return state.screen.enc.enemies.filter((e) => e.hp > 0 && !e.justIn && e.intent !== null && !e.intent.hesitate && !gods.has(e.uid as number)).map((e) => e.uid);
 }
 
@@ -169,7 +170,7 @@ function brought(run: RunNow, key: string, shuffle: number): RunNow {
 export function foughtBy(bot: Bot, deck: Deck, key: string, shuffle: number, label: string): Row {
   const t0 = Date.now();
   const act = FIGHTS[key]!.act;
-  const own: Feat = featsOf(act).at(-1)!;
+  const own: Feat = featsOf(sizeOfAct(act)).at(-1)!;
   let state = startOn(game, key, brought(deck.run, key, shuffle));
   bot.reset();
   const hp = state.run.hp;
@@ -207,7 +208,7 @@ export function foughtBy(bot: Bot, deck: Deck, key: string, shuffle: number, lab
       inLine = 0;
       const mine = (e.about as { readonly own?: CardLanding } | undefined)?.own;
       biggest = Math.max(biggest, (mine?.landing.deals ?? deals) / left);
-      if (featsOn(unpackBar(e.n), act).some((f) => f.feat === own)) feats += 1;
+      if (featsOn(unpackBar(e.n), sizeOfAct(act)).some((f) => f.feat === own)) feats += 1;
     }
     state = r.state;
   }

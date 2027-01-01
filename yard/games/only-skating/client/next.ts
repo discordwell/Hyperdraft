@@ -17,6 +17,8 @@ import { INTRO } from "./intro.ts";
 import { KERB_PIECES } from "./kerb.tsx";
 import { printOf } from "./paper-map.tsx";
 import type { SkateObs } from "./shape.tsx";
+import { daemonAt } from "../mechanics/debt/daemons.ts";
+import { LAST_GATE } from "../mechanics/debt/road.ts";
 import { ART, plateNow } from "./shape.tsx";
 import { heldAt, quitterOf } from "./quits.tsx";
 import { HER, bossFoe, standsAt } from "./stop-figure.tsx";
@@ -66,6 +68,13 @@ const heldOn = (o: SkateObs | null): Picture => {
   return who === null ? null : art.picture(who.art);
 };
 
+/** Who would come, and who does, for the gifts the gods hold out to her and for what she owes: as he stands on the map and beside the offer, and his head on the road of a slip. */
+const daemonsFor = (o: SkateObs | null): readonly Picture[] => {
+  if (o === null || o.run.map === undefined) return [];
+  const act = Number(o.run.act), gods = new Set([...Object.values(o.gifts ?? {}).map((p) => p.god), ...o.gods.owed.map((d) => d.god)]);
+  return act > LAST_GATE ? [] : [...gods].flatMap((god) => (Object.keys(o.gifts ?? {}).length > 0 || Object.keys(o.his ?? {}).length > 0 ? (["road", "gate"] as const).map((where) => daemonAt(god, act, where)) : [])).flatMap((k) => [art.picture(cutOut(k)), art.picture(headOf(k))]);
+};
+
 /** Whoever stands on an act's map, she first, and what its other stops are: of the bosses, those this run was dealt. */
 const mapOf = (act: number, o: SkateObs | null): readonly Picture[] => [
   art.picture(HER),
@@ -75,6 +84,7 @@ const mapOf = (act: number, o: SkateObs | null): readonly Picture[] => [
     ...Object.values(game.content.cases).filter((c) => c.act === act && (c.tier !== "boss" || o === null)).map((c) => standsAt(c, "fight")),
   ].map((who) => (who === null ? null : art.picture(who.art))),
   heldOn(o),
+  ...daemonsFor(o),
 ];
 
 /** What the pages at the stops are drawn with, by the stop's kind: the Shop but for what it sells (views.tsx, wheels-stands.tsx), the Rest (rest.tsx), with who sells there (sellers.tsx, which comes with those pages' script), and the Stash (stash.tsx). */

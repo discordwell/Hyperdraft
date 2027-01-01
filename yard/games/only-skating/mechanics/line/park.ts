@@ -5,8 +5,7 @@
 // habit `interest`, `n` on every move, shared among its hits), whether she is out yet or not. So Velvet never hangs there
 // safely: a turn more for a bigger line, or for the 8x4, is a turn of that growing.
 //
-// She comes for whatever is owed there, so nobody else collects beside her: whoever came for a debt goes as she comes out,
-// none walks in after, and she stands on so much Block for each debt Scuff has not paid by then (`owedBlock`).
+// She comes for whatever is owed there, so nobody else collects beside her, and she stands on so much Block for each debt Scuff has not paid by then (`owedBlock`).
 //
 // She takes the Block Scuff has left after each of her hits (her moves' `collect`), and what Scuff keeps as she comes out, and
 // stands on it, and hits harder by half of it: a wall that stands turn after turn comes back, unless a landing breaks it off

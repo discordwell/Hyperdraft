@@ -30,6 +30,7 @@ import type { Seen } from "./costs.ts";
 import { KIND_NAME, spotEaten, spotLine } from "./line.tsx";
 import { nextFrom } from "./next-in.tsx";
 import { chalkedRects } from "./chalked.ts";
+import { markFoot, markSize, markWide } from "./mark-size.ts";
 import { cornerSizes } from "./margins.ts";
 import { UNSURE, WORSE_INK } from "./num.tsx";
 import { isPileKey } from "./pile.tsx";
@@ -95,7 +96,11 @@ export function saidOn(trick: Rule, box: DesignBox, l: Pick<FightLayout, "hero" 
  * How far down the page the sign itself reaches: nowhere where the place has nothing to say. Regression (2026-12-24, somebody's
  * whole evening): a place with no trick has its bonus on the sign all the same, and the Styles in play lay over it.
  */
-export const signFoot = (line: LineView, box: DesignBox): number => (bare(signHas(line)) ? 0 : (sizeOf(box).y + sizeOf(box).h) * unitOf(box));
+export const signFoot = (line: LineView, box: DesignBox): number => markFoot(line, box, line.mark === null && bare(signHas(line)) ? 0 : placeFoot(line, box), false);
+/** The same of the place's sign alone, and with none there where it would begin. */
+export const placeFoot = (line: LineView, box: DesignBox): number => ((z) => (bare(signHas(line)) ? z.y - markSize(box).gap : z.y + z.h) * unitOf(box))(sizeOf(box));
+/** Where it begins across the page, in px of the page as drawn. */
+export const signX = (box: Pick<DesignBox, "form">): number => sizeOf(box).x;
 /**
  * Where the Styles in play stand at a place whose own things hang where they do anywhere else (hung.tsx `hangsHere`): along
  * the page's top, close by the signs at its corner, a row `h` high; a full one reaches back to the place's sign. Regression
@@ -137,7 +142,9 @@ const favoursPad = (z: Size): number => z.pad * 0.75;
  * mark each, what it pays and the kinds that count for more. Regression (2026-12-24): on a phone who is next in hung over
  * the coin a landing costs at Load-Bearing.
  */
-export function signEnd(line: LineView, price: Seen | null, box: Pick<DesignBox, "form">): number {
+export const signEnd = (line: LineView, price: Seen | null, box: Pick<DesignBox, "form">): number => placeEnd(line, price, box) + (box.form === "phone" ? markWide(line, box) : 0);
+/** Without the sign of a god's mark, which lies beside it on a phone. */
+export function placeEnd(line: LineView, price: Seen | null, box: Pick<DesignBox, "form">): number {
   const z = sizeOf(box), has = signHas(line), { says, over, kinds, pays, lost, priced } = has, sign = says?.sign, marks = (sign?.marks ?? []).filter(onSign);
   if (bare(has)) return z.x;
   const wide = (n: string | undefined, px: number): number => (n === undefined ? 0 : n.length * FIGURE * px);
@@ -395,7 +402,7 @@ const opens = (key: string): boolean => cornerKey(key) !== null || isPileKey(key
  * (the owner's rule: said large at the start, folded after the first press of play). No clock takes it away, and nothing
  * but the pointer brings it back.
  */
-function useFirstPress(fresh: boolean): boolean {
+export function useFirstPress(fresh: boolean): boolean {
   const store = useStore(), [stands, setStands] = useState(fresh);
   useEffect(() => {
     if (!stands) return;

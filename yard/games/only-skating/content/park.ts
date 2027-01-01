@@ -7,7 +7,7 @@
 //   nothing on. Her own moves are offers and a small hit (2.10): she hands Scuff the gods' Sign Here, as the Oathless do.
 // - While Velvet hangs at 1 an arm reaches out of her, and hits harder every turn; hit her again, and Her Highness steps out of
 //   her at full health (LN620, promise 31): the true last boss and the hardest foe of the run (LN601), one bar of health, and
-//   the fight is over when that is empty. Whoever came for a debt goes as she comes out. The Block Scuff has left after her
+//   the fight is over when that is empty. The Block Scuff has left after her
 //   move is hers to stand on, and every move on her line makes the next one harder (mechanics/line/park.ts, which brings her
 //   in and counts it). Every second turn, from her first, she takes all Scuff's Block before she hits, if the line rides
 //   (`strip`), so Scuff lands by then or pays for the bigger line. Her arabesque takes a trick off a line that rides, one the

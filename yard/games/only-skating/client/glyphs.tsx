@@ -8,8 +8,8 @@
 // - Each kind of trick is its one symbol in its one ink (flip a board going over in pale blue, spin an arrow going round in pale
 //   gold, grind a rail on two posts in amber, Hands an open hand in pale olive), wherever it is shown, and a skate spot's
 //   shape is drawn as the symbol of the kind it helps (the pack's `SHAPE_KIND`; LN616, LN617, LN638).
-// - Each god's mark is its kind's symbol cut as the gods' crack, black at heart and edged in violet (LN624); a debt and a
-//   Bailiff's Dues wear the crack. No other glyph wears the gods' violet.
+// - Each god's mark is its kind's symbol cut as the gods' crack, black at heart and edged in violet (LN624), and a debt
+//   wears the crack. No other glyph wears the gods' violet.
 // - Scuff's own (her health, the map's pen) are her verdigris; every other glyph is the current colour alone, so the page
 //   says whose it is.
 // Inks come from the skin (the colour lint).
@@ -17,7 +17,7 @@
 import type { GlyphSet } from "../../../packages/shell/src/game.ts";
 import { gods, parties } from "../bible/story.ts";
 import { KINDS, SHAPE_KIND } from "../mechanics/types.ts";
-import { notThingGlyph, thingGlyph } from "./place-marks.ts";
+import { thingGlyph } from "./place-marks.ts";
 import type { GlyphName, Kind, PartyId, SpotShape } from "./shape.tsx";
 import { partyGlyph } from "./shape.tsx";
 import { KIND_INK, PALETTE } from "./skin.tsx";
@@ -34,6 +34,8 @@ type G = { readonly svg: string; readonly title: string };
 // one weight, that are still themselves at 24 px. What is inside a shape is cut out of it (`cut`), and what is long and
 // narrow is a strip with square ends, never a line drawn round something.
 const strip = (d: string, w = 3.6): string => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}"/>`;
+/** The same with round ends: a cord, a finger. */
+const lash = (d: string, w: number): string => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const ring = (cx: number, cy: number, r: number, w = 3.4): string => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="currentColor" stroke-width="${w}"/>`;
 /** A star of `n` points, `R` to their ends and `r` between them. */
 const burst = (n: number, R: number, r: number, cx = 12, cy = 12): string =>
@@ -51,8 +53,9 @@ const kind = (k: Kind): string => look(k, KIND_INK[k]);
 /** A god's mark: its kind's symbol cut as the gods' crack (the look's `godMark`, LN624). */
 const god = (k: Kind): string => `<g transform="translate(12 12) scale(0.76)">${godMark(k)}</g>`;
 
-/** The gods' crack through a dark ring: a Bailiff's Dues (the look's chip). */
-const dues = `<g transform="translate(12 12) scale(0.76)"><path fill-rule="evenodd" d="${icons["dues"]}" fill="${PALETTE.pitch}" stroke="${PALETTE.violet}" stroke-width="2"/><path d="M-4-14L1-6L-3 0L3 4L1 14" fill="none" stroke="${PALETTE.violet}" stroke-width="4"/><path d="M-4-14L1-6L-3 0L3 4L1 14" fill="none" stroke="${PALETTE.pitch}" stroke-width="1.45"/></g>`;
+/** A fly from above, its head at `turn` degrees. */
+const fly = (x: number, y: number, turn: number, k: number): string => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${k})">${cut("M0-9.600a2.700 2.700 0 0 1 2.500 3.700C3.300-5 3.600-3.400 3.600-1.400c0 5-1.300 9.600-3.600 9.600s-3.600-4.600-3.600-9.600c0-2 .3-3.600 1.100-4.500A2.700 2.700 0 0 1 0-9.600Z") + cut("M-4.400-3.800L-8.600 5.600c-.7 2.400 1.800 3.600 3.300 2L-3.600 4.400C-4.400 1.800-4.700-1-4.400-3.800ZM4.400-3.800L8.600 5.600c.7 2.400-1.800 3.600-3.300 2L3.600 4.400C4.400 1.800 4.700-1 4.400-3.800Z")}</g>`;
+
 
 /** A skate spot's shape, drawn as the symbol of the kind it helps (the pack's `SHAPE_KIND`; LN617, LN638). */
 const spot = (shape: SpotShape, title: string): G => ({ svg: kind(SHAPE_KIND[shape]), title });
@@ -171,8 +174,14 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   "god-grind": { svg: god("grind"), title: godTitle("grind") },
   "god-hands": { svg: god("hands"), title: godTitle("hands") },
   "god-flip": { svg: god("flip"), title: godTitle("flip") },
+  // ---- what each god hangs over a fight that is his daemon's: an axe on a chain, flies, a whip, a long arm with its hand open ----
+  /** Somebody with horns, and nobody says who: who collects in the last fight. */
+  horned: { svg: cut("M6.500 10.500C6.500 7 9 5.200 12 5.200s5.500 1.800 5.500 5.300c0 3.400-.9 5.300-2.100 6.700 3.600.7 6.100 2.600 6.600 6.300H2c.5-3.700 3-5.600 6.600-6.300-1.200-1.400-2.100-3.300-2.100-6.700Z") + strip("M8 8.500C5 7.500 4 4.500 5.400 1M16 8.500c3-1 4-4 2.600-7.500", 2.8), title: "Somebody" },
+  "mark-spin": { svg: cut("M10.600 0h2.800v1.600h-2.800ZM9.400 2.200h5.200v4.600H9.400ZM11.100 3.700v1.600h1.800V3.700ZM10.400 7.400h3.200v5h-3.200Z") + cut("M4.200 11.400h15.600l3.200 7.400C19.800 22 16.200 23.600 12 23.600S4.200 22 1 18.800Z"), title: "The axe" },
+  "mark-grind": { svg: fly(9.6, 13, -28, 1) + fly(19, 5.2, 30, 0.46), title: "Flies" },
+  "mark-flip": { svg: strip("M1.600 22.400L7.200 15.400", 4.2) + lash("M7 15.800C10.600 10.600 2.600 7.400 7.400 3.400c4.400-3.400 10.600.2 9 4.800-1.300 3.700-5.400 4.400-4.200 7.800 1 2.700 4.800 2.700 7.400.6", 2.5) + lash("M20.200 11.800l.5 2.300M23.300 14.700l-1.500.8M23 19.400l-1.600-1.200", 1.7), title: "The whip" },
+  "mark-hands": { svg: `<g transform="translate(9.800 14.400) rotate(-132) scale(.94)">${strip("M0 3V22", 4) + cut("M-4.300-4.600h8.600l.4 6.600c-.6 2.400-2.400 3.600-4.700 3.600s-4.100-1.200-4.700-3.600Z") + lash("M-3.300-3.600L-4.400-10.200M-1.100-4L-1.400-12M1.100-4L1.600-11.800M3.300-3.600L4.600-9.600", 1.9) + lash("M4 2.200L8.600-2.400", 2.2)}</g>`, title: "The arm" },
   // ---- statuses on a foe, and her marks ----
-  dues: { svg: dues, title: "Dues" },
   grows: { svg: cut("M8.5 1.8h13.7v13.7h-4.8V10L5.3 22.1 1.9 18.7 14 6.6H8.5Z"), title: "Next turn" },
   grabbed: { svg: inFist(dot(11, 3.6, 3.3) + strip("M8.4 9.8L3.4 2.2M13.6 9.8L18.6 2.2", 2.8) + cut("M7.4 8.2H14.6V9.4H7.4Z"), "translate(11.4 17) scale(.875 .7)"), title: "Grabbed" },
   roped: { svg: `<path d="M1.5 6.5H22.5V10H20V21H16.4V10H7.6V21H4V10H1.5Z" fill="${KIND_INK.grind}"/>` + strip("M10.6 1.5V3.6C10.6 6.2 15.4 5.8 15.4 8.5S8.6 10.5 8.6 13.3S15.4 15.2 15.4 18V23", 3), title: "Roped" },
@@ -312,6 +321,6 @@ const titled = (name: string): string => name.charAt(0).toUpperCase() + name.sli
 const FACES: Readonly<Record<string, G>> = Object.fromEntries((Object.keys(FACE) as PartyId[]).map((p) => [partyGlyph(p), { svg: FACE[p], title: titled(parties[p].name) }]));
 
 /** The things of the places, each by the name its place gives it, and struck out for whoever the place's rule passes over. */
-const AT: Readonly<Record<string, G>> = Object.fromEntries(Object.entries(THINGS).flatMap(([k, svg]) => { const name = THING_NAMES[k as SpotThing] ?? k.replaceAll("-", " "); return [[thingGlyph(k), { svg, title: titled(name) }], [notThingGlyph(k), { svg: struck(svg), title: "Not one of them" }]]; }));
+const AT: Readonly<Record<string, G>> = Object.fromEntries(Object.entries(THINGS).flatMap(([k, svg]) => { const name = THING_NAMES[k as SpotThing] ?? k.replaceAll("-", " "); return [[thingGlyph(k), { svg, title: titled(name) }]]; }));
 
 export const glyphs: GlyphSet = { ...SHAPE, ...MORE, ...FACES, ...AT };

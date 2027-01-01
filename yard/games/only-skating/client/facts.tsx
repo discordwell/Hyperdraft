@@ -12,7 +12,7 @@
 // hand deals every card of it; a moment that needs a bar of one kind plants each turn's hand from the pack's own tricks
 // of that kind (`kindHand`), as the game's own tests plant theirs. A moment the script cannot reach is left out and named
 // in `script(...).missed`; the client's test fails on any. (T4 r4 unit client, 2026-12-20: the line of four kinds, Grip,
-// the closing-in hit, Dead Hang, a Bailiff in every fight while she owes, a feat that lets a debt go.)
+// the closing-in hit, Dead Hang, a daemon in every fight while she owes, a feat that lets a debt go.)
 
 import type { CaseDef, EncounterView, Game, GameState, Observation } from "../../../packages/core/src/index.ts";
 import { cardId, caseId, createLog, dealsOf, gameForRun, needsTarget, newRun, observe, relicId, seed, startEncounter, stateUnder } from "../../../packages/core/src/index.ts";
@@ -26,20 +26,20 @@ import { CARD_KEYS, fight as fightId, foe } from "../content/keys.ts";
 import { PARK } from "../content/park.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
-import { cardLineOf } from "../mechanics/line/data.ts";
+import { cardLineOf, symbolsAt } from "../mechanics/line/data.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { BlessingId, Kind, LineState } from "../mechanics/types.ts";
 import { BLESSINGS, DEBT, KINDS, LINE } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
 import { CREDITS } from "./credits.ts";
-import { owing } from "./doors.ts";
+import { DEBTS, owing } from "./doors.ts";
 import { engine } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { CONTROL, END, FIG, HUB, VALUE, ZONE, composeTag, godGlyph, mechOf, offerOf, partyOfMark, readEnd, readHub } from "./shape.tsx";
 import { showsTricks, sumOf } from "./line.tsx";
 import { endingScenes, seamFromContent } from "./slice.tsx";
-import { bailiffGod, intentOf, markChips } from "./table.tsx";
+import { daemonGod, intentOf, markChips } from "./table.tsx";
 
 /** `rest:<n>`: the rest page a rest of n health opens (views.tsx's own page, which the step to it opens). */
 export const RESTED_TAG = "rest";
@@ -137,7 +137,7 @@ export const facts: FactsTable<Shape> = {
   reach: ["hand"],
   // Each figure as the observation holds it, by the chips its plate draws under it: her statuses, her marks (the line's
   // Grabbed, Roped, Whistled and the Bought's mark) and the debts she owes, a crack with their count; a foe's statuses,
-  // the tricks it has seized from her discard pile or framed off her line, and a Bailiff's god's mark. Its intent is the chips the fight draws it
+  // the tricks it has seized from her discard pile or framed off her line, and a daemon's god's mark. Its intent is the chips the fight draws it
   // with (table.tsx `intentOf`: a glyph by the party's want or its act, and a number), or unread while hidden.
   figures: (o) => {
     if (o.screen.view !== "encounter") return [];
@@ -153,7 +153,7 @@ export const facts: FactsTable<Shape> = {
       if (lifted > 0) out["shorthanded"] = lifted;
       const framed = (mech?.line.cards ?? []).filter((c) => c.framed === uid).length;
       if (framed > 0) out["framed"] = framed;
-      const god = bailiffGod(enemy);
+      const god = daemonGod(enemy);
       if (god !== null) out[godGlyph(god)] = 1;
       return out;
     };
@@ -263,14 +263,14 @@ function build(s: S, n = Number.POSITIVE_INFINITY): S {
 }
 
 /**
- * The turn's end a plain player takes: the line landed where it fells a foe, else on a Bailiff (his hit doubles each turn
+ * The turn's end a plain player takes: the line landed where it fells a foe, else on a daemon (his hit doubles each turn
  * he stands), else on the foe with the least health, or the ride with an empty line.
  */
 function endOf(s: S): string {
   const lands = (skateObs(s).turn?.ends ?? []).filter((e) => e.kind === "land");
   const foe = (uid: number | null) => encOf(s)?.enemies.find((e) => (e.uid as number) === uid);
   const hp = (uid: number | null): number => foe(uid)?.hp ?? Number.POSITIVE_INFINITY;
-  const bailiff = lands.find((e) => bailiffGod(String(foe(e.foe)?.enemy ?? "")) !== null);
+  const bailiff = lands.find((e) => daemonGod(String(foe(e.foe)?.enemy ?? "")) !== null);
   // Suet stands behind his pots, and only a landing on the pot tips one.
   const pot = s.screen.screen === "encounter" && String(s.screen.enc.caseId) === SUET ? skateObs(s).turn?.ends.find((e) => e.kind === "thing") : undefined;
   const best = pot ?? lands.find((e) => e.took.some((t) => t.falls)) ?? bailiff ?? [...lands].sort((a, b) => hp(a.foe) - hp(b.foe))[0];
@@ -312,7 +312,7 @@ const withHealth = (s: S, h: Health): S => ({ ...s, run: { ...s.run, ...h } });
 const TOUGH: Health = { hp: 999, maxHp: 999 };
 /**
  * Turns a walk fights before its foes are worn to 1 health: `turn` is no player, a swarm that calls more outlasts its
- * starter deck, and the park's Bailiffs, whose hook doubles each turn, are past any health by their ninth. Suet takes
+ * starter deck, and the park's daemons, whose hook doubles each turn, are past any health by their ninth. Suet takes
  * four turns however little is left, one for each pot, and he has to be through by then.
  */
 const WALK_TIRES = 4;
@@ -749,7 +749,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
       if (!offered && gift?.t === "take") {
         offered = true;
         push("run-offer", shown(s));
-        // The walk goes on without it: a plain player who owes meets a Bailiff in every fight (`turn` is no player).
+        // The walk goes on without it: a plain player who owes meets a daemon in every fight (`turn` is no player).
         push("run-owing", shown(press(s, HUB.take(gift.id))));
       }
       if (!firstBoard.has(s.run.act)) {
@@ -786,28 +786,32 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("ending-lost", s);
   });
 
-  // A debt at Act 1's boss (synthesis 7.1): a blessing of the Carver taken, so his Bailiff walks in on
-  // the first turn beside the Pay Wagon; spins built to four over the turns it takes, the counter under the bar saying
-  // how many more as it comes within reach; the 720 on the bar to land (`compose:boss`); landed, the feat lets the debt
-  // go (LN263, LN498) and the gods say the owner's line.
+  // A debt at Act 1's boss (synthesis 7.1): a blessing of the Carver taken, so Hill Bomb stands beside the Pay Wagon;
+  // spins built to four over the turns it takes, and a trick of every other kind put to them, the counter under the bar saying
+  // how many more as it comes within reach; the 4x4 on the bar to land (`compose:boss`); landed, he goes home with the debt
+  // (LN263, LN498) and the gods say the owner's line.
   moment("a feat at the boss", () => {
-    let s = withHealth(at("a1_boss", { deck: kindDeck("spin"), owes: ["frenzy"] }), TOUGH);
-    if (!mechIn(s).debt.owed.some((d) => d.stands !== null)) throw new Missed("the boss opens with no Bailiff standing for the debt");
-    push("boss-bailiff", asDrawn(s));
+    const others = KINDS.filter((k) => k !== "spin").map((k) => tricksOf(k)[1]!), spins = [CARD_KEYS.find((k) => ((d) => d !== null && d.kind === "spin" && symbolsAt(d, 0).spin >= 4)(lineData(k)))!];
+    let s = withHealth(at("a1_boss", { deck: [...spins, ...others, "ollie", "ollie", "ollie"], owes: ["frenzy"] }), TOUGH);
+    if (!mechIn(s).debt.owed.some((d) => d.stands !== null)) throw new Missed("the boss opens with nobody beside him for the debt");
+    push("boss-daemon", asDrawn(s));
+    // All of it in one hand.
+    s = structuredClone(plant(s, [...others, ...spins, "ollie", "ollie", "ollie"]));
+    if (s.screen.screen === "encounter") s.screen.enc.player.energy = 12;
     let counted = false;
-    s = kindLine(s, "spin", lineTuningOf(s).seven20, (x) => {
-      if (!counted && mechIn(x).line.counter !== null) {
-        counted = true;
-        push("line-counter", asDrawn(x));
-      }
-    });
+    for (const [i, k] of [...spins, ...others].entries()) {
+      s = play(s, k);
+      if (counted || i === 0 || mechIn(s).line.counter === null) continue;
+      counted = true;
+      push("line-counter", asDrawn(s));
+    }
     if (!counted) missed.push("the counter never showed under the bar while the spins were built");
     push("boss-720", asDrawn(s), [composeTag("boss")]);
     // On whoever stands before the Wagon, and through him into it.
     const land = END.land(foeOf(s, "unpaid"));
     blow("boss-720-land", asDrawn(s), land);
     const after = press(s, land);
-    if (skateObs(after).gods.letGo === 0) throw new Missed("the 720 let no debt go");
+    if (skateObs(after).gods.letGo === 0) throw new Missed("the 4x4 sent nobody home");
     push("boss-let-go", asDrawn(after));
   });
 
@@ -848,11 +852,11 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("line-held", asDrawn(s));
   });
 
-  // A Bailiff in a plain fight while she owes (every fight until the debt is paid).
-  moment("a Bailiff comes in", () => {
-    const s = at("a1_first_boots", { owes: ["callus"] });
-    if (!mechIn(s).debt.owed.some((d) => d.stands !== null)) throw new Missed("no Bailiff stands for the debt");
-    push("bailiff-in", s);
+  // One of the gods' at his own stop, his small ones all before her.
+  moment("his own fight", () => {
+    const before = DEBTS["him-1-grind"]!(1), s = press(before, must(before, (k) => k.startsWith("travel:"), "way on to him"));
+    if (mechIn(s).debt.here?.is !== "him") throw new Missed("it is nobody's fight");
+    push("daemon-in", s);
   });
 
   // Her marks, each reached by the foes' own acts, with a line built after: the Provost's man whistles (she cannot ride),
@@ -906,7 +910,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   });
 
   // The Last Park (LN613, LN614, LN620, LN621; synthesis 2.10), entered on the park's case. She holds the run's eight blessings, as many of each god as the run allows, the last still owed,
-  // so its Bailiff stands beside Velvet and the rails' two. The line is built to the 8x4 in one turn, a hand at a time:
+  // so its daemon stands beside Velvet and the rails' two. The line is built to the 8x4 in one turn, a hand at a time:
   // each hand planted from the deck's tricks of the kinds the bar holds fewest of, and the turn's Energy given again.
   // Landed on Velvet, she hangs at 1, and Skate with her is
   // listed beside the kicktail (`compose:last`; promise 32); taken it is the secret ending. Hit again instead, Her Highness
@@ -921,7 +925,6 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     const asked = at(String(fightId(PARK)), { deck, paid: eight.slice(0, -1), owes: eight.slice(-1) });
     push("last-ask", asked);
     let s = press(asked, must(asked, (k) => k === "mech:line:call:spin", "her answer to the crowd"));
-    if (!mechIn(s).debt.owed.some((d) => d.stands !== null)) throw new Missed("the park opens with no Bailiff standing for her debt");
     const kindOfUid = (uid: number): Kind | null => {
       const card = (s.run.deck as unknown as Record<number, { readonly card: string }>)[uid]?.card;
       const key = CARD_KEYS.find((k) => cardId(k) === card);

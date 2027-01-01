@@ -16,10 +16,11 @@ import { FIGHTS, fight, part } from "../content/keys.ts";
 import { MAP } from "../content/map.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { offerPlace, shownAt } from "../mechanics/debt/hub.ts";
-import { PUMP_ACT, debtPrice, moreEach } from "../mechanics/debt/price.ts";
+import { DAEMONS, NAMES, SIZES } from "../mechanics/debt/daemons.ts";
+import { PUMP_ACT } from "../mechanics/debt/price.ts";
+import { FREE } from "../mechanics/debt/road.ts";
 import { debtRunInit } from "../mechanics/debt/run.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
-import { askWords } from "../mechanics/feats.ts";
 import { lineOffersCard } from "../mechanics/line/data.ts";
 import { rowOf, spotKeys } from "../mechanics/line/spots.ts";
 import { debtRunOf } from "../mechanics/state.ts";
@@ -30,12 +31,8 @@ const ACTS = game.content.acts.map((a) => a.act);
 const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 const blessing = (id: BlessingId): string => `b:${id}`;
 
-/** What pays a debt to a god, act by act, the acts that ask the same together. */
-function asks(god: God): string {
-  const by = new Map<string, ActNo[]>();
-  for (const act of ACTS) by.set(askWords(god, act), [...(by.get(askWords(god, act)) ?? []), act]);
-  return `What pays the debt: ${[...by].map(([says, acts]) => `${acts.length === 1 ? "Act" : "Acts"} ${acts.join(" and ")}, ${lower(says)}`).join(" ")}`;
-}
+/** Who collects for a god: his three, by name. */
+const asks = (god: God): string => `Who collects: ${SIZES.map((size) => NAMES[DAEMONS[god][size]].many).join(", ")}.`;
 
 const BLESSINGS: readonly Thing[] = blessingsOf(t).map((b) => ({
   id: blessing(b.id),
@@ -68,11 +65,7 @@ const CARDS: Pool = { holds: rewardCards(game).map(({ id }) => ((acts) => ({ id:
 const note = `Take any, or walk on: never more than ${numberWord(t.perAct)} an act and ${numberWord(t.perRun)} a run. Each works from the moment you take it, and you owe its god for it. None you hold comes again.`;
 const offer = (from: string, more: Partial<Offer> = {}): Offer => ({ how: "choose", take: t.shown, draws: [{ pool: from, times: t.shown }], note, ...more });
 const atRests: readonly Offer[] =
-  AT_PUMP.length === EVERY.length ? [offer("blessings")] : [offer("blessings", { acts: ACTS.filter((a) => a !== PUMP_ACT) }), offer("pump", { acts: [PUMP_ACT], note: `Take any, or walk on. In Act ${PUMP_ACT} each takes ${t.atOnce.hp} health there and then, and you owe nothing. If you can still hold all ${numberWord(t.perRun)}, you owe for these too, and any of the twelve may come.` })];
-
-/** Who stands against her until a debt is paid: his health and his first hit, act by act. */
-const inActs = (of: (act: ActNo) => number): string => ACTS.map((act) => `${of(act)} in Act ${act}`).join(", ");
-const size = (act: ActNo) => debtPrice(game, "grind", act, 0, []).bailiff;
+  AT_PUMP.length === EVERY.length ? [offer("blessings")] : [offer("blessings", { acts: ACTS.filter((a) => a !== PUMP_ACT) }), offer("pump", { acts: [PUMP_ACT], note: `Take any, or walk on. What you take in Act ${PUMP_ACT} is collected in the last fight.` })];
 
 const [under] = MAP.detours!;
 const fights = under!.road.filter((k) => k === "door" || k === "under").length;
@@ -112,10 +105,8 @@ export const own: OwnPlan = {
     rest: {
       offers: atRests,
       gives: [
-        "Until a debt is paid, one of its god's daemons comes to every fight.",
-        `His health is ${inActs((a) => size(a).hp)}.`,
-        `He hits for ${inActs((a) => size(a).hit)}, and twice as hard every turn, up to ${inActs((a) => size(a).most)}. A Skinner, the Carver's, hits harder by ${shareWords(Math.round((t.manners.cut - 1) * 10000))}, and he hits for ${moreEach(t)} for each blessing you hold as you take one.`,
-        "Land what he wants and the debt is paid. He's gone for good, and you keep the blessing.",
+        `After a gift nobody comes for it for ${numberWord(FREE)} stops. Then one fight in every row of the act is his.`,
+        "Beat him at his own stop, and you owe nothing. Go round him, and he stands beside the act's boss, one size bigger.",
       ],
     },
     // A road meets each fight once in an act (content/map.ts `once`), so two hard fights there are never the same one.

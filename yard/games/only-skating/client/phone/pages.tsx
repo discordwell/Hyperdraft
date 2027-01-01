@@ -27,7 +27,9 @@ import type { Reads } from "../grid.tsx";
 import { ON_PHONE, ZineMap, lastDoor, layerOf, readsOf, stopsOpen, zineGeometry } from "../grid.tsx";
 import { offTo } from "../ways.ts";
 import { EndingPage } from "../end.tsx";
-import { Offer, blessingCloser, deckTricks } from "../offer.tsx";
+import type { StoodAt } from "../daemons-seen.ts";
+import { stoodAt } from "../daemons-seen.ts";
+import { Offer, blessingCloser, offerProps } from "../offer.tsx";
 import { FixNotes, OfferNotes, offerNotes, PartNote } from "../pops.tsx";
 import { PAGE_CARD, cardMost, pickSize } from "../page-card.ts";
 import type { Even } from "../pick.tsx";
@@ -121,7 +123,7 @@ function OfferColumn(props: Props & { readonly o: SkateObs; readonly w: number }
   const list = useRef<HTMLDivElement>(null);
   useLargest(list, true);
   const o = props.o, k = unitOf(props.box);
-  const offer = { offer: offerOf(o), gods: o.gods, act: o.run.act, deck: deckTricks(o), held: o.held };
+  const offer = offerProps(o);
   const column = (look: (key: string) => void) => (
     <div className="col" style={{ position: "absolute", right: 0, top: topOf(props), width: props.w, bottom: tailH(props.box), gap: 0 }}>
       <div ref={list} data-region="offer-column" style={{ position: "relative", flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", padding: `0 ${PHONE.edge}px 2px` }}>
@@ -308,7 +310,7 @@ function zineScroll(map: MapFacts, open: readonly string[], size: { readonly w: 
  * The act's page in a box of `room` that scrolls both ways where the page is larger (zineSize), brought on its first
  * draw to the stops open now (else where she stands), so the ways on are in sight.
  */
-function ZineBox(props: { readonly looked?: boolean; readonly fell?: boolean; readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly room: { readonly w: number; readonly h: number }; readonly reads: Reads; readonly act: number; readonly bound?: string | null }) {
+function ZineBox(props: { readonly his: StoodAt; readonly looked?: boolean; readonly fell?: boolean; readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly room: { readonly w: number; readonly h: number }; readonly reads: Reads; readonly act: number; readonly bound?: string | null }) {
   const ref = useRef<HTMLDivElement>(null);
   const { map, room } = props;
   const size = zineSize(map, room);
@@ -340,7 +342,7 @@ function ZineBox(props: { readonly looked?: boolean; readonly fell?: boolean; re
       <div ref={ref} data-region="map-scroll" onScroll={(e) => read(e.currentTarget)} style={{ width: room.w, height: room.h, overflow: "auto", overscrollBehavior: "contain" }}>
         {/* What stands at the road's end may be broader than the page has left there: it is cut at the page's edge, and the box holds no more than the page. */}
         <div style={{ width: size.w, height: size.h, overflow: "clip" }}>
-          <ZineMap map={map} open={props.open} w={size.w} h={size.h} act={props.act} reads={props.reads} bound={props.bound ?? null} looked={props.looked === true} fell={props.fell === true} />
+          <ZineMap map={map} his={props.his} open={props.open} w={size.w} h={size.h} act={props.act} reads={props.reads} bound={props.bound ?? null} looked={props.looked === true} fell={props.fell === true} />
         </div>
       </div>
       {more.map((side) => (
@@ -389,7 +391,7 @@ function PhoneRun(props: Props) {
     <Page {...props} region="run" whole>
       {o !== null && map !== undefined && (
         <div style={{ position: "relative" }}>
-          <ZineBox map={map} open={stopsOpen(m.legal)} room={r} act={o.run.act} reads={readsOf(o, m.came)} bound={offTo(m.shown, m.obs)} />
+          <ZineBox map={map} open={stopsOpen(m.legal)} room={r} act={o.run.act} reads={readsOf(o, m.came)} bound={offTo(m.shown, m.obs)} his={stoodAt(o)} />
           <div style={{ position: "absolute", left: 14, top: 7, ...WRITTEN }}>
             <PartNote part="bolt_cutters" relics={o.run.relics} phone />
           </div>

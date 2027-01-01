@@ -14,12 +14,13 @@ import type { Proofs } from "./helpers/proof.ts";
 import { saysOf } from "./helpers/proof.ts";
 import { PROOFS as AGAINST } from "./questions/against.ts";
 import { PROOFS as FIRST } from "./questions/first.ts";
+import { PROOFS as GODS } from "./questions/gods.ts";
 import { PROOFS as PAGE } from "./questions/page.ts";
 import { PROOFS as RUN } from "./questions/run.ts";
 import { PROOFS as SKATING } from "./questions/skating.ts";
 import { PROOFS as TOGETHER } from "./questions/together.ts";
 
-const FILES: readonly Proofs[] = [FIRST, SKATING, TOGETHER, AGAINST, RUN];
+const FILES: readonly Proofs[] = [FIRST, SKATING, TOGETHER, AGAINST, RUN, GODS];
 const PROOFS: Proofs = Object.assign({}, ...FILES);
 const asked = Object.entries(QUESTIONS).flatMap(([page, qs]) => qs.map((q) => ({ page, ...q })));
 

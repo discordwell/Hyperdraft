@@ -1031,18 +1031,17 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
 ### 10. Next in Line (`a3-next`, bowl)
 > **Only the first hits you, once for each in line. Felling two costs 8 health.**
 - **On the stage:** she rides the brass bar of a queue, wound down into a bowl. Named first: the ticket machine. Its
-  `number` goes on by one with each who falls, and the Bailiff looks at his watch.
+  `number` goes on by one with each who falls.
 - **The rule:** the place's own, all fight: two stand in line for as long as there is somebody to come. As one falls the
   next takes his place at the back at once, and does nothing that turn. Only the one at the front moves, and he hits once
   for each of them who stands there. A landing on somebody behind him, who is still up after it, puts that one at the
-  front. The Bailiff's hook doubles while he waits, and what he would hit for stands over him.
+  front.
 - **It asks:** one at a time: 8 health for a landing that fells more than one of them, unless it wins.
 - **Why:** it is a queue, and whoever is served first is served for everybody.
 - **Pays:** say who hits her.
-- **There:** a Mummer (211), and a Bailiff who has come about grinds, of the room's own size (160 health, first hook 10:
-  see *Found on the way*); then a Mummer, then another.
-- **The turn:** fell the clown, and the Bailiff is next, today, with a hook that has been growing, and hits twice. Or
-  fell both for 8 health, and nobody hits at all.
+- **There:** two Mummers (211 each); then a Mummer, then another. A Bailiff stood here until 1 January 2027, and nobody is to take one
+  of the room's own for a debt.
+- **The turn:** fell the first, and the second is next and hits twice. Or fell both for 8 health, and nobody hits at all.
 - **Clears on turn 1:** 371, for 8 health, and there are two more in the line.
 - **Changed:** the next one stepped in when the line was empty, so after turn 1 one stood at a time and there were never two
   to fell. The one still to come counted for a hit, and each hit her as he stepped in ([act3-asks.md](act3-asks.md)).
@@ -1067,8 +1066,12 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
 - **Rows:** 6 without, 3 with; 3.1 turns and then 2.6. Sold in eleven of twelve, on turn 1. Dearest: 16 of 58 health,
   where it was 44.
 
-### 12. The Bailiffs (`a3-early`, floor)
-> **Play none of a Bailiff's kind of trick in a turn, and he does nothing.**
+### 12. Loose Specimens (`a3-early`, floor)
+> **Each wakes to his own kind of trick. Fell him in a turn without one for coin.**
+
+*Since 1 January 2027 they are the Collector's:* one small daemon of each god, out of a broken glass case and on its base, and they have come about no debt of
+hers. Felling one in a turn without his kind leaves 25 coin and lets no debt go; the rest of the rule is as it was. What follows is of *The Bailiffs*, who stood here before.
+
 - **On the stage:** she rides the last radiator in a room where everything has been taken. Named first: the pale
   `shapes` on the wall where it hung. When they go with nothing, a chair comes back in through the door and a picture
   goes back up on its own shape.

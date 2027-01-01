@@ -18,7 +18,7 @@
 //   Whistled, the sand, the Bought's mark) are stamps on her; a seized trick is a stamp on its Wright.
 // - Her turn's start: a Grip spent covering their turn is a stamp on her; a wipe-out knocks her off the board (LN501:
 //   the line is kept); decay is a hold on the line.
-// - The gods: a debt opened is a crack stamped on her; a Bailiff come in is a hold, the Bailiff
+// - The gods: a debt opened is a crack stamped on her; a daemon come in is a hold, he
 //   walking in from the right; a feat that lets a debt go holds for the gods' line (LN264), and so does a feat they have
 //   seen (LN569).
 // - The Last Park (LN620; T7 r5, the fight unit, 2026-12-20): Velvet stopped at 1 shows her `hang` (the pose plan's: a
@@ -59,7 +59,9 @@ import { HELD, LETS_GO, falls, flightOf, hurts, joltOf, liftsOf, pullsHer, sentB
 import { HE_STRIKES } from "../mechanics/line/spot-verbs.ts";
 import { DIPPED, HAULS, PAST } from "../mechanics/line/spots-bosses.ts";
 import { CASTS, SIGNS } from "../mechanics/line/spots-hard.ts";
-import { BOOT, DIE, GONG, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
+import { HALF } from "../mechanics/debt/daemons.ts";
+import { MARK_COMES } from "./mark-hangs.tsx";
+import { BOOT, DIE, GONG, GULPS, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
 import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, TURNS_OVER, fallsBy, guards, goesRound, inLine, isFall, leavesBy, slam, trickFor } from "./skin/plays.ts";
 import type { Downed } from "./skin/tricks.ts";
 import { LET_OFF_MS } from "./let-off.tsx";
@@ -96,10 +98,12 @@ export const HOLD = {
   place: 420,
   /** Something of the place comes to somebody (a bell, the tram): until it is on him, and what it does to him is seen after. */
   comes: 560,
+  /** Old Bellyful swallows a landing. */
+  gulps: 760,
   /** The Wood Chipper chews on what it was fed. */
   chews: 620,
-  /** A Bailiff comes in for a debt: until he stands (the last of his way in), and a breath more. What is said of it stands while her cards come (slice.tsx `saidAt`). */
-  bailiff: 240,
+  /** One of the gods' comes in for a debt: until he stands (the last of his way in), and a breath more. What is said of it stands while her cards come (slice.tsx `saidAt`). */
+  daemon: 240,
   /** They have had enough, and the place closes on her. */
   closing: 900,
   /**
@@ -249,7 +253,7 @@ const UP_AFTER = 50;
 /** Whoever of the undercity gets up again is back up in this long, by the stamp the stage has him stand with. */
 const UP_AGAIN = 720;
 
-/** A Bailiff who is paid hears the line begun (`after`), is out of the picture `ms` after he turns, and the replay goes on once he has set off. */
+/** Whoever is sent home hears the line begun (`after`), is out of the picture `ms` after he turns, and the replay goes on once he has set off. */
 export const PAID = { after: 500, ms: 2000, waits: 250 } as const;
 
 /**
@@ -508,19 +512,19 @@ function fellLast(uid: number, cue: EventCue, at: At): boolean {
   return slowed(goes) || byHisOwn(goes);
 }
 
-/** How one that flees goes, where it does not run off the edge: a paid Bailiff walks. */
+/** How one that flees goes, where it does not run off the edge: one who is sent home walks. */
 function outBy(e: Of<"defeated">, cue: EventCue): { readonly by?: OwnMove } {
   return e.how === "fled" && paidOff(e.enemy as number, placeOf(cue).list) ? { by: { pose: LEAVES, ms: PAID.ms, waits: PAID.waits, behind: true } } : {};
 }
 
-/** Whether the next thing her debts do after this event is to send another Bailiff in. */
+/** Whether the next thing her debts do after this event is to send another in. */
 function nextOwedComes(cue: EventCue): boolean {
   const { list, i } = placeOf(cue), next = list.slice(i + 1).find((x) => !isBlock(x) && x.e === "mech" && x.by === DEBT);
-  return next !== undefined && !isBlock(next) && isMech(next, DEBT, DEBT_EV.bailiff);
+  return next !== undefined && !isBlock(next) && isMech(next, DEBT, DEBT_EV.daemon);
 }
 
 /**
- * A paid Bailiff walks off, and the next debt's waits until the gods' line has been read. Regression (2026-12-24, a
+ * One who is paid walks off, and the next debt's waits until the gods' line has been read. Regression (2026-12-24, a
  * stranger who owed two): he came in 0.8 s after the line began, his own words took its place as its last letter was
  * sprayed, and her two debts were one with nothing seen to say it was paid.
  */
@@ -528,6 +532,7 @@ const paidIsRead = (uid: number, cue: EventCue): readonly Beat[] =>
   paidOff(uid, placeOf(cue).list) && nextOwedComes(cue) ? [{ beat: "hold", ms: LET_OFF_MS, press: "ends" }] : [];
 
 /** What comes in as the room's next wave: a Tangle is what crawls together out of Brother Many, so it gets up from the floor there, on the cue after its own. One that fell in this step and is back gets up where it lies. */
+const HALF_UP = { ms: 560, apart: 260 } as const;
 function comesIn(e: Of<"arrived">, cue: EventCue, at: At): readonly Beat[] {
   if (fellBefore(e.enemy, cue)) {
     // One with an end of its own went down by that, so it comes up by the same run backwards, and stands by the stamp.
@@ -540,6 +545,8 @@ function comesIn(e: Of<"arrived">, cue: EventCue, at: At): readonly Beat[] {
   if (lit?.uid === (e.enemy as number)) return [{ beat: "arrive", who: lit.who, from: "right", drops: lit.drops, by: { pose: COMES_LIT, ms: BOSS_LIT.ms } }, BOSS_LIT];
   // She comes out of Velvet, who hangs there, and not from the street.
   if (foeLineOf(playedBy(at.before ?? at.obs), e.def)?.role === "receiver") return [{ beat: "arrive", who: FIG.foe(e.enemy), from: "right", by: COMES_OUT }];
+  // The halves climb out of what is left of him, where he fell, one after the other.
+  if (e.def === HALF) return [{ beat: "pose", who: FIG.foe(e.enemy), pose: RISE, as: "move", ms: HALF_UP.ms }, { beat: "sound", sound: "foe.step.wet", rate: 1.3, after: 120 }, { beat: "hold", ms: HALF_UP.apart }];
   // A sign has no turn of its own to be told after it, so it swings up as it comes in, and rings.
   if (isSign(e.def as string)) return [{ beat: "pose", who: FIG.foe(e.enemy), pose: RISE, as: "move", ms: SIGN_UP.ms }, { beat: "sound", sound: "foe.block", rate: 0.7, after: 300 }, { beat: "hold", ms: SIGN_UP.seen }];
   if (isTangle(e.def as string)) return [{ beat: "hold", ms: UP_AFTER }];
@@ -773,6 +780,9 @@ const metAtOne = (entries: readonly (GameEvent | Block<GameEvent>)[], at: At): n
 function landingBeats(entries: readonly (GameEvent | Block<GameEvent>)[], landed: Mech, at: At): readonly Beat[] {
   const hits = entries.filter((x): x is Of<"hit"> & { readonly target: Extract<UnitRef, { readonly unit: "enemy" }> } => !isBlock(x) && isFoeHit(x)).map((e) => FIG.foe(e.target.uid)), met = metAtOne(entries, at);
   if (met !== null) hits.push(FIG.foe(met));
+  // What goes into his belly is no hit, and she rides at him all the same.
+  const meal = entries.find((x) => !isBlock(x) && isMech(x, LINE, LINE_EV.swallowed));
+  if (meal !== undefined) hits.push(FIG.foe(Number((meal as Mech).about?.foe)));
   // From the last of them she rides home, further off him where she spun on her way there.
   const blowIn = (pose: string): readonly Beat[] => (hits.length === 0 ? [] : [{ beat: "attack", who: HERO, at: [...new Set(hits)], hits: hits.length, swing: "blow", weight: HERO_WEIGHT, ...(endsWith(entries, at) ? { past: true } : { rides: leavesBy(trickFor(pose)) }) }]);
   const landing = cardLanding(landed)?.landing ?? landingOn(at.before, landedOn(entries));
@@ -1223,6 +1233,22 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       return e.about?.relic === "wood_chipper" ? [hold(HOLD.chews, at.level)] : [];
     case LINE_EV.enough:
       return [stamp(HERO, "closing"), hold(HOLD.closing, at.level)];
+    // Old Bellyful opens for it, and it is gone.
+    case LINE_EV.swallowed: {
+      const him = FIG.foe(Number(e.about?.foe));
+      return [{ force: 0.3, jolt: 0, beat: "hit", who: him, amount: e.n, blocked: true, by: null }, { beat: "pose", who: him, pose: GULPS, as: "move", ms: HOLD.gulps }, { beat: "sound", sound: "foe.step.wet", rate: 0.5, gain: 5, after: 160 }, hold(HOLD.gulps, at.level)];
+    }
+    // What a god has hung over this fight comes down on her (mark-hangs.tsx): the number stands at her as it is there (the `hp` after it).
+    case LINE_EV.mark: {
+      const axe = mechOf(at.before ?? at.obs)?.line.mark?.god === "spin";
+      return at.level === "off" ? [] : [{ beat: "sound", sound: axe ? "mark.axe" : "mark.whip" }, { beat: "hold", ms: axe ? MARK_COMES.spin : MARK_COMES.flip }];
+    }
+    // The long hand has the first trick of her turn; it is back, or gone for this fight.
+    case LINE_EV.baited:
+    case LINE_EV.kept:
+      return [{ beat: "sound", sound: "mark.hand", ...(e.ev === LINE_EV.kept ? { rate: 0.8 } : {}) }, ...(e.ev === LINE_EV.kept ? [hold(HOLD.line, at.level)] : [])];
+    case LINE_EV.givenBack:
+      return [{ beat: "sound", sound: "mark.hand", rate: 1.3 }, stamp(HERO, "mark-hands"), hold(HOLD.line, at.level)];
     case LINE_EV.spotDone:
       return [{ beat: "sound", ...TRICK }, ...thrownBy(e, cue, at), ...trickHold(e, cue, at)];
     case LINE_EV.spotLost:
@@ -1298,15 +1324,15 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
 }
 
 /** Whether foe `uid` goes because his god has let the debt go: he has been told so among the events beside his own. */
-const paidOff = (uid: number, list: readonly (GameEvent | Block<GameEvent>)[]): boolean => list.some((x) => !isBlock(x) && isMech(x, DEBT, DEBT_EV.letGo) && x.e === "mech" && x.about?.foe === uid);
+const paidOff = (uid: number, list: readonly (GameEvent | Block<GameEvent>)[]): boolean => list.some((x) => !isBlock(x) && (isMech(x, DEBT, DEBT_EV.letGo) || isMech(x, DEBT, DEBT_EV.sent)) && x.e === "mech" && x.about?.foe === uid);
 
 function debtBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
   switch (e.ev) {
     case DEBT_EV.owed:
     case DEBT_EV.taken:
       return e.n === 0 ? [] : [stamp(HERO, "debt")];
-    case DEBT_EV.bailiff:
-      return [hold(HOLD.bailiff, at.level)];
+    case DEBT_EV.daemon:
+      return [hold(HOLD.daemon, at.level)];
     case DEBT_EV.letGo: {
       // The gods' line stands until she acts (slice.tsx `toRead`), so the turn goes on under it once it has come; where
       // the page goes with the fight it is read here, his walk off (his `defeated`, next) being part of that.
@@ -1315,7 +1341,7 @@ function debtBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       return [nextOwedComes(cue) && !walks ? { beat: "hold", ms: LET_OFF_MS, press: "ends" } : hold(PAID.after, at.level)];
     }
     default:
-      // A Bailiff's coming in is his `arrived`; nothing else of the debt's is watched.
+      // One's coming in is his `arrived`; nothing else of the debt's is watched.
       return [];
   }
 }

@@ -54,7 +54,7 @@ export function chalkedAt(key: string, i: number, l: Laid, phone: boolean): Poin
   const at = CHALKED[key]?.[i], to = phone ? (at?.near ?? at) : at;
   if (to === undefined) return null;
   const x = stage.x + to.x * stage.w;
-  // Regression (2026-12-24, the Bell Tower at a desk with a Bailiff, somebody new): 2 hung over the third man, and 3 over the Bailiff, whom no bell hits, on what his debt asks.
+  // Regression (2026-12-24, the Bell Tower at a desk with a daemon, somebody new): 2 hung over the third man, and 3 over the daemon, whom no bell hits, on what his debt asks.
   if (key === "a1-bells") return { x: under(foes, i)?.feet.x ?? x, y: phone ? hangOver("bells", stage.w).foot : overThree(l, to.y) };
   return { x, y: Math.max(stage.y + CHALK_PX[phone ? "phone" : "desk"], stage.y + to.y * stage.h) };
 }
