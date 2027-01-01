@@ -75,6 +75,7 @@ export function debtInit(es: EncSim): DebtState {
     standing: [],
     waiting: boss ? owed.map((d) => d.id) : [],
     said: [],
+    dice: Number(es.run.seed),
   };
   // The map says whose fight this is, and its case says whose people are in it: both, or it is nobody's.
   if (here?.is === "him" && es.enc.caseId === fightOf(here.god, act)) roomIsHis(es, s, here.debt);

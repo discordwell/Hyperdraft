@@ -1875,13 +1875,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "pay-a-debt",
       q: "How do I get rid of a debt?",
-      a: "Beat whoever comes for it, at his own stop or beside the boss. Or land the trick he wants to see, right in front of him, and he goes home. Either way you keep the blessing.",
+      a: "Beat whoever comes for it, at his own stop or beside the boss. Or land the trick he wants to see, right in front of him, and he goes home. He gets one turn first. Either way you keep the blessing.",
       also: ["How do I pay a debt?", "How do I pay my debt?", "How do I pay off a debt?", "How do I clear a debt?", "How do I get out of debt?", "How do I get rid of a daemon?", "How do I beat the daemon?", "Can I pay with coin?", "Can I pay a debt with coin?", "What happens when I pay a debt?", "Is the debt paid if I beat him?"],
     },
     {
       id: "my-trick-did-not-pay",
       q: "Why didn't my 720 pay the debt?",
-      a: "It counts only right in front of him: in his own fight, or while he stands beside the boss. In any other fight it pays nothing, and under his mark it doesn't either.",
+      a: "It counts only right in front of him: in his own fight, or while he stands beside the boss. In any other fight it pays nothing, and under his mark it doesn't either. And he gets one turn first: right as he comes, no trick sends him home.",
       also: ["I landed a 720 and I still owe", "I did an Ultimate, why do I still owe?", "Why didn't my Ultimate pay the debt?", "Why didn't my landing pay the debt?", "Why is my debt not paid?", "The gods didn't take my Ultimate", "I landed four of a kind and still owe"],
     },
     {

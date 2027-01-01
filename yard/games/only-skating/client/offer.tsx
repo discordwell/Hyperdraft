@@ -260,7 +260,7 @@ const CLOSE = { desk: { h: 124, w: 340, px: 22 }, phone: { h: 52, w: 325, px: 14
 /** The price as a closer look holds it: who stands on the road and who at the act's end if she goes round him, side by side. */
 function PriceClose(props: { readonly price: GiftPrice; readonly deck: OfferProps["deck"]; readonly near: Gods["near"] }) {
   const phone = useForm() === "phone", { price } = props;
-  if (price.gate === null) return <p data-words="rules" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.35 }}>Somebody collects in the last fight, and wears {price.block} more Block for it.</p>;
+  if (price.gate === null) return <p data-words="rules" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.35 }}>In the last fight somebody collects for it, and has {price.block} more Block.</p>;
   // In the last act the same one comes on the road and at its end: he is told once, with both his healths.
   if (price.him !== null && price.him.key === price.gate.key && !price.bossNext) return <span data-price-close="" style={{ display: "flex", justifyContent: "center" }}><ComerClose at="On the road" who={price.him} later={price.gate} god={price.god} deck={props.deck} near={props.near} phone={phone} /></span>;
   const two = price.him === null ? [{ at: price.bossNext ? "He is next, beside the boss" : "Beside the act's boss", who: price.gate }] : [{ at: "On the road", who: price.him }, { at: `If you go round ${price.him.n > 1 ? "them" : "him"}`, who: price.gate }];
@@ -289,7 +289,7 @@ function ComerClose(props: { readonly at: string; readonly who: Comer; /** The s
         <span data-words="rules">{who.says} {who.blow}</span>
         {/* What it does stands with it. Regression (a stranger's first offer, 2027-01-01): "what happens when I land it is not said: do they let me off, do they die?" */}
         <span style={{ display: "flex", flexDirection: "column", alignItems: phone ? "flex-start" : "center", gap: 3, marginTop: 2 }}>
-          <span style={{ color: GODS_SAY_INK }}>{who.n > 1 ? "Land this, and one of them goes home:" : "Land this, and he goes home:"}</span>
+          <span style={{ color: GODS_SAY_INK }}>{who.n > 1 ? "They get one turn. Then land this, and one of them goes home:" : "He gets one turn. Then land this, and he goes home:"}</span>
           <Ways ways={who.ways} god={god} deck={props.deck} px={z.px} says />
         </span>
         {best !== null && <Named title="Your closest so far" line={BEST_SAYS}><BestSoFar way={who.ways[0]!} god={god} bar={best} px={z.px * 0.8} /></Named>}

@@ -14,7 +14,7 @@ import { FREE, layRoad } from "../mechanics/debt/road.ts";
 import { wholeSave } from "../mechanics/saved.ts";
 import type { Debt, Kind } from "../mechanics/types.ts";
 import { DEBT, KINDS } from "../mechanics/types.ts";
-import { debtIn, debtRunIn, edit, endTurn, giftOf, holding, inHand, lineIn, plantHand, play, read } from "./helpers/fight.ts";
+import { debtIn, debtRunIn, edit, endTurn, giftOf, hadTurn, holding, inHand, lineIn, plantHand, play, read } from "./helpers/fight.ts";
 import { spotFight, standing, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
 import { keysOf, stepped, wonHere } from "./helpers/stops.ts";
 
@@ -93,7 +93,7 @@ it("no middle or great one strikes on a fight's first turn", () => {
 });
 
 it("the trick counts right in front of him: a small one goes home by it, whatever health he has, and with the last of them the debt and its god's line", () => {
-  let s = edit(game, unhurt(into(DEBTS["him-1-spin"]!(1))), (es) => es.enc.enemies.forEach((e) => void (e.hp = 900)));
+  let s = edit(game, hadTurn(game, unhurt(into(DEBTS["him-1-spin"]!(1)))), (es) => es.enc.enemies.forEach((e) => void (e.hp = 900)));
   const seven20 = [[1, "spin"], [1, "spin"], [1, "spin"], [1, "spin"]] as const, debt = debtIn(game, s).here!.debt, left: number[] = [];
   for (let k = 0; k < 3; k++) {
     left.push(standing(s).length);
@@ -204,5 +204,20 @@ it("a fight under a mark pays twice what it would, and as much as the map said",
     expect([said.min, said.max]).toEqual([once.min * 2, once.max * 2]);
     const fight = into(before), paid = wonHere(fight).run.gold - fight.run.gold;
     expect(paid >= said.min && paid <= said.max, `act ${act}: ${paid} of ${said.min} to ${said.max}`).toBe(true);
+  }
+});
+
+it("he gets one turn before his trick counts, and LAND says so: the same line lands on his first turn and he stands, and on the next he goes home", () => {
+  // Act 1's small ones are at it from turn 1; beside a boss he does nothing on turn 1, and has his turn on the second.
+  for (const [door, line, first] of [["him-1-spin", ["spin", "spin", "spin", "spin"], 1], ["gate-1-spin", ["spin", "spin", "spin", "spin", "flip", "grind", "hands"], 2]] as const) {
+    let s = edit(game, unhurt(into(DEBTS[door]!(1))), (es) => { lineIn(game, es.state).spot.trick = null; for (const e of es.enc.enemies) e.hp = 90_000; });
+    const uid = debtIn(game, s).standing[0]!.uid, his = (x: GameState): number => debtIn(game, x).standing.length, tricks = line.map((k) => [1, k] as const);
+    for (let turn = 1; turn <= first + 1; turn++) {
+      const held = tricksFor(unhurt(s), tricks), says = viewOf(held).lands.find((l) => l.foe === uid)!.words, counts = turn > first;
+      expect([/home yet/.test(says), / (goes|go) home\./.test(says)], `${door}, turn ${turn}: ${says}`).toEqual([!counts, counts]);
+      const landed = endTurn(game, held, `land:${uid}`).state;
+      expect(his(landed), `${door}, turn ${turn}`).toBe(his(s) - (counts ? 1 : 0));
+      s = landed;
+    }
   }
 });

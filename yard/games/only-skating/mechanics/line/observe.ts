@@ -17,7 +17,7 @@ import { SCREEN_SEED, andList, blowsOf, callWave, capitalize, cloneState, encSim
 import { gods } from "../../bible/story.ts";
 import { counterWords, settle } from "../feats.ts";
 import type { Settlement } from "../feats.ts";
-import { daemonsStanding, debtOf, debtsOwed, featsInput, gainedOf, godsWatch, lineOf } from "../state.ts";
+import { daemonsStanding, debtOf, debtsOwed, featsInput, gainedOf, godsWatch, lineOf, looksIn } from "../state.ts";
 import { toCome as stillToCome } from "../debt/daemons.ts";
 import type { Bar, BarRead, Blow, Decayed, DeedView, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, Lot, MarkDoes, Moment, SpotDone, SpotMoved, ThingPrice } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, barSize, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
@@ -84,7 +84,7 @@ const settlementNow = (es: EncSim, s: LineState, fells: readonly number[] = []):
  * The counter under the bar and its outlines (promise 22), from `feats.ts` `settle` on `state.ts` `featsInput`.
  */
 export function counterOf(es: EncSim, s: LineState): { readonly words: string | null; readonly missing: Bar } {
-  const settled = settlementNow(es, s), words = counterWords(settled, featsInput(es, emptyBar()).asks.length, godsWatch(es));
+  const settled = settlementNow(es, s), words = counterWords(settled, featsInput(es, emptyBar()).asks.filter((a) => a.later !== true).length, godsWatch(es));
   return { words, missing: words === null ? emptyBar() : { ...settled.missing } };
 }
 
@@ -112,6 +112,13 @@ function goesHome(es: EncSim, { sends }: Settlement, fells: readonly number[]): 
   const who = up.flatMap((x) => ((n) => (n === 0 || fells.includes(x.uid) ? [] : [n < x.bodies || x.bodies > 1 ? `${numberWord(n)} of ${named(es, x.uid)}` : named(es, x.uid)]))(Math.min(x.bodies, went.get(x.uid) ?? 0)));
   const one = who.length === 1 && !/ of /.test(who[0]!);
   return { debts, says: [...(who.length === 0 ? [] : [`${capitalize(andList(who))} ${one ? "goes" : "go"} home.`]), letGoWords(es, debts)].filter((x) => x !== "").join(" ") };
+}
+
+/** Whom this line would send home if he had had his turn (`DebtTuning.looks`), where the landing leaves him: that it doesn't yet. */
+function notYet(es: EncSim, s: LineState, fells: readonly number[]): string | null {
+  const all = featsInput(es, barLands(es, s), fells), now = new Set(settle(all).sends.map((x) => x.id)), then = settle({ ...all, asks: all.asks.map(({ later: _, ...a }) => a) });
+  const who = daemonsStanding(es).filter((x) => !fells.includes(x.uid) && !now.has(x.uid) && looksIn(es, x) > 0 && then.sends.some((y) => y.id === x.uid));
+  return who.length === 0 ? null : `Your trick doesn't send ${andList(who.map((x) => named(es, x.uid)))} home yet: ${who.length === 1 && who[0]!.bodies === 1 ? "he gets" : "they get"} a turn first.`;
 }
 
 /** A running sum as the button shows it: rounded down once, as the landing rounds (`landing.ts`). */
@@ -266,8 +273,9 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   const pile = pileWords(es, landing, run);
   if (pile !== null) words.push(pile);
   if (landing.door !== undefined) words.push(landing.door.says);
-  const gone = home.says;
+  const gone = home.says, yet = notYet(es, s, landing.fells);
   if (gone !== "") words.push(gone);
+  if (yet !== null) words.push(yet);
   // The place may win the fight for it as the turn ends.
   const mark = markDoes(es, landing, goesOn, run), blows = goesOn || landing.endsFight ? undefined : blowsAfter(es, run, (uid) => go.has(uid) || (landing.fells.includes(uid) && !landing.up.includes(uid)));
   if (mark !== null) words.push(mark.says);
@@ -357,8 +365,9 @@ export function thingPrice(now: EncSim, line: LineState): ThingPrice | null {
   const pile = pileWords(es, landing, run);
   if (pile !== null) words.push(pile);
   if (landing.door !== undefined) words.push(landing.door.says);
-  const gone = home.says;
+  const gone = home.says, yet = notYet(es, s, landing.fells);
   if (gone !== "") words.push(gone);
+  if (yet !== null) words.push(yet);
   const mark = markDoes(es, landing, goesOn, run);
   if (mark !== null) words.push(mark.says);
   if (goesOn) words.push("Your turn goes on.");
@@ -633,7 +642,7 @@ function godTrickWords(trick: GodTrick | null, holds: number, held: number): str
 const ANSWERS_A_HIT = ["hit", "hurt", "wipeOut", "gripSpent"] as const satisfies readonly Moment[];
 
 /**
- * The Ride on button's price (promise 4), from the copy: "Ride on: you take 14 and spend 1 Grip. Decay takes a spin and a
+ * The Ride on button's price (promise 4), from the copy: "Ride on: you take 14 and spend 1 Grip. Your line stays, less a spin and a
  * grind." With an empty line there is no other way to end the turn: "Ride on: they close in for 2."
  */
 export function ridePrice(es: EncSim, s: LineState): EndPrice {
@@ -720,7 +729,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const collectors = c.heard.flatMap((h) => (h.ev === FOE_EV.collected && h.foe !== undefined ? [{ foe: h.foe, n: h.n }] : []));
   const besides = words.slice(price).filter((w) => w !== hanging);
   // What a hidden move does to the bar by way of her own cards (Kick Out lands the line under it) is no more hers to know than the move.
-  const off = comesHidden(es) && ANSWERS_A_HIT.some((on) => listens(es, s, on)) ? "" : barWords(decay), decays = off === "" ? null : `Decay takes ${off}.`;
+  const off = comesHidden(es) && ANSWERS_A_HIT.some((on) => listens(es, s, on)) ? "" : barWords(decay), decays = off === "" ? null : `Your line stays, less ${off}.`;
   if (decays !== null) words.push(decays);
   return { payload, words: words.join(" "), ...(beside === null ? {} : { beside }), ...(besides.length === 0 ? {} : { more: besides }), ...(decays === null ? {} : { decays }), ...(less > 0 ? { less } : {}), takes, grip: tricks + taken + spent + (torn?.n ?? 0), wipeOut: wiped || fell !== undefined, decay, closingHit: closing, held, godTrick: mid.riding, letsGo: paid.length, ...(pays === "" ? {} : { gone: pays }), collected: c.collected, ...(onLine === null ? {} : { onLine }), ...(better.length === 0 ? {} : { better }), ...(collectors.length === 0 ? {} : { collectors }), ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }), ...(c.again.length === 0 ? {} : { again: c.again }), ...(mark === null ? {} : { mark }), ...(blows === undefined ? {} : { blows }), ...(did === null ? {} : { trick: did }), ...(signs.length === 0 ? {} : { signs }) };
 }
@@ -924,7 +933,7 @@ export function lineTell(ev: MechEvent, words: Words): string | null {
     case LINE_EV.wipedOut:
       return ev.n > 0 ? `You wipe out: ${ev.n} more.` : "You wipe out.";
     case LINE_EV.decayed:
-      return ev.n > 0 ? `Decay takes ${ev.n === 1 ? "a symbol" : `${ev.n} symbols`} off the bar.` : null;
+      return ev.n > 0 ? `The ride takes ${ev.n === 1 ? "a symbol" : `${ev.n} symbols`} off your line.` : null;
     case LINE_EV.velvet:
       return "Velvet stops at 1.";
     case LINE_EV.receiver:

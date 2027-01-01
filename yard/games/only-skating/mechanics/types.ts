@@ -884,7 +884,7 @@ export type DebtRun = {
  * A daemon on the board: his uid, his god and his rank, and the debt he came for (0: somebody called him). `from`: the first turn he does anything. `bodies`: how
  * many of them he is (the Weepers hold one another up, and are one foe with one bar). `down`: he has gone, and the landing that felled him is still to be heard. `roll`: what Told You So's boards come out of, drawn as he comes: a copy of the fight has other dice.
  */
-export type DaemonOn = { readonly uid: number; readonly debt: number; readonly god: Kind; readonly size: Size; readonly from: number; bodies: number; down?: true; readonly roll?: number };
+export type DaemonOn = { readonly uid: number; readonly debt: number; readonly god: Kind; readonly size: Size; readonly from: number; /** The first turn his trick counts: he has had a turn by then (`DebtTuning.looks`). Absent: from the start, in a fight saved before 2027-01-01's evening. */ readonly looks?: number; bodies: number; down?: true; readonly roll?: number };
 
 /** What the stop a fight is fought at is to a debt (`debt/road.ts` `hereOf`): his own, one under his mark, or the act's boss with him beside. */
 export type HereHis = { readonly is: "him" | "mark" | "gate"; readonly debt: number; readonly god: Kind };
@@ -904,6 +904,8 @@ export type DebtState = {
   standing: DaemonOn[];
   waiting: number[];
   said: number[];
+  /** The fight's own dice, the same in every copy of it. Regression (dealt, 2027-01-01): a card looked at had Told You So step in with the boards of the copy's. Absent in a fight saved before. */
+  dice?: number;
 };
 
 /** Who goes home by a landing's feats, by uid (in the last fight, by debt), and the name of the feat that does it: of one who is several bodies, once for each that goes. */
@@ -933,7 +935,7 @@ export type DebtEv = (typeof DEBT_EV)[keyof typeof DEBT_EV];
 /** A move's hits: what each comes to, and how many there are. */
 export type Blow = { readonly n: number; readonly times: number };
 
-/** One end of the turn with its price in words (2.4, promise 4): "Ride on: you take 14 and spend 1 Grip. Decay takes a spin." */
+/** One end of the turn with its price in words (2.4, promise 4): "Ride on: you take 14 and spend 1 Grip. Your line stays, less a spin." */
 export type EndPrice = {
   readonly payload: string;
   readonly words: string;
@@ -941,7 +943,7 @@ export type EndPrice = {
   readonly more?: readonly string[];
   /** It leaves one of them, and whoever is next steps in beside him (`LINE_EV.beside`): the sentence of `words` that says so. */
   readonly beside?: string;
-  /** What Decay takes off the bar as her next turn starts, in a sentence of `words`: "Decay takes a spin."; absent where it takes nothing. */
+  /** What Decay takes off the bar as her next turn starts, in a sentence of `words`: "Your line stays, less a spin."; absent where it takes nothing. */
   readonly decays?: string;
   /** The energy her next turn is short of for falling off, where that costs her any. */
   readonly less?: number;
@@ -1185,8 +1187,8 @@ export type LineView = {
   readonly once: { readonly first: number; readonly grind: boolean; readonly full: Readonly<Record<string, number>> };
 };
 
-/** One of the daemons who stand there, as a screen reads him. `waits`: how many of their turns go by before he does anything. `asks`, `ways`: the trick that sends him home, in words and as pictures, each lit by what lies on the bar; of the Weepers it sends one body home. */
-export type DaemonView = { readonly uid: number; readonly key: string; readonly god: Kind; readonly size: Size; readonly debt: number; readonly bodies: number; readonly waits: number; readonly asks: string; readonly ways: readonly AskWay[] };
+/** One of the daemons who stand there, as a screen reads him. `waits`: how many of their turns go by before he does anything. `looks`: how many of hers before his trick sends him home, 0 once it does: he gets one turn first. `asks`, `ways`: the trick that sends him home, in words and as pictures, each lit by what lies on the bar; of the Weepers it sends one body home. */
+export type DaemonView = { readonly uid: number; readonly key: string; readonly god: Kind; readonly size: Size; readonly debt: number; readonly bodies: number; readonly waits: number; readonly looks: number; readonly asks: string; readonly ways: readonly AskWay[] };
 
 /** The gods as a screen reads them (`observe`'s `mech.debt`, and the board's carried line). Eight places, two an act. */
 export type DebtView = {
@@ -1379,6 +1381,8 @@ export type DebtTuning = {
   readonly daemons: Readonly<Record<string, DaemonNumbers>>;
   /** The blow of a mark, by its god: 0 where it has none. */
   readonly marks: Readonly<Record<Kind, PerAct>>;
+  /** His trick counts so many turns after the first he does anything in: 1, and he gets one turn. */
+  readonly looks: number;
   /** How many times over a fight under a mark pays its coin. */
   readonly markPays: number;
   /** Regular's share of a daemon's health in every act, and of his blows and the marks' in Act 1; from Act 2 on they hit as on Hard. */

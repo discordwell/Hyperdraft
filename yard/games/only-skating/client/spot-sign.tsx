@@ -135,7 +135,9 @@ const tagWide = (t: SpotTag, z: Size["tag"]): number => z.pad[0] + z.pad[1] + t.
 /** The same of the room's price tag. */
 const priceWide = (z: Size["tag"]): number => z.pad[0] + z.pad[1] + z.kind + 2 * z.gap + 2 + z.price * 1.55;
 /** How wide the plate is on which so many kinds that count for more hang beside a rule's sign, and how far from its edge they are, in the drawn page's px. */
-const favoursWide = (kinds: number, z: Size): number => 2 * favoursPad(z) + kinds * z.mark + (kinds - 1) * z.gap;
+/** How wide the + is after each of them, of its sign's size: a kind counts for more here. Regression (a stranger's run, 2027-01-01): two signs in a box beside the sentence, and it took forty minutes to find out what for. */
+const MORE = 0.44;
+const favoursWide = (kinds: number, z: Size): number => 2 * favoursPad(z) + kinds * z.mark * (1 + MORE) + (kinds - 1) * z.gap;
 const favoursPad = (z: Size): number => z.pad * 0.75;
 /**
  * How far to the right the sign reaches, in px of the page as drawn: its thing with the number that counts, its price, a
@@ -332,6 +334,7 @@ function Favours(props: { readonly line: LineView; readonly kind: Kind; readonly
   return (
     <span {...tip} data-favours={k} role="img" aria-label={`${KIND_NAME[k].title} here`} style={{ position: "relative", ...inRow(z.gap / 3), opacity: props.struck ? 0.45 : 1 }}>
       <Glyph name={kindGlyph(k)} style={square(z.mark)} />
+      <span aria-hidden="true" style={{ width: u(z.mark * MORE), marginLeft: u(-z.gap / 3), fontSize: u(z.mark * 0.86), lineHeight: 1, textAlign: "center" }}>+</span>
       {props.struck && <StruckOut there />}
     </span>
   );

@@ -16,28 +16,31 @@ export const DEBT_TUNING: DebtTuning = {
   // On the road stand the small ones in Act 1, the middle one from Act 2 on, the great one in Act 3; at the gate whoever is one size bigger.
   // `hit`: his blow, whatever he makes of it; `stepsIn`: what he hits for as he steps into the room his people have left.
   daemons: {
-    skinner: { n: [3, 2, 2], road: [50, 130, 200], gate: [0, 0, 0], hit: [10, 12, 15], stepsIn: [0, 0, 0] },
+    skinner: { n: [3, 2, 2], road: [75, 160, 200], gate: [0, 0, 0], hit: [10, 15, 22], stepsIn: [0, 0, 0] },
     // One bar for all of them, so many times his number.
-    weeper: { n: [3, 2, 2], road: [40, 130, 200], gate: [0, 0, 0], hit: [4, 12, 15], stepsIn: [0, 0, 0] },
-    heel: { n: [3, 2, 2], road: [38, 130, 200], gate: [0, 0, 0], hit: [8, 12, 15], stepsIn: [0, 0, 0] },
+    weeper: { n: [3, 2, 2], road: [60, 160, 200], gate: [0, 0, 0], hit: [4, 15, 22], stepsIn: [0, 0, 0] },
+    heel: { n: [3, 2, 2], road: [55, 160, 200], gate: [0, 0, 0], hit: [8, 15, 22], stepsIn: [0, 0, 0] },
     // Two of them in Act 1 and one later, for each leaves two halves.
-    two_for_one: { n: [2, 1, 1], road: [50, 150, 230], gate: [0, 0, 0], hit: [7, 12, 15], stepsIn: [0, 0, 0], half: [16, 50, 80], halfHit: [4, 6, 8] },
+    two_for_one: { n: [2, 1, 1], road: [75, 185, 230], gate: [0, 0, 0], hit: [7, 15, 22], stepsIn: [0, 0, 0], half: [24, 60, 80], halfHit: [4, 8, 12] },
     // `most`: where his blow stops doubling.
-    hill_bomb: { road: [0, 1000, 1100], gate: [330, 0, 0], hit: [7, 22, 30], stepsIn: [0, 15, 20], most: [40, 60, 60] },
-    good_boy: { road: [0, 1400, 1500], gate: [450, 0, 0], hit: [18, 40, 50], stepsIn: [0, 15, 20] },
-    seen_it: { road: [0, 1000, 1100], gate: [330, 0, 0], hit: [20, 40, 50], stepsIn: [0, 15, 20] },
+    hill_bomb: { road: [0, 1250, 1100], gate: [330, 0, 0], hit: [7, 28, 45], stepsIn: [0, 20, 30], most: [40, 75, 90] },
+    good_boy: { road: [0, 1750, 1500], gate: [450, 0, 0], hit: [18, 50, 60], stepsIn: [0, 20, 30] },
+    seen_it: { road: [0, 1250, 1100], gate: [330, 0, 0], hit: [20, 50, 60], stepsIn: [0, 20, 30] },
     // His hit is how many times over the last trick's points he has of her.
-    fine_print: { road: [0, 1000, 1100], gate: [330, 0, 0], hit: [2, 4, 5], stepsIn: [0, 15, 20] },
+    fine_print: { road: [0, 1250, 1100], gate: [330, 0, 0], hit: [2, 5, 7], stepsIn: [0, 20, 30] },
     // `less` off the axe for each `per` landed on him in the turn it comes down.
-    butchers_bill: { road: [0, 0, 2500], gate: [0, 1100, 3200], hit: [0, 50, 100], stepsIn: [0, 0, 30], whip: [0, 14, 30], less: [0, 10, 10], per: [0, 60, 120] },
+    butchers_bill: { road: [0, 0, 2500], gate: [0, 1650, 4200], hit: [0, 75, 120], stepsIn: [0, 0, 30], whip: [0, 20, 45], less: [0, 10, 10], per: [0, 150, 300] },
     // A landing `under` that goes into his belly.
-    old_bellyful: { road: [0, 0, 2500], gate: [0, 1100, 3200], hit: [0, 24, 40], stepsIn: [0, 0, 30], under: [0, 200, 500] },
+    old_bellyful: { road: [0, 0, 2500], gate: [0, 1650, 4200], hit: [0, 35, 60], stepsIn: [0, 0, 30], under: [0, 1200, 1500] },
     // Each of four arms.
-    too_much: { road: [0, 0, 2500], gate: [0, 1100, 3200], hit: [0, 16, 26], stepsIn: [0, 0, 30] },
-    told_you_so: { road: [0, 0, 2500], gate: [0, 1100, 3200], hit: [0, 32, 48], stepsIn: [0, 0, 30] },
+    too_much: { road: [0, 0, 2500], gate: [0, 1650, 4200], hit: [0, 28, 45], stepsIn: [0, 0, 30] },
+    told_you_so: { road: [0, 0, 2500], gate: [0, 1650, 4200], hit: [0, 48, 70], stepsIn: [0, 0, 30] },
   },
   // What a mark takes off her, past her Block: the axe and the whip have a blow, the flies and the hand have none.
   marks: { spin: [12, 20, 30], grind: [0, 0, 0], hands: [0, 0, 0], flip: [8, 12, 18] },
+  // He gets one turn before his trick counts. Without it the trick sent home 64 in 100 of those met on Act 2's road, most of them before they had
+  // done anything, and those cost her less than nobody (2027-01-01; docs/yard/only-skating/daemons.md, 5).
+  looks: 1,
   // Double coin under a mark: of 162 times a test player could go round one, it went in 3 times (2027-01-01).
   markPays: 2,
   regular: { hp: 0.65, hit: 0.5 },

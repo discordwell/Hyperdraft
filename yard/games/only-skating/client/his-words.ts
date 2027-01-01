@@ -22,10 +22,10 @@ export const himWords = (x: Stood): { readonly title: string; readonly line: str
 export const markWords = (god: Kind): string => `${capitalize(godName(god))}'s mark hangs there. ${MARK_SAYS[god]} ${MARK_PAYS}`;
 /** A gift's price in a sentence or two, for a slip that is pointed at: its road and who stands on it are to be seen. */
 export function slipWords(p: GiftPrice): string {
-  if (p.gate === null) return `Somebody collects it in the last fight, and stands on ${p.block} more Block for it.`;
+  if (p.gate === null) return `In the last fight somebody collects for it, and has ${p.block} more Block.`;
   if (p.bossNext) return `${capitalize(p.gate.name)} stands beside the boss for it, and the boss is next.`;
   const free = p.signs.findIndex((x) => x !== "free"), nobody = free <= 0 ? "" : `Nobody comes for ${numberWord(free)} ${free === 1 ? "stop" : "stops"}. `;
-  return p.him === null ? `${nobody}Then ${p.gate.name} waits beside the act's boss.` : `${nobody}Then ${p.him.n > 1 ? `${numberWord(p.him.n)} ${p.him.name} are` : `${p.him.name} is`} on your road, and ${p.gate.name} beside the boss if you go round ${p.him.n > 1 ? "them" : "him"}.`;
+  return p.him === null ? `${nobody}Then ${p.gate.name} waits beside the act's boss.` : `${nobody}Then ${p.him.n > 1 ? `${numberWord(p.him.n)} ${p.him.name} wait` : `${p.him.name} waits`} on your road. Go round ${p.him.n > 1 ? "them" : "him"}, and ${p.gate.key === p.him.key ? "he" : p.gate.name} stands beside the boss.`;
 }
 
 /** What the act's boss says more of with somebody beside him. */

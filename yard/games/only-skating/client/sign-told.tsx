@@ -1,5 +1,5 @@
 // A small sign under RIDE ON is said in words the first time it stands there and never again: on the stage's floor beside
-// Scuff, as long as nobody presses anything. That she has no Grip and falls for it, that they close in, that her next turn
+// Scuff, as long as nobody presses anything. What a ride keeps, that she has no Grip and falls for it, that they close in, that her next turn
 // begins with less energy. Regression (played by thumb, 2026-12-25): beside the sign it lay over her last card's name and signs.
 // What the browser keeps of it (played.ts does as much for how a card is played) is which of them were read. In the
 // tutorial Scuff speaks, and names stand under the signs (named.tsx).
@@ -16,9 +16,9 @@ import { u } from "./unit.ts";
 
 const KEY = "yard.only-skating.signs-told";
 /** The signs that are told so, the one that costs her most first: one at a time. A fall tells of the energy it takes. */
-const TOLD = ["falls", "closes", "energy"] as const;
+const TOLD = ["keeps", "falls", "closes", "energy"] as const;
 type Told = (typeof TOLD)[number];
-const SIGN: Readonly<Record<Told, string>> = { falls: "grip", closes: "closing", energy: "energy" };
+const SIGN: Readonly<Record<Told, string>> = { keeps: "ride", falls: "grip", closes: "closing", energy: "energy" };
 
 function read(): readonly string[] {
   try {
@@ -39,12 +39,14 @@ function reads(all: readonly Told[]): void {
   }
 }
 /** The next of them to be told, or null. `noGrip`: it is for want of any Grip that she would fall. */
-function toTell(parts: readonly BillPart[], noGrip: boolean, known: (w: Told) => boolean = knows): Told | null {
+function toTell(parts: readonly BillPart[], noGrip: boolean, keeps: boolean, known: (w: Told) => boolean = knows): Told | null {
+  // What a ride is for, before what it costs. Regression (a stranger's whole run, 2027-01-01): one ride in nineteen fights, since nothing on the page said what it keeps.
+  if (keeps && !known("keeps")) return "keeps";
   const falls = parts.some((p) => p.why === "falls");
-  return TOLD.find((w) => parts.some((p) => p.why === w) && !known(w) && (w === "falls" ? noGrip : w === "closes" || !falls)) ?? null;
+  return TOLD.find((w) => w !== "keeps" && parts.some((p) => p.why === w) && !known(w) && (w === "falls" ? noGrip : w === "closes" || !falls)) ?? null;
 }
 /** What is said of it: one sentence, or two. */
-const toldLine = (w: Told, parts: readonly BillPart[]): string => (w === "falls" ? fallLine(parts) : partLine(parts.find((p) => p.why === w)!));
+const toldLine = (w: Told, parts: readonly BillPart[], keeps: string): string => (w === "keeps" ? `Ride on, and they have their turn, but your line stays. It hits for ${keeps} next turn, with your next tricks on top.` : w === "falls" ? fallLine(parts) : partLine(parts.find((p) => p.why === w)!));
 
 /** So long it has stood there before a press says that it was read, in ms. */
 const READ_MS = 1500;
@@ -53,9 +55,9 @@ const LOOK = { desk: { w: 360, f: 18, sign: 30, pad: "9px 14px 10px 10px", gap: 
 export type Floor = { readonly x: number; readonly w: number; readonly foot: number };
 
 /** `parts`: what a ride costs her now, null while it says nothing. */
-export function SignTold(props: { readonly form: "desk" | "phone"; readonly on: Floor; readonly parts: readonly BillPart[] | null; readonly noGrip: boolean }) {
+export function SignTold(props: { readonly form: "desk" | "phone"; readonly on: Floor; readonly parts: readonly BillPart[] | null; readonly noGrip: boolean; /** What her line comes to next turn if she rides, as it is written; null while that is not on the tail. */ readonly keeps: string | null }) {
   const store = useStore(), { on } = props, z = LOOK[props.form], [, again] = useState(0);
-  const parts = props.parts ?? [], now = store.lesson() === null ? toTell(parts, props.noGrip) : null;
+  const parts = props.parts ?? [], now = store.lesson() === null ? toTell(parts, props.noGrip, props.keeps !== null) : null;
   useEffect(() => {
     if (now === null) return;
     const since = performance.now(), over = new AbortController();
@@ -77,7 +79,7 @@ export function SignTold(props: { readonly form: "desk" | "phone"; readonly on: 
         <Glyph name={SIGN[now]} style={{ width: u(z.sign), height: u(z.sign) }} />
         {now === "falls" && 0}
       </span>
-      <span>{toldLine(now, parts)}</span>
+      <span>{toldLine(now, parts, props.keeps ?? "")}</span>
     </span>
   );
 }

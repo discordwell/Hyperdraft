@@ -97,7 +97,7 @@ it("a trick landed in their turn sends him home as one in hers does", () => {
     const s = edit(game, unhurt(spotFight("a1-boss", { debt: holding([giftOf("hands")]) }, [...hand, "ollie", "ollie", "ollie", "ollie"])), (es) => {
       // The small one in place of the one who stands there, since his is the trick two cards make.
       const debt = debtIn(game, es.state), [him] = debt.standing;
-      debt.standing = [{ ...him!, size: "small" }];
+      debt.standing = [{ ...him!, size: "small", looks: 0 }];
       for (const e of es.enc.enemies) e.hp = 900;
     });
     const after = endTurn(game, hand.reduce((x, k) => play(game, x, inHand(game, x, k)[0]!).state, plantHand(game, s, hand)), "ride").state;

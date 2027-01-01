@@ -47,7 +47,7 @@ export const INTEREST: FoeHabit = { does: "interest", n: PARK_LEVEL.regular.grow
 const velvet = (at: ParkLevel): Foe => ({
   name: castName("villain"),
   hp: at.velvet,
-  traits: [{ id: "cannot_fall", name: "Cannot Fall", says: "She stops at 1 health. Then an arm comes out of her and hits harder every turn, until you land on her again." }],
+  traits: [{ id: "cannot_fall", name: "Cannot Fall", says: "At 1 health she doesn't fall. An arm comes out of her and hits you, harder every turn. Land on her once more to end that." }],
   cycle: [move("Make an Offer", "reach", hit(3), debtWord("sign")), move("Shove", "fist", hit(4))],
   other: [move("One Arm", "reach", hit(at.arm), line("collect"))],
 });

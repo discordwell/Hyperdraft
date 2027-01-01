@@ -79,10 +79,14 @@ const WATCHED = 4;
  */
 export function featsInput(es: EncSim, bar: BarRead, fells: readonly number[] = []): SettleIn {
   if (Number(es.run.act) >= WATCHED) return { bar, asks: debtsOwed(es).map((d): Ask => ({ id: d.id, god: d.god, size: "great" })) };
-  const felled = (x: DaemonOn): boolean => x.down === true || fells.includes(x.uid);
-  const there = (debtOf(es)?.standing ?? []).filter((x) => x.down === true || es.enc.enemies.some((e) => (e.uid as number) === x.uid && e.hp > 0));
-  return { bar, asks: [...there.filter((x) => !felled(x)), ...there.filter(felled)].flatMap((x) => Array.from({ length: x.bodies }, (): Ask => ({ id: x.uid, god: x.god, size: x.size }))) };
+  const felled = (x: DaemonOn): boolean => fells.includes(x.uid);
+  // One who fell earlier in the turn has been beaten, and no trick is his any more. Regression (dealt, 2027-01-01): Gravel Rash felled the last
+  // Skinner as the turn ended, and the 720 that then felled Hill Bomb let the debt go for him.
+  const there = (debtOf(es)?.standing ?? []).filter((x) => x.down !== true && es.enc.enemies.some((e) => (e.uid as number) === x.uid && e.hp > 0));
+  return { bar, asks: [...there.filter((x) => !felled(x)), ...there.filter(felled)].flatMap((x) => Array.from({ length: x.bodies }, (): Ask => ({ id: x.uid, god: x.god, size: x.size, ...(looksIn(es, x) > 0 ? { later: true as const } : {}) }))) };
 }
+/** How many of her turns go by before a trick sends this one home: 0 once it does. */
+export const looksIn = (es: EncSim, x: DaemonOn): number => Math.max(0, (x.looks ?? 0) - es.enc.turn);
 /** Whether what a feat does here it does to her debts themselves, and not to whoever stands there. */
 export const godsWatch = (es: EncSim): boolean => Number(es.run.act) >= WATCHED;
 

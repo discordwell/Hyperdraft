@@ -12,7 +12,7 @@ import { wayOf } from "../content/keys.ts";
 import { MAP } from "../content/map.ts";
 import { PARK_LEVEL } from "../content/park-level.ts";
 import { DAEMONS, NAMES, SIZES } from "../mechanics/debt/daemons.ts";
-import { comerAt } from "../mechanics/debt/price.ts";
+import { comerAt, turnFirst } from "../mechanics/debt/price.ts";
 import { FREE } from "../mechanics/debt/road.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { askWords } from "../mechanics/feats.ts";
@@ -40,7 +40,7 @@ export function daemonParts(foe: string): readonly OwnPart[] {
     return plain.key !== foe ? [] : [`${act(a)}, ${where === "road" ? "at his own stop" : "beside the boss"}: ${plain.hp} health${plain.n > 1 && plain.key !== "weeper" ? " each" : ""} (${hard.hp} on Hard). ${plain.blow}${hard.blow === plain.blow ? "" : ` On Hard: ${hard.blow}`}`];
   }));
   const size = SIZES.find((s) => DAEMONS[god][s] === foe)!;
-  return [{ title: "Where he is met", lines: met }, { title: "What sends him home", lines: [`${askWords(god, size)} Right in front of him, whatever health he has left.`] }];
+  return [{ title: "Where he is met", lines: met }, { title: "What sends him home", lines: [`${askWords(god, size)} Right in front of him, whatever health he has left. ${turnFirst(size === "small")}`] }];
 }
 
 /** A boss's parts that a hard fight can have too, one an act at most. */
@@ -85,7 +85,7 @@ export const runParts: readonly OwnPart[] = [
       "Go round him, and he stands beside the act's boss, one size bigger. The fight isn't won until both are down.",
     ],
   },
-  { title: "What sends him home", lines: ["Land the trick he wants to see right in front of him, and he goes, whatever health he has left. Anywhere else it pays nothing.", ...SIZES.map((size) => `${SIZE_SAID[size]} ${KINDS.map((k) => NAMES[DAEMONS[k][size]].many).join(", ")}. ${SIZE_WANTS[size]}`)] },
+  { title: "What sends him home", lines: ["Land the trick he wants to see right in front of him, and he goes, whatever health he has left. He gets one turn first. Anywhere else it pays nothing.", ...SIZES.map((size) => `${SIZE_SAID[size]} ${KINDS.map((k) => NAMES[DAEMONS[k][size]].many).join(", ")}. ${SIZE_WANTS[size]}`)] },
   { title: "A boss's part on the road", lines: finds() },
   ...ACTS.flatMap((act): OwnPart[] => {
     const names = bosses(act);
