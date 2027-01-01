@@ -788,6 +788,15 @@ export function overSpeaker(lines: readonly Line_[], at: { readonly x: number; r
   const begins = Math.max(...at.signs.filter((s) => s.x === at.x).map((s) => s.x + s.wide / 2)) + gap * u, beyond = Math.min(wide * u, Math.min(corner, ...at.signs.filter((s) => s.x > at.x).map((s) => s.x - s.wide / 2 - gap * u)) - begins);
   return beyond < least * u || !Number.isFinite(begins) ? null : { position: "absolute", left: begins, width: beyond, top: gap * u };
 }
+/**
+ * Where a line of his stands when there is no room for it at his signs: under the place's sentence, as hers do, and as near him
+ * as whoever stands before him lets it. `begins`: how far to the left he reaches.
+ * Regression (2026-12-31): at the Deep End and in the Collection what The Collector says first stood over Scuff's head, 700 px from him.
+ */
+const nearHim = (words: Rect, him: { readonly x: number; readonly begins: number }, signs: readonly Pick<OverOne, "x" | "wide">[], u: number): CSSProperties => {
+  const { wide, least, gap } = SPOKEN, end = him.begins - gap * u, w = Math.min(wide * u, end - Math.max(words.x, ...signs.filter((s) => s.x < him.x).map((s) => s.x + s.wide / 2 + gap * u)));
+  return w < least * u ? at(words) : { ...at({ ...words, x: end - w, w }), justifyContent: "flex-end" };
+};
 /** How high these lines stand in a box so wide, in px of the page as drawn (the shell's ui/Caption.tsx): a letter of it, what is round a line and beside its name, a row, and what is between two lines. */
 const saidHigh = (lines: readonly Line_[], w: number): number =>
   lines.reduce((high, { by, text }) => high + 6 + 26 * Math.ceil((text.length * 8) / (w - 24 - (by === null ? 0 : Math.min(by.length * 8, w * 0.4) + 8))), (lines.length - 1) * 6);
@@ -1081,7 +1090,8 @@ export function Fight(props: Props) {
   const styled = hung ? 0 : stylesFoot(under, held.inPlay), words = saidUnder(under, styled, saidRect(l, box).h);
   const spoken = (lines: readonly Line_[]): CSSProperties => {
     const who = saidBy(lines, foes), over = who === null ? null : overSpeaker(lines, { x: rows.get(who)!, signs, foot: placeOf(l, who).intent.y - BLOW_H * l.u, from: opens === undefined ? saidRect(l, box).x : opens + SPOKEN.gap * l.u, sign: mech === null ? 0 : besideSign(mech.line, costs.place, box, IN_PLAY_H).x, alone: comes === null || comes.next.length === 0 }, l.u, box);
-    return over ?? at(words);
+    const him = l.foes.find((f) => f.uid === who);
+    return over ?? (him === undefined ? at(words) : nearHim(words, { x: rows.get(who!)!, begins: him.feet.x - him.height * 0.5 }, signs, l.u));
   };
   return (
     // No text is selected by a drag that misses a card (T7 r2, first-timer 14: the numbers painted blue, and drags after it did not play).
@@ -1188,12 +1198,12 @@ export function Fight(props: Props) {
       <LetOff said={m.said} on="desk" stage={l.stage} wide={box.size.w} top={0.115} />
       <NoBrakes round={m.round} stage={l.stage} wide={0.6} top={0.14} />
       {m.said != null && (
-        <div data-said={m.said.ev} style={{ ...saidThen(m.said, "desk"), ...spoken(saidLines(m.said, mech)), display: "flex", justifyContent: "center", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
+        <div data-said={m.said.ev} style={{ justifyContent: "center", ...saidThen(m.said, "desk"), ...spoken(saidLines(m.said, mech)), display: "flex", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
           <Captions lines={saidLines(m.said, mech)} />
         </div>
       )}
       {m.said == null && m.greeted !== true && opening.length > 0 && (
-        <div data-spoken="" style={{ ...saidAsHeStands(presented), ...spoken(opening), display: "flex", justifyContent: "center", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
+        <div data-spoken="" style={{ justifyContent: "center", ...saidAsHeStands(presented), ...spoken(opening), display: "flex", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
           <Captions lines={opening} />
         </div>
       )}

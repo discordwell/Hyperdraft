@@ -20,7 +20,7 @@ import { ON_PHONE, besideStop, signWide, zineGeometry } from "../grid.tsx";
 import { HAND_PLACE } from "../hand-on.ts";
 import { landWide } from "../land.tsx";
 import { position } from "../lesson.ts";
-import { overSpeaker, saidLines } from "../fight.tsx";
+import { openingLines, overSpeaker, saidBy, saidLines } from "../fight.tsx";
 import { cornerSizes } from "../margins.ts";
 import { MARK_H } from "../marks.tsx";
 import { ON_HEAD, STRIP_ON_HEAD } from "../on-head.ts";
@@ -28,8 +28,9 @@ import { PhoneFight, phoneLayoutFor } from "../phone/fight.tsx";
 import { zineSize } from "../phone/pages.tsx";
 import { landTop } from "../phone/table.ts";
 import type { Shape } from "../shape.tsx";
+import { mechOf } from "../shape.tsx";
 import { bibleScene } from "../slice.tsx";
-import { encounterOf } from "../table.tsx";
+import { encounterOf, layoutFor } from "../table.tsx";
 import { SIZES, boxAt, live, markup, storeAt } from "./page.tsx";
 
 const phone = boxAt("phone"), [W, H] = SIZES.phone;
@@ -148,4 +149,19 @@ it("what the Receiver says as it comes stands whole on the page, clear of its si
   expect(overSpeaker(lines, { x: far.x, foot: 88, from: 20, signs: [velvet, far] }, 1, box)!.top as number).toBeGreaterThan(corner.foot);
   // With room over him it stands there, as everybody's does.
   expect(overSpeaker(lines, { x: its.x, foot: 200, from: 20, signs: [velvet, its] }, 1, box)!.bottom).toBeDefined();
+});
+
+// Regression (played by somebody new, 2026-12-24): a Trooper's line stood over Scuff's head and was read as hers; and so did what The Collector says first in two of his places (2026-12-31).
+it("what one of them says as a fight opens stands nearer to him than to Scuff", () => {
+  const far: string[] = [], said = new Set<string>();
+  for (const key of FIGHT_KEYS) for (const size of [[1280, 720], SIZES.desk] as const) {
+    const page = storeAt(spotFight(key)), box = boxAt("desk", size), { obs } = page.getSnapshot().model, enc = encounterOf(obs)!, by = saidBy(openingLines(enc, mechOf(obs)?.line ?? null), enc.enemies), band = /data-spoken="" style="([^"]*)"/.exec(markup(page, box))?.[1];
+    if (by === null || band === undefined) continue;
+    said.add(key);
+    const l = layoutFor(box, enc), px = (of: string): number => Number(new RegExp(`(?:^|;)${of}:([\\d.]+)px`).exec(band)![1]), from = px("left"), to = from + px("width");
+    const gap = ({ feet, height }: { readonly feet: { readonly x: number }; readonly height: number }): number => Math.max(0, from - feet.x - height / 2, feet.x - height / 2 - to);
+    if (gap(l.foes.find((f) => f.uid === by)!) >= gap(l.hero)) far.push(`${key} at ${size.join("x")}`);
+  }
+  expect(said.size).toBeGreaterThan(0);
+  expect(far).toEqual([]);
 });
