@@ -9,7 +9,7 @@
 
 import type { EncSim, EnemyUid, FoeAttack, FoeTrait, SizedAttack } from "../../../../packages/core/src/index.ts";
 import { emitMech, enemyByUid } from "../../../../packages/core/src/index.ts";
-import { DAEMONS, HALF, HALVES, NAMES, daemonAt, daemonOf, healthAt, nameIn, numberAt, numbersOf, timesAt } from "../debt/daemons.ts";
+import { PAST, blowTimes, DAEMONS, HALF, HALVES, NAMES, daemonAt, daemonOf, healthAt, nameIn, numberAt, numbersOf, timesAt } from "../debt/daemons.ts";
 import type { DaemonKey } from "../debt/daemons.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import { daemonBy, daemonsStanding, debtOf } from "../state.ts";
@@ -30,6 +30,8 @@ function hisOf(es: EncSim, uid: number): His | null {
 const blow = (es: EncSim, n: PerAct | undefined, on: DaemonOn | null): number => numberAt(debtTuning(es.game), n, es.run.act, es.run.difficulty === "hard", "blow", on?.times);
 const size = (es: EncSim, n: PerAct | undefined, on: DaemonOn | null): number => numberAt(debtTuning(es.game), n, es.run.act, es.run.difficulty === "hard", "health", on?.times);
 const numbers = (es: EncSim, key: DaemonKey): DaemonNumbers => numbersOf(debtTuning(es.game), key);
+/** His blow: as many times itself as he is, unless no Block stops it. */
+const hitOf = (es: EncSim, key: DaemonKey, on: DaemonOn | null): number => numberAt(debtTuning(es.game), numbers(es, key).hit, es.run.act, es.run.difficulty === "hard", "blow", blowTimes(key, on?.times));
 
 /** Whether she has landed this turn, however the turn ends. */
 const landed = (s: LineState): boolean => s.landedOn.length > 0 || s.landedWith !== null;
@@ -109,7 +111,7 @@ const KINDS_ALL = 4;
 function blowsOf(es: EncSim, s: LineState, uid: number, { key, on }: His): Blows {
   const n = numbers(es, key);
   if (key === HALF) return { each: blow(es, n.halfHit, on), times: 1 };
-  const each = blow(es, n.hit, on);
+  const each = hitOf(es, key, on), past = PAST.has(key) ? { past: true as const } : {};
   // One of the Collector's has his blow and no deed.
   if (on === null) return { each, times: 1 };
   switch (key) {
@@ -122,12 +124,12 @@ function blowsOf(es: EncSim, s: LineState, uid: number, { key, on }: His): Blows
     case "hill_bomb":
       return { each: doubled(es, s.landedOn.includes(uid) ? 0 : (watchedOf(s).left[uid] ?? 0), on), times: 1 };
     case "good_boy":
-      return { each, times: s.landedOn.includes(uid) ? 1 : 0, past: true };
+      return { each, times: s.landedOn.includes(uid) ? 1 : 0, ...past };
     case "seen_it":
-      return { each, times: newKind(s) ? 0 : 1, past: true };
+      return { each, times: newKind(s) ? 0 : 1, ...past };
     case "fine_print": {
       const { worth } = turnOf(es, s);
-      return { each: worth * each, times: worth > 0 ? 1 : 0, past: true };
+      return { each: worth * each, times: worth > 0 ? 1 : 0, ...past };
     }
     case "butchers_bill":
       return { each: axeNow(es, uid) ? Math.max(0, each - knocked(es, s, on)) : blow(es, n.whip, on), times: 1 };
@@ -135,7 +137,7 @@ function blowsOf(es: EncSim, s: LineState, uid: number, { key, on }: His): Blows
       return { each, times: Math.max(0, KINDS_ALL - turnOf(es, s).kinds.length) };
     case "told_you_so": {
       const { how, forced } = turnOf(es, s);
-      return { each, times: !forced && boardsNow(es, on)[0] === how ? 1 : 0, past: true };
+      return { each, times: !forced && boardsNow(es, on)[0] === how ? 1 : 0, ...past };
     }
     default:
       return { each, times: 1 };
@@ -168,7 +170,7 @@ export function deedsNow(es: EncSim, s: LineState): readonly DeedView[] {
         case "heel": return { up: upNow(es, on) };
         case "hill_bomb": return { left: w.left[uid] ?? 0 };
         case "seen_it": return { seen: w.before, fresh: newKind(s) };
-        case "fine_print": return { card: lastTrick(s)?.uid ?? null, times: blow(es, n.hit, on) };
+        case "fine_print": return { card: lastTrick(s)?.uid ?? null, times: hitOf(es, key, on) };
         case "butchers_bill": return axeNow(es, uid) ? { axe: true, off: knocked(es, s, on) } : { axe: false };
         case "old_bellyful": return { under: size(es, n.under, on), belly: w.belly[uid] ?? 0 };
         case "too_much": return { held: t.kinds };

@@ -64,7 +64,7 @@ export function debtAtStop(game: Game, _: unknown, run: RunState, __: unknown, s
 }
 
 /** What each blessing held does to whoever comes for the next one, for the wiki and the rules. */
-export const GROWS = (t: DebtTuning): string => `Each blessing you hold as you take another makes whoever comes for that one ${share(t.perHeld)} stronger, in health and in every blow. Those you have paid for count too.`;
+export const GROWS = (t: DebtTuning): string => `Each blessing you hold as you take another makes whoever comes for that one ${share(t.perHeld)} stronger, in health and in every blow your Block can stop. Those you have paid for count too.`;
 /** Why he comes with more than the last one, on the page of a blessing she hasn't taken yet; null for her first. */
 export const heldSaid = (held: number): string | null => (held === 0 ? null : `You hold ${held === 1 ? "a blessing" : `${held} blessings`} already, so whoever comes for this one is stronger.`);
 

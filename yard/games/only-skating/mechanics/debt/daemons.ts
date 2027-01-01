@@ -73,6 +73,10 @@ export const numberAt = (t: DebtTuning, n: PerAct | undefined, act: number, hard
 };
 /** How many times his own numbers he is who comes for a blessing taken with so many held. */
 export const timesAt = (t: DebtTuning, held: number | undefined): number => 1 + t.perHeld * (held ?? 0);
+/** Whose blow goes past her Block, for she could have kept it off altogether. */
+export const PAST: ReadonlySet<string> = new Set<DaemonKey>(["good_boy", "seen_it", "fine_print", "told_you_so"]);
+/** How many times his own blow that is: one that no Block stops never grows, or a turn with nothing to choose in it would take all she has. */
+export const blowTimes = (key: string, times: number | undefined): number => (PAST.has(key) ? 1 : (times ?? 1));
 /** His health, for one body of him. */
 export const healthAt = (t: DebtTuning, key: string, act: number, where: Where, hard: boolean, times = 1): number => numberAt(t, key === HALF ? numbersOf(t, key).half : numbersOf(t, key)[where], act, hard, "health", times);
 /** How many of a small one come at once. */
@@ -100,7 +104,7 @@ export const DOES: Readonly<Record<DaemonKey, string>> = {
 };
 /** His blow in a sentence, at the numbers of the act and the setting. */
 export function blowWords(t: DebtTuning, key: DaemonKey, act: number, hard: boolean, times = 1): string {
-  const n = numbersOf(t, key), blow = (x: PerAct | undefined): number => numberAt(t, x, act, hard, "blow", times), size = (x: PerAct | undefined): number => numberAt(t, x, act, hard, "health", times), hit = blow(key === HALF ? n.halfHit : n.hit);
+  const n = numbersOf(t, key), blow = (x: PerAct | undefined): number => numberAt(t, x, act, hard, "blow", times), size = (x: PerAct | undefined): number => numberAt(t, x, act, hard, "health", times), hit = numberAt(t, key === HALF ? n.halfHit : n.hit, act, hard, "blow", blowTimes(key, times));
   const past = "Block doesn't stop it.";
   switch (key) {
     case "skinner": return `A swing hits you for ${hit}.`;

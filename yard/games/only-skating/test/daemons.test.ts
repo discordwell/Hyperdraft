@@ -8,7 +8,7 @@ import type { ActNo, GameState, MapStop, RunState } from "../../../packages/core
 import { LAST_STOP, caseAt, initialRun, makeMap, observe, seed } from "../../../packages/core/src/index.ts";
 import { DEBTS } from "../client/doors.ts";
 import { game } from "../content/index.ts";
-import { sizeAt } from "../mechanics/debt/daemons.ts";
+import { PAST, sizeAt } from "../mechanics/debt/daemons.ts";
 import { comerAt, giftPrice } from "../mechanics/debt/price.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { FREE, layRoad } from "../mechanics/debt/road.ts";
@@ -223,7 +223,7 @@ it("he gets one turn before his trick counts, and LAND says so: the same line la
   }
 });
 
-it("each blessing she holds makes the next daemon bigger: he is what the offer said of him, in health and in blows, and twice himself with four held, and his people before him are as ever", () => {
+it("each blessing she holds makes the next daemon bigger: he is what the offer said of him, twice himself with four held in health and in every blow her Block can stop, in no other, and his people before him are as ever", () => {
   const t = debtTuning(game), withHeld = (s: GameState, held: number): GameState => { const x = structuredClone(s); for (const d of debtRunIn(x.run).owed) (d as { held?: number }).held = held; return x; };
   // What stands there for the debt, lot after lot: who, his health, and the blow of his that is not hung on what she does.
   const stand = (door: GameState) => {
@@ -242,7 +242,8 @@ it("each blessing she holds makes the next daemon bigger: he is what the offer s
     const he = (xs: typeof none) => xs.find((x) => x.key === said.key)!;
     expect([he(four).hp, he(four).hp], name).toEqual([said.hp, he(none).hp * 2]);
     // Regular's half of a blow is rounded, so twice it may be one off.
-    if (he(none).each > 0 && said.key !== "fine_print") expect(Math.abs(he(four).each - he(none).each * 2), name).toBeLessThanOrEqual(1);
+    expect(Math.abs(he(four).each - he(none).each * (PAST.has(said.key) ? 1 : 2)), name).toBeLessThanOrEqual(PAST.has(said.key) ? 0 : 1);
+    expect(said.blow === comerAt(t, god, act, where, at.run.difficulty === "hard").blow, name).toBe(PAST.has(said.key));
     const people = (xs: typeof none) => xs.slice(0, xs.findIndex((x) => x.key === said.key));
     expect(people(four), name).toEqual(people(none));
   }

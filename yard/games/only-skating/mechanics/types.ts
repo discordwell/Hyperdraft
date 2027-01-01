@@ -1381,7 +1381,7 @@ export type DebtTuning = {
   readonly daemons: Readonly<Record<string, DaemonNumbers>>;
   /** The blow of a mark, by its god: 0 where it has none. */
   readonly marks: Readonly<Record<Kind, PerAct>>;
-  /** What each blessing she holds already adds to the next daemon's health and blows, as a share of them: his own, not those of his people who come first. */
+  /** What each blessing she holds already adds to the next daemon's health and to those of his blows that Block stops, as a share of them: his own, not those of his people who come first. */
   readonly perHeld: number;
   /** His trick counts so many turns after the first he does anything in: 1, and he gets one turn. */
   readonly looks: number;

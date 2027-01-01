@@ -99,8 +99,9 @@ They stand in `mechanics/debt/tuning.ts`, three for each: Acts 1, 2 and 3, on Ha
 she deals (Old Bellyful's number, what knocks the axe aside). Their blows and the marks' are half in Act 1 and the same from Act 2 on.
 
 **Each blessing held makes the next one's daemon bigger** (`perHeld`, a quarter; `Debt.held`, written down as she takes it, so what the offer shows is what comes). His
-health and every blow of his are so many times his own, and so is what goes by them: what Old Bellyful swallows, and what it takes to knock the axe aside. It
-holds at his own stop, beside the boss, and for Her Highness's Block in the last act. His people who come before him stay as they are, and the marks too. Blessings she has
+health and every blow of his that her Block can stop are so many times his own, and so is what goes by them: what Old Bellyful swallows, and what it takes to knock the axe aside. It
+holds at his own stop, beside the boss, and for Her Highness's Block in the last act. A blow that goes past her Block never grows (`PAST`:
+Good Boy, Seen It, The Fine Print, Told You So): it is nearly all her health already, and two of them can't always be kept off. His people who come before him stay as they are, and the marks too. Blessings she has
 paid for count. Core asks the debt how this run meets his fight (`run.meets`, `debt/fight.ts` `hisFightMet`), so what stands on NEXT, what a button says and
 what the test players reckon with are one number. The owner: "My request is more to have more difficult/scaling clears of dark god debt".
 
