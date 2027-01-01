@@ -29,7 +29,7 @@ const HEARD: Readonly<Partial<Record<string, Heard>>> = {
   provost: boots(1.12), marshal: boots(1.06), wright: boots(0.9), huntsman: boots(0.94), sister: { tread: { sound: "foe.step.felt" } },
   // Worn hooves, wet rags, the tips of small hooves like a dancer's shoes, and bare feet, too quick for somebody that round.
   skinner: { tread: { sound: "foe.step.hoof", rate: 0.86 } }, weeper: { tread: { sound: "foe.step.wet" } }, heel: { tread: { sound: "foe.step.hoof", rate: 1.5, gain: -3 } }, two_for_one: { tread: { sound: "foe.step.wet", rate: 1.5, gain: -2 } },
-  bailiff_spin: heavy(), bailiff_grind: heavy(), bailiff_hands: heavy(), bailiff_flip: heavy(), rails_bailiff: heavy(),
+  bailiff_spin: heavy(), bailiff_grind: heavy(), bailiff_hands: heavy(), bailiff_flip: heavy(),
   brute: heavy(), prizefighter: heavy(), brother: heavy(1.1), swarm_mother: heavy(), crawler: { tread: { sound: "foe.step.many" } },
   // The Cook's lid goes over on its rim and settles.
   cook: { ...heavy(), lies: "foe.lid" },

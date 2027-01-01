@@ -370,7 +370,7 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
 }
 
 const THEN_FALLS = /^Then (.+) falls? too\.$/;
-const COMES_OUT = /^What's in (?:her|Velvet) comes out(, and everybody else goes)?\.$/, IN_DEBT = /^It wears (\d+) Block for what you owe\.$/;
+const COMES_OUT = /^Somebody comes out of (?:her|Velvet)(, and everybody else goes)?\.$/, IN_DEBT = /^She stands on (\d+) Block for what you owe\.$/;
 
 /** Lines of the log that only tell of something, and hit nobody. */
 const TOLD_ONLY: ReadonlySet<string> = new Set([LINE_EV.fired, LINE_EV.stopped, LINE_EV.fixed, LINE_EV.spotLost, FOE_EV.paid]);
@@ -401,7 +401,7 @@ function gained(g: Game, was: GameState, now: GameState): readonly { readonly ui
   return Object.entries(lineIn(g, now).notches).flatMap(([uid, n]) => (n > (before[Number(uid)] ?? 0) ? [{ uid: Number(uid), n: n - (before[Number(uid)] ?? 0) }] : []));
 }
 
-/** What the Receiver takes of her Block, what it wears then, and what it shows for that. */
+/** What Her Highness takes of her Block, what it wears then, and what it shows for that. */
 const TAKES_BLOCK = /^(?:It takes|They take) (?:the|all) (\d+) (?:Block you have left|of your Block before it hits)(?:(?:,| and) wears (\d+) then)?(?:(?:,| and) hits you(?: (.+?))? for (\d+) next turn)?\.$/;
 function collects(kind: string, x: string, m: RegExpExecArray, d: Did, out: Out): void {
   const n = sum(line(d, FOE_EV.collected).map((y) => y.n)), now = encOf(d.to);

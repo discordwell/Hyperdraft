@@ -222,7 +222,7 @@ type Perched = { readonly uid: number; readonly perch: Share } | null;
 
 /**
  * The perch a phone's layout stands its lead on: `perchOf`'s, unless it leaves Scuff under her least (the lead's intent, a
- * tap-high row, over a tall figure on a high perch: the Receiver at the Last Park drew her 21 px tall at 750 by 340), when
+ * tap-high row, over a tall figure on a high perch: Her Highness at the Last Park drew her 21 px tall at 750 by 340), when
  * the lead stands on the floor.
  */
 function phonePerchOf(box: DesignBox, foes: readonly { readonly uid: number; readonly enemy: string }[], place: FightPlace): Perched {

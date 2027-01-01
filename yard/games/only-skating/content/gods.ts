@@ -30,10 +30,10 @@ export const BAILIFF_OF: Readonly<Record<Kind, FoeKey>> = { spin: "bailiff_spin"
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** What a Bailiff's hit does while he stands (`debt/bailiff.ts` `sizeHits`), as his trait says it from his first turn; null: the rails', who are no god's and stand in the Last Park alone. */
-export const doubles = (k: Kind | null): string => {
+/** What his hit does while he stands (`debt/bailiff.ts` `sizeHits`), as his trait says it from his first turn. */
+export const doubles = (k: Kind): string => {
   const [, early, late] = DEBT_TUNING.bailiff.most;
-  return k === null ? `His hook doubles each turn he stands, up to ${late}.` : `${cap(DAEMON[k].his)} hit doubles each turn ${DAEMON[k].he} stands, up to ${early}, and ${late} from Act 3 on.`;
+  return `${cap(DAEMON[k].his)} hit doubles each turn ${DAEMON[k].he} stands, up to ${early}, and ${late} from Act 3 on.`;
 };
 
 /** The name of whom a god sends. */

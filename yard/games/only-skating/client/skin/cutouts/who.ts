@@ -86,10 +86,8 @@ const WHO: Readonly<Record<string, Person>> = {
   bailiff_spin: person('bailiff_spin'), bailiff_grind: person('bailiff_grind'), bailiff_hands: person('bailiff_hands'), bailiff_flip: person('bailiff_flip'),
   // Paid, each of them goes in a way of his own.
   skinner: person('skinner', {}, { goes: 'goes' }), weeper: person('weeper', {}, { goes: 'goes' }), heel: person('heel', {}, { goes: 'goes' }), two_for_one: person('two_for_one', {}, { goes: 'goes' }),
-  rails_bailiff: person('rails_bailiff', { Hook: ['stands', 'special'] }, { rooted: true }),
-  velvet: person('velvet', { 'Make an Offer': 'stands', Shove: BLOW, 'Reach Out of Her': 'hangs' }, { boss: true, shadow: [.44, .01, 1.12] }),
-  // Every second turn its hook goes into her guard and tears it off her, and it shows that the turn before.
-  receiver: person('receiver', { Reach: 'second', Hooks: BLOW, 'Take It All': 'takes' }, { boss: true, last: true }),
+  velvet: person('velvet', { 'Make an Offer': 'stands', Shove: BLOW, 'One Arm': 'hangs' }, { boss: true, shadow: [.44, .01, 1.12] }),
+  receiver: person('receiver', { Arabesque: 'second', Pirouette: BLOW, 'Grand Jeté': 'takes' }, { boss: true, last: true }),
 };
 
 export const sheetOf = (name: string): Sheet | null => (SHEETS as Readonly<Record<string, Sheet>>)[name] ?? null;

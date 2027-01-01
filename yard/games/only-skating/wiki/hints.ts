@@ -110,8 +110,7 @@ export const hints: Hints = {
     bailiff_grind: "Don't try to sit behind Block. Pay him or fell him.",
     bailiff_hands: "Block his hit whole if you mean to ride, or have a Grip to spare.",
     bailiff_flip: "Block her hit whole before you ride, or land.",
-    rails_bailiff: "These two have little health. Land on the first of them and not on Velvet: what is left over goes on through both and into her, but nothing goes on past her.",
     velvet: "A small landing is enough, because she stops at 1 health however hard you land. Then land on her again soon.",
-    receiver: "With the struck-out shield over it, land, because your Block does nothing for you if you ride. Ride in the turns between. Riding through one of its blows is worth it only when the next landing is the last, and only with a Grip and the health for it. Count its hit and play Block for that and no more, because it takes what you have left and hits harder for it. Pay your debts before you let it out.",
+    receiver: "When she shows the Grand Jeté, land, because your Block does nothing for you if you ride. Ride in the turns between. Riding through one of her leaps is worth it only when the next landing is the last, and only with a Grip and the health for it. Count her hit and play Block for that and no more, because she takes what you have left and kicks harder for it. Pay your debts before you let her out.",
   },
 };

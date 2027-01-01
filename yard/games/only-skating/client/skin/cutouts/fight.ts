@@ -56,7 +56,7 @@ export const peopleHere = (keys: readonly string[]): boolean => keys.flatMap(pic
 /** How a spot's fight is painted, or the Last Park's; and where there is no fight (null: the title), how she is. */
 export function paintsOf(id: PlaceId | null): Paints {
   const own: Own | null = id === 'pool' ? poolPlace : id === 'hung' ? hungPlace : id === 'deep' ? deepPlace : null, pictures = own?.pictures ?? (id === null ? null : picturesOf(id));
-  const as = (foe: string): Person | null => own?.who?.[foe] ?? paintedAs(foe), people = id === null ? [] : id === 'last-park' ? ['velvet', 'receiver', 'rails_bailiff'] : [...peopleIn(id), ...(COMES_UP[id] ?? [])].filter((foe) => as(foe) !== null);
+  const as = (foe: string): Person | null => own?.who?.[foe] ?? paintedAs(foe), people = id === null ? [] : id === 'last-park' ? ['velvet', 'receiver'] : [...peopleIn(id), ...(COMES_UP[id] ?? [])].filter((foe) => as(foe) !== null);
   /** How many of each stand there: no two of them move as one. */
   const second = new Map<string, number>(), here = new Set<string>();
   let pair: ReturnType<typeof pairOf> | null = null;

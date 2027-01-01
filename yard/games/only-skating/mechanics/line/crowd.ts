@@ -1,7 +1,7 @@
 // The crowd at the Last Park. As the last fight opens it asks what she came to do, and she calls one of the four kinds.
 // From then on every trick of that kind in a line adds more to the multiplier than the one before it (`tuning.crowd.step`
 // more each time, with no limit), so a deck built on one kind pays out whole in the last fight and a heap of everything
-// gets a little. The Receiver's reach into a riding line takes the other kinds' tricks first (`foes.ts`, `pocket`).
+// gets a little. Her Highness's reach into a riding line takes the other kinds' tricks first (`foes.ts`, `pocket`).
 //
 // The call is one act of the turn (core `Acts`), and the last fight starts with it: until she has called, no card is
 // played and no turn ends, so nobody skates the fight without having been asked and nobody answers for her. A call is

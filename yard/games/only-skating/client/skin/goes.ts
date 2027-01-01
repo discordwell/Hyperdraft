@@ -33,7 +33,7 @@ const OFFICER: Way = { ...MAN, does: { gun: .85, whistle: .34, order: 0 } };
 const SOLDIER: Way = { ...MAN, reach: .92 }, KNIGHT: Way = { on: 'legs', stride: 118, jolt: 1.2, reach: .98, kicks: .76 }, KEEPER: Way = { ...MAN, reach: .8, kicks: .46 };
 /** Each foe's own; whoever is in no row goes as a man does. */
 const WAYS: Readonly<Record<string, Way>> = {
-  trooper: SOLDIER, unpaid: SOLDIER, front_trooper: SOLDIER, deep_trooper: SOLDIER, sergeant: { ...MAN, reach: 1.1 }, rails_bailiff: { ...MAN, reach: .72, kicks: .5 },
+  trooper: SOLDIER, unpaid: SOLDIER, front_trooper: SOLDIER, deep_trooper: SOLDIER, sergeant: { ...MAN, reach: 1.1 },
   // A lean one with long legs, one who shuffles, one on the tips of her hooves, and one on two short legs.
   skinner: { ...MAN, stride: 100, reach: 1 }, weeper: { ...MAN, stride: 58, reach: .8 }, heel: { ...MAN, stride: 74, reach: .95 }, two_for_one: { on: 'hops', stride: 62, reach: .8 },
   attendant: KEEPER, crater_attendant: KEEPER, deep_attendant: KEEPER, framer: KEEPER, lord: { ...MAN, stride: 120, reach: .52, kicks: .46 },

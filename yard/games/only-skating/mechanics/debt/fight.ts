@@ -129,7 +129,7 @@ export function debtTurnEnd(es: EncSim, s: DebtState, end: TurnEnd): void {
   if (next !== undefined && es.enc.outcome === null && es.enc.enemies.some((e) => e.hp > 0)) bringBailiff(es, s, next);
 }
 
-/** The debts whose Bailiffs have still to come to this fight, oldest first: none once the Receiver is out, who comes for them all (line/park.ts). */
+/** The debts whose Bailiffs have still to come to this fight, oldest first: none once Her Highness is out, who comes for them all (line/park.ts). */
 function waiting(es: EncSim, s: DebtState): readonly Debt[] {
   return lineOf(es)?.receiver === true ? [] : s.owed.filter((d) => !s.out.includes(d.id) && !s.standing.some((b) => b.debt === d.id));
 }

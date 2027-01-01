@@ -36,9 +36,9 @@ const desk = boxAt("desk"), hardRun = (n: number, profile = NEW_PROFILE): GameSt
 it("the biggest landing is the line landed at a turn's end, and stays through a smaller one", () => {
   type Step = Parameters<typeof bestOf>[0];
   const lands = [{ foe: 1, landing: { deals: 420, fells: [] } }, { foe: 2, landing: { deals: 90, fells: [2] } }], foe = (uid: number, name: string, hp: number, maxHp: number) => ({ uid, name, hp, maxHp, enemy: name, intent: null });
-  const step = (key: string): Step => ({ key, shown: [], before: { screen: { view: "encounter", case: { id: "a4_park" }, enemies: [foe(1, "The Receiver", 700, 1300), foe(2, "Bailiff 1", 20, 20)], mech: { line: { lands }, debt: {} } } }, after: { screen: { view: "encounter" } } }) as unknown as Step;
+  const step = (key: string): Step => ({ key, shown: [], before: { screen: { view: "encounter", case: { id: "a4_park" }, enemies: [foe(1, "Her Highness", 700, 1300), foe(2, "Bailiff 1", 20, 20)], mech: { line: { lands }, debt: {} } } }, after: { screen: { view: "encounter" } } }) as unknown as Step;
   const one = bestOf(step("endTurn:land:1"), null);
-  expect(one).toEqual({ deals: 420, on: "The Receiver", of: 1300 });
+  expect(one).toEqual({ deals: 420, on: "Her Highness", of: 1300 });
   for (const key of ["endTurn:land:2", "endTurn:ride"]) expect(bestOf(step(key), one), key).toEqual(one);
 });
 
@@ -46,7 +46,7 @@ it("the biggest landing is the line landed at a turn's end, and stays through a 
 it.each(FORMS)("a lost run is told its biggest landing in every act, and nothing of it where she never landed (%s)", (form) => {
   const lost = frame("ending-lost"), says = (act: number, best: object | null): string => markup(storeAt({ ...lost, run: { ...lost.run, act }, diary: { ...NEW_DIARY, best } } as unknown as GameState), boxAt(form));
   for (const act of [1, 2, 3, 4]) {
-    expect(says(act, { deals: 41_865, on: "The Receiver", of: 9000 }).replace(/<style.*?<\/style>/gs, "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " "), `act ${act}`).toMatch(/You lost .*Your biggest landing: 41,865 on the Receiver/);
+    expect(says(act, { deals: 41_865, on: "Her Highness", of: 9000 }).replace(/<style.*?<\/style>/gs, "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " "), `act ${act}`).toMatch(/You lost .*Your biggest landing: 41,865 on Her Highness/);
     expect(says(act, null)).not.toContain("biggest-landing");
   }
 });
