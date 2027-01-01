@@ -91,7 +91,6 @@ import { Brings } from "./brings.tsx";
 import { broughtBy } from "./brought.ts";
 import { LiftFlight } from "./lifted.tsx";
 import { SignAnswers, goesOut } from "./answers.tsx";
-import { useDeathNear } from "./death.tsx";
 import { LetOff, saidThen } from "./let-off.tsx";
 import { NoBrakes } from "./brakes.tsx";
 import { PayFlight, PaysHere, Pours, SpotMoves, SpotThing, WayUp, guardOf, liveThings, thingAt, wakes, wouldDo } from "./spot-board.tsx";
@@ -921,7 +920,6 @@ const UNDO_REACH = 38;
 export function Fight(props: Props) {
   const { model: m, send, box } = props;
   const underStory = useStrips(m.shell.intro, box.size.w);
-  useDeathNear(m.obs ?? null);
   const on = useHandOn(), text = useTextFactor();
   const touched = useRef(false);
   /** The card the press under way went down on: its click is that card's, whatever has come under the pointer by then. */

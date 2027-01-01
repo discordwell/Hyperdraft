@@ -8,12 +8,8 @@ import { useEffect, useState } from "react";
 import type { DesignBox, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { FIGHTS } from "../content/keys.ts";
-import { art } from "./art.tsx";
-import { paintedBy } from "./deaths.ts";
 import { kerbH } from "./kerb.tsx";
 import { CURVE } from "./pace.ts";
-import type { SkateObs } from "./shape.tsx";
 import { COSTS } from "./skin/palette.ts";
 
 /** ms: the fight's last picture, the painting's coming down, how long it stands, and its way back. */
@@ -29,27 +25,15 @@ const LIES = { desk: { x: 0.022, wide: 0.555, edge: 9, foot: 36, turned: -1.3, t
 /** Over the whole page less of its height is seen than is painted: so much of that is cut from its top, the rest from its foot, which is only ground. */
 const FROM_TOP = 0.28;
 
-/**
- * A page comes once its pictures are there, so on a slow line she lay there for seconds before the painting came (the public page, 1 January
- * 2027). It is fetched as soon as it may be wanted: from the first turn at a hard fight and a boss's, else when she is down to two fifths.
- */
-export function useDeathNear(o: SkateObs | null): void {
-  const enc = o?.screen.view === "encounter" ? o.screen : null, near = o !== null && enc !== null && ((FIGHTS[enc.case.id.replace(/_/g, "-")]?.tier ?? "normal") !== "normal" || o.run.hp * 5 <= o.run.maxHp * 2);
-  const by = near ? paintedBy(enc.enemies.filter((e) => e.hp > 0).map((e) => String(e.enemy))).join() : "";
-  useEffect(() => {
-    for (const key of by === "" ? [] : by.split(",")) new Image().src = art.picture(key)!;
-  }, [by]);
-}
-
 export function Death(props: { readonly picture: string; readonly box: DesignBox; /** The page has come out of the fight just now, and things may move. */ readonly comes: boolean; readonly onThere: () => void; readonly says: string; /** What is written on its edge, and opens more (album.tsx). */ readonly edge: ReactNode }): ReactNode {
   const { size } = props.box, form = props.box.form === "phone" ? "phone" : "desk", lies = LIES[form], page = size.h - kerbH(props.box);
   const w = Math.round(size.w * lies.wide), seen = { w: w - 2 * lies.edge, h: Math.round(((w - 2 * lies.edge) * 2) / 3) }, h = lies.edge + seen.h + lies.foot, x = Math.round(size.w * lies.x), y = Math.max(Math.round((page - h) * (form === "phone" ? 0.62 : 0.56)), 4);
   const [there, setThere] = useState(!props.comes);
   useEffect(() => {
     if (there) return props.onThere();
-    const lay = (): void => setThere(true), t = setTimeout(lay, ALL);
+    const lay = (): void => setThere(true);
     window.addEventListener("keydown", lay, { once: true });
-    return () => (clearTimeout(t), window.removeEventListener("keydown", lay));
+    return () => window.removeEventListener("keydown", lay);
   }, [there]);
   // Large, the painting covers the page from side to side, and the white round it is out of sight.
   const k = Math.max(size.w / seen.w, page / seen.h) * 1.004, over = seen.h * k - page, dx = size.w / 2 - (x + w / 2), dy = (seen.h * k) / 2 - over * FROM_TOP - (y + h / 2) - k * (lies.edge + seen.h / 2 - h / 2);
@@ -61,7 +45,8 @@ export function Death(props: { readonly picture: string; readonly box: DesignBox
       {!there && <style>{frames}</style>}
       {/* Whoever stood over her in the fight's last picture doesn't look out from behind the print. */}
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "rgb(7 10 16 / .9)", ...(there ? {} : { animation: `death-dark ${ALL}ms linear both` }) }} />
-      <div style={print}>
+      {/* By its own clock, which stands until the page has come. Regression (the public page, 1 January 2027): by the time of day the painting was a print a third of a second after it came, on a line that kept the page waiting. */}
+      <div style={print} onAnimationEnd={(e) => void (e.animationName === "death-comes" && setThere(true))}>
         <span role="img" aria-label={props.says} style={{ display: "block" }}><Art artKey={props.picture} w={seen.w} h={seen.h} fit="cover" /></span>
         <div style={{ height: lies.foot, display: "flex", alignItems: "center", justifyContent: "flex-end", fontSize: asText(lies.text), lineHeight: 1, pointerEvents: "auto" }}>{props.edge}</div>
       </div>

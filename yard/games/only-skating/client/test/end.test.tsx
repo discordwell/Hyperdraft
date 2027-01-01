@@ -25,6 +25,7 @@ import { Keeps } from "../end.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { NextUp } from "../next-up.tsx";
+import { nextPictures } from "../next.ts";
 import { overNeeds, overPictures, pictureStands, toldAs } from "../over.tsx";
 import { offerOf, readHub } from "../shape.tsx";
 import { seamFromContent } from "../slice.tsx";
@@ -87,6 +88,20 @@ it.each(FORMS)("the words of a lost run stand clear of the painting of how she d
   const print = all.find((e) => e.attrs["role"] === "img")!.up!.attrs["style"]!, words = all.find((e) => e.tag === "h1")!.up!.attrs["style"]!;
   expect(print).toContain("rotate(");
   expect(px(print, "left") + px(print, "width")).toBeLessThan(px(words, "left"));
+});
+
+// Regression (the public page on a slow line, 1 January 2027): she lay there for four seconds while her last page's pictures came.
+it.each(FORMS)("what the last page of a lost run shows is on its way while she may still lose (%s)", (form) => {
+  const s = structuredClone(fightOf(game, fight("a1-clock"), ["kickflip", "kickflip", "ollie", "ollie", "ollie"]));
+  s.run.hp = 1;
+  const page = storeAt(s), soon = nextPictures(engine.observe(s)).slice(0, 8);
+  // The place is the stage's, which stands from the fight on.
+  const shows = (): readonly string[] => [...new Set([...markup(page, boxAt(form)).matchAll(/ src="([^"]+)"/g)].map((m) => m[1]!))].filter((url) => !url.includes("/bg.")), before = shows();
+  page.press("endTurn:ride");
+  page.settleNow();
+  const fresh = shows().filter((url) => !before.includes(url));
+  expect(fresh.length).toBeGreaterThan(1);
+  expect(fresh.filter((url) => !soon.includes(url))).toEqual([]);
 });
 
 // Whoever can fell her has his painting, but for those the gods send, who are still to be drawn: where a file is missing the page says nothing of it, and is the old one.
