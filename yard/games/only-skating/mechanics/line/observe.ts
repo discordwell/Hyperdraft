@@ -209,10 +209,10 @@ function stampWords(es: EncSim, s: LineState): readonly string[] {
   return [`The Limpet ${[...turns, ...(others.length === names.length ? [] : [`makes ${to} free`])].join(", and ")}.`];
 }
 
-/** The Receiver comes out of `her`: that whoever else is left goes with her, and what it wears for the debts she hasn't paid. */
+/** Her Highness comes out of `her`, Velvet: that whoever else is left goes, and what she stands on for the debts Scuff hasn't paid. */
 function outWords(es: EncSim, her: string, velvet: EnemyUid, fells: readonly number[], heard: readonly SpotHeard[]): string {
   const alone = es.enc.enemies.every((e) => e.uid === velvet || fells.includes(e.uid)), owed = heard.find((h) => h.ev === FOE_EV.owed)?.n ?? 0;
-  return `What's in ${her} comes out${alone ? "" : ", and everybody else goes"}.${owed === 0 ? "" : ` It wears ${owed} Block for what you owe.`}`;
+  return `Somebody comes out of ${her}${alone ? "" : ", and everybody else goes"}.${owed === 0 ? "" : ` She stands on ${owed} Block for what you owe.`}`;
 }
 
 /** What the mark over this fight makes of an end of the turn, as the copy that plays it heard; null where it does nothing to it, or none hangs here. `landing`: the one it ends on. */
@@ -248,7 +248,7 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   if (besides !== "") words.push(besides);
   if (landing.trick !== undefined) words.push(landing.trick.says);
   const target = es.enc.enemies.find((e) => (e.uid as number) === foe);
-  // The Receiver comes out by a landing on her, by what one on another leaves for her, or by what her cards and parts do as it lands: the copy knows.
+  // Her Highness comes out by a landing on her, by what one on another leaves for her, or by what her cards and parts do as it lands: the copy knows.
   const her = velvetOf(es), brings = her !== null && run().heard.some((h) => h.ev === LINE_EV.receiver && h.at === "end"), onHer = brings && her.uid === target?.uid;
   const comesOut = brings ? outWords(es, onHer ? "her" : named(es, her.uid), her.uid, landing.fells, run().heard) : null;
   if (comesOut !== null) words.push(comesOut);
@@ -300,7 +300,7 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   if (lets !== null && lets.says !== "") words.push(lets.says);
   if (anyway > 0) words.push(`${whoCloses(aloneOf(es, (uid) => landing.fells.includes(uid) || go.has(uid)))} for ${anyway} all the same${closed?.n === 0 ? `: that's ${anyway * hangs(es, s)} points on your line, and nothing off you` : ", and no Block stops it"}.`);
   if (goesOn) words.push("Your turn goes on.");
-  // Where the Receiver is about, what it makes of the Block she has left is as true of a landing as of a ride.
+  // Where Her Highness is about, what it makes of the Block she has left is as true of a landing as of a ride.
   // So is what those it leaves standing do to the place.
   const heard = spotHearsLandings(es, s);
   const c = goesOn || cleared || (atHer(es) === undefined && velvetOf(es) === null && !heard) ? null : run();
@@ -492,7 +492,7 @@ function named(es: EncSim, uid: number): string {
 }
 
 /**
- * What the Receiver takes of her Block after this end, what it wears and what it hits for then: said of a landing, and of a
+ * What Her Highness takes of her Block after this end, what it wears and what it hits for then: said of a landing, and of a
  * ride. Regression (found, 2026-12-28): of two collars, with Knee Pads giving her Block between them, it said "It takes the 48
  * Block you have left", and one wore 20 and the other 28.
  */
@@ -513,7 +513,7 @@ function shinWords(es: EncSim, heard: readonly SpotHeard[]): readonly string[] {
 /** What the copy has over her own health: enough that no hit in it fells her, so every hit counts (core `forecastTurn`'s). */
 const LENT = 1_000_000_000;
 
-/** What the copy of an end of the turn did: the line after their turn and after her next turn's start, her health and her energy then, the Block the Receiver took and its next move's hits, and the line's events. */
+/** What the copy of an end of the turn did: the line after their turn and after her next turn's start, her health and her energy then, the Block Her Highness took and its next move's hits, and the line's events. */
 type EndCopy = {
   readonly mid: LineState | null;
   readonly after: LineState | null;
@@ -918,7 +918,7 @@ export function lineTell(ev: MechEvent, words: Words): string | null {
     case LINE_EV.velvet:
       return "Velvet stops at 1.";
     case LINE_EV.receiver:
-      return "The Receiver stands up out of her.";
+      return "Her Highness steps out of her.";
     case LINE_EV.skated:
       return "You skate with her.";
     default:

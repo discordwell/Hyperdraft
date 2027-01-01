@@ -9,7 +9,7 @@
 //
 // A landing is an attack on each foe it reaches (core `computeHit`, `dealHit`): it hits the foe named, and what fells a
 // foe carries on through the next foe's Block, to its right and then round from the left. Velvet's health stops at her
-// floor, and nothing carries past her, at her floor or above it: the line brings no foe in. The Receiver comes out when
+// floor, and nothing carries past her, at her floor or above it: the line brings no foe in. Her Highness comes out when
 // she is hit at 1 (`payload.ts` reads `landedOn`).
 
 import type { CardUid, EffectSource, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";

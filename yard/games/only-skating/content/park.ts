@@ -5,15 +5,18 @@
 // - Velvet has so little health that a deck which got here takes her down in a turn (LN614), so the fight is about the
 //   tricks. Her health stops at 1 (LN620; the line's `velvetFloor`, promise 30), and the hit that takes her there carries
 //   nothing on. Her own moves are offers and a small hit (2.10): she hands Scuff the gods' Sign Here, as the Oathless do.
-// - While Velvet hangs at 1 the Receiver's arm reaches out of her, and hits harder every turn; hit her again, and it
-//   stands up out of her shadow at full health (LN620, promise 31): the true last boss and the hardest foe of the run
-//   (LN601), one bar of health, and the fight is over when that is empty. It is a
-//   collector: the Block she has left after its hit is its to wear, and its hits grow with interest
-//   (mechanics/line/park.ts, which brings it in and counts it). Every second turn, from its first, it takes all her Block
-//   before it hits, if her line rides (`strip`), so she lands by then or pays for the bigger line. Its reach takes a trick
-//   off a line that rides, one the crowd didn't call while there is one (`pocket`).
+// - While Velvet hangs at 1 an arm reaches out of her, and hits harder every turn; hit her again, and Her Highness steps out of
+//   her at full health (LN620, promise 31): the true last boss and the hardest foe of the run (LN601), one bar of health, and
+//   the fight is over when that is empty. The Block Scuff has left after her
+//   move is hers to stand on, and every move on her line makes the next one harder (mechanics/line/park.ts, which brings her
+//   in and counts it). Every second turn, from her first, she takes all Scuff's Block before she hits, if the line rides
+//   (`strip`), so Scuff lands by then or pays for the bigger line. Her arabesque takes a trick off a line that rides, one the
+//   crowd didn't call while there is one (`pocket`).
+//   2026-12-31, the owner's own, kept: "daemon princess (they are very strong and everyone loves them and they never mess up
+//   their ballet moves)", and "IDK daemon princess just seems kinda funny as a final enemy". She is that one: very strong,
+//   loved by everybody in the park, and never a wrong step, not even when she is hit or when she dies.
 // - A crowd is there, and asks what she came to do (mechanics/line/crowd.ts): each trick of the kind she calls pays more
-//   than the one before it, all fight, which the Receiver's health is set against.
+//   than the one before it, all fight, which her health is set against.
 // - *Skate with her* is the line's (`skate`, promise 32), and the secret ending the story's.
 //
 // Act 4 is one road (core `ActDef.road`): the pump room, a Rest, and then the park (LN613: "just a fire, and the final
@@ -37,28 +40,28 @@ export const PARK = "a4-park";
 
 export { PARK_LEVEL };
 export type { ParkLevel };
-/** The Receiver's odd rule beside the Block it takes: its hits are this much harder every turn, from its arm's first. */
+/** Her Highness's odd rule beside the Block she takes: her hits are this much harder with every move on her line, from her arm's first. */
 export const INTEREST: FoeHabit = { does: "interest", n: PARK_LEVEL.regular.grows, hard: PARK_LEVEL.hard.grows };
 
 /** Velvet: an offer with a small hit, and a shove; held up at 1, the arm that comes out of her. */
 const velvet = (at: ParkLevel): Foe => ({
   name: castName("villain"),
   hp: at.velvet,
-  traits: [{ id: "cannot_fall", name: "Cannot Fall", says: "She stops at 1 health. Then something reaches out of her, harder every turn, until you land on her again." }],
+  traits: [{ id: "cannot_fall", name: "Cannot Fall", says: "She stops at 1 health. Then an arm comes out of her and hits harder every turn, until you land on her again." }],
   cycle: [move("Make an Offer", "reach", hit(3), debtWord("sign")), move("Shove", "fist", hit(4))],
-  other: [move("Reach Out of Her", "reach", hit(at.arm), line("collect"))],
+  other: [move("One Arm", "reach", hit(at.arm), line("collect"))],
 });
 
-/** The Receiver: a long reach and two hooks, after each of which it takes the Block she has left, and between them, every second turn, the blow before which it takes all of it from a line that rides. Its interest is on every one. */
+/** Her Highness: an arabesque and a pirouette, after each of which she takes the Block Scuff has left, and between them, every second turn, the great leap, before which she takes all of it from a line that rides. What her line has grown to is on every one. */
 const receiver = (at: ParkLevel): Foe => {
-  const all = move("Take It All", "club", line("strip"), hit(at.all), line("collect"));
+  const all = move("Grand Jeté", "club", line("strip"), hit(at.all), line("collect"));
   return {
     name: castName("holder"),
     hp: at.hp,
     habit: INTEREST,
     takes: { regular: PARK_LEVEL.regular, hard: PARK_LEVEL.hard },
-    traits: [{ id: "collects", name: "Collector", says: "It hits harder by half the Block it wears. Every second turn it takes all your Block before it hits, if you ride." }],
-    cycle: [all, move("Reach", "reach", hit(at.reach), line("pocket", 1), line("collect")), all, move("Hooks", "hook", hits(at.hooks, 2), line("collect"))],
+    traits: [{ id: "collects", name: "Everybody Loves Her", says: "Even your Block. She stands on what you have left, and kicks harder by half of it." }],
+    cycle: [all, move("Arabesque", "reach", hit(at.reach), line("pocket", 1), line("collect")), all, move("Pirouette", "hook", hits(at.hooks, 2), line("collect"))],
   };
 };
 

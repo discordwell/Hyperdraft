@@ -3,7 +3,7 @@
 //
 // A landing reads the bar before it deals (7.1: "the bar is read before the damage"): `landed` and each `ultimate` are
 // emitted first, so the damage that follows in the step is the landing's (MechAbout.shares), and the debt hears the bar
-// the line held. Then the landing deals (`landing.ts` `deal`), brings the Receiver out of Velvet hit at 1 (promise 31),
+// the line held. Then the landing deals (`landing.ts` `deal`), brings Her Highness out of Velvet hit at 1 (promise 31),
 // pays Dead Hang's held hit while a foe stands (promise 14), gives Marble Bearings' and Patchwork Deck's Block, and the
 // line is emptied. Every other end is a ride (`ride.ts` `rideOn`): an empty line can only stay on, and it counts the
 // same (2.1; LN652).
