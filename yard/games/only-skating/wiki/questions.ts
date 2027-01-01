@@ -1543,7 +1543,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "sign-not-done",
       q: "Do I lose anything if I don't do what the sign says?",
-      a: "Mostly no: you only miss what the trick pays. But a few places take health or a card from you every turn, and later there are some where every landing costs you health until you've done the trick. The sign says so.",
+      a: "Mostly no: you only miss what the trick pays. But a few places take health or a card from you every turn, and later there are some where every landing gets you hit until you've done the trick. The sign says so.",
       also: ["Do I have to do the trick of the place?", "Can I ignore the sign and just fight?", "Do I have to do what the sign says?", "Is the sign an order?", "What happens if I ignore the spot's trick?"],
     },
     {
@@ -1579,7 +1579,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "price-tag",
       q: "What is a price tag?",
-      a: `It hangs in some rooms of Act 3 on Hard, and one kind of trick costs nothing there. Each turn, your first trick of each other kind costs you ${PRICE} health, so all three cost ${3 * PRICE}. A second one of a kind costs nothing, and Block doesn't stop it.`,
+      a: `It hangs at ${place("a3-first-brooms")}, in Act 3 on Hard, and one kind of trick costs nothing there. Each turn, your first trick of each other kind costs you ${PRICE} health, so all three cost ${3 * PRICE}. A second one of a kind costs nothing, and Block doesn't stop it.`,
       also: ["Why did my trick cost me health?", "Why do I lose health when I play a trick?", "What does the tag on the map mean?", "How do I not pay a price tag?", "Which kind of trick costs nothing here?", "Does Block stop a price tag?"],
     },
   ],

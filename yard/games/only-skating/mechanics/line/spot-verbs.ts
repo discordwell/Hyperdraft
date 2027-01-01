@@ -57,6 +57,8 @@ export const SPARES: SpotMark = wordsOnly({ does: "spares" });
 export const OVER: SpotMark = { does: "over" };
 /** What it costs her, with its minus where that is anything; and what it hits them for. */
 export const costs = (n: number): SpotMark => ({ does: "costs", n: n === 0 ? "0" : `\u2212${n}` });
+/** What it hits her for, which her Block meets. */
+export const hits = (n: number): SpotMark => ({ does: "hits", n: `${n}` });
 /** Half of what her landing comes to. */
 export const HALF = "1/2";
 /** What is said after the number a place's own will be next turn (`SpotDoes` "grows"). */
@@ -227,8 +229,10 @@ export type SpotRow = {
 };
 
 /** What a place does to her, and the sentence that says it before: on the button, or on the sign of who is next in. */
-/** `noHit`: it is health lost, and Block does not stop it. `hit`: what a landing costs is a hit, and Block does. */
-export type SpotBlow = { readonly n: number; readonly says: string; readonly noHit?: true; readonly hit?: true };
+/** `noHit`: it is health lost, and Block does not stop it. `hit`: what a landing costs is a hit, and Block does; `hook`: of somebody it fells, so that no hit stands over him and LAND alone has the number. `by`: the one of them who is seen to strike it, by uid. */
+export type SpotBlow = { readonly n: number; readonly says: string; readonly noHit?: true; readonly hit?: true; readonly hook?: true; readonly by?: number };
+/** What moves on the stage as one of them hits her out of his turn because she landed (`SpotBlow.by`): he does. */
+export const HE_STRIKES = "he-strikes";
 
 // ---- what it pays --------------------------------------------------------------------------------------------------------
 
