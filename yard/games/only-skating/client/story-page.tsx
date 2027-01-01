@@ -88,8 +88,8 @@ function useComes(n: number, level: MotionLevel): { readonly ms: number; readonl
 }
 
 function StoryBeside(props: StoryProps) {
-  const { box, picture } = props, k = unitOf(box), { ms, first } = useComes(props.n, props.level), { iron, stone } = kerbOf(box), H = box.size.h - (picture.whole === true ? 0 : kerbH(box));
-  const at = picture.whole === true ? { picture: { x: 0, y: 0, w: box.size.w, h: H }, said: { x: 0, y: 0, w: 0, h: 0 }, px: 0 } : besideOf(box, picture.lines, { signs: props.strips !== true, strips: props.strips === true }, useTextPx(), picture.wide), rect = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h });
+  const { box, picture } = props, k = unitOf(box), { ms, first } = useComes(props.n, props.level), { iron, stone } = kerbOf(box), H = box.size.h - (picture.whole === true ? 0 : kerbH(box)), as = useTextPx();
+  const at = picture.whole === true ? { picture: { x: 0, y: 0, w: box.size.w, h: H }, said: { x: 0, y: 0, w: 0, h: 0 }, px: 0 } : besideOf(box, picture.lines, { signs: props.strips !== true, strips: props.strips === true }, as, picture.wide), rect = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h });
   return (
     <div data-region="scene" style={{ position: "absolute", inset: 0, ...unit(k) }}>
       <Round picture={picture.picture} w={box.size.w} h={H} />

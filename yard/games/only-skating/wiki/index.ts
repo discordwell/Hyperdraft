@@ -18,6 +18,7 @@ import type { OwnPart, OwnSign } from "../../../packages/wiki/src/own.ts";
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import type { CardId, CaseId, EnemyId, Game } from "../../../packages/core/src/index.ts";
 import { andList, enemyMaxHp } from "../../../packages/core/src/index.ts";
+import { CREDITS } from "../client/credits.ts";
 import { signRows, thingGlyph } from "../client/place-marks.ts";
 import { LIES_ON, card, fight, foe as foeId } from "../content/keys.ts";
 import { game } from "../content/index.ts";
@@ -146,6 +147,8 @@ export const wikiData: PackWikiData = {
   mechChips,
   hitGlyph,
   sectionTitles: { line: "The line", debt: "Debts" },
+  // What the game takes from elsewhere, the same list its own credits page draws.
+  credits: CREDITS,
   differ: START,
   own: {
     caseParts,
