@@ -71,6 +71,7 @@ import { SPOTS, spotOf } from "./spots.ts";
 import { ONE_BAR, manyAt } from "../mechanics/debt/daemons.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { SIDE_BY_SIDE } from "./side-by-side.ts";
+import { standsIn } from "./stands-in.ts";
 import { PAINTED } from "./painted-spans.ts";
 import { bareHead } from "./hammers.ts";
 import { HIGHEST, headOn, upOf } from "./plank.ts";
@@ -205,6 +206,16 @@ const FOE_SCALE: Readonly<Record<string, number>> = {
   weeper: inScuffs(1.1),
   heel: inScuffs(1.1),
   two_for_one: inScuffs(1),
+  two_for_one_half: inScuffs(0.55),
+  // Those on beasts are longer than they are high, and the great ones as high as a fight has room for under what stands over their heads.
+  hill_bomb: inScuffs(1.55),
+  good_boy: inScuffs(1.3),
+  seen_it: inScuffs(1.7),
+  fine_print: inScuffs(1.6),
+  butchers_bill: inScuffs(2.1),
+  old_bellyful: inScuffs(1.9),
+  too_much: inScuffs(2.05),
+  told_you_so: inScuffs(2.1),
   swarm_mother: inScuffs(0.95),
   shrine_walker: inScuffs(2.0),
   marshal: inScuffs(1.22),
@@ -273,13 +284,13 @@ const KEEPS: Readonly<Record<string, Reach>> = { brute: { left: 0.6, right: 0.45
   old_no: { left: 0.74, right: 0.35 }, ...Object.fromEntries(["no_spin", "no_grind", "no_hands", "no_flip"].map((k) => [k, { left: 0.2, right: 0.2 }])), };
 export function spanOf(art: string): Reach {
   const id = figureId(art) ?? "";
-  return KEEPS[id] ?? PAINTED[id] ?? WIDEST;
+  return KEEPS[id] ?? PAINTED[id] ?? PAINTED[standsIn(id)] ?? WIDEST;
 }
 /** How high a foe stands as a share of its drawn height, what is over its head with it: its intent's row stands on that. */
 export function crestOf(enemy: string): number {
   // One of the Two Brothers with his end of the plank all the way up.
   if (enemy === "brother") return HIGHEST;
-  return (PAINTED[looksLike(enemy)] ?? PAINTED[enemy])?.top ?? 1;
+  return (PAINTED[looksLike(enemy)] ?? PAINTED[enemy] ?? PAINTED[standsIn(enemy)])?.top ?? 1;
 }
 /** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him), or no part of what the place does to them. */
 const APART = 0.5;
@@ -928,7 +939,7 @@ export const sceneOf: SceneOf = (m, box) => {
         const f = placeOf(there, e.uid as number);
         const many = manyOf(e, enc), figure = `${look.figureArt(drawnAs(e))}${many > 1 ? `~${many}` : ""}`, coming = onHisWay(e, m);
         const held = heldNow(e, m.view), ready = held ? HELD : (m.view?.encounter?.turn ?? 0) > enc.turn ? undefined : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
-        const his = { ...(many > 1 ? { bodies: bodiesNow(e, m) } : {}), ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(!held && (m.view?.encounter?.turn ?? 0) <= enc.turn && showsMove(e, enc) ? { [moveMood(e.intent!.name)]: 1 } : {}), ...(e.enemy === "bedtime" ? { late: turnsWaited(now?.statuses ?? e.statuses) } : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
+        const his = { ...(has(e, "in_the_air") ? { air: 1 } : {}), ...(many > 1 ? { bodies: bodiesNow(e, m) } : {}), ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(!held && (m.view?.encounter?.turn ?? 0) <= enc.turn && showsMove(e, enc) ? { [moveMood(e.intent!.name)]: 1 } : {}), ...(e.enemy === "bedtime" ? { late: turnsWaited(now?.statuses ?? e.statuses) } : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
         return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(held ? { staysReady: true as const } : {}), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...(waits.includes(e) ? { value: litBy(e.enemy as string)!.dark } : coming ? { value: ON_HIS_WAY.value } : {}) };
       }),
       ...freed(m, enc, there, local),
