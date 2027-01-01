@@ -278,7 +278,8 @@ function ComerClose(props: { readonly at: string; readonly who: Comer; /** The s
     <span data-comer={who.key} style={{ display: "flex", flexDirection: phone ? "row" : "column", alignItems: phone ? "flex-start" : "center", gap: phone ? 8 : 6, width: props.later === undefined ? z.w : z.w * 1.45, textAlign: phone ? "left" : "center", fontSize: phone ? 13 : "var(--fs-sm)", lineHeight: phone ? 1.22 : 1.3 }}>
       <Named title={who.name} line={who.says} page={foePage(who.key)} style={{ flex: "none" }}>{picture}</Named>
       <span style={{ display: "flex", flexDirection: "column", alignItems: phone ? "flex-start" : "center", gap: 3, minWidth: 0 }}>
-        <span style={{ color: GODS_SAY_INK }}>{props.at}</span>
+        {/* Who comes before him stands with it. Regression (the same stranger's second debt): two Skinners were there first, and the page had said nothing of them but under the pointer. */}
+        <span style={{ color: GODS_SAY_INK }}>{props.at}{who.people === null ? "" : `, after ${who.people}`}</span>
         <span className="row" style={{ gap: 7, alignItems: "center", flexWrap: "nowrap" }}>
           <span className="display" style={{ fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", lineHeight: 1 }}>{who.n > 1 ? `${who.n} ` : ""}{who.name}</span>
           <Named title={`${who.hp} health`} line={who.n > 1 ? "Each of them." : who.people === null ? "All of it." : `After ${who.people}.`} style={{ background: COSTS.theirs, color: COSTS.bone, border: `2px solid ${COSTS.theirsDeep}`, padding: "1px 6px 0", fontFamily: "var(--font-display)", fontSize: z.px, lineHeight: 1 }}>{who.hp}</Named>
