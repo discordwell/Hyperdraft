@@ -110,6 +110,8 @@ export type TookBy = "place" | "debt";
  * of it (`LineView.lands`, `LineView.ride`: promises 3 and 4), which the line's tests hold to the same step.
  */
 export type End = {
+  /** What the gods' daemons make of a landing, in a sentence or two (`LandPrice.own`). */
+  readonly his?: string;
   readonly key: ActionKey;
   readonly kind: EndKind;
   /** The foe a landing or a skate names; null for a ride, and for a landing on the spot's thing. */
