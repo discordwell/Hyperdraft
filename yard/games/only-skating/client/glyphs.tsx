@@ -57,7 +57,6 @@ const god = (k: Kind): string => `<g transform="translate(12 12) scale(0.76)">${
 const fly = (x: number, y: number, turn: number, k: number): string => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${k})">${cut("M0-9.600a2.700 2.700 0 0 1 2.500 3.700C3.300-5 3.600-3.400 3.600-1.400c0 5-1.300 9.600-3.600 9.600s-3.600-4.600-3.600-9.600c0-2 .3-3.600 1.100-4.500A2.700 2.700 0 0 1 0-9.600Z") + cut("M-4.400-3.800L-8.600 5.600c-.7 2.400 1.800 3.600 3.300 2L-3.600 4.400C-4.400 1.800-4.700-1-4.400-3.800ZM4.400-3.800L8.600 5.600c.7 2.400-1.800 3.600-3.300 2L3.600 4.400C4.400 1.800 4.700-1 4.400-3.800Z")}</g>`;
 
 /** The gods' crack through a dark ring: a Bailiff's Dues (the look's chip). */
-const dues = `<g transform="translate(12 12) scale(0.76)"><path fill-rule="evenodd" d="${icons["dues"]}" fill="${PALETTE.pitch}" stroke="${PALETTE.violet}" stroke-width="2"/><path d="M-4-14L1-6L-3 0L3 4L1 14" fill="none" stroke="${PALETTE.violet}" stroke-width="4"/><path d="M-4-14L1-6L-3 0L3 4L1 14" fill="none" stroke="${PALETTE.pitch}" stroke-width="1.45"/></g>`;
 
 /** A skate spot's shape, drawn as the symbol of the kind it helps (the pack's `SHAPE_KIND`; LN617, LN638). */
 const spot = (shape: SpotShape, title: string): G => ({ svg: kind(SHAPE_KIND[shape]), title });
@@ -184,7 +183,6 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   "mark-flip": { svg: strip("M1.600 22.400L7.200 15.400", 4.2) + lash("M7 15.800C10.600 10.600 2.600 7.400 7.400 3.400c4.400-3.400 10.600.2 9 4.800-1.300 3.700-5.400 4.400-4.200 7.800 1 2.700 4.800 2.700 7.400.6", 2.5) + lash("M20.200 11.800l.5 2.300M23.300 14.700l-1.500.8M23 19.400l-1.600-1.200", 1.7), title: "The whip" },
   "mark-hands": { svg: `<g transform="translate(9.800 14.400) rotate(-132) scale(.94)">${strip("M0 3V22", 4) + cut("M-4.300-4.600h8.600l.4 6.600c-.6 2.400-2.400 3.600-4.700 3.600s-4.100-1.200-4.700-3.600Z") + lash("M-3.300-3.600L-4.400-10.200M-1.100-4L-1.400-12M1.100-4L1.600-11.800M3.300-3.600L4.600-9.600", 1.9) + lash("M4 2.200L8.600-2.400", 2.2)}</g>`, title: "The arm" },
   // ---- statuses on a foe, and her marks ----
-  dues: { svg: dues, title: "Dues" },
   grows: { svg: cut("M8.5 1.8h13.7v13.7h-4.8V10L5.3 22.1 1.9 18.7 14 6.6H8.5Z"), title: "Next turn" },
   grabbed: { svg: inFist(dot(11, 3.6, 3.3) + strip("M8.4 9.8L3.4 2.2M13.6 9.8L18.6 2.2", 2.8) + cut("M7.4 8.2H14.6V9.4H7.4Z"), "translate(11.4 17) scale(.875 .7)"), title: "Grabbed" },
   roped: { svg: `<path d="M1.5 6.5H22.5V10H20V21H16.4V10H7.6V21H4V10H1.5Z" fill="${KIND_INK.grind}"/>` + strip("M10.6 1.5V3.6C10.6 6.2 15.4 5.8 15.4 8.5S8.6 10.5 8.6 13.3S15.4 15.2 15.4 18V23", 3), title: "Roped" },

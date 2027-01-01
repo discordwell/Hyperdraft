@@ -660,7 +660,7 @@ export const VALUE = {
 
 /**
  * The glyphs the client draws (glyphs.tsx gives every one, in the packet's line; no part draws a name not here). The
- * shell's plates draw a status by its id, so the pack's status ids are here (content/keys.ts `STATUS`: `dues`; line/foes.ts
+ * shell's plates draw a status by its id, so the pack's status ids are here (line/foes.ts
  * `FOE_STATUS`: `lantern`, `oath`, `cue`, `yanked`, `interest`), and her marks (`grabbed`, `roped`, `whistled`, `marked`, `heckled`, `shorthanded`), a trick of hers that sticks to him (`framed`). Each kind of trick has one symbol everywhere it is shown (LN617): on a
  * card, on the bar, on a spot, on its god's blessings and its Bailiff (`god-<kind>`, the kind's symbol cut as the gods'
  * crack).
@@ -675,7 +675,7 @@ export const GLYPHS = [
   // what a hit that grows by itself will be the next time
   "grows",
   // statuses on a foe, and her marks
-  "dues", "lantern", "oath", "yanked", "interest", "grabbed", "roped", "whistled", "marked", "heckled", "shorthanded", "framed",
+  "lantern", "oath", "yanked", "interest", "grabbed", "roped", "whistled", "marked", "heckled", "shorthanded", "framed",
   // whom no landing reaches as he stands, and a card of hers that somebody has until he falls
   "unreached", "kept",
   // who is held to his weakest hit (You're Doing Great)
@@ -795,7 +795,6 @@ export const TERM = {
   act: "act",
   drawPile: "draw-pile",
   discardPile: "discard-pile",
-  dues: "dues",
 } as const;
 
 /**
