@@ -32,7 +32,7 @@ import type { BlessingId, Kind, LineState } from "../mechanics/types.ts";
 import { BLESSINGS, DEBT, KINDS, LINE } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
 import { CREDITS } from "./credits.ts";
-import { owing } from "./doors.ts";
+import { DEBTS, owing } from "./doors.ts";
 import { engine } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
@@ -786,28 +786,30 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("ending-lost", s);
   });
 
-  // A debt at Act 1's boss (synthesis 7.1): a blessing of the Carver taken, so his Bailiff walks in on
-  // the first turn beside the Pay Wagon; spins built to four over the turns it takes, the counter under the bar saying
-  // how many more as it comes within reach; the 720 on the bar to land (`compose:boss`); landed, the feat lets the debt
-  // go (LN263, LN498) and the gods say the owner's line.
+  // A debt at Act 1's boss (synthesis 7.1): a blessing of the Carver taken, so Hill Bomb stands beside the Pay Wagon;
+  // spins built to four over the turns it takes, and a trick of every other kind put to them, the counter under the bar saying
+  // how many more as it comes within reach; the 4x4 on the bar to land (`compose:boss`); landed, he goes home with the debt
+  // (LN263, LN498) and the gods say the owner's line.
   moment("a feat at the boss", () => {
-    let s = withHealth(at("a1_boss", { deck: kindDeck("spin"), owes: ["frenzy"] }), TOUGH);
-    if (!mechIn(s).debt.owed.some((d) => d.stands !== null)) throw new Missed("the boss opens with no Bailiff standing for the debt");
-    push("boss-bailiff", asDrawn(s));
+    let s = withHealth(at("a1_boss", { deck: [...kindDeck("spin"), ...KINDS.filter((k) => k !== "spin").flatMap((k) => tricksOf(k).slice(0, 2))], owes: ["frenzy"] }), TOUGH);
+    if (!mechIn(s).debt.owed.some((d) => d.stands !== null)) throw new Missed("the boss opens with nobody beside him for the debt");
+    push("boss-daemon", asDrawn(s));
     let counted = false;
-    s = kindLine(s, "spin", lineTuningOf(s).seven20, (x) => {
-      if (!counted && mechIn(x).line.counter !== null) {
-        counted = true;
-        push("line-counter", asDrawn(x));
-      }
-    });
+    const counts = (x: S): void => {
+      if (counted || mechIn(x).line.counter === null) return;
+      counted = true;
+      push("line-counter", asDrawn(x));
+    };
+    for (const k of KINDS.filter((x) => x !== "spin")) s = kindLine(s, k, 1, counts);
+    s = kindLine(s, "spin", lineTuningOf(s).seven20, counts);
+    for (const k of KINDS.filter((x) => x !== "spin")) s = kindLine(withEnergy(s), k, 1, counts);
     if (!counted) missed.push("the counter never showed under the bar while the spins were built");
     push("boss-720", asDrawn(s), [composeTag("boss")]);
     // On whoever stands before the Wagon, and through him into it.
     const land = END.land(foeOf(s, "unpaid"));
     blow("boss-720-land", asDrawn(s), land);
     const after = press(s, land);
-    if (skateObs(after).gods.letGo === 0) throw new Missed("the 720 let no debt go");
+    if (skateObs(after).gods.letGo === 0) throw new Missed("the 4x4 sent nobody home");
     push("boss-let-go", asDrawn(after));
   });
 
@@ -848,11 +850,11 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("line-held", asDrawn(s));
   });
 
-  // A Bailiff in a plain fight while she owes (every fight until the debt is paid).
-  moment("a Bailiff comes in", () => {
-    const s = at("a1_first_boots", { owes: ["callus"] });
-    if (!mechIn(s).debt.owed.some((d) => d.stands !== null)) throw new Missed("no Bailiff stands for the debt");
-    push("bailiff-in", s);
+  // One of the gods' at his own stop, his small ones all before her.
+  moment("his own fight", () => {
+    const before = DEBTS["him-1-grind"]!(1), s = press(before, must(before, (k) => k.startsWith("travel:"), "way on to him"));
+    if (mechIn(s).debt.here?.is !== "him") throw new Missed("it is nobody's fight");
+    push("daemon-in", s);
   });
 
   // Her marks, each reached by the foes' own acts, with a line built after: the Provost's man whistles (she cannot ride),

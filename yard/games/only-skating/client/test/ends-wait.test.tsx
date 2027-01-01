@@ -84,7 +84,7 @@ it("turns the page once whoever fell last lies there, on every place, at Normal 
 it("turns the page once she lies there, on every place, at Normal and at Fast, and takes nothing before that for the end", () => {
   for (const place of FIGHT_KEYS) for (const [speed, factor] of SPEEDS) {
     let s = edit(game, opens(place), (es) => void (es.run.hp = 1));
-    for (let i = 0; i < 6 && inFight(s); i++) {
+    for (let i = 0; i < 20 && inFight(s); i++) {
       const { state, laid } = ends(tricksFor(s, [[1, "spin"], [1, "flip"]]), endsOf(s).find((k) => k === "endTurn:ride") ?? endsOf(s)[0]!, speed);
       const over = laid.flatMap((c) => { const e = endingIn({ ...c, replay: 1 }); return e === null ? [] : [{ how: e.how, at: c.at }]; }), cut = laid.filter((c) => has(c, "cut"));
       s = state;

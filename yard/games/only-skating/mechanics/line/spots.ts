@@ -99,10 +99,13 @@ function leavesNobody(es: EncSim, s: LineState, landing: Landing): boolean {
   return (over ? his : es.enc.enemies.map((e) => e.uid as number)).every(down);
 }
 
+/** Whether a landing beats the boss here, though the fight goes on with one of the gods' beside him: the boss's rule is over with him, and does nothing to her any more. */
+const beatsHim = (es: EncSim, s: LineState, l: Landing): boolean => ((bosses) => bosses.length > 0 && bosses.every((uid) => l.fells.includes(uid) && !l.up.includes(uid)))(bossesHere(es, s));
+
 /** The health a landing costs her at the place, or null: nothing where it wins the fight, nor once Bail Money has caught her this turn (`LineState.bailed`). */
 export function landCosts(es: EncSim, s: LineState, landing: Landing): SpotBlow | null {
   const at = here(pastShut(es, landing), s);
-  const blow = s.bailed || leavesNobody(es, s, landing) ? null : (at?.row.landCosts?.(at, landing) ?? null);
+  const blow = s.bailed || leavesNobody(es, s, landing) || beatsHim(es, s, landing) ? null : (at?.row.landCosts?.(at, landing) ?? null);
   return blow === null || blow.n <= 0 ? null : blow;
 }
 /** The place takes it. */
@@ -179,6 +182,7 @@ export function would(es: EncSim, s: LineState, end: SpotEnd): SpotDid | null {
 
 /** A landing with what it would do at the spot on it; one that keeps the next ones away ends the fight by clearing the room. */
 export function withTrick(es: EncSim, s: LineState, foe: number | null, l: Landing, clears: boolean): Landing {
+  if (!l.endsFight && beatsHim(es, s, l)) return l;
   // One who goes home for the trick is nobody left to fight: the row is asked of the landing as the one that wins.
   const landing = !l.endsFight && openAt(es, s) !== null && leavesNobody(es, s, l) ? { ...l, endsFight: true } : l;
   const trick = would(es, s, foe === null ? { t: "thing", landing } : { t: "land", foe, landing });

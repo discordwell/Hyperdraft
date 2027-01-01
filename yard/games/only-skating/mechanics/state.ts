@@ -85,3 +85,8 @@ export function featsInput(es: EncSim, bar: BarRead, fells: readonly number[] = 
 }
 /** Whether what a feat does here it does to her debts themselves, and not to whoever stands there. */
 export const godsWatch = (es: EncSim): boolean => Number(es.run.act) >= WATCHED;
+
+/** Those the landing under way sends home by its tricks, whatever its blow does to them: nothing climbs out of one of these. Written as it is said, before the blow (`line/payload.ts` `emitSends`), and read by the debt as he falls. */
+const homeward = new WeakMap<object, ReadonlySet<number>>();
+export const sendsHome = (es: EncSim, uids: readonly number[]): void => void (uids.length === 0 ? homeward.delete(es.enc) : homeward.set(es.enc, new Set(uids)));
+export const goesHomeNow = (es: EncSim, uid: number): boolean => homeward.get(es.enc)?.has(uid) === true;

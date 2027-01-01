@@ -12,7 +12,7 @@ import { andList, capitalize, emitMech, toExhausted } from "../../../../packages
 import { numberAt } from "../debt/daemons.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import { debtOf } from "../state.ts";
-import type { Ended, Kind, LineCard, LineState, MarkView } from "../types.ts";
+import type { Bar, Ended, Kind, LineCard, LineState, MarkView } from "../types.ts";
 import { KINDS, LINE, LINE_EV } from "../types.ts";
 import { cardName } from "./card-name.ts";
 import { jams, loseHealth } from "./effects.ts";
@@ -83,7 +83,8 @@ export function handTakes(es: EncSim, s: LineState, uid: number): void {
   emitMech(es, LINE, LINE_EV.baited, uid, () => `The long hand takes ${cardName(es, uid as CardUid)}.`, { card: uid as CardUid });
 }
 /** The trick he has, as it would lie in the line again: twice what it was. */
-const twice = (c: LineCard): LineCard => ({ ...c, points: c.points * 2, put: Object.fromEntries(KINDS.map((k) => [k, c.put[k] * 2])) as LineCard["put"] });
+const doubled = (b: Bar): Bar => Object.fromEntries(KINDS.map((k) => [k, b[k] * 2])) as Bar;
+const twice = (c: LineCard): LineCard => ({ ...c, points: c.points * 2, put: doubled(c.put), ...(c.also === undefined ? {} : { also: doubled(c.also) }) });
 /** She rides on: it is back where it lay, and counts twice. */
 export function handGives(es: EncSim, s: LineState): void {
   const { hand } = watchedOf(s);
@@ -92,7 +93,7 @@ export function handGives(es: EncSim, s: LineState): void {
   keeps(s, { hand: null });
   s.cards.splice(Math.min(hand.at, s.cards.length), 0, c);
   s.trickPoints += c.points;
-  for (const k of KINDS) s.bar[k] += c.put[k];
+  for (const k of KINDS) s.bar[k] = Math.max(0, s.bar[k] + c.put[k] + (c.also?.[k] ?? 0));
   jams(es, s);
   emitMech(es, LINE, LINE_EV.givenBack, c.uid, () => handSays(es, s, "ride", hand.card)!, { card: c.uid as CardUid });
 }
@@ -118,6 +119,6 @@ export function markView(es: EncSim, s: LineState, forced: boolean): MarkView | 
   const { fell, last, hand } = watchedOf(s), c = hand?.card;
   return {
     god, says: MARK_SAYS[god], n: markBlow(es, god), due: strikes(es, s, "ride", forced) !== null,
-    ...(god === "spin" ? { fell } : god === "flip" ? { last } : god === "hands" ? { has: c === undefined ? null : { uid: c.uid, name: cardName(es, c.uid as CardUid), points: c.points, bar: { ...c.put } } } : {}),
+    ...(god === "spin" ? { fell } : god === "flip" ? { last } : god === "hands" ? { has: c === undefined ? null : { uid: c.uid, name: cardName(es, c.uid as CardUid), points: c.points, bar: Object.fromEntries(KINDS.map((k) => [k, c.put[k] + (c.also?.[k] ?? 0)])) as Bar } } : {}),
   };
 }

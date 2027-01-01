@@ -14,7 +14,7 @@ import { handGives, handKeeps, markEnds, underFlies } from "./marks.ts";
 import { notesEnd, watchedOf } from "./watched.ts";
 import { part } from "../../content/keys.ts";
 import { featName, featsOn, nearer, settle } from "../feats.ts";
-import { blessingWorks, blessingsHeld, debtsOwed, featsInput, lineOf } from "../state.ts";
+import { blessingWorks, blessingsHeld, debtsOwed, featsInput, lineOf, godsWatch, sendsHome } from "../state.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import type { BarRead, CardLanding, Landing, LinePayload, LineState, LineView, Sends } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
@@ -296,6 +296,7 @@ function emitLanded(es: EncSim, s: LineState, foe: EnemyUid, bar: BarRead, own?:
 /** Who goes home by the landing's feats, said before its blow as LAND said it: the debt does just that once the landing is over (`debt/fight.ts`). */
 function emitSends(es: EncSim, bar: BarRead, fells: readonly number[]): void {
   const { sends } = settle(featsInput(es, bar, fells));
+  sendsHome(es, godsWatch(es) ? [] : sends.map((x) => x.id));
   if (sends.length > 0) emitMech(es, LINE, LINE_EV.sends, sends.length, undefined, { own: { who: sends.map((x) => ({ id: x.id, feat: featName(x.feat) })) } satisfies Sends });
 }
 
@@ -587,10 +588,12 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   const p = payloadOf(end);
   guardsUp(es, s);
   notesFirstWin(es, s);
-  const made = stampOf(es, s);
   const aim = p?.t === "land" && holdsCard(s) ? aimed(es, s, p.foe as EnemyUid) : null;
   const lands = aim !== null || (p?.t === "thing" && holdsCard(s) && landsOnThing(es, s) !== null);
   notesEnd(es, s, lands ? "land" : "ride", oneWay(es, s));
+  // What the long hand took is back before anything of the ride is counted.
+  if (!lands) handGives(es, s);
+  const made = stampOf(es, s);
   if (lands) {
     if (aim !== null) landOn(es, s, aim);
     else landOnThing(es, s);

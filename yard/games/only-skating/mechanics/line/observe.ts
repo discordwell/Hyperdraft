@@ -30,7 +30,7 @@ import { cardName, nameOfCard } from "./card-name.ts";
 import { chipperView } from "./chipper.ts";
 import { fliesSay, markHere, markView } from "./marks.ts";
 import { watchedOf } from "./watched.ts";
-import { comesApartNow, deedsNow, onBelly } from "./daemons.ts";
+import { comesApartNow, comesThen, deedsNow, moreOfHis, onBelly } from "./daemons.ts";
 import { crowdCards, crowdView } from "./crowd.ts";
 import { energyOver, handSkipped, idleNow, onceOff, readerNow, staleKind } from "./cardop.ts";
 import { clausesOf, comesHidden, fixWords, listens, plainCounts, wouldFix } from "./effects.ts";
@@ -106,7 +106,7 @@ function goesHome(es: EncSim, { sends }: Settlement, fells: readonly number[]): 
   const up = daemonsStanding(es), went = new Map<number, number>(), debt = debtOf(es);
   for (const { id } of sends) went.set(id, (went.get(id) ?? 0) + 1);
   const off = up.filter((x) => (went.get(x.uid) ?? 0) >= x.bodies), left = fells.filter((uid) => !off.some((x) => x.uid === uid));
-  const gone = (d: number): boolean => off.some((x) => x.debt === d) && !comesApartNow(es, left) && up.every((x) => x.debt !== d || off.includes(x) || fells.includes(x.uid)) && debt !== null && !stillToCome(es, debt, d);
+  const gone = (d: number): boolean => off.some((x) => x.debt === d) && !comesApartNow(es, left.filter((uid) => up.some((x) => x.uid === uid && x.debt === d))) && up.every((x) => x.debt !== d || off.includes(x) || fells.includes(x.uid)) && debt !== null && !stillToCome(es, debt, d);
   const debts = [...new Set(off.map((x) => x.debt))].filter((d) => d > 0 && gone(d));
   // One it fells as well is told as felled.
   const who = up.flatMap((x) => ((n) => (n === 0 || fells.includes(x.uid) ? [] : [n < x.bodies || x.bodies > 1 ? `${numberWord(n)} of ${named(es, x.uid)}` : named(es, x.uid)]))(Math.min(x.bodies, went.get(x.uid) ?? 0)));
@@ -244,6 +244,7 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   if (landing.fells.length > 0) words.push(`Fells ${andList(landing.fells.map((uid) => named(es, uid)))}.`);
   const go = goWith(es, s, landing);
   words.push(...fallenWords(es, s, landing, go));
+  if (!landing.endsFight) words.push(...comesThen(es, landing.fells.filter((uid) => !landing.up.includes(uid)), go));
   const besides = es.enc.enemies.flatMap((e) => (landing.up.includes(e.uid) ? (spotRises(es, s, e.enemy)?.besides ?? []) : [])).join(" ");
   if (besides !== "") words.push(besides);
   if (landing.trick !== undefined) words.push(landing.trick.says);
@@ -270,7 +271,7 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   const thrown = hatCoin(es, landing) || (holds(es, "hat_on_the_ground") ? run().heard.find((h) => h.part === "hat_on_the_ground")?.n ?? 0 : 0);
   if (thrown > 0) words.push(`${thrown} coin in the hat.`);
   if (!goesOn || landing.endsFight) words.push(...stampWords(es, s));
-  const all = landing.up.length === 0 && es.enc.enemies.every((e) => landing.fells.includes(e.uid) || go.has(e.uid));
+  const all = landing.up.length === 0 && es.enc.enemies.every((e) => landing.fells.includes(e.uid) || go.has(e.uid)) && !moreOfHis(es, landing.fells.filter((uid) => !go.has(uid)));
   const cleared = all || landing.endsFight;
   // Whom a card of hers fells once it is down (Dominoes) falls to it as well, and with the last of them the room is as empty as if the landing had
   // felled them all. Regression (dealt, 2026-12-28): LAND said nothing of who steps in then, and he hit her for 4.
