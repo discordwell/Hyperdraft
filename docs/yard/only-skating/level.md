@@ -189,6 +189,8 @@ File (8), and the heads at Load-Bearing (8 each, or coin, or a card) stay past h
 
 | | acts | through | plain | hard | the last | small losses an act |
 |---|---|---|---|---|---|---|
+| the strongest, Hard, none | 22 | 18, 19 | 11.8, 7.8 | 13.6, 14.8 | 19.8, 22.1 | 11.7, 3.4 |
+| the strongest, Hard, own | 21 | 12, 17 | 13.3, 9.4 | 15.1, 15.9 | 19.8, 22.7 | 12.1, 3.6 |
 | knows the genre, Hard, none | 21 | 16, 17 | 10.5, 8.5 | 12.2, 9.7 | 18.9, 19.6 | 12.2, 3.4 |
 | knows the genre, Hard, own | 20 | 15, 16 | 11.7, 8.8 | 11.5, 11.8 | 19.7, 23.6 | 12.7, 3.4 |
 | `careful`, Hard, none | 124 | 80, 88 | 12.0, 9.2 | 14.4, 15.3 | 20.8, 22.5 | 11.9, 3.4 |
@@ -196,15 +198,15 @@ File (8), and the heads at Load-Bearing (8 each, or coin, or a card) stay past h
 | the strongest, Regular, none | 20 | 19, 17 | 5.6, 6.1 | 8.3, 7.4 | 16.9, 16.6 | 9.1, 3.4 |
 | knows the genre, Regular, none | 26 | 25, 25 | 5.1, 6.2 | 10.1, 6.9 | 11.7, 12.0 | 7.9, 2.4 |
 
-For whoever knows the genre the act is as dangerous as it was; the careful one comes through 7 to 12 of 100 more often, which is at the edge of what such a count can tell. A plain fight costs what was wanted
-of it (5 to 10). Three in ten cost next to nothing, where it was one in ten, and one in eight more than 20, as before. What decides is whether she has Block for the turn she clears a room on: fought in every room from the act's door, a deck that ends its
-turns with next to none pays 24 where it paid 13, and one with 46 or more 11 where it paid 13.
-An act has 3 small losses in place of 12, half of them the tag's. Half of all runs go through Attendants, a third meet the Collector on his floor, and three in ten meet neither.
+Of 326 acts on Hard 241 are come through where it was 211, so the act is about nine in a hundred easier, most of that with debts owed; her health as she leaves it is the same. Hard fights and the last one cost what they did or a
+little more, and a plain one what was wanted of it (5 to 10) where it cost 12. Three in ten cost next to nothing, where it was one in ten, and one in eight more than 20, as before. What decides is whether she has Block for the turn she clears a room on: fought in every room from the act's door, a deck that ends its
+turns with next to none pays 24 where it paid 13, and one with 46 or more 11 where it paid 13 (that count is from before those blows that go by her own line had an end).
+An act has 3 small losses in place of 12, half of them the tag's. Nearly half of all runs go through Attendants, a third meet the Collector on his floor, and three in ten meet neither.
 
 *The same look elsewhere.* In Act 2 a plain fight has one or two small losses, half of the health goes past Block, and two rooms charge 5 for a landing (Scouts and The Licensed). In the Last Park nothing small is
 the place's: seven tenths of what it takes is the Receiver's own blow.
 
-*The numbers to turn:* `STEPS_IN[3]` (of his first hit), `BLOWS` and the stairs' `steps` (`mechanics/line/spots3.ts`), `FIST` (`spots-hard.ts`). What goes by her own line has an end, 48, or the
+*The numbers to turn:* `STEPS_IN[3]` (of his first hit), `BLOWS` and the stairs' `steps` (`mechanics/line/spots3.ts`), `FIST` (`spots-hard.ts`). If the act is to be as hard again as it was, the first of them goes up. What goes by her own line has an end, 48, or the
 biggest landing of a run is what kills her (a line of 27 tricks brought the door down on her for 216). Tried: a blow from both who step in at
 the Forewarned (3 of 25 decks fell there), 12 for each trick at Three Locks (70 in one blow for a line of six), and fists of 12 (5 to 8 health, where a hard fight
 should cost 10).
