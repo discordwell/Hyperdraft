@@ -27,8 +27,11 @@ export const MARK_SAYS: Readonly<Record<Kind, string>> = {
   hands: "He takes your first trick. Ride on: it's back, twice. Land: he keeps it.",
 };
 
-/** Whose mark hangs over this fight, or null. */
-export const markHere = (es: EncSim): Kind | null => ((here) => (here?.is === "mark" ? here.god : null))(debtOf(es)?.here ?? null);
+/** Whose mark hangs over this fight, or null: it goes out with the debt, wherever she is rid of that (The Bought take one over). */
+export function markHere(es: EncSim): Kind | null {
+  const debt = debtOf(es), here = debt?.here ?? null;
+  return here?.is === "mark" && debt!.owed.some((d) => d.id === here.debt) ? here.god : null;
+}
 /** The health its blow takes in an act. */
 export const markBlow = (es: EncSim, god: Kind): number => ((t) => numberAt(t, t.marks[god], es.run.act, es.run.difficulty === "hard", "blow"))(debtTuning(es.game));
 

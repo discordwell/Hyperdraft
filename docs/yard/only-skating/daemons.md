@@ -1,0 +1,119 @@
+# The gods' daemons
+
+What a gift of the dark gods costs, since 1 January 2027. Before that a Bailiff came to every fight until the debt was paid.
+
+The owner, 31 December 2026: "maybe they give you a few "free" fights before coming to collect. Maybe some things get harder, like they mark some
+fights with a hazard and you have to path around them then kick the daemon's ass to pass. Daemons always show up for act bosses."
+
+In short: a gift works at once and is hers for good. For three stops nobody comes for it. After that one plain fight in every row of the map is
+his: on one of them he stands himself, and his mark hangs over the others. Beat him there and the debt is gone. Go round him, and he stands beside
+the act's boss, one size bigger. Or land the trick he wants to see, right in front of him, and he goes home.
+
+## 1. The road of a debt
+
+`mechanics/debt/road.ts` `layRoad` lays it, once, from where she stands as she takes the gift. The offer shows it with the same function
+(`price.ts` `giftPrice`), so what is shown is what is laid, and it never moves.
+
+- **Three free stops** (`FREE`). They hold two fights on average.
+- **His own stop** is in the fifth row after the gift, or in the sixth, the seventh or the fourth, whichever is the first with room.
+- **His mark** hangs over one fight in each of the other rows, up to the last row of fights.
+- Only plain fights are his: no hard fight, no Rest, Shop or Stash, and nothing in the undercity. One whose people aren't known yet can be his.
+- He takes the fight most roads lead to. Two things always hold from where she stands: one road meets nothing of his, and one comes to him past no
+  mark. Where no fight leaves both true he has none, and waits at the boss alone.
+- Two debts never share a stop, and a clean road is left round both.
+
+What stands at his stop is a fight dealt onto it (`MapState.dealt`, which goes before the stop's own case). When his debt goes, or she has walked past
+him, the fight he drove out is there again.
+
+Nobody leaves an act owing. In Act 4 no daemon comes: Her Highness stands on more Block for each debt still open (`content/park-level.ts` `owed`).
+
+A run saved before this keeps its two newest debts, laid from where she stands, and the older ones are let go (`mechanics/saved.ts` `onTheRoad`).
+
+## 2. The marks
+
+`mechanics/line/marks.ts`. The place keeps its own rule, and the mark's is on top of it. Each pulls at the one question of every turn, to land or to
+ride on, so LAND and RIDE ON both say what it makes of them.
+
+| God | What hangs there | The rule |
+|---|---|---|
+| The Carver | an axe | As a turn ends in which nobody fell, it comes down. Never on turn 1. |
+| The Scab | flies | A landing that fells somebody and leaves another of those who stood there gets everybody it felled up again, whole. |
+| The Kick | a whip | As two turns running end the same way, it cracks. Not where only one way was open to her. |
+| The Catch | a long hand | It takes the first trick of every turn out of her line. Ride on, and it is back, counted twice. Land, and the card is gone for this fight. |
+
+The axe and the whip go past her Block, since both can be kept off altogether. What pays for a fall pays once for each foe, when he stays down.
+
+## 3. Who stands where
+
+Each god has three: small ones who come in numbers, a middle one and a great one (`mechanics/debt/daemons.ts` `DAEMONS`).
+
+| | At his own stop | Beside the boss |
+|---|---|---|
+| Act 1 | the small ones, all at once | the middle one |
+| Act 2 | the small ones, then the middle one | the great one |
+| Act 3 | the small ones, the middle one, then the great one | the great one |
+
+At his own stop the place has no rule. It pays what the fight he drove out would have paid. Beside a boss he is there from the start and does
+nothing on turn 1. Either of the two can be landed on, and what is left of a landing that fells one goes on into the other. With the boss
+down his rule is over and his men go home, and the two who are left finish it. Of two debts the second steps in as the first is gone.
+
+**The trick that sends him home** goes by his size (`mechanics/feats.ts`): four of his kind, or one of it and two others, for a small one; the 4x4 for
+a middle one; the Emperor's Own Groove for a great one. One such line sends one of them, and two in one line send two. It counts right
+in front of him and nowhere else, and it goes before the blow: one whom the landing also fells has gone home. In the last fight, where the gods
+watch from the walls, it counts for every debt.
+
+## 4. What each of them does
+
+`mechanics/line/daemons.ts`. All of it goes by how she ends her turns and by what is in her line (`watched.ts`). The number over his head is
+what comes if she rides on now, and each LAND says what comes after it.
+
+| | The deed |
+|---|---|
+| Skinners | Land, and one of them swings. Ride on, and all of them do. |
+| Hill Bomb | Twice as hard for each turn she doesn't land on him. A landing on him starts him again. |
+| Butcher's Bill | The axe and the whip by turns. What she lands on him in the axe's turn takes something off it. |
+| Weepers | One bar for all of them. |
+| Good Boy | He jumps at a landing on him that doesn't fell him. Past her Block. |
+| Old Bellyful | A landing under his number goes into his belly. One that reaches it brings all of that out with it. A bell every turn. |
+| Heels | Every second turn nothing reaches them, and they come down on her as it ends. |
+| Seen It | A whip, unless she has done a kind of trick this turn that she hadn't in the last. Past her Block. |
+| Too Much | Four blows, one less for each kind of trick in her line. |
+| Two-for-Ones | Two halves climb out of each she fells. |
+| The Fine Print | The last trick in her line, so many times over. Past her Block. |
+| Told You So | Three boards: this turn's and the next two, LAND or RIDE, never three alike. He hits her when she does what the first one says. Past her Block. |
+
+Past her Block goes what she could have kept off altogether, and nothing else of theirs does.
+
+Told You So's boards come out of a roll drawn as he comes (`DaemonOn.roll`), not out of the run's seed: the copies that price an end of the turn
+have a seed of their own.
+
+## 5. The numbers, and how they are counted
+
+They stand in `mechanics/debt/tuning.ts`, three for each: Acts 1, 2 and 3, on Hard. On Regular they have 65 in 100 of the health, and so has what goes by how much
+she deals (Old Bellyful's number, what knocks the axe aside). Their blows and the marks' are half in Act 1 and the same from Act 2 on.
+
+`players/daemons.ts` counts:
+
+1. **Whole runs** from the same starts with no gift, with gifts as the player likes and with every gift: how many are won, how many gifts an act are taken, how each debt
+   ends, whose the last blow of a lost run is, and how often she goes in where his stop and another are both open.
+2. **What each of them costs**: the same fight, the same run and the same dice, without him and with him, for each of the twelve at his own stop, each mark, and each of the
+   bigger ones beside a boss.
+
+The test players weigh a stop by what the debt says of it (`weigh.ts` `stopCosts`, core `run.costs`): what his fight or his mark costs there, and what beating him
+spares them at the boss.
+
+## 6. To stand anywhere by hand
+
+`?start=` on the dev server's page, and `DEBTS[door](seed)` in a test (`client/doors.ts`):
+
+| Door | Where she stands |
+|---|---|
+| `offer-2` | at the gods' offer on the map of Act 2 |
+| `right-2` | at an offer right before the boss |
+| `gift-2-spin` | a debt to the Carver just taken |
+| `him-2-spin` | before his own fight |
+| `mark-2-spin` | before a fight under his mark |
+| `gate-2-spin` | before the boss with him beside |
+| `two-2-spin-hands`, `gates-2-spin-hands` | the same with two debts, on the map and at the boss |
+
+Acts 1 to 3; gods `spin`, `grind`, `flip`, `hands`.

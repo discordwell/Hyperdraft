@@ -187,7 +187,7 @@ Forced to one kind of deck, the test player won 5 to 11 runs in 40 with spins, t
 | **Sweep the Spot** | grind | common | 1, a grind, +3, Block 5 | Snap a card from your hand. | Snap up to three | A thinner deck for this fight. |  |
 | **Dominoes** | flip | uncommon | 1, a flip, +5 | When this fells a foe, the others lose the health it started with. | twice that health | The first to fall takes the rest with it. | `felled` |
 | **Hold My Drink** | Hands | uncommon | 1, a hand trick, +3 | In the line: each card left in hand adds 1 to the multiplier. | adds 2 | Every card you play is one less to hold. | `handTimes` |
-| **The More the Merrier** | none | uncommon | 0, joins no line, Snap | Gain 2 energy and draw 2 cards. Two of the Catch's Bailiffs walk in for this fight. | each yes brings two more (it does not Snap) | A boss alone is a crowd now, and their hits double every turn they stand. |  |
+| **The More the Merrier** | none | uncommon | 0, joins no line, Snap | Gain 2 energy and draw 2 cards. Two Two-for-Ones walk in for this fight. | each yes brings two more (it does not Snap) | A boss alone is a crowd now, and each she fells leaves two more. |  |
 | **Sleep When You're Dead** | none | uncommon | Style, 1 | At the start of your turn, lose 3 health and gain 2 energy. | and draw 1 card | Health buys every turn a little more. |  |
 | **Too Easy** | none | rare | Style, 1 | At the start of your turn, if nothing got through to you last turn, put one of each kind you are missing on the bar. | two of each | A turn blocked whole is a full bar. |  |
 | **Full Send** | spin | uncommon | 0, a spin | Spend all your energy to put a spin on the bar and add 6 to the line for each. | two spins for each | What spare energy is for. | the price in energy |
@@ -423,7 +423,7 @@ Cards: Push, Shrapnel, Easy Come, Powerslide, All In, Kitchen Sink, Too Easy, It
 **The one that never lands.** "Three foes. Noise Complaint and Rot are out, then Hangtime, and I only play the rest to stay up. My third ride takes 78 off each of them. My fourth takes 138. By then the line would land for 3,311, and I still have no reason to land it."
 Cards: Noise Complaint, Rot, Rail Burn, Axle Stall, Hurricane, Shrapnel, Ledge Hog, Let It Ride, Hangtime. Parts: Mosh Pit Pass, The Provost's Whistle, Training Wheels, Long Ride Home.
 
-**The crowd.** "Suet stands there alone, and that's no good to me. The More the Merrier: two Bailiffs walk in, and I have 2 more energy and two cards. Crowd Surf, Tough Crowd, Dominoes, Barricade for 18 Block, and I ride. Now a Kickflip, and Cannonball lands the lot on all three. Both Bailiffs go down, and Dominoes takes what each of them started with off Suet as well. That's 429 off him on my second turn."
+**The crowd.** "Suet stands there alone, and that's no good to me. The More the Merrier: two Two-for-Ones walk in, and I have 2 more energy and two cards. Crowd Surf, Tough Crowd, Dominoes, Barricade for 18 Block, and I ride. Now a Kickflip, and Cannonball lands the lot on all three. Both of them go down, and Dominoes takes what each of them started with off Suet as well. That's 429 off him on my second turn."
 Cards: The More the Merrier, Crowd Surf, Tough Crowd, Barricade, Dominoes, Cannonball, Come At Me, Chicken. Parts: Hit List, which has every one of them owe you for its hits, and Mosh Pit Pass.
 
 Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break a Leg, Sleep When You're Dead, Knee Pads and Blood Tape. **The Styles deck** is any three Styles with Steeze, Encore and Pro Model.
@@ -492,8 +492,8 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 
 - `coming` is the Incoming number the screen shows, before your Block and without the closing-in hit. Use the one function for both. A hidden move counts as nothing. The forecast plays the turn ahead, so it needs a guard against asking itself.
 - Dominoes takes the most health the fallen foe had, not what was left of it. A foe who gets back up has not fallen yet. A foe felled by the dominoes sets them off again.
-- Chicken's foes lose the move they show, and it is only put off. Nobody closes in on that ride either, until they have had enough. What they would have closed in for goes on doubling, and so does a Bailiff's hit.
-- The More the Merrier brings the Bailiffs that Sign Here brings, at the act's size. They are no debt and pay nothing. There is room for six, and past that the card cannot be played.
+- Chicken's foes lose the move they show, and it is only put off. Nobody closes in on that ride either, until they have had enough. What they would have closed in for goes on doubling.
+- The More the Merrier brings the daemons that Sign Here brings, at the act's size. They are no debt and pay nothing. There is room for six, and past that the card cannot be played.
 
 **Coin**
 

@@ -72,10 +72,8 @@ Act 1's numbers have not moved but for the Pay Wagon's guns, `GUN`: 2 for each t
 (the hour from turn 2, through Block; on Regular half of it until 29 December). Its third, the Giant at the Gate, has 506 before the level, 850 on Hard, and hits by `HAMMERS`
 (8 as the fight opens, then 8 up for the hammer that hit and 8 down for the other; 4 and 4 on Regular until 29 December).
 
-*A debt's Bailiff* (`mechanics/debt/tuning.ts`) hits from her second turn on, for 2, 12, 13 and 14 in the four acts and a
-quarter more for each blessing she held when she took his debt. It doubles each turn he stands, to 40, 40, 60 and 60 at the
-most, whoever's he is. In Acts 3 and 4 he used to open near his most, so there was nothing to put off. Now
-she has a turn to fell him or pay him. Four debts at the lord cost no more than none, and at the Last Park about 8 health.
+*The gods' daemons* (`mechanics/debt/tuning.ts`) have numbers of their own by act, and stand at one stop of the road or beside the act's boss:
+[daemons.md](daemons.md).
 
 *Regular* has 65 in 100 of the health in every act, and 50 of the hits in Act 1 ([below](#regular)); the Giant has 62 in 100 of that health (`APART`). Of 200 first runs a simulated newcomer, who plays any card she
 can, reaches Act 2 in 95 and a steadier one in 171. At 60 of the hits it was 73 and 159, since Act 1's places had begun to
@@ -159,7 +157,7 @@ day: "okay, so we can have it occasionally but it's annoying so we should have i
 (`players/blows.ts`). On Hard a plain fight of Act 3 took 10 to 13 health, nine tenths of it past her Block, and more than half of it
 in losses of 1 to 3, three a fight. The men who stand there took one part in fourteen: whoever clears a room a turn never meets their blows, and
 the rest went into Block. It was the places: the price tag in five rooms (9 to 14 a fight), 3 for each landing at Bad News and at Play Dead, 6 on the
-Stairs, 2 for each trick over six or short of it at the Plaza, 4 for a turn's third trick, 2 for each Bailiff's kind, 1 for each man or for two tricks as
+Stairs, 2 for each trick over six or short of it at the Plaza, 4 for a turn's third trick, 2 for each daemon's kind, 1 for each man or for two tricks as
 somebody stepped in. All of it was small, came every turn, and no Block helped. On Regular it was the same in smaller coins.
 
 **The rule since.** Small health every turn is what one plain room and one of the three last fights of the act are about, and nothing else: Attendants,
@@ -178,7 +176,7 @@ File (8), and the heads at Load-Bearing (8 each, or coin, or a card) stay past h
 | One for the Wall | the tag | 27 from the first who steps in and 32 from the next, and her best trick on the wall |
 | Bad News | 3 for each landing | the Spear hits her for 24 at each landing that leaves him up |
 | Poles Apart | a tap | 41 from each who steps in, and then he takes what Block is left |
-| The Bailiffs | 2 for the first trick of each one's kind | only his hook; the fourth hits for 12 for each spin that let him in, up to 48 |
+| Loose Specimens (*The Bailiffs* then) | 2 for the first trick of each one's kind | only his blow; the fourth hits for 12 for each spin that let him in, up to 48 |
 | Play Dead | 3 for a landing with Grip left | 32 from each Gunner who steps in, and a card for two tricks alike |
 | Still Charging | the tag, and 1 for each who steps in | 24 from each who comes through the glass, two at a time |
 | The Stairs of Old | 6 for each landing until her best | a hit of 30 for the same |

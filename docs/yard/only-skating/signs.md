@@ -209,7 +209,7 @@ on the map and under the pointer, and not on the sign in a fight.
 | Bad News | `letter` | none | a ride on which nothing will hurt her | **out** 1; **hits you** 24, on a landing |  |
 | Next in Line | `number` | 2: men who stand in the line: so often the first one hits | in the colour of a loss when a landing fells two | **harder**; **health** −8, a landing would fell two |  |
 | Two Bidders | `paddle` | none | a first landing that leaves one up | **out** 1 | 35 coin, or a card offered already Fixed |
-| The Bailiffs | `shapes` | none | a landing that fells one whose kind is not on the line | **hits you**, a kind of theirs was played this turn | your oldest debt let go, or 25 coin |
+| Loose Specimens | `shapes` | none | a landing that fells one whose kind is not on the line | **hits you**, a kind of theirs was played this turn | 25 coin |
 | The Play, Again | `curtain` | 0: Grip she still has | none, and a hit that will get through | **over** | 30 coin |
 | Still Charging | `pane` | 1: men still to fell, all but one | one left up, so she can ride on | **over** | 30 coin |
 | The Stairs of Old | `wall` | >1,234: her biggest landing | a landing bigger than that | **hits you** 30 | a Fix |
@@ -275,7 +275,7 @@ the park. Everything else that was a word, and what stands there now:
 | LAND, a grown line | "Ultimate" | its star, which stands there already |
 | LAND in the park | "Lets her out" | the dancer, awake |
 | LAND on a thing (bells, pots, hole) | "each", "on the pots" | the thing and the number it takes |
-| Under a debt's Bailiff | "or" between its ways | a thin stroke |
+| Under a daemon | "or" between its ways | a thin stroke |
 | By the wheel, once a turn | "First card −1", "First grind 0", on a phone "1st −1" | a card's back, or the kind's sign, with the energy's drop: −1, 0 |
 | Over RIDE ON | "Whistled: land the line" | tape over RIDE ON, the stop plate on it; LAND stays lit |
 | Over RIDE ON in the park | "Answer them first" | tape over RIDE ON; the four answers are lit |
@@ -287,7 +287,6 @@ the park. Everything else that was a word, and what stands there now:
 | Over the room | "Next in: …", "Then 2 more lots" | their faces with × how many |
 | A page of parts to take | "Take one.", "Take one. It's free." | nothing: they stand there and wake under the pointer |
 | The gods' page | "Take any. Each is a debt.", "It's a debt." | each blessing wears the mark of a debt |
-| The gods' page while she owes | "The next Bailiff hits harder for each blessing you hold." | his face, the hit and + how much |
 | The gods' page, what a debt asks | "(have 3)" | 3/4 at the kind's sign |
 | A part on offer | "Now: +9 Block" | the shield and +9 |
 | The shop's shelves | "Only sold here", "Fixed already" | the wrench on the card; the other goes |

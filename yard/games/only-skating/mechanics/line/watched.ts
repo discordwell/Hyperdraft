@@ -1,5 +1,5 @@
 // What she has done in this turn and the last one, as the gods' daemons and their marks go by it (`line/daemons.ts`, `line/marks.ts`;
-// docs/yard/only-skating/daemons.md, 2 and 3): how each turn ended, which kinds of trick were in it, what she landed on whom,
+// docs/yard/only-skating/daemons.md, 2 and 4): how each turn ended, which kinds of trick were in it, what she landed on whom,
 // and whether anybody fell. Kept in every fight that is a debt's, and in no other.
 //
 // Everything here is written anew and never changed in place: a copy of the fight shares what it does not write.

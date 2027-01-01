@@ -1,4 +1,4 @@
-// The sign of a god's mark over a fight (docs/yard/only-skating/daemons.md, 3; mechanics/line/marks.ts), the place's own sign over it or
+// The sign of a god's mark over a fight (docs/yard/only-skating/daemons.md, 2; mechanics/line/marks.ts), the place's own sign over it or
 // before it: what hangs there and its blow, with its rule said whole until the first press of the fight, as the place's is. What it
 // makes of an end of the turn stands on LAND and RIDE ON; here stands what it goes by: that somebody has fallen, or how her last turn ended.
 
