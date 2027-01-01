@@ -8,7 +8,7 @@ import { atHer, owedBlock, turnsTop } from "./park.ts";
 import { type SpotRow, figure, isHard } from "./spot-verbs.ts";
 
 const at = (hard: boolean) => PARK_LEVEL[hard ? "hard" : "regular"];
-const comesOut = (hard: boolean): string => `As she comes out everybody else goes, and she wears ${at(hard).owed} Block for each debt you still owe.`;
+const comesOut = (hard: boolean): string => `She comes out wearing ${at(hard).owed} Block for each debt you still owe.`;
 /** The same once she is out: what she does from then on. */
 const WHEN_OUT = (hard: boolean): string => `After her move she takes the Block you have left and stands on it, and her next move hits harder by half of that, unless a landing knocks it out from under her first. Every second turn she takes all your Block before she hits, if you ride. She hits ${at(hard).grows} harder every turn too. With her down the fight is over.`;
 

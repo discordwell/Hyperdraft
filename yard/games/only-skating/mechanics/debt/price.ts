@@ -11,11 +11,12 @@ import { askWords, waysHome } from "../feats.ts";
 import { debtRunOf } from "../state.ts";
 import type { DebtTuning, Kind, Road, Size } from "../types.ts";
 import { PARK_LEVEL } from "../../content/park-level.ts";
+import { MARK_SAYS } from "../line/marks.ts";
 import { numberWord } from "../line/say.ts";
 import type { DaemonKey, Where } from "./daemons.ts";
-import { DOES, NAMES, blowWords, daemonAt, healthAt, lotsOf, sizeAt } from "./daemons.ts";
+import { DOES, NAMES, blowWords, daemonAt, healthAt, him, lotsOf, sizeAt } from "./daemons.ts";
 import type { RoadSign } from "./road.ts";
-import { LAST_GATE, NO_ROAD, bossIsNext, layRoad, roadSigns } from "./road.ts";
+import { LAST_GATE, NO_ROAD, bossIsNext, hisStops, layRoad, roadSigns } from "./road.ts";
 import { debtTuning } from "./tuning.ts";
 
 /** The act whose one Rest is the pump room, with the last fight after it (2.10, LN614). */
@@ -46,9 +47,15 @@ export function giftPrice(game: Game, run: RunState, god: Kind): GiftPrice {
 }
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-/** One who comes, as the map says him when he is pointed at: "Three Skinners. 50 health each. Land, and one of them swings. ..." */
+/** One who comes, as the map says him when he is pointed at: "Three Skinners: 50 health each. Land, and one of them swings. ..." */
 export const comerWords = (c: Comer): string =>
-  [`${cap(COUNTED(c.key === "weeper" ? 1 : c.n, c.key))}${c.people === null ? "" : `, after ${c.people}`}: ${c.hp} health${c.n > 1 && c.key !== "weeper" ? " each" : ""}.`, c.says, c.blow, `${c.asks} That sends ${c.n > 1 ? "one of them" : "him"} home.`].filter((x) => x !== "").join(" ");
+  [`${cap(COUNTED(c.n, c.key))}${c.people === null ? "" : `, after ${c.people}`}: ${c.hp} health${c.n === 1 ? "" : c.key === "weeper" ? " between them" : " each"}.`, c.says, c.blow, `${c.asks} That sends ${him(c.key, c.n > 1)} home.`].filter((x) => x !== "").join(" ");
+
+/** What a stop of the map says more of to somebody who owes (core `run.atStop`): that his mark hangs there, who he is at his own stop, or who stands beside the act's boss. */
+export function debtAtStop(game: Game, _: unknown, run: RunState, __: unknown, stop: { readonly id: string }): string | null {
+  const t = debtTuning(game), hard = run.difficulty === "hard", all = hisStops(run).get(stop.id) ?? [];
+  return all.map((x, i) => (x.is === "mark" ? `${cap(gods[x.god].name)}'s mark hangs there. ${MARK_SAYS[x.god]}` : x.is === "him" ? comerWords(comerAt(t, x.god, run.act, "road", hard)) : `${i === 0 ? "Beside the boss" : "After that one"} for what you owe ${gods[x.god].name}: ${comerWords(comerAt(t, x.god, run.act, "gate", hard))}`)).join(" ") || null;
+}
 
 /** All of a gift's price in words, for whoever has no picture of the road. */
 export function giftWords(p: GiftPrice): string {

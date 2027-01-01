@@ -921,7 +921,6 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     const asked = at(String(fightId(PARK)), { deck, paid: eight.slice(0, -1), owes: eight.slice(-1) });
     push("last-ask", asked);
     let s = press(asked, must(asked, (k) => k === "mech:line:call:spin", "her answer to the crowd"));
-    if (!mechIn(s).debt.owed.some((d) => d.stands !== null)) throw new Missed("the park opens with no Bailiff standing for her debt");
     const kindOfUid = (uid: number): Kind | null => {
       const card = (s.run.deck as unknown as Record<number, { readonly card: string }>)[uid]?.card;
       const key = CARD_KEYS.find((k) => cardId(k) === card);

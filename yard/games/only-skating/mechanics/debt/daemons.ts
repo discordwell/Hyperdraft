@@ -31,7 +31,7 @@ export const NAMES = {
   skinner: { one: "Skinner", many: "Skinners" },
   hill_bomb: { one: "Hill Bomb", many: "Hill Bomb" },
   butchers_bill: { one: "Butcher's Bill", many: "Butcher's Bill" },
-  weeper: { one: "Weepers", many: "Weepers" },
+  weeper: { one: "Weeper", many: "Weepers" },
   good_boy: { one: "Good Boy", many: "Good Boy" },
   old_bellyful: { one: "Old Bellyful", many: "Old Bellyful" },
   heel: { one: "Heel", many: "Heels" },
@@ -100,6 +100,9 @@ export function blowWords(t: DebtTuning, key: DaemonKey, act: number, hard: bool
   const hit = numberAt(t, key === HALF ? numbersOf(t, key).halfHit : numbersOf(t, key).hit, act, hard, "blow");
   return key === "skinner" ? `A swing hits you for ${hit}.` : numbersOf(t, key).n !== undefined ? `Each hits you for ${hit}.` : `He hits you for ${hit}.`;
 }
+
+/** One of them in a sentence about sending him home: each of the small ones is one of several, and two of the Kick's are they. */
+export const him = (key: DaemonKey, several: boolean): string => (several ? "one of them" : key === "too_much" || key === "seen_it" ? "them" : "him");
 
 // ---- his own fight ---------------------------------------------------------------------------------------------------
 

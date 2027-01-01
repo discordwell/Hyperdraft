@@ -39,7 +39,7 @@ const MOVES: Readonly<Record<DaemonKey, NonEmpty<readonly [name: string, how: Ho
 function daemon(key: DaemonKey, god: Kind, size: Size): EnemyDef {
   const n = numbersOf(DEBT_TUNING, key), first = (xs: readonly number[]): number => xs.find((x) => x > 0) ?? 1, hp = key === HALF ? n.half! : n.road.some((x) => x > 0) ? n.road : n.gate;
   const moves = MOVES[key].map(([name, how]) => move(name, how, hit(first(key === HALF ? n.halfHit! : n.hit)))) as unknown as NonEmpty<ReturnType<typeof move>>;
-  return foeDefOf(key, { name: NAMES[key].one, hp: first(hp), cycle: moves, traits: [{ id: key, name: NAMES[key].one, says: DOES[key] }] }, { debt: { god, size } });
+  return foeDefOf(key, { name: NAMES[key][ONE_BAR.has(key) ? "many" : "one"], hp: first(hp), cycle: moves, traits: [{ id: key, name: NAMES[key][ONE_BAR.has(key) ? "many" : "one"], says: DOES[key] }] }, { debt: { god, size } });
 }
 
 /** The twelve, and what climbs out of a Two-for-One. */
