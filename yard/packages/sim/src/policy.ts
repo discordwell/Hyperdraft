@@ -1745,9 +1745,11 @@ export function routeFeatures(game: Game, b: BoardInput, map: MapView, stop: str
     const known = memo.get(key);
     if (known !== undefined) return known;
     const s = byId.get(id)!;
-    const here = stopFeatures(game, b, s, map.rows, hp, p);
-    // What a fight here carries makes the last fight cost less from here on (core Mechanic.carry).
-    const carry = s.been === undefined ? carryOf(game, s.kind) : 0;
+    const bare = stopFeatures(game, b, s, map.rows, hp, p), more = s.kind === LAST_STOP ? 0 : (s.costs?.more ?? 0);
+    // What the game's modules say it costs more than its kind (core `MapStopView.costs`) is health a fight there costs, as an elite's is.
+    const here = more <= 0 ? bare : { x: scaled({ eliteCost: more / 10 }, 1, scaled(bare.x, 1)), hp: Math.max(1, bare.hp - more) };
+    // What a fight here carries makes the last fight cost less from here on (core Mechanic.carry; `MapStopView.costs`).
+    const carry = s.been === undefined ? carryOf(game, s.kind) + (s.costs?.last ?? 0) : 0;
     let on: { readonly x: Features; readonly v: number } | null = null;
     for (const n of onFrom.get(id) ?? []) {
       const c = via(n, here.hp, added - carry, walkedPast(n));
@@ -1760,7 +1762,9 @@ export function routeFeatures(game: Game, b: BoardInput, map: MapView, stop: str
     memo.set(key, out);
     return out;
   };
-  return byId.has(stop) ? via(stop, b.hp, 0, walkedPast(stop)).x : {};
+  // What the modules say already waits at the last fight.
+  const waits = map.stops.find((s) => s.kind === LAST_STOP)?.costs?.more ?? 0;
+  return byId.has(stop) ? via(stop, b.hp, waits, walkedPast(stop)).x : {};
 }
 
 /**

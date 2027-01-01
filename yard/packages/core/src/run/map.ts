@@ -1174,6 +1174,9 @@ export function standOnStop(sim: Sim, kind: StopKind): void {
 // ---------------------------------------------------------------------------
 // What the map shows
 
+/** What a stop costs beyond what its kind does, in health: `more`, there; `last`, what winning there takes off the act's last fight. */
+export type StopCost = { readonly more: number; readonly last: number };
+
 /** A stop as the map shows it (the shell's page.ts `MapFacts`'s stop, and more). */
 export type MapStopView = {
   readonly id: StopId;
@@ -1206,6 +1209,8 @@ export type MapStopView = {
    * what the sim's players price a route by. Absent on any other stop, a hidden one, and one behind the player.
    */
   readonly offers?: readonly HubOffer[];
+  /** What it costs by the game's modules (`Mechanic.run.costs`), for the sim's players alone: no screen says it. */
+  readonly costs?: StopCost;
   /** What is there and what it pays, in a line: its tooltip's ("30 gold, a relic and a card"); empty for a hidden stop. */
   readonly says: string;
 };
@@ -1403,6 +1408,7 @@ export function mapView(game: Game, run: RunState): MapView | null {
   const waits = choosingAt(game, run) !== null || eventAt(game, run) !== null;
   const on = openStops(game, run).map((s) => s.id);
   const modules = modulesOf(game);
+  const costs = modules.flatMap((m) => ((of) => (of === undefined || run.mech?.[m.id] === undefined ? [] : [of(game, run.mech[m.id] as never, run)]))(m.run?.costs));
   const kinds: Record<StopKind, string> = {};
   let hidden = 0;
   const stops = map.stops.map((s): MapStopView => {
@@ -1424,8 +1430,8 @@ export function mapView(game: Game, run: RunState): MapView | null {
     const told = been === undefined && map.dealt?.[s.id] !== undefined;
     const named = s.kind === LAST_STOP && rules.last.told !== undefined ? lastOf(game, run, map.act) : kase !== null && (d?.named === true || been !== undefined || told || seen) ? { name: caseDef(game.content, kase).name } : {};
     const marks = kase === null ? undefined : caseDef(game.content, kase).marks;
-    const said = saysOf(game, run, s, rules);
-    return { id: s.id, kind, row: s.row, col: s.col, ...(s.detour === true ? { detour: true as const } : {}), ...(s.holds === undefined ? {} : { holds: s.holds }), ...(been === undefined ? {} : { been }), ...(known === undefined ? {} : { case: known }), ...named, ...(marks === undefined || marks.length === 0 ? {} : { marks }), ...said, ...stoodAt(game, run, d?.does, s, said.says) };
+    const said = saysOf(game, run, s, rules), cost = costs.flatMap((of) => of.get(s.id) ?? [])[0];
+    return { id: s.id, kind, row: s.row, col: s.col, ...(cost === undefined ? {} : { costs: cost }), ...(s.detour === true ? { detour: true as const } : {}), ...(s.holds === undefined ? {} : { holds: s.holds }), ...(been === undefined ? {} : { been }), ...(known === undefined ? {} : { case: known }), ...named, ...(marks === undefined || marks.length === 0 ? {} : { marks }), ...said, ...stoodAt(game, run, d?.does, s, said.says) };
   });
   const scenes = (map.scenes ?? []).flatMap((id) => {
     const panels = rules.stopScenes?.[id] ?? (rules.scenes ?? []).find((y) => y.id === id && y.act === map.act)?.panels;
