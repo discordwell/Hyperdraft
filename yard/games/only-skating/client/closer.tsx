@@ -72,8 +72,8 @@ export const LETTER: CSSProperties = { fontFamily: "var(--font-display)", letter
 
 const ASPECT = PAGE_CARD.h / PAGE_CARD.w;
 /** How high a card stands, how wide a gift of the gods' is, and the strip of paper under them that says what neither does. */
-const DESK = { card: 440, thing: 560, says: 46, gap: 18 } as const;
-const HAND = { card: 320, thing: 600, says: 30, gap: 8 } as const;
+const DESK = { card: 440, thing: 760, says: 46, gap: 18 } as const;
+const HAND = { card: 320, thing: 690, says: 30, gap: 8 } as const;
 
 /** What is seen of it: its picture, or its card. */
 const PICTURE = "[data-card], [data-art]";
@@ -387,7 +387,7 @@ function Thing(props: { readonly picture: ReactNode; readonly name: string; read
       </div>
     );
   return (
-    <div data-region="closer-thing" style={{ flex: "0 1 auto", width: props.w, zoom: phone ? 1 : GODS_LARGE * k, minWidth: 0, maxHeight: "100%", overflowY: "auto", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: phone ? 6 : 16, padding: phone ? 12 : 28, ...props.look }}>
+    <div data-region="closer-thing" style={{ flex: "0 1 auto", width: props.w, zoom: phone ? 1 : GODS_LARGE * k, minWidth: 0, maxHeight: "100%", overflowY: "auto", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: phone ? 6 : 16, padding: phone ? "9px 14px" : 28, ...props.look }}>
       <div style={{ display: "flex", alignItems: "center", gap: phone ? 14 : 24 }}>
         {props.picture}
         <div style={{ display: "flex", flexDirection: "column", gap: phone ? 4 : 8, minWidth: 0 }}>
