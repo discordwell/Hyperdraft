@@ -19,7 +19,6 @@ import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/
 import { game } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { LIES_ON, looksLike } from "../content/keys.ts";
-import { standsIn } from "./stands-in.ts";
 import type { Look } from "./shape.tsx";
 import { ART, PLATE, SEVEN_TWENTY, flatPlate, heroGodsOf } from "./shape.tsx";
 import { Theatre } from "./skin/site.tsx";
@@ -53,7 +52,7 @@ const CUT_OUT: Readonly<Record<string, string>> = {
 };
 export const CUT_OUTS: readonly string[] = Object.keys(CUT_OUT).sort();
 /** Somebody's picture of a kind: his own, or of whoever he looks like (content/keys.ts). */
-const pictureOf = (kind: "foe" | "sign", foe: string): string => [foe, looksLike(foe), standsIn(foe), finalIdOf(foe) ?? foe].map((x) => `${kind}/${x}`).find((x) => x in CUT_OUT) ?? `${kind}/${foe}`;
+const pictureOf = (kind: "foe" | "sign", foe: string): string => [foe, looksLike(foe), finalIdOf(foe) ?? foe].map((x) => `${kind}/${x}`).find((x) => x in CUT_OUT) ?? `${kind}/${foe}`;
 /** A foe cut out, by the figure he is. */
 export const cutOut = (foe: string): string => pictureOf("foe", foe);
 /** His head alone, for where he stands small beside a number. */
@@ -90,7 +89,7 @@ const sized = (svg: string, size: Size): string => svg.replace("<svg ", `<svg wi
 function figureUrl(key: string, pose: string): string | null {
   const id = finalIdOf(key);
   if (id === null) return null;
-  return FINALS[`char.${id}.${pose}`] ?? (pose === "idle" ? (CUT_OUT[`foe/${id}`] ?? CUT_OUT[`foe/${standsIn(id)}`] ?? CUT_OUT[`foe/${SAME_FIGURE[id] ?? id}`] ?? CUT_OUT[`person/${SAME_FIGURE[id] ?? id}`] ?? null) : null);
+  return FINALS[`char.${id}.${pose}`] ?? (pose === "idle" ? (CUT_OUT[`foe/${id}`] ?? CUT_OUT[`foe/${SAME_FIGURE[id] ?? id}`] ?? CUT_OUT[`person/${SAME_FIGURE[id] ?? id}`] ?? null) : null);
 }
 
 /** Which of a story picture a page shows that cannot show all of it, in shares of what it leaves out: all from its upper edge down. Each is cut so that what it tells lies there (a page is about twice as wide as high); on a phone the signs at the page's corner lie over what is highest, and the words over its foot. */

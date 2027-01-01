@@ -46,6 +46,8 @@ export type Acts = {
   /** How he stands by something the page says of him (`Told.mood`): the last of these he has come to. */
   /** In the turns in which the page says so (`Told.mood`), so high in the air in a pose of its own, in heights: a landing goes under. */
   readonly leaps?: { readonly by: string; readonly pose: string; readonly up: number };
+  /** So high over the ground, all the while, in heights, and never quite still: until he lies. */
+  readonly floats?: number;
   /** He stands so much further back for each that the page says (`Told.mood`), in heights, and comes from there. */
   readonly backs?: { readonly by: string; readonly each: number };
   readonly fills?: { readonly by: string; readonly poses: readonly (readonly [from: number, pose: string])[] };
@@ -122,6 +124,7 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
     const t = time > 0 ? Math.min(1, Math.max(0, (time-since)/SETTLES.in)) : 1, rocks = SETTLES.over*(1-t)*Math.sin(t*Math.PI*1.5);
     him.uniforms.time.value = time;
     const how = { ...held, over: (held.over ?? 0)+rocks+.028*feels(time), high: tall*(held.high ?? 1)*(1-.03*(1-t)), wide: tall*(held.wide ?? 1)*(1+.02*(1-t)) };
+    if (acts.floats !== undefined && pose !== acts.lies) { const [x, y] = how.at ?? [0, 0]; him.show(pose, { ...how, at: [x, y+acts.floats+(time > 0 ? .012*Math.sin(time*1.4+own) : 0)] }); him.uniforms.grounded.value = 0; return; }
     him.show(pose, how);
     if (many > 1) beside(pose, how, time);
   }

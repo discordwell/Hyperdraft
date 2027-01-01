@@ -72,7 +72,6 @@ import { SPOTS, spotOf } from "./spots.ts";
 import { ONE_BAR, manyAt } from "../mechanics/debt/daemons.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { SIDE_BY_SIDE } from "./side-by-side.ts";
-import { standsIn } from "./stands-in.ts";
 import { PAINTED } from "./painted-spans.ts";
 import { bareHead } from "./hammers.ts";
 import { HIGHEST, headOn, upOf } from "./plank.ts";
@@ -285,13 +284,13 @@ const KEEPS: Readonly<Record<string, Reach>> = { brute: { left: 0.6, right: 0.45
   old_no: { left: 0.74, right: 0.35 }, ...Object.fromEntries(["no_spin", "no_grind", "no_hands", "no_flip"].map((k) => [k, { left: 0.2, right: 0.2 }])), };
 export function spanOf(art: string): Reach {
   const id = figureId(art) ?? "";
-  return KEEPS[id] ?? PAINTED[id] ?? PAINTED[standsIn(id)] ?? WIDEST;
+  return KEEPS[id] ?? PAINTED[id] ?? WIDEST;
 }
 /** How high a foe stands as a share of its drawn height, what is over its head with it: its intent's row stands on that. */
 export function crestOf(enemy: string): number {
   // One of the Two Brothers with his end of the plank all the way up.
   if (enemy === "brother") return HIGHEST;
-  return (PAINTED[looksLike(enemy)] ?? PAINTED[enemy] ?? PAINTED[standsIn(enemy)])?.top ?? 1;
+  return (PAINTED[looksLike(enemy)] ?? PAINTED[enemy])?.top ?? 1;
 }
 /** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him), or no part of what the place does to them. */
 const APART = 0.5;

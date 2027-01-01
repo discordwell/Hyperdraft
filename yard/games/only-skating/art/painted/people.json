@@ -1199,93 +1199,6 @@
    }
   ]
  },
- "bailiff": {
-  "who": "a collector in a long dark coat: ram's horns grown round until they point back at his own face, a hairless grey goat's head, and where the mouth should be a coin slot with a worn brass edge, like a collecting box; hooves, a long pole with a hooked blade at its end, a leather satchel",
-  "called": "horned collectors?|goat's head|Bailiff",
-  "sheet": "bailiff-1",
-  "sheets": [
-   {
-    "poses": {
-     "stands": "he stands and holds one hand out flat for money, the pole over his shoulder.",
-     "draws": "the pole raised behind him in both hands, hook up.",
-     "lands": "the hook has come down and pulls towards him from far out."
-    }
-   },
-   {
-    "poses": {
-     "screws": "he screws another length onto his pole, looking at us.",
-     "hit": "he is hit: coins fly out of the slot, one hoof in the air.",
-     "lies": "he lies on his back, coat spread, hooves up, horns in the ground."
-    }
-   }
-  ]
- },
- "bailiff_spin": {
-  "like": "bailiff",
-  "who": "the same collector; his coat hangs in ribbons, one plain spiral cut through the blade of his hook",
-  "sheets": [
-   {
-    "poses": {
-     "stands": "he stands and holds out his hand.",
-     "special": "he pulls with the hook from far out.",
-     "lies": "he lies on his back, hooves up."
-    }
-   }
-  ]
- },
- "bailiff_grind": {
-  "like": "bailiff",
-  "who": "the same collector; his coat is crusted stiff like old mortar, a short bar cut through the blade of his hook",
-  "sheets": [
-   {
-    "poses": {
-     "stands": "he stands and holds out his hand.",
-     "special": "he pulls with the hook from far out.",
-     "lies": "he lies on his back, hooves up."
-    }
-   }
-  ]
- },
- "bailiff_hands": {
-  "like": "bailiff",
-  "who": "the same collector; his coat has four sleeves with a hand in each, a small open hand cut through the blade of his hook",
-  "sheets": [
-   {
-    "poses": {
-     "stands": "he stands and holds out his hand.",
-     "special": "he pulls with the hook from far out.",
-     "lies": "he lies on his back, hooves up."
-    }
-   }
-  ]
- },
- "bailiff_flip": {
-  "like": "bailiff",
-  "who": "the same collector; he never has both hooves on the ground, a bent arrow cut through the blade of his hook",
-  "sheets": [
-   {
-    "poses": {
-     "stands": "he stands and holds out his hand.",
-     "special": "he pulls with the hook from far out.",
-     "lies": "he lies on his back, hooves up."
-    }
-   }
-  ]
- },
- "rails_bailiff": {
-  "like": "bailiff",
-  "who": "the same collector, sitting on an old iron rail",
-  "sheets": [
-   {
-    "poses": {
-     "stands": "he sits on the rail, one length of pole across his knees.",
-     "special": "he has hooked something from where he sits.",
-     "lies": "he has fallen off the rail backwards, hooves over it."
-    }
-   }
-  ],
-  "stands": "He sits on a short piece of iron rail on two posts, without a base"
- },
  "velvet": {
   "who": "a tall slender woman in her thirties, and one sees at a glance that she is a woman: a long neck, high cheekbones, a narrow face with dark lips and old tired eyes, black hair cut to a sharp line at her chin; a long black velvet coat with a plum lining and a high stand-up collar that ends in two tall points, higher than her hair, curved inward like two horns, closed at the waist, over a dark dress to the knee and high boots, all of it perfectly clean, the only clean person in this war; an old, beautifully kept wooden skateboard with four pale wheels hangs in the air under her, high above any ground, all four wheels free; one palm open with four small black signs on it",
   "boss": true,
@@ -1345,18 +1258,21 @@
     }
    },
    {
+    "size": 1.01,
     "poses": {
      "lands": "a high kick forward from one toe, the other leg shot out straight like a battering ram, arms still graceful, still smiling.",
      "second": "a deep perfect curtsey, one leg far behind her, both arms spread like wings, head bowed, smiling."
     }
    },
    {
+    "size": 1.08,
     "poses": {
      "takes": "an arabesque: on one toe she leans far forward to the left, one leg stretched high behind her, one arm reaching out as far as it goes, the fingers just closing on something small.",
      "hit": "a whirling turn on one toe, tutu and wings flung out flat all round her, one foot at her knee, arms crossed over her chest."
     }
    },
    {
+    "size": 1.05,
     "poses": {
      "kneels": "the dying swan: she has sunk down over one stretched leg, folded forward over it, both arms crossed at the wrists before her, head on her arms.",
      "lies": "she lies quite still on her side in the same perfect line, as if laid there, tutu like a fan, eyes shut, smiling."
@@ -1528,6 +1444,7 @@
     }
    },
    {
+    "size": 1.05,
     "poses": {
      "hit": "he is hit and thrown back, one hoof in the air, a knee pad flying off his belt.",
      "lies": "he lies flat on his back, hooves up, the sword standing upright in the ground beside him.",
@@ -1538,6 +1455,7 @@
  },
  "hill_bomb": {
   "who": "A skinless red horned swordsman of hell rides an iron beast twice as long as he is tall, in full charge, he bent flat over its neck with a toothed black sword held level. The beast is all shoulder and has no eyes: riveted black boiler plate and dull brass, two round tram buffers for a brow, and the brow is polished bright by everything it has run into. Where hooves should be it has four solid iron wheels, as on an old mine cart, and they are worn hollow",
+  "head": [0.19, 0, 0.46],
   "sheets": [
    {
     "poses": {
@@ -1562,6 +1480,7 @@
  "butchers_bill": {
   "who": "A winged red giant, two and a half times as tall as a man and many times as heavy, skinless, every muscle open. A bull's broad jaw full of teeth, heavy ridged horns, two huge bat's wings in tatters like torn awnings. Plain black iron plates are buckled over his chest and shins with worn straps. In his right fist, low at the hip, one broad square butcher's axe as wide as a door; in his left a whip made of heavy tram chain, trailing behind him. His breath steams",
   "boss": true,
+  "head": [0.14, 0, 0.28],
   "sheets": [
    {
     "poses": {
@@ -1595,6 +1514,7 @@
     }
    },
    {
+    "size": 1.03,
     "poses": {
      "hit": "he is hit in the belly and folds over it, flies scattering, mildly surprised.",
      "lies": "he sits on the ground with his legs apart, slumped forward, done for, still with his tired grin.",
@@ -1605,6 +1525,7 @@
  },
  "good_boy": {
   "who": "A slug as big as a cart and as happy as a puppy, swollen and grey-green, with a crust like old roof tiles all down his back. He sits up with two short fat arms pressed to his chest and his tail high, in the middle of a wag. His face is nothing but one wide delighted mouth with a tongue as long as a man, and two little black eyes. Round his neck hangs a leather dog's collar that burst long ago. He drips a little",
+  "head": [0, 0, 0.5],
   "sheets": [
    {
     "poses": {
@@ -1629,6 +1550,8 @@
  "old_bellyful": {
   "who": "A merry mountain of rotting fat, as wide as he is high, grey-green and crusted, a big apron of old sacking tied round him. A stag's antlers, with rags and socks hung on them to dry. A kind grandfather's face, laughing, the tongue too long. His belly stands open like an oven door, and inside one sees what has gone in: a dented helmet, a tram seat, three skateboards. In one fist he holds a cracked church bell by its crown. Small round toothy things peep out of his folds",
   "boss": true,
+  "self": 0.86,
+  "head": [0.26, 0.19, 0.3],
   "sheets": [
    {
     "poses": {
@@ -1662,6 +1585,7 @@
     }
    },
    {
+    "size": 1.08,
     "poses": {
      "hit": "she is hit in the middle of a turn and bends back like a bow, one arm over her eyes as on a stage.",
      "lies": "she lies as a ballerina dies, folded forward over one stretched leg, the claw open beside her.",
@@ -1672,6 +1596,7 @@
  },
  "seen_it": {
   "who": "Somebody grown, horned, white as wax, with black eyes, sits sideways and bored on a tall running beast and yawns behind a glove. A long lilac riding coat buttoned to the chin, tarnished silver lace, high boots. The beast is violet and dusty pink and runs on two slender bird's legs; it has a swan's long neck, no eyes that one can find, and a tongue as long and thin as a whip. In the rider's lap lies a real whip, very thin, coiled in many loops, endlessly long",
+  "head": [0.4, 0, 0.24],
   "sheets": [
    {
     "poses": {
@@ -1696,6 +1621,7 @@
  "too_much": {
   "who": "A demon of excess, more than twice as tall as a man: a bull's head with long curved horns, long eyelashes and a ring in the nose, skin white going over into lilac. Four arms: two end in pink crab's claws as big as doors, two are long and fine, in gloves to the elbow with a ring on every finger, and one of those holds a hand mirror in which he admires himself. A floor-length robe of plum silk, a high collar, jewelled armour on the chest, cloven hooves under the hem",
   "boss": true,
+  "head": [0.2, 0.02, 0.31],
   "sheets": [
    {
     "poses": {
@@ -1730,6 +1656,7 @@
     }
    },
    {
+    "size": 1.18,
     "poses": {
      "hit": "he is hit and begins to tear down the middle from top to bottom, bright blue inside, arms in all directions.",
      "lies": "only his skin is left: an empty pink sack on the ground, turned inside out and blue within, its hands still holding out a key and a coin.",
@@ -1740,6 +1667,7 @@
  },
  "two_for_one_half": {
   "who": "A small sour BLUE devil, no higher than a man's knee, like one half of a bigger pink one that has been torn in two and turned inside out: a round blue body without a head, a small down-turned mouth in the middle, one angry eye, four thin pink arms, two short legs, and a ragged pink edge all down one side as where cloth has been ripped",
+  "head": [0.05, 0, 0.5],
   "sheets": [
    {
     "poses": {
@@ -1759,6 +1687,7 @@
  },
  "fine_print": {
   "who": "A tall hooded robe of blue and old gold with no face in the hood, only many long blue hands, and through the hands runs a parchment scroll far longer than he is, hanging down in loops and covered with fine wavy strokes that are no letters, smaller and smaller towards the end. One finger keeps the place. He stands upright on a flat round fish as broad as a cart, pink and blue, with teeth all round its rim, that swims in the air a step above the ground",
+  "head": [0.1, 0, 0.42],
   "sheets": [
    {
     "poses": {
@@ -1783,6 +1712,7 @@
  "told_you_so": {
   "who": "A huge cunning bird-demon, two and a half times as tall as a man, with a bald wrinkled vulture's neck and a heavy hooked beak, its head on one side, looking past everybody. Feathers like a parrot's, blue, violet, green and pink, no two of one colour. Great wings folded round him like an old coat, robes hung with keys, two long arms with blue hands. He leans on a crooked staff taller than he is, and from its end hang three small square wooden boards on strings, each of them blank",
   "boss": true,
+  "head": [0.13, 0, 0.27],
   "sheets": [
    {
     "poses": {
