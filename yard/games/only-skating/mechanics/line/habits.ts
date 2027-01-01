@@ -12,9 +12,11 @@ import { encoreUp, isEncore } from "./boards.ts";
 import { foeLineOf } from "./data.ts";
 import { cardName } from "./card-name.ts";
 import { FOE_EV, FOE_STATUS, foeName, setStacks } from "./foes.ts";
+import { fliesAbout } from "./marks.ts";
 import { habitN } from "./park.ts";
 import { KIND_WORD, NTH, numberWord } from "./say.ts";
 import { spotRises } from "./spots.ts";
+import { notesFall } from "./watched.ts";
 import { lineOf } from "../state.ts";
 
 
@@ -78,7 +80,7 @@ export function secondPart(game: Game, act: number, enemy: EnemyId, maxHp: numbe
 /** The health of each time the place has a foe stand up again yet, the next first, whatever puts him down. */
 export const partsYet = (es: EncSim, s: LineState, e: EnemyState, felled: readonly number[] = []): readonly number[] => spotRises(es, s, e.enemy, felled)?.yet ?? [];
 /** What a foe on the board gets back up with, in this fight: 0 once it has got up, or is kept down. `felled`: whom a landing not yet made has gone through by the time it is on him. */
-export const getsUpWith = (es: EncSim, s: LineState, e: EnemyState, felled: readonly number[] = []): number => partsYet(es, s, e, felled)[0] ?? (s.gotUp.includes(e.uid) || s.keptDown.includes(e.uid) ? 0 : secondPart(es.game, es.run.act, e.enemy, e.maxHp));
+export const getsUpWith = (es: EncSim, s: LineState, e: EnemyState, felled: readonly number[] = []): number => fliesAbout(es, e.uid as number) ? e.maxHp : partsYet(es, s, e, felled)[0] ?? (s.gotUp.includes(e.uid) || s.keptDown.includes(e.uid) ? 0 : secondPart(es.game, es.run.act, e.enemy, e.maxHp));
 /** All the health a foe on the board has still to get back up with, each time together, past what it stands at. */
 export const risesYet = (es: EncSim, s: LineState, e: EnemyState): number =>
   partsYet(es, s, e).length === 0 ? getsUpWith(es, s, e) : partsYet(es, s, e).reduce((n, hp) => n + hp, 0);
@@ -110,6 +112,13 @@ export const keepsDown = (es: EncSim, s: LineState, e?: EnemyState): boolean => 
  * to be. What fells him in the wake of her landing is part of it.
  */
 export function getUp(es: EncSim, s: LineState, uid: EnemyUid, fallen: FallenFoe): void {
+  if (fallen.was.hp <= 0) notesFall(es, s);
+  // The flies have no say in how often he gets up by himself, and nothing keeps him down for them.
+  if (fallen.was.hp <= 0 && fliesAbout(es, uid as number)) {
+    raiseFallen(es, fallen, { hp: fallen.was.maxHp, acts: true });
+    emitMech(es, LINE, FOE_EV.gotUp, fallen.was.maxHp, () => `The flies get ${foeName(es, uid)} up again, whole.`, { foe: uid });
+    return;
+  }
   const place = spotRises(es, s, fallen.was.enemy);
   if (s.keeps && fallen.was.hp <= 0 && getsUpWith(es, s, fallen.was) > 0 && partsYet(es, s, fallen.was).length === 0) s.keptDown.push(uid);
   if (s.keptDown.includes(uid)) emitMech(es, LINE, FOE_EV.staysDown, KEEPS_DOWN, () => `${fallen.was.cast ?? enemyDef(es.game.content, fallen.was.enemy).name} stays down.`, { foe: uid });

@@ -26,9 +26,11 @@ import { WAITED, costsNothing, eats, lineStarts, playedOnce, waited } from "./co
 import { answerFirst, crowdCount, ofTheCall } from "./crowd.ts";
 import { cardLineOf, heavyPoints, isPlain, pointsAt } from "./data.ts";
 import { hushedNow, trickAgainst, trickTooMany } from "./habits.ts";
+import { handTakes } from "./marks.ts";
 import { partDid } from "./parts.ts";
 import { lapEnds, lapRides } from "./ride.ts";
 import { KIND_WORD, medalSaid } from "./say.ts";
+import { notesTrick } from "./watched.ts";
 import { spotDrawn, spotJoined, spotMinds, spotNumbers, spotPlayed, spotSkips, spotStops } from "./spots.ts";
 import { playCounts, shareNext, shareNow, worn, wornBar, wornOps, wornStep } from "./stale.ts";
 import { playOnCopy } from "./tried.ts";
@@ -166,6 +168,8 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, x: Share, now =
   if (trick) trickTooMany(es, s);
   if (trick) spotJoined(es, s, now);
   if (es.enc.outcome !== null) return;
+  if (trick) notesTrick(es, s, add);
+  if (trick && now) handTakes(es, s, uid as number);
   if (trick && s.tricksThisTurn % THIRD === 0) fire(es, s, "third", { now });
   if (trick && s.tricksThisTurn === 1) fire(es, s, "first", { now });
 }

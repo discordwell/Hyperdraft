@@ -10,6 +10,7 @@ import type { CaseId, EncSim, EnemyDef, EnemyId, EnemyUid, Game } from "../../..
 import { addEnemy, arrivalOrigin, caseId, defeatEnemies, emitMech, enemyByUid } from "../../../../packages/core/src/index.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe } from "../../content/keys.ts";
+import { numberWord } from "../line/say.ts";
 import { blessingWorks } from "../state.ts";
 import type { DaemonNumbers, DaemonOn, Debt, DebtState, DebtTuning, FoeDebt, Kind, PerAct, Size } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS } from "../types.ts";
@@ -86,19 +87,31 @@ export const DOES: Readonly<Record<DaemonKey, string>> = {
   heel: "Every second turn they're in the air. Nothing you land reaches them there, and as that turn ends they come down on you.",
   two_for_one: "Fell one, and two small blue ones climb out of him.",
   two_for_one_half: "There are two of him now, and they're cross.",
-  hill_bomb: "He comes at you every turn.",
-  good_boy: "He comes at you every turn.",
-  seen_it: "He comes at you every turn.",
-  fine_print: "He comes at you every turn.",
-  butchers_bill: "He comes at you every turn.",
-  old_bellyful: "He comes at you every turn.",
-  too_much: "He comes at you every turn.",
-  told_you_so: "He comes at you every turn.",
+  hill_bomb: "Each turn you don't land on him he hits twice as hard. Land on him and he starts again.",
+  good_boy: "Land on him without felling him, and he jumps up at you. Leave him alone and he sits.",
+  seen_it: "Do a kind of trick you didn't do last turn, or the whip cracks.",
+  fine_print: "It hits you for what the last trick in your line is worth, several times over. Always read the last line.",
+  butchers_bill: "Every second turn the axe comes down. What you land on him in that turn knocks it aside. In the turns between he cracks the whip.",
+  old_bellyful: "A small landing goes into his belly. A big one opens him up, and everything he has swallowed counts with it. Each turn he rings his bell at you.",
+  too_much: "Four arms, four blows a turn. Each kind of trick in your line holds one back. With all four they stand there enchanted.",
+  told_you_so: "His boards say what he has seen you do, this turn and the next two: LAND or RIDE, never three times the same. Do it, and the staff hits you. Do the other, and he can't believe it.",
 };
 /** His blow in a sentence, at the numbers of the act and the setting. */
 export function blowWords(t: DebtTuning, key: DaemonKey, act: number, hard: boolean): string {
-  const hit = numberAt(t, key === HALF ? numbersOf(t, key).halfHit : numbersOf(t, key).hit, act, hard, "blow");
-  return key === "skinner" ? `A swing hits you for ${hit}.` : numbersOf(t, key).n !== undefined ? `Each hits you for ${hit}.` : `He hits you for ${hit}.`;
+  const n = numbersOf(t, key), blow = (x: PerAct | undefined): number => numberAt(t, x, act, hard, "blow"), size = (x: PerAct | undefined): number => numberAt(t, x, act, hard, "health"), hit = blow(key === HALF ? n.halfHit : n.hit);
+  const past = "Block doesn't stop it.";
+  switch (key) {
+    case "skinner": return `A swing hits you for ${hit}.`;
+    case "hill_bomb": return `He hits you for ${hit} at first, and for ${blow(n.most)} at the most.`;
+    case "good_boy": return `He jumps for ${hit}. ${past}`;
+    case "seen_it": return `The whip takes ${hit}. ${past}`;
+    case "fine_print": return `${hit === 1 ? "Here it is once what that trick is worth." : hit === 2 ? "Here it is twice what that trick is worth." : `Here it is ${numberWord(hit)} times what that trick is worth.`} ${past}`;
+    case "butchers_bill": return `The axe hits you for ${hit}, and ${blow(n.less)} less for each ${size(n.per)} you land on him in that turn. The whip hits you for ${blow(n.whip)}.`;
+    case "old_bellyful": return `He swallows a landing under ${size(n.under)}. The bell hits you for ${hit}.`;
+    case "too_much": return `Each arm hits you for ${hit}.`;
+    case "told_you_so": return `The staff takes ${hit}. ${past}`;
+    default: return `Each hits you for ${hit}.`;
+  }
 }
 
 /** One of them in a sentence about sending him home: each of the small ones is one of several, and two of the Kick's are they. */
@@ -132,7 +145,7 @@ function stands(es: EncSim, s: DebtState, uid: EnemyUid, debt: number, from: num
   const e = enemyByUid(es, uid), his = e === null ? null : daemonOf(es.game.content.enemies[e.enemy]);
   if (e === null || his === null) return;
   const key = e.enemy as string;
-  s.standing.push({ uid: uid as number, debt, god: his.god, size: his.size, from: firstTurn(es, from), bodies: ONE_BAR.has(key) ? manyAt(debtTuning(es.game), key, es.run.act) : 1 });
+  s.standing.push({ uid: uid as number, debt, god: his.god, size: his.size, from: firstTurn(es, from), bodies: ONE_BAR.has(key) ? manyAt(debtTuning(es.game), key, es.run.act) : 1, ...(key === DAEMONS.hands.great ? { roll: (Math.imul(Number(es.run.seed), 31) + 977 * debt) | 0 } : {}) });
 }
 
 /** Puts one of them on the board: he sits out the turn he comes in, as anybody does. */

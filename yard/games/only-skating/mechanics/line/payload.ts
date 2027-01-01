@@ -10,6 +10,8 @@
 
 import type { CardUid, EncSim, EndTurnPayloads, EnemyUid, Json, TurnEnd } from "../../../../packages/core/src/index.ts";
 import { addBlock, callWave, capitalize, cloneState, createLog, defeatEnemies, emitMech, encSim, enemyByUid, enemyDef, gainGold, waveSlots } from "../../../../packages/core/src/index.ts";
+import { handGives, handKeeps, markEnds, underFlies } from "./marks.ts";
+import { notesEnd, watchedOf } from "./watched.ts";
 import { part } from "../../content/keys.ts";
 import { featName, featsOn, nearer, settle } from "../feats.ts";
 import { blessingWorks, blessingsHeld, debtsOwed, featsInput, lineOf } from "../state.ts";
@@ -102,6 +104,13 @@ function owesAfter(es: EncSim, bar: BarRead): number {
 
 /** Whether she would hold eight blessings free and clear after a landing of this bar's feats (2.10; LN632): eight blessings, and no debt left. */
 const freeAndClearAfter = (es: EncSim, bar: BarRead): boolean => blessingsHeld(es).length >= debtTuning(es.game).perRun && owesAfter(es, bar) === 0;
+
+/** Whether only one way to end the turn is open to her, by somebody's or something's doing: a foe who has hold of her, a whistle, nobody within reach. With nothing in her line she has simply not played. */
+export function oneWay(es: EncSim, s: LineState): boolean {
+  if (!holdsCard(s)) return false;
+  const lands = landRefusal(es, s) === null && (landable(es, s).length > 0 || landsOnThing(es, s) !== null);
+  return !lands || rideRefusal(es, s) !== null;
+}
 
 /**
  * Velvet's uid when `skate` is listed now (promise 32), else null: she stands at 1, the 8x4 is landed in this fight or in
@@ -387,7 +396,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   // A thing that holds so much goes over first, and then what was in it comes down on them.
   const tips = thing?.all !== undefined;
   if (tips) spotLands(spot, { t: "thing", landing: lands });
-  const landing: Landing = bringingIn(es, s, lands, () => (thing !== undefined ? dealThing(es, s, thing) : mid?.all === true ? dealAll(es, s) : deal(es, s, foe)));
+  const landing: Landing = bringingIn(es, s, lands, () => underFlies(es, lands.flies, () => (thing !== undefined ? dealThing(es, s, thing) : mid?.all === true ? dealAll(es, s) : deal(es, s, foe))));
   // Each part of hers that counted in the landing is seen to; one that multiplies says the points it brought.
   for (const i of landing.items) if (i.by !== undefined) partDid(es, i.by, i.by === "gods_wheels" ? Math.round(landing.deals * (1 - 1 / i.n)) : i.n);
   // Whoever was landed on owes her nothing more (the Hit List).
@@ -471,7 +480,8 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   fire(es, s, "end", { bar: lies, landed }, landed);
   if (landing.seven20) fire(es, s, "seven20", { bar: lies }, landed);
   // A foe that falls to what another's fall set off (Dominoes) sets it off again.
-  for (let fallen: readonly number[] = landing.fells; fallen.length > 0; ) {
+  // One the flies get up again pays for his fall when he stays down.
+  for (let fallen: readonly number[] = landing.fells.filter((uid) => lands.flies?.includes(uid) !== true); fallen.length > 0; ) {
     const up = es.enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid as number);
     for (const uid of fallen) fire(es, s, "fell", { bar: lies, foe: uid as EnemyUid, others: new Set([...started.keys()].filter((x) => x !== uid)), lost: started.get(uid) ?? 0 }, landed);
     fallen = up.filter((uid) => !standing(es, uid));
@@ -522,8 +532,16 @@ function guarded(es: EncSim, s: LineState): { readonly es: EncSim; readonly s: L
   return { es: at, s: line };
 }
 
-/** The fight as a ride finds it, for what is said of the place before it: the same Block comes first, and may have put a grind on the bar. */
-export const asItRides = (es: EncSim, s: LineState): { readonly es: EncSim; readonly s: LineState } => guarded(es, s) ?? { es, s };
+/** A copy of the fight, to be changed and not heard of. */
+const apart = (es: EncSim): { readonly es: EncSim; readonly s: LineState } => ((at) => ({ es: at, s: lineOf(at)! }))(encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) }));
+/** The fight as a ride finds it, for what is said of the place before it: the same Block comes first, and may have put a grind on the bar; and what the long hand took is back. */
+export function asItRides(es: EncSim, s: LineState): { readonly es: EncSim; readonly s: LineState } {
+  const at = guarded(es, s);
+  if (watchedOf(s).hand === null) return at ?? { es, s };
+  const rides = at ?? apart(es);
+  handGives(rides.es, rides.s);
+  return rides;
+}
 
 /**
  * The fight as a landing on `foe` (or on the thing in the row: null) finds it, for what is said of one before it is done:
@@ -571,7 +589,9 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   notesFirstWin(es, s);
   const made = stampOf(es, s);
   const aim = p?.t === "land" && holdsCard(s) ? aimed(es, s, p.foe as EnemyUid) : null;
-  if (aim !== null || (p?.t === "thing" && holdsCard(s) && landsOnThing(es, s) !== null)) {
+  const lands = aim !== null || (p?.t === "thing" && holdsCard(s) && landsOnThing(es, s) !== null);
+  notesEnd(es, s, lands ? "land" : "ride", oneWay(es, s));
+  if (lands) {
     if (aim !== null) landOn(es, s, aim);
     else landOnThing(es, s);
     if (es.enc.outcome === null) closeInAnyway(es, s);
@@ -580,6 +600,8 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   stepsInBeside(es, s);
   if (es.enc.outcome !== "loss") stamps(es, s, made);
   if (es.enc.outcome === null && spotWins(es, s) && s.landedWith !== null) winPays(es, s);
+  if (lands) handKeeps(es, s);
+  markEnds(es, s);
   if (es.enc.outcome === null) habitsAtTurnEnd(es, s);
   if (es.enc.outcome === null) takesLeft(es, s);
   if (es.enc.outcome === null) breakAims(es, s);

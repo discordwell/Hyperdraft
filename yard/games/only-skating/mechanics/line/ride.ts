@@ -26,8 +26,10 @@ import { addPoints, fire, fireLine, flinches, hurtable, jams, loseHealth, lostBl
 import { companyOpens, waitsNow } from "./company.ts";
 import { FOE_EV, FOE_STATUS, aloneOf, foeName, foesAtRide, foesAtTurnStart, foesBeforeBlock, offLine, setStacks } from "./foes.ts";
 import { bailsAt, partNow } from "./fit.ts";
+import { leftAlone } from "./daemons.ts";
 import { habitsAtTurnStart } from "./habits.ts";
 import { LINE_SOURCE, owedBy } from "./landing.ts";
+import { handGives } from "./marks.ts";
 import { interestAtTurnStart } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
 import type { Closer } from "./in-place.ts";
@@ -36,6 +38,7 @@ import { whoCloses } from "./say.ts";
 import { landsNow, spotDrags, spotFell, spotQuiet, spotRides, spotStays, spotTurnStarts, would } from "./spots.ts";
 import { staleTurns } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
+import { turnsOver } from "./watched.ts";
 
 /** What is said over the stage as they have had enough, a caption at a time. */
 export const enoughSays = (alone: Closer | null): readonly [string, string, string] => [alone === null ? "They've had enough of you." : `${alone.name} has had enough of you.`, `From now on ${closes(alone)} even when you land.`, "Your Block won't stop it."];
@@ -167,6 +170,8 @@ export function rideOn(es: EncSim, s: LineState): void {
   // A trick done again as she sets off may ask what is coming (Come At Me): the copy it reads goes on with the ride she is on.
   // Ridden once more there, a line that gets away by riding twice was away already, and nothing came.
   const on = onlyAsked() ? settingOff : null;
+  // What the long hand took is back before anything of the ride is counted.
+  if (on === null) handGives(es, s);
   const did = on === null ? would(es, s, { t: "ride" }) : on.did;
   if (on === null) setOff(es, s, did);
   if (es.enc.outcome !== null) return;
@@ -403,6 +408,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
   s.keepBlock = false;
   s.printed = emptyBar();
   s.tricksThisTurn = 0;
+  turnsOver(es, s, leftAlone(es, s));
   delete s.flipsThisTurn;
   staleTurns(es, s);
   s.shuffled = false;

@@ -10,9 +10,9 @@ import { giftPrice } from "../../mechanics/debt/price.ts";
 import { FREE, hisStops } from "../../mechanics/debt/road.ts";
 import type { Kind } from "../../mechanics/types.ts";
 import { KINDS } from "../../mechanics/types.ts";
-import { debtIn, debtRunIn, edit, endTurn, giftOf, holding, lineIn, read } from "../helpers/fight.ts";
+import { debtIn, debtRunIn, edit, endTurn, giftOf, holding, inHand, lineIn, plantHand, play, read } from "../helpers/fight.ts";
 import type { Proofs } from "../helpers/proof.ts";
-import { spotFight, standing, tricksFor, unhurt } from "../helpers/spots.ts";
+import { spotFight, standing, tricksFor, unhurt, viewOf } from "../helpers/spots.ts";
 import { keysOf, stepped, wonHere } from "../helpers/stops.ts";
 import { standsAt } from "./first.ts";
 
@@ -129,6 +129,30 @@ export const PROOFS: Proofs = {
       }
     },
   },
+  "marks": {
+    says: "fact",
+    shows: "a fight under each mark on turn 2: under the axe nobody felled costs her and one felled nothing; a landing that leaves one has the other up again with all his health, one that fells both wins; landing twice running costs and riding after it nothing; the turn's first trick is out of the line, lies there twice after a ride, and is out of the fight after a landing",
+    run: () => {
+      const under = (god: Kind): GameState => edit(game, unhurt(into(DEBTS[`mark-2-${god}`]!(1))), (es) => {
+        lineIn(game, es.state).spot.trick = null;
+        es.enc.enemies.splice(2);
+        for (const e of es.enc.enemies) (e.hp = 50), (e.maxHp = 80), (e.block = 0), (e.justIn = true);
+      });
+      const takes = (s: GameState, tricks: readonly (readonly [number, Kind])[], how: "ride" | "land"): number => ((v) => (how === "ride" ? v.ride : v.lands[0]!).mark?.n ?? 0)(viewOf(tricksFor(s, tricks)));
+      const axe = lands(edit(game, under("spin"), (es) => es.enc.enemies.forEach((e) => void (e.hp = 500))), ["flip"]);
+      expect([takes(axe, [[1, "flip"]], "land") > 0, takes(axe, [[1, "flip"]], "ride") > 0, takes(axe, [[600, "flip"]], "land")]).toEqual([true, true, 0]);
+      const flies = lands(under("grind"), ["flip"], 60);
+      expect(standing(flies).map((e) => e.hp).sort((a, b) => a - b)[1]).toBe(80);
+      expect(standing(lands(under("grind"), ["flip"], 101)).some((e) => e.hp === 80)).toBe(false);
+      const whip = lands(under("flip"), ["spin"]);
+      expect([takes(whip, [[1, "spin"]], "land") > 0, takes(whip, [[1, "spin"]], "ride")]).toEqual([true, 0]);
+      const hand = plantHand(game, under("hands"), ["kickflip", "ollie_180", "ollie_flip"]), uid = inHand(game, hand, "kickflip")[0]!;
+      const has = viewOf(play(game, hand, uid).state), two = play(game, play(game, hand, uid).state, inHand(game, hand, "ollie_180")[0]!).state;
+      expect([has.cards, has.bar.flip, has.mark!.has!.uid]).toEqual([[], 0, uid]);
+      const rode = viewOf(endTurn(game, two).state), landed = endTurn(game, two, `land:${standing(two)[0]!.uid}`).state;
+      expect([rode.cards.find((c) => c.uid === uid)!.points, read(game, landed).enc.piles.exhausted.includes(uid as never)]).toEqual([2 * has.mark!.has!.points, true]);
+    },
+  },
   "his-own-fight": {
     says: "fact",
     shows: "each god's fight in each act, one lot after another: his small ones, then the middle one, then the great one, and no rule of the place",
@@ -139,7 +163,7 @@ export const PROOFS: Proofs = {
         for (let i = 0; i < 12 && s.screen.screen === "encounter"; i++) {
           sizes.push(...debtIn(game, s).standing.map((x) => x.size));
           expect(lineIn(game, s).spot.trick).toBeNull();
-          s = lands(all(s, 1), ["flip"], 99);
+          s = lands(all(s, 1), ["flip"], 999);
         }
         const many = sizes.filter((x) => x === "small").length;
         expect([many > 0, sizes.slice(many)], `${act} ${k}`).toEqual([true, ["middle", "great"].slice(0, act - 1)]);
@@ -157,7 +181,7 @@ export const PROOFS: Proofs = {
         const near = edit(game, unhurt(s), (es) => { const line = lineIn(game, es.state), boss = es.enc.enemies[i]!; boss.hp = 1; boss.block = 0; if (key === "a3-boss") line.spot.trick = { ...line.spot.trick!, n: 9, on: [2] }; });
         const down = lands(near, ["flip"], 3, i);
         expect([down.screen.screen, standing(down).map((e) => e.uid)], key).toEqual(["encounter", [him]]);
-        expect(lands(all(down, 1), ["flip"], 5).screen.screen, key).not.toBe("encounter");
+        expect(lands(all(down, 1), ["flip"], 999).screen.screen, key).not.toBe("encounter");
       }
     },
   },
