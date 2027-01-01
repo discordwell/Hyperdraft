@@ -29,9 +29,9 @@ export type NextLine = Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSw
 /** Of a line, what NEXT says. */
 export const nextLine = ({ next, nextThen, nextHits, nextSwing, nextSays, nextNoHit, nextDoes, nextAtOne, nextComes }: NextLine): NextLine => ({ next, nextThen, nextHits, nextSwing, nextSays, nextNoHit, nextDoes, nextAtOne, nextComes });
 
-/** The same with the daemon of a second debt beside a boss, who steps in once the one before him is gone (mechanics/debt/fight.ts): after whoever else is still to come. `there`: those who stand there as the step is played. */
-export function withWaiting(line: NextLine, debt: FightMech["debt"], act: number, there: readonly { readonly enemy: unknown }[] = []): NextLine {
-  const keys = debt.owed.flatMap((d) => (d.waits && !there.some((x) => x.enemy === daemonAt(d.god, act, "gate")) ? [daemonAt(d.god, act, "gate")] : [])), lots = keys.map((foe): Lot => [{ name: NAMES[foe].one, n: 1, foe }]), [first, ...more] = lots;
+/** The same with the daemon of a second debt beside a boss, who steps in once the one before him is gone (mechanics/debt/fight.ts): after whoever else is still to come. `came`: he has by now, as the step is played. */
+export function withWaiting(line: NextLine, debt: FightMech["debt"], act: number, came = false): NextLine {
+  const keys = debt.owed.flatMap((d) => (d.waits && !came ? [daemonAt(d.god, act, "gate")] : [])), lots = keys.map((foe): Lot => [{ name: NAMES[foe].one, n: 1, foe }]), [first, ...more] = lots;
   if (first === undefined) return line;
   if (line.next.length > 0) return { ...line, nextThen: [...line.nextThen, ...lots] };
   const stands = debt.daemons[0], name = first[0]!.name;

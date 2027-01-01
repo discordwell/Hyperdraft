@@ -1646,7 +1646,7 @@ const moveSays = (i: IntentView, over: Over | undefined): string => (over?.ride 
 
 /** A foe's plate: its numbers as presented, its statuses and what it holds of hers, its intent, and its next move behind the hover. */
 /**
- * A foe's plate. `phone`: whose one of the gods' is has no chip of its own there: on a phone each chip
+ * A foe's plate. `phone`: whose one of the gods' is has no chip of its own there but is said with his health: on a phone each chip
  * is a tap's press area, and a narrow plate wrapped to three rows (T7 r5, the verifier's finding 1).
  * `back`: a press on him lands there, and this is whose blow comes back for it (`hitsBackFor`): said in the place of what he
  * means to do as things stand.
@@ -1661,7 +1661,7 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
   const falls = left?.falls === true;
   const traits = traitWords({ traits: (e.traits ?? []).filter((x) => !(falls && HOLDS_BLOWS.has(x.id)) && (!SIGNED.has(x.id) || STANDS[x.id] === "health" || STANDS[x.id] === "unreached") && !(back !== undefined && SIZES.has(x.id))) });
   // One of the gods' says what sends him home.
-  const due = gods.daemons.find((d) => d.uid === (e.uid as number));
+  const due = gods.daemons.find((d) => d.uid === (e.uid as number)), god = phone ? daemonGod(e.enemy as string) : null;
   return {
     figure: FIG.foe(e.uid as number),
     hp,
@@ -1670,7 +1670,7 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
     owner: "enemy",
     statuses: [...statusChips(p?.statuses ?? e.statuses).map((c) => dances(c, mech)), ...holdsChips(e, seized, mech, phone)],
     intent,
-    tip: `Health ${hp} of ${e.maxHp}.${barLine(left)}${next}${due === undefined ? "" : ` ${due.asks} That sends ${due.bodies > 1 ? "one of them" : "him"} home.`}${traits === "" ? "" : ` ${traits}`}`,
+    tip: `Health ${hp} of ${e.maxHp}.${god === null ? "" : ` ${collectsFor(god, forDebt(mech, e.uid as number))}`}${barLine(left)}${next}${due === undefined ? "" : ` ${due.asks} That sends ${due.bodies > 1 ? "one of them" : "him"} home.`}${traits === "" ? "" : ` ${traits}`}`,
     page: foePage(e.enemy as string),
   };
 }

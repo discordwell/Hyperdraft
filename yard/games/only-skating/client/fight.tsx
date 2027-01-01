@@ -37,7 +37,7 @@ import { InPlay } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { TAKES_CLICKS, TIP_STANDS, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import type { EncounterView, EnemyView } from "../../../packages/core/src/index.ts";
+import type { EncounterView, EnemyView, View } from "../../../packages/core/src/index.ts";
 import { capitalize, cardLabel, gameForRun } from "../../../packages/core/src/index.ts";
 import { sceneOf } from "../content/act1.ts";
 import { castName } from "../content/act2.ts";
@@ -923,7 +923,7 @@ type ThenOverHim = Partial<Pick<EnemyView, "intent" | "traits">>;
  * that leaves it. Regression (2026-12-24, somebody new to the Gatehouse Clock): a card held up had LAND and RIDE ON at -10 and the
  * sign over the clock at -9.
  */
-export function overHead(e: EnemyView, enc: EncounterView, ends: Pick<ReturnType<typeof endsOn>, "costs" | "lost" | "moves">, mech: FightMech | null, then: Numbers["deeds"] | undefined): OverHead | null {
+export function overHead(e: EnemyView, enc: EncounterView, ends: Pick<ReturnType<typeof endsOn>, "costs" | "lost" | "moves">, mech: FightMech | null = null, then?: Numbers["deeds"]): OverHead | null {
   const is = meansTo(e, enc, ends), hangs = is === null || is.unread || mech === null || ends.lost.has(e.uid as number) ? null : hangsOn(mech.line.daemons, e.uid as number, then);
   return hangs === null ? is : { ...is!, hangs };
 }
@@ -940,6 +940,9 @@ function meansTo(e: EnemyView, enc: EncounterView, ends: Pick<ReturnType<typeof 
 export const choiceWords = (c: { readonly choice: string; readonly own?: { readonly pick: string } }): string => (c.own !== undefined ? capitalize(c.own.pick) : c.choice === "topdeck" ? "On top" : "Snap");
 /** UNDO ends so far past the middle of the pile it stands under, in the drawn page's px. */
 const UNDO_REACH = 38;
+
+/** Somebody stands there by now who did not as the step began. */
+export const newcomers = (enc: EncounterView, v: View | null | undefined): boolean => v?.encounter?.enemies.some((x) => !enc.enemies.some((e) => e.uid === x.uid)) === true;
 
 export function Fight(props: Props) {
   const { model: m, send, box } = props;
@@ -1105,7 +1108,7 @@ export function Fight(props: Props) {
   // Her lesson may ask for it to be read with a line up.
   const fresh = mech !== null && (nothingDone(enc, mech.line, held) || toRead);
   // How far across the page the place's sentence goes while it stands, with the plate beside it. Regression (2026-12-25, yard playable, the Deep End): what the Collector said began under that plate.
-  const opens = fresh && trick !== null ? openEnd(mech!.line, box, l).end : undefined, comes = mech === null ? null : withWaiting(m.next ?? mech.line, mech.debt, o.run.act, v?.encounter?.enemies);
+  const opens = fresh && trick !== null ? openEnd(mech!.line, box, l).end : undefined, comes = mech === null ? null : withWaiting(m.next ?? mech.line, mech.debt, o.run.act, newcomers(enc, v));
   const nextIn = nextAt(box, l.foes, comes, opens);
   const signs = foes.map((e): OverOne => { const uid = e.uid as number, is = [does.get(uid)!, costs.blows.get(uid), stops.has(uid), BLOW_H, deed] as const; return { uid, x: rows.get(uid)!, foot: placeOf(l, uid).intent.y, wide: overWide(...is) * l.u, high: overHigh(...is) * l.u }; });
   const prices = pricesWorn(signs, mech, l, place, nextIn, box);
