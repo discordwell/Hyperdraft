@@ -16,7 +16,6 @@ import { ACT1_ROOMS } from "../content/act1.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FoeKey } from "../content/keys.ts";
 import { NEWCOMER, fight, foe } from "../content/keys.ts";
-import { lineTuning } from "../mechanics/line/tuning.ts";
 import { engine } from "./engine.tsx";
 import { LAND as LAND_WORD, RIDE_ON } from "./line.tsx";
 import type { Shape, SkateObs } from "./shape.tsx";
@@ -38,6 +37,10 @@ type Position = {
   /** What she draws next turn: these and no more, for a card that is on the line already counts for half when it comes round (mechanics/line/stale.ts). */
   readonly next?: readonly CardKey[];
   readonly energy: number;
+  /** Her Block, as the cards on the line gave it; none where it is left out. */
+  readonly block?: number;
+  /** They have only just come: nobody does anything this turn. */
+  readonly justIn?: true;
 };
 
 const SEED = 5;
@@ -73,7 +76,7 @@ export function press(s: GameState, key: string): GameState {
 
 const inHand = (uids: readonly number[]) => uids.map((uid) => ({ uid, paired: false })) as unknown as ReturnType<typeof fightIn>["piles"]["hand"];
 
-/** A position, made from a new run's first fight: a turn already under way, everybody up and about to do what he shows. */
+/** A position, made from a new run's first fight: a turn already under way, everybody up and about to do what he shows, or to do it a turn later. */
 export function position(p: Position): GameState {
   const held = [...p.line, ...(p.hand ?? [])];
   const deck = [...held, ...(p.next ?? [])];
@@ -84,7 +87,7 @@ export function position(p: Position): GameState {
   // Two men stand in a newcomer's first fight; where a step has three, they stand as the three of the lesson's other fight do.
   if ((foes?.length ?? 0) > start.enemies.length) Object.assign(start, (({ enemies, arrived }) => ({ enemies, arrived }))(fightAt(s, TRICK.at)));
   if (foes !== undefined) start.enemies = foes.map(({ f, is }, i) => ({ ...is, uid: start.enemies[i]!.uid, origin: start.arrived[i]!, hp: f.hp ?? f.all ?? is.hp, maxHp: f.all ?? is.maxHp, intent: { action: actionId(`${f.foe}_${f.shows}`), hesitate: false }, cursor: { ...is.cursor, taken: f.shows + 1 } }));
-  for (const e of start.enemies) e.justIn = false;
+  for (const e of start.enemies) e.justIn = p.justIn === true;
   start.turn = 2;
   // The fight's opening line is its own, and not the lesson's.
   start.stage.line = null;
@@ -94,7 +97,7 @@ export function position(p: Position): GameState {
   for (const uid of uids.slice(0, p.line.length)) s = press(s, `play:${uid}`);
   const now = fightIn(s);
   now.player.energy = p.energy;
-  now.player.block = 0;
+  now.player.block = p.block ?? 0;
   now.piles.hand = inHand(uids.slice(p.line.length, held.length));
   if (p.next !== undefined) Object.assign(now.piles, { discard: [], unseen: uids.slice(held.length) });
   return s;
@@ -144,15 +147,20 @@ const FIRST: Position = { foes: [{ foe: "trooper", shows: 0, all: 10 }, { foe: "
  */
 const TWO: Position = { foes: [{ foe: "attendant", shows: 2, all: 20 }, { foe: "attendant", shows: 2, all: 20 }], line: ["ollie_flip"], hand: ["ollie_flip", "ollie_180"], energy: 1 };
 /**
- * A captain of the Unbending with his hammer up, and more health than one line of two takes, or two; behind him one who
- * falls to what the line of four leaves over from him, to the last of it, so that one number is seen to run through both;
- * and one who still stands then.
+ * A captain of the Unbending and two behind him, who have only just come, and nothing on the line but the two flips of the step
+ * before, which put nobody down. Riding on costs nothing here, her next hand has the three other kinds, and the line then hits for twice what two landings
+ * make: enough for him and, to the last of it, for the one behind him, so that one number is seen to run through both. The third
+ * still stands then. Regression (three strangers, 2027-01-01): the ride cost 23 of her 70 and a wipe-out, for 49 where two
+ * landings made 40, and all three took RIDE ON for a mistake, one of them for the whole run.
  */
-const CAPTAIN: Position = { foes: [{ foe: "knight_captain", shows: 1, hp: 42 }, { foe: "trooper", shows: 0, hp: 7 }, { foe: "trooper", shows: 0 }], line: ["ollie_flip", "ollie_180"], next: ["ollie_flip", "ollie_180"], energy: 0 };
+const CAPTAIN: Position = { foes: [{ foe: "knight_captain", shows: 1, all: 60 }, { foe: "trooper", shows: 0, all: 21 }, { foe: "trooper", shows: 0, all: 21 }], line: ["ollie_flip", "ollie_flip"], next: ["ollie_180", "five_o", "nose_grab"], energy: 0, justIn: true };
 /** One of this much health who falls to the right card, and a knight behind him who hits hard. */
 const front = (hp: number): Position => ({ foes: [{ foe: "sergeant", shows: 1, hp }, { foe: "knight", shows: 2 }], line: ["ollie_flip", "ollie_180"], hand: ["ollie", "boneless", "brace"], energy: 1 });
-/** The fight whose own foes stand there and whose place has a trick. */
-const TRICK: Position & { readonly at: string } = { at: "a1-first-boots", line: ["ollie_flip"], next: ["ollie_180", "boneless", "brace"], energy: 0 };
+/**
+ * The fight whose own foes stand there and whose place has a trick. Done, it leaves one who hits her, and her Block holds him and
+ * their closing in; her line is too small to put anybody down. What a ride takes is seen here: one grind of two.
+ */
+const TRICK: Position & { readonly at: string } = { at: "a1-first-boots", line: ["five_o", "five_o"], next: ["ollie_flip", "boneless", "brace"], energy: 0, block: 8 };
 /** The fights whose places they are, and everybody named for one of them, both in the order they come: first.ts has the places and the bodies fetched. */
 export const LESSON_FIGHTS: readonly string[] = [NEWCOMER, TRICK.at];
 export const LESSON_FOES: readonly string[] = [FIRST, TWO, CAPTAIN, front(1)].flatMap((p) => p.foes ?? []).map((f) => foe(f.foe));
@@ -161,7 +169,7 @@ export function steps(): readonly Step<At>[] {
   const two = position(TWO);
   const [flips, mixed] = [2, 3].map((uid) => lands(laid(press(two, `play:${uid}`))));
   const captain = position(CAPTAIN);
-  const once = lands(laid(captain));
+  const once = lands(laid(captain)), again = lands(laid(position({ ...CAPTAIN, line: CAPTAIN.next! })));
   return [
     {
       over: by,
@@ -179,22 +187,23 @@ export function steps(): readonly Step<At>[] {
       moves: CARD_OR_LAND,
       given: (now) => onLine(now) > 1,
       also: LANDS,
+      // RIDE ON is met where it is right, a step later.
+      shut: true,
       asks: "One energy left. Play the one that drops somebody.",
       then: [`${LAND} it on one of them.`],
       good: (now, was) => down(now, was) > 0,
       answer: `A flip and a spin hit for ${mixed}. Two flips are only ${flips}.`,
-      wrong: (now) => (onLine(now) > 0 ? "I rode on, and they both hit me." : `Two flips are only ${flips}. A flip and a spin hit for ${mixed}.`),
+      wrong: `Two flips are only ${flips}. A flip and a spin hit for ${mixed}.`,
     },
     {
       over: by,
       state: laid(captain),
       moves: EITHER,
       given: () => false,
-      asks: (now) => `He has ${enc(now).enemies[0]!.hp} left, and this only hits for ${once}. ${RIDE}: they hit me, and my line stays for next turn.`,
+      asks: `I only had flips, and this hits for ${once}. They've only just come, so nobody hits me this turn. ${RIDE}, and my line's still up next turn.`,
       then: [],
       good: (now) => onLine(now) > 0,
-      // The sign of Grip stands by her health from here on, with a 0.
-      answer: (now) => `My line's still up. The ride would have taken my spin, but a flip goes in its place. It hits for ${lands(now)}. And with no Grip they knocked me off: ${lineTuning(game).wipeOut.hp} health and an energy. Hand tricks give me Grip.`,
+      answer: "It's still up, and nobody touched me.",
       wrong: "He's still up, and my line's gone.",
     },
     {
@@ -203,19 +212,21 @@ export function steps(): readonly Step<At>[] {
       moves: CARD_OR_LAND,
       given: (now) => enc(now).hand.length === 0,
       also: LANDS,
-      asks: "Same two again.",
+      asks: "A spin, a grind and a hand trick: the other three kinds. Play them all.",
+      shut: true,
       then: [(now) => `Now it hits for ${lands(now)}. ${LAND} it on him.`],
       good: (now, was) => enc(now).enemies.every((e) => e.uid !== enc(was).enemies[0]!.uid) && down(now, was) > 1,
-      answer: `Both down: what's left over hits the next one. Landed twice, it's only ${2 * once}.`,
-      wrong: `He's still up. Both tricks first, then ${LAND} it on him.`,
+      answer: `Both down: what's left over hits the next one. If I'd landed both turns, I'd have hit for ${once + again} in all.`,
+      wrong: `He's still up. All three first, then ${LAND} it on him.`,
     },
     {
       over: by,
       // The line of the steps before, and a front man whom its hit leaves up by less than a plain card adds.
-      state: laid(position(front(once + 3))),
+      state: laid(position(front(mixed! + 3))),
       moves: CARD_OR_LAND,
       given: (now) => enc(now).energy === 0,
       also: LANDS,
+      shut: true,
       asks: "One energy. Drop the front one, and don't let the other one hurt me.",
       then: [(now) => `${plain(now) > 0 ? `The white ${plain(now)} isn't multiplied. ` : ""}${LAND} it on the front one.`],
       good: (now, was) => down(now, was) > 0 && lost(now, was) === 0,
@@ -231,7 +242,7 @@ export function steps(): readonly Step<At>[] {
       then: [],
       good: (now) => mechOf(now.obs)!.line.spot.trick?.state === "done",
       // The names stand under the signs in here, and go with it.
-      answer: "Only one of them hit me, and I kept my line. To keep the names under the signs, turn on Names in Settings.",
+      answer: "The back two tripped. A ride takes a spin, a grind and a hand trick off my line: here, one grind. To keep the names under the signs, turn on Names in Settings.",
       wrong: (now, was) => `All three hit me, for ${lost(now, was)}.`,
       // The place's words stand at the page's top, where hers would lie over them.
       low: true,
