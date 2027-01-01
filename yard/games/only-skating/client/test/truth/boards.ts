@@ -82,7 +82,7 @@ export function boardOf(n: number, r: Rand, { board = null, real = false, holds 
     debt: (d) => ({
       ...d,
       blessings: gifts.map((id, i) => ({ id, god: blessingDef(id).god, act: 1 + (i % act), debt: i + 1 })),
-      owed: gifts.slice(0, open).map((id, i) => ({ id: i + 1, god: blessingDef(id).god, blessing: id, act, from: "stash" as const, road: NO_ROAD })),
+      owed: gifts.slice(0, open).map((id, i) => ({ id: i + 1, god: blessingDef(id).god, blessing: id, act, from: "stash" as const, road: NO_ROAD, held: i })),
       letGo: gifts.slice(open).map((_, i) => open + i + 1),
       nextId: gifts.length + 1,
     }),

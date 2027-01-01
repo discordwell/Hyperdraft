@@ -17,7 +17,7 @@ export type BlessingDef = { readonly id: BlessingId; readonly name: string; read
 type Numbers = Readonly<Record<string, number>>;
 
 /** "a third", "a half", else a per cent: a share as a card says it. */
-function share(x: number): string {
+export function share(x: number): string {
   const named: readonly (readonly [number, string])[] = [
     [1 / 4, "a quarter"],
     [1 / 3, "a third"],

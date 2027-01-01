@@ -13,6 +13,7 @@ import type { DebtTuning, Kind, Road, Size } from "../types.ts";
 import { PARK_LEVEL } from "../../content/park-level.ts";
 import { MARK_PAYS, MARK_SAYS } from "../line/marks.ts";
 import { numberWord } from "../line/say.ts";
+import { share } from "./blessings.ts";
 import type { DaemonKey, Where } from "./daemons.ts";
 import { DOES, NAMES, blowWords, daemonAt, healthAt, him, lotsOf, sizeAt, timesAt } from "./daemons.ts";
 import type { RoadSign } from "./road.ts";
@@ -62,6 +63,8 @@ export function debtAtStop(game: Game, _: unknown, run: RunState, __: unknown, s
   return all.map((x, i) => (x.is === "mark" ? `${cap(gods[x.god].name)}'s mark hangs there. ${MARK_SAYS[x.god]} ${MARK_PAYS}` : x.is === "him" ? comerWords(comerAt(t, x.god, run.act, "road", hard, x.held)) : `${i === 0 ? "Beside the boss" : "After that one"} for what you owe ${gods[x.god].name}: ${comerWords(comerAt(t, x.god, run.act, "gate", hard, x.held))}`)).join(" ") || null;
 }
 
+/** What each blessing held does to whoever comes for the next one, for the wiki and the rules. */
+export const GROWS = (t: DebtTuning): string => `Each blessing you hold as you take another makes whoever comes for that one ${share(t.perHeld)} stronger, in health and in every blow. Those you have paid for count too.`;
 /** Why he comes with more than the last one, on the page of a blessing she hasn't taken yet; null for her first. */
 export const heldSaid = (held: number): string | null => (held === 0 ? null : `You hold ${held === 1 ? "a blessing" : `${held} blessings`} already, so whoever comes for this one is stronger.`);
 

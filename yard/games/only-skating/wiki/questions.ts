@@ -28,6 +28,8 @@ import { PARTS } from "../content/parts.ts";
 import { SIGN_HERE_DEF } from "../mechanics/debt/fight.ts";
 import { MARK_SAYS } from "../mechanics/line/marks.ts";
 import { FREE } from "../mechanics/debt/road.ts";
+import { share } from "../mechanics/debt/blessings.ts";
+import { GROWS } from "../mechanics/debt/price.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { spinTimes } from "../mechanics/line/bar.ts";
 import { THIRD } from "../mechanics/line/cardop.ts";
@@ -1515,7 +1517,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "debts-at-the-last",
       q: "Do the daemons I owe fight beside the last boss?",
-      a: `No. Nobody is there but Velvet, and what comes out of her. She stands on ${PARK_LEVEL.regular.owed} Block for each debt you still owe then, ${PARK_LEVEL.hard.owed} on Hard. A debt you pay with the landing that brings her out counts no more.`,
+      a: `No. Nobody is there but Velvet, and what comes out of her. She stands on ${PARK_LEVEL.regular.owed} Block for each debt you still owe then, ${PARK_LEVEL.hard.owed} on Hard, and on more for each blessing you held as you took it. A debt you pay with the landing that brings her out counts no more.`,
       also: ["Where did the daemons go?", "Why does she come out with Block on?", "Should I fell the daemons in the last fight?", "What do my debts do in the last fight?", "Do I have to beat the daemons after the last boss?"],
     },
   ],
@@ -1837,7 +1839,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "gift-in-the-last-act",
       q: "What does a blessing cost at the last Rest?",
-      a: `Somebody collects in the last fight, and stands on ${PARK_LEVEL.regular.owed} more Block for each one you still owe for, ${PARK_LEVEL.hard.owed} on Hard.`,
+      a: `Somebody collects in the last fight, and stands on ${PARK_LEVEL.regular.owed} more Block for each one you still owe for, ${PARK_LEVEL.hard.owed} on Hard. Each blessing you held as you took it adds ${share(d.perHeld)} of that.`,
       also: ["What does a blessing cost in Act 4?", "Do I owe a debt for a blessing in Act 4?", "Does a daemon come for a blessing in Act 4?", "Should I take a blessing before the last fight?"],
     },
     {
@@ -1865,6 +1867,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "When does he come for a debt?",
       a: `Not for ${numberWord(FREE)} stops. After that one fight in every row of the map is his: at one he stands himself, and over the others hangs his god's mark. The map shows all of it before you take the gift.`,
       also: ["When do I have to pay?", "How long do I have until they come?", "Does a daemon come to every fight?", "Why is there a black ring on the map?", "What are the black rings on the map?", "What is the axe on the map?", "When does the daemon come?"],
+    },
+    {
+      id: "stronger-each-time",
+      q: "Why is he stronger than the last one?",
+      a: `Because of the blessings you hold. ${GROWS(d)} The small ones who come before him at his own stop stay as they are. You see his numbers before you take it.`,
+      also: ["Do the daemons get stronger with every blessing?", "Why does this daemon have so much health?", "Do blessings I have paid for still count?", "Does every debt get harder?", "Why does he hit so hard?"],
     },
     {
       id: "go-round-him",

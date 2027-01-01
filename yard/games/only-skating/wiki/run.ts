@@ -12,8 +12,9 @@ import { wayOf } from "../content/keys.ts";
 import { MAP } from "../content/map.ts";
 import { PARK_LEVEL } from "../content/park-level.ts";
 import { DAEMONS, NAMES, SIZES } from "../mechanics/debt/daemons.ts";
-import { comerAt, turnFirst } from "../mechanics/debt/price.ts";
+import { GROWS, comerAt, turnFirst } from "../mechanics/debt/price.ts";
 import { FREE } from "../mechanics/debt/road.ts";
+import { share } from "../mechanics/debt/blessings.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { askWords } from "../mechanics/feats.ts";
 import { caseLineOf } from "../mechanics/line/data.ts";
@@ -40,7 +41,7 @@ export function daemonParts(foe: string): readonly OwnPart[] {
     return plain.key !== foe ? [] : [`${act(a)}, ${where === "road" ? "at his own stop" : "beside the boss"}: ${plain.hp} health${plain.n > 1 && plain.key !== "weeper" ? " each" : ""} (${hard.hp} on Hard). ${plain.blow}${hard.blow === plain.blow ? "" : ` On Hard: ${hard.blow}`}`];
   }));
   const size = SIZES.find((s) => DAEMONS[god][s] === foe)!;
-  return [{ title: "Where he is met", lines: met }, { title: "What sends him home", lines: [`${askWords(god, size)} Right in front of him, whatever health he has left. ${turnFirst(size === "small")}`] }];
+  return [{ title: "Where he is met", lines: [...met, `That is for a first blessing. ${GROWS(d)}`] }, { title: "What sends him home", lines: [`${askWords(god, size)} Right in front of him, whatever health he has left. ${turnFirst(size === "small")}`] }];
 }
 
 /** A boss's parts that a hard fight can have too, one an act at most. */
@@ -97,5 +98,5 @@ export const runParts: readonly OwnPart[] = [
     return lines.length === 0 ? [] : [{ title: `The tricks of Act ${act}'s spots`, lines, act }];
   }),
   { title: PAGES.find((p) => p.id === "deals")!.title, lines: page("deals") },
-  { title: "Debts in the last act", lines: [`A gift from the last Rest is collected in the last fight: whoever collects there stands on ${PARK_LEVEL.regular.owed} Block for each, ${PARK_LEVEL.hard.owed} on Hard.`], act: LAST },
+  { title: "Debts in the last act", lines: [`A gift from the last Rest is collected in the last fight: whoever collects there stands on ${PARK_LEVEL.regular.owed} Block for each, ${PARK_LEVEL.hard.owed} on Hard, and ${share(d.perHeld)} more of that for each blessing you held as you took it.`], act: LAST },
 ];

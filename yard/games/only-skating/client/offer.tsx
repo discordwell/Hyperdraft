@@ -29,7 +29,7 @@ import { game } from "../content/index.ts";
 import { looksLike } from "../content/keys.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import type { Comer, GiftPrice } from "../mechanics/debt/price.ts";
-import { PUMP_ACT, giftWords } from "../mechanics/debt/price.ts";
+import { PUMP_ACT, giftWords, heldSaid } from "../mechanics/debt/price.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { Way } from "../mechanics/feats.ts";
 import { nearestTo, wayWords } from "../mechanics/feats.ts";
@@ -257,22 +257,35 @@ function BlessingTile(props: { readonly gifts: OfferProps["gifts"]; readonly bos
 
 /** How a comer stands on the large page: how tall his picture is, and how wide his half of it: so wide that on a desk the trick that sends him home, the last line of it, is in sight (2027-01-01: at 1280 by 720 one had to scroll for it). */
 const CLOSE = { desk: { h: 124, w: 340, px: 22 }, phone: { h: 52, w: 325, px: 14 } } as const;
+/** What the line over them takes of a desk's height (`heldSaid`), with the room under it. */
+const WHY = 26;
+/** The same under the one sentence that says why they are stronger than the last one's, where she holds a blessing already. */
+function PriceClose(props: Parameters<typeof Comers>[0]) {
+  const held = heldSaid(props.price.held);
+  return held === null || props.price.gate === null ? <Comers {...props} /> : (
+    <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+      <span data-words="rules" data-why="" style={{ lineHeight: 1.2, textAlign: "center", textWrap: "pretty" }}>{held}</span>
+      <Comers {...props} />
+    </span>
+  );
+}
 /** The price as a closer look holds it: who stands on the road and who at the act's end if she goes round him, side by side. */
-function PriceClose(props: { readonly price: GiftPrice; readonly deck: OfferProps["deck"]; readonly near: Gods["near"] }) {
+function Comers(props: { readonly price: GiftPrice; readonly deck: OfferProps["deck"]; readonly near: Gods["near"] }) {
   const phone = useForm() === "phone", { price } = props;
-  if (price.gate === null) return <p data-words="rules" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.35 }}>In the last fight somebody collects for it, and has {price.block} more Block.</p>;
+  const held = heldSaid(price.held);
+  if (price.gate === null) return <p data-words="rules" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.35 }}>In the last fight somebody collects for it, and has {price.block} more Block.{held === null ? "" : ` ${held}`}</p>;
   // In the last act the same one comes on the road and at its end: he is told once, with both his healths.
-  if (price.him !== null && price.him.key === price.gate.key && !price.bossNext) return <span data-price-close="" style={{ display: "flex", justifyContent: "center" }}><ComerClose at="On the road" who={price.him} later={price.gate} god={price.god} deck={props.deck} near={props.near} phone={phone} /></span>;
+  if (price.him !== null && price.him.key === price.gate.key && !price.bossNext) return <span data-price-close="" style={{ display: "flex", justifyContent: "center" }}><ComerClose at="On the road" who={price.him} later={price.gate} god={price.god} deck={props.deck} near={props.near} phone={phone} tight={price.held > 0} /></span>;
   const two = price.him === null ? [{ at: price.bossNext ? "He is next, beside the boss" : "Beside the act's boss", who: price.gate }] : [{ at: "On the road", who: price.him }, { at: `If you go round ${price.him.n > 1 ? "them" : "him"}`, who: price.gate }];
   return (
     <span data-price-close="" style={{ display: "flex", justifyContent: "center", alignItems: "stretch", gap: phone ? 10 : 18 }}>
-      {two.map((x) => <ComerClose key={x.at} at={x.at} who={x.who} god={price.god} deck={props.deck} near={props.near} phone={phone} />)}
+      {two.map((x) => <ComerClose key={x.at} at={x.at} who={x.who} god={price.god} deck={props.deck} near={props.near} phone={phone} tight={price.held > 0} />)}
     </span>
   );
 }
 /** One of them: himself over his name, his health and his blow, what he does, and the trick that sends him home. */
-function ComerClose(props: { readonly at: string; readonly who: Comer; /** The same one at the act's end, if she goes round him here. */ readonly later?: Comer; readonly god: Kind; readonly deck: OfferProps["deck"]; readonly near: Gods["near"]; readonly phone: boolean }) {
-  const { who, god, phone } = props, z = CLOSE[phone ? "phone" : "desk"], best = nearestTo(props.near, god, who.size);
+function ComerClose(props: { readonly at: string; readonly who: Comer; /** The same one at the act's end, if she goes round him here. */ readonly later?: Comer; readonly god: Kind; readonly deck: OfferProps["deck"]; readonly near: Gods["near"]; readonly phone: boolean; /** The line that says why stands over them, and his picture makes room for it. */ readonly tight?: boolean }) {
+  const { who, god, phone } = props, z = { ...CLOSE[phone ? "phone" : "desk"], ...(props.tight === true && !phone ? { h: CLOSE.desk.h - WHY } : {}) }, best = nearestTo(props.near, god, who.size);
   const wide = phone ? z.h * 1.3 : Math.min(z.w, 250) * 0.8, picture = <span aria-hidden="true" style={{ display: "block", width: wide, height: z.h }}><Art artKey={cutOut(who.key)} w={wide} h={z.h} fit="contain" /></span>;
   return (
     <span data-comer={who.key} style={{ display: "flex", flexDirection: phone ? "row" : "column", alignItems: phone ? "flex-start" : "center", gap: phone ? 8 : 6, width: props.later === undefined ? z.w : z.w * 1.45, textAlign: phone ? "left" : "center", fontSize: phone ? 13 : "var(--fs-sm)", lineHeight: phone ? 1.22 : 1.3 }}>
