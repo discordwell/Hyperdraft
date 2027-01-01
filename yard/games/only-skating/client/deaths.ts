@@ -7,7 +7,7 @@ import type { FoeKey } from "../content/keys.ts";
 import { art } from "./art.tsx";
 import type { SkateObs } from "./shape.tsx";
 
-type Death =
+export type Death =
   | "conscripts" | "officers" | "nuns" | "priests" | "knights" | "keepers" | "undercity" | "brutes" | "swarm" | "debtors" | "privateers" | "hunter" | "troupe" | "preserved" | "turncoats" | "seers"
   | "pay_wagon" | "town_clock" | "giant" | "cook" | "prizefighter" | "brother" | "lord" | "lord_deep" | "velvet" | "own_doing";
 
