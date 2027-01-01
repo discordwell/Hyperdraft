@@ -76,7 +76,7 @@ what comes if she rides on now, and each LAND says what comes after it.
 | Hill Bomb | Twice as hard for each turn she doesn't land on him. A landing on him starts him again. |
 | Butcher's Bill | The axe and the whip by turns. What she lands on him in the axe's turn takes something off it. |
 | Weepers | One bar for all of them. |
-| Good Boy | He jumps at a landing on him that doesn't fell him. Past her Block. |
+| Good Boy | He jumps at a landing on him that doesn't fell him. One on another that runs on to him doesn't count. Past her Block. |
 | Old Bellyful | A landing under his number goes into his belly, never one that would fell him. One that reaches it brings all of that out with it. A bell every turn. |
 | Heels | Every second turn nothing reaches them, and they come down on her as it ends. |
 | Seen It | A whip, unless she has done a kind of trick this turn that she hadn't in the last. Past her Block. |

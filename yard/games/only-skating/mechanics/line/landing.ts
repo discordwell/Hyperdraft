@@ -25,7 +25,7 @@ import { GODS, keepers, loseHealth, plainCounts, spinsCounted, timesMore } from 
 import { partNow } from "./fit.ts";
 import { getsUpWith, keepsDown, landedOnHabit, seenShare, shrugsOff } from "./habits.ts";
 import { fliesAbout, fliesRaise } from "./marks.ts";
-import { notesLanded } from "./watched.ts";
+import { notesAimed, notesLanded } from "./watched.ts";
 import { partDid } from "./parts.ts";
 import type { ThingNow } from "./spots.ts";
 import { beforeBlow, bossesHere, spotAdds, spotCounts, spotMultiplies, spotOut, spotRestSkips, withTrick } from "./spots.ts";
@@ -503,6 +503,7 @@ export function deal(es: EncSim, s: LineState, foe: number): Landing {
   if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1), GODS);
   let left = l.deals;
   s.keeps = keepsDown(es, s);
+  notesAimed(es, s, foe);
   for (const uid of carryOrder(es, s, foe as EnemyUid)) {
     if (left <= 0 || es.enc.outcome !== null) break;
     if (enemyByUid(es, uid) === null) continue;
@@ -597,6 +598,7 @@ export function dealAll(es: EncSim, s: LineState): Landing {
   for (const { uid, landing } of each) {
     if (es.enc.outcome !== null) break;
     if (enemyByUid(es, uid) === null) continue;
+    notesAimed(es, s, uid as number);
     const r = hitWith(es, s, uid, landing.deals);
     if (r.fells) fells.push(uid);
   }

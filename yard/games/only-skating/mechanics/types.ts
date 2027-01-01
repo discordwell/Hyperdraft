@@ -625,6 +625,8 @@ export type Watched = {
   readonly end: { readonly how: Ended; readonly forced: boolean; readonly worth: number; readonly kinds: readonly Kind[] } | null;
   readonly fell: boolean;
   readonly landed: Readonly<Record<string, number>>;
+  /** Those a landing was made on this turn, and not only ran on to. Absent in a fight saved before 2027-01-02. */
+  readonly aimed?: readonly number[];
   readonly left: Readonly<Record<string, number>>;
   readonly belly: Readonly<Record<string, number>>;
   readonly hand: { readonly card: LineCard; readonly at: number } | null;

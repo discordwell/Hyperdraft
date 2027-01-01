@@ -17,7 +17,7 @@ import type { DaemonNumbers, DaemonOn, DeedView, Ended, LineState, PerAct, Watch
 import { LINE, LINE_EV } from "../types.ts";
 import { lastTrick } from "./effects.ts";
 import { oneWay } from "./payload.ts";
-import { asSheRides, keeps, newKind, watchedOf } from "./watched.ts";
+import { aimedAt, asSheRides, keeps, newKind, watchedOf } from "./watched.ts";
 
 /** One of them on the board, by uid: his key, and his place in the debt's list, or null there for one who stands for nothing. */
 type His = { readonly key: DaemonKey; readonly on: DaemonOn | null };
@@ -127,7 +127,8 @@ function blowsOf(es: EncSim, s: LineState, uid: number, { key, on }: His): Blows
     case "hill_bomb":
       return { each: doubled(es, s.landedOn.includes(uid) ? 0 : (watchedOf(s).left[uid] ?? 0), on), times: 1 };
     case "good_boy":
-      return { each, times: s.landedOn.includes(uid) ? 1 : 0, ...past };
+      // What runs on to him from a landing on another is no landing on him: he stands beside those who have to be felled first, and felling them would get her bitten.
+      return { each, times: aimedAt(s, uid) && s.landedOn.includes(uid) ? 1 : 0, ...past };
     case "seen_it":
       return { each, times: newKind(s) ? 0 : 1, ...past };
     case "fine_print": {

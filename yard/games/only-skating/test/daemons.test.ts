@@ -240,6 +240,18 @@ it("in his own fight the next steps in as every second turn ends, whoever still 
   }
 });
 
+it("Good Boy bites for a landing on him and for none on another that runs on to him", () => {
+  let s = into(DEBTS["him-2-grind"]!(1));
+  // He steps in as turn 2 ends, and under Loophole sits out the next.
+  for (let turn = 1; turn <= 3; turn++) s = endTurn(game, unhurt(s), "ride").state;
+  const [weepers, dog] = ["weeper", "good_boy"].map((k) => standing(s).find((e) => e.enemy === k)!.uid), by = (on: number, n: number) => viewOf(tricksFor(unhurt(s), [[n, "flip"]])).lands.find((l) => l.foe === on)!;
+  const runsOn = by(weepers!, 300), onHim = by(dog!, 20);
+  expect([runsOn.landing.fells, runsOn.blows?.[dog!], (onHim.blows?.[dog!] ?? 0) > 0]).toEqual([[weepers], 0, true]);
+  // It did reach him.
+  const after = endTurn(game, tricksFor(unhurt(s), [[300, "flip"]]), `land:${weepers}`).state;
+  expect(standing(after).find((e) => e.uid === dog)!.hp).toBeLessThan(standing(s).find((e) => e.uid === dog)!.hp);
+});
+
 it("Old Bellyful never swallows a landing that would fell him", () => {
   for (const door of ["him-3-grind", "gate-2-grind"]) {
     const at = withHealth(into(DEBTS[door]!(1)), 90_000);
