@@ -9,7 +9,7 @@ import type { SentTable } from "../../../packages/shell/src/art/sent.ts";
 import type { Entries } from "../../../packages/wiki/src/entries.ts";
 import { paintingOf } from "./paintings.ts";
 
-const ART = join(import.meta.dirname, "../art"), SHELL = join(import.meta.dirname, "../../../packages/shell");
+const ART = join(import.meta.dirname, "../art");
 /** How wide each kind is sent: twice as wide as the wiki draws it, but for a landing, which lies dark behind what stands on it. */
 const SENT: SentTable = { "card.": { across: 400 }, "relic.": { across: 200 }, "foe.": { across: 360 }, "mover.": { across: 200 }, "lift.": { across: 260 }, "how.": { across: 720 }, "stop.": { across: 720 }, "map.": { across: 300 }, "bg.": { across: 960 } };
 
@@ -27,6 +27,6 @@ export function shownIn(e: Entries): readonly string[] {
 export async function stills(names: readonly string[]): Promise<ReadonlyMap<string, Uint8Array>> {
   const lost = names.filter((name) => !existsSync(join(ART, `${name}.webp`)));
   if (lost.length > 0) throw new Error(`the wiki shows what is not painted: ${lost.join(", ")} (games/put-it-down/art)`);
-  const able = await run("ffmpeg", ["-hide_banner", "-encoders"]).then((out) => out.toString("utf8").includes("libwebp"), () => false), slot = pool(availableParallelism()), cache = picturesCache(SHELL);
+  const able = await run("ffmpeg", ["-hide_banner", "-encoders"]).then((out) => out.toString("utf8").includes("libwebp"), () => false), slot = pool(availableParallelism()), cache = picturesCache();
   return new Map(await Promise.all(names.map(async (name) => ((painting) => slot(async () => [name, readFileSync(able ? await sentCopy(painting, SENT, cache) : painting)] as const))(join(ART, `${name}.webp`)))));
 }

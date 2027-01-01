@@ -114,4 +114,6 @@ On a machine without a graphics card add `?sharp=0.4` to the page's address: the
   mended where it began, all seven stand in one test, and LAND now says whom a card of hers fells after it ("Then Front Trooper falls too."). One is left, met once: with
   Take the Hit first in the line and the Jammed Scoreboard in her bag, a card that makes her wipe out says 12 points and brings 15, for the first card has just got more. And one of 31 December, met once in some 800 fights at Act 3's changed places and there before them: with
   the Style Hangtime, late enough that they close in anyway, LAND says what that hit puts on her line ("that's 10 points on your line"), and the next turn's line has 0.
+  2,100 fights of Acts 3 and 4, dealt on 31 December evening, did not meet it again. They met one thing no page can know: at the First Brooms, with Switch Up in the line, RIDE ON counts the tricks that stay in the hand as it is, and Switch Up swaps the
+  hand first (it said 18 health and took 15).
 - A sum on the page is true only when it comes from the card played on a copy of the fight. Every sum typed beside its rule was found wrong sooner or later.

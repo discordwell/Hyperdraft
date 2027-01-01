@@ -114,7 +114,9 @@ export function watch(): void {
     return [...names].slice(0, 12);
   };
   const wayIn = (): HTMLElement | null => {
-    const there = (e: HTMLElement): boolean => inWindow(e) !== null && drawn(e) && !e.matches(":disabled, [inert] *");
+    // What a game opens with may lie over its title for a moment (Only Skating's black page, 2026-12-31): pressed then, the button never hears it.
+    const onTop = ({ x, y, width, height }: DOMRect, e: HTMLElement): boolean => e.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    const there = (e: HTMLElement): boolean => { const at = inWindow(e); return at !== null && drawn(e) && !e.matches(":disabled, [inert] *") && onTop(at, e); };
     for (const name of ["continue", "new-regular", "new-run", "start"]) for (const e of document.querySelectorAll<HTMLElement>(`[data-control="${name}"]`)) if (there(e)) return e;
     return [...document.querySelectorAll<HTMLElement>("button, a, [role=button]")].find((e) => /^\s*(?:continue|regular|new run|begin|start|play)\b/i.test(e.textContent ?? "") && there(e)) ?? null;
   };
