@@ -189,11 +189,11 @@ export function steps(): readonly Step<At>[] {
       state: laid(captain),
       moves: EITHER,
       given: () => false,
-      asks: (now) => `He has ${enc(now).enemies[0]!.hp} left, and this only hits for ${once}. ${RIDE}: the line stays, less one flip.`,
+      asks: (now) => `He has ${enc(now).enemies[0]!.hp} left, and this only hits for ${once}. ${RIDE}: they hit me, and my line stays for next turn.`,
       then: [],
       good: (now) => onLine(now) > 0,
       // The sign of Grip stands by her health from here on, with a 0.
-      answer: "The line's up: the ride took a flip off it and left my spin. I had no Grip, so they knocked me off: one energy less. Hand tricks give me Grip.",
+      answer: (now) => `My line's still up, less one flip: it hits for ${lands(now)}, and the next tricks go on top. I had no Grip, so they knocked me off: one energy less. Hand tricks give me Grip.`,
       wrong: "He's still up, and my line's gone.",
     },
     {

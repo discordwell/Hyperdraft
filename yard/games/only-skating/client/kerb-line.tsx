@@ -501,6 +501,7 @@ function Comes(props: { readonly line: LineView; readonly tally: Tally; readonly
   // A number that is hers now runs up to the next one, and one she only looks at is there and gone again.
   const key = would ? "would" : "now", at = (n: N, field: string): Readonly<Record<string, string>> => (!would && n !== UNSURE && wholeFigure(n) ? { "data-value-of": field } : {});
   const goes = useGoesIn(v, plate), brings: GoesIn | null = would && s.times !== UNSURE && is.times !== UNSURE ? { adds: growsBy(is.times, s.times), four: stars.filter((k) => !v.stars.includes(k)) } : goes.piece;
+  const off = !would || brings === null || brings.adds >= 0 || KINDS.some((k) => then.bar[k] === UNSURE) ? [] : KINDS.flatMap((k) => Array.from({ length: Math.max(0, v.bar[k] - (then.bar[k] as number)) }, () => k));
   const had = would ? hadOf(is.total, s.total) : null, stop = then === null ? stopOf(v.times.parts) : then.parts === UNSURE ? undefined : stopOf(then.parts);
   const { total, px } = totalOf(s.total, stars, ground, as), alone = oneNumber(s), more = s.more === UNSURE ? [] : s.more.filter((x): x is Extra => x !== UNSURE);
   return (
@@ -513,7 +514,7 @@ function Comes(props: { readonly line: LineView; readonly tally: Tally; readonly
               <TimesPlate plate={plate} px={as(platePx(s.times, ground))} says={<Taking key={`times:${key}`} now={said(s.times, "×")} takes={TIMES} attrs={{ "data-line-times": said(s.times) }} />} />
               {stop !== undefined && <Lid px={as(platePx(s.times, ground))} />}
               {brings !== null && brings.adds !== 0 && (
-                <PieceMark key={would ? `would:${brings.adds}` : "goes"} adds={brings.adds} four={brings.four} px={as(piecePx(brings.adds) * g.gold)} attrs={{ "aria-hidden": true, [would ? "data-docks" : "data-goes-in"]: brings.adds, ...(would ? { "data-tip-clear": "" } : { onAnimationEnd: goes.gone }) }} style={{ position: "absolute", right: u(-4 * g.gold), bottom: "calc(100% + 0.08em)", pointerEvents: "none", animation: would ? "skate-piece-comes var(--short) var(--ride-ease)" : "skate-piece-goes var(--short) var(--fall-ease) forwards" }} />
+                <PieceMark key={would ? `would:${brings.adds}` : "goes"} adds={brings.adds} four={brings.four} off={off} px={as(piecePx(brings.adds) * g.gold)} attrs={{ "aria-hidden": true, [would ? "data-docks" : "data-goes-in"]: brings.adds, ...(would ? { "data-tip-clear": "" } : { onAnimationEnd: goes.gone }) }} style={{ position: "absolute", right: u(-4 * g.gold), bottom: "calc(100% + 0.08em)", pointerEvents: "none", animation: would ? "skate-piece-comes var(--short) var(--ride-ease)" : "skate-piece-goes var(--short) var(--fall-ease) forwards" }} />
               )}
             </Told>
           )}
@@ -535,7 +536,7 @@ function Comes(props: { readonly line: LineView; readonly tally: Tally; readonly
   );
 }
 /** Under a number that is not so yet. */
-const BECOMES: CSSProperties = { background: `linear-gradient(currentColor, currentColor) 0 100% / 100% ${u(3)} no-repeat`, paddingBottom: u(3), marginBottom: u(-3) };
+export const BECOMES: CSSProperties = { background: `linear-gradient(currentColor, currentColor) 0 100% / 100% ${u(3)} no-repeat`, paddingBottom: u(3), marginBottom: u(-3) };
 
 /** A line gives a little under each card that comes onto it, and more the more that brings to the multiplier. */
 function useKnock(cards: number, times: number): RefObject<HTMLDivElement | null> {
@@ -610,7 +611,11 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
   // The cards end before the total and before the sum that stands over it: on a phone that is on the iron, over them too.
   // Regression (played by thumb, 2026-12-28): ×13.25 took all the room of a line of six, and what was left of it lay on her Block.
   const comesTo = totalOf(then?.total ?? tally.total, stars, ground, as), had = then === null ? null : hadOf(tally.total, then.total);
-  const totals = comesTo.wide + (had === null ? 0 : had.length * 0.4 * HAD.of * comesTo.px + HAD.gap), sums = Math.max(totals, sumWide(then ?? { ...sumOf(v), ...tally }, bare, ground, as)), takes = (phone ? totals : sums) + 12;
+  const totals = comesTo.wide + (had === null ? 0 : had.length * 0.4 * HAD.of * comesTo.px + HAD.gap), sums = Math.max(totals, sumWide(then ?? { ...sumOf(v), ...tally }, bare, ground, as));
+  // What lies on it goes up with the total: under a card that is up at the row's left end the first tricks were not to be seen (a stranger on a phone, 2027-01-01).
+  const rises = bare || cards.length === 0 ? 0 : onItsHead(props.up ?? null, { x: lies.x, w: (from + Math.min(cards.length * (CARD.w * g.k + GAP), long - Math.max(totals, sums))) * k, foot: lies.y + lies.h });
+  // Up there it lies beside the sum, and not beside the total under that.
+  const takes = (phone && rises === 0 ? totals : sums) + 12;
   const hop = onItsHead(props.up ?? null, { x: lies.x + lies.w - sums * k, w: sums * k, foot: lies.y + lies.h });
   const lay = lineLies(lying, cards, long, ground, takes, waits), { pile, rest, n } = lay, piles = pile.length > 0 ? 1 : 0;
   const terms = useTerms(), best = turn?.ends.find((e) => e.longest !== undefined)?.longest, words = lineWords(v, cards, tally, ends.size > 0, phone, best === undefined ? 0 : (handAt(lineTuning(game), best)?.coin ?? 0)), paged = terms?.byId.has(TERM.line) === true;
@@ -665,7 +670,7 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
         aria-label={words.title}
         style={{ ...at({ x: lies.x, y: lies.y, w: lies.w, h: lies.h + below * k }), zIndex: "var(--z-live)", cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", userSelect: "none", willChange: "transform" }}
       >
-        <span data-line-tricks="" style={{ position: "absolute", inset: 0, ...(lifted ? LIFTED : LIES_THERE) }}>
+        <span data-line-tricks="" style={{ position: "absolute", inset: 0, translate: hopped(rises), ...(lifted ? LIFTED : LIES_THERE) }}>
           {lay.loose.held && (
             <Told off={phone} words={{ title: "On the bar", line: [...(Object.keys(loose).length === 0 ? [] : [`${capitalize(kindsSaid(loose, "a"))} with no card in your line. ${Object.values(loose).reduce((a, b) => a + (b ?? 0), 0) === 1 ? "It counts" : "They count"} for the multiplier.`]), ...(held ? [`${PARTS.hand_me_downs.name}: ${kindsSaid(hand, "a")} in your hand, counted as you land.`] : [])].join(" ") }} attrs={{ "data-loose": "" }} style={place(0)}>
               <span style={drawn}><Loose signs={lying} room={n === 0 ? CARD.w : lay.loose.room} /></span>

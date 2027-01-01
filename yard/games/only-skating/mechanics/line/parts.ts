@@ -304,7 +304,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   bail_money: {
     now: { of: (h, p) => Math.floor(h.coin / p.bailPer), mark: "health", shown: String, says: (n) => `With the coin you'd have left, it gives you ${n} health when you would die.` },
     least: 50,
-    says: (p) => `When you would die, pay all your coin and get 1 health for every ${p.bailPer}. Until your next turn, only what you pay yourself hurts you, and that can kill you.`,
+    says: (p) => `When you would die, pay all your coin and get 1 health for every ${p.bailPer}. Nothing of theirs hurts you then until your next turn. What you pay in health yourself still does.`,
     did: (n) => `${n} health`,
     worth: () => 3,
     reads: ["coin"],
@@ -389,7 +389,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   training_wheels: {
     suits: (c) => rides(c.card),
-    says: (p) => `You can't wipe out, and each ride on this line adds ${p.wheelsRide} to your multiplier. Your multiplier stops at ${p.timesMost}, plus ${p.timesRide} for each ride.`,
+    says: (p) => `You can't wipe out, and each ride on this line adds ${p.wheelsRide} to your multiplier. It can't go over ${p.timesMost}, but each ride lifts that by ${p.timesRide}.`,
     did: (n) => (n > 1 ? `Stops at \u00d7${n}` : "Still up"),
     worth: (w, p) => 0.7 * w.rides + w.landings * w.ridden * p.wheelsRide * w.line * w.foe,
     reads: ["wipe-out"],
@@ -618,7 +618,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
 
   // ---- good for anybody, and what it goes with is for her to find: no `names`, no `suits` (the owner, 2026-12-28, BRIEF 5.237) ----
   jammed_scoreboard: {
-    says: () => "No card in your line has fewer points than the first.",
+    says: () => "Every card you play after the first has at least as many points as the first.",
     did: plus,
     // Two cards behind the first in a landing, each lifted by about five.
     worth: (w) => w.landings * 10 * w.times * w.foe,

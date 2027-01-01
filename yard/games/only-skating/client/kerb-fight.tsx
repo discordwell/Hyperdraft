@@ -129,6 +129,8 @@ export const isTight = (wide: number, k: number): boolean => wide < ((COLUMN.w +
 /** A foe's bar beside that number: how high and at most how wide it is, the gap before it, his shield over its left end, in the drawn page's px. */
 const BAR = { desk: { high: 30, most: 164, gap: 9, shield: 40, says: 23 }, phone: { high: 17, most: 96, gap: 7, shield: 26, says: 15 } } as const;
 
+/** How far the shield stands out past the bar's left end (sheet.ts), in the drawn page's px. */
+const SHIELD_OUT = 6;
 /** What is stuck on one of them: of how much of its size, and whether it stands before his body, where nobody else does, and not on it. */
 function marksStand(marks: readonly MarkOn[], phone: boolean, k: number, wide: number, before: { readonly room: number } | undefined): { readonly of: number; readonly aside: boolean } {
   const h = MARK_H[phone ? "phone" : "desk"], of = Math.min(1, Math.max(MARK_LEAST, wide / k / Math.max(1, marksWide(marks, h))));
@@ -153,7 +155,7 @@ export function StonePlate(props: ComponentProps<typeof Plate> & { readonly k: n
       <span data-hp="" style={{ ...STENCIL, fontSize: px, flex: "none" }}>
         <span data-value-of={valueField.hp(p.figure)}>{p.hp}</span>
       </span>
-      {left != null && p.hp > 0 && <Scrape of={left} wide={bar} high={tall} f={Math.min(as(b.says), b.high * 0.95) * k} />}
+      {left != null && p.hp > 0 && <Scrape of={left} wide={bar} high={tall} f={Math.min(as(b.says), b.high * 0.95) * k} clear={p.block > 0 ? Math.min((b.shield * 0.84 - SHIELD_OUT + 3) * k, bar * 0.5) : 0} />}
       <BlockOn figure={p.figure} n={p.block} h={b.shield} style={{}} />
       <MarkRow figure={p.figure} marks={p.statuses} phone={phone} k={k} of={of} {...(aside && before !== undefined ? { style: { left: "auto", right: `calc(50% + ${Math.round(wide / 2 - before.to)}px)`, translate: "none" } } : {})} />
     </>

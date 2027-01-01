@@ -81,7 +81,7 @@ import { pileShuts, shutsNext, stampNext } from "../shut-out.tsx";
 import { pinnedOf } from "../signs.tsx";
 import { asksFirst, landingAt, landings, offSign, skateEnd } from "../line.tsx";
 import { Foretold, WOULD_FRAMES, wouldPace } from "../num.tsx";
-import { goesBack, litTricks, coinOf, endThen, landsWith, staysOut, thingNext, useBrings, useOnEach, useOnHer, useWould } from "../would.ts";
+import { goesBack, litTricks, coinOf, endThen, landsWith, staysOut, thingNext, useBrings, useOnEach, useOnHer, useKeeps, useWould } from "../would.ts";
 import { BESIDE_HIM, Body, FigureAnchor, figureRect, handNote, herOf, holdsPart, overIron, stampOf, stamped, withIdle } from "../fight.tsx";
 import { hammersOf } from "../hammers.ts";
 import { Hung, hangsHere, hungFoot, looseEnd } from "../hung.tsx";
@@ -378,7 +378,7 @@ export function PhoneFight(props: Props) {
   // The card she looks at: the one carried, the one under her finger, or the one picked up.
   const looksAt = dragged ?? on.looked ?? m.aim;
   // Over the Wood Chipper nothing of it is played.
-  const { would, said } = useWould(m, over === DROP.chipper ? null : looksAt, over), brings = useBrings(m, over === DROP.chipper ? null : looksAt, over), onEach = useOnEach(m, dragged ?? m.aim), foreseen = useOnHer(m, over === DROP.chipper ? looksAt : null);
+  const { would, said } = useWould(m, over === DROP.chipper ? null : looksAt, over), brings = useBrings(m, over === DROP.chipper ? null : looksAt, over), onEach = useOnEach(m, dragged ?? m.aim), foreseen = useOnHer(m, over === DROP.chipper ? looksAt : null), keeps = useKeeps(m, would);
   const still = levelOf(useSnap().shell.settings.motion) === "off";
   usePaceVars();
   const store = useStore(), deal = store.deal(), toRead = asksToRead(store.lesson());
@@ -674,7 +674,7 @@ export function PhoneFight(props: Props) {
         </div>
       </div>
       <span {...herSide} style={{ display: "contents" }}><Asked onAsk={setAsksRide}>
-        <RideOn form="phone" floor={(m.said == null && speaks && boardLine(o, deal) !== null) || (mech !== null && ruleFirst(mech.line, enc)) ? null : { x: beside.x, w: beside.w, foot: l.kerb.y - 4 - (mech !== null && owesBeside(mech.debt, bare).length > 0 ? OWES_ROW : 0) }} turn={m.obs?.turn ?? null} name={name} price={m.obs?.turn?.sticker == null ? undefined : costs.prices.get(m.obs.turn.sticker)} parts={costs.tail} thing={thing} block={enc.block} open={(mech?.line.cards.length ?? 0) > 0} noGrip={mech?.line.grip === 0 && mech.line.marks.grabbedBy === null} offSign={offSign(mech?.line ?? null, false)} choosing={choice === null ? null : { says: choiceWords(choice), left: choice.remaining, done }} asked={asksFirst(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} playing={theirs || (enc.pending !== null && choice === null) || (store.lesson() !== null && !legal.has(m.obs?.turn?.sticker ?? ""))} hp={m.obs?.run.hp ?? null} />
+        <RideOn form="phone" floor={(m.said == null && speaks && boardLine(o, deal) !== null) || (mech !== null && ruleFirst(mech.line, enc)) ? null : { x: beside.x, w: beside.w, foot: l.kerb.y - 4 - (mech !== null && owesBeside(mech.debt, bare).length > 0 ? OWES_ROW : 0) }} turn={m.obs?.turn ?? null} name={name} price={m.obs?.turn?.sticker == null ? undefined : costs.prices.get(m.obs.turn.sticker)} keeps={keeps} parts={costs.tail} thing={thing} block={enc.block} open={(mech?.line.cards.length ?? 0) > 0} noGrip={mech?.line.grip === 0 && mech.line.marks.grabbedBy === null} offSign={offSign(mech?.line ?? null, false)} choosing={choice === null ? null : { says: choiceWords(choice), left: choice.remaining, done }} asked={asksFirst(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} playing={theirs || (enc.pending !== null && choice === null) || (store.lesson() !== null && !legal.has(m.obs?.turn?.sticker ?? ""))} hp={m.obs?.run.hp ?? null} />
       </Asked></span>
       {/* The card up or under the finger, whole, over the plates its top reaches: it is what is being read. */}
       {peeked !== null && peek !== null && (

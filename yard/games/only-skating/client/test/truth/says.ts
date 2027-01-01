@@ -453,7 +453,7 @@ function rideSays({ g, s, out, o, line: v }: Look, e: End, p: EndPrice, d: Did):
   // What Decay takes is named by the line's words and by the button's, on every ride, with a move hidden too.
   const went = sum(line(d, LINE_EV.decayed).map((y) => y.n)), button = rideLine(e, (uid) => `foe ${uid}`, s.run.hp);
   if (!hidden && decaysBy(p) !== went && !won) out("ride/decay", `the line says ${decaysBy(p)}, and ${went} went`);
-  for (const [who, words] of [["the line", p.words], ["the button", button]] as const) if (/Decay takes /i.test(words) ? went !== decaysBy(p) && !won : went > 0 && !hidden && !won) out("ride/decay-named", `${who} says "${words}", and Decay takes ${went}`);
+  for (const [who, words] of [["the line", p.words], ["the button", button]] as const) if (/your line stays, less /i.test(words) ? went !== decaysBy(p) && !won : went > 0 && !hidden && !won) out("ride/decay-named", `${who} says "${words}", and Decay takes ${went}`);
   const done = line(d, LINE_EV.spotDone), moved = line(d, LINE_EV.spotMoved);
   if (e.trick !== undefined && done.length + moved.length === 0 && !d.evs.some((x) => x.e.e === "mech" && x.e.told === e.trick!.says)) out("ride/trick", `says "${e.trick.says}", and nothing of it comes`);
   const unsaid = done.filter((y) => !p.words.includes(y.told ?? ""));
@@ -474,7 +474,7 @@ function rideSays({ g, s, out, o, line: v }: Look, e: End, p: EndPrice, d: Did):
       if ((m = /and (\d+) energy next turn/.exec(x)) !== null && now !== null && now.player.energy !== Number(m[1])) out("ride/energy", `"${x}", and she has ${now.player.energy}`);
       if ((m = /and spend (\d+) Grip/.exec(x)) !== null && Number(m[1]) !== line(d, LINE_EV.grip, "start").length) out("ride/spends", `"${x}", and ${line(d, LINE_EV.grip, "start").length} went`);
       if ((m = /wipe out: (\d+) more/.exec(x)) !== null && Number(m[1]) !== fallsOf(d)) out("ride/falls", `"${x}", and it was ${line(d, LINE_EV.wipedOut).map((y) => y.n)}`);
-    } else if ((m = /^Decay takes (.+)\.$/.exec(x)) !== null) {
+    } else if ((m = /^Your line stays, less (.+)\.$/.exec(x)) !== null) {
       const n = sum(line(d, LINE_EV.decayed).map((y) => y.n));
       if (n !== sum(Object.values(p.decay))) out("ride/decay", `"${x}", and ${n} went`);
     } else if (BESIDE.test(x)) beside("ride", x, d, out);
@@ -755,7 +755,7 @@ export function cardHolds(l: Look, key: string, answer: (n: number) => number): 
   const sooner = new Set(Object.values(numbersOf(l.o)?.ends ?? {}).flatMap((e) => (typeof e === "object" ? Object.keys(e.back) : [])));
   const lit = (all: typeof comes.ends) => Object.fromEntries(Object.entries(all).map(([k, e]) => [k, typeof e !== "object" ? e : { ...e, back: Object.fromEntries(Object.entries(e.back).filter(([uid]) => !sooner.has(uid))) }]));
   const of = (all: typeof comes.costs) => Object.fromEntries(stay.map((uid) => [uid, all[uid]]));
-  for (const x of told({ ...numbers, ends: lit(then.ends), costs: of(then.costs) }, { ...comes, ends: lit(comes.ends), costs: of(comes.costs) })) l.out(`held${x.at}`, `${name}: shown as ${JSON.stringify(x.then)}, and it is ${JSON.stringify(x.comes)}`);
+  for (const x of told({ ...numbers, ends: lit(then.ends), costs: of(then.costs) }, { ...comes, ends: lit(comes.ends), costs: of(comes.costs), keeps: ridden(engine.observe(to))?.total ?? null })) l.out(`held${x.at}`, `${name}: shown as ${JSON.stringify(x.then)}, and it is ${JSON.stringify(x.comes)}`);
 }
 
 export function lookAt(g: Game, s: GameState, out: Out): Look | null {

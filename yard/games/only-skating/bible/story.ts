@@ -402,7 +402,7 @@ const act3: Scene[] = [
     names: { people: ["boss-3", "villain"] }, states: ["boss-3.harm", "turn.cost"],
     opening: say("boss-3", "If you put one wheel in my pool, I'll have it filled. I'd hate to do that.", { when: "on the coping of a drained pool, deep and wide and pale, with a faded 720 painted on its far wall; Attendants stand at the edge with carts of sand" }),
     lines: [
-      say("player", "You got here once. Come down and skate it with me.", { when: "to Velvet, on the coping, her wheels a finger's width above it" }),
+      say("player", "You got here once, Velvet. Come down and skate it with me.", { when: "to Velvet, on the coping, her wheels a finger's width above it" }),
       say("villain", "I can't. That's where I fell.", { when: "looking at the faded 720 on the far wall", hint: { cover: null } }),
       say("villain", "I asked the dark gods never to let me fall again. I haven't touched the ground since."),
     ],

@@ -35,9 +35,12 @@ type On = keyof typeof SKY.stands;
 /** So many ms at the pace of the page (pace.ts): none of it is seen where nothing moves. */
 const paced = (ms: number): string => `calc(var(--short, 0ms) * ${ms / PACE.short})`;
 const SHUT = "inset(-20% 104% -20% -4%)", OPEN = "inset(-20% -4% -20% -4%)";
+/** Over the words of a run that is won it goes up to the sky's edge: they lay on it (a stranger's run, 2027-01-01: "good hit. go away." could only just be read). */
 const FRAMES = `@keyframes skate-let-off { from { clip-path: ${SHUT} } to { clip-path: ${OPEN} } }
 @keyframes skate-let-off-goes { to { opacity: 0 } }
-@keyframes skate-said-then { from { opacity: 0 } }`;
+@keyframes skate-said-then { from { opacity: 0 } }
+:root:has([data-region="decided"]) [data-let-off] { top: 4px !important; scale: 0.74; transform-origin: 0 0 }
+:root:has([data-region="decided"]) [data-debt-gone] { display: none !important }`;
 
 const sprays = (said: Said | null | undefined): said is Said => said?.ev === "letGo" || said?.ev === "beaten";
 /** From its start to when it begins to go. */

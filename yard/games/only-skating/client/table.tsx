@@ -1359,8 +1359,8 @@ const SIZES: ReadonlySet<string> = new Set(["levy", "up_late", "sworn", "sent_ho
  * that grows by one is said nowhere else: T7 r2 (looker-rules 2, first-timer 2) found the Troopers' Bayonet drop from
  * 7 to 5 as a Trooper fell, and the Cook's cleaver grow, with no word on the page why.
  */
-function traitWords(e: Pick<EnemyView, "traits">, only?: ReadonlySet<string>): string {
-  return (e.traits ?? []).filter((t) => only === undefined || only.has(t.id)).map((t) => `${t.name}: ${t.says.charAt(0).toLowerCase()}${t.says.slice(1)}`).join(" ");
+function traitWords(e: Pick<EnemyView, "traits">, only?: ReadonlySet<string>, apart = " "): string {
+  return (e.traits ?? []).filter((t) => only === undefined || only.has(t.id)).map((t) => `${t.name}: ${t.says.charAt(0).toLowerCase()}${t.says.slice(1)}`).join(apart);
 }
 
 /** Health or Block that comes to nothing as he gets to it: nobody is hurt, or he is gone by then. */
@@ -1656,11 +1656,12 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
   const p = v?.encounter?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
   const intent = intentOf(e, enc, over);
+  // What he does next and each thing he is good for begins a line: all of it in one was the longest text of the game, read three times (a stranger's last fight, 2027-01-01).
   // A foe just in waits out their next turn (T7 r2, first-timer 11: the plate said "Next: Hook 6" under his waiting mark).
-  const next = back !== undefined ? ` Land on him and ${back}.` : e.intent === null || banOf(e, enc) !== undefined || holdsBlows(e) ? "" : intent?.unread === true ? " Its next move is hidden." : e.justIn ? ` ${waitOf(e, enc)?.then ?? JUST_IN} ${e.intent.text}.${readyFor(e, enc)}` : ` Next: ${moveSays(e.intent, over)}${readyFor(e, enc)}`;
+  const next = back !== undefined ? ` Land on him and ${back}.` : e.intent === null || banOf(e, enc) !== undefined || holdsBlows(e) ? "" : intent?.unread === true ? " Its next move is hidden." : e.justIn ? ` ${waitOf(e, enc)?.then ?? JUST_IN} ${e.intent.text}.${readyFor(e, enc)}` : `\nNext: ${moveSays(e.intent, over)}${readyFor(e, enc)}`;
   // A landing that fells him has no blow of his after it: his two are not said beside it.
   const falls = left?.falls === true;
-  const traits = traitWords({ traits: (e.traits ?? []).filter((x) => !(falls && HOLDS_BLOWS.has(x.id)) && (!SIGNED.has(x.id) || STANDS[x.id] === "health" || STANDS[x.id] === "unreached") && !(back !== undefined && SIZES.has(x.id))) });
+  const traits = traitWords({ traits: (e.traits ?? []).filter((x) => !(falls && HOLDS_BLOWS.has(x.id)) && (!SIGNED.has(x.id) || STANDS[x.id] === "health" || STANDS[x.id] === "unreached") && !(back !== undefined && SIZES.has(x.id))) }, undefined, "\n");
   // One of the gods' says what sends him home.
   const due = gods.daemons.find((d) => d.uid === (e.uid as number)), god = phone ? daemonGod(e.enemy as string) : null;
   return {
@@ -1671,7 +1672,7 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
     owner: "enemy",
     statuses: [...statusChips(p?.statuses ?? e.statuses).map((c) => dances(c, mech)), ...holdsChips(e, seized, mech, phone)],
     intent,
-    tip: `Health ${hp} of ${e.maxHp}.${god === null ? "" : ` ${collectsFor(god, forDebt(mech, e.uid as number))}`}${barLine(left)}${next}${due === undefined ? "" : ` ${due.asks} That sends ${due.bodies > 1 ? "one of them" : "him"} home.`}${traits === "" ? "" : ` ${traits}`}`,
+    tip: `Health ${hp} of ${e.maxHp}.${god === null ? "" : ` ${collectsFor(god, forDebt(mech, e.uid as number))}`}${barLine(left)}${next}${due === undefined ? "" : ` ${due.asks} That sends ${due.bodies > 1 ? "one of them" : "him"} home.`}${traits === "" ? "" : `\n${traits}`}`,
     page: foePage(e.enemy as string),
   };
 }
