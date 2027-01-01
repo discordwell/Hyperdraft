@@ -35,5 +35,7 @@ export function deathOf(o: Pick<SkateObs, "screen" | "diary">): Death | null {
 export const deathKey = (d: Death): string => `death/${d}`;
 /** The painting a lost run's page has, by its key; null where there is none. */
 export const paintedDeath = (o: Parameters<typeof deathOf>[0]): string | null => ((d) => (d === null || art.picture(deathKey(d)) === null ? null : deathKey(d)))(deathOf(o));
+/** The paintings there are for these foes, each once. */
+export const paintedBy = (foes: readonly string[]): readonly string[] => [...new Set(foes.flatMap((f) => ((d) => (d == null ? [] : [deathKey(d)]))(BY[f as FoeKey])))].filter((key) => art.picture(key) !== null);
 /** What stands under YOU LOST with it, where the painting wants a word (bible `death/<whose>`). */
 export const deathSays = (d: Death): string | null => story.strings?.find((x) => x.path === deathKey(d))?.text ?? null;
