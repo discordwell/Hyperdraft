@@ -101,7 +101,7 @@ import { PayFlight, PaysHere, Pours, SpotMoves, SpotThing, WayUp, guardOf, liveT
 import { MarkHangs } from "./mark-hangs.tsx";
 import { MarkSign } from "./mark-sign.tsx";
 import { markFoot } from "./mark-size.ts";
-import { PlaceSign, besideSign, costOf, onSign, openEnd, saidOn, signFoot, usePlaceAsked } from "./spot-sign.tsx";
+import { PlaceSign, besideSign, costOf, endsBefore, onSign, openEnd, saidOn, signFoot, usePlaceAsked } from "./spot-sign.tsx";
 import { HisName, himself } from "./his-name.tsx";
 import { FallenWords, FoePlate, shortOf, walksOff } from "./fallen.tsx";
 import { FightKerb } from "./kerb-fight.tsx";
@@ -118,7 +118,7 @@ import { CarriedSays, TakesRing, landingMatters, marksOf, placeMatters, sizeOver
 import { deedGlyph, pileShuts, shutsNext, stampNext } from "./shut-out.tsx";
 import { countingLess, pinnedOf, scoringNothing } from "./signs.tsx";
 import { godName } from "./gods.ts";
-import { Asks, Owes, asksSize, asksThen, debtOn, overHis, owesBeside, pricesOver } from "./asks.tsx";
+import { Asks, Owes, asksSize, asksThen, debtOn, overHis, owedPx, owesBeside, pricesOver } from "./asks.tsx";
 import { knowsPlaying } from "./played.ts";
 import { Foretold, UNSURE, WOULD_FRAMES, wouldPace } from "./num.tsx";
 import { endsOnTheCook } from "./stop-figure.tsx";
@@ -155,6 +155,11 @@ export const OWN_LAYER = { willChange: "transform" } as const;
 const ASKS_PX = { over: 24, beside: 20 } as const;
 /** How high the row of them beside her is: what is told of a sign the first time stands over it. */
 const OWES_HIGH = 40;
+/** Where the last fight's debts lie, beside the health of whoever it is they give Block to: on the stone past the last of them. Null in any other fight, and where too many have walked in. */
+function debtsLie(debt: FightMech["debt"], l: FightLayout, box: DesignBox): (Rect & { readonly px: number }) | null {
+  const owed = debt.owed.filter((d) => d.ways.length > 0), x = Math.max(0, ...l.foes.map((f) => f.plate.x + f.plate.w)) + 24 * l.u, w = box.size.w - 16 * l.u - x, px = owedPx(owed, w, 34 * l.u);
+  return owed.length === 0 || px < ASKS_PX.beside * l.u ? null : { x, y: l.kerb.y + l.kerb.iron, w, h: l.kerb.stone, px };
+}
 
 /** What the crowd wants and what her board does stand on the iron after the line, and the most each is wide there. */
 
@@ -1119,13 +1124,14 @@ export function Fight(props: Props) {
   const signs = foes.map((e): OverOne => { const uid = e.uid as number, is = [does.get(uid)!, costs.blows.get(uid), stops.has(uid), BLOW_H, deed] as const; return { uid, x: rows.get(uid)!, foot: placeOf(l, uid).intent.y, wide: overWide(...is) * l.u, high: overHigh(...is) * l.u }; });
   const prices = pricesWorn(signs, mech, l, place, comes === null || comes.next.length === 0 ? { ...nextIn, room: 0 } : nextIn, box);
   const besideHer = roomBeside(l, box);
-  const owesThere = mech !== null && owesBeside(mech.debt, (uid) => rows.has(uid) && !prices.has(uid)).length > 0 ? OWES_HIGH * l.u : 0;
+  const debts = mech === null ? null : debtsLie(mech.debt, l, box);
+  const owesThere = mech !== null && debts === null && owesBeside(mech.debt, (uid) => rows.has(uid) && !prices.has(uid)).length > 0 ? OWES_HIGH * l.u : 0;
   // RIDE ON says nothing of its price meanwhile.
   const plays = theirs || (enc.pending !== null && choice === null) || (store.lesson() !== null && !legal.has(m.obs?.turn?.sticker ?? "")), sticker = m.obs?.turn?.sticker ?? null;
   const sum = sumStands(costs.tail, (firstFight || asksRide) && !plays && choice === null && sticker !== null && m.obs?.screen.view === "encounter");
   const placeSaid = usePlaceAsked() || fresh;
   const under = inPlayRect(l, box, false, mech === null ? 0 : placeSaid && trick !== null ? markFoot(mech.line, box, saidOn(trick, box, l).foot, fresh) : signFoot(mech.line, box)), hung = hangsHere(trick);
-  const styles = hung ? besideSign(mech!.line, costs.place, box, IN_PLAY_H) : under;
+  const styles = hung ? endsBefore(besideSign(mech!.line, costs.place, box, IN_PLAY_H), signs) : under;
   const styled = hung ? 0 : stylesFoot(under, held.inPlay), words = saidUnder(under, styled, saidRect(l, box).h);
   const spoken = (lines: readonly Line_[]): CSSProperties => {
     const who = saidBy(lines, foes), over = who === null ? null : overSpeaker(lines, { x: rows.get(who)!, signs, foot: placeOf(l, who).intent.y - BLOW_H * l.u, from: opens === undefined ? saidRect(l, box).x : opens + SPOKEN.gap * l.u, sign: mech === null ? 0 : besideSign(mech.line, costs.place, box, IN_PLAY_H).x, alone: comes === null || comes.next.length === 0 }, l.u, box);
@@ -1210,7 +1216,7 @@ export function Fight(props: Props) {
       <OverStage takes={takes} act={act} onAsk={setAsksStage}>
       {mech !== null && <Line line={mech.line} lies={l.line} k={l.u} his={hisChip(mech.line, o, dealt ? lineThen : null, m.hung ?? null)} then={lineThen} gets={gets} same={looksAt} on={landedOn(o.turn, asked)} cards={laidChips(mech.line, o, m.wiped ?? [], dealt ? lineThen : null, dealt && !theirs && (asksRide || goesRound(o, looksAt)), dealt && !theirs ? back : undefined)} turn={o.turn} dealt={dealt} land={act} blocked={blocked} takes={onHer} counted={counted} />}
       <RideSum sum={sum} l={l} form="desk" lift={owesThere} />
-      {mech !== null && <Owes debt={mech.debt} then={would?.then.debts ?? null} px={ASKS_PX.beside} bare={(uid) => rows.has(uid) && !prices.has(uid)} at={{ left: besideHer.from, maxWidth: besideHer.to - besideHer.from, bottom: box.size.h - l.kerb.y + 6 * l.u, flexWrap: "wrap" }} />}
+      {mech !== null && <Owes debt={mech.debt} then={would?.then.debts ?? null} {...(debts === null ? { px: Math.min(ASKS_PX.beside, owedPx(mech.debt.owed, besideHer.to - besideHer.from, ASKS_PX.beside)), bare: (uid: number) => rows.has(uid) && !prices.has(uid), at: { left: besideHer.from, maxWidth: besideHer.to - besideHer.from, bottom: box.size.h - l.kerb.y + 6 * l.u, flexWrap: "wrap" } } : { px: debts.px, at: { left: debts.x, width: debts.w, top: debts.y, height: debts.h } })} />}
       <HisName who={himself(mech, o.run.act)} at={{ x: l.stage.x + 30 * l.u, y: l.stage.y + 26 * l.u, w: Math.min(...l.foes.map((f) => f.feet.x - f.height * (0.5 + asideOf(mech?.line.daemons, f.uid))), l.stage.w * 0.62) - 60 * l.u, h: 190 * l.u }} />
       {mech !== null && mech.line.mark !== null && <MarkHangs mark={mech.line.mark} l={l} hung={m.hung ?? null} />}
       {mech !== null && <MarkSign line={mech.line} box={box} l={l} price={costs.place} fresh={fresh} />}

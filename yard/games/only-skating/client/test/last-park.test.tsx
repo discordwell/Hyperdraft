@@ -10,7 +10,7 @@ import { lineFor } from "../../test/helpers/spots.ts";
 import { engine } from "../engine.tsx";
 import { SHEET } from "../grid.tsx";
 import { FIG } from "../shape.tsx";
-import { encounterOf, sceneOf } from "../table.tsx";
+import { encounterOf, layoutFor, sceneOf } from "../table.tsx";
 import { FORMS, boxAt, frame, scripted, storeAt, whole } from "./page.tsx";
 
 // Regression (a reader new to it, 2026-12-28): the map named it from the first day of act 3, and as act 3 ended Velvet showed her "the one
@@ -34,4 +34,10 @@ it.each(FORMS)("once Her Highness is down Velvet is there where it stood, and no
     return [engine.ended(r.log), figures.includes(FIG.foe(his)), figures.includes(FIG.free)];
   };
   expect([falls(park(999)), falls(park(1))]).toEqual([[null, false, false], ["won", false, true]]);
+});
+
+// Regression (a stranger's last fight, 2027-01-01): Velvet's health stood under her, and the longest lines of a run lay in a strip over Scuff's own.
+it("her line lies on the stone in the last fight, as in any other", () => {
+  const wide = (id: string): number => ((l) => (l.on === "stone" ? l.w : 0))(layoutFor(boxAt("desk", [1280, 720]), encounterOf(storeAt(frame(id)).obs())!).line);
+  for (const id of ["last", "last-receiver"]) expect(wide(id), id).toBeGreaterThan(300);
 });
