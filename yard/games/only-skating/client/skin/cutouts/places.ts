@@ -13,6 +13,7 @@ import { house, housePictures } from './house.ts';
 import { pane } from './pane.ts';
 import { paintedPlace, stone, type Layer } from './place.ts';
 import { GROUNDS } from './sheets.ts';
+import { SPECIMENS, shards, specimenPictures } from './specimens.ts';
 import { sheetOf } from './who.ts';
 
 /**
@@ -207,7 +208,7 @@ export function picturesOf(id: PlaceId): readonly string[] | null {
   // What moves there is the place's own trick: without it nobody sees that he has done it.
   const told = (m: string): boolean => row.moves?.[m] !== undefined || row.stirs?.some((s) => s.move === m) === true || row.water?.level === m || row.water?.floods === m || Object.values(row.moves ?? {}).some((all) => all.some((x) => x.rings === m));
   if (!levelsOf(id).moves.every(told) || (row.sheet !== undefined && sheetOf(`moves-${row.sheet}`) === null)) return null;
-  return [far, ground, ...(row.sheet === undefined ? [] : [file(`moves-${row.sheet}`)]), ...(id === 'last-park' ? housePictures() : [])];
+  return [far, ground, ...(row.sheet === undefined ? [] : [file(`moves-${row.sheet}`)]), ...(id === 'last-park' ? housePictures() : id === SPECIMENS ? specimenPictures() : [])];
 }
 
 export function placeOf(id: PlaceId): ReturnType<typeof paintedPlace> {
@@ -245,10 +246,11 @@ export function placeOf(id: PlaceId): ReturnType<typeof paintedPlace> {
     };
     const water = row.water === undefined ? null : pond(); if (water !== null) root.add(water.mesh);
     const all = id === 'last-park' && housePictures().length > 0 ? house({ z: layer.z, middle: layer.at[1], size: (a) => Math.max(FAR.size, FAR.fills*a), floor }) : null; if (all !== null) root.add(all.root);
+    const glass = id === SPECIMENS ? shards(floor) : null; if (glass !== null) root.add(glass.root);
     let wide = 2.56;
     return {
       fit(a) {
-        wide = a; mark?.fit(a); all?.fit(a);
+        wide = a; mark?.fit(a); all?.fit(a); glass?.fit(a);
         const px = (floor-hero.y)/(g.floor-g.ledge), x = (row.ends ?? ENDS)*a-g.ends*px, top = hero.y-g.ledge*px, w = g.wide*px*.985, h = g.high*px;
         own.lay(a, x, top, w, h, 0, .985);
         const more = Math.max(0, x+.12); left.lay(a, x-more, top, more, h, -more/px*whole, 0);

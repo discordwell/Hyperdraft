@@ -169,6 +169,7 @@ const DOES: readonly (readonly [string, RegExp])[] = [
 const doubling = (k: Kind): string => ((first) => `${DAEMON[k].he === "she" ? "She" : "He"} starts at ${first(1)} in Act 1 and ${first(2)} in Act 2, ${moreEach(d)} for each blessing you already had, and hits twice as hard every turn.`)((act: number) => debtPrice(game, k, act, 0, []).bailiff.hit);
 /** What makes a foe another than the rest, where its own first rule does not say it; of a boss and of whoever a fight turns on, how he wants to be fought. */
 const RULES: Readonly<Record<string, string>> = {
+  receiver: "A daemon princess who has never once touched the ground: the dark gods keep her in Velvet, and everybody who ever chased you is in love with her.",
   marshal: "His Pistol hits harder each time he fires it. It comes the turn after his Whistle, when you can't ride on.",
   knight_captain: "His Great Hammer hits harder each time he swings it.",
   inspector: `A landing under ${foeLineOf(game, enemyId("inspector"))!.habit!.n} only rocks it.`,
@@ -283,6 +284,7 @@ const stops: readonly StopEntry[] = [
 
 /** Words a player looks for a thing by, beside the ones the ask box knows (questions.ts `ASKS`). */
 const ALSO_ASKED: Readonly<Record<string, readonly string[]>> = {
+  "e:receiver": ["who came out of Velvet", "the ballerina", "why does everybody clap", "what do the hands with the tens mean", "ten ten ten ten"],
   "t:block": ["defence"], "t:exhaust": ["exhaust", "one use"], "t:pocket": ["keep a card"], "t:rest": ["heal"], "t:stash": ["event"], "t:bar": ["multiplier"], "t:land": ["attack", "hit"], "t:ride": ["wait"],
   "t:closing-in": ["extra hit", "2 4 8 16"], "t:blessing": ["dark gods"],
 };
