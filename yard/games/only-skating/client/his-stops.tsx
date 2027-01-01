@@ -4,6 +4,7 @@
 // stop itself says it all under the pointer (grid.tsx `stopWords`).
 
 import type { CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { cutOut } from "./art.tsx";
 import type { GiftPrice } from "../mechanics/debt/price.ts";
@@ -78,5 +79,35 @@ export function WouldCome(props: { readonly price: GiftPrice; readonly x: number
       {him !== null && him.key !== gate.key && <span style={at(broad * 0.2, 0)}><StopFigure who={{ art: cutOut(gate.key), shape: true }} most={{ tall: tall * WOULD.bigger, broad }} /></span>}
       <span style={at(him === null ? 0 : -broad * 0.14, 1)}><StopFigure who={{ art: cutOut((him ?? gate).key) }} most={{ tall, broad }} /></span>
     </span>
+  );
+}
+
+/** What of the map last shown was some god's, by the act's map: once he is beaten or has gone home his marks go out one after another before her eyes. */
+const lastShown = new Map<string, readonly { readonly stop: string; readonly god: Kind; readonly debt: number | null }[]>();
+/** How long one of them takes to go, and how long after the one before it, ms. */
+const OUT = { each: 420, apart: 260, after: 700 } as const;
+/** The marks that hung on this map when it was last seen and are gone now, in the order of the road, for as long as they go out. `on`: an act's map, by its stops. */
+export function useGoneOut(on: string, his: Readonly<Record<string, readonly Stood[]>>, looked: boolean): readonly { readonly stop: string; readonly god: Kind; readonly at: number }[] {
+  const [going, setGoing] = useState<readonly { readonly stop: string; readonly god: Kind; readonly at: number }[]>(() => {
+    const was = lastShown.get(on) ?? [], owed = new Set(Object.values(his).flatMap((all) => all.map((x) => x.debt)));
+    return looked ? [] : was.filter((x) => !owed.has(x.debt)).map((x, i) => ({ stop: x.stop, god: x.god, at: OUT.after + i * OUT.apart }));
+  });
+  useEffect(() => void (looked || lastShown.set(on, Object.entries(his).flatMap(([stop, all]) => all.flatMap((x) => (x.is === "mark" ? [{ stop, god: x.god, debt: x.debt }] : []))))), [on, his, looked]);
+  useEffect(() => {
+    if (going.length === 0) return;
+    const t = setTimeout(() => setGoing([]), going.at(-1)!.at + OUT.each);
+    return () => clearTimeout(t);
+  }, []);
+  return going;
+}
+/** One of them going out: its ring closes and its thing drops away. */
+export function GoesOut(props: { readonly god: Kind; readonly at: number; readonly size: number; readonly stop: number; readonly px: number; readonly style: CSSProperties }) {
+  const moves = (name: string): CSSProperties => ({ animation: `${name} ${OUT.each}ms ease-in ${props.at}ms both` });
+  return (
+    <>
+      <style>{"@keyframes only-skating-ring-out { to { opacity: 0; transform: scale(1.18) } } @keyframes only-skating-mark-out { 30% { translate: 0 -5px } to { opacity: 0; translate: 0 26px; rotate: 24deg } }"}</style>
+      <span data-goes-out="" style={{ position: "absolute", inset: 0, ...moves("only-skating-ring-out") }}><HisRing size={props.size} stop={props.stop} /></span>
+      <MarkOver god={props.god} px={props.px} style={{ ...props.style, ...moves("only-skating-mark-out") }} />
+    </>
   );
 }

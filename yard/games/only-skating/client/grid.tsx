@@ -50,7 +50,7 @@ import { Or } from "./asks.tsx";
 import { Deed, Plaster, Price, unit as unitStyle } from "./cost.tsx";
 import { BASE, Base, PaperMap, Planned, WRITTEN, Worn, baseEnds, baseSize, handOf, sheetOf } from "./paper-map.tsx";
 import { cutOut } from "./art.tsx";
-import { HIS_SIZE, BesideBoss, HisRing, MarkOver, Thorns } from "./his-stops.tsx";
+import { HIS_SIZE, BesideBoss, GoesOut, HisRing, MarkOver, Thorns, useGoneOut } from "./his-stops.tsx";
 import type { Stood, StoodAt } from "./daemons-seen.ts";
 import { inTheDark } from "./daemons-seen.ts";
 import { gateWords, himWords, markWords } from "./his-words.ts";
@@ -514,7 +514,7 @@ export function ZineMap(props: ZineMapProps) {
   const glyphs = mapGlyphs();
   const hard = hardKinds();
   const reads = props.reads ?? NO_READS, his = props.his ?? {}, would = props.would ?? {};
-  const byId = new Map(map.stops.map((s) => [s.id, s as Stop]));
+  const byId = new Map(map.stops.map((s) => [s.id, s as Stop])), goneOut = useGoneOut(signature(map), his, props.looked === true);
   const taken = new Set(map.stops.filter((s) => s.been === "taken").map((s) => s.id));
   const shut = new Set((map.shut ?? []).map((r) => `${r.from}>${r.to}`));
   const next = new Set(map.next ?? Object.keys(props.open));
@@ -591,7 +591,7 @@ export function ZineMap(props: ZineMapProps) {
         const open = props.open[s.id];
         const size = geo.sizeOf(s, isOpen(s.id));
         if (s.lifted !== undefined) return <LiftedStop key={s.id} stop={stop} word={map.kinds[s.kind] ?? s.kind} x={p.x} y={p.y} size={size} />;
-        return <ZineStop key={s.id} his={his[s.id]?.[0] ?? null} all={his[s.id] ?? NOBODY} would={would[s.id]?.[0] ?? null} stop={stop} word={map.kinds[s.kind] ?? s.kind} glyph={glyphs[s.kind] ?? "unknown"} hard={hard.has(s.kind)} plain={geo.stop} x={p.x} y={p.y} size={size} actionKey={open} lit={isOpen(s.id)} bound={way !== null && s.id === bound} here={map.at === s.id && way === null} fell={props.fell === true} planned={course.includes(s.id)} leads={ahead.stops.has(s.id)} plot={toggle} near={next.has(s.id)} stands={roomFor(s, size)} shade={shadeOf(s.id)} reads={reads} beside={besideStop(p.x, size, w)} finger={!phone ? null : up === s.id ? "up" : "down"} press={geo.press} />;
+        return <ZineStop key={s.id} his={his[s.id]?.[0] ?? null} all={his[s.id] ?? NOBODY} out={goneOut.find((x) => x.stop === s.id) ?? null} would={would[s.id]?.[0] ?? null} stop={stop} word={map.kinds[s.kind] ?? s.kind} glyph={glyphs[s.kind] ?? "unknown"} hard={hard.has(s.kind)} plain={geo.stop} x={p.x} y={p.y} size={size} actionKey={open} lit={isOpen(s.id)} bound={way !== null && s.id === bound} here={map.at === s.id && way === null} fell={props.fell === true} planned={course.includes(s.id)} leads={ahead.stops.has(s.id)} plot={toggle} near={next.has(s.id)} stands={roomFor(s, size)} shade={shadeOf(s.id)} reads={reads} beside={besideStop(p.x, size, w)} finger={!phone ? null : up === s.id ? "up" : "down"} press={geo.press} />;
       })}
       <AtTheEnd map={map} geo={geo} w={w} paper={paper} reads={reads} shade={shadeOf} his={(his[ends?.id ?? ""] ?? would[ends?.id ?? ""] ?? NOBODY).map((x) => ({ ...x, dark: inTheDark({ ...his, ...would }, x.debt) }))} phone={phone} />
       {swept !== undefined && <Sweeps act={props.act} x={geo.at(swept.id).x} foot={geo.at(swept.id).y + geo.sizeOf(swept, false) * FEET} most={roomFor(swept, geo.sizeOf(swept, false))} />}
@@ -1069,6 +1069,8 @@ function ZineStop(props: {
   readonly his: Stood | null;
   /** All that it is to her debts: the act's boss may have two beside him. */
   readonly all: readonly Stood[];
+  /** The mark that hung there is going out, ms from now. */
+  readonly out: { readonly god: Stood["god"]; readonly at: number } | null;
   /** What it would be to one more. */
   readonly would: Stood | null;
 }) {
@@ -1122,6 +1124,7 @@ function ZineStop(props: {
       {/* Pressed and pointed at on whoever stands there too, and not only at his feet (2026-12-23, of Brother Many). */}
       {props.finger === null && !hole && s.been === undefined && <span data-body="" style={{ position: "absolute", left: `calc(50% - ${size * 0.5}px)`, top: `calc(50% + ${size * FEET - props.stands.tall}px)`, width: size, height: props.stands.tall, pointerEvents: "auto" }} />}
       {his !== null && s.been === undefined && <HisRing size={size} stop={props.plain} />}
+      {props.out !== null && s.been === undefined && <GoesOut {...props.out} size={size} stop={props.plain} px={markPx(props.plain, props.finger !== null)} style={{ left: `calc(50% - ${size * 0.72}px)`, top: `calc(50% + ${size * FEET - props.stands.tall * 0.98}px)` }} />}
       {props.would !== null && <Thorns size={size} stop={props.plain} {...(end ? AT_END : {})} />}
       <StopFace stop={s} glyph={props.glyph} here={props.here} size={size} stands={props.stands} word={props.word} drawn={s.case !== undefined} act={props.reads.act} his={his} />
       {his?.is === "mark" && !props.here && s.been === undefined && <MarkOver god={his.god} px={markPx(props.plain, props.finger !== null)} disc={props.finger !== null} style={props.finger === null ? { left: `calc(50% - ${size * 0.72}px)`, top: `calc(50% + ${size * FEET - props.stands.tall * 0.98}px)` } : { left: `calc(50% - ${size * 0.5 + 12}px)`, top: `calc(50% + ${size * 0.02}px)` }} />}
