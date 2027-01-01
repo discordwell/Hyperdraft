@@ -481,7 +481,7 @@ export type ZineMapProps = {
  */
 export function ZineMap(props: ZineMapProps) {
   const { map } = props;
-  useSetsAhead(map.stops, props.open, props.act);
+  useSetsAhead(map.stops, props.open, props.act, props.his);
   const ahead = useMemo(() => waysOn(map), [map]);
   const [course, toggle] = useCourse(map, ahead.stops);
   // By a finger, which points at nothing before it presses: a tap on a stop lifts it, its words out, and the next one on it
