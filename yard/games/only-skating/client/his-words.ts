@@ -4,6 +4,7 @@
 import { capitalize } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
+import { MARK_SAYS } from "../mechanics/line/marks.ts";
 import { numberWord } from "../mechanics/line/say.ts";
 import type { GiftPrice } from "../mechanics/debt/price.ts";
 import { comerWords } from "../mechanics/debt/price.ts";
@@ -11,14 +12,6 @@ import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { Stood } from "./daemons-seen.ts";
 import { godName } from "./gods.ts";
 import type { Kind } from "./shape.tsx";
-
-/** What hangs over a fight that is his, and what it does there. */
-export const MARK_SAYS: Readonly<Record<Kind, string>> = {
-  spin: "Somebody falls every turn, or the axe does.",
-  grind: "Land and leave one standing, and whoever fell gets up again.",
-  flip: "End two turns the same way, and the whip cracks.",
-  hands: "He takes your first trick. Ride on: it's back, twice. Land: he keeps it.",
-};
 
 /** The gift he comes for, by its name; where that is not known, his god. */
 const forWhat = (x: Stood): string => (x.gift === null ? godName(x.god) : blessingDef(x.gift, debtTuning(game)).name);

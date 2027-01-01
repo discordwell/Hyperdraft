@@ -32,7 +32,7 @@ import type { PartKey } from "../content/keys.ts";
 import { STASH } from "../content/map.ts";
 import { PART_ROWS, partKey } from "../mechanics/line/parts.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
-import { MARK_SAYS } from "../client/his-words.ts";
+import { MARK_SAYS } from "../mechanics/line/marks.ts";
 import { DAEMONS, DOES, NAMES, SIZES } from "../mechanics/debt/daemons.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { Feat } from "../mechanics/feats.ts";

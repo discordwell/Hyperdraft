@@ -4,7 +4,7 @@
 
 import { expect, it } from "vitest";
 import type { ActNo, GameState, MapStop, RunState } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, caseAt, initialRun, makeMap, seed } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, caseAt, initialRun, makeMap, observe, seed } from "../../../packages/core/src/index.ts";
 import { DEBTS } from "../client/doors.ts";
 import { game } from "../content/index.ts";
 import { sizeAt } from "../mechanics/debt/daemons.ts";
@@ -13,8 +13,8 @@ import { FREE, layRoad } from "../mechanics/debt/road.ts";
 import { wholeSave } from "../mechanics/saved.ts";
 import type { Debt } from "../mechanics/types.ts";
 import { DEBT, KINDS } from "../mechanics/types.ts";
-import { debtIn, debtRunIn, edit, endTurn, lineIn, read } from "./helpers/fight.ts";
-import { standing, tricksFor, unhurt } from "./helpers/spots.ts";
+import { debtIn, debtRunIn, edit, endTurn, giftOf, holding, lineIn, read } from "./helpers/fight.ts";
+import { spotFight, standing, tricksFor, unhurt } from "./helpers/spots.ts";
 import { keysOf, stepped, wonHere } from "./helpers/stops.ts";
 
 const ACTS: readonly ActNo[] = [1, 2, 3];
@@ -120,5 +120,11 @@ it("a run saved while a Bailiff came to every fight goes on: its two newest debt
   fight.run.mech = { ...fight.run.mech, [DEBT]: { ...run, seen: [] } as never };
   fight.screen.enc.mech = { ...fight.screen.enc.mech, [DEBT]: { ...enc, seen: [], out: [], arrived: true, standing: [{ uid, debt, god: "spin", turn: 2 }] } as never };
   const on = wholeSave(game, fight), after = endTurn(game, tricksFor(unhurt(on), [[999, "flip"]]), `land:${uid}`).state;
-  expect([standing(on)[0]!.enemy, debtIn(game, on).owed.length, debtIn(game, after).owed.length]).toEqual(["skinner", 1, 0]);
+  expect([standing(on)[0]!.enemy, debtIn(game, on).owed.length, debtRunIn(after.run).owed.length]).toEqual(["skinner", 1, 0]);
+});
+
+// Regression (2026-12-24, played by hand): a Bailiff who had come for a debt bore the Gatehouse Clock's sign over his head too.
+it("what a boss does by himself stands over him alone", () => {
+  const s = spotFight("a1-clock", { debt: holding([giftOf("grind")]) }), page = observe(game, s).screen, strikes = page.view === "encounter" ? page.enemies.filter((e) => e.traits?.some((t) => (t.id as string).startsWith("strikes_"))) : [];
+  expect([strikes.map((e) => e.enemy as string), debtIn(game, s).standing.length]).toEqual([["town_clock"], 1]);
 });

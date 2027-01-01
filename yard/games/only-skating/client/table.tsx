@@ -33,7 +33,6 @@ import { KIND_WORD } from "../mechanics/line/words.ts";
 import { toThird } from "../mechanics/line/cardop.ts";
 import { cardFxOf, cardLineOf, costShown, foeLineOf, kindOf } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
-import { NO_PART } from "../mechanics/line/spot-verbs.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import { NTH, oneOf } from "../mechanics/line/say.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
@@ -64,7 +63,7 @@ import { DARK, litBy } from "./boss-comes.ts";
 import { hangsInAir } from "./people.ts";
 import { HITS, MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
 import type { MarkOn } from "./marks.tsx";
-import { notThingGlyph, thingGlyph } from "./place-marks.ts";
+import { thingGlyph } from "./place-marks.ts";
 import { NO_HIT } from "../mechanics/line/spots.ts";
 import type { SpotId } from "./spots.ts";
 import { SPOTS, spotOf } from "./spots.ts";
@@ -311,8 +310,8 @@ const SET_APART = "across";
 /** And on each of those who hold the far end of it (mechanics/line/spots-hard.ts). */
 const FAR_END = "right_end";
 const has = (e: Pick<EnemyView, "traits"> | undefined, trait: string): boolean => (e?.traits ?? []).some((t) => t.id === trait);
-/** Whether clear ground lies before him, the `i`th of the row: across a gap from the others, or first of those at the far end, or where those the place's rule holds for stand next to one it passes over, whichever of the two comes first. */
-const clearOf = (row: readonly Pick<EnemyView, "traits">[], i: number): boolean => has(row[i], SET_APART) || (i > 0 && [NO_PART, FAR_END].some((t) => has(row[i], t) !== has(row[i - 1], t)));
+/** Whether clear ground lies before him, the `i`th of the row: across a gap from the others, or first of those at the far end. */
+const clearOf = (row: readonly Pick<EnemyView, "traits">[], i: number): boolean => has(row[i], SET_APART) || (i > 0 && has(row[i], FAR_END) !== has(row[i - 1], FAR_END));
 
 /**
  * A fight too small to read draws every figure larger, its tallest up to this share of the box's height (a little over
@@ -1423,13 +1422,12 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
 /** What of those is not so yet, and is pale. */
 const notYet = (id: string): boolean => id === "strikes_next" || id.startsWith("waits_");
 /** What has a sign of its own on him, with its words under the pointer there: his plate's need not say it again, but for what is all he does (the Gatehouse Clock's face is the first thing anybody points at). A place's reason why no landing reaches him has its sign where LAND would stand (board-sign.tsx `noLanding`), and is in his plate's words too: a thumb asks him, and not the sign. */
-const SIGNED: ReadonlySet<string> = new Set([...Object.keys(STANDS), NO_PART, "standing_up", "clean_floor"]);
+const SIGNED: ReadonlySet<string> = new Set([...Object.keys(STANDS), "standing_up", "clean_floor"]);
 const standsChips = (e: Pick<EnemyView, "traits">, enc: Pick<EncounterView, "mech">): IntentChip[] =>
   (e.traits ?? []).flatMap((t) => {
     if (t.id === "in_line") return inLineChips(t);
-    // The place's own thing, struck out: what it does it doesn't do to him.
-    const key = t.id === NO_PART ? (enc.mech as Partial<FightMech> | undefined)?.line?.spot.trick?.key : undefined, glyph = key === undefined ? STANDS[t.id] : notThingGlyph(rowOf(key)!.thing);
-    return glyph === undefined ? [] : [{ glyph, n: t.n === undefined ? null : glyph === "health" ? -t.n : t.n, times: 1, tip: t.id === NO_PART ? t.says : `${t.name}. ${t.says}`, ...(t.id.startsWith("next_") ? { plus: true as const } : {}), ...(notYet(t.id) ? { later: true as const } : {}) }];
+    const glyph = STANDS[t.id];
+    return glyph === undefined ? [] : [{ glyph, n: t.n === undefined ? null : glyph === "health" ? -t.n : t.n, times: 1, tip: `${t.name}. ${t.says}`, ...(t.id.startsWith("next_") ? { plus: true as const } : {}), ...(notYet(t.id) ? { later: true as const } : {}) }];
   });
 
 /** Whether what the place takes of her health stands over him: the hour the Gatehouse Clock strikes. */

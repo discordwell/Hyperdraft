@@ -29,6 +29,7 @@ import { makeBot, mix, parseFlags, publicModel, seedsOf } from "../../../package
 import { game as shipped } from "../content/index.ts";
 import { INTEREST, PARK_LEVEL, type ParkLevel, act4 } from "../content/park.ts";
 import { blessingsOf, blessingNumbers } from "../mechanics/debt/blessings.ts";
+import { NO_ROAD } from "../mechanics/debt/road.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import type { DebtRun, LineView } from "../mechanics/types.ts";
 import { playerFlags } from "./forks.ts";
@@ -135,7 +136,7 @@ function levelled(set: Level | null): Game {
   return { ...shipped, content: { ...shipped.content, enemies: enemies as typeof shipped.content.enemies } };
 }
 
-const NO_GODS: DebtRun = { blessings: [], owed: [], letGo: [], seen: [], nextId: 1, offer: null, offers: [] };
+const NO_GODS: DebtRun = { blessings: [], owed: [], letGo: [], freed: [], nextId: 1, offer: null, offers: [] };
 const godsOf = (state: GameState): DebtRun => ((state.run.mech as { readonly debt?: DebtRun } | undefined)?.debt ?? NO_GODS);
 
 /** The run with so many blessings in place of its own, two an act: those it holds first, then any; `4o` owes for all four, `4` has paid. */
@@ -144,7 +145,7 @@ export function dealt(state: GameState, gifts: string, roll: number): GameState 
   const own = was.blessings.map((b) => b.id), others = blessingsOf(DEBT_TUNING).map((b) => b.id).filter((id) => !own.includes(id)).sort((a, b) => mix(roll, contentHashOf(a)) - mix(roll, contentHashOf(b)));
   const ids = [...own, ...others].slice(0, n), gods = new Map(blessingsOf(DEBT_TUNING).map((b) => [b.id, b.god]));
   const blessings = ids.map((id, i) => ({ id, god: gods.get(id)!, act: 1 + (i >> 1), debt: i + 1 }));
-  out.run.mech = { ...out.run.mech, debt: { ...was, blessings, owed: owes ? blessings.map((b) => ({ id: b.debt, god: b.god, blessing: b.id, act: b.act, from: "rest" })) : [], letGo: owes ? [] : blessings.map((b) => b.debt), nextId: n + 1 } };
+  out.run.mech = { ...out.run.mech, debt: { ...was, blessings, owed: owes ? blessings.map((b) => ({ id: b.debt, god: b.god, blessing: b.id, act: b.act, from: "rest", road: NO_ROAD })) : [], letGo: owes ? [] : blessings.map((b) => b.debt), nextId: n + 1 } };
   // Regrowth's most health is given once, as it is taken.
   const more = (blessingNumbers("regrowth", DEBT_TUNING)["maxHp"] ?? 0) * (Number(ids.includes("regrowth")) - Number(own.includes("regrowth")));
   out.run.maxHp += more;

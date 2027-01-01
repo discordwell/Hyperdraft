@@ -103,7 +103,7 @@ const his = (s: GameState): number[] => debtIn(game, s).standing.map((b) => b.ui
 const godsOffer = (s: GameState): string[] => legal(s).filter((k) => k.startsWith("mech:debt:take:"));
 
 /** A run standing at a stop of its act's map, `won` the fights of the act behind it. */
-function standsAt(n: number, actNo: ActNo, stop: string, change: (r: RunState) => void = () => {}): GameState {
+export function standsAt(n: number, actNo: ActNo, stop: string, change: (r: RunState) => void = () => {}): GameState {
   const run = runOf(n, actNo), map: MapState = makeMap(game, run, actNo), p = map.stops.find((x) => x.id === stop)!;
   const it: RunState = { ...run, day: p.row + 2, map: { ...map, at: stop, taken: [stop] }, closed: p.case === undefined || p.case === null ? [] : [p.case] };
   change(it);

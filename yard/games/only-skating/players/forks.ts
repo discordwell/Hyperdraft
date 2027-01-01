@@ -38,6 +38,7 @@ import { LIMITS, TARGETS } from "../../../harness/targets.ts";
 import { FIGHTS, FIGHT_KEYS, fight } from "../content/keys.ts";
 import { featsOn } from "../mechanics/feats.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
+import { NO_ROAD } from "../mechanics/debt/road.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { BlessingId, DebtRun, DebtTuning, LineView, Symbols } from "../mechanics/types.ts";
 import { BLESSINGS, DEBT } from "../mechanics/types.ts";
@@ -47,7 +48,7 @@ import { ACT_SIZE, CENSUS, CENSUS_ADDS, PLANS, TWO_SPINS, WAITERS, cardRead, kit
 import type { MeasureCtx, Records } from "./measures.ts";
 import { measuresOf } from "./measures.ts";
 import type { FightRecord, RunPlan, RunRecord, Seat, WaitRecord } from "./record.ts";
-import { debtRunOf, fightStart, freeAndClear, lineView, neutralGame, playFight, playRun, playWait } from "./record.ts";
+import { debtRunOf, fightStart, freeAndClear, lineView, neutralGame, playFight, playRun, playWait, sizeOfAct } from "./record.ts";
 
 const GAME_ID = "only-skating";
 
@@ -216,7 +217,7 @@ export class NoCardBot implements Bot {
 }
 
 /**
- * The staller (Q1, synthesis 13.2's "the staller, against the judge"): `inner` everywhere, except that while a Bailiff
+ * The staller (Q1, synthesis 13.2's "the staller, against the judge"): `inner` everywhere, except that while a daemon
  * of hers stands and no landing listed would let a debt go, it rides on wherever riding is listed and their turn would
  * leave her standing.
  */
@@ -428,7 +429,7 @@ export function forcedStart(game: Game, runSeed: number, blessing: BlessingId): 
   const next: DebtRun = {
     ...r,
     blessings: [...r.blessings, { id: blessing, god, act: 1, debt: id }],
-    owed: [...r.owed, { id, god, blessing, act: 1, from: "stash" }],
+    owed: [...r.owed, { id, god, blessing, act: 1, from: "stash", road: NO_ROAD }],
     nextId: id + 1,
   };
   state.run.mech = { ...state.run.mech, [DEBT]: next as never };
@@ -550,7 +551,7 @@ export type ForkResult = {
 
 /** What the measures read beside the records: the feats (mechanics/feats.ts), the run's blessings, and the safe wait's turns and cost from the harness at run time. */
 export const measureCtx = (game: Game): MeasureCtx => ({
-  featOn: (bar, act) => featsOn(bar, act).length > 0,
+  featOn: (bar, act) => featsOn(bar, sizeOfAct(act)).length > 0,
   perRun: debtTuning(game).perRun,
   waitTurns: WAIT_TURNS,
   waitAt: LIMITS["wait.turns"].value,

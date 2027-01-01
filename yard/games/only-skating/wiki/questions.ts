@@ -26,7 +26,7 @@ import { MAP, STASH } from "../content/map.ts";
 import { PARK_LEVEL } from "../content/park-level.ts";
 import { PARTS } from "../content/parts.ts";
 import { SIGN_HERE_DEF } from "../mechanics/debt/fight.ts";
-import { MARK_SAYS } from "../client/his-words.ts";
+import { MARK_SAYS } from "../mechanics/line/marks.ts";
 import { FREE } from "../mechanics/debt/road.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { spinTimes } from "../mechanics/line/bar.ts";
@@ -1513,9 +1513,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["She took all my Block", "She hit me through my Block", "What does the Grand Jeté do?", "What does the struck-out shield mean?", "When should I land in the last fight?", "When can I ride against the last boss?"],
     },
     {
-      id: "bailiffs-at-the-last",
+      id: "debts-at-the-last",
       q: "Do the daemons I owe fight beside the last boss?",
-      a: `No. Everybody goes as she comes out, and no more of them come. She stands on ${PARK_LEVEL.regular.owed} Block for each debt you still owe then, ${PARK_LEVEL.hard.owed} on Hard. A debt you pay with the landing that brings her out counts no more.`,
+      a: `No. Nobody is there but Velvet, and what comes out of her. She stands on ${PARK_LEVEL.regular.owed} Block for each debt you still owe then, ${PARK_LEVEL.hard.owed} on Hard. A debt you pay with the landing that brings her out counts no more.`,
       also: ["Where did the daemons go?", "Why does she come out with Block on?", "Should I fell the daemons in the last fight?", "What do my debts do in the last fight?", "Do I have to beat the daemons after the last boss?"],
     },
   ],
@@ -1919,7 +1919,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "his-own-fight",
       q: "Who is in his own fight?",
-      a: "In Act 1 his small ones. In Act 2 two of them, and the middle one after them. In Act 3 the great one comes last. Whoever was there before lies about on the ground, and the place has no rule of its own.",
+      a: "In Act 1 his small ones. In Act 2 one or two of those, and the middle one after them. In Act 3 the great one comes last. Whoever was there before lies about on the ground, and the place has no rule of its own.",
       also: ["How many daemons come?", "Which daemon comes first?", "Who are the daemons?", "What happens at his stop?"],
     },
     {
