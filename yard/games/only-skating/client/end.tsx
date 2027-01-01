@@ -20,16 +20,18 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { AgainButton, OtherButton, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { DealOffer, DealWall, useDress } from "../../../packages/shell/src/ui/Deals.tsx";
 import { useLargest } from "../../../packages/shell/src/ui/largest.ts";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useOwnUndo } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { story } from "../bible/story.ts";
+import { ALBUM, Album, useDied } from "./album.tsx";
 import type { Best, Left } from "./counted.ts";
 import { heldWords, whoseBlow } from "./counted.ts";
 import { Death, WORDS_COME } from "./death.tsx";
-import { deathOf, deathSays, paintedDeath } from "./deaths.ts";
+import { DEATHS, deathOf, deathSays, paintedDeath } from "./deaths.ts";
 import { useNextRun } from "./first.ts";
 import type { Owned } from "./her-board.tsx";
 import { BOARD_HIGH, HerBoard } from "./her-board.tsx";
@@ -51,6 +53,8 @@ import { WheelsStands, useWheelsMood } from "./wheels-stands.tsx";
 
 const P: CSSProperties = { margin: 0, textWrap: "balance" };
 const BRASS = "var(--game-brass, var(--hot))";
+/** How many of the ways to die there have been, on the white edge of the print: a press opens the wall of them. */
+const ON_EDGE: CSSProperties = { font: "inherit", fontWeight: 700, color: "inherit", background: "none", border: 0, height: "100%", padding: "0 0.7em", textDecoration: "underline", textUnderlineOffset: "0.2em", cursor: "pointer" };
 /** "The Receiver" inside a sentence. */
 const inside = (name: string): string => name.replace(/^The /, "the ");
 
@@ -70,7 +74,7 @@ export function EndingPage(props: ViewProps<Shape>) {
   usePaceVars();
   // UNDO stands on the kerb of a run just lost, and nowhere on this page else.
   useOwnUndo();
-  const words = useRef<HTMLDivElement>(null), store = useStore(), [laid, setLaid] = useState(false), cameSo = useRef<boolean | null>(null);
+  const words = useRef<HTMLDivElement>(null), store = useStore(), [laid, setLaid] = useState(false), cameSo = useRef<boolean | null>(null), [album, setAlbum] = useState(false), died = useDied(o === null || pictureStands(m) ? null : deathOf(o)), ways = useTip({ title: ALBUM, line: "See them all." });
   if (o?.screen.view !== "over") return null;
   const as = endingAs(o), at = laidEnd(m, as, box);
   if (pictureStands(m)) {
@@ -89,12 +93,13 @@ export function EndingPage(props: ViewProps<Shape>) {
   return (
     <div data-region={as === "deals" && offers ? "won-page" : "ending-page"} data-ended={as} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <Ground at={at} as={as} box={box} now={m.ends != null} words={words} />
-      {painting !== null && <Death picture={painting} box={box} comes={comes} onThere={() => setLaid(true)} says={(death === null ? null : deathSays(death)) ?? "How she died."} />}
+      {painting !== null && <Death picture={painting} box={box} comes={comes} onThere={() => setLaid(true)} says={(death === null ? null : deathSays(death)) ?? "How she died."} edge={<UiButton control="album" tip={ways} label={`${ALBUM}: ${died.length} of ${DEATHS.length}`} onClick={(e) => (e.stopPropagation(), setAlbum(true))} style={ON_EDGE}>{Math.max(1, died.length)} of {DEATHS.length}</UiButton>} />}
       <Words as={beside ? "beside" : as} box={box} at={words} past={beside ? pastHer(at) : 0} waits={!painted && m.ends != null && at.last !== null && at.him !== null && !at.beside && store.stageApi?.drawn !== undefined} {...(comes && !laid ? { after: WORDS_COME } : {})}>
         {as === "lost" ? <Lost as={beside ? "beside" : "lost"} o={o} best={m.best ?? null} left={m.left ?? null} hindsight={m.hindsight ?? null} says={death === null || !painted ? null : deathSays(death)} /> : offers ? <Offered o={o} best={m.best ?? null} send={send} box={box} /> : <Won o={o} best={m.best ?? null} />}
       </Words>
       <Foot o={o} as={as} offers={offers} box={box} send={send} />
       {!footLay(box, true).keeps && <Keeps on="top" box={box} />}
+      {album && <Album box={box} died={died} now={death} onShut={() => setAlbum(false)} />}
     </div>
   );
 }

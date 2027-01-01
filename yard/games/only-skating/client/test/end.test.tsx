@@ -84,7 +84,7 @@ it.each(FORMS)("the words of a lost run stand clear of the painting of how she d
   page.press("endTurn:ride");
   page.settleNow();
   const all = elements(markup(page, box)), px = (style: string, what: string): number => Number(new RegExp(`(?:^|;)${what}:([\\d.]+)px`).exec(style)![1]);
-  const print = all.find((e) => e.attrs["role"] === "img")!.attrs["style"]!, words = all.find((e) => e.tag === "h1")!.up!.attrs["style"]!;
+  const print = all.find((e) => e.attrs["role"] === "img")!.up!.attrs["style"]!, words = all.find((e) => e.tag === "h1")!.up!.attrs["style"]!;
   expect(print).toContain("rotate(");
   expect(px(print, "left") + px(print, "width")).toBeLessThan(px(words, "left"));
 });
