@@ -752,7 +752,7 @@ makes the fight a turn longer, for that is how a line grows. Hits come to nothin
 to 180: with 30,000 health and hits of 45, 67 and 89 the careful player won fourteen of fourteen and lost 3 health. The same was found
 here in December ("with 11,000 health it cost the same, and hits half again as hard changed nothing").
 
-**The numbers.** 120,000 health on Hard and 12,000 on Regular, 35 and 8 harder every turn. They are large because the lines are: in the
+**The numbers.** 120,000 health on Hard and 12,000 on Regular, 50 and 8 harder every turn. They are large because the lines are: in the
 park the crowd pays each called trick more than the last. Before 23 December it had one bar of 7,000 and 2,500, and the owner called the
 game "way too easy" the day after.
 
@@ -786,7 +786,11 @@ the boss out, and 2 of 8 now, in 2 to 6. That is too few to say how many whole r
 they came, with 80,000 health and 30 a turn, Hard was won 23 of 29 times; a pump room's two more blessings for 20 health, which the player took
 for the old fight and not for this one, is most of what looked like a difference there.
 
-**By hand,** the same day, each to its end, with no turn in which there was nothing to decide:
+**Harder on Hard since 1 January 2027.** As one fight it cost the strongest player half of what it had: of 23 whole runs that came there 2 ended, where 10 of 19 had. Every hit is about half as hard again now (35 to 50 a turn harder, Take It All from 22 to 32,
+Reach from 14 to 20, Hooks from 6 to 9 twice, the arm from 14 to 20), its health is the same and it is as short. From 25 doors that player had come to, each fought twice, every arrival that both could finish in five minutes of thinking: 31 of 36 won and
+15 health lost before, 26 of 40 and 22 now, in about four turns both times. With No Brakes 18 of 25 are won, without it 8 of 15. Regular is as it was.
+
+**By hand,** 31 December, each to its end, with no turn in which there was nothing to decide (at the numbers of that day):
 
 | Deck | Turns | With the boss out | How it went |
 | --- | --- | --- | --- |

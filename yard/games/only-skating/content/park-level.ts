@@ -24,5 +24,6 @@ export type ParkLevel = {
 
 export const PARK_LEVEL: { readonly regular: ParkLevel; readonly hard: ParkLevel } = {
   regular: { velvet: 60, arm: 10, hp: 12_000, grows: 8, turn: { first: 40, more: 15 }, owed: 6, reach: 11, all: 14, hooks: 4 },
-  hard: { velvet: 60, arm: 14, hp: 120_000, grows: 35, turn: { first: 85, more: 50 }, owed: 10, reach: 14, all: 22, hooks: 6 },
+  // Every hit about half as hard again since 1 January 2027: of 25 arrivals of the strongest player, each fought twice, those it won fell from 31 of 36 to 26 of 40, and what it cost rose from 15 health to 22.
+  hard: { velvet: 60, arm: 20, hp: 120_000, grows: 50, turn: { first: 110, more: 65 }, owed: 10, reach: 20, all: 32, hooks: 9 },
 };

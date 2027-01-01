@@ -254,9 +254,9 @@ function seamRead(raw: unknown): readonly SeamPicture[] | null {
 }
 
 /** The ordinal a line's note gives the picture it opens ("the fourth picture: ..."), or null. */
-const ORDINAL: Readonly<Record<string, number>> = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8 };
+const ORDINAL: Readonly<Record<string, number>> = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9 };
 const pictureNo = (when: string | undefined): number | null => {
-  const m = /\b(first|second|third|fourth|fifth|sixth|seventh|eighth) picture\b/i.exec(when ?? "");
+  const m = /\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth) picture\b/i.exec(when ?? "");
   return m === null ? null : (ORDINAL[m[1]!.toLowerCase()] ?? null);
 };
 

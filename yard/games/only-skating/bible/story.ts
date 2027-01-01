@@ -513,6 +513,9 @@ const act4: Scene[] = [
   // untouched (client/strips.tsx); and Scuff has got into the Emperor's palace, bumped his fist, left her board at his feet, and
   // is chased out on a golden one with a two-headed eagle on it. The palace is "in full skate graphic comic style" (BRIEF 5.267): four
   // panels, then "the full scene", with places "for the Emperor's old things" and tags saying "on loan to Roboute," etc.
+  // 2026-12-31, the owner's own last two pictures, kept (BRIEF 5.271): "At the end your skateboard has the emperor's sticker; his name is
+  // crossed out and you've written yours in." And "At the very end, on your skateboard, there's a 'property of Scuff' on it; the name has
+  // been crossed out and in golden letters says 'Big E'": each of the two has written on the board they got from the other.
   {
     // 2026-12-31, the owner's name for this ending, kept (BRIEF 5.269).
     key: "a4-free", act: 4, day: 3, slot: "ending", group: "a4-end", title: "Emperor's Own Grind", fight: false,
@@ -529,6 +532,8 @@ const act4: Scene[] = [
       say("villain", "And I NEVER fall.", { when: "the fifth picture, in four panels with a word on each: her ship dives, slips and rolls through all the fire there is in the world, and there is not a scratch on it" }),
       say("narrator", "Meanwhile, at the Emperor's palace", { when: "the sixth picture, in four panels, all of it a skateboard's graphic: Scuff bumps the skeleton Emperor's fist, and both their hands open and wiggle; she leans her old board against his golden shin; she flees on the Emperor's own board, two golden guards after her; that board close up, a two-headed eagle on it" }),
       shown("The seventh picture, the same graphic over the whole page: two more guards have come to the door and see it all. On the walls the places of the Emperor's old things are empty, each with a tag that says who has it on loan; the case where his skateboard hung is smashed. Her old board stands at his feet, and he, who has not moved for ten thousand years, has his thumb up. One guard is on his knees, and the other looks at him."),
+      shown("The eighth picture, the same graphic: the golden board across her knees, close up. On its old tag PROPERTY OF BIG E his name is crossed out with a fat pink marker, and she has just written SCUFF under it."),
+      shown("The ninth picture, the last: her old board across his bony knees, close up. On its tag PROPERTY OF SCUFF her name is crossed out with one straight golden stroke, and with a tiny brush he has just written BIG E under it, in golden letters."),
     ],
   },
   // The zine's one blank page, drawn at last, on the run that ended with her down on the ground.
