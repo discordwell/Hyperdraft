@@ -622,6 +622,21 @@ export const story: Bible = {
     // The dark gods say nothing as they offer, nor as a gift is taken or left: what it costs is the rule beside it.
     // 8.6: the loss. Act 4's alone has a line, the gods': what they have done to her is what they did to Velvet.
     { path: "loss/act-4", text: "now you'll never fall.", story: true },
+    // 2026-12-31, the owner: "gruesome death scenes (varied by enemy!)". What stands under YOU LOST beside the painting of it
+    // (client/deaths.ts), by whoever did it; where there is none here the painting says it all.
+    { path: "death/conscripts", text: "An arm or a leg? You're owed both.", story: true },
+    { path: "death/priests", text: "They only wanted the wheels.", story: true },
+    { path: "death/knights", text: "There. Was that so hard?", story: true },
+    { path: "death/privateers", text: "It's all perfectly legal.", story: true },
+    { path: "death/preserved", text: "He'd been meaning to finish that swing.", story: true },
+    { path: "death/seers", text: "She hasn't noticed yet.", story: true },
+    { path: "death/undercity", text: "Thank you for waiting.", story: true },
+    { path: "death/pay_wagon", text: "Pay day, lads!", story: true },
+    { path: "death/town_clock", text: "Half past.", story: true },
+    { path: "death/cook", text: "Mind the wheels, lads.", story: true },
+    { path: "death/brother", text: "Yours is bigger.", story: true },
+    { path: "death/lord", text: "Don't you think it's just like her?", story: true },
+    { path: "death/own_doing", text: "Nobody touched her.", story: true },
     // 2026-12-19, LN611 and LN621: the owner's names for the feats, kept as he gave them. The screen's words, T3's rules.
     { path: "feat/four-of-a-kind", text: "Ultimate", story: false },
     { path: "feat/three-kinds", text: "Hat Trick", story: false },

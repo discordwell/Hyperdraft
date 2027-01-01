@@ -3,7 +3,7 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/only-skating/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 1 January 2027, 02:15 UTC.
+Last changed: 1 January 2027, 06:50 UTC.
 
 ## Where it stands
 
@@ -19,6 +19,9 @@ Last changed: 1 January 2027, 02:15 UTC.
 - **Nobody follows her into the dome** ([cast.md](../../../docs/yard/only-skating/cast.md), 3, *What gets loose*): the Levy want her bag in Act 1 and nowhere else, orcs are Act 2's enemies and nothing else, and Act 3 has The Collector's own and what got loose out of his cases.
 - **What a trick throws off is painted too** since 31 December, evening (`client/skin/marks.ts`): the rail under a grind is a picture (`art/painted/rail.py`), and sparks, the strokes of a spin and a flip and the dust are laid on like
   paint, darker at their edges, so that they are seen on the white wall of the pool as on a night. Nothing there is added light any more: on the title its tails were black on the wall.
+- **How she dies** has a painting for each kind of killer since 31 December (`client/deaths.ts` says whose is whose, and asks for it when a new foe comes; `client/death.tsx` is how it comes down over the page and draws back as a print;
+  what each shows is in `art/painted/deaths.json`). It is played dead straight: what makes it funny is in the picture, and half of them need no line. Those the gods send have none yet.
+- **The gods answer in lines of their own** as a debt goes (`mechanics/debt/said.ts`). The owner's stays the first of every run. The can has the letters those lines need and no others: a test says so when a new one lacks one.
 - **What a boss says first stands at his side** where there is no room over him (`nearHim`, `client/fight.tsx`); over Scuff's head it was read as hers.
 - In the round of 27 and 28 December three people who had never seen the game played it by hand for hours (a desk on Regular, a phone held sideways on Regular, somebody with the wiki beside them on Hard), and most of
   what they wrote down was mended while they played ([hands.md](hands.md)). The next round begins with new players, for these have seen the game: two rounds in which somebody new finds nothing wrong and nothing they cannot tell, and

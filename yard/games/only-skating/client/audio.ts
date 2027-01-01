@@ -13,6 +13,8 @@ import { MIX } from "../audio/mix.ts";
 import type { SkateSound } from "../audio/patches.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { FIGHTS } from "../content/keys.ts";
+import { deathSounds } from "./death.tsx";
+import { paintedDeath } from "./deaths.ts";
 import { endingSounds } from "./ending-pages.tsx";
 import { waitedForHere } from "./first.ts";
 import { goesAt, rodeThere } from "./heard.ts";
@@ -40,6 +42,7 @@ function turned(from: PageKind, to: PageKind, o: SkateObs | null): SoundAsk | re
   const dropped = droppedSound(from, to, o);
   if (dropped !== null) return dropped;
   if (to === "fight") return from === "ending" || from === "title" ? { sound: "board.push" } : null;
+  if (from === "fight" && to === "ending" && o !== null && paintedDeath(o) !== null) return deathSounds;
   return from === "fight" ? null : { sound: from === "run" ? "board.push" : "page.turn" };
 }
 
