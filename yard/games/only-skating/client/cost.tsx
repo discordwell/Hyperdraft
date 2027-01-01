@@ -186,14 +186,21 @@ const partSaid = (p: SeenPart): string => `${p.part.name ?? PART_TITLE[p.part.wh
 /** A fall, or a mark, that takes no health. */
 const bare = (p: SeenPart): boolean => (p.part.why === "falls" || p.part.why === "mark") && p.n === 0;
 
+/** How large the name of a part is that has one in its row, of that row's height. */
+const WORDED = 0.56;
+/** A Grip that is spent, and energy she hasn't next turn, by its name and how much; null for any other part. */
+const wordOf = (p: SeenPart): { readonly name: string; readonly says: string } | null =>
+  p.part.why === "grip" ? { name: "Grip", says: `−${figureOf(p.n)}` } : p.part.why === "energy" ? { name: "Energy", says: typeof p.n !== "number" || p.part.usual === undefined ? figureOf(p.n) : `${p.n < p.part.usual ? "−" : "+"}${Math.abs(p.n - p.part.usual)}` } : null;
 /** How much nearer its figure stands to a bolt that is alone, of how large it is: a bolt is narrow in its place. */
 export const BOLT = 0.14;
 
 /** One part of a price: what it comes of and how much. `h`: the splash's height; the sign beside it is a little lower. `thing`: the place's own. `all`: it is the whole price, which has its number (costs.ts `isAll`). `paper`: it lies on that and not on ink. `attrs`: its own words, where it has them. */
-export function PartSign(props: { readonly part: SeenPart; readonly h: number; readonly thing: string | null; readonly star?: number; readonly all?: boolean; readonly paper?: boolean; /** There is no room for the clock before the energy. */ readonly bolt?: boolean; readonly attrs?: object }) {
+export function PartSign(props: { readonly part: SeenPart; readonly h: number; readonly thing: string | null; readonly star?: number; readonly all?: boolean; readonly paper?: boolean; /** There is no room for the clock before the energy. */ readonly bolt?: boolean; /** What is no health says its name, and of energy how much less it is: on RIDE ON, where its sign alone told nobody anything. */ readonly words?: boolean; readonly attrs?: object }) {
   const { part: p, h, thing } = props, { why, art } = p.part, says = figureOf(p.n), g = h * (28 / 34), look: CSSProperties = { width: u(g), height: u(g), flex: "none" };
   const box: CSSProperties = { display: "inline-flex", alignItems: "center", gap: u(h * 0.09), flex: "none", fontFamily: "var(--font-display)", fontSize: u(h * (25 / 34)), lineHeight: 1, whiteSpace: "nowrap", color: props.paper === true ? COSTS.ink : COSTS.bone, opacity: p.pale ? PALE : undefined };
   const attrs = { ...props.attrs, "data-part": why, "data-part-n": says, role: "img", "aria-label": partSaid(p), ...(p.pale ? { "data-pale": "" } : {}) };
+  const word = props.words === true ? wordOf(p) : null;
+  if (word !== null) return <span {...attrs} style={{ ...box, gap: u(h * 0.16) }}><span style={{ fontSize: u(h * WORDED), letterSpacing: "0.03em", textTransform: "uppercase", opacity: 0.85 }}>{word.name}</span><span style={p.would ? WOULD_LINE : undefined}>{word.says}</span></span>;
   if (why === "block" || why === "bares") return <span {...attrs} style={box}><Shield h={h * 1.18} says={`${why === "block" ? "+" : "−"}${says}`} gives={why === "block"} /></span>;
   if (why === "mends") return <span {...attrs} style={{ ...box, color: COSTS.hers }}><Plaster h={h * 0.94} />+{says}</span>;
   // Spent, as health is, and none of it: her mint is what she gets (2026-12-24: the fist with a mint number was read as a gain).
@@ -233,7 +240,9 @@ export function PartSign(props: { readonly part: SeenPart; readonly h: number; r
 /** How wide the energy she has next turn is, in so many figures, the clock before it or the `bolt` alone. */
 export const energyWide = (h: number, figures: number, bolt = false): number => h * ((bolt ? 1 : 2) * (0.82 + 0.09) + 0.3 * figures);
 /** How wide it is drawn, in the same px. */
-export const partWide = (p: SeenPart, h: number, all = false): number => {
+export const partWide = (p: SeenPart, h: number, all = false, words = false): number => {
+  const word = words ? wordOf(p) : null;
+  if (word !== null) return h * (0.42 * WORDED * word.name.length + 0.16 + 0.32 * word.says.length);
   const stays = p.stays === undefined ? 0 : h * (0.09 + 0.3 * p.stays.length);
   if (p.part.gives !== undefined) return h * 1.7;
   if (all || bare(p)) return h * 0.82 + stays;

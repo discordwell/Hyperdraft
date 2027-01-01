@@ -1,7 +1,8 @@
 // Her board from above, under the kerb (docs/yard/only-skating/frame.md; the owner's sheet, 2026-12-24): grip, on which
 // lies what she does this turn, the layers of its wood along the page's foot, and its tail at the right, which is the way
 // on. In a fight that is riding on, and what it costs her is on it: one price, and under it what the ride itself adds to
-// the blows that stand over the foes (costs.ts). What those are in words is under the pointer, all of it on the tail and each on its own sign (bill-words.ts).
+// the blows that stand over the foes (costs.ts), and what of her line is still there next turn: a landing gives the line for what it does, and a ride
+// keeps it. What those are in words is under the pointer, all of it on the tail and each on its own sign (bill-words.ts).
 
 import type { CSSProperties, ReactNode } from "react";
 import { useId } from "react";
@@ -14,13 +15,17 @@ import { Deed, PART_NAME, partWide, useThing } from "./cost.tsx";
 import type { Comes, Priced, SeenPart } from "./costs.ts";
 import { isAll } from "./costs.ts";
 import { rideLine } from "./bill-words.ts";
+import { BECOMES } from "./kerb-line.tsx";
 import { NamedIn, useNamed } from "./named.tsx";
+import { UNSURE } from "./num.tsx";
 import { Claim, ENDS_THROUGH, LAND, RIDE_ON, claimsOf } from "./line.tsx";
 import type { End, GlyphName, LineTurn } from "./shape.tsx";
 import { CONTROL } from "./shape.tsx";
 import { type Floor, SignTold } from "./sign-told.tsx";
+import { figure } from "./sum.tsx";
 import { PartTold, PriceTold } from "./told.tsx";
 import { u } from "./unit.ts";
+import type { Keeps } from "./would.ts";
 
 type Form = "desk" | "phone";
 /** The grip and the wood under it, as far as the tail's joint; `y`: how far under the floor's own top the grip begins. */
@@ -37,10 +42,10 @@ export function Board(props: { readonly form: Form }) {
   );
 }
 
-/** Where things stand on the tail, in the px it was drawn in: its word, the price, what is most of that, and the tape; `two`: the price and its parts where those take two rows. */
+/** Where things stand on the tail, in the px it was drawn in: its word, the price, what is most of that, and the tape; `two`: the price and its parts where those take two rows; `line`: the price, what the ride keeps of her line, and the parts under both. */
 const ON = {
-  desk: { w: 236, h: 262, right: -4, top: 674, word: { x: 48, w: 156, y: 40, f: 45 }, price: { x: 48, w: 156, y: 95, h: 82, f: 54 }, parts: { x: 48, w: 148, y: 184, h: 34, gap: 16, least: 0.9, rim: 0.84 }, tape: { x: 6, right: 14, y: 96, h: 30 }, why: { y: 144, h: 42 }, two: { price: { x: 48, w: 156, y: 90, h: 76, f: 50 }, parts: 173 } },
-  phone: { w: 124, h: 138, right: -2, top: 253, word: { x: 24, w: 84, y: 20, f: 27 }, price: { x: 20, w: 88, y: 49, h: 46, f: 31 }, parts: { x: 27, w: 82, y: 99, h: 20, gap: 8, least: 0.9, rim: 0.78 }, tape: { x: 4, right: 8, y: 51, h: 17 }, why: { y: 74, h: 26 }, two: { price: { x: 20, w: 88, y: 46, h: 38, f: 26 }, parts: 88 } },
+  desk: { w: 236, h: 262, right: -4, top: 674, word: { x: 48, w: 156, y: 40, f: 45 }, price: { x: 48, w: 156, y: 95, h: 82, f: 54 }, parts: { x: 48, w: 148, y: 184, h: 34, gap: 16, least: 0.9, rim: 0.84 }, tape: { x: 6, right: 14, y: 96, h: 30 }, why: { y: 144, h: 42 }, two: { price: { x: 48, w: 156, y: 90, h: 76, f: 50 }, parts: 173 }, line: { price: { x: 48, w: 156, y: 84, h: 66, f: 45 }, keeps: { x: 48, w: 156, y: 153, h: 36, f: 40, word: 21 }, parts: 194 } },
+  phone: { w: 124, h: 138, right: -2, top: 253, word: { x: 24, w: 84, y: 20, f: 27 }, price: { x: 20, w: 88, y: 49, h: 46, f: 31 }, parts: { x: 27, w: 82, y: 99, h: 20, gap: 8, least: 0.9, rim: 0.78 }, tape: { x: 4, right: 8, y: 51, h: 17 }, why: { y: 74, h: 26 }, two: { price: { x: 20, w: 88, y: 46, h: 38, f: 26 }, parts: 88 }, line: { price: { x: 20, w: 88, y: 43, h: 36, f: 25 }, keeps: { x: 20, w: 88, y: 80, h: 22, f: 23, word: 13 }, parts: 104 } },
 } as const;
 
 /** Parts whose number stands bare, in no splash. */
@@ -49,9 +54,14 @@ const NO_SPLASH: ReadonlySet<SeenPart["part"]["why"]> = new Set(["blow", "grip",
 const clearOfRim = (row: readonly SeenPart[]): readonly SeenPart[] => [...row.filter((p) => NO_SPLASH.has(p.part.why)), ...row.filter((p) => !NO_SPLASH.has(p.part.why))];
 /** Whether a row of several ends in a bare number: it has less room then (`rim`, of it all), and lies further left. */
 const endsBare = (row: readonly SeenPart[]): boolean => row.length > 1 && NO_SPLASH.has(row.at(-1)!.part.why);
+/**
+ * What of a ride's price has a sign of its own on the tail: what is not in the number over it, or is not what every ride has. That they close in
+ * and that she falls are in the sum's words, and what a fall takes of her energy is said by itself. Regression (a stranger's whole run, 2027-01-01): "four signs in a tiny corner", none of them understood in nineteen fights.
+ */
+const ownSign = (p: SeenPart): boolean => p.part.why !== "closes" && p.part.why !== "falls";
 /** One row of parts as large as they are drawn, smaller where they need that, and in two rows before they are too small to read. */
 function partsIn(parts: readonly SeenPart[], z: { readonly w: number; readonly h: number; readonly gap: number; /** Under so much of their size they lie in two rows. */ readonly least: number; readonly rim: number }, comes: Comes | null = null, text = 1): { readonly rows: readonly (readonly SeenPart[])[]; readonly h: number } {
-  const wide = (row: readonly SeenPart[]): number => row.reduce((n, p) => n + partWide(p, z.h, isAll(p, comes, parts)), z.gap * (row.length - 1));
+  const wide = (row: readonly SeenPart[]): number => row.reduce((n, p) => n + partWide(p, z.h, isAll(p, comes, parts), true), z.gap * (row.length - 1));
   const room = endsBare(clearOfRim(parts)) ? z.rim : 1, one = Math.min(1, (room * z.w) / Math.max(1, wide(parts)));
   // In larger words (Settings, TEXT) one row is as much larger as ends well before the tail's round end.
   if (one >= z.least || parts.length < 2) return { rows: [clearOfRim(parts)], h: z.h * Math.max(one, Math.min(1 + Math.min(1, 23 / z.h) * (text - 1), (Math.min(0.85, room) * z.w) / Math.max(1, wide(parts)))) };
@@ -65,12 +75,25 @@ const centred = (at: { readonly x: number; readonly w: number; readonly y: numbe
 /** A desk's tail with two rows of parts, each with its name under it: the price a little smaller and higher, and how large the names are. */
 const NAMED = { price: { x: 48, w: 156, y: 84, h: 64, f: 42 }, parts: 149, px: 13 } as const;
 
+/** What her line comes to next turn if she rides, by the word for it and as large as what the ride costs her; in words under the pointer, with what goes off it. */
+function Keeping(props: { readonly keeps: Keeps; readonly of: End | null; readonly z: { readonly f: number; readonly word: number } }) {
+  const { keeps, of, z } = props, n = keepsSaid(keeps);
+  const tip = useTip({ title: "Your line stays", line: `${of?.rides?.decays === undefined ? "" : `${of.rides.decays.replace(/^Your line stays, less (.*)\.$/, "The ride takes $1 off it. ")}`}It hits for ${n} next turn, with your next tricks on top.` }, { focusable: false });
+  return (
+    <span {...tip} data-ride-keeps={n} role="img" aria-label={`Keeps ${n}`} style={{ display: "inline-flex", alignItems: "center", gap: u(z.word * 0.35), lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-bone)" }}>
+      <span style={{ fontSize: u(z.word), letterSpacing: "0.03em", textTransform: "uppercase", opacity: 0.85 }}>Keeps</span>
+      <span style={{ fontSize: u(z.f), ...(keeps.would ? BECOMES : {}) }}>{n}</span>
+    </span>
+  );
+}
+const keepsSaid = (k: Keeps): string => (k.n === UNSURE ? "?" : figure(k.n));
+
 /** The tail with a word on it and what that costs her. `cannot`: it takes no press now; `why`: the tape over it says so, and what for. */
-function TailFace(props: { readonly form: Form; readonly word: string; readonly cannot: boolean; readonly comes?: Comes | null; /** The end it is the price of. */ readonly of?: End | null; readonly block?: number; readonly would?: boolean; readonly parts?: readonly SeenPart[]; readonly thing?: string | null; readonly why?: ReactNode; readonly children?: ReactNode }) {
-  const z = ON[props.form], { word, cannot, comes = null, parts = [] } = props, laid = partsIn(parts, z.parts, comes, useTextFactor());
+function TailFace(props: { readonly form: Form; readonly word: string; readonly cannot: boolean; readonly comes?: Comes | null; /** The end it is the price of. */ readonly of?: End | null; readonly block?: number; readonly would?: boolean; readonly parts?: readonly SeenPart[]; readonly keeps?: Keeps | null; readonly thing?: string | null; readonly why?: ReactNode; readonly children?: ReactNode }) {
+  const z = ON[props.form], { word, cannot, comes = null, keeps = null } = props, parts = (props.parts ?? []).filter(ownSign), laid = partsIn(parts, z.parts, comes, useTextFactor());
   // A phone's tail has no room for a name that can be read.
   const named = useNamed() && props.form === "desk" && parts.length > 0;
-  const two = laid.rows.length > 1, price = two ? (named ? NAMED.price : z.two.price) : z.price, partsAt = { ...z.parts, y: two ? (named ? NAMED.parts : z.two.parts) : z.parts.y };
+  const two = laid.rows.length > 1, price = keeps !== null ? z.line.price : two ? (named ? NAMED.price : z.two.price) : z.price, partsAt = { ...z.parts, y: keeps !== null ? z.line.parts : two ? (named ? NAMED.parts : z.two.parts) : z.parts.y };
   return (
     <>
       <span style={{ ...centred(z.word), fontSize: u(Math.min(z.word.f, z.word.w / (word.length * 0.46))), lineHeight: 1, letterSpacing: "0.02em", textTransform: "uppercase", whiteSpace: "nowrap", textShadow: `0 0 ${u(7)} rgba(241,235,216,.35)`, opacity: cannot ? 0.35 : undefined }}>{word}</span>
@@ -81,12 +104,17 @@ function TailFace(props: { readonly form: Form; readonly word: string; readonly 
           <PriceTold of={props.of ?? null} block={props.block ?? 0} comes={comes} h={price.h} f={price.f} star={2} would={props.would === true} />
         </span>
       )}
+      {!cannot && keeps !== null && (
+        <span style={{ ...centred(z.line.keeps), height: u(z.line.keeps.h) }}>
+          <Keeping keeps={keeps} of={props.of ?? null} z={z.line.keeps} />
+        </span>
+      )}
       {!cannot && parts.length > 0 && (
         <span data-ride-parts="" style={{ ...centred(partsAt), flexDirection: "column", minHeight: u(z.parts.h), gap: u(1) }}>
           {laid.rows.map((row, r) => (
             // The lower of two a little to the left: the tail's round end lay under its last splash.
-            <span key={r} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: u((z.parts.gap * laid.h) / z.parts.h), marginRight: r > 0 ? u(z.parts.h * 0.4) : laid.rows.length === 1 && endsBare(row) ? u(z.parts.w * (1 - z.parts.rim)) : undefined }}>
-              {row.map((p, i) => <NamedIn key={p.key} name={named ? PART_NAME[p.part.why] : null} px={NAMED.px}><PartTold part={p} h={laid.h} thing={props.thing ?? null} star={(r * 3 + i) * 3 + 2} all={isAll(p, comes, parts)} /></NamedIn>)}
+            <span key={r} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: u((z.parts.gap * laid.h) / z.parts.h), marginRight: r > 0 ? u(z.parts.h * 0.4) : laid.rows.length === 1 && (endsBare(row) || row[0]?.part.why === "energy") ? u(z.parts.w * (1 - z.parts.rim)) : undefined }}>
+              {row.map((p, i) => <NamedIn key={p.key} name={named && p.part.why !== "grip" && p.part.why !== "energy" ? PART_NAME[p.part.why] : null} px={NAMED.px}><PartTold part={p} h={laid.h} thing={props.thing ?? null} star={(r * 3 + i) * 3 + 2} all={isAll(p, comes, parts)} words /></NamedIn>)}
             </span>
           ))}
         </span>
@@ -108,6 +136,8 @@ type RideOnProps = {
   readonly name: (uid: number) => string;
   /** What the ride comes to. */
   readonly price: Priced | undefined;
+  /** What her line comes to next turn if she rides (would.ts `useKeeps`). */
+  readonly keeps: Keeps | null;
   /** What stands on it besides its price (costs.ts `Costs.tail`). */
   readonly parts: readonly SeenPart[];
   /** The place's own thing. */
@@ -171,7 +201,7 @@ export function RideOn(props: RideOnProps) {
   return (
     <>
       <ActionButton actionKey={key} tip={tip} reason={off ?? undefined} moveOn="end-turn" control={CONTROL.endTurn} attrs={{ "data-tail": "", "data-goes": "", "data-own-touch": "", ...(off === null ? { [TAP_WHOLE]: "", ...ENDS_THROUGH } : {}), ...(off === null || props.offSign === null ? {} : { "aria-describedby": whyId }) }} style={look}>
-        <TailFace form={props.form} word={RIDE_ON} cannot={quiet || off !== null || priced === null} comes={price?.comes ?? null} of={priced} block={props.block} would={price?.would === true} parts={props.parts} thing={props.thing} {...(off === null ? {} : { why: (
+        <TailFace form={props.form} word={RIDE_ON} cannot={quiet || off !== null || priced === null} comes={price?.comes ?? null} of={priced} block={props.block} would={price?.would === true} keeps={priced === null ? null : props.keeps} parts={props.parts} thing={props.thing} {...(off === null ? {} : { why: (
           props.offSign === null ? null : (
             <span id={whyId} data-off-sign={props.offSign} role="img" aria-label={off} style={{ ...centred({ x: z.price.x, w: z.price.w, y: z.why.y }) }}>
               <Deed h={z.why.h}><Glyph name={props.offSign} style={{ width: "1.1em", height: "1.1em" }} /></Deed>
@@ -182,7 +212,7 @@ export function RideOn(props: RideOnProps) {
           {priced !== null && claimsOf(priced).map((s, i) => <Claim key={i} says={s} />)}
         </TailFace>
       </ActionButton>
-      {props.floor !== null && <SignTold form={props.form} on={props.floor} parts={priced?.bill.parts ?? null} noGrip={props.noGrip} />}
+      {props.floor !== null && <SignTold form={props.form} on={props.floor} parts={priced?.bill.parts ?? null} noGrip={props.noGrip} keeps={priced === null || props.keeps === null || props.keeps.would ? null : keepsSaid(props.keeps)} />}
     </>
   );
 }

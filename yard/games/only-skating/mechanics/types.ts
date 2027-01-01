@@ -933,7 +933,7 @@ export type DebtEv = (typeof DEBT_EV)[keyof typeof DEBT_EV];
 /** A move's hits: what each comes to, and how many there are. */
 export type Blow = { readonly n: number; readonly times: number };
 
-/** One end of the turn with its price in words (2.4, promise 4): "Ride on: you take 14 and spend 1 Grip. Decay takes a spin." */
+/** One end of the turn with its price in words (2.4, promise 4): "Ride on: you take 14 and spend 1 Grip. Your line stays, less a spin." */
 export type EndPrice = {
   readonly payload: string;
   readonly words: string;
@@ -941,7 +941,7 @@ export type EndPrice = {
   readonly more?: readonly string[];
   /** It leaves one of them, and whoever is next steps in beside him (`LINE_EV.beside`): the sentence of `words` that says so. */
   readonly beside?: string;
-  /** What Decay takes off the bar as her next turn starts, in a sentence of `words`: "Decay takes a spin."; absent where it takes nothing. */
+  /** What Decay takes off the bar as her next turn starts, in a sentence of `words`: "Your line stays, less a spin."; absent where it takes nothing. */
   readonly decays?: string;
   /** The energy her next turn is short of for falling off, where that costs her any. */
   readonly less?: number;

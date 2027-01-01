@@ -78,7 +78,7 @@ describe("a card's numbers before it is played", () => {
           expect(then?.foes ?? {}, `${id}: ${p.key} ends the fight`).toEqual({});
           continue;
         }
-        const all = told(then, comes);
+        const all = told(then, { ...comes, keeps: ridden(engine.observe(after(state, p.key)))?.total ?? null });
         expect(all.filter((x) => !Object.is(x.then, x.comes)), `${id}: ${p.key}`).toEqual([]);
         cards++;
         sure += all.length;

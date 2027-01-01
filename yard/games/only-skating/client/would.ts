@@ -114,7 +114,7 @@ const starsOf = (has: readonly Kind[]): Readonly<Record<Kind, boolean>> => Objec
 export const starsIn = (line: Pick<Numbers["line"], "stars">): readonly Kind[] => KINDS.filter((k) => line.stars[k] === true);
 
 /** A fight's numbers with a card played, and the kinds that card brings to their four or has lead a ride: what it lands itself in the middle of her turn too (brings.tsx). */
-export type Played = Numbers & { readonly leaps: readonly Kind[] };
+export type Played = Numbers & { readonly leaps: readonly Kind[]; /** What the line comes to next turn if she rides on after it; null where nobody can know it. */ readonly keeps: N | null };
 /** The kinds a step landed an Ultimate of. */
 const landedIn = (log: readonly LogEntry[]): readonly Kind[] => log.flatMap((x) => ("block" in x ? landedIn(x.children) : x.e === "mech" && x.by === LINE && x.ev === LINE_EV.ultimate ? [KINDS[x.n]!] : []));
 
@@ -226,14 +226,15 @@ export function* playing(state: GameState, key: string): Generator<undefined, Pl
   const play = legalAction(g, state, key);
   if (play === null || play.action.t !== "play") return null;
   const was = foursIn(g, state);
-  let all: Numbers | null = null, leaps: readonly Kind[] = was === null ? [] : KINDS;
+  let all: Numbers | null = null, keeps: N | null | undefined = undefined, leaps: readonly Kind[] = was === null ? [] : KINDS;
   /** The fight is over with it: won, none of them stands and nothing is left to count; or it takes the last of her health. */
   const over = (s: GameState): Numbers | null => {
     const now = numbersOf(engine.observe(state));
     return now === null ? null : { ...now, hp: s.run.hp, ...(s.run.hp > 0 ? { foes: {} } : {}) };
   };
   const meet = (way: Way): boolean => {
-    const n = numbersOf(engine.observe(way.s)) ?? over(way.s);
+    const then = engine.observe(way.s) as SkateObs, lies = numbersOf(then), n = lies ?? over(way.s), stays = lies === null ? null : (ridden(then)?.total ?? null);
+    keeps = keeps === undefined || keeps === stays ? stays : UNSURE;
     if (leaps.length > 0) leaps = leapsTo(was!, way, foursIn(g, way.s)).filter((k) => leaps.includes(k));
     all = n === null ? null : all === null ? n : (common(all as Json, n as Json) as Numbers);
     return n !== null;
@@ -281,7 +282,7 @@ export function* playing(state: GameState, key: string): Generator<undefined, Pl
     if (way === undefined || !meet(way)) return null;
     yield;
   }
-  return all === null ? null : { ...(all as Numbers), leaps };
+  return all === null ? null : { ...(all as Numbers), leaps, keeps: keeps ?? null };
 }
 
 /** What the multiplier is made of, where every number of that can be known. */
@@ -446,6 +447,7 @@ class Ahead {
   /** What is still to be worked out: every play of the hand, and then what each would leave the others to do. */
   private queue: ({ readonly key: string; readonly work: Generator<undefined, Played | null>; readonly after?: undefined } | { readonly key: string; readonly after: Generator<undefined, Brings | null> })[] = [];
   private readonly heard = new Set<() => void>();
+  private rides: N | null | undefined = undefined;
 
   readonly subscribe = (f: () => void): (() => void) => {
     this.heard.add(f);
@@ -458,6 +460,7 @@ class Ahead {
     this.of = o;
     this.known.clear();
     this.afters.clear();
+    this.rides = undefined;
     this.queue = [];
     const state = stateOf(o);
     if (state === null || o.screen.view !== "encounter") return;
@@ -466,6 +469,10 @@ class Ahead {
     this.go(o);
   }
 
+  /** What her line comes to next turn if she rides on; undefined while that is not worked out. */
+  keeps(o: SkateObs): N | null | undefined {
+    return this.of !== o ? undefined : this.rides;
+  }
   /** The numbers with this play made; undefined while they are not worked out, and then it goes before the rest. */
   read(o: SkateObs, key: string): Played | null | undefined {
     if (this.of !== o) return undefined;
@@ -483,6 +490,11 @@ class Ahead {
   private go(o: SkateObs): void {
     later((more) => {
       if (this.of !== o) return;
+      if (this.rides === undefined) {
+        this.rides = ridden(o)?.total ?? null;
+        for (const f of this.heard) f();
+        if (!more()) return this.go(o);
+      }
       do {
         const at = this.queue[0];
         if (at === undefined) return;
@@ -505,7 +517,7 @@ class Ahead {
 export const ahead = new Ahead();
 
 /** What the fight's page shows of a card: the numbers now and with it played. */
-export type Would = { readonly now: Numbers; readonly then: Numbers };
+export type Would = { readonly now: Numbers; readonly then: Numbers & Partial<Pick<Played, "keeps">> };
 
 /** Every play of a card, with whom it is for. */
 const playsOf = (o: SkateObs, uid: number): readonly { readonly key: string; readonly target: number | null }[] => o.legal.flatMap((l) => (l.action.t === "play" && (l.action.card as number) === uid ? [{ key: l.key as string, target: l.action.target as number | null }] : []));
@@ -568,6 +580,15 @@ export function useWould(m: Model, uid: number | null, over: string | null): Loo
   if (says.would !== null || hp === null || o === null) return says;
   const now = numbersOf(o);
   return now === null ? says : { ...says, would: { now, then: { ...now, hp } } };
+}
+
+/** What a ride keeps: what her line comes to next turn, and with the card looked at; null while nobody can know it, or she has nothing on it. */
+export type Keeps = { readonly n: N; readonly would: boolean };
+export function useKeeps(m: Model, would: Would | null): Keeps | null {
+  const o = m.obs, get = () => (o === null ? undefined : ahead.keeps(o)), now = useSyncExternalStore(ahead.subscribe, get, get);
+  if (o === null || pageObs(m) !== o || m.shell.replayKind !== null) return null;
+  const then = would?.then.keeps, n = then === undefined ? now : then, lies = (mechOf(o)?.line.cards.length ?? 0) > 0 || (would !== null && then !== undefined && then !== null && then !== 0);
+  return n == null || !lies ? null : { n, would: then !== undefined && then !== now };
 }
 
 /** What a card held would do on each it can be for, by his `data-drop`, before it is over any of them; empty for one that is for nobody. */

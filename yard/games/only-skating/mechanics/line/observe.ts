@@ -633,7 +633,7 @@ function godTrickWords(trick: GodTrick | null, holds: number, held: number): str
 const ANSWERS_A_HIT = ["hit", "hurt", "wipeOut", "gripSpent"] as const satisfies readonly Moment[];
 
 /**
- * The Ride on button's price (promise 4), from the copy: "Ride on: you take 14 and spend 1 Grip. Decay takes a spin and a
+ * The Ride on button's price (promise 4), from the copy: "Ride on: you take 14 and spend 1 Grip. Your line stays, less a spin and a
  * grind." With an empty line there is no other way to end the turn: "Ride on: they close in for 2."
  */
 export function ridePrice(es: EncSim, s: LineState): EndPrice {
@@ -720,7 +720,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const collectors = c.heard.flatMap((h) => (h.ev === FOE_EV.collected && h.foe !== undefined ? [{ foe: h.foe, n: h.n }] : []));
   const besides = words.slice(price).filter((w) => w !== hanging);
   // What a hidden move does to the bar by way of her own cards (Kick Out lands the line under it) is no more hers to know than the move.
-  const off = comesHidden(es) && ANSWERS_A_HIT.some((on) => listens(es, s, on)) ? "" : barWords(decay), decays = off === "" ? null : `Decay takes ${off}.`;
+  const off = comesHidden(es) && ANSWERS_A_HIT.some((on) => listens(es, s, on)) ? "" : barWords(decay), decays = off === "" ? null : `Your line stays, less ${off}.`;
   if (decays !== null) words.push(decays);
   return { payload, words: words.join(" "), ...(beside === null ? {} : { beside }), ...(besides.length === 0 ? {} : { more: besides }), ...(decays === null ? {} : { decays }), ...(less > 0 ? { less } : {}), takes, grip: tricks + taken + spent + (torn?.n ?? 0), wipeOut: wiped || fell !== undefined, decay, closingHit: closing, held, godTrick: mid.riding, letsGo: paid.length, ...(pays === "" ? {} : { gone: pays }), collected: c.collected, ...(onLine === null ? {} : { onLine }), ...(better.length === 0 ? {} : { better }), ...(collectors.length === 0 ? {} : { collectors }), ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }), ...(c.again.length === 0 ? {} : { again: c.again }), ...(mark === null ? {} : { mark }), ...(blows === undefined ? {} : { blows }), ...(did === null ? {} : { trick: did }), ...(signs.length === 0 ? {} : { signs }) };
 }
@@ -924,7 +924,7 @@ export function lineTell(ev: MechEvent, words: Words): string | null {
     case LINE_EV.wipedOut:
       return ev.n > 0 ? `You wipe out: ${ev.n} more.` : "You wipe out.";
     case LINE_EV.decayed:
-      return ev.n > 0 ? `Decay takes ${ev.n === 1 ? "a symbol" : `${ev.n} symbols`} off the bar.` : null;
+      return ev.n > 0 ? `The ride takes ${ev.n === 1 ? "a symbol" : `${ev.n} symbols`} off your line.` : null;
     case LINE_EV.velvet:
       return "Velvet stops at 1.";
     case LINE_EV.receiver:

@@ -117,16 +117,17 @@ export const bailSays = (coin: number, to: number): string => `Bail Money pays a
 
 /**
  * What an end costs her now, all of it, in one sentence, from the step: her health, her Grip, a wipe-out, coin, cards, the
- * energy of her next turn, and what Decay takes. `ends`: that her turn is over with it, where no name over the words says so. `inAll`: another part of it is told before it, and the number is said to be all of it.
+ * energy of her next turn, and what its ride leaves of her line. `ends`: that her turn is over with it, where no name over the words says so. `inAll`: another part of it is told before it, and the number is said to be all of it.
  *
  * Regression (2026-12-24, somebody new in the Deep Pool): Decay stood among the things a ride does besides, of which RIDE ON
  * says one, so it was left out wherever the ride did anything else.
  * Regression (2026-12-24, somebody new, five fights with the Two Brothers): LAND said what she takes and not from whom, and
  * who comes back after it is all that fight is about: 12 stood under the words of a landing after which 21 came.
  */
+const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 export function afterLine(end: Pick<End, "after"> & Partial<Pick<End, "bill" | "gains" | "goesOn" | "trick" | "rides">>, hp: number | null = null, ends = false, inAll = false): string {
-  const a = end.after, decays = end.rides?.decays === undefined ? "." : `, and ${end.rides.decays}`;
-  if (a === null) return `${ends ? "You end your turn, and the" : "The"} next moves are hidden, so you can't know what you take${end.rides?.decays === undefined ? "." : `, only that ${end.rides.decays}`}`;
+  const a = end.after, stays = end.rides?.decays === undefined ? "" : lower(end.rides.decays), decays = stays === "" ? "." : `, and ${stays}`;
+  if (a === null) return `${ends ? "You end your turn, and the" : "The"} next moves are hidden, so you can't know what you take${stays === "" ? "." : `, only that ${stays}`}`;
   // Whose blow comes back, and it is hers to take: what kills her before that, or a turn of theirs that hasn't come, leaves it unsaid.
   const back = end.trick?.then, comes = back !== undefined && ends && end.bill?.blows.some((b) => (b.n ?? 0) > 0) === true ? `You end your turn, ${back}, and ` : null;
   // Regression (2026-12-23, a fresh player): the sticker said "−0" of a ride that would have killed her, for what is left after Bail Money has paid.

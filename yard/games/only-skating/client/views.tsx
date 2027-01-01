@@ -176,7 +176,12 @@ function Run(props: Props) {
   const o = pageObs(m);
   const map = layerOf(m).map;
   const band = useBand(o, props.box);
-  const whole = mapRoom(props.box), r = { w: whole.w, h: whole.h - (band === undefined ? 0 : band + PAD) };
+  // Once the gods' offer has stood under the map, the map keeps its size as long as she is at this stop: no stop goes from under a hand that is on its way to it.
+  // Regression (a stranger's run, 2027-01-01): it slid back to its full size behind WALK ON, and the press meant for one stop went to the one over it.
+  const stood = useRef<{ readonly at: string; readonly band: number } | null>(null), here = `${o?.run.act}:${map?.at ?? ""}:${props.box.size.w}x${props.box.size.h}`;
+  if (band !== undefined) stood.current = { at: here, band };
+  const under = stood.current?.at === here ? stood.current.band : undefined;
+  const whole = mapRoom(props.box), r = { w: whole.w, h: whole.h - (under === undefined ? 0 : under + PAD) };
   const [gift, setGift] = useState<BlessingId | null>(null), pointed = gift === null || o === null || band === undefined ? undefined : giftAt(o, gift);
   return (
     <>
@@ -190,7 +195,7 @@ function Run(props: Props) {
         )}
       </div>
       {/* Whoever would come for the gift she points at stands where Velvet does, and she behind him: he is what it costs. */}
-      {band !== undefined && !atPump(o) && <span style={{ transition: "opacity .14s ease-out", opacity: pointed?.gate == null ? 1 : 0 }}><Person who={{ ...HOME_PEOPLE.velvet, shadow: false }} x={besideOffer(props.box)} feet={whole.h + 6} h={band + VELVET_OVER * unitOf(props.box)} /></span>}
+      {under !== undefined && !atPump(o) && <span style={{ transition: "opacity .14s ease-out", opacity: pointed?.gate == null ? 1 : 0 }}><Person who={{ ...HOME_PEOPLE.velvet, shadow: false }} x={besideOffer(props.box)} feet={whole.h + 6} h={under + VELVET_OVER * unitOf(props.box)} /></span>}
       {pointed !== undefined && <WouldCome price={pointed} x={besideOffer(props.box)} feet={whole.h} k={unitOf(props.box)} />}
       <OfferAtFoot {...props} o={o} onPoint={setGift} />
     </>

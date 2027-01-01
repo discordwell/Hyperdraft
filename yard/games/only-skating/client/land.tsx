@@ -39,9 +39,9 @@ import { endThen } from "./would.ts";
 const LOOKS = {
   wide: { h: 46, f: 35, pad: [15, 58], price: 50, priceF: 35, over: 56, out: 26, part: 30, lead: [9, 11] },
   tight: { h: 40, f: 28, pad: [10, 54], price: 50, priceF: 35, over: 53, out: 26, part: 26, lead: [6, 11] },
-  phone: { h: 29, f: 23, pad: [8, 37], price: 32, priceF: 23, over: 36, out: 16, part: 18, lead: [3, 4] },
+  phone: { h: 26, f: 21, pad: [7.5, 34], price: 29, priceF: 21, over: 33, out: 14, part: 17, lead: [2.8, 3.6] },
   /** Four of them on a phone: the same drawn narrower, so that each price ends before the next man's strip. */
-  phoneTight: { h: 27, f: 20, pad: [4.5, 28.5], price: 28, priceF: 20, over: 29, out: 13, part: 16, lead: [1.8, 1.5] },
+  phoneTight: { h: 26, f: 20, pad: [4.5, 28.5], price: 28, priceF: 20, over: 29, out: 13, part: 16, lead: [1.8, 1.5] },
   /** Where he has no room for the word: its sign. */
   crowd: { h: 36, f: 30, pad: [6, 38], price: 42, priceF: 29, over: 36, out: 18, part: 20, lead: [3.6, 11] },
   crowdPhone: { h: 26, f: 19, pad: [4, 20], price: 28, priceF: 19, over: 20, out: 10, part: 16, lead: [2.4, 2] },
@@ -397,24 +397,25 @@ export function NoLanding(props: { readonly why: NoLand; readonly at: Point; rea
 /**
  * That on his bar (costs.ts `Left`), in one language at rest and while an end is pointed at: what it takes is scraped off, and
  * who falls by it has his scraped to its end, with the sign of what takes him on it. (Decided 2026-12-24: at rest the one who
- * would fall had the reddest bar on the page.)
+ * would fall had the reddest bar on the page.) `clear`: how much of its left end his Block's shield lies over: no number stands there.
+ * Regression (a stranger's last fight, 2027-01-01): of 735 the shield had the 7, and it read as 35.
  */
-export function Scrape(props: { readonly of: Left; readonly wide: number; readonly high: number; readonly f: number }) {
-  const { hp, max, leaves, falls, signs, up, would } = props.of, { wide, high } = props;
+export function Scrape(props: { readonly of: Left; readonly wide: number; readonly high: number; readonly f: number; readonly clear?: number }) {
+  const { hp, max, leaves, falls, signs, up, would } = props.of, { wide, high, clear = 0 } = props;
   if (leaves >= hp && !falls && up === null) return null;
   const share = (n: number): string => `${(100 * Math.max(0, Math.min(max, n))) / max}%`, out = leaves <= 0 || falls;
   const px = high * 0.92, line = would ? { borderBottom: `2px solid ${COSTS.bone}` } : {};
   // One beside another, and over it where the bar is too short for all of them.
   const step = Math.min(px * 1.1, (wide - px - 4) / Math.max(1, signs.length - 1)), drawn = signs.map((g, i) => <Glyph key={i} name={g} style={{ width: px, height: px, flex: "none", marginLeft: i === 0 ? 0 : step - px, filter: `drop-shadow(0 1px 0 ${COSTS.under}) drop-shadow(0 0 2px ${COSTS.under})` }} />);
   // The number stands in the red, unless what is left of that is too short for it.
-  const signed = signs.length === 0 ? 0 : px + 3, says = String(leaves).length * props.f * 0.52 + signed, fits = (wide * leaves) / max > says + 8;
+  const signed = signs.length === 0 ? 0 : px + 3, says = String(leaves).length * props.f * 0.52 + signed, fits = (wide * leaves) / max - clear > says + 8;
   // After it then, and no further on than the bar's end: past that the next one's health begins.
-  const after = Math.min((wide * leaves) / max + 3, wide - says - 6);
+  const after = Math.max(clear, Math.min((wide * leaves) / max + 3, wide - says - 6));
   return (
     <span aria-hidden="true" data-scrape={leaves} {...(falls ? { "data-falls": "" } : {})} data-signs={signs.join(" ")} style={{ position: "relative", width: wide, height: high, pointerEvents: "none", fontFamily: "var(--font-display)", fontSize: props.f, lineHeight: 1, color: COSTS.bone, whiteSpace: "nowrap", textShadow: `0 1px 0 ${COSTS.under}, 0 0 4px ${COSTS.under}` }}>
       <span style={{ position: "absolute", top: 0, bottom: 0, left: out ? 0 : share(leaves), width: out ? "100%" : `calc(${share(hp)} - ${share(leaves)})`, background: out ? `repeating-linear-gradient(112deg, ${COSTS.theirsDeep} 0 2px, transparent 2px 6px), ${COSTS.ink}` : `repeating-linear-gradient(112deg, ${COSTS.bone} 0 2px, transparent 2px 6px), ${COSTS.theirsDeep}` }} />
       {out ? (
-        <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <span style={{ position: "absolute", inset: `0 0 0 ${clear}px`, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 4, ...line }}>
             <span style={{ display: "inline-flex" }}>{drawn}</span>
             {up}

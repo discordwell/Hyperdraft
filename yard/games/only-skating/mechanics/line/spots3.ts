@@ -38,6 +38,8 @@ const actsOn = (s: LineState): number => (tricksOf(s).length <= ACTS && eachItsO
  */
 export const BLOWS = { slam: 8, glass: 24, foretold: 24, spin: 12, most: 48 } as const;
 const upTo = (n: number): number => Math.min(BLOWS.most, n);
+/** Such a blow in words: how much it is as her line stands, and what it goes by, which is said before she has a line too. Regression (a stranger's run, 2027-01-01): "for 16" was taken for what he always does, and it was 8 for each of two tricks. */
+const goesBy = (n: number, does: string, each: string): string => (n === 0 ? `${does}, for ${each}.` : n === BLOWS.most ? `${does} for ${n}, the most he can: it is ${each}.` : `${does} for ${n}: it is ${each}.`);
 /** And the twelve steps down, at a landing that isn't her best. */
 const steps = (hard: boolean): number => (hard ? 30 : 20);
 
@@ -158,7 +160,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   "a3-first-play": {
     says: "Land exactly three tricks of three kinds: the one you don't land on leaves.",
     rule: `Once, while both of them stand: land a line of three tricks, each of another kind, and no other trick with them. Plain cards don't count. The one you didn't land on goes. If both of them fall to it, nobody else comes. Else whoever steps in slams the door back at you, as hard as you opened it: a hit of ${BLOWS.slam} for each trick you landed, up to ${BLOWS.most}.`,
-    more: `Do it once, while both of them stand; plain cards don't count. The next one in slams the door at you: ${BLOWS.slam} for each trick you landed, up to ${BLOWS.most}.`,
+    more: `Do it once, while both of them stand; plain cards don't count. Whoever steps in slams the door on you: ${BLOWS.slam} for each trick you land, ${BLOWS.most} at the most.`,
     name: "Three locks",
     thing: "sea",
     sign: (_, at) => figure(`${at === null ? 0 : actsOn(at.s)}/${ACTS}`, [{ does: "out", n: "1" }], { bad: at !== null && actsOn(at.s) < tricksOf(at.s).length }),
@@ -180,7 +182,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     },
     swings: ({ s }) => {
       const n = upTo(tricksOf(s).length * BLOWS.slam);
-      return { n, says: n === 0 ? "" : `Who steps in slams the door back at you for ${n}.` };
+      return { n, says: goesBy(n, "Whoever steps in slams the door on you", `${BLOWS.slam} for each trick you land`) };
     },
     things: ({ s }) => Object.fromEntries(Array.from({ length: ACTS }, (_, i) => [`sun-${i + 1}`, i < actsOn(s) ? 1 : 0])),
     worth: ({ s }) => (actsOn(s) / ACTS) * 0.5,
@@ -453,7 +455,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     // The first three leave her the spins; he wakes to those.
     swings: ({ s }) => {
       const n = upTo(tricksOf(s).filter((c) => c.put.spin > 0).length * BLOWS.spin);
-      return { n, says: n === 0 ? "" : `Who steps in wakes to the spins you land: he hits you for ${n}.` };
+      return { n, says: goesBy(n, "Whoever steps in hits you", `${BLOWS.spin} for each spin trick you land`) };
     },
     stills: ["weeper", "two_for_one", "heel", "skinner"],
     turnStarts: (at) => {

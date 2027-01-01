@@ -6,6 +6,7 @@
 import type { CSSProperties } from "react";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { GiftPrice } from "../mechanics/debt/price.ts";
+import { Shield } from "./cost.tsx";
 import { GODS_SAY_INK } from "./gods.ts";
 import type { Kind } from "./shape.tsx";
 import { markGlyph } from "./shape.tsx";
@@ -80,13 +81,13 @@ export function WarnStrip(props: { readonly price: GiftPrice; readonly boss: str
   );
 }
 
-/** A gift of the pump room: somebody collects it in the last fight, and it isn't said who. */
+/** A gift of the pump room: somebody collects it in the last fight, and it isn't said who. On a desk in two lines: in one the strip's edge cut off its last letter (a stranger's run, 2027-01-01). */
 export function BlockStrip(props: { readonly block: number; readonly z: RoadSize }) {
   const { z } = props, phone = z.wants === 0;
   return (
     <span data-road="last" style={{ ...ROW, flex: 1, alignItems: "center", alignSelf: "center", justifyContent: phone ? "flex-start" : "center", gap: u(phone ? 7 : 16), color: COSTS.bone }}>
       <Glyph name="horned" style={{ width: u(z.end * 1.1), height: u(z.end * 1.1), color: GODS_SAY_INK }} />
-      <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: u(phone ? 3 : 6), fontSize: letters(z.warn), lineHeight: 1, whiteSpace: "nowrap" }}>+{props.block}<Glyph name="block" style={{ width: "1em", height: "1em" }} /> in the last fight</span>
+      <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: u(phone ? 3 : 6), fontSize: letters(z.warn), lineHeight: 1, whiteSpace: "nowrap" }}><Shield h={z.warn * (phone ? 1.5 : 2)} says={`+${props.block}`} gives={false} /><span style={{ lineHeight: 1.04, textTransform: "uppercase" }}>in the{phone ? " " : <br />}last fight</span></span>
     </span>
   );
 }

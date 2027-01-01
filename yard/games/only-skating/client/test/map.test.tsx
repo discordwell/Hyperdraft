@@ -7,7 +7,7 @@ import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, newRun, seed } from "../../../../packages/core/src/index.ts";
 import { aheadOf, waysThrough } from "../../../../packages/shell/gfx/page-reads.ts";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
-import { isGuarded } from "../../../../packages/shell/src/ui/click.ts";
+
 import { ENTRIES } from "../../../../packages/shell/src/wiki/entries.ts";
 import { forgetPages, reachAct, setFramed, setGameTerms } from "../../../../packages/shell/src/wiki/pages.ts";
 import type { Knot } from "../../../../packages/shell/test/mounted.ts";
@@ -188,54 +188,27 @@ it("opens on a small phone with every way on whole in its box", async () => {
   expect(Object.values(seen).every((n) => n > 9), JSON.stringify(seen)).toBe(true);
 });
 
-// Regressions (2026-12-28): WALK ON, and a press where the shop had stood on the smaller map, was a fight nothing takes back. The
-// answer to that took too many: a run played by program stood still after the window had changed its size, and after the last of the
-// gods' offer was taken, for nobody had told it that the press would go nowhere.
-it("a press for a stop that went from there with the gods' offer goes nowhere and says so before, and one after the window changed is as any", async () => {
+// Regressions (2026-12-28; a stranger's run, 2027-01-01): WALK ON, the map grew into the room the gods' offer had under it, and a press
+// where one stop had stood was a fight with another, which nothing takes back.
+it("every stop stays where it is as the gods' offer under the map goes, and a press on it goes there", async () => {
   const boards = [1, 2, 3].flatMap((n) => [...run(n)].filter((s) => s.screen.screen === "board" && s.run.act < 4)), on = await live(storeAt(boards[0]!), "desk"), body = (document as unknown as { body: Knot }).body;
-  type Stop = { readonly id: string; readonly k: Knot; readonly x: number; readonly y: number };
-  /** The stops she may go to, each with its middle on the page. */
-  const ways = (): readonly Stop[] => body.all().filter((k) => k.attrs.get("data-stop-been") === "next" && k.attrs.has("data-action-key")).map((k) => {
-    let [x, y] = [k.offsetWidth / 2, k.offsetHeight / 2];
-    for (let up: Knot | null = k; up !== null && up.attrs.get("data-region") !== "map"; up = up.parentNode) (x += Number.parseFloat(String(up.style["left"])) || 0), (y += Number.parseFloat(String(up.style["top"])) || 0);
-    return { id: k.attrs.get(ATTR.stop)!, k, x, y };
-  });
-  const under = { k: null as Knot | null };
-  Object.assign(document, { elementFromPoint: () => under.k });
-  /** The one of `now` that lies where another of `was` stood. */
-  const elsewhere = (was: readonly Stop[], now: readonly Stop[]): Stop | undefined => now.find((n) => was.some((o) => o.id !== n.id && Math.hypot(o.x - n.x, o.y - n.y) < o.k.offsetWidth / 2));
-  /** Whether a press there, made now or `later`, takes her on; and whether the page had said that it would not. */
-  const pressed = async (store: ReturnType<typeof storeAt>, { id, k, x, y }: Stop, later = 0): Promise<{ readonly goes: boolean; readonly said: boolean }> => {
-    const at = performance.now() + later, moves = () => store.getSnapshot().shell.revision, before = moves();
-    under.k = k;
-    const said = isGuarded({ x, y, at });
-    await on.point(ATTR.stop, id);
-    await on.click({ detail: 1, clientX: x, clientY: y, timeStamp: at });
-    return { goes: moves() !== before, said };
-  };
-  const seen = { offer: 0, window: 0 };
+  /** Where each stop of the map stands on it. */
+  const places = (): readonly string[] => body.all().filter((k) => k.attrs.has(ATTR.stop)).map((k) => `${k.attrs.get(ATTR.stop)!} ${String(k.style["left"])} ${String(k.style["top"])}`);
+  let seen = 0;
   for (const s of boards) {
-    const fresh = async (size: readonly [number, number]) => {
-      const store = storeAt(s);
-      await on.after(() => on.draw(within(store, boxAt("desk", size))));
-      return store;
-    };
-    const walk = storeAt(s).getSnapshot().model.legal.find((l) => l.key === "mech:debt:walk");
-    if (walk !== undefined) for (const later of [0, 5000]) {
-      const store = await fresh([1728, 934]), was = ways();
-      await on.after(() => { store.send({ kind: "act", key: walk.key }); store.settleNow(); });
-      const there = elsewhere(was, ways());
-      if (there === undefined) break;
-      seen.offer++;
-      expect(await pressed(store, there, later), `act ${s.run.act}, ${there.id}, ${later} ms later`).toEqual(later === 0 ? { goes: false, said: true } : { goes: true, said: false });
-    }
-    if (walk !== undefined) continue;
-    const store = await fresh([1366, 768]), was = ways();
-    await on.after(() => on.draw(within(store, boxAt("desk", [1440, 900]))));
-    const there = elsewhere(was, ways());
-    if (there === undefined) continue;
-    seen.window++;
-    expect(await pressed(store, there), `act ${s.run.act}, ${there.id}, the window made larger`).toEqual({ goes: true, said: false });
+    const store = storeAt(s), walk = store.getSnapshot().model.legal.find((l) => l.key === "mech:debt:walk");
+    if (walk === undefined) continue;
+    await on.after(() => on.draw(within(store, boxAt("desk", [1728, 934]))));
+    const was = places();
+    await on.after(() => { store.send({ kind: "act", key: walk.key }); store.settleNow(); });
+    expect(places(), `act ${s.run.act}`).toEqual(was);
+    const next = body.all().find((k) => k.attrs.get("data-stop-been") === "next" && k.attrs.has("data-action-key")), before = store.getSnapshot().shell.revision;
+    // Where the act's boss is next, the way there is on the board's tail.
+    if (next === undefined) continue;
+    await on.point(ATTR.stop, next.attrs.get(ATTR.stop)!);
+    await on.click({ detail: 1 });
+    expect(store.getSnapshot().shell.revision, `act ${s.run.act}`).not.toBe(before);
+    seen++;
   }
-  expect(Math.min(seen.offer, seen.window), JSON.stringify(seen)).toBeGreaterThan(0);
+  expect(seen).toBeGreaterThan(0);
 });
