@@ -1681,6 +1681,7 @@
     }
    },
    {
+    "size": 1.1,
     "poses": {
      "hit": "it is hit and flies backwards, arms and legs forward.",
      "lies": "it lies on its back and kicks with all its arms and legs like a beetle.",

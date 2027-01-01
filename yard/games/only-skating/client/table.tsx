@@ -931,8 +931,8 @@ function deedMood(m: Parameters<SceneOf>[0], o: NonNullable<ReturnType<typeof pa
     ...(d.key === "good_boy" && on !== undefined && (on.goes === true || (on.falls && on.up === undefined)) ? { rolls: 1 } : {}),
     ...(d.under !== undefined && (land?.deals ?? 0) >= d.under ? { open: 1 } : {}),
     ...((d.held?.length ?? 0) >= KINDS.length ? { spellbound: 1 } : {}),
-    // In his turn, once she has done what his first board doesn't say.
-    ...(d.boards !== undefined && m.theirs === true && d.boards[0] !== (m.landed == null ? "ride" : "land") ? { wrong: 1 } : {}),
+    // From where she does what his first board doesn't say: as she lands, or as his turn comes with no landing. He may not strike at all then.
+    ...(d.boards !== undefined && (m.landed != null ? d.boards[0] === "ride" : m.theirs === true && d.boards[0] === "land") ? { wrong: 1 } : {}),
   };
 }
 
