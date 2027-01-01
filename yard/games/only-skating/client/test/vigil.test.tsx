@@ -5,7 +5,7 @@ import * as T from "three";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import { game } from "../../content/index.ts";
 import { FIGHT_KEYS, looksLike } from "../../content/keys.ts";
-import { NAMES } from "../../mechanics/debt/daemons.ts";
+import { NAMES, godOfFight } from "../../mechanics/debt/daemons.ts";
 import { spotFight } from "../../test/helpers/spots.ts";
 import { LEAVES } from "../skin/below/names.ts";
 import { paintsOf } from "../skin/cutouts/fight.ts";
@@ -36,7 +36,8 @@ it("has everybody painted who fights, and each moves", () => {
 });
 
 it("stands each fight in one place, and that is painted", () => {
-  const cases = Object.keys(game.content.cases).map((id) => id.replaceAll("_", "-")), listed = SPOT_IDS.flatMap((id) => spotOf(id).fights);
+  // One of the gods' daemons is met where whoever he drove out was to stand.
+  const cases = Object.keys(game.content.cases).filter((id) => godOfFight(id) === null).map((id) => id.replaceAll("_", "-")), listed = SPOT_IDS.flatMap((id) => spotOf(id).fights);
   // The Last Park is no spot.
   expect([...listed, "a4-park"].sort()).toEqual(cases.sort());
   for (const id of [...SPOT_IDS, "last-park"] as const) {
