@@ -178,9 +178,7 @@ export function whoThere(g: Game, s: Marked, reads: StopReads): { readonly said:
   const key = trickOf(g, s), { party, spot } = marksOf(s), named = s.name ?? null;
   const whose = party === null ? null : whoFights(g, party, s, reads.cooks === true, key === null ? "" : (spotSays(key, reads.hard)?.says ?? ""));
   const one = named !== null && (whose === null || bare(whose).endsWith(bare(named))), whom = one && (whose === null || bare(whose) === bare(named)) ? named : whose;
-  // Regression (played by thumb, 2026-12-28): the Scab's Bailiff stood at a stop of Act 3, and was taken for one come for a debt long paid.
-  const his = whom !== null && /'s Bailiff$/.test(whom) ? " That Bailiff is there whether you owe or not." : "";
-  return { said: whom === null ? null : `${whom}${spot === null ? "" : `, ${AT_PLACE[key ?? ""] ?? AT_SPOT[spot]}`}.${his}`, one };
+  return { said: whom === null ? null : `${whom}${spot === null ? "" : `, ${AT_PLACE[key ?? ""] ?? AT_SPOT[spot]}`}.`, one };
 }
 
 /** What the place does: the spot's own trick, as its fight will say it, at one with none the kinds it helps, and who steps in there on Hard. */

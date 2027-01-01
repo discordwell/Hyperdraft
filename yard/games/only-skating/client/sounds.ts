@@ -215,7 +215,7 @@ export function crowdSound(e: EventOf<Shape>): string | null {
 /** The sound of a Bailiff come for her; null for any other event. */
 export function debtSound(e: EventOf<Shape>): string | null {
   if (e.e !== "mech" || e.by !== DEBT) return null;
-  return e.ev === DEBT_EV.bailiff ? "bailiff.knocks" : null;
+  return e.ev === DEBT_EV.daemon ? "bailiff.knocks" : null;
 }
 
 /** The sound of a run dropping in on one of her boards from the pages a run is started on, or null: a saved one taken up again, from the title, has dropped in before. */

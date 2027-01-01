@@ -1,0 +1,158 @@
+// The proofs of what the wiki answers about debts to the dark gods: when somebody comes, where he stands, and how it ends (docs/yard/only-skating/daemons.md).
+
+import { expect } from "vitest";
+import type { ActNo, GameState } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP } from "../../../../packages/core/src/index.ts";
+import { DEBTS } from "../../client/doors.ts";
+import { game } from "../../content/index.ts";
+import { PARK_LEVEL } from "../../content/park-level.ts";
+import { giftPrice } from "../../mechanics/debt/price.ts";
+import { FREE, hisStops } from "../../mechanics/debt/road.ts";
+import type { Kind } from "../../mechanics/types.ts";
+import { KINDS } from "../../mechanics/types.ts";
+import { debtIn, debtRunIn, edit, endTurn, giftOf, holding, lineIn, read } from "../helpers/fight.ts";
+import type { Proofs } from "../helpers/proof.ts";
+import { spotFight, standing, tricksFor, unhurt } from "../helpers/spots.ts";
+import { keysOf, stepped, wonHere } from "../helpers/stops.ts";
+
+const ACTS: readonly ActNo[] = [1, 2, 3];
+const into = (s: GameState): GameState => stepped(s, keysOf(s).find((k) => k.startsWith("travel:"))!);
+const owed = (s: GameState): number => (s.screen.screen === "encounter" ? debtIn(game, s) : debtRunIn(s.run)).owed.length;
+/** The line landed on one of them, by his place in the row: so many points each trick. */
+const lands = (s: GameState, tricks: readonly Kind[], points = 1, i = 0): GameState => endTurn(game, tricksFor(unhurt(s), tricks.map((k) => [points, k] as const)), `land:${standing(s)[i]!.uid}`).state;
+const four = (k: Kind, times = 1): readonly Kind[] => Array.from({ length: 4 * times }, () => k);
+/** Everybody with so much health. */
+const all = (s: GameState, hp: number): GameState => edit(game, s, (es) => es.enc.enemies.forEach((e) => void (e.hp = hp)));
+const his = (s: GameState): readonly number[] => debtIn(game, s).standing.map((x) => x.uid);
+
+export const PROOFS: Proofs = {
+  "take-a-blessing": {
+    says: "fact",
+    shows: "a gift of energy gives it in the next fight, which is nobody's; the same act has a fight of his own on the road, and the boss with him beside",
+    run: () => {
+      const s = DEBTS["gift-2-spin"]!(1), free = spotFight("a2-gap", { debt: holding([giftOf("spin")]) });
+      expect(read(game, free).enc.player.energy).toBe(game.content.economy.energy + 1);
+      expect(debtIn(game, free).standing).toEqual([]);
+      expect([...hisStops(s.run).values()].flat().map((x) => x.is).filter((x) => x !== "mark").sort()).toEqual(["gate", "him"]);
+    },
+  },
+  "gift-before-the-boss": {
+    says: "fact",
+    shows: "a gift at the last Rest of each act: no stop of it is his, the offer says so, and he stands beside the boss and is not small",
+    run: () => {
+      for (const act of ACTS) {
+        const s = DEBTS[`right-${act}`]!(1), price = giftPrice(game, s.run, "spin");
+        expect([price.bossNext, price.him, price.signs], `act ${act}`).toEqual([true, null, ["gate"]]);
+        const taken = stepped(s, keysOf(s).find((k) => k.startsWith("mech:debt:take:"))!);
+        expect([...hisStops(taken.run)].map(([id, xs]) => [taken.run.map!.stops.find((x) => x.id === id)!.kind, xs.map((x) => x.is)])).toEqual([[LAST_STOP, ["gate"]]]);
+        expect(debtIn(game, into(DEBTS[`gate-${act}-spin`]!(1))).standing.map((x) => x.size)).not.toContain("small");
+      }
+    },
+  },
+  "when-he-comes": {
+    says: "fact",
+    shows: "over many maps of each act: no stop of the first three after the gift is his, one a row at the most after them, and one of them his own",
+    run: (a) => {
+      expect(a).toContain("For three stops");
+      expect(FREE).toBe(3);
+      for (const act of ACTS) for (let n = 1; n <= 12; n++) {
+        const s = DEBTS[`gift-${act}-flip`]!(n), { map } = s.run, here = map!.stops.find((x) => x.id === map!.at)!.row, { his: him, marks } = debtRunIn(s.run).owed[0]!.road;
+        const rows = [...marks, ...(him === null ? [] : [him])].map((id) => map!.stops.find((x) => x.id === id)!.row);
+        expect([Math.min(...rows, 99) > here + FREE, new Set(rows).size], `act ${act}, ${n}`).toEqual([true, rows.length]);
+      }
+    },
+  },
+  "pay-a-debt": {
+    says: "fact",
+    shows: "his own fight won and the debt is gone with the gift still hers; the boss with him beside won, the same; and the trick before the last of his small ones",
+    run: () => {
+      for (const door of ["him-1-grind", "gate-1-grind"]) {
+        const s = into(DEBTS[door]!(1)), gifts = debtRunIn(s.run).blessings.length, after = wonHere(s);
+        expect([owed(s), owed(after), debtRunIn(after.run).blessings.length], door).toEqual([1, 0, gifts]);
+      }
+      const last = edit(game, into(DEBTS["him-1-spin"]!(1)), (es) => void es.enc.enemies.splice(1));
+      expect(owed(lands(all(last, 900), four("spin")))).toBe(0);
+    },
+  },
+  "go-round-him": {
+    says: "yes",
+    shows: "a road that misses everything of his, walked to the act's end: he stands beside the boss, bigger than who stood on the road, and the boss felled leaves him to be beaten",
+    run: () => {
+      for (const act of [1, 2] as const) {
+        const road = into(DEBTS[`him-${act}-hands`]!(1)), gate = into(DEBTS[`gate-${act}-hands`]!(1));
+        const size = { small: 1, middle: 2, great: 3 }, biggest = (s: GameState): number => Math.max(...debtIn(game, s).standing.map((x) => size[x.size]));
+        expect(biggest(gate)).toBeGreaterThan(act === 1 ? biggest(road) : 2);
+        expect(standing(gate).length).toBeGreaterThan(1);
+      }
+    },
+  },
+  "trick-too-early": {
+    says: "fact",
+    shows: "a 720 in a fight of nobody's, and under his mark, and the debt stands; the same before one of his own, and he goes; before the middle one it does nothing",
+    run: () => {
+      const free = all(spotFight("a1-label", { debt: holding([giftOf("spin")]) }), 900), mark = all(into(DEBTS["mark-1-spin"]!(1)), 900), own = all(into(DEBTS["him-1-spin"]!(1)), 900);
+      expect([free, mark].map((s) => owed(lands(s, four("spin"))))).toEqual([1, 1]);
+      expect(standing(lands(own, four("spin"))).length).toBe(standing(own).length - 1);
+      const gate = edit(game, all(into(DEBTS["gate-1-spin"]!(1)), 9000), (es) => void (lineIn(game, es.state).spot.trick = null)), at = (s: GameState): number => standing(s).findIndex((e) => his(s).includes(e.uid));
+      expect(owed(lands(gate, four("spin"), 1, at(gate)))).toBe(1);
+      expect(owed(lands(gate, [...four("spin"), "grind", "hands", "flip"], 1, at(gate)))).toBe(0);
+    },
+  },
+  "two-debts-one-landing": {
+    says: "no",
+    shows: "two debts have no stop in common; at the boss one stands there, the other comes as he falls and does nothing that turn, and the fight goes on",
+    run: () => {
+      for (let n = 1; n <= 12; n++) {
+        const { owed: both } = debtRunIn(DEBTS["two-2-spin-hands"]!(n).run), stops = both.flatMap((d) => [...d.road.marks, ...(d.road.his === null ? [] : [d.road.his])]);
+        expect(new Set(stops).size).toBe(stops.length);
+      }
+      const s = edit(game, into(DEBTS["gates-1-spin-hands"]!(1)), (es) => void (lineIn(game, es.state).spot.trick = null));
+      expect(his(s)).toHaveLength(1);
+      const after = lands(edit(game, s, (es) => void (es.enc.enemies.find((e) => his(s).includes(e.uid as number))!.hp = 1)), ["flip"], 5, standing(s).findIndex((e) => his(s).includes(e.uid)));
+      expect([his(after).length, his(after)[0] !== his(s)[0], after.screen.screen, owed(after)]).toEqual([1, true, "encounter", 1]);
+    },
+  },
+  "several-small-ones": {
+    says: "fact",
+    shows: "three Skinners: a 720 sends one home and the debt stands, two in one line send two; two felled and the last sent home, and it is gone",
+    run: () => {
+      const s = all(into(DEBTS["him-1-spin"]!(1)), 900);
+      expect([1, 2].map((k) => ((x) => [standing(x).length, owed(x)])(lands(s, four("spin", k))))).toEqual([[2, 1], [1, 1]]);
+      const one = edit(game, s, (es) => void (es.enc.enemies[0]!.hp = 1, es.enc.enemies[1]!.hp = 1)), felled = lands(one, ["grind", "grind"], 2);
+      expect([standing(felled).length, owed(felled), owed(lands(felled, four("spin")))]).toEqual([1, 1, 0]);
+    },
+  },
+  "daemon-and-winning": {
+    says: "fact",
+    shows: "a boss of each act felled with one of the gods' beside him: whoever else stood there has gone, he stands, and the fight is won as he falls",
+    run: () => {
+      for (const key of ["a1-giant", "a2-ring", "a3-boss"]) {
+        const s = spotFight(key, { debt: (r, run) => { const d = holding([giftOf("grind")])(r, run); return { ...d, owed: d.owed.map((x) => ({ ...x, act: run.act })) }; } });
+        const [him] = his(s), i = standing(s).findIndex((e) => (game.content.enemies[e.enemy as never] as { readonly role: string }).role === "boss");
+        // The boss at his last, wherever his place has him out of reach.
+        const near = edit(game, unhurt(s), (es) => { const line = lineIn(game, es.state), boss = es.enc.enemies[i]!; boss.hp = 1; boss.block = 0; if (key === "a3-boss") line.spot.trick = { ...line.spot.trick!, n: 9, on: [2] }; });
+        const down = lands(near, ["flip"], 3, i);
+        expect([down.screen.screen, standing(down).map((e) => e.uid)], key).toEqual(["encounter", [him]]);
+        expect(lands(all(down, 1), ["flip"], 5).screen.screen, key).not.toBe("encounter");
+      }
+    },
+  },
+  "debts-at-the-last": {
+    says: "no",
+    shows: "with two debts Velvet stands alone; what is in her comes out in the answer's Block for each; four of every kind in the landing that brings it out pay one, and eight both",
+    run: (a) => {
+      for (const difficulty of ["regular", "hard"] as const) {
+        const out = (n: number, tricks: readonly Kind[]): GameState => {
+          const s = spotFight("a4-park", { difficulty, debt: (r, run) => { const d = holding([giftOf("spin"), giftOf("hands")], n)(r, run); return { ...d, owed: d.owed.map((x) => ({ ...x, act: 4 })) }; } });
+          expect(standing(s)).toHaveLength(1);
+          const held = lands(s, ["flip"], 999);
+          return lands(edit(game, held, (es) => void (es.enc.player.block = 0)), tricks, 3);
+        };
+        const wears = (s: GameState): number => read(game, s).enc.enemies[0]!.block, each = PARK_LEVEL[difficulty].owed, groove = (n: number): readonly Kind[] => KINDS.flatMap((k) => four(k, n));
+        const none = wears(out(0, ["flip"]));
+        expect([out(2, ["flip"]), out(2, groove(1)), out(2, groove(2))].map((s) => wears(s) - none)).toEqual([2 * each, each, 0]);
+        expect(a).toContain(difficulty === "hard" ? `${each} on Hard` : `comes out in ${each} Block`);
+      }
+    },
+  },
+};

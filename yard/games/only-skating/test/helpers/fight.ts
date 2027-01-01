@@ -4,6 +4,8 @@
 import type { ActNo, EncSim, EventBlock, Game, GameEvent, GameState, Json, LogEntry, RunState } from "../../../../packages/core/src/index.ts";
 import { SCHEMA, caseId, cardId, cloneState, contentHash, createLog, encSim, finishEncounter, initialRun, legalAction, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { caseLineOf } from "../../mechanics/line/data.ts";
+import { fightOf as daemonCase, roomIsHis } from "../../mechanics/debt/daemons.ts";
+import { NO_ROAD } from "../../mechanics/debt/road.ts";
 import { blessingDef } from "../../mechanics/debt/blessings.ts";
 import type { BlessingId, DebtRun, DebtState, Kind, LineState } from "../../mechanics/types.ts";
 import { BLESSINGS, DEBT, LINE } from "../../mechanics/types.ts";
@@ -63,15 +65,26 @@ export const read = (game: Game, s: GameState): EncSim => encSim({ game, state: 
 /** The line's and the debt's states in the state's fight, and the debt's run state. */
 export const lineIn = (game: Game, s: GameState): LineState => read(game, s).enc.mech![LINE] as unknown as LineState;
 export const debtIn = (game: Game, s: GameState): DebtState => read(game, s).enc.mech![DEBT] as unknown as DebtState;
-export const debtRunIn = (run: RunState): DebtRun => (run.mech?.[DEBT] as unknown as DebtRun | undefined) ?? { blessings: [], owed: [], letGo: [], seen: [], nextId: 1, offer: null, offers: [] };
+export const debtRunIn = (run: RunState): DebtRun => (run.mech?.[DEBT] as unknown as DebtRun | undefined) ?? { blessings: [], owed: [], letGo: [], freed: [], nextId: 1, offer: null, offers: [] };
 
 /** Her debts as a run's stops left them: she holds these gifts, the last `owed` of them not paid for. */
 export const holding = (ids: readonly BlessingId[], owed = ids.length): NonNullable<FightOpts["debt"]> => (r) => {
   const blessings = ids.map((id, i) => ({ id, god: blessingDef(id).god, act: 1, debt: i + 1 }));
-  return { ...r, blessings, owed: blessings.slice(ids.length - owed).map((b) => ({ id: b.debt, god: b.god, blessing: b.id, act: 1, from: "stash" as const })), nextId: ids.length + 1 };
+  return { ...r, blessings, owed: blessings.slice(ids.length - owed).map((b) => ({ id: b.debt, god: b.god, blessing: b.id, act: 1, from: "stash" as const, road: NO_ROAD })), nextId: ids.length + 1 };
 };
 /** The first gift of a god. */
 export const giftOf = (god: Kind): BlessingId => BLESSINGS.find((id) => blessingDef(id).god === god)!;
+
+/** The fight of a god's daemon in an act, at his own stop, with the debt he has come for and nothing else owed: for who needs his own cards in it (client/doors.ts opens one on a real map). */
+export function hisFight(game: Game, god: Kind, act: ActNo, deck: readonly string[], opts: FightOpts = {}): GameState {
+  const s = fightOf(game, daemonCase(god, act), deck, { act, ...opts, debt: (r, run) => { const d = holding([giftOf(god)])(r, run); return { ...d, owed: d.owed.map((x) => ({ ...x, act })) }; } });
+  return edit(game, s, (es) => {
+    const debt = debtIn(game, es.state), id = debt.owed[0]!.id;
+    debt.here = { is: "him", debt: id, god };
+    debt.standing = [];
+    roomIsHis(es, debt, id);
+  });
+}
 
 /** A copy of the state with its fight changed (a planted state). */
 export function edit(game: Game, s: GameState, change: (es: EncSim) => void): GameState {

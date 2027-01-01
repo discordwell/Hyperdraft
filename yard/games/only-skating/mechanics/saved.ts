@@ -5,12 +5,14 @@
 // trick in it) passes that, and the fight throws later: so what a fight keeps is made whole here, before core reads it.
 
 import type { CardUid, Game, GameState, Json } from "../../../packages/core/src/index.ts";
-import { cloneState, createLog, encSim, enemyDef, enemyMaxHp, gameForRun, initEncMech } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, cloneState, createLog, encSim, enemyDef, enemyMaxHp, gameForRun, initEncMech, stopAt } from "../../../packages/core/src/index.ts";
+import { DAEMONS } from "./debt/daemons.ts";
+import { LAST_GATE, NO_ROAD, dealHis, layRoad } from "./debt/road.ts";
 import { mealsLeft } from "./line/company.ts";
 import { receiverOf } from "./line/park.ts";
 import { lineTuning } from "./line/tuning.ts";
-import type { Bar, DebtState, LineState } from "./types.ts";
-import { DEBT, LINE } from "./types.ts";
+import type { Bar, Debt, DebtRun, DebtState, Kind, LineState } from "./types.ts";
+import { DEBT, KINDS, LINE } from "./types.ts";
 
 /** A meal kept by the eaten card's place in the deck, which it has left, and not by the card it was: the builds of 2026-12-23 wrote it so. */
 const byPlace = (meal: Json): boolean => isFields(meal) && typeof meal["card"] === "number";
@@ -80,9 +82,42 @@ function oneBar(game: Game, state: GameState): GameState {
   return out;
 }
 
+/** How many of a run's debts go on from before they had a road: an act has two at the most. */
+const GO_ON = 2;
+type DebtsWere = Omit<DebtRun, "owed" | "freed"> & { owed: (Omit<Debt, "road"> & Partial<Pick<Debt, "road">>)[]; freed?: number[]; seen?: unknown };
+
+/**
+ * A run saved while a Bailiff came to every fight for a debt, until 2027-01-01: its two newest debts have their stops from where she
+ * stands, as if she had just taken their gifts, and the older ones are let go; all of them where the act's boss is beaten already, for nobody leaves an act
+ * owing. Whoever stood in a fight for them stands there still, as the small one of his god, and takes his debt along when he goes.
+ */
+function onTheRoad(game: Game, state: GameState): GameState {
+  const were = state.run.mech?.[DEBT] as unknown as DebtsWere | null | undefined;
+  if (were === null || were === undefined || were.freed !== undefined) return state;
+  const out = cloneState(state), { run } = out, act = Number(run.act), fights = out.screen.screen === "encounter";
+  const map = run.map?.act === run.act ? run.map : undefined, past = !fights && map !== undefined && stopAt(map)?.kind === LAST_STOP;
+  const kept = past ? [] : were.owed.slice(-GO_ON), { seen: _, ...rest } = were;
+  const owed = kept.reduce<Debt[]>((xs, d) => [...xs, { ...d, act, road: map === undefined || act > LAST_GATE ? NO_ROAD : layRoad(game, map, xs) }], []);
+  const debts: DebtRun = { ...rest, owed, letGo: [...were.letGo, ...were.owed.filter((d) => !kept.includes(d)).map((d) => d.id)], freed: [...were.letGo] };
+  run.mech = { ...run.mech, [DEBT]: debts as never };
+  dealHis(game, run, debts);
+  if (out.screen.screen !== "encounter") return out;
+  // By the names of his foes and their moves, wherever a fight keeps one.
+  const named = KINDS.reduce((s, k) => s.replaceAll(`"bailiff_${k}`, `"${DAEMONS[k].small}`), JSON.stringify(out.screen.enc));
+  const enc = JSON.parse(named) as typeof out.screen.enc, was = enc.mech?.[DEBT] as unknown as { standing?: readonly { uid: number; debt: number; god: Kind }[] } | undefined;
+  enc.enemies = enc.enemies.filter((e) => (e.enemy as string) !== "rails_bailiff");
+  for (const e of enc.enemies) delete (e.statuses as Record<string, number>)["dues"];
+  if (enc.mech !== undefined) {
+    const { offer: _offer, offers: _offers, ...run_ } = debts;
+    enc.mech = { ...enc.mech, [DEBT]: { ...run_, here: null, standing: (was?.standing ?? []).map((x) => ({ uid: x.uid, debt: x.debt, god: x.god, size: "small", from: 1, bodies: 1 })), waiting: [], said: [] } satisfies DebtState as never };
+  }
+  out.screen.enc = enc;
+  return out;
+}
+
 /** The saved state as this build keeps it: its worms' meals, and its fight's own state whole, or as it was where the fight cannot be started here (core refuses that one). */
 export function wholeSave(game: Game, saved: GameState): GameState {
-  const state = oneBar(game, wormsNow(game, saved));
+  const state = onTheRoad(game, oneBar(game, wormsNow(game, saved)));
   if (state.screen.screen !== "encounter" || state.screen.enc.mech === undefined) return state;
   const out = cloneState(state);
   if (out.screen.screen !== "encounter") return state;

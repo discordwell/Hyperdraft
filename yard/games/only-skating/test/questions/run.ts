@@ -81,7 +81,7 @@ const gifts =
   (r: DebtRun): DebtRun => ({
     ...r,
     blessings: gods.map((god, i) => ({ id: GIFT[god], god, act: 1, debt: i + 1 })),
-    owed: paid ? [] : gods.map((god, i) => ({ id: i + 1, god, blessing: GIFT[god], act: 1, from: "stash" as const })),
+    owed: paid ? [] : gods.map((god, i) => ({ id: i + 1, god, blessing: GIFT[god], act: 1, from: "stash" as const, road: { his: null, marks: [] } })),
     letGo: paid ? gods.map((_, i) => i + 1) : [],
     nextId: gods.length + 1,
   });
@@ -429,26 +429,6 @@ export const PROOFS: Proofs = {
     },
   },
   // ---- the dark gods' deal --------------------------------------------------------------------------------------------------
-  "take-a-blessing": {
-    says: "fact",
-    shows: "a gift of energy owed for gives it from the first turn; its Bailiff stands in this fight and the next, and his hits double",
-    run: () => {
-      const energy = (s: GameState): number => read(game, s).enc.player.energy;
-      const s = owes(["spin"]);
-      expect(energy(s)).toBe(energy(start()) - 9 + game.content.economy.energy + 1);
-      expect(standing(s)).toBe(1);
-      expect(standing(nextFight(game, s, fight(AT_PLAIN)))).toBe(1);
-      const his = (x: GameState): number => {
-        const only = edit(game, x, (es) => void (es.enc.enemies = es.enc.enemies.filter((e) => e.uid === debtIn(game, x).standing[0]!.uid)));
-        return hp(only) - hp(rides(only)) - viewOf(only).closing.next;
-      };
-      // He takes aim on the fight's first turn, and swings from the second.
-      const first = rides(s);
-      expect(his(s)).toBe(0);
-      expect(his(first)).toBeGreaterThan(0);
-      expect(his(rides(first))).toBe(2 * his(first));
-    },
-  },
   "hand-a-blessing-back": {
     says: "no",
     shows: "at a later Rest nothing hands back what she took, and she may walk on and owe nobody",
@@ -460,60 +440,6 @@ export const PROOFS: Proofs = {
       const later = at("rest", 5, (r) => void (r.mech = took.run.mech!));
       expect(gods(later).filter((k) => !/^mech:debt:(take:\w+|walk)$/.test(k))).toEqual([]);
       expect(debtRunOf(act(game, s, "mech:debt:walk").state.run)!.owed).toEqual([]);
-    },
-  },
-  "pay-a-debt": {
-    says: "fact",
-    shows: "owing the Carver in Act 1: four spins pay him, one each of three with a spin does, four flips do not, and four spins with him knocked out do not; four of a kind pay the god the answer gives that kind to; in Act 2 four spins pay nobody",
-    run: (a) => {
-      for (const [k, one] of [["spin", "spins"], ["grind", "grinds"], ["hands", "hand tricks"], ["flip", "flips"]] as const) {
-        expect(a).toMatch(new RegExp(`\\b${gods[k].name}(?: wants)? ${one}\\b`, "i"));
-        expect(debtIn(game, lands(lined(owes([k]), 5, { [k]: 4 }))).letGo).toHaveLength(1);
-      }
-      expect(debtIn(game, lands(lined(owes(["spin"], false, 2), 5, { spin: 4 }))).letGo).toHaveLength(0);
-      const s = owes(["spin"]);
-      const owed = (x: GameState, bar: Partial<Bar>): number => debtRunOf(lands(lined(x, 5, bar)).run)!.owed.length;
-      const inFight = (x: GameState, bar: Partial<Bar>): number => debtIn(game, lands(lined(x, 5, bar))).letGo.length;
-      expect([{ spin: 4 }, { spin: 1, grind: 1, hands: 1 }].map((b) => inFight(s, b))).toEqual([1, 1]);
-      expect([{ flip: 4 }, { spin: 3 }, { flip: 1, grind: 1, hands: 1 }].map((b) => inFight(s, b))).toEqual([0, 0, 0]);
-      expect(owed(s, { spin: 3 })).toBe(1);
-    },
-  },
-  "after-paying": {
-    says: "fact",
-    shows: "a debt paid, no Bailiff is in the fight, and the gift still works",
-    run: () => {
-      const [owed, paid] = [owes(["spin"]), owes(["spin"], true)];
-      expect([owed, paid].map((s) => debtIn(game, s).standing.length)).toEqual([1, 0]);
-      expect(read(game, paid).enc.player.energy).toBe(game.content.economy.energy + 1);
-    },
-  },
-  "knock-a-bailiff-out": {
-    says: "no",
-    shows: "landed on and felled with no feat, he is gone from the fight, the debt stands, and he is in the next one",
-    run: () => {
-      const s = owes(["spin"]);
-      const him = debtIn(game, s).standing[0]!.uid;
-      const out = lands(lined(s, 100), foes(s).indexOf(him));
-      expect(foes(out)).not.toContain(him);
-      const next = nextFight(game, wins(out), fight(AT_PLAIN));
-      expect(debtRunOf(next.run)!.owed).toHaveLength(1);
-      expect(standing(next)).toBe(1);
-    },
-  },
-  "two-bailiffs": {
-    says: "no",
-    shows: "owing five, as many stand as the fight starts as the act's number and one more walks in each turn, in the order they were owed",
-    run: () => {
-      const gods = ["flip", "spin", "hands", "grind", "flip"] as const;
-      for (const act of [1, 2, 3, 4] as const) expect(debtIn(game, owes(gods, false, act)).standing.map((x) => x.god)).toEqual(gods.slice(0, act));
-      let s = owes(["flip", "spin", "hands"]);
-      const seen = [1, 2, 3].map(() => {
-        const now = debtIn(game, s).standing.map((x) => x.god);
-        s = rides(s);
-        return now;
-      });
-      expect(seen).toEqual([["flip"], ["flip", "spin"], ["flip", "spin", "hands"]]);
     },
   },
   "what-to-buy": {

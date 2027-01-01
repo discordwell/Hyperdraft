@@ -5,8 +5,7 @@
 // move, shared among its hits), whether it is in her or out. So she never hangs there safely: a turn more for a bigger line, or for the 8x4, is a
 // turn of its growing.
 //
-// It comes for whatever is owed there, so nobody else collects beside it: Velvet's Bailiffs and hers go as it comes out,
-// none walks in after, and it wears so much Block for each debt she has not paid by then (`owedBlock`).
+// It comes for whatever is owed there, so nobody else collects beside it, and it wears so much Block for each debt she has not paid by then (`owedBlock`).
 //
 // It takes the Block she has left after each of its hits (its moves' `collect`), and what she keeps as it comes out, and
 // wears it, and it hits harder by half the Block it wears: a wall that stands turn after turn comes back at her, unless she

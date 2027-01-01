@@ -39,7 +39,7 @@ import type { Shape, SkateObs } from "./shape.tsx";
 import { CONTROL, END, FIG, HUB, VALUE, ZONE, composeTag, godGlyph, mechOf, offerOf, partyOfMark, readEnd, readHub } from "./shape.tsx";
 import { showsTricks, sumOf } from "./line.tsx";
 import { endingScenes, seamFromContent } from "./slice.tsx";
-import { bailiffGod, intentOf, markChips } from "./table.tsx";
+import { daemonGod, intentOf, markChips } from "./table.tsx";
 
 /** `rest:<n>`: the rest page a rest of n health opens (views.tsx's own page, which the step to it opens). */
 export const RESTED_TAG = "rest";
@@ -153,7 +153,7 @@ export const facts: FactsTable<Shape> = {
       if (lifted > 0) out["shorthanded"] = lifted;
       const framed = (mech?.line.cards ?? []).filter((c) => c.framed === uid).length;
       if (framed > 0) out["framed"] = framed;
-      const god = bailiffGod(enemy);
+      const god = daemonGod(enemy);
       if (god !== null) out[godGlyph(god)] = 1;
       return out;
     };
@@ -270,7 +270,7 @@ function endOf(s: S): string {
   const lands = (skateObs(s).turn?.ends ?? []).filter((e) => e.kind === "land");
   const foe = (uid: number | null) => encOf(s)?.enemies.find((e) => (e.uid as number) === uid);
   const hp = (uid: number | null): number => foe(uid)?.hp ?? Number.POSITIVE_INFINITY;
-  const bailiff = lands.find((e) => bailiffGod(String(foe(e.foe)?.enemy ?? "")) !== null);
+  const bailiff = lands.find((e) => daemonGod(String(foe(e.foe)?.enemy ?? "")) !== null);
   // Suet stands behind his pots, and only a landing on the pot tips one.
   const pot = s.screen.screen === "encounter" && String(s.screen.enc.caseId) === SUET ? skateObs(s).turn?.ends.find((e) => e.kind === "thing") : undefined;
   const best = pot ?? lands.find((e) => e.took.some((t) => t.falls)) ?? bailiff ?? [...lands].sort((a, b) => hp(a.foe) - hp(b.foe))[0];

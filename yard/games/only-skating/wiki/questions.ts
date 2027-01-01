@@ -26,7 +26,7 @@ import { MAP, STASH } from "../content/map.ts";
 import { PARK_LEVEL } from "../content/park-level.ts";
 import { PARTS } from "../content/parts.ts";
 import { SIGN_HERE_DEF } from "../mechanics/debt/fight.ts";
-import { debtPrice } from "../mechanics/debt/price.ts";
+import { FREE } from "../mechanics/debt/road.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { spinTimes } from "../mechanics/line/bar.ts";
 import { THIRD } from "../mechanics/line/cardop.ts";
@@ -132,11 +132,6 @@ const NTH = ["", "first", "second", "third", "fourth", "fifth"] as const;
 
 // ---- the dark gods -------------------------------------------------------------------------------------------------------------
 
-/** Each god with his kind: "spins for the Carver". */
-const his = KINDS.map((k) => `${KIND_WORD[k].many} for ${gods[k].name}`);
-/** The health of a Bailiff who comes for a first debt, in an act. */
-const bailiff = (act: number): number => debtPrice(game, "grind", act, 0, []).bailiff.hp;
-const most = [d.bailiff.most[0]!, d.bailiff.most[2]!] as const;
 const pen = SIGN_HERE_DEF;
 const penDraws = opsIn(pen.base.effect).flatMap((o) => (o.op === "draw" && typeof o.n === "number" ? [o.n] : []))[0]!;
 
@@ -1217,7 +1212,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "kick-out-pays",
       q: `Can ${card("kick_out")} pay a debt?`,
-      a: "Yes. A landing in their turn pays like any other. If what the god asks is on the bar as you're hit, the debt is paid there and then, and his Bailiff leaves.",
+      a: "Yes. A landing in their turn pays like any other. If the trick he wants is on the bar as you're hit, and its daemon stands there, he goes home there and then.",
       also: ["Does a landing in their turn pay a debt?", "Do the gods see what Kick Out lands?", "Does Kick Out count for a feat?"],
     },
   ],
@@ -1265,7 +1260,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "sign-here-and-debt",
       q: `Does playing ${pen.name} put me in debt?`,
-      a: `No. You draw ${penDraws} cards and a Bailiff walks in for this fight alone. You owe nobody for it.`,
+      a: `No. You draw ${penDraws} cards and a Two-for-One walks in for this fight alone. You owe nobody for it.`,
       also: ["What is the paper the knight gave me?", "Do I owe the gods if I sign?", "Does he follow me into the next fight if I sign?", "What happens if I sign?"],
     },
   ],
@@ -1429,7 +1424,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "both-with-one",
       q: "Can one landing take both brothers down?",
-      a: "No. What's left over never goes on into a brother. It does go on into a Bailiff who stands with them.",
+      a: "No. What's left over never goes on into a brother. It does go on into a daemon who stands with them.",
       also: ["Can I fell both brothers at once?", "Why didn't the rest of my landing hit his brother?", "Does the extra damage hit the other brother?", "I felled one brother and the other took nothing"],
     },
   ],
@@ -1515,10 +1510,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["It took all my Block", "It hit me through my Block", "What does the struck-out shield mean?", "When should I land in the last fight?", "When can I ride against the last boss?"],
     },
     {
-      id: "bailiffs-at-the-last",
-      q: "Do my Bailiffs fight beside the last boss?",
-      a: `No. Everybody goes as it comes out, and no more of them come. It wears ${PARK_LEVEL.regular.owed} Block for each debt you still owe then, ${PARK_LEVEL.hard.owed} on Hard. A debt you pay with the landing that brings it out counts no more.`,
-      also: ["Where did my Bailiffs go?", "Why does it come out with Block on?", "Should I fell the Bailiffs in the last fight?", "What do my debts do in the last fight?", "Do I have to beat the Bailiffs after the last boss?"],
+      id: "debts-at-the-last",
+      q: "Does anybody come for my debts in the last fight?",
+      a: `No. The last boss collects for all of them: it comes out in ${PARK_LEVEL.regular.owed} Block for each debt you still owe, ${PARK_LEVEL.hard.owed} on Hard. All four gods watch there, so four of every kind in one line clears a debt, and eight of every kind two.`,
+      also: ["Why does it come out with Block on?", "What do my debts do in the last fight?", "How do I pay a debt in the last fight?", "What does a gift before the last fight cost?"],
     },
   ],
   "t:the-crowd": [
@@ -1813,8 +1808,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "plate-and-takers",
       q: `I have ${PARTS.unbending_plate.name}. Can they still take my Block?`,
-      a: `Yes. It only keeps your Block from falling as your turn starts. ${capital(gods.grind.name)}'s Bailiff still takes half of it before he hits, and a move that takes the Block you have left takes all of it.`,
-      also: ["Why did my Block go when it is supposed to stay?", "Does the Magnet take Block that stays?", "Half my Block vanished before he hit me", "Can they take Block that stays?"],
+      a: `Yes. It only keeps your Block from falling as your turn starts. A move that takes the Block you have left takes all of it.`,
+      also: ["Why did my Block go when it is supposed to stay?", "Does the Magnet take Block that stays?", "Can they take Block that stays?"],
     },
   ],
   // ---- the dark gods ---------------------------------------------------------------------------------------------------------
@@ -1822,7 +1817,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "take-a-blessing",
       q: "Should I take a blessing?",
-      a: `Take one if you can pay for it. It works at once and it's yours for good. But its god's Bailiff comes to every fight and hits you, twice as hard each turn, until you land what the gods ask.`,
+      a: `Take one if you can beat who comes for it. It works at once and it's yours for good. But you owe its god. A few stops later his daemon stands on your road, and if you go round him, beside the act's boss. Take one you have a plan for, and seldom two.`,
       also: [
         "Should I take a debt?", "Is a debt worth it?", "Is a debt worth taking?",
         "Should I take the blessing?", "Should I take blessings?", "Should I take the dark gods' blessing?", "Should I take the gods' blessing?", "Should I take the dark gods' offer?", "Should I take the gods' offer?", "Should I take a blessing from the dark gods?", "Is a blessing worth it?", "Are blessings worth it?", "Is it bad to take a blessing?", "What's the catch with blessings?",
@@ -1833,14 +1828,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "both-gifts",
       q: "Can I take both gifts?",
-      a: `Yes. You can take ${numberWord(d.perAct)} in an act and ${numberWord(d.perRun)} in a run. Each is a debt of its own, with its own Bailiff.`,
+      a: `Yes. You can take ${numberWord(d.perAct)} in an act and ${numberWord(d.perRun)} in a run. Each is a debt of its own, with its own stops on your map. At the boss they come one after the other.`,
       also: ["Can I take two blessings at once?", "Do I owe twice if I take both?", "How many blessings can I take?", "Can I take both blessings?", "Is there a limit to blessings?", "Do two blessings mean two debts?", "How many blessings can I have?"],
     },
     {
-      id: "gods-take-health",
-      q: "Why does a blessing cost health at the last Rest?",
-      a: `Only one fight is left. So the gods take ${d.atOnce.hp} health for each blessing there and then, and you owe nothing. If you can still hold all ${numberWord(d.perRun)}, they want a debt for these too.`,
-      also: ["What does a blessing cost in Act 4?", "Do I owe a debt for a blessing in Act 4?", "Does a Bailiff come for a blessing in Act 4?", "Why do the gods want my health?", "Should I take a blessing before the last fight?"],
+      id: "gift-before-the-boss",
+      q: "What if I take a gift right before the boss?",
+      a: "Then nobody comes before him. The daemon stands beside the boss, one size bigger than on the road, and you have to beat them both. The offer warns you when it is so.",
+      also: ["Should I take a blessing right before the boss?", "THE BOSS IS NEXT", "What does TAKE IT ANYWAY mean?", "Is it bad to take a gift at the last Rest?"],
     },
     {
       id: "hand-a-blessing-back",
@@ -1863,86 +1858,48 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:debt": [
     {
+      id: "when-he-comes",
+      q: "When does he come?",
+      a: `For ${numberWord(FREE)} stops after you take a gift nobody does. Then one fight in every row of your map is his. His mark hangs over most of them, and at one he stands himself. You see all of it before you take the gift.`,
+      also: ["When do I have to pay?", "How long do I have?", "Who comes for a debt?", "What does a debt do?", "What are the marks on my map?", "Why is there a daemon on my map?"],
+    },
+    {
       id: "pay-a-debt",
-      q: "How do I pay a debt?",
-      a: `In Act 1, land ${numberWord(t.seven20)} of that god's kind in one line, or one of his and one each of two others. ${capital(gods.spin.name)} wants spins, ${gods.grind.name} grinds, ${gods.hands.name} hand tricks and ${gods.flip.name} flips. Later acts ask for more.`,
-      also: ["How do I pay my debt?", "How do I pay off a debt?", "How do I pay the debt?", "How do I clear a debt?", "How do I clear my debt?", "How do I get rid of a debt?", "How do I get rid of debt?", "How do I get out of debt?", "How do I get rid of a Bailiff?", "How do I get rid of the Bailiff?", "How do I get rid of Bailiffs?", "How do I stop the Bailiff?", "How do I stop the Bailiffs?", "How do I pay a Bailiff?", "How do I pay the Bailiff?", "How do I beat the Bailiff?", "Can I pay with coin?", "Can I pay a debt with coin?"],
+      q: "How do I get rid of a debt?",
+      a: "Beat his daemon: on your road, or beside the act's boss. Or land the trick he wants to see while he stands in front of you, and he goes home. You keep the gift either way.",
+      also: ["How do I pay a debt?", "How do I pay my debt?", "How do I clear a debt?", "How do I get out of debt?", "How do I get rid of the daemon?", "Can I pay with coin?", "Can I pay a debt with coin?", "Is the debt gone if I beat him?", "What happens when I pay a debt?"],
     },
     {
-      id: "after-paying",
-      q: "What happens when I pay a debt?",
-      a: "His Bailiff leaves and doesn't come back. You keep the blessing.",
-      also: ["What happens after I pay a debt?", "What happens when I pay my debt?", "What happens when a debt is paid?", "What happens to the Bailiff when I pay?", "What do I get for paying a debt?", "Why should I pay a debt?", "Why pay a debt?", "Is it worth paying a debt?"],
+      id: "go-round-him",
+      q: "Can I go round him?",
+      a: "Yes. One road always misses everything of his. But then he stands beside the act's boss, one size bigger, and you have to beat both.",
+      also: ["Can I avoid the daemon?", "Do I have to fight him?", "What if I walk past him?", "Does he follow me?", "Do I have to pay before the boss?", "What if I haven't paid my debt when the act ends?", "Do debts carry over to the next act?"],
     },
     {
-      id: "any-four-pays",
-      q: "Does any four of a kind pay my debt?",
-      a: `No. In Act 1 it has to be four of that god's own kind: ${his.slice(0, -1).join(", ")} and ${his.at(-1)!}. Four that have paid once don't pay again.`,
-      also: [
-        "I landed a 720 and the Bailiff is still here", "I did an Ultimate, why do I still owe?", "Which four do I need for the Bailiff?", "I landed four of a kind and still owe", "Which kind does the Bailiff want?", "Why didn't my Ultimate pay the debt?", "I landed four spins. Why is my debt still there?",
-        "The gods didn't take my Ultimate", "Why didn't my 720 pay the debt?", "Why didn't my landing pay the debt?", "Why is my debt not paid?",
-      ],
-    },
-    {
-      id: "debt-into-the-next-act",
-      q: "What if I haven't paid my debt when the act ends?",
-      a: `You still owe it, and the next act asks more. In Act 2 it's four of his kind and one of each other kind, from Act 3 on four of every kind. His Bailiff grows too: ${bailiff(1)} health in Act 1, ${bailiff(2)} in Act 2.`,
-      also: ["Is my debt gone in Act 2?", "Does the debt get harder later?", "Do I have to pay before the boss?", "Do debts carry over to the next act?", "Does a debt go away?", "What does a debt cost in Act 2?", "What happens to a debt from Act 1 when I get to Act 2?", "Is a debt harder to pay later?", "Do I take my debts into the next act?"],
+      id: "trick-too-early",
+      q: "Why didn't my 720 pay?",
+      a: "He has to see it. A trick counts only while the daemon stands in front of you, and not in any other fight. And the bigger he is, the bigger the trick he wants.",
+      also: ["Why didn't my Ultimate pay the debt?", "Why didn't my landing pay the debt?", "I landed a 720 and still owe", "I did an Ultimate, why do I still owe?", "The gods didn't take my Ultimate", "Why is my debt not paid?", "Does any four of a kind send him home?", "Which kind does he want?"],
     },
     {
       id: "two-debts-one-landing",
-      q: "Can one landing pay two debts?",
-      a: `Yes. Each debt needs a feat of its own, and no symbol counts for two of them. In Act 1, four spins and four hand tricks pay ${gods.spin.name} and ${gods.hands.name} at once.`,
-      also: ["If I owe two gods can I pay both at once?", "I landed the feat, why is one debt still there?"],
+      q: "I owe two debts. Do they come together?",
+      a: "No. Each has his own stops on the map. Beside a boss one stands there first, and the other steps in once he is gone. He does nothing the turn he comes.",
+      also: ["What happens if I owe two debts?", "What happens if I have two debts?", "Do all my daemons come at once?", "Why did another daemon walk in?", "Can one landing send two of them home?"],
     },
   ],
-  "t:hat-trick": [
+  "t:daemon": [
     {
-      id: "second-hat-trick",
-      q: "I landed three kinds again. Why is my debt still there?",
-      a: "A Hat Trick pays one debt and no more, and yours already has. In Act 1 four of that god's kind still pays this one. From Act 2 on the gods ask for more.",
-      also: ["The Hat Trick didn't pay my debt", "Why did a flip and two other kinds not work this time?", "Can I pay two debts the same way?", "Does a Hat Trick work twice?", "Why didn't my three kinds pay?", "Can I pay two debts with Hat Tricks?", "I did a Hat Trick and nothing got paid", "Does a Hat Trick still pay in Act 2?"],
-    },
-  ],
-  "t:bailiff": [
-    {
-      id: "knock-a-bailiff-out",
-      q: "Is the debt paid if I knock the Bailiff out?",
-      a: "No. He's gone for that fight and back in the next. Only the feat pays him, and it does so even with him knocked out.",
-      also: [
-        "Does killing the Bailiff pay the debt?", "Does knocking out a Bailiff pay the debt?", "What happens if I kill the Bailiff?", "What happens if I knock out a Bailiff?", "What happens when I beat a Bailiff?", "Can I kill the Bailiff?", "Can I just kill the Bailiff?", "Why did the Bailiff come back?", "Why does the Bailiff keep coming back?", "Why is there a Bailiff in every fight?", "Should I kill the Bailiff?",
-        "The Bailiff is back again, didn't I kill him?", "The Bailiff is back again", "The Bailiff came back", "Why is the Bailiff back?", "I killed the Bailiff, why is he back?", "Didn't I kill the Bailiff?", "Can I kill the Bailiff for good?", "How do I make the Bailiff go away?",
-      ],
+      id: "several-small-ones",
+      q: "Three of them stand there. Do I have to send each one home?",
+      a: "Each trick sends one. Fell the others, or land one line with the trick in it twice and two go. The debt is gone when the last of them is, whichever way he went.",
+      also: ["Does one 720 send all three home?", "Can I beat some and send the rest home?", "He went home and the others are still here"],
     },
     {
-      id: "land-on-anybody",
-      q: "Do I have to land on the Bailiff to pay him?",
-      a: "No. Land what the gods ask on anybody. It pays in the landing that wins the fight too, and with his Bailiff knocked out or not in yet.",
-      also: ["Who do I land on to pay a debt?", "Does it matter who I land on for the debt?", "Do I have to hit the Bailiff to pay the debt?"],
-    },
-    {
-      id: "two-bailiffs",
-      q: "Do all my Bailiffs come at once?",
-      a: `No. As a fight starts, ${numberWord(d.bailiff.door[0])} stands there in Act 1, ${numberWord(d.bailiff.door[1])} in Act 2, ${numberWord(d.bailiff.door[2])} in Act 3 and ${numberWord(d.bailiff.door[3])} in the last fight, the oldest debts first. One more walks in each turn.`,
-      also: ["Do the Bailiffs all come at once?", "Do all the Bailiffs come at once?", "How many Bailiffs come?", "How many Bailiffs come to a fight?", "Which Bailiff comes first?", "What happens if I owe two debts?", "What happens if I have two debts?", "Why did another Bailiff walk in?"],
-    },
-    {
-      id: "bailiff-and-winning",
-      q: "Do I have to knock out the Bailiff to win the fight?",
-      a: "Yes, or pay him: then he leaves. While he stands the fight goes on, but a boss's fight is over when the boss falls.",
-      also: ["Everybody is down, why is the fight not over?", "Why does the fight go on?", "Does the fight go on when only the Bailiff is left?"],
-    },
-    {
-      id: "bailiff-starts-small",
-      q: "Does the Bailiff's hit start small again in the next fight?",
-      a: `Yes. In every fight he waits out turn 1 and starts over. His hit doubles each turn he stands, up to ${most[0]} in the first two acts and ${most[1]} in the last two.`,
-      also: ["How big can his hit get?", "Does he ever stop doubling?", "What is the most a Bailiff hits for?", "Is there a limit to the Bailiff's hit?"],
-    },
-    {
-      id: "bailiff-hits-harder",
-      q: "Why does the Bailiff hit harder every turn?",
-      a: "His hit doubles each turn he stands. Knock him out and he's gone until the next fight. Pay the debt and he's gone for good.",
-      also: ["Why did the Bailiff's hit double?", "Why does the Bailiff hit so hard?", "Why does the Bailiff's hit go up?", "Why did the Bailiff hit me for so much?", "The Bailiff hits twice as hard now, why?", "What does the Bailiff do?", "What does the Carver's Bailiff do?", "What does the Scab's Bailiff do?", "What does the Catch's Bailiff do?", "What does the Kick's Bailiff do?"],
+      id: "daemon-and-winning",
+      q: "The boss is down. Why is the fight not over?",
+      a: "Because whoever came for your debt still stands. The boss's rule is over, and his people have gone home. Beat the daemon and you have won.",
+      also: ["Everybody is down, why is the fight not over?", "Why does the fight go on?", "Do I have to beat the daemon to win the fight?"],
     },
   ],
 };
@@ -1961,7 +1918,7 @@ export const ASKS: Readonly<Record<string, readonly string[]>> = {
   "t:style": ["power", "powers"],
   "t:energy": ["mana"],
   "t:blessing": ["gift", "gifts", "boon", "boons"],
-  "t:bailiff": ["debt collector"],
+  "t:daemon": ["debt collector", "demon", "demons"],
   "t:god-trick": ["finisher"],
   "t:pocket": ["retain"],
   "u:line.mix": ["multiplier"],

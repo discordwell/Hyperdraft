@@ -88,7 +88,7 @@ export function seamFromContent(from: number): readonly SeamPicture[] | null {
 }
 
 /** The gods' moments said over the stage (fight.tsx `saidLines`), by the debt's own event (types.ts `DEBT_EV`). */
-const SAID: Readonly<Record<string, Said["ev"]>> = { [DEBT_EV.letGo]: "letGo", [DEBT_EV.bailiff]: "bailiff" };
+const SAID: Readonly<Record<string, Said["ev"]>> = { [DEBT_EV.letGo]: "letGo", [DEBT_EV.daemon]: "daemon" };
 /** The turns of a fight, by the line's event: the last one's, and any fight's when they have had enough. Each changes what the fight asks of her, so its lines stay to be read until she acts. */
 const SAID_TO_READ: Readonly<Record<string, Said["ev"]>> = { [LINE_EV.velvet]: "hangs", [LINE_EV.receiver]: "receiver", [LINE_EV.takesAll]: "takesAll", [LINE_EV.enough]: "enough" };
 const toRead = (said: Said | null): boolean => said !== null && (said.ev === "letGo" || Object.values(SAID_TO_READ).includes(said.ev));
@@ -105,7 +105,7 @@ export function saidAt(d: Pick<Delivered<GameEvent>, "cue" | "beats">, said: Sai
     const ev = SAID[c.event.ev], foe = c.event.about?.foe;
     // The god's own words stand between the quotes of what the rules say of it (mechanics/debt/said.ts).
     const [, who, says] = (ev === "letGo" ? /^(The \w+) .*“(.+)”/.exec(c.event.told ?? "") : null) ?? [];
-    if (ev !== undefined) return { ev, n: c.event.n, ...(who === undefined || says === undefined ? {} : { told: says, who }), ...(ev === "letGo" && foe !== undefined ? { foe: foe as number } : {}) };
+    if (ev !== undefined) return { ev, n: c.event.n, ...(who === undefined || says === undefined ? (c.event.told === undefined || ev === "letGo" ? {} : { told: c.event.told }) : { told: says, who }), ...(ev === "letGo" && foe !== undefined ? { foe: foe as number } : {}) };
   }
   if (c.t === "event" && c.event.e === "mech" && c.event.by === LINE) {
     const ev = SAID_TO_READ[c.event.ev];
@@ -113,9 +113,9 @@ export function saidAt(d: Pick<Delivered<GameEvent>, "cue" | "beats">, said: Sai
   }
   if (said === null) return null;
   if (toRead(said)) return d.beats.some((b) => b.beat === "cut") ? null : said;
-  // The gods' own lines go as the light moves on. A Bailiff come in stays to be read until she can act (`onSettle`): her
+  // The gods' own lines go as the light moves on. One of them come in stays to be read until she can act (`onSettle`): her
   // cards are dealt under it (first-timer 9: each was gone as the next foe acted).
-  const ends = d.beats.some((b) => b.beat === "cut" || (said.ev !== "bailiff" && b.beat === "turn" && b.who === FIG.hero));
+  const ends = d.beats.some((b) => b.beat === "cut" || (said.ev !== "daemon" && b.beat === "turn" && b.who === FIG.hero));
   return ends ? null : said;
 }
 

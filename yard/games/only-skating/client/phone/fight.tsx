@@ -175,21 +175,21 @@ function FoeIntent(props: { readonly figure: FigureId; readonly uid: number; rea
   );
 }
 
-/** How large the signs of a debt's price are over a Bailiff's head, and beside her. */
+/** How large the signs of a debt's price are over one of the gods' head, and beside her. */
 const ASKS_PX = { over: 14, beside: 13 } as const;
 /**
- * What the debts of these Bailiffs ask, over what they will do: where all of it has room there, on nothing of another's and
+ * What these of the gods' ask, over what they will do: where all of it has room there, on nothing of another's and
  * not under the signs of the page's corner. Else all of it is beside her (asks.tsx `Owes`): one row over a head and one at
- * her feet read as two different things (2026-12-24, Suet with two Bailiffs, somebody new).
+ * her feet read as two different things (2026-12-24, Suet with two of them, somebody new).
  */
 export function asksOver(mech: FightMech | null, does: ReturnType<typeof overRows>["does"], wide: number): ReturnType<typeof pricesOver> {
-  const signs = cornerSizes(wide, true), bailiffs = [...does.values()].flatMap((d) => { const debt = debtOn(mech, d.uid); return debt === null ? [] : [{ uid: d.uid, x: d.x, top: d.foot - d.high, size: asksSize(debt, ASKS_PX.over) }]; });
+  const signs = cornerSizes(wide, true), bearers = [...does.values()].flatMap((d) => { const debt = debtOn(mech, d.uid); return debt === null ? [] : [{ uid: d.uid, x: d.x, top: d.foot - d.high, size: asksSize(debt, ASKS_PX.over) }]; });
   const over = pricesOver(
-    bailiffs,
+    bearers,
     [{ x: signs.x, y: 0, w: signs.w + signs.edge, h: signs.foot }, ...[...does.values()].map((d) => ({ x: d.x - d.wide / 2, y: d.foot - d.high, w: d.wide, h: d.high }))],
     { to: wide, rows: 1, gap: 0 },
   );
-  return over.size === bailiffs.length ? over : new Map();
+  return over.size === bearers.length ? over : new Map();
 }
 /** How far over his sign what he owes her stands, a picture 24 high: on what his debt asks where that is there, and null where the page ends before it. */
 const owesOver = (d: { readonly foot: number; readonly high: number }, asks: Worn | undefined): number | null => { const over = asks?.high ?? 0; return d.foot - d.high - over - 26 >= 0 ? over : null; };
@@ -284,7 +284,7 @@ function HandControl(props: { readonly card: HandCard; readonly note: string | u
   );
 }
 
-/** How much of the stage what somebody says may take up and down, four lines with his name, and the debts whose Bailiffs are not there, two rows. */
+/** How much of the stage what somebody says may take up and down, four lines with his name, and what somebody asks who has no room for it over him, two rows. */
 const SAID_HIGH = 84, OWES_HIGH = 56;
 /** What a debt asks stands so far over the iron: a multiplier of ×13 reaches up past it (by thumb, 2026-12-28: it lay on the last sign of the row). */
 const OVER_PLATE = 14;
@@ -342,7 +342,7 @@ const MARKS_ON_HIM = 4;
 /**
  * Where a foe's body begins on a phone, from his part of the stone's left, and how much of the stage is free between it and
  * whoever stands before him; undefined where nothing of his stands there. Regression (2026-12-24, the plank and the Bell Tower
- * with two Bailiffs, by thumb, somebody new): what one of them had grown by stood nearer the man before him.
+ * with two of the gods' own, by thumb, somebody new): what one of them had grown by stood nearer the man before him.
  */
 function roomBefore(l: Pick<FightLayout, "hero" | "foes" | "kerb">, f: FightLayout["foes"][number]): { readonly to: number; readonly room: number } | undefined {
   if (l.foes.length >= MARKS_ON_HIM) return undefined;
@@ -538,7 +538,7 @@ export function PhoneFight(props: Props) {
             {presses !== null && <LandAt actionKey={presses.key} name={whoHeIs(e, cooks)} line={plate.tip ?? ""} rect={{ ...dropRect, h: strip.y - dropRect.y }} body={figureRect(f.feet, f.height, l.kerb.y)} />}
             {taking !== null && <TakesRing place={DROP.foe(uid)} at={f.feet} wide={AIM_RING} takes={taking} phone />}
             {/* What he meant to do is over on the frame that fells him, or pays him. */}
-            {plate.hp > 0 && !walksOff(m.said, uid) && <FoeIntent figure={plate.figure} uid={uid} intent={does.get(uid)!.intent} over={costs.blows.get(uid)} stops={stops.has(uid)} out={goesOut(m.draws, uid)} name={whoHeIs(e, cooks)} at={{ x: rows.get(uid)!, y: does.get(uid)!.foot }} k={l.u} h={does.get(uid)!.h} deed={does.get(uid)!.deed} traits={e.traits} owes={mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} phone={{ over: owesOver(does.get(uid)!, asking.get(uid)) }} />} asks={owed !== null && asking.has(uid) && <Asks debt={owed} others={mech!.debt.owed.length > 1} then={asksThen(would?.then.debts, owed.id)} px={ASKS_PX.over} style={overHis(asking.get(uid)!)} />} />}
+            {plate.hp > 0 && !walksOff(m.said, uid) && <FoeIntent figure={plate.figure} uid={uid} intent={does.get(uid)!.intent} over={costs.blows.get(uid)} stops={stops.has(uid)} out={goesOut(m.draws, uid)} name={whoHeIs(e, cooks)} at={{ x: rows.get(uid)!, y: does.get(uid)!.foot }} k={l.u} h={does.get(uid)!.h} deed={does.get(uid)!.deed} traits={e.traits} owes={mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} phone={{ over: owesOver(does.get(uid)!, asking.get(uid)) }} />} asks={owed !== null && asking.has(uid) && <Asks debt={owed} then={asksThen(would?.then.debts, owed.id)} px={ASKS_PX.over} style={overHis(asking.get(uid)!)} />} />}
             <div {...{ [ON_HEAD]: hop }} style={{ ["--iron" as string]: `${marksOver(l, hop)}px`, ...at(f.plate), translate: hopped(hop), transition: GOES_UP, ...(hop === 0 ? {} : { zIndex: "var(--z-live)" }) }}>
               <FoePlate leaves={walksOff(m.said, uid)} fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} left={lefts.get(uid) ?? null} plate={aimed} name={whoHeIs(e, cooks)} k={l.u} wide={f.plate.w} high={f.plate.h} before={roomBefore(l, f)} aimed={k !== null} clear actionKey={k ?? presses?.key ?? null} style={{ ...OWN_LAYER, ...(taking !== null ? takesPlate(taking) : {}) }} />
             </div>

@@ -3,15 +3,20 @@
 // lists, a way the Collector fights among them, so a new one has his with no line here. For whoever tries one: nothing on
 // the page leads to it, and it is nobody's run, never saved or counted. Every other fight has one too (`ROOMS`,
 // 2026-12-31): the same run, before the last stop of its kind on the road, and that fight waits there.
+//
+// And a debt at any point of its road (`DEBTS`, 2027-01-01), by act and god: `gift-2-spin` with the gift just taken and the act before
+// her, `him-2-spin` before his own fight, `mark-2-spin` before one under his mark, `gate-2-spin` before the act's boss with him
+// beside; `two-2-spin-hands` and `gates-2-spin-hands` the same with two; `offer-2`, the gods' offer on the map, and `right-2`, one right before the boss.
 
-import type { ActNo, CaseId, Game, GameState, RunState } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, SCHEMA, cardId, contentHash, initialRun, legalActions, makeMap, relicId, seed, step } from "../../../packages/core/src/index.ts";
+import type { ActNo, CaseId, Game, GameState, MapStop, RunState } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, SCHEMA, caseAt, cardId, contentHash, initialRun, legalActions, makeMap, relicId, seed, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { BOSSES, FIGHTS, fight } from "../content/keys.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
+import { NO_ROAD, dealHis, hisStops, layRoad } from "../mechanics/debt/road.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
-import type { BlessingId, DebtRun } from "../mechanics/types.ts";
-import { DEBT } from "../mechanics/types.ts";
+import type { BlessingId, DebtRun, Kind } from "../mechanics/types.ts";
+import { BLESSINGS, DEBT, KINDS } from "../mechanics/types.ts";
 
 /**
  * The debt's run state as a run's stops leave it (types.ts `DebtRun`): the blessings `paid` first, each debt let go by a
@@ -23,9 +28,9 @@ export function owing(g: Game, owes: readonly BlessingId[], paid: readonly Bless
   const blessings = [...paid, ...owes].map((id, i) => ({ id, god: blessingDef(id).god, act: 1 + Math.floor(i / perAct), debt: i + 1 }));
   return {
     blessings,
-    owed: blessings.slice(paid.length).map((b) => ({ id: b.debt, god: b.god, blessing: b.id, act: b.act, from: "stash" as const })),
+    owed: blessings.slice(paid.length).map((b) => ({ id: b.debt, god: b.god, blessing: b.id, act: b.act, from: "stash" as const, road: NO_ROAD })),
     letGo: blessings.slice(0, paid.length).map((b) => b.debt),
-    seen: [],
+    freed: blessings.slice(0, paid.length).map((b) => b.debt),
     nextId: blessings.length + 1,
     offer: null,
     offers: [],
@@ -76,13 +81,12 @@ function walked(run: RunState, waits?: { readonly kind: string; readonly case: C
   return { ...map, at: taken.at(-1) ?? null, taken, passed: map.stops.filter((s) => s !== last && !taken.includes(s.id)).map((s) => s.id) };
 }
 
-/** A run that stands before a fight: a boss's at the act's end, any other's at the last stop of its kind. */
-export function atDoor(key: string, of: number): GameState {
-  const { act, tier } = FIGHTS[key]!, boss = BOSSES[key] !== undefined, all = BROUGHT[act], brought = all[of % all.length]!;
+/** A run as she brings it to an act, on Hard: her deck, her parts, her health and her gifts, with the gods' `debts` as the act finds them. */
+function broughtTo(act: ActNo, of: number, brought: Brought, deal: Parameters<typeof initialRun>[1]["deal"]): RunState {
   const run = initialRun(game, {
     seed: seed(of),
     difficulty: "hard",
-    ...(boss ? { deal: { places: { [act]: { boss: fight(key) } }, last: [] } } : {}),
+    ...(deal === undefined ? {} : { deal }),
     deck: words(brought.cards).map((c) => ({ card: cardId(c.replace("+", "")), upgraded: c.endsWith("+"), tier: c.endsWith("+") ? 1 : 0 })),
     relics: words(brought.parts).map(relicId),
     hp: brought.hp,
@@ -90,15 +94,100 @@ export function atDoor(key: string, of: number): GameState {
   });
   run.act = act;
   run.maxHp = brought.maxHp;
-  run.mech = { ...run.mech, [DEBT]: owing(game, [], words(brought.gifts) as readonly BlessingId[]) as never };
-  run.map = boss ? walked(run) : walked(run, { kind: tier === "elite" ? "hard" : "fight", case: fight(key) });
-  run.day = Math.max(...run.map.taken.map((id) => run.map!.stops.find((s) => s.id === id)!.row)) + 2;
-  const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
-  // What the gods offer at the Rest before him is walked past: she has her gifts.
+  return run;
+}
+const onBoard = (run: RunState): GameState => ({ schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } });
+/** What the gods offer where she stands is walked past: she has her gifts. */
+function walksPast(state: GameState): GameState {
   const past = legalActions(game, state).find((l) => l.action.t === "mech" && l.action.payload === "walk");
   const out = past === undefined ? null : step(game, state, past.action);
   return out?.ok === true ? out.state : state;
 }
+
+/** A run that stands before a fight: a boss's at the act's end, any other's at the last stop of its kind. */
+export function atDoor(key: string, of: number): GameState {
+  const { act, tier } = FIGHTS[key]!, boss = BOSSES[key] !== undefined, all = BROUGHT[act], brought = all[of % all.length]!;
+  const run = broughtTo(act, of, brought, boss ? { places: { [act]: { boss: fight(key) } }, last: [] } : undefined);
+  run.mech = { ...run.mech, [DEBT]: owing(game, [], words(brought.gifts) as readonly BlessingId[]) as never };
+  run.map = boss ? walked(run) : walked(run, { kind: tier === "elite" ? "hard" : "fight", case: fight(key) });
+  run.day = Math.max(...run.map.taken.map((id) => run.map!.stops.find((s) => s.id === id)!.row)) + 2;
+  return walksPast(onBoard(run));
+}
+
+// ---- a debt at any point of its road ------------------------------------------------------------------------------------
+
+/** What a run has when it comes to an act: what it took out of the one before, and to Act 1 a few things. */
+const ENTERS: Brought = { hp: 64, maxHp: 70, gold: 90, cards: "ollie ollie_180 ollie_flip brace five_o nose_grab boneless+ pebble kickflip stalefish windmill white_knuckles", parts: "worn_in_deck", gifts: "" };
+
+/** She has gone on along these stops and won whatever fights stood there. */
+function goneOn(run: RunState, road: readonly MapStop[]): void {
+  const map = run.map!;
+  for (const s of road) {
+    const kase = caseAt(map, s);
+    map.at = s.id;
+    map.taken.push(s.id);
+    map.passed.push(...map.stops.filter((x) => x.row === s.row && x.id !== s.id).map((x) => x.id));
+    if (kase !== null) run.closed.push(kase);
+    run.day = s.row + 2;
+  }
+}
+/** Every road from where she stands to the act's last fight, without it, off the undercity. */
+function roads(run: RunState): readonly (readonly MapStop[])[] {
+  const map = run.map!, by = new Map(map.stops.map((s) => [s.id, s]));
+  const from = (at: MapStop | null): MapStop[][] => {
+    const ways = (at === null ? map.stops.filter((s) => s.row === 0) : at.to.map((id) => by.get(id)!)).filter((s) => s.detour !== true && s.kind !== LAST_STOP);
+    return ways.length === 0 ? [[]] : ways.flatMap((s) => from(s).map((r) => [s, ...r]));
+  };
+  return from(map.at === null ? null : by.get(map.at)!);
+}
+
+type DebtDoor = "offer" | "gift" | "him" | "mark" | "gate" | "right";
+/** A run of the act with these debts, standing where a door of this kind opens; `of` chooses the map, and the next one that has such a place is taken. */
+function atDebt(door: DebtDoor, act: ActNo, owed: readonly Kind[], of: number): GameState {
+  for (let n = of; n < of + 200; n++) {
+    const all = act === 1 ? [ENTERS] : BROUGHT[(act - 1) as ActNo], brought = all[n % all.length]!, run = broughtTo(act, n, brought, undefined), had = words(brought.gifts).filter((x) => x !== "") as BlessingId[];
+    const debts = { ...owing(game, [], had), offers: [] } satisfies DebtRun;
+    run.map = makeMap(game, run);
+    run.mech = { ...run.mech, [DEBT]: debts as never };
+    // The gods come after the first fight of an act, in Act 1 after the second; or she stands at the Rest before the boss.
+    const isFight = (s: MapStop): boolean => caseAt(run.map!, s) !== null, fights = act === 1 ? 2 : 1;
+    const start = roads(run).map((r) => (door === "right" ? (r.at(-1)?.kind === "rest" ? r : []) : r.slice(0, 1 + r.findIndex((s, i) => isFight(s) && r.slice(0, i + 1).filter(isFight).length === fights)))).find((r) => r.length > 0);
+    if (start === undefined) continue;
+    goneOn(run, start);
+    if (door === "offer" || door === "right") return onBoard(run);
+    for (const god of owed) {
+      const id = BLESSINGS.find((b) => blessingDef(b).god === god && !debts.blessings.some((x) => x.id === b));
+      if (id === undefined) break;
+      debts.owed.push({ id: debts.nextId, god, blessing: id, act, from: "stash", road: layRoad(game, run.map, debts.owed) });
+      debts.blessings.push({ id, god, act, debt: debts.nextId++ });
+    }
+    if (debts.owed.length < owed.length) continue;
+    dealHis(game, run, debts);
+    if (door === "gift") return walksPast(onBoard(run));
+    const his = hisStops(run), is = (s: MapStop, what: "him" | "mark"): boolean => his.get(s.id)?.some((x) => x.is === what) === true;
+    const way = roads(run).map((r) => (door === "gate" ? (r.some((s) => his.has(s.id)) ? null : r) : ((i) => (i < 0 || r.slice(0, i).some((s) => his.has(s.id)) ? null : r.slice(0, i + 1)))(r.findIndex((s) => is(s, door))))).find((r) => r !== null);
+    if (way === undefined || way === null) continue;
+    const before = door === "gate" ? way : way.slice(0, -1), stop = way.at(-1)!;
+    goneOn(run, before);
+    // That stop alone is open, as at any other door.
+    if (door !== "gate") run.map = { ...run.map, stops: run.map.stops.map((s) => (s.id === run.map!.at ? { ...s, to: [stop.id] } : s)) };
+    return walksPast(onBoard(run));
+  }
+  throw new Error(`client/doors.ts: no map of Act ${act} has a place for ${door}`);
+}
+
+const ACTS: readonly ActNo[] = [1, 2, 3];
+/** The doors to a debt, by name (the head of this file). */
+export const DEBTS: typeof DOORS = Object.fromEntries(
+  ACTS.flatMap((act): (readonly [string, (of: number) => GameState])[] => [
+    [`offer-${act}`, (of) => atDebt("offer", act, [], of)],
+    [`right-${act}`, (of) => atDebt("right", act, [], of)],
+    ...KINDS.flatMap((god): (readonly [string, (of: number) => GameState])[] => [
+      ...(["gift", "him", "mark", "gate"] as const).map((door) => [`${door}-${act}-${god}`, (of: number) => atDebt(door, act, [god], of)] as const),
+      ...KINDS.flatMap((other) => ([["two", "gift"], ["gates", "gate"]] as const).map(([name, door]) => [`${name}-${act}-${god}-${other}`, (of: number) => atDebt(door, act, [god, other], of)] as const)),
+    ]),
+  ]),
+);
 
 export const DOORS: Readonly<Record<string, (of: number) => GameState>> = Object.fromEntries(Object.keys(BOSSES).map((key) => [key, (of: number) => atDoor(key, of)]));
 export const ROOMS: typeof DOORS = Object.fromEntries(Object.keys(FIGHTS).filter((key) => BOSSES[key] === undefined).map((key) => [key, (of: number) => atDoor(key, of)]));

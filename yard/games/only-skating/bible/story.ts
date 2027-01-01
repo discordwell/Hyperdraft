@@ -129,7 +129,7 @@ const cast: Bible["cast"] = [
   { id: "clown", name: "a Crusher", role: "minor" },
   { id: "turncoat", name: "an Oathless knight", role: "minor" },
   { id: "seer", name: "one of the Forewarned", role: "minor" },
-  { id: "taker", name: "a Bailiff", role: "minor" },
+  { id: "taker", name: "a daemon", role: "minor" },
   // Two more of the Collector's steel dead (docs/yard/only-skating/cast.md, 3): the one at his guns, and the one who fetches his iron home.
   { id: "reviewer", name: "a Gunner", role: "minor" },
   { id: "hanger", name: "a Magnet", role: "minor" },
@@ -434,12 +434,12 @@ const act3: Scene[] = [
   // He pulls her best trick off her line, and she gets it back by landing on him.
   fight("a3-hook", 3, 3, "One for the Wall", { meets: meet(["hanger", "hanger"]) }),
   fight("a3-blind", 3, 4, "Bad News", { meets: meet(["seer", "seer"]) }),
-  fight("a3-next", 3, 5, "Single File", { meets: meet(["taker", "taker"]) }),
+  fight("a3-next", 3, 5, "Single File", { meets: meet(["clown", "clown"]) }),
   after("a3-hook", fight("a3-bids", 3, 7, "Poles Apart", { meets: meet(["hanger", "hanger"]) })),
   hard("a3-private", 3, 5, "Load-Bearing", { meets: meet(["hanger", "hanger"]) }),
   hard("a3-oath", 3, 4, "The Oathless", { meets: meet(["turncoat", "turncoat"]) }),
-  // It reads whether or not the run owes: either they are collecting, or they are early.
-  fight("a3-early", 3, 5, "The Bailiffs", { meets: meet(["taker", "taker"]) }),
+  // The Collector had one small daemon of each god behind glass, and she has broken it.
+  fight("a3-early", 3, 5, "Loose Specimens", { meets: meet(["taker", "taker"]) }),
   after("a3-first-play", fight("a3-rewrite", 3, 7, "Play Dead", { meets: meet(["clown", "clown"]) })),
   // A bayonet charge the Collector stopped three hundred years ago and put behind glass. She rides through the glass.
   fight("a3-lost", 3, 7, "Still Charging"),
@@ -800,7 +800,7 @@ export const page: Readonly<Record<string, PageStop>> = {
   "a3-review": { stop: "fight", party: "troupe", spot: "floor" },
   "a3-hook": { stop: "fight", party: "keepers", spot: "rail" },
   "a3-blind": { stop: "fight", party: "seers", spot: "ledges" },
-  "a3-next": { stop: "fight", party: "collectors", spot: "bowl" },
+  "a3-next": { stop: "fight", party: "troupe", spot: "bowl" },
   "a3-bids": { stop: "fight", party: "keepers", spot: "gap" },
   "a3-private": { stop: "hard-fight", party: "keepers", spot: "ramp" },
   "a3-oath": { stop: "hard-fight", party: "turncoats", spot: "bowl" },

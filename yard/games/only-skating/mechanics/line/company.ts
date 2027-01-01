@@ -119,7 +119,7 @@ export function takesLeft(es: EncSim, s: LineState): void {
 
 /** The word a card joins the line by for each turn it waited. */
 export const WAITED = "waited";
-/** What a card does as it is played: all of it once more for each turn it waited. A Bailiff it calls is called once, and it joins the line as one that waited (`LineCard.waited`), which gives no coin, health or Fix again: a card wound up in a won fight paid as many times over for nothing. */
+/** What a card does as it is played: all of it once more for each turn it waited. Whoever it calls in is called once, and it joins the line as one that waited (`LineCard.waited`), which gives no coin, health or Fix again: a card wound up in a won fight paid as many times over for nothing. */
 export function waited(s: LineState, card: CardUid, effect: Effect): Effect {
   const w = s.company.waits ?? null;
   if (w === null || w.uid !== (card as number)) return effect;

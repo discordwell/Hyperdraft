@@ -50,7 +50,7 @@ export type PoolCard = {
   readonly snap?: ByTier<boolean>;
   /** Cards of her hand it Snaps, up to so many, as she picks them. */
   readonly snaps?: ByTier<number>;
-  /** How many of the Catch's Bailiffs walk in as it is played. */
+  /** How many Two-for-Ones walk in as it is played. */
   readonly calls?: number;
   /** A Style: it stays in play until the fight ends and joins no line. */
   readonly style?: true;
@@ -136,7 +136,7 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   // LN650: 6.3's fix read 4 Block a grind, a number alone; fixed, it costs nothing.
   dig_in: { name: "Dig In", rarity: "uncommon", kind: "grind", cost: less(1), points: same(3), symbols: sym({ grind: 1 }), reader: reads("otherGrinds", "block", 3), block: same(3) },
   long_rail: { name: "Long Rail", rarity: "uncommon", kind: "grind", cost: less(2), points: same(6), symbols: sym({ grind: 3 }), block: same(6) },
-  // 6.3's Grinder's Due, renamed: "due" is the Bailiff's Dues (LN450). 2026-12-20, LN650: 6.3's fix read 6 more a grind,
+  // 6.3's Grinder's Due, renamed: "due" is what is owed (LN450). 2026-12-20, LN650: 6.3's fix read 6 more a grind,
   // a number alone; fixed, it draws a card.
   darkslide: { name: "Darkslide", rarity: "uncommon", kind: "grind", cost: same(1), points: same(2), symbols: sym({ grind: 1 }), reader: reads("otherGrinds", "points", 6), block: same(2), draw: adds(1) },
   lockdown: { name: "Lockdown", rarity: OUT, kind: "grind", cost: less(1), points: same(3), symbols: sym({ grind: 1, hands: 1 }), block: same(5) },

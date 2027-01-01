@@ -202,7 +202,7 @@ const SAVES: readonly Kind[] = ["spin", "grind", "hands"];
 /**
  * What decay would take now (promises 10, 15, 48, 53): one symbol of each kind held, less what flips save
  * (a flip spent in place, spin saved first, then grind, then Hands), plus a flip spot's and Folded Deck's
- * saves and Afterglow's, none under the Kick's Bailiff (`noSaves`), nothing under Four Under, no spin under Edge.
+ * saves and Afterglow's, nothing under Four Under, no spin under Edge.
  * Nothing comes off while a card says so (`holdBar`), or with the Folded Deck.
  * A flip spent saves one symbol, and one more for each of a flip spot and Afterglow.
  */
@@ -212,7 +212,7 @@ export function decayOf(es: EncSim, s: LineState): { readonly takes: Bar; readon
   if (s.riding === "fourUnder" || standing(es, s, "holdBar") > 0 || holds(es, "folded_deck")) return { takes, flipsSpent: 0 };
   const edge = blessingWorks(es, "edge");
   const more = spotPays(s, "flip") ? t.spot.flipSaves : 0;
-  const per = s.noSaves ? 0 : 1 + more + (blessingWorks(es, "afterglow") ? blessingSize(es, "afterglow", "saves", 1) : 0);
+  const per = 1 + more + (blessingWorks(es, "afterglow") ? blessingSize(es, "afterglow", "saves", 1) : 0);
   let flipsSpent = 0;
   let left = 0;
   for (const k of SAVES) {

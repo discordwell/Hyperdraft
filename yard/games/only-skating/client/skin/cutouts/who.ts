@@ -21,8 +21,8 @@ function person(sheet: string, looks: Looks = {}, more: Partial<Acts> = {}): Per
 }
 const BLOW = ['draws', 'lands'] as const;
 
-/** The four Bailiffs, each with his god's sign: `special` is what each of those who are like another has as his own (art/painted/people.json `like`). */
-const bailiff = (sheet: string): Person => person(sheet, { Hook: ['draws', 'special'] });
+/** The gods' daemons until each has a sheet of his own: on that of whoever collected for his god before, every blow done as his was (`special` is what each of those who are like another has as his own, art/painted/people.json `like`). */
+const collector = (god: string, ...moves: readonly string[]): Person => person(`bailiff_${god}`, Object.fromEntries(moves.map((m) => [m, ['draws', 'special']])));
 const BROTHERS: Person = { ...person('brother', {}, { boss: true }), pair: true };
 /** A sign stands where he nailed it up, and the hand that holds its post whips it down at her. */
 const sign = (sheet: string): Person => person(sheet, {}, { rooted: true, strikes: 'hits' });
@@ -83,8 +83,10 @@ const WHO: Readonly<Record<string, Person>> = {
   oathless: person('oathless', { 'Great Swing': BLOW, Backswing: BLOW, 'Offer the Pen': 'second' }),
   lord: LORD, lord_collection: LORD, lord_deep: LORD,
   // ---- whoever is owed, and the last ----
-  bailiff_spin: bailiff('bailiff_spin'), bailiff_grind: bailiff('bailiff_grind'), bailiff_hands: bailiff('bailiff_hands'), bailiff_flip: bailiff('bailiff_flip'),
-  rails_bailiff: person('rails_bailiff', { Hook: ['stands', 'special'] }, { rooted: true }),
+  skinner: collector('spin', 'Swing'), hill_bomb: collector('spin', 'Run Her Down'), butchers_bill: collector('spin', 'Axe', 'Chain'),
+  weeper: collector('grind', 'Lean on Her'), good_boy: collector('grind', 'Jump Up'), old_bellyful: collector('grind', 'Ring the Bell'),
+  heel: collector('flip', 'Come Down'), seen_it: collector('flip', 'Whip'), too_much: collector('flip', 'Four Arms'),
+  two_for_one: collector('hands', 'Hand It Over'), two_for_one_half: collector('hands', 'Want It Back'), fine_print: collector('hands', 'Read It Out'), told_you_so: collector('hands', 'Staff'),
   velvet: person('velvet', { 'Make an Offer': 'stands', Shove: BLOW, 'Reach Out of Her': 'hangs' }, { boss: true, shadow: [.44, .01, 1.12] }),
   // Every second turn its hook goes into her guard and tears it off her, and it shows that the turn before.
   receiver: person('receiver', { Reach: 'second', Hooks: BLOW, 'Take It All': 'takes' }, { boss: true, last: true }),

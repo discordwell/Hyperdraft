@@ -10,7 +10,10 @@ import { gods } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { wayOf } from "../content/keys.ts";
 import { MAP } from "../content/map.ts";
-import { debtPrice, moreEach } from "../mechanics/debt/price.ts";
+import { PARK_LEVEL } from "../content/park-level.ts";
+import { DAEMONS, NAMES, lotsOf } from "../mechanics/debt/daemons.ts";
+import { comerAt, comerWords } from "../mechanics/debt/price.ts";
+import { FREE, LAST_GATE } from "../mechanics/debt/road.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { askWords } from "../mechanics/feats.ts";
 import { caseLineOf } from "../mechanics/line/data.ts";
@@ -28,31 +31,21 @@ const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const page = (id: string): readonly string[] => PAGES.find((p) => p.id === id)!.text.split("\n");
 const nameOf = (id: string): string => game.content.relics[id as RelicId]!.name;
 
-/** The health of a Bailiff who comes for a debt, from the least to the most an act gives him. */
-export function bailiffHealth(): string {
-  const all = ACTS.map((act) => debtPrice(game, "grind", act, 0, []).bailiff.hp);
-  return `${Math.min(...all)} to ${Math.max(...all)}`;
+/** The acts a daemon comes to for a debt: the last has nobody but the boss. */
+const COLLECTED = ACTS.filter((a) => a <= LAST_GATE);
+
+/** Everywhere one of the gods' daemons is met, a line each: on the road and beside an act's boss, with what he has there and what he does (Regular's numbers, and Hard's beside them where they are others). */
+export function metAt(key: string): string[] {
+  return COLLECTED.flatMap((act) => KINDS.flatMap((god) => [
+    ...lotsOf(d, god, act, false).flatMap((x, i) => (x.key !== key ? [] : [`Act ${act}, on your road: ${x.n > 1 ? `${numberWord(x.n)} of them` : "one"}${i === 0 ? "" : ", after the others"}.`])),
+    ...(comerAt(d, god, act, "gate", false).key !== key ? [] : [`Act ${act}, beside the boss: ${comerAt(d, god, act, "gate", false).hp} health, ${comerAt(d, god, act, "gate", true).hp} on Hard.`]),
+  ]));
 }
 
-/** A god's Bailiff in the acts before the last, for his own page: what he has and how hard he first hits. */
-export const bailiffByAct = (kind: Kind): string[] => ACTS.filter((a) => a !== LAST).map((act) => {
-  const { hp, hit } = debtPrice(game, kind, act, 0, []).bailiff;
-  return `Act ${act}: ${hp} health, and his first hit is ${hit}.`;
-});
-
-/** Who comes for a debt in an act: his health, his first hit, and how many can stand there as the fight starts. */
-function bailiff(act: ActNo): string {
-  const { hp, hit } = debtPrice(game, "grind", act, 0, []).bailiff;
-  const door = d.bailiff.door[act - 1]!;
-  return `In Act ${act} a Bailiff has ${hp} health and hits for ${hit}. ${door === 1 ? "One stands there" : `Up to ${numberWord(door)} stand there`} as the fight starts.`;
-}
-
-/** What a god takes for a debt, act by act, the acts that ask the same together; the last act's only where an open one asks it too. */
-function pays(kind: Kind): string {
-  const by = new Map<string, ActNo[]>();
-  for (const act of ACTS) by.set(askWords(kind, act), [...(by.get(askWords(kind, act)) ?? []), act]);
-  return `${capital(gods[kind].name)}, for ${KIND_WORD[kind].many}. ${[...by].map(([says, acts]) => `${acts.length === 1 ? "Act" : "Acts"} ${acts.join(" and ")}: ${lower(says)}`).join(" ")}`;
-}
+/** What sends each of a god's three home. */
+const pays = (kind: Kind): string => `${capital(gods[kind].name)}, for ${KIND_WORD[kind].many}. ${(["small", "middle", "great"] as const).map((size) => `${capital(NAMES[DAEMONS[kind][size]].many)}: ${lower(askWords(kind, size))}`).join(" ")}`;
+/** Who comes for a god, act by act, in the words of the offer. */
+const comes = (kind: Kind): readonly string[] => COLLECTED.map((act) => `Act ${act}. On your road: ${comerWords(comerAt(d, kind, act, "road", false))} Beside the boss: ${comerWords(comerAt(d, kind, act, "gate", false))}`);
 
 /** A boss's parts that a hard fight can have too, one an act at most. */
 function finds(): readonly string[] {
@@ -85,12 +78,13 @@ export const runParts: readonly OwnPart[] = [
   {
     title: "What a debt costs",
     lines: [
-      "Only a blessing puts you in debt: you owe the god who gives it. Until you pay, that god's Bailiff comes to every fight.",
-      ...ACTS.filter((a) => a !== LAST).map(bailiff),
-      `He hits ${d.bailiff.times === 2 ? "twice" : `${numberWord(d.bailiff.times)} times`} as hard each turn. For each blessing you already had when you took his, he hits for ${moreEach(d)}. Knock him out and he is back in the next fight.`,
+      "Only a blessing puts you in debt: you owe the god who gives it, in the act you took it in.",
+      `For ${numberWord(FREE)} stops nobody comes. Then one plain fight in every row is his: his daemon stands at one of them, and his mark hangs over the others. The map shows all of it before you take the gift.`,
+      "Beat his daemon there and the debt is gone. Go round him, and he stands beside the act's boss, one size bigger.",
     ],
   },
-  { title: "What pays a debt", lines: ["Land what the god asks in one line. It counts whether his Bailiff is standing there or not.", ...KINDS.map(pays)] },
+  ...KINDS.map((k): OwnPart => ({ title: `Who comes for ${gods[k].name}`, lines: comes(k) })),
+  { title: "What sends them home", lines: ["Land it in one line, right in front of him. It counts for nobody who isn't there.", ...KINDS.map(pays)] },
   { title: "A boss's part on the road", lines: finds() },
   ...ACTS.flatMap((act): OwnPart[] => {
     const names = bosses(act);
@@ -102,5 +96,5 @@ export const runParts: readonly OwnPart[] = [
     return lines.length === 0 ? [] : [{ title: `The tricks of Act ${act}'s spots`, lines, act }];
   }),
   { title: PAGES.find((p) => p.id === "deals")!.title, lines: page("deals") },
-  { title: "Debts in the last act", lines: [bailiff(LAST)], act: LAST },
+  { title: "Debts in the last act", lines: [`Nobody stands there for a debt. Whoever collects in the last fight comes out in ${PARK_LEVEL.regular.owed} Block for each one you still owe, ${PARK_LEVEL.hard.owed} on Hard.`], act: LAST },
 ];

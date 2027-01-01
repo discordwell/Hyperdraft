@@ -58,7 +58,7 @@ const shownTo = (run: RunState, on: MapState = run.map!): readonly string[] => {
   const place = offerPlace(game, run);
   return place === null ? [] : shownAt(game, { ...run, map: on }, debtRunOf(run) ?? debtRunInit(game, run), place).map(blessing);
 };
-/** What the gods show at the pump room over many runs, for health: any that gives something else, since they draw by the fights won on the way there too. */
+/** What the gods show at the pump room over many runs, since they draw by the fights won on the way there too. */
 const AT_PUMP = [...new Set(Array.from({ length: 200 }, (_, i) => shownTo(atThePump(i + 1))).flat())];
 
 const pool = (ids: readonly string[]): Pool => ({ holds: ids.map((id) => ({ id })) });
@@ -68,11 +68,7 @@ const CARDS: Pool = { holds: rewardCards(game).map(({ id }) => ((acts) => ({ id:
 const note = `Take any, or walk on: never more than ${numberWord(t.perAct)} an act and ${numberWord(t.perRun)} a run. Each works from the moment you take it, and you owe its god for it. None you hold comes again.`;
 const offer = (from: string, more: Partial<Offer> = {}): Offer => ({ how: "choose", take: t.shown, draws: [{ pool: from, times: t.shown }], note, ...more });
 const atRests: readonly Offer[] =
-  AT_PUMP.length === EVERY.length ? [offer("blessings")] : [offer("blessings", { acts: ACTS.filter((a) => a !== PUMP_ACT) }), offer("pump", { acts: [PUMP_ACT], note: `Take any, or walk on. In Act ${PUMP_ACT} each takes ${t.atOnce.hp} health there and then, and you owe nothing. If you can still hold all ${numberWord(t.perRun)}, you owe for these too, and any of the twelve may come.` })];
-
-/** Who stands against her until a debt is paid: his health and his first hit, act by act. */
-const inActs = (of: (act: ActNo) => number): string => ACTS.map((act) => `${of(act)} in Act ${act}`).join(", ");
-const size = (act: ActNo) => debtPrice(game, "grind", act, 0, []).bailiff;
+  AT_PUMP.length === EVERY.length ? [offer("blessings")] : [offer("blessings", { acts: ACTS.filter((a) => a !== PUMP_ACT) }), offer("pump", { acts: [PUMP_ACT] })];
 
 const [under] = MAP.detours!;
 const fights = under!.road.filter((k) => k === "door" || k === "under").length;
@@ -112,10 +108,9 @@ export const own: OwnPlan = {
     rest: {
       offers: atRests,
       gives: [
-        "Until a debt is paid, its god's Bailiff comes to every fight.",
-        `His health is ${inActs((a) => size(a).hp)}.`,
-        `He hits for ${inActs((a) => size(a).hit)}, and twice as hard every turn, up to ${inActs((a) => size(a).most)}. The Carver's hits harder by ${shareWords(Math.round((t.manners.cut - 1) * 10000))}, and he hits for ${moreEach(t)} for each blessing you hold as you take one.`,
-        "Land what he wants and the debt is paid. He's gone for good, and you keep the blessing.",
+        `For ${numberWord(FREE)} stops nobody comes for a debt. Then its god's daemon stands at one fight of your road, and his mark hangs over others.`,
+        "Beat him and you owe nothing. Go round him, and he stands beside the act's boss, one size bigger.",
+        "Or land the trick he wants to see right in front of him, and he goes home. You keep the blessing either way.",
       ],
     },
     // A road meets each fight once in an act (content/map.ts `once`), so two hard fights there are never the same one.

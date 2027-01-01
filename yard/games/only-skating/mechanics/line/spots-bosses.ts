@@ -566,7 +566,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     sign: (_, at) => figure(at === null ? PLANK.level : null),
     pays: [],
     place: true,
-    // Never from the one into the other, nor from a Bailiff into either: only into whoever is no brother.
+    // Never from the one into the other, nor from one of the gods' into either: only into whoever is no brother.
     restSkips: (at, uid) => kindOf(at.es, "brother").includes(uid),
     allFight: true,
     again: true,

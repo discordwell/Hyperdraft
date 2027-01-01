@@ -6,15 +6,18 @@ import { healRun } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import type { DebtRun, DebtState } from "../types.ts";
 import { blessingDef } from "./blessings.ts";
+import { closes } from "./fight.ts";
 import { answerPassed } from "./hub.ts";
+import { dealHis } from "./road.ts";
 import { debtTuning } from "./tuning.ts";
 
 export function debtRunInit(_game: Game, _run: RunState): DebtRun {
-  return { blessings: [], owed: [], letGo: [], seen: [], nextId: 1, offer: null, offers: [] };
+  return { blessings: [], owed: [], letGo: [], freed: [], nextId: 1, offer: null, offers: [] };
 }
 
 /**
- * The fight's state written back to the run (a lost fight's too, so the over screen reads the run as it stood). A won
+ * The fight's state written back to the run (a lost fight's too, so the over screen reads the run as it stood), and with it the fights
+ * dealt onto the stops of the debts she still has (`road.ts` `dealHis`): a debt that is gone takes its daemon off the map. A won
  * fight then pays Regrowth its heal; its most health came as it was taken (`hub.ts`). Won or lost, every offer she passed
  * since her last fight is answered once (`hub.ts` `answerPassed`), so an offer she moved on from is counted as one she
  * walked on from (LN322, LN594).
@@ -22,15 +25,17 @@ export function debtRunInit(_game: Game, _run: RunState): DebtRun {
 export function debtRunClose(es: EncSim, s: DebtState | null, r: DebtRun): DebtRun {
   const before = r ?? debtRunInit(es.game, es.run);
   if (s === null) return before;
+  closes(es, s);
   const next: DebtRun = {
     ...before,
     blessings: s.blessings.map((b) => ({ ...b })),
     owed: s.owed.map((d) => ({ ...d })),
     letGo: [...s.letGo],
-    seen: [...s.seen],
+    freed: [...s.freed],
     nextId: s.nextId,
   };
   if (es.enc.outcome === "victory" && next.blessings.some((b) => b.id === "regrowth")) healRun(es, debtTuning(es.game).blessings.regrowth?.["heal"] ?? 0);
+  dealHis(es.game, es.run, next);
   return answerPassed(es.game, es.run, next);
 }
 

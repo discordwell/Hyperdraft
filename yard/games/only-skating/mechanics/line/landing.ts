@@ -14,11 +14,12 @@
 
 import type { CardUid, EffectSource, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { computeHit, dealHit, defOf, emitMech, enemyByUid, hitFactors, statusTableOf } from "../../../../packages/core/src/index.ts";
-import { blessingsCounted, blessingWorks } from "../state.ts";
+import { blessingsCounted, blessingWorks, daemonsStanding } from "../state.ts";
 import type { Bar, BarRead, BlessingId, Kind, Landing, LandingItem, LineCard, LineState, LineTuning, TallyStep, TimesPart } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, emptyBar, kindsOn } from "../types.ts";
 import { barLands, blessingSize, holds, ridesOf, spotPays, timesOf, timesParts } from "./bar.ts";
 import { encoreTimes } from "./boards.ts";
+import { moreOfHis } from "./daemons.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 import { GODS, keepers, loseHealth, plainCounts, spinsCounted, timesMore } from "./effects.ts";
 import { partNow } from "./fit.ts";
@@ -317,7 +318,7 @@ function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nul
 const onEach = (es: EncSim, s: LineState): readonly { readonly uid: EnemyUid; readonly landing: Landing }[] => es.enc.enemies.filter((e) => e.hp > 0 && inReach(es, s).includes(e.uid)).map((e) => ({ uid: e.uid, landing: landingUntold(es, s, e.uid) }));
 export function landingOnAll(es: EncSim, s: LineState): Landing {
   const each = onEach(es, s), { door: _, ...first } = each[0]!.landing, { fells, up } = felledBy(each);
-  const clears = (x: ReturnType<typeof felledBy>): boolean => x.up.length === 0 && es.enc.enemies.every((e) => e.hp <= 0 || x.fells.includes(e.uid));
+  const clears = (x: ReturnType<typeof felledBy>): boolean => x.up.length === 0 && !moreOfHis(es, x.fells) && es.enc.enemies.every((e) => e.hp <= 0 || x.fells.includes(e.uid));
   const door = doorOf(es, s, (x) => clears(felledBy(x === s ? each : onEach(es, x))));
   const endsFight = each.some((x) => x.landing.endsFight) || (clears({ fells, up }) && lotsLeft(es) === (door?.shuts ?? 0));
   return { ...first, fells, up, endsFight, ...(door === null ? {} : { door }), heldLands: endsFight ? 0 : s.held };
@@ -413,11 +414,14 @@ function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, fa
   const fells: EnemyUid[] = [];
   const up: EnemyUid[] = [];
   const hurts: Record<number, number> = {};
-  const bosses = bossesHere(es, s) as readonly EnemyUid[], over = (): boolean => bosses.length > 0 && bosses.every((uid) => fells.includes(uid) && !up.includes(uid));
+  // With a boss down his people go home, and the fight is over unless one of the gods' stands there: then those two finish it, and what is left of the landing goes on into him.
+  const bosses = bossesHere(es, s), his = daemonsStanding(es).map((x) => x.uid), down = (uid: number): boolean => fells.includes(uid as EnemyUid) && !up.includes(uid as EnemyUid);
+  const beaten = (): boolean => bosses.length > 0 && bosses.every(down), over = (): boolean => beaten() && his.every(down);
   let left = deals;
   let takes = 0;
   for (const uid of at === null ? under(es, s, falls !== null) : carryOrder(es, s, at)) {
     if (left <= 0) break;
+    if (beaten() && !his.includes(uid)) continue;
     const r = onFoe(es, s, uid, left + restOn(falls, uid));
     const e = enemyByUid(es, uid)!;
     const off = r.fells ? e.hp + e.block : Math.min(e.hp + e.block, hitOn(es, uid, r.dealt));
@@ -430,13 +434,13 @@ function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, fa
       if (back > 0 && !keepsDown(es, s, e)) up.push(uid);
       else takes += back;
     }
-    // With him down, or the last of two like him, the rest go home, and nothing falls on anybody any more.
+    // With him down, or the last of two like him, and nobody of the gods' beside him, nothing falls on anybody any more.
     if (over()) break;
     if (at === null) continue;
     left = r.on;
     if (isVelvet(es, uid)) break;
   }
-  const clears = over() || (es.enc.enemies.length > 0 && fells.length === es.enc.enemies.length && up.length === 0);
+  const clears = !moreOfHis(es, fells) && (over() || (es.enc.enemies.length > 0 && fells.length === es.enc.enemies.length && up.length === 0));
   return { fells, up, takes, hurts, clears };
 }
 

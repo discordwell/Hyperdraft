@@ -1,6 +1,6 @@
 // Everybody who fights is a painted figure, she and her foes (who.ts), and every fight stands in a painting (places.ts).
 
-import { BAILIFF_OF } from '../../../content/gods.ts';
+import { DAEMONS } from '../../../mechanics/debt/daemons.ts';
 import { game } from '../../../content/index.ts';
 import { treadOf, walkIn } from '../../people.ts';
 import { KINDS, heroGodsOf, onGolden } from '../../shape.tsx';
@@ -24,7 +24,7 @@ type Case = { readonly enemies: readonly Stands[]; readonly waves?: readonly { r
 const CASES = game.content.cases as unknown as Readonly<Record<string, Case>>;
 /** Everybody who stands in a spot's fights, or steps into them. */
 const peopleIn = (id: SpotId): readonly string[] => [...new Set(SPOTS[id].fights.flatMap((f) => { const c = CASES[f.replaceAll('-', '_')]; return c === undefined ? [] : [...c.enemies, ...(c.waves ?? []).flatMap((w) => w.enemies)].map((e) => (typeof e === 'string' ? e : e.enemy)); }))];
-/** Who hands her a paper that has a Bailiff walk in, whichever god's she signs. */
+/** Who hands her a paper that has one of the gods' walk in. */
 const SIGNS_HER = 'oathless';
 /** Who comes up in a place by its own rule, and stands in no list. */
 const COMES_UP: Readonly<Partial<Record<SpotId, readonly string[]>>> = { no: ['no_spin', 'no_grind', 'no_hands', 'no_flip'] };
@@ -56,7 +56,7 @@ export const peopleHere = (keys: readonly string[]): boolean => keys.flatMap(pic
 /** How a spot's fight is painted, or the Last Park's; and where there is no fight (null: the title), how she is. */
 export function paintsOf(id: PlaceId | null): Paints {
   const own: Own | null = id === 'pool' ? poolPlace : id === 'hung' ? hungPlace : id === 'deep' ? deepPlace : null, pictures = own?.pictures ?? (id === null ? null : picturesOf(id));
-  const as = (foe: string): Person | null => own?.who?.[foe] ?? paintedAs(foe), people = id === null ? [] : id === 'last-park' ? ['velvet', 'receiver', 'rails_bailiff'] : [...peopleIn(id), ...(COMES_UP[id] ?? [])].filter((foe) => as(foe) !== null);
+  const as = (foe: string): Person | null => own?.who?.[foe] ?? paintedAs(foe), people = id === null ? [] : id === 'last-park' ? ['velvet', 'receiver'] : [...peopleIn(id), ...(COMES_UP[id] ?? [])].filter((foe) => as(foe) !== null);
   /** How many of each stand there: no two of them move as one. */
   const second = new Map<string, number>(), here = new Set<string>();
   let pair: ReturnType<typeof pairOf> | null = null;
@@ -66,7 +66,7 @@ export function paintsOf(id: PlaceId | null): Paints {
       fetchBehind([...new Set(people.map((foe) => file(as(foe)!.sheet)))]);
       if (id === 'last-park') await fetchPrints(printsOf(PRINTED));
       // Nobody waits for the one who may walk in later.
-      if (people.includes(SIGNS_HER)) void fetchPeople(Object.values(BAILIFF_OF)).catch(() => undefined); },
+      if (people.includes(SIGNS_HER)) void fetchPeople([DAEMONS.hands.small]).catch(() => undefined); },
     world: pictures === null || id === null ? null : () => { const place = own?.world() ?? placeOf(id); if (id === 'last-park') place.root.add(printsReady()); return place; },
     begins() { second.clear(); here.clear(); walkIn(here); pair = null; inPrint(false); },
     cast(key) {

@@ -1,17 +1,14 @@
-// The debt in a fight (synthesis 2.8, 9.2; promises 23, 25 to 28, 44, 45): the Bailiffs who come for her, their manners, the
-// feats heard and settled, the blessings that touch the chassis, and the Oathless's Sign Here.
+// The debt in a fight (docs/yard/only-skating/daemons.md; promises 23, 25 to 28, 44): who of the gods' daemons is there and for which debt, the
+// tricks heard and who goes home for them, the blessings that touch the chassis, and the Oathless's Sign Here.
 // Every member runs under the engine's L62 comparison of the line's state (promise 27). Unit `debt-fight`.
 //
-// **They come for her.** As a fight opens (`debtInit`, before the first intents show) as many Bailiffs stand there as the
-// act's number, the oldest debts' first (`atTheDoor`), and one more walks in at the end of each of her turns (`waiting`): a
-// short fight in Act 1 meets one, a long one meets them all. At the Last Park the rails' Bailiffs sit down too.
-// They take turns, one hit of theirs a turn (`bailiff.ts` `lineUp`). Each one's hit is set again at every turn's start (`sizeHits`). One knocked out is gone for the fight and his
-// debt is still owed.
+// **Where she meets them.** At the stop the gift laid for him (`road.ts`), where everybody in the room is his; and beside the act's
+// boss, as long as she owes: one at a time, and the next debt's steps in as the one before him is gone. Under his mark none of them is
+// there, and what hangs there is the line's (`line/marks.ts`).
 //
-// **Paid, they go.** At her turn's end the debt hears the line's `landed`, reads the bar it carries, and settles it by
-// `feats.ts` `settle` on every debt she owes: what he asks, landed, pays it, whether he stands, has not walked in yet or is
-// knocked out. With each debt let go its Bailiff leaves the fight and the run, and the gods say the owner's line.
-// 2026-12-23, the owner: "The 'Baliffs' do not need to fight on your side; having the blessings is sufficient."
+// **How a debt ends.** With the last who came for it. Beaten, it is gone and no god says anything. Or a landing does the
+// trick he wants to see, right in front of him: the line works out who goes home by it before the blow falls (`LINE_EV.sends`), this does just that,
+// and when that was the last of them his god lets the debt go and says so. 2026-12-23, the owner: "having the blessings is sufficient."
 //
 // Chassis blessings, from the moment she holds them: Frenzy's energy after the draw (LN344: core's afterDraw), Callus's
 // Block at each turn's start, Overgrowth's Block kept and its Block as a fight opens, More's cards. Regrowth is the run's
@@ -19,34 +16,29 @@
 //
 // Nothing here writes the line's state (L62): the line is read through `mechanics/state.ts` and its public events.
 
-import type { ActionCardDef, Amount, CardFace, CardUid, EncSim, EnemyUid, Game, HitAnswer, IncomingHit, MechEvent, MechFault, TurnEnd } from "../../../../packages/core/src/index.ts";
-import { addBlock, cardId, createCard, dealHit, emitMech, gainPlace, loseBlock, opsIn, statusTableOf, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
+import type { ActionCardDef, Amount, CardFace, CardUid, EncSim, EnemyUid, FallenFoe, Game, HitAnswer, IncomingHit, MechEvent, MechFault, TurnEnd } from "../../../../packages/core/src/index.ts";
+import { addBlock, cardId, createCard, emitMech, gainPlace, opsIn, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
-import { featName, settle } from "../feats.ts";
-import { blessingWorks, debtRunOf, featsInput, lineOf } from "../state.ts";
-import type { BlessingId, Debt, DebtFrom, DebtState, Kind } from "../types.ts";
-import { DEBT, DEBT_EV, DEBT_FOE_EVS, KINDS, LINE, LINE_EV, dueFlag, emptyBar, unpackBar } from "../types.ts";
-import { DUES, DUES_STATUS, SIGNED_GOD, atTheDoor, bailiffName, bailiffOf, bringBailiff, faceHit, godOf, leastHit, lineAtDoor, lineUp, markOut, seatRails, sendOff, sizeHits, waitsFirst, walkIn } from "./bailiff.ts";
-import { hurtable } from "../line/effects.ts";
+import { blessingWorks, debtRunOf } from "../state.ts";
+import type { BlessingId, DebtState, Sends } from "../types.ts";
+import { DEBT, DEBT_EV, DEBT_FOE_EVS, KINDS, LINE, LINE_EV } from "../types.ts";
+import { foe } from "../../content/keys.ts";
+import { DAEMONS, HALF, NAMES, SIGNED_GOD, SIZES, bringNext, callIn, comesApart, daemonCame, daemonOf, fightOf, forget, nameIn, numbersOf, ofDebt, roomIsHis, sendOff, sitsOut, toCome } from "./daemons.ts";
 import { blessingNumbers } from "./blessings.ts";
-import { foeLabel } from "../line/payload.ts";
-import { partDid } from "../line/parts.ts";
-import { part } from "../../content/keys.ts";
+import { LAST_GATE, hereOf } from "./road.ts";
 import { saidAsItWent } from "./said.ts";
 import { debtTuning } from "./tuning.ts";
 import { numberWord } from "../line/say.ts";
 
-export { DUES, DUES_STATUS };
-
 // ---- Sign Here (2.12) ------------------------------------------------------------------------------------------------
 
-/** The debt's card operation: `call`, a Bailiff who walks in for this fight and collects nothing (types.ts `DebtCardAct`). */
+/** The debt's card operation: `call`, one of the gods' daemons walks in for this fight and for no debt (types.ts `DebtCardAct`). */
 export const CALL = "call";
 
 /**
  * Sign Here, the Oathless's card (2.12): dealt into her hand for the fight by their `sign`, played once (it exhausts), and
- * gone with the fight (core's temporary card). A Bailiff walks in for this fight, and she draws 2: the session attempt's
- * 5.5, where no card opens a debt. Its words open on the Bailiff, so it never reads as Scout (`page.look-alike`). It is
+ * gone with the fight (core's temporary card). A Two-for-One walks in for this fight, and she draws 2: the session attempt's
+ * 5.5, where no card opens a debt. Its words open on him, so it never reads as Scout (`page.look-alike`). It is
  * at rarity "special", so no reward or shop deals it; the pack adds it to its cards so the engine can make it.
  */
 export const SIGN_HERE = cardId("sign_here");
@@ -69,49 +61,37 @@ const capital = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 
 // ---- the members ------------------------------------------------------------------------------------------------------------
 
-/** The debt as a fight opens: the run's state copied, the Bailiffs at the door in (`atTheDoor`), the oldest debts' first, the park's rails' Bailiffs seated, Overgrowth's Block. */
+/** The debt as a fight opens: the run's state copied; at his own stop the room is his, and at the act's boss the first debt's daemon stands there already, the others wait behind him; Overgrowth's Block. */
 export function debtInit(es: EncSim): DebtState {
-  const r = debtRunOf(es.run);
+  const r = debtRunOf(es.run), act = Number(es.run.act), owed = (r?.owed ?? []).map((d) => ({ ...d }));
+  const boss = es.enc.tier === "boss" && act <= LAST_GATE && owed.length > 0, here = boss ? null : hereOf(es.run);
   const s: DebtState = {
     blessings: (r?.blessings ?? []).map((b) => ({ ...b })),
-    owed: (r?.owed ?? []).map((d) => ({ ...d })),
+    owed,
     letGo: [...(r?.letGo ?? [])],
-    seen: [...(r?.seen ?? [])],
+    freed: [...(r?.freed ?? [])],
     nextId: r?.nextId ?? 1,
+    here: boss ? { is: "gate", debt: owed[0]!.id, god: owed[0]!.god } : here,
     standing: [],
-    out: [],
-    arrived: false,
+    waiting: boss ? owed.map((d) => d.id) : [],
     said: [],
   };
-  // Promise 44: a debt's Bailiff comes to every fight until it goes. Promise 28 follows: none outlives the run.
-  for (const debt of s.owed.slice(0, atTheDoor(es.game, es.run.act))) bringBailiff(es, s, debt);
-  lineAtDoor(es, s);
-  seatRails(es, s);
-  s.arrived = true;
+  // The map says whose fight this is, and its case says whose people are in it: both, or it is nobody's.
+  if (here?.is === "him" && es.enc.caseId === fightOf(here.god, act)) roomIsHis(es, s, here.debt);
+  if (boss) bringNext(es, s);
   if (blessingWorks(es, "overgrowth")) addBlock(es, { unit: "player" }, sized(es.game, "overgrowth", "block"));
   return s;
 }
 
-/** Opens a debt in a fight. No card or foe opens one as built (Sign Here calls a Bailiff for no debt): the screen's count does (observe.ts). */
-export function openDebt(es: EncSim, s: DebtState, god: Kind, blessing: BlessingId | null, from: DebtFrom): Debt {
-  const debt: Debt = { id: s.nextId, god, blessing, act: es.run.act, from };
-  s.nextId += 1;
-  s.owed.push(debt);
-  emitMech(es, DEBT, DEBT_EV.owed, s.owed.length);
-  return debt;
-}
-
-/** Her turn's start: Bailiffs knocked out are marked out (promise 45); the one who had his turn goes to the back of the line; the one a fight opens with waits turn 1 out; every Bailiff's hit is set for this turn, doubling (promise 45); Callus's Block. */
+/** Her turn's start: whoever is only just in sits it out; Callus's Block. */
 export function debtTurnStart(es: EncSim, s: DebtState): void {
-  markOut(es, s);
-  lineUp(es, s);
-  waitsFirst(es, s);
-  sizeHits(es, s);
+  ends(es, s);
+  sitsOut(es, s);
   if (blessingWorks(es, "callus")) addBlock(es, { unit: "player" }, sized(es.game, "callus", "block"));
 }
 
 /** After the draw: Frenzy's energy (LN344: core's `afterDraw`, which runs after the turn's energy is set). */
-export function debtAfterDraw(es: EncSim, s: DebtState): void {
+export function debtAfterDraw(es: EncSim, _s: DebtState): void {
   if (!blessingWorks(es, "frenzy")) return;
   const n = sized(es.game, "frenzy", "energy");
   if (n <= 0) return;
@@ -119,43 +99,84 @@ export function debtAfterDraw(es: EncSim, s: DebtState): void {
   es.log.emit({ e: "energy", delta: n, after: es.enc.player.energy });
 }
 
-/** The turn's end: hears `landed`, settles by `feats.ts` `settle` on `state.ts` `featsInput`, lets each debt go (his Bailiff leaves, the owner's line once; promises 19 to 23, 44); then the next who is after her walks in. */
-export function debtTurnEnd(es: EncSim, s: DebtState, end: TurnEnd): void {
-  debtHears(es, s, end.heard);
-  markOut(es, s);
-  const next = waiting(es, s)[0];
-  // None walks in on a fight already won.
-  if (next !== undefined && es.enc.outcome === null && es.enc.enemies.some((e) => e.hp > 0)) bringBailiff(es, s, next);
-}
-
-/** The debts whose Bailiffs have still to come to this fight, oldest first: none once the Receiver is out, who comes for them all (line/park.ts). */
-function waiting(es: EncSim, s: DebtState): readonly Debt[] {
-  return lineOf(es)?.receiver === true ? [] : s.owed.filter((d) => !s.out.includes(d.id) && !s.standing.some((b) => b.debt === d.id));
-}
+/** The turn's end: whoever a landing sends home goes, and the debts nobody is there for any more are gone with them (promises 19 to 23, 44). */
+export const debtTurnEnd = (es: EncSim, s: DebtState, end: TurnEnd): void => debtHears(es, s, end.heard);
 
 /** What the gods do of a landing they hear, at her turn's end or from a card in the middle of it. */
 export function debtHears(es: EncSim, s: DebtState, heard: readonly MechEvent[]): void {
-  const landed = heard.find((e) => e.by === LINE && e.ev === LINE_EV.landed);
-  if (landed === undefined || s.owed.length === 0) return;
-  const bar = unpackBar(landed.n);
-  const settlement = settle(featsInput(es, bar));
-  for (const seen of settlement.seen) if (!s.seen.includes(seen)) s.seen.push(seen);
-  for (const { debt: id, feat } of settlement.letGo) letGo(es, s, id, featName(feat));
+  for (const e of heard) if (e.by === LINE && e.ev === LINE_EV.sends) for (const { id, feat } of (e.about?.own as unknown as Sends).who) homeWith(es, s, id, feat);
+  ends(es, s);
 }
 
-/** A debt let go by a feat, or by a place (line/spots2.ts, the Bought): owed no more, the owner's line said once with the feat that paid it named, and its Bailiff gone. */
+/** A feat sends one home: a body of him, or him; and with the last who came for his debt the debt goes. In the last fight it is the debt itself. */
+function homeWith(es: EncSim, s: DebtState, id: number, feat: string): void {
+  if (Number(es.run.act) > LAST_GATE) return letGo(es, s, id, feat);
+  const his = s.standing.find((x) => x.uid === id);
+  if (his === undefined) return;
+  if (his.bodies > 1) {
+    his.bodies -= 1;
+    return sent(es, his.debt, id, feat);
+  }
+  const debt = s.owed.find((d) => d.id === his.debt), last = ofDebt(es, s, his.debt).every((x) => x === his) && !toCome(es, s, his.debt);
+  if (debt !== undefined && last) return letGo(es, s, debt.id, feat);
+  if (his.down === true) return;
+  sent(es, his.debt, id, feat);
+  sendOff(es, id);
+}
+const sent = (es: EncSim, debt: number, uid: number, feat: string): void => emitMech(es, DEBT, DEBT_EV.sent, debt, () => `${capital(feat)}: ${nameIn(es, uid)} goes home.`, { foe: uid as EnemyUid });
+
+/** A debt let go by a feat, or by a place (line/spots2.ts, the Bought): owed no more, what its god says to it said once with the feat that did it named, and whoever came for it gone. */
 export function letGo(es: EncSim, s: DebtState, id: number, feat: string): void {
   const debt = s.owed.find((d) => d.id === id);
   if (debt === undefined) return;
-  s.owed = s.owed.filter((d) => d.id !== id);
-  if (!s.letGo.includes(id)) s.letGo.push(id);
-  const his = s.standing.find((b) => b.debt === id);
+  rid(s, id);
+  const his = ofDebt(es, s, id), one = s.standing.find((x) => x.debt === id);
   // What its god says to it, once (promise 23): the owner's line to the first of a run (said.ts).
   if (!s.said.includes(id)) {
     s.said.push(id);
-    emitMech(es, DEBT, DEBT_EV.letGo, id, () => `${capital(gods[debt.god].name)} lets the debt go for ${feat}. “${saidAsItWent(s, id, Number(es.run.seed))}”`, his === undefined ? undefined : { foe: his.uid as EnemyUid });
+    s.freed.push(id);
+    emitMech(es, DEBT, DEBT_EV.letGo, id, () => `${capital(gods[debt.god].name)} lets the debt go for ${feat}. “${saidAsItWent(s, id, Number(es.run.seed))}”`, one === undefined ? undefined : { foe: one.uid as EnemyUid });
   }
-  if (his !== undefined) sendOff(es, s, his.uid as EnemyUid);
+  for (const x of his) sendOff(es, x.uid);
+}
+function rid(s: DebtState, id: number): void {
+  s.owed = s.owed.filter((d) => d.id !== id);
+  s.waiting = s.waiting.filter((x) => x !== id);
+  if (!s.letGo.includes(id)) s.letGo.push(id);
+}
+
+/** The debts whose last daemon has gone and was not sent home: beaten, and gone without a word. Asked wherever a landing has been heard, as her turn starts and as the fight closes. */
+export function ends(es: EncSim, s: DebtState): void {
+  for (const d of [...s.owed]) {
+    const came = s.standing.filter((x) => x.debt === d.id);
+    if (came.length === 0 || ofDebt(es, s, d.id).length > 0 || toCome(es, s, d.id)) continue;
+    rid(s, d.id);
+    emitMech(es, DEBT, DEBT_EV.beaten, d.id, () => `You owe ${gods[d.god].name} nothing any more.`, { foe: came.at(-1)!.uid as EnemyUid });
+  }
+  forget(es, s);
+}
+
+/** The fight is won or lost: every debt whose daemon it was about is gone with a win, his own fight's or a boss's, and nobody leaves an act owing. */
+export function closes(es: EncSim, s: DebtState): void {
+  ends(es, s);
+  if (es.enc.outcome !== "victory") return;
+  for (const d of [...s.owed]) if (es.enc.tier === "boss" || (s.here?.is === "him" && s.here.debt === d.id)) rid(s, d.id);
+}
+
+/**
+ * One of them has left the board. A Two-for-One she has felled leaves two halves where he stood; and beside a boss the next debt's
+ * daemon steps in the moment the one before him is gone, whoever else stands there. Both before the room counts as cleared, or the fight would be over.
+ */
+export function debtGone(es: EncSim, s: DebtState, uid: EnemyUid, fallen: FallenFoe): void {
+  const his = s.standing.find((x) => x.uid === (uid as number));
+  // Up again at once, by the line's own rule (Encore): he has not gone.
+  if (his === undefined || es.enc.outcome !== null || es.enc.enemies.some((e) => e.uid === uid)) return;
+  his.down = true;
+  if (fallen.was.enemy === foe(DAEMONS.hands.small) && !fallen.left) {
+    const at = es.enc.enemies.findIndex((e) => fallen.behind.includes(e.uid));
+    comesApart(es, s, his, at < 0 ? es.enc.enemies.length : at);
+  }
+  if (s.waiting.length > 0 && ofDebt(es, s, his.debt).length === 0) bringNext(es, s);
 }
 
 /** Up the Sleeve: the first card she plays each turn costs less (core `playCost` reads it). Reads, never writes. */
@@ -168,22 +189,14 @@ export function debtDraw(es: EncSim, _s: DebtState, chassis: number): number {
   return chassis + (blessingWorks(es, "more") ? sized(es.game, "more", "cards") : 0);
 }
 
-/** Before Block: the Scab's Bailiff rots half her Block before his hit (promise 26). Nothing else of a hit is the debt's. */
-export function debtBeforeBlock(es: EncSim, _s: DebtState, hit: IncomingHit): HitAnswer {
-  if (hit.flags.includes(dueFlag("grind"))) {
-    const rot = Math.round(es.enc.player.block * debtTuning(es.game).manners.rot);
-    if (rot > 0) loseBlock(es, { unit: "player" }, rot);
-  }
-  return { pass: hit.amount, block: true };
-}
+/** Before Block: a blow she could have kept off altogether goes past it (types.ts `HitFlag` "past"). Nothing else of a hit is the debt's. */
+export const debtBeforeBlock = (_es: EncSim, _s: DebtState, hit: IncomingHit): HitAnswer => ({ pass: hit.amount, block: !hit.flags.includes("past") });
 
 /** Block kept: Overgrowth keeps all of it. */
-export function debtKeepsBlock(es: EncSim, s: DebtState): number {
-  return blessingWorks(es, "overgrowth") ? es.enc.player.block : 0;
-}
+export const debtKeepsBlock = (es: EncSim, _s: DebtState): number => (blessingWorks(es, "overgrowth") ? es.enc.player.block : 0);
 
-/** Bailiffs told and not yet in: one for each debt whose Bailiff has still to walk in. */
-export const debtComing = (es: EncSim, s: DebtState): number => waiting(es, s).length;
+/** Those who are still to step in beside this boss, each once the one before him is gone. */
+export const debtOnFall = (_es: EncSim, s: DebtState): number => s.waiting.length;
 
 /** The debt's enemy operation (`sign`): Sign Here into her hand for the fight. */
 export const debtEnemyOp: { readonly apply: (es: EncSim, s: DebtState, ev: string, n: number, by: EnemyUid | null) => void; readonly text: (ev: string, n: number) => string } = {
@@ -202,66 +215,51 @@ export const debtEnemyOp: { readonly apply: (es: EncSim, s: DebtState, ev: strin
   },
 };
 
-/** The debt's card operation (`call`, Sign Here's): a Bailiff walks in for this fight. */
+/** The debt's card operation (`call`, Sign Here's): one of the gods' daemons walks in for this fight. */
 export const debtCardOp: {
   readonly apply: (es: EncSim, s: DebtState, ev: string, n: number, at: { readonly card: CardUid; readonly target: EnemyUid | null }) => void;
   readonly text: (ev: string, n: Amount, said: (noun: (n: number) => string) => string) => string;
 } = {
   apply(es, s, ev, n) {
     if (ev !== CALL) throw new Error(`debt: no card operation ${ev} (debt.check)`);
-    for (let k = 0; k < Math.max(1, Math.round(n)); k++) walkIn(es, s);
+    for (let k = 0; k < Math.max(1, Math.round(n)); k++) callIn(es, s);
   },
   text(ev, n) {
     if (ev !== CALL) return `speak to the gods (${ev})`;
-    return typeof n !== "number" || n === 1 ? `${gods[SIGNED_GOD].name}'s Bailiff walks in for this fight` : `${numberWord(n)} of ${gods[SIGNED_GOD].name.replace(/^The /, "the ")}'s Bailiffs walk in for this fight`;
+    const who = NAMES[DAEMONS[SIGNED_GOD].small];
+    return typeof n !== "number" || n === 1 ? `a ${who.one} walks in for this fight` : `${numberWord(n)} ${who.many} walk in for this fight`;
   },
 };
 
-/** What the debt needs of the game (its `check`): a Bailiff for each god with `mech.debt.god`, Sign Here, the park's foes. */
+/** What the debt needs of the game (its `check`): every daemon with his numbers, each god's fight in each act, Sign Here. */
 export function debtCheck(game: Game): readonly MechFault[] {
   const out: MechFault[] = [];
   const t = debtTuning(game);
-  const path = "tuning.mech.debt";
   const fault = (code: string, at: string, message: string) => out.push({ code, path: at, message });
-  for (const k of ["hp", "hit", "most"] as const) {
-    const xs = t.bailiff[k];
-    if (xs.length !== 4 || !xs.every((x) => Number.isInteger(x) && x >= 1)) fault("tuning", `${path}.bailiff.${k}`, `bailiff.${k} is [${xs.join(", ")}]: Acts 1 to 4, each a whole number of 1 or more`);
-  }
-  if (!(t.bailiff.perBlessing >= 0)) fault("tuning", `${path}.bailiff.perBlessing`, `bailiff.perBlessing is ${t.bailiff.perBlessing}: 0 or more`);
-  if (!(t.bailiff.times >= 1)) fault("tuning", `${path}.bailiff.times`, `bailiff.times is ${t.bailiff.times}: 1 or more, so his hit never shrinks`);
-  if (!(t.manners.cut >= 1)) fault("tuning", `${path}.manners.cut`, `manners.cut is ${t.manners.cut}: 1 or more`);
-  if (!(t.manners.rot >= 0 && t.manners.rot <= 1)) fault("tuning", `${path}.manners.rot`, `manners.rot is ${t.manners.rot}: a share of her Block from 0 to 1`);
-  if (!(Number.isInteger(t.park.rails) && t.park.rails >= 0 && t.park.hp >= 1 && t.park.hit >= 0)) fault("tuning", `${path}.park`, "park: rails a whole number from 0, hp 1 or more, hit 0 or more");
-
-  // A Bailiff for each god, wearing his god's flag on his hits, his face's hit no more than the debt's least size.
   for (const god of KINDS) {
-    const least = leastHit(game, god);
-    const id = bailiffOf(game, god);
-    if (id === null) {
-      fault("bailiff", "enemies", `no foe is ${gods[god].name}'s Bailiff (\`mech.debt.god\` "${god}"): every debt of that god comes in as one`);
-      continue;
+    for (const size of SIZES) {
+      const key = DAEMONS[god][size], his = daemonOf(game.content.enemies[foe(key)]);
+      if (his?.god !== god || his.size !== size) fault("daemon", `enemies.${key}`, `${key} is not stated as ${gods[god].name}'s ${size} one (mech.debt)`);
+      if (numbersOf(t, key) === undefined) fault("tuning", `tuning.mech.debt.daemons.${key}`, `${key} has no numbers`);
     }
-    const attacks = (game.content.enemies[id]?.pattern.actions ?? []).flatMap((a) => opsIn(a.effect)).filter((op) => op.op === "attack");
-    if (attacks.length === 0 || !attacks.every((op) => op.op === "attack" && (op.flags ?? []).includes(dueFlag(god)))) fault("bailiff", `enemies.${id}`, `${gods[god].name}'s Bailiff has a hit without \`${dueFlag(god)}\`: he collects in his god's coin (2.8)`);
-    if (faceHit(game, id) > least) fault("bailiff", `enemies.${id}`, `${gods[god].name}'s Bailiff's face hits for ${faceHit(game, id)}, more than his least size (${least}): the debt sizes his hit as Dues on top of his face`);
+    for (const act of [1, 2, 3]) if (game.content.cases[fightOf(god, act)] === undefined) fault("fight", `cases.${fightOf(god, act)}`, `${gods[god].name}'s daemon has no fight of his own in Act ${act}`);
   }
-  const dues = statusTableOf(game).find((d) => d.id === DUES);
-  if (dues === undefined || dues.behaviour !== "hitBonus") fault("dues", "statuses", `the pack states no \`${DUES}\` status that adds to hits (DUES_STATUS): a Bailiff wears his size as it`);
+  if (daemonOf(game.content.enemies[foe(HALF)])?.god !== SIGNED_GOD) fault("daemon", `enemies.${HALF}`, "what climbs out of a Two-for-One is none of the Catch's");
 
   let signs = false;
-  for (const e of Object.values(game.content.enemies))
+  for (const e of Object.values(game.content.enemies)) {
+    if (daemonOf(e) === null && e.mech?.[DEBT] !== undefined) fault("daemon", `enemies.${e.id}`, `${e.name}'s mech.debt names no god of ${KINDS.join(", ")} or no rank`);
     for (const a of e.pattern.actions)
       for (const op of opsIn(a.effect)) {
         if (op.op !== "mech" || op.id !== DEBT) continue;
         if (!(DEBT_FOE_EVS as readonly string[]).includes(op.ev)) fault("enemy-op", `enemies.${e.id}.${a.id}`, `${e.name}'s ${a.name} asks the debt for ${op.ev}: it does ${DEBT_FOE_EVS.join(" and ")}`);
         if (op.ev === "sign") signs = true;
       }
+  }
   for (const c of Object.values(game.content.cards)) {
     if (c.type === "junk") continue;
     for (const face of [c.base, c.upgraded]) for (const op of opsIn(face.effect)) if (op.op === "mech" && op.id === DEBT && op.ev !== CALL) fault("card-op", `cards.${c.id}`, `${c.name} asks the debt for ${op.ev}: a card's word to it is ${CALL}`);
   }
   if (signs && game.content.cards[SIGN_HERE] === undefined) fault("sign-here", "cards", "a foe hands her Sign Here, and the pack's cards hold no sign_here (SIGN_HERE_DEF)");
-  // Every foe that names a god is one of the four Bailiffs' kind of foe: no other foe collects.
-  for (const e of Object.values(game.content.enemies)) if (godOf(e) === null && e.mech?.[DEBT] !== undefined) fault("bailiff", `enemies.${e.id}`, `${e.name}'s mech.debt names no god of ${KINDS.join(", ")}`);
   return out;
 }

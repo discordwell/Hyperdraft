@@ -2,8 +2,8 @@
 // prices, the counter under the bar, the text game's lines and the narration. Unit `line-view`.
 //
 // The Land button (promise 3) is `landing.ts` `landingOf`, the one reckoning `deal` deals, item by item, with the foes it
-// fells, what Dead Hang's held hit does, and what the gods let go: the settlement `feats.ts` `settle` makes on the same
-// input the debt settles from (`state.ts` `featsInput`), read before the damage while the Bailiffs stand (7.1).
+// fells, what Dead Hang's held hit does, and who goes home by its tricks: the settlement `feats.ts` `settle` makes on the same
+// input the landing makes it from (`state.ts` `featsInput`), read before the damage (7.1).
 //
 // The Ride on button (promise 4) is priced on a copy of the real turn, as core's `forecastTurn` reads the foes' turn and
 // then one step further: the copy ends the turn on `ride`, runs their turn and her next turn's start (where Grip, the
@@ -17,7 +17,8 @@ import { SCREEN_SEED, andList, blowsOf, callWave, capitalize, cloneState, encSim
 import { gods } from "../../bible/story.ts";
 import { counterWords, settle } from "../feats.ts";
 import type { Settlement } from "../feats.ts";
-import { debtsOwed, featsInput, gainedOf, lineOf } from "../state.ts";
+import { daemonsStanding, debtOf, debtsOwed, featsInput, gainedOf, godsWatch, lineOf } from "../state.ts";
+import { toCome as stillToCome } from "../debt/daemons.ts";
 import type { Bar, BarRead, Blow, Decayed, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, Lot, Moment, SpotDone, SpotMoved, ThingPrice } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
 import { part } from "../../content/keys.ts";
@@ -27,6 +28,7 @@ import { boardSays, boardView, mustRide, rideTimes } from "./boards.ts";
 import { holdsFor, mealGoes, stampOf, takesNow, waitedAll } from "./company.ts";
 import { cardName, nameOfCard } from "./card-name.ts";
 import { chipperView } from "./chipper.ts";
+import { comesApartNow } from "./daemons.ts";
 import { crowdCards, crowdView } from "./crowd.ts";
 import { energyOver, handSkipped, idleNow, onceOff, readerNow, staleKind } from "./cardop.ts";
 import { clausesOf, comesHidden, fixWords, listens, plainCounts, wouldFix } from "./effects.ts";
@@ -73,25 +75,21 @@ const figure = (x: number): string => String(Number(x.toFixed(2)));
 
 // ---- the counter under the bar (2.6, promise 22) ------------------------------------------------------------------------
 
-/** The settlement a landing would make now, on the input the debt settles from. */
-const settlementNow = (es: EncSim, s: LineState): { readonly settled: Settlement; readonly owed: number } => {
-  const input = { ...featsInput(es, barLands(es, s)), first: withFirst(es) };
-  return { settled: settle(input), owed: input.debts.length };
-};
+/** What a landing's feats would do now, on the input the landing itself has; `fells`: those it would fell. */
+const settlementNow = (es: EncSim, s: LineState, fells: readonly number[] = []): Settlement => settle({ ...featsInput(es, barLands(es, s), fells), first: withFirst(es) });
 
 /**
  * The counter under the bar and its outlines (promise 22), from `feats.ts` `settle` on `state.ts` `featsInput`.
  */
 export function counterOf(es: EncSim, s: LineState): { readonly words: string | null; readonly missing: Bar } {
-  const { settled, owed } = settlementNow(es, s);
-  const words = counterWords(settled, owed);
+  const settled = settlementNow(es, s), words = counterWords(settled, featsInput(es, emptyBar()).asks.length, godsWatch(es));
   return { words, missing: words === null ? emptyBar() : { ...settled.missing } };
 }
 
 // ---- the Land button (2.3, promise 3) -------------------------------------------------------------------------------------
 
 /**
- * What a landing says of the debts its feats let go, by id: "The Kick lets one go.", "The Kick and the Carver each let one go."; "" for none.
+ * What a landing says of the debts that go by it, by id: "The Kick lets one go.", "The Kick and the Carver each let one go."; "" for none.
  */
 function letGoWords(es: EncSim, debts: readonly number[]): string {
   const godsOf = debts.flatMap((id) => debtsOwed(es).filter((d) => d.id === id).map((d) => d.god));
@@ -99,6 +97,19 @@ function letGoWords(es: EncSim, debts: readonly number[]): string {
   const names = [...new Set(godsOf)].map(godName);
   if (names.length === 1) return `${capitalize(names[0]!)} lets ${numberWord(godsOf.length)} go.`;
   return `${godsOf.length === names.length ? `${capitalize(andList(names))} each let one go.` : `${capitalize(numberWord(godsOf.length))} debts go: ${andList(names)}.`}`;
+}
+/** Who goes home by these feats, and which debts go with the last who came for them: the same as the debt does of it (`debt/fight.ts` `homeWith`). */
+function goesHome(es: EncSim, { sends }: Settlement, fells: readonly number[]): { readonly says: string; readonly debts: readonly number[] } {
+  if (godsWatch(es)) return ((debts) => ({ debts, says: letGoWords(es, debts) }))(sends.map((x) => x.id));
+  const up = daemonsStanding(es), went = new Map<number, number>(), debt = debtOf(es);
+  for (const { id } of sends) went.set(id, (went.get(id) ?? 0) + 1);
+  const off = up.filter((x) => (went.get(x.uid) ?? 0) >= x.bodies), left = fells.filter((uid) => !off.some((x) => x.uid === uid));
+  const gone = (d: number): boolean => off.some((x) => x.debt === d) && !comesApartNow(es, left) && up.every((x) => x.debt !== d || off.includes(x) || fells.includes(x.uid)) && debt !== null && !stillToCome(es, debt, d);
+  const debts = [...new Set(off.map((x) => x.debt))].filter((d) => d > 0 && gone(d));
+  // One it fells as well is told as felled.
+  const who = up.flatMap((x) => ((n) => (n === 0 || fells.includes(x.uid) ? [] : [n < x.bodies || x.bodies > 1 ? `${numberWord(n)} of ${named(es, x.uid)}` : named(es, x.uid)]))(Math.min(x.bodies, went.get(x.uid) ?? 0)));
+  const one = who.length === 1 && !/ of /.test(who[0]!);
+  return { debts, says: [...(who.length === 0 ? [] : [`${capitalize(andList(who))} ${one ? "goes" : "go"} home.`]), letGoWords(es, debts)].filter((x) => x !== "").join(" ") };
 }
 
 /** A running sum as the button shows it: rounded down once, as the landing rounds (`landing.ts`). */
@@ -211,7 +222,7 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   if (won) return { payload, foe: aim, words: WON_FIRST, landing: neverLands(now, landingOf(now, line, aim)), letsGo: 0, brings: false, goesOn: false };
   const foe = on as number, goesOn = landsFree(es, s);
   const landing = comesYet(es, s, hangsYet(onceLanded(es, s, foe, asOf(landingOf(es, s, foe), goesOn), goesOn, run), run), run);
-  const { settled } = settlementNow(es, s);
+  const home = goesHome(es, settlementNow(es, s, landing.fells), landing.fells);
   const words: string[] = [`${sumWords(landing)}.`];
   if (landing.fells.length > 0) words.push(`Fells ${andList(landing.fells.map((uid) => named(es, uid)))}.`);
   const go = goWith(es, s, landing);
@@ -234,7 +245,7 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   const pile = pileWords(es, landing, run);
   if (pile !== null) words.push(pile);
   if (landing.door !== undefined) words.push(landing.door.says);
-  const gone = letGoWords(es, settled.letGo.map((x) => x.debt));
+  const gone = home.says;
   if (gone !== "") words.push(gone);
   // The place may win the fight for it as the turn ends.
   const thrown = hatCoin(es, landing) || (holds(es, "hat_on_the_ground") ? run().heard.find((h) => h.part === "hat_on_the_ground")?.n ?? 0 : 0);
@@ -281,7 +292,7 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   if (then !== null) words.push(then.says);
   if (s.bailed) words.push(CAUGHT);
   const signs = c === null || !heard ? [] : spotSigns(es, s, c.heard);
-  return { ...(signs.length === 0 ? {} : { signs }), ...(c === null || c.collected === 0 ? {} : { collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }), ...(c.wears === null ? {} : { wears: c.wears }) }), payload, foe: aim, words: words.join(" "), ...(beside === null ? {} : { beside }), landing: then === null ? landing : { ...landing, trick: then }, letsGo: settled.letGo.length, ...(gone === "" ? {} : { gone }), brings, ...(comesOut === null ? {} : { comesOut }), goesOn, ...(besides === "" ? {} : { besides }), ...(costs === null ? {} : { costs: costs.says, ...(costs.hit === true ? { hook: true as const } : {}) }), ...(lets?.mark === undefined || lets.n === 0 || lets.paid !== true ? {} : { lets: { mark: lets.mark, says: lets.says } }), ...(lets === null || !comesToMuch(lets) ? {} : { arrives: lets }), ...(hand === null ? {} : { longest: hand.tricks }), ...(fixes === null ? {} : { fixes }), ...(notches === null ? {} : { notches }), ...(pile === null ? {} : { pile }) };
+  return { ...(signs.length === 0 ? {} : { signs }), ...(c === null || c.collected === 0 ? {} : { collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }), ...(c.wears === null ? {} : { wears: c.wears }) }), payload, foe: aim, words: words.join(" "), ...(beside === null ? {} : { beside }), landing: then === null ? landing : { ...landing, trick: then }, letsGo: home.debts.length, ...(gone === "" ? {} : { gone }), brings, ...(comesOut === null ? {} : { comesOut }), goesOn, ...(besides === "" ? {} : { besides }), ...(costs === null ? {} : { costs: costs.says, ...(costs.hit === true ? { hook: true as const } : {}) }), ...(lets?.mark === undefined || lets.n === 0 || lets.paid !== true ? {} : { lets: { mark: lets.mark, says: lets.says } }), ...(lets === null || !comesToMuch(lets) ? {} : { arrives: lets }), ...(hand === null ? {} : { longest: hand.tricks }), ...(fixes === null ? {} : { fixes }), ...(notches === null ? {} : { notches }), ...(pile === null ? {} : { pile }) };
 }
 
 /** What becomes of the cards, but in a fight that is won: one of them may put the line back on her draw pile (From the Top). */
@@ -309,7 +320,7 @@ export function thingPrice(now: EncSim, line: LineState): ThingPrice | null {
   let ran: EndCopy | null = null;
   const run = (): EndCopy => (ran ??= endCopy(now, payloadText({ t: "thing" })));
   const landing = hangsYet(asOf(landingOf(es, s, null, on), goesOn), run);
-  const { settled } = settlementNow(es, s);
+  const home = goesHome(es, settlementNow(es, s, landing.fells), landing.fells);
   const words: string[] = [`${sumWords(landing)}.`];
   if (landing.fells.length > 0) words.push(`Fells ${andList(landing.fells.map((uid) => named(es, uid)))}.`);
   words.push(...fallenWords(es, s, landing, goWith(es, s, landing), on.all !== undefined));
@@ -323,12 +334,12 @@ export function thingPrice(now: EncSim, line: LineState): ThingPrice | null {
   const pile = pileWords(es, landing, run);
   if (pile !== null) words.push(pile);
   if (landing.door !== undefined) words.push(landing.door.says);
-  const gone = letGoWords(es, settled.letGo.map((x) => x.debt));
+  const gone = home.says;
   if (gone !== "") words.push(gone);
   if (goesOn) words.push("Your turn goes on.");
   if (!goesOn || landing.endsFight) words.push(...stampWords(es, s));
   if (s.bailed) words.push(CAUGHT);
-  return { payload: payloadText({ t: "thing" }), name: on.name, words: words.join(" "), landing, each: landing.deals, letsGo: settled.letGo.length, ...(gone === "" ? {} : { gone }), goesOn, ...(costs === null ? {} : { costs: costs.says }), ...(hand === null ? {} : { longest: hand.tricks }), ...(fixes === null ? {} : { fixes }), ...(pile === null ? {} : { pile }) };
+  return { payload: payloadText({ t: "thing" }), name: on.name, words: words.join(" "), landing, each: landing.deals, letsGo: home.debts.length, ...(gone === "" ? {} : { gone }), goesOn, ...(costs === null ? {} : { costs: costs.says }), ...(hand === null ? {} : { longest: hand.tricks }), ...(fixes === null ? {} : { fixes }), ...(pile === null ? {} : { pile }) };
 }
 
 /** What the line comes to on nobody in particular (`LineView.comes`). */
@@ -518,7 +529,7 @@ function listening(heard: SpotHeard[], falling: Falling = { fell: new Set(), dow
       // Up again, by his own second part or as Encore has it: he has not fallen for good.
       if (e.e === "arrived") falling.downs.delete(e.was ?? e.enemy);
       if (e.e === "waveIn" && at === "end" && e.why === "cleared") falling.emptied = true;
-      if (e.e === "mech" && e.by === DEBT && e.ev === DEBT_EV.letGo) heard.push({ ev: e.ev, n: e.n, told: "", at });
+      if (e.e === "mech" && e.by === DEBT && (e.ev === DEBT_EV.letGo || e.ev === DEBT_EV.sent)) heard.push({ ev: e.ev, n: e.n, told: e.ev === DEBT_EV.sent ? (e.told ?? "") : "", at });
       if (e.e !== "mech" || e.by !== LINE) return;
       const thing = e.ev === LINE_EV.spotMoved ? (e.about?.own as SpotMoved | undefined)?.thing : undefined, off = e.ev === LINE_EV.decayed ? (e.about?.own as Decayed | undefined)?.off : undefined;
       const pays = e.ev === LINE_EV.spotDone ? (e.about?.own as SpotDone | undefined)?.pays : undefined, part = e.about?.relic, fixed = e.ev === LINE_EV.fixed ? (e.about?.own as { readonly of: readonly number[] } | undefined)?.of : undefined;
@@ -627,8 +638,8 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const did = (comes ? does : null) ?? (wiped || fell !== undefined ? fallsFor(es, s) : null) ?? spotHears(es, s, sure);
   // Regression (2026-12-24, the wiki's answers played again): Kick Out lands the feat as they hit, the debt was gone, and the ride said
   // nothing of it. A debt the place lets go is in the place's own words.
-  const feats = sure.flatMap((h) => (h.ev === LINE_EV.landed ? settle(featsInput(es, unpackBar(h.n))).letGo.map((x) => x.debt) : []));
-  const paid = sure.flatMap((h) => (h.ev === DEBT_EV.letGo && feats.includes(h.n) ? [h.n] : [])), pays = letGoWords(es, paid);
+  const tricked = sure.some((h) => h.ev === LINE_EV.sends), paid = tricked ? sure.flatMap((h) => (h.ev === DEBT_EV.letGo ? [h.n] : [])) : [];
+  const pays = [...(tricked ? sure.flatMap((h) => (h.ev === DEBT_EV.sent ? [h.told] : [])) : []), letGoWords(es, paid)].filter((x) => x !== "").join(" ");
   const words: string[] = [];
   const hit = takes - more;
   const health = s.cards.length === 0 && closing > 0 ? `${closes(alone)} for ${closing}${hit > 0 ? `, and you take ${hit}` : ""}` : `you take ${hit > 0 ? hit : "nothing"}`;
@@ -666,7 +677,6 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   if (taken > 0) words.push(`Their turn takes ${taken} Grip.`);
   if (c.collected > 0) words.push(collectedWords(c, takesAllIn(es) === 0));
   if (lost.length > 0) words.push(`The line loses ${andList(lost.map((x) => cardName(es, x.uid)))}.`);
-  if (mid.noSaves && mid.bar.flip > 0) words.push("Your flips save nothing this turn.");
   const trick = godTrickWords(mid.riding, Math.max(0, held - s.held), held);
   if (trick !== "") words.push(trick);
   const hanging = landed > 0 ? `The ${landed} hanging lands on you.` : null;

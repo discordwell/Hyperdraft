@@ -1,6 +1,6 @@
 // The probe pack (stage T4, round 4; docs/yard/only-skating/mechanic/synthesis.md 2.11, 6.3, 8 and 11, as the T4
 // architect's plan builds it): section 6.3's 58 cards and 14 board parts, the Oathless's Sign Here and a junk card of
-// its own, the story's four acts with their foes (the fourth a Rest and the Last Park), the four gods' Bailiffs, the
+// its own, the story's four acts with their foes (the fourth a Rest and the Last Park), the four gods' daemons and their fights, the
 // zine's page the first three acts are travelled on, the run around the fights of 2.11, and the two modules, `line` (defining) and `debt` (risk). Every number of a card, a foe or a rule is a
 // draft's; T5 levels each act on the reference player.
 //
@@ -10,7 +10,7 @@ import type { ActDef, CardDef, Content, Economy, Game, JunkCardDef, Mechanic, Na
 import { cardId, indexById, withDeals } from "../../../packages/core/src/index.ts";
 import { chassis } from "../../../packages/mechanics/src/chassis.ts";
 import { boards } from "../deals/index.ts";
-import { DUES_STATUS, SIGN_HERE_DEF } from "../mechanics/debt/fight.ts";
+import { SIGN_HERE_DEF } from "../mechanics/debt/fight.ts";
 import { debt } from "../mechanics/debt/index.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import { CARD_DEFS } from "../mechanics/line/cards.ts";
@@ -22,7 +22,7 @@ import { act1 } from "./act1.ts";
 import { act2 } from "./act2.ts";
 import { act3 } from "./act3.ts";
 import { DECK_KINDS } from "./deck-kinds.ts";
-import { bailiffDefs } from "./gods.ts";
+import { daemonDefs, daemonFights } from "./gods.ts";
 import { INTRO } from "./intro.ts";
 import type { CardKey } from "./keys.ts";
 import { STARTER, card } from "./keys.ts";
@@ -154,13 +154,12 @@ const tuning: SkateGameTuning = {
 };
 
 /**
- * The game's statuses on foes (synthesis 11.4), each a hit made harder: Dues, a Bailiff's doubling hit, the debt's
- * (content/keys.ts `STATUS`); and the line's for the foes whose words raise a hit, the
+ * The game's statuses on foes (synthesis 11.4), each a hit made harder: the line's for the foes whose words raise a hit, the
  * Lantern Men's, the Oathless's and the Crushers' cue (line/foes.ts `FOE_STATUSES`). Her own marks (sand, the mark,
  * grabbed, whistled, roped) and closing in are the line's state, not statuses. No status counts down (promise 38): each
  * is on until the module that set it takes it off.
  */
-export const STATUSES: StatusTable = [DUES_STATUS, ...FOE_STATUSES];
+export const STATUSES: StatusTable = FOE_STATUSES;
 
 const content: Content = {
   name: PACK_NAME,
@@ -170,8 +169,8 @@ const content: Content = {
   tuning,
   cards: indexById(CARDS),
   relics: indexById(RELICS),
-  enemies: indexById([...ACTS.flatMap((a) => a.foes), ...bailiffDefs()]),
-  cases: indexById(ACTS.flatMap((a) => a.fights)),
+  enemies: indexById([...ACTS.flatMap((a) => a.foes), ...daemonDefs()]),
+  cases: indexById([...ACTS.flatMap((a) => a.fights), ...daemonFights()]),
   // Those who speak in the map's scenes (content/map.ts).
   people: indexById(PEOPLE),
   leads: indexById(ACTS.flatMap((a) => a.leads)),

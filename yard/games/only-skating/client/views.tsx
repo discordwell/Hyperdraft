@@ -107,7 +107,7 @@ function useBand(o: SkateObs | null, box: Props["box"]): number | undefined {
 function OfferAtFoot(props: Props & { readonly o: SkateObs | null }) {
   const o = props.o, { box } = props, k = unitOf(box);
   if (offerOf(o).length === 0 || o === null) return null;
-  const offer = { offer: offerOf(o), gods: o.gods, act: o.run.act, deck: deckTricks(o), held: o.held }, x = OFFER_EDGE * k;
+  const offer = { offer: offerOf(o), gifts: o.gifts ?? {}, gods: o.gods, act: o.run.act, deck: deckTricks(o), held: o.held }, x = OFFER_EDGE * k;
   return <WithCloser room={box.size} zone="offer" find={(key) => blessingCloser(offer, key)} page={(look) => <><Offer {...offer} k={k} w={slipW(box)} onLook={look} style={{ position: "absolute", left: x, bottom: kerbH(box) + GODS_SLIP.desk.apart * k }} /><WalkTail offer={offer.offer} /></>} />;
 }
 /** How far from the page's edge its slips begin, and how wide one is, in px of the page as drawn. */

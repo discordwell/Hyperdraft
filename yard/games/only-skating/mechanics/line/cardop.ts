@@ -12,7 +12,7 @@
 
 import type { Amount, AmountNow, CardDef, CardFace, CardOpTextAt, CardUid, Effect, EncSim, EnemyUid, Game, PlayedTo } from "../../../../packages/core/src/index.ts";
 import { addBlock, defOf, emitMech, faceOf, loseForRun, pushEffect, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
-import { bailiffsCalled, blessingWorks } from "../state.ts";
+import { daemonsCalled, blessingWorks } from "../state.ts";
 import type { ActKey, Bar, CardLine, Clause, Do, Idle, Kind, LineState, LineView, Reader, Share } from "../types.ts";
 import { CARD_ACTS, LINE, LINE_EV, barSize } from "../types.ts";
 import { NO_SKIN, ONE_A_TURN, RIDE_FIRST, SKIN_COSTS, countsTimes, gotBetter, isPony, isSkin, mustRide, saysNo, skinned, trickDone } from "./boards.ts";
@@ -347,11 +347,11 @@ function idle(es: EncSim, s: LineState, card: CardUid, face: CardFace): string |
 /** The most foes the stage has room for: past it, nobody else walks in on a card's word. */
 const STAGE_HOLDS = 6;
 
-/** Why a card cannot be played now: a trick of the kind roped off, a Bailiff called to a full stage, or a card that would do nothing at all. */
+/** Why a card cannot be played now: a trick of the kind roped off, one of the gods' called to a full stage, or a card that would do nothing at all. */
 export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, face: CardFace): string | null {
   const first = answerFirst(es, s);
   if (first !== null) return first;
-  const called = bailiffsCalled(face);
+  const called = daemonsCalled(face);
   if (called > 0 && es.enc.enemies.length + called > STAGE_HOLDS) return `There is no room for ${numberWord(called)} more.`;
   const at = dataOf(es, card);
   if (at === null) return es.run.deck[card] === undefined || defOf(es.game, es.run, card).type === "habit" ? null : idle(es, s, card, face);

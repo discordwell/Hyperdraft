@@ -121,7 +121,7 @@ function OfferColumn(props: Props & { readonly o: SkateObs; readonly w: number }
   const list = useRef<HTMLDivElement>(null);
   useLargest(list, true);
   const o = props.o, k = unitOf(props.box);
-  const offer = { offer: offerOf(o), gods: o.gods, act: o.run.act, deck: deckTricks(o), held: o.held };
+  const offer = { offer: offerOf(o), gifts: o.gifts ?? {}, gods: o.gods, act: o.run.act, deck: deckTricks(o), held: o.held };
   const column = (look: (key: string) => void) => (
     <div className="col" style={{ position: "absolute", right: 0, top: topOf(props), width: props.w, bottom: tailH(props.box), gap: 0 }}>
       <div ref={list} data-region="offer-column" style={{ position: "relative", flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", padding: `0 ${PHONE.edge}px 2px` }}>

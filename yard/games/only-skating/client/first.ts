@@ -9,7 +9,7 @@ import { slowLine } from "../../../packages/shell/src/art/line.ts";
 import { preloadArt } from "../../../packages/shell/src/art/resolve.ts";
 import { later } from "../../../packages/shell/src/app/later.ts";
 import type { GameClient } from "../../../packages/shell/src/game.ts";
-import { BAILIFF_OF } from "../content/gods.ts";
+import { DAEMONS } from "../mechanics/debt/daemons.ts";
 import { FIGHTS, looksLike } from "../content/keys.ts";
 import { pageNeeds } from "./laid.tsx";
 import { LESSON_FIGHTS, LESSON_FOES } from "./lesson.ts";
@@ -127,7 +127,7 @@ export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
   const parts = waited === fight ? null : fightNeeds(SPOT_IDS.find((id) => id === place) ?? null, [heroArt(godsHeld(obs.gods)), ...enc.enemies.map((e) => ART.foe(looksLike(e.enemy as string)))]);
   if (parts === null) waited = fight;
   // Whoever comes for what she owes walks in when he likes.
-  if (parts === null && obs.gods.owed.length > 0) fetchAhead([], obs.gods.owed.map((d) => ART.foe(BAILIFF_OF[d.god])));
+  if (parts === null && obs.gods.owed.length > 0) fetchAhead([], obs.gods.owed.map((d) => drawnAs(DAEMONS[d.god].small)));
   const foes = [enc.enemies, ...(caseAt({ case: String(enc.case.id) })?.waves ?? []).map((w) => w.enemies)].flat().map((e) => String(e.enemy));
   const spot = SPOT_IDS.find((id) => id === place) ?? null, pictures = [...firstPictures().kerb, ...headsOf(foes), ...picturesOf(enc.hand)];
   // Her cards are dealt after the page has come: on a line that has kept her waiting so long it does not wait for them too.

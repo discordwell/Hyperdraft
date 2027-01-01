@@ -4,7 +4,7 @@
 
 import type { EncSim, EnemyUid, FoeTrait } from "../../../../packages/core/src/index.ts";
 import { andList, callWave, capitalize, enemyByUid, upgradable } from "../../../../packages/core/src/index.ts";
-import { godOf } from "../debt/bailiff.ts";
+import { daemonOf } from "../debt/daemons.ts";
 import { letGo } from "../debt/fight.ts";
 import { debtOf, debtsOwed } from "../state.ts";
 import type { Kind, Landing, LineCard, LineState, SpotPay } from "../types.ts";
@@ -86,10 +86,10 @@ const framedBy = (s: LineState, uid: number): LineCard | undefined => s.cards.fi
 // A second card and not one already Fixed: in Act 3 every card offered is that (content/index.ts `upgradedOfferByAct`, 2026-12-24).
 const BIDS: readonly SpotPay[] = [{ pays: "coin", n: 35 }, { pays: "card" }];
 
-/** The kind of trick a Bailiff has come about, and whether she has played it this turn. */
-const cameFor = (es: EncSim, uid: number): Kind | null => godOf(es.game.content.enemies[enemyByUid(es, uid as EnemyUid)!.enemy]);
+/** The kind of trick that wakes one of the Collector's specimens, his god's, and whether she has played it this turn. */
+const wokenBy = (es: EncSim, uid: number): Kind | null => daemonOf(es.game.content.enemies[enemyByUid(es, uid as EnemyUid)!.enemy])?.god ?? null;
 const gaveHim = ({ es, s }: SpotAt, uid: number): boolean => {
-  const k = cameFor(es, uid);
+  const k = wokenBy(es, uid);
   return k !== null && s.printed[k] > 0;
 };
 const NOTHING_FOR_HIM = 25;
@@ -183,7 +183,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     does: ({ es, s }, end) => {
       if (end.t !== "land" || actsOn(s) < ACTS) return null;
       const up = leftUp(es, end);
-      // A Bailiff who stands is no keeper of the door: the fight goes on with him (LAND said it was won).
+      // One of the gods' who stands is no keeper of the door: the fight goes on with him (LAND said it was won).
       if (up.length === 0) return { n: ACTS, ...(nobodyUp(es, end) ? { ends: true } : {}), says: "Three locks: nobody else comes." };
       const other = up.find((uid) => uid !== end.foe) ?? up[0]!;
       return { n: ACTS, foe: other, goes: [other], says: "Three locks: one of them goes." };
@@ -463,28 +463,27 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     },
   },
   "a3-early": {
-    says: (h) => "Play none of a Bailiff's kind of trick in a turn, and he does nothing.",
-    rule: (h) => `All fight. One has come about grinds, one about hand tricks, one about flips, and one to come about spins: he takes ${dues(h)} health for each spin on the line that let him in. The first trick of his kind you play in a turn costs you ${dues(h)} health there and then. In a turn in which you play none, a Bailiff does nothing. In one in which you do, felling him is no help: his hook lands as he goes. If a landing fells him in such a turn your oldest debt goes with him, or he leaves ${NOTHING_FOR_HIM} coin if you owe nothing.`,
-    more: (h) => `The first trick of his kind each turn costs you ${dues(h)} health. Fell him in a turn without one, and he takes your oldest debt with him.`,
-    passes: "He's here for your debt, and hits you whatever you play.",
-    name: "Nothing for him",
+    says: "Each wakes to his own kind of trick. Fell him in a turn without one for coin.",
+    rule: (h) => `All fight. One wakes to grinds, one to hand tricks, one to flips, and the one who comes in after them to spins: he takes ${dues(h)} health for each spin on the line that let him in. The first trick of his kind you play in a turn costs you ${dues(h)} health there and then. In a turn in which you play none, he does nothing. In one in which you do, felling him is no help: his blow lands as he goes. If a landing fells him in a turn without one, he leaves ${NOTHING_FOR_HIM} coin. They are the Collector's, and have come about no debt of yours.`,
+    more: (h) => `The first trick of his kind each turn costs you ${dues(h)} health. Play none, and he does nothing. They have come about no debt of yours.`,
+    passes: "He's none of the collection, and does what he always does.",
+    name: "Still asleep",
     thing: "shapes",
     sign: (h) => figure(null, [costs(dues(h))]),
-    pays: [{ pays: "here", says: `your oldest debt let go, or ${NOTHING_FOR_HIM} coin` }],
-    paysNow: ({ es }) => paysDebts(es, 1, NOTHING_FOR_HIM).pays,
+    pays: [{ pays: "coin", n: NOTHING_FOR_HIM }],
     allFight: true,
     again: true,
-    // Whoever has had his trick gets his hook in, though he falls to the same turn's landing.
+    // Whoever has had his trick gets his blow in, though he falls to the same turn's landing.
     landCosts: (at, landing) => {
       const n = theirs(at.es).filter((uid) => landing.fells.includes(uid) && gaveHim(at, uid)).reduce((sum, uid) => sum + (wouldHit(at.es, uid as EnemyUid) ?? 0), 0);
-      return n === 0 ? null : { n, hit: true, says: `You gave them their trick: the hook lands all the same, for ${n}.` };
+      return n === 0 ? null : { n, hit: true, says: `You woke them: the blow lands all the same, for ${n}.` };
     },
-    // The first three leave her the spins; he has come about those.
+    // The first three leave her the spins; he wakes to those.
     swings: ({ es, s }) => {
       const n = tricksOf(s).filter((c) => c.put.spin > 0).length * dues(isHard(es));
-      return { n, noHit: true, says: n === 0 ? "" : `Who steps in has come about the spins you land: you lose ${n} health.` };
+      return { n, noHit: true, says: n === 0 ? "" : `Who steps in wakes to the spins you land: you lose ${n} health.` };
     },
-    stills: ["bailiff_grind", "bailiff_hands", "bailiff_flip", "bailiff_spin"],
+    stills: ["weeper", "two_for_one", "heel", "skinner"],
     turnStarts: (at) => {
       // Who has had his due this turn.
       at.now.on = [];
@@ -503,23 +502,17 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       if (end.t !== "land") return null;
       const fallen = theirs(at.es).filter((uid) => !leftUp(at.es, end).includes(uid) && !gaveHim(at, uid));
       if (fallen.length === 0) return null;
-      const { debts, pays, goes } = paysDebts(at.es, fallen.length, NOTHING_FOR_HIM);
-      const coin = (fallen.length - debts) * NOTHING_FOR_HIM;
-      const goes_ = debts === 0 ? "" : debts === 1 ? "your oldest debt goes" : `your ${numberWord(debts)} oldest debts go`;
-      return { n: fallen.length, says: `Nothing for ${fallen.length === 1 ? "him" : `${numberWord(fallen.length)} of them`}: ${[goes_, coin === 0 ? "" : `${coin} coin`].filter((x) => x !== "").join(", and ")}.`, pays, goes };
+      const coin = fallen.length * NOTHING_FOR_HIM;
+      return { n: fallen.length, says: `Still asleep: ${coin} coin.`, pays: [{ pays: "coin", n: coin }] };
     },
-    did: ({ es, now }, _, did) => {
-      now.n += did.n;
-      const debt = debtOf(es);
-      for (const owed of debt === null ? [] : debtsOwed(es).slice(0, did.n).map((d) => d.id)) letGo(es, debt!, owed, "a Bailiff with nothing to collect");
-    },
+    did: ({ now }, _, did) => void (now.n += did.n),
     stands: (at, uid) => {
-      const k = theirs(at.es).includes(uid) ? cameFor(at.es, uid) : null;
+      const k = theirs(at.es).includes(uid) ? wokenBy(at.es, uid) : null;
       if (k === null) return [];
       const { one, many } = KIND_WORD[k];
       // Until she plays one he shows no hit of his own, so what one would cost her stands here.
       const n = gaveHim(at, uid) || enemyByUid(at.es, uid as EnemyUid)?.justIn === true ? null : wouldHit(at.es, uid as EnemyUid);
-      return [{ id: `came_${k}`, name: `Here about ${many}`, says: gaveHim(at, uid) ? `You've played one this turn, so he can hit.` : `Play no ${many} this turn, and he does nothing.${n === null ? "" : ` Play a ${one}: ${dues(isHard(at.es))} health, and he hits for ${n}.`}`, ...(n === null ? {} : { n }) }];
+      return [{ id: `came_${k}`, name: `Wakes to ${many}`, says: gaveHim(at, uid) ? `You've played one this turn, so he can hit.` : `Play no ${many} this turn, and he does nothing.${n === null ? "" : ` Play a ${one}: ${dues(isHard(at.es))} health, and he hits for ${n}.`}`, ...(n === null ? {} : { n }) }];
     },
     at: ({ now }) => Math.min(1, now.n / 3),
   },

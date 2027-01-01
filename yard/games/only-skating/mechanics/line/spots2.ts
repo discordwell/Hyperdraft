@@ -125,7 +125,7 @@ const BITES = { hard: 10, regular: 20 } as const;
 
 /**
  * Where a landing on the row of holes comes to a stop: the Crawler whose hole it is, or null for an empty one; undefined
- * where it runs past them all, or a Bailiff has stopped it. A Crawler it fells leaves an empty hole, which stops nothing
+ * where it runs past them all, or one of the gods' has stopped it. A Crawler it fells leaves an empty hole, which stops nothing
  * more of it. The last hole left stops anything.
  */
 function stopsIn({ es, now }: SpotAt, { hurts, fells, deals, takes }: Landing): number | null | undefined {

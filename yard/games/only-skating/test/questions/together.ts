@@ -13,7 +13,7 @@ import { figure } from "../../mechanics/line/say.ts";
 import { numberWord } from "../../mechanics/line/words.ts";
 import type { Bar, BlessingId, DebtRun, Kind, LineCard } from "../../mechanics/types.ts";
 import { barSize, emptyBar } from "../../mechanics/types.ts";
-import { act, debtIn, edit, endTurn, fightOf, flat, inHand, lineIn, nextFight, plantHand, play, read } from "../helpers/fight.ts";
+import { act, debtIn, debtRunIn, edit, endTurn, fightOf, flat, hisFight, inHand, lineIn, nextFight, plantHand, play, read } from "../helpers/fight.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { AT_PLAIN, barOf, blockIs, falls, foeHp, foes, hitsOn, hp, lands, legal, lined, marked, plays, rides, takes, timesOf, viewOf, wins } from "../helpers/proof.ts";
 
@@ -44,7 +44,7 @@ function hold(hand: readonly CardKey[], o: Hold = {}): GameState {
   const debt = (r: DebtRun): DebtRun => ({
     ...r,
     blessings: gods.map((god, i) => ({ id: o.gift?.[god] ?? GIFT[god], god, act: 1, debt: i + 1 })),
-    owed: o.paid === true ? [] : gods.map((god, i) => ({ id: i + 1, god, blessing: o.gift?.[god] ?? GIFT[god], act: 1, from: "stash" as const })),
+    owed: o.paid === true ? [] : gods.map((god, i) => ({ id: i + 1, god, blessing: o.gift?.[god] ?? GIFT[god], act: 1, from: "stash" as const, road: { his: null, marks: [] } })),
     letGo: o.paid === true ? gods.map((_, i) => i + 1) : [],
     nextId: gods.length + 1,
   });
@@ -611,15 +611,16 @@ export const PROOFS: Proofs = {
   },
   "kick-out-pays": {
     says: "yes",
-    shows: "Kick Out and Hang On up as she is hit: four hand tricks land in their turn, the Catch is owed nothing and his Bailiff is gone; with three it is owed still",
+    shows: "Kick Out and Hang On up as she is hit: four hand tricks land in their turn, his Two-for-One goes home and the Catch is owed nothing; with three it is owed still",
     run: () => {
-      const s = hold(["kick_out", "hang_on", "nose_grab"], { owes: ["hands"], foes: 9 });
-      const bailiffs = (x: GameState): number => read(game, x).enc.enemies.filter((e) => e.enemy === foe("bailiff_hands")).length;
+      const hand = ["kick_out", "hang_on", "nose_grab"] as const, deck = [...hand, ...Array.from({ length: 12 }, () => "ollie")];
+      const s = edit(game, plantHand(game, hisFight(game, "hands", 1, deck), hand), (es) => { es.run.hp = es.run.maxHp = 900; es.enc.enemies.splice(1); for (const e of es.enc.enemies) e.hp = e.maxHp = 900; });
+      const his = (x: GameState): number => (x.screen.screen === "encounter" ? read(game, x).enc.enemies.length : 0), owes = (x: GameState): number => debtRunIn(x.run).owed.length;
       const [four, three] = [plays(s, ["kick_out", "hang_on"]), plays(s, ["kick_out", "nose_grab"])];
       expect([barOf(four).hands, barOf(three).hands]).toEqual([4, 3]);
-      expect([debts(four), bailiffs(four)]).toEqual([["hands"], 1]);
-      expect([debts(rides(four)), bailiffs(rides(four))]).toEqual([[], 0]);
-      expect([debts(rides(three)), bailiffs(rides(three))]).toEqual([["hands"], 1]);
+      expect([owes(four), his(four)]).toEqual([1, 1]);
+      expect([owes(rides(four)), his(rides(four))]).toEqual([0, 0]);
+      expect([owes(rides(three)), his(rides(three))]).toEqual([1, 1]);
     },
   },
   "what-is-coming": {
@@ -888,18 +889,6 @@ export const PROOFS: Proofs = {
       const later = pileOf(nextFight(game, wins(swept), fight(AT_PLAIN)), "pebble");
       expect(later).toHaveLength(1);
       expect(["hand", "draw"]).toContain(later[0]);
-    },
-  },
-  "two-debts-one-landing": {
-    says: "yes",
-    shows: "in Act 1 four spins and four hand tricks pay the Carver and the Catch in one landing; four spins alone pay one, and so do one each of three kinds, though both gods would take it",
-    run: () => {
-      const left = (bar: Partial<Bar>): string[] => debts(lands(lined(hold(["ollie"], { owes: ["spin", "hands"] }), 9, bar)));
-      expect(left({ spin: 4, hands: 4 })).toEqual([]);
-      expect(left({ spin: 4 })).toEqual(["hands"]);
-      const trick = { spin: 1, hands: 1, flip: 1 };
-      expect(left(trick)).toHaveLength(1);
-      for (const god of ["spin", "hands"] as const) expect(debts(lands(lined(hold(["ollie"], { owes: [god] }), 9, trick))), god).toEqual([]);
     },
   },
 };

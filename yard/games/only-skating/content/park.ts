@@ -5,13 +5,9 @@
 // - Velvet has so little health that a deck which got here takes her down in a turn (LN614), so the fight is about the
 //   tricks. Her health stops at 1 (LN620; the line's `velvetFloor`, promise 30), and the hit that takes her there carries
 //   nothing on. Her own moves are offers and a small hit (2.10): she hands Scuff the gods' Sign Here, as the Oathless do.
-// - Two Bailiffs sit on the rails on every run, on Velvet's account (LN633; DEBT_TUNING.park): weak, and their hook
-//   doubles each turn they stand (LN621: "kind of weak but they scale very quickly"). Their face is the park's first
-//   hook; the debt doubles it as it does every Bailiff's (mechanics/debt/bailiff.ts `sizeHits`, the `dues` he wears), and
-//   under the arm `own` sends them off. They collect no debt of Scuff's: hers come in through the debt as in any fight.
 // - While Velvet hangs at 1 the Receiver's arm reaches out of her, and hits harder every turn; hit her again, and it
 //   stands up out of her shadow at full health (LN620, promise 31): the true last boss and the hardest foe of the run
-//   (LN601), one bar of health, and the fight is over when that is empty. The Bailiffs go as it comes out. It is a
+//   (LN601), one bar of health, and the fight is over when that is empty. It is a
 //   collector: the Block she has left after its hit is its to wear, and its hits grow with interest
 //   (mechanics/line/park.ts, which brings it in and counts it). Every second turn, from its first, it takes all her Block
 //   before it hits, if her line rides (`strip`), so she lands by then or pays for the bigger line. Its reach takes a trick
@@ -27,12 +23,10 @@
 
 import type { ActionDef, EnemyDef, NonEmpty } from "../../../packages/core/src/index.ts";
 import { story } from "../bible/story.ts";
-import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import type { FoeHabit } from "../mechanics/types.ts";
 import type { Foe } from "./act1.ts";
 import { caseDefOf, debtWord, foeDefOf, hit, hits, leadOf, leadTo, line, move } from "./act1.ts";
 import { castName } from "./act2.ts";
-import { doubles } from "./gods.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
 import { fight } from "./keys.ts";
 import type { ParkLevel } from "./park-level.ts";
@@ -79,19 +73,11 @@ function bySetting(make: (at: ParkLevel) => EnemyDef): EnemyDef {
   return { ...easy, ...(whole.hp === easy.hp ? {} : { hardBaseHp: whole.hp }), pattern: { ...easy.pattern, actions }, ...(traits === undefined ? {} : { traits }) };
 }
 
-/** A rails' Bailiff (LN633): the park's health and first hook; the debt doubles the hook each turn he stands. */
-const RAILS: Foe = {
-  name: "Bailiff on the Rails",
-  hp: DEBT_TUNING.park.hp,
-  cycle: [move("Hook", "hook", hit(DEBT_TUNING.park.hit))],
-  traits: [{ id: "on_account", name: "On Velvet's Account", says: doubles(null) }],
-};
-
-/** The park's room: Velvet in front, then the rails' Bailiffs (DEBT_TUNING.park.rails of them). */
-export const PARK_ROOM: NonEmpty<FoeKey> = ["velvet", ...Array.from({ length: DEBT_TUNING.park.rails }, (): FoeKey => "rails_bailiff")];
+/** The park's room: Velvet, alone. */
+export const PARK_ROOM: NonEmpty<FoeKey> = ["velvet"];
 
 /** The Last Park's foes, in the order the room meets them, at the level as it stands (players/last-park.ts turns it). */
-const foes4 = (): readonly EnemyDef[] => [bySetting((at) => foeDefOf("velvet", velvet(at), { role: "velvet" })), bySetting((at) => foeDefOf("receiver", receiver(at), { role: "receiver" })), foeDefOf("rails_bailiff", RAILS, { role: "rails", core: "regular" })];
+const foes4 = (): readonly EnemyDef[] => [bySetting((at) => foeDefOf("velvet", velvet(at), { role: "velvet" })), bySetting((at) => foeDefOf("receiver", receiver(at), { role: "receiver" }))];
 
 /**
  * Act 4, as the story's act card names it: its one road is the pump room's Rest, then the park. The seam into it gives
