@@ -1,5 +1,6 @@
 // Everybody who fights is a painted figure, she and her foes (who.ts), and every fight stands in a painting (places.ts).
 
+import type { Cast } from '../../../../../packages/shell/src/cinema/scene.tsx';
 import { BAILIFF_OF } from '../../../content/gods.ts';
 import { game } from '../../../content/index.ts';
 import { treadOf, walkIn } from '../../people.ts';
@@ -18,6 +19,7 @@ import { picturesOf, placeOf, type PlaceId } from './places.ts';
 import { poolPlace } from './pool.ts';
 import { paintedScuff } from './scuff.ts';
 import { MARKS, SHEETS } from './sheets.ts';
+import { SPECIMENS, onBase } from './specimens.ts';
 import { paintedAs, sheetOf, type Person } from './who.ts';
 
 type Stands = { readonly enemy: string } | string;
@@ -76,7 +78,8 @@ export function paintsOf(id: PlaceId | null): Paints {
       const n = second.get(who.sheet) ?? 0, url = file(who.sheet), sheet = sheetOf(who.sheet)!;
       second.set(who.sheet, n+1);
       if (!who.pair && !who.acts.rooted && treadOf(name) !== null) { here.add(name); walkIn(here); }
-      return { ...(who.pair ? (pair ??= pairOf(url, sheet))(key) : who.alone ? highness(key, url, sheet) : name === 'velvet' ? withArm(paintedFoe(key, url, sheet, who.acts, n)) : paintedFoe(key, url, sheet, who.acts, n)), ...comesBy([url]) };
+      const cast = (c: Cast): Cast => (id === SPECIMENS ? onBase(c) : c);
+      return { ...(who.pair ? (pair ??= pairOf(url, sheet))(key) : who.alone ? highness(key, url, sheet) : name === 'velvet' ? withArm(paintedFoe(key, url, sheet, who.acts, n)) : cast(paintedFoe(key, url, sheet, who.acts, n))), ...comesBy([url]) };
     },
     ...(own?.cart ? { cart: own.cart } : {}),
     her: (key) => {

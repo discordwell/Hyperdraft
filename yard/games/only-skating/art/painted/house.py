@@ -2,10 +2,11 @@
 """The house at the last fight: everybody who ever chased Scuff, small, out of the pictures they fight in; and what is thrown, held up and stood on there.
 
   python3 house.py RAW     (after lay.py, whose pictures the people are cut from)
+  python3 house.py --her   her own sheet as the graphic of the last blow, made here where nobody has printed it by hand (prints.py)
 
-RAW/hh-tens.png, hh-slabs.png, hh-arm.png, hh-gifts.png and hh-line.png are the painted sheets (THINGS, LINE: what each has, left to right, row by row).
+RAW/hh-tens.png, hh-slabs.png, hh-arm.png, hh-gifts.png, hh-line.png and hh-label.png are the painted sheets (THINGS, LINE: what each has, left to right, row by row).
 Written: cutouts/house.webp (the people, two poses each, 1 of theirs a Scuff high), cutouts/her-things.webp, cutouts/her-line.webp (the moves
-on Her Highness's own line), and client/skin/cutouts/house-cuts.ts, which says where each lies (pane.ts reads it as any figure's).
+on Her Highness's own line), cutouts/case-things.webp (CASE), and client/skin/cutouts/house-cuts.ts, which says where each lies (pane.ts reads it as any figure's).
 """
 import json, re, sys
 from pathlib import Path
@@ -35,6 +36,8 @@ THINGS = {
 }
 #: The graphic's inks: black, bone, pink for what is red, and teal for what is green.
 INKS = [(22, 18, 18), (240, 230, 204), (236, 24, 142), (0, 158, 142)]
+#: What is left of a glass case of the Collector's, and what stood in it (specimens.ts).
+CASE = ["label", "tag", "shard", "base"]
 LINE = ["arm", "leap", "arabesque", "stag", "spin", "toe"]
 
 
@@ -44,12 +47,12 @@ def poses_of(name):
     return float(m[1]), {q: [float(v) for v in c.split(",")] for q, c in re.findall(r'"(\w+)": \[([^\]]*)\]', m[2])}
 
 
-def printed(page):
-    """The same as a skateboard's graphic, for the last blow of the game (prints.py): flat inks inside a black line, the blacks and the bones first."""
-    a = np.asarray(page).astype(float); on = a[..., 3] > 110; rgb = np.stack([ndimage.gaussian_filter(a[..., i], 1.1) for i in range(3)], -1); lum = rgb.mean(-1); hue = rgb.max(-1) - rgb.min(-1)
+def printed(page, px=1):
+    """The same as a skateboard's graphic, for the last blow of the game (prints.py): flat inks inside a black line, the blacks and the bones first. `px`: how many times as large as the people of the house it is painted."""
+    a = np.asarray(page).astype(float); on = a[..., 3] > 110; rgb = np.stack([ndimage.gaussian_filter(a[..., i], 1.1 * px) for i in range(3)], -1); lum = rgb.mean(-1); hue = rgb.max(-1) - rgb.min(-1)
     out = np.zeros_like(a); out[..., :3] = INKS[0]; out[lum > 104, :3] = INKS[1]
     for k, ink in ((0, INKS[2]), (1, INKS[3])): out[(hue > 46) & (rgb.argmax(-1) == k), :3] = ink
-    edge = on & ~ndimage.binary_erosion(on, iterations=2); out[edge, :3] = INKS[0]; out[..., 3] = np.where(on, 255, 0)
+    edge = on & ~ndimage.binary_erosion(on, iterations=round(2 * px)); out[edge, :3] = INKS[0]; out[..., 3] = np.where(on, 255, 0)
     return Image.fromarray(out.astype("uint8"))
 
 
@@ -85,8 +88,15 @@ def main(raw):
     for name, (x0, y0, x1, y1, mask) in zip(LINE, got):
         part = px[y0:y1, x0:x1].copy(); part[..., 3] = np.where(mask[y0:y1, x0:x1], part[..., 3], 0); part[..., :3] = 255
         moves.append((name, Image.fromarray(part).resize((round((x1 - x0) * k), round((y1 - y0) * k)), Image.LANCZOS), (0, (low - y0) * k)))
-    rows = {"HOUSE": packed(people, "house", UNIT, prints=True), "HER_THINGS": packed(things, "her-things", 100, prints=True), "HER_LINE": packed(moves, "her-line", 96, 640)}
+    im = Image.open(raw / "hh-label.png").convert("RGBA"); px = np.asarray(im); case = []
+    for name, (x0, y0, x1, y1, mask) in zip(CASE, cuts(im, len(CASE), 1)):
+        part = px[y0:y1, x0:x1].copy(); part[..., 3] = np.where(mask[y0:y1, x0:x1], part[..., 3], 0); k = 250 / (x1 - x0); one = Image.fromarray(bleed(part)).resize((250, max(1, round((y1 - y0) * k))), Image.LANCZOS); case.append((name, one, (125, one.height)))
+    rows = {"CASE_THINGS": packed(case, "case-things", 100), "HOUSE": packed(people, "house", UNIT, prints=True), "HER_THINGS": packed(things, "her-things", 100, prints=True), "HER_LINE": packed(moves, "her-line", 96, 640)}
     CUTS.write_text("// Written by art/painted/house.py: do not edit. Where everybody and everything of the last fight's house lies on its picture, as sheets.ts has it.\n\nimport type { Sheet } from './sheets.ts';\n\n" + "\n".join(f"export const {k} = {v} as const satisfies Sheet;" for k, v in rows.items()) + "\n")
 
 
-if __name__ == "__main__": main(Path(sys.argv[1]).resolve())
+def her():
+    printed(Image.open(OUT / "receiver.webp").convert("RGBA"), 2.6).save(OUT / "print/receiver.webp", quality=80, method=6, alpha_quality=92, exact=True)
+
+
+if __name__ == "__main__": her() if sys.argv[1] == "--her" else main(Path(sys.argv[1]).resolve())

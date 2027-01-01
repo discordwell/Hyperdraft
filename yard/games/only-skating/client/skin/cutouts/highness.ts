@@ -26,7 +26,7 @@ const SLABS = [1, 30, 75, 140] as const, THICK = .052, WIDE = .5;
 /** Clear air under her, in her heights, and how fast she sinks back to it once nothing lies there, s. */
 const AIR = .03, SINKS = .9, RISES = .34;
 /** How long a blow keeps her spinning, s, and how often round; and for how long after it both her arms are up. */
-const SPIN = { s: .62, turns: 2.5, up: .45 } as const;
+const SPIN = { s: .44, turns: 2, up: .5 } as const;
 /** How long the last blow stays a skateboard's graphic, ms (foes.ts has the same); when she begins to sink, and when she lies, and how far to the side by then, in her heights: where she stood Velvet stands next. */
 const GRAPHIC = 1300, STILL = 600, SWAN = { sinks: 420, lies: 1250, aside: .46 } as const;
 /** How high her leap carries her, and how high she spins home from it, in her heights. */

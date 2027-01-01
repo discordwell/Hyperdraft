@@ -333,8 +333,10 @@ export const BOSS_COMES = { there: 360, lit: 80, comes: 160, stands: 900, goes: 
 const CARDS_UNDER = 40;
 const BOSS_IN = { beat: "hold", ms: BOSS_COMES.there + BOSS_COMES.comes + CARDS_UNDER, press: "ends" } as const satisfies Beat;
 const BOSS_LIT = { beat: "hold", ms: BOSS_COMES.lit + BOSS_COMES.comes + CARDS_UNDER, press: "ends" } as const satisfies Beat;
+/** She has come out of Velvet: held as a boss's coming (LN620), her name as she is up on her toe where she means to stand. */
+const HER_IN = { beat: "hold", ms: HOLD.receiver } as const satisfies Beat, HER_THERE = Math.round(COMES_OUT.ms * (1 - COMES_OUT.waits));
 /** How long after this cue began the name of a boss, or of whoever a hard fight is against, is on its way, or null with neither coming in. */
-export const bossIn = (beats: readonly Beat[]): number | null => beats.includes(BOSS_IN) ? BOSS_COMES.there : beats.includes(BOSS_LIT) ? BOSS_COMES.lit : null;
+export const bossIn = (beats: readonly Beat[]): number | null => beats.includes(BOSS_IN) ? BOSS_COMES.there : beats.includes(HER_IN) ? HER_THERE : beats.includes(BOSS_LIT) ? BOSS_COMES.lit : null;
 /** The boss who waits in the dark of the place this step comes to, with how he is lit. */
 function waitsInDark(at: At): (Lit & { readonly who: FigureId; readonly uid: number }) | null {
   const him = bossComes(at) ? foesIn(at.obs).find((e) => litBy(e.enemy as string) !== null) : undefined;
@@ -1242,7 +1244,7 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     case LINE_EV.receiver: {
       // Hit at 1, the thing in her comes out (LN620): the gods' crack on Velvet, then a boss's hold.
       const v = velvetIn(at);
-      return [...(v === null ? [] : [stamp(FIG.foe(v), "debt")]), hold(HOLD.receiver, at.level)];
+      return [...(v === null ? [] : [stamp(FIG.foe(v), "debt")]), at.level === "off" ? hold(HOLD.receiver, at.level) : HER_IN];
     }
     case LINE_EV.skated:
       return [hold(HOLD.line, at.level)];
