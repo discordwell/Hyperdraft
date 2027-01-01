@@ -103,7 +103,9 @@ export function saidAt(d: Pick<Delivered<GameEvent>, "cue" | "beats">, said: Sai
   const c = d.cue;
   if (c.t === "event" && c.event.e === "mech" && c.event.by === DEBT) {
     const ev = SAID[c.event.ev], foe = c.event.about?.foe;
-    if (ev !== undefined) return { ev, n: c.event.n, ...(ev === "letGo" && foe !== undefined ? { foe: foe as number } : {}) };
+    // The god's own words stand between the quotes of what the rules say of it (mechanics/debt/said.ts).
+    const [, who, says] = (ev === "letGo" ? /^(The \w+) .*“(.+)”/.exec(c.event.told ?? "") : null) ?? [];
+    if (ev !== undefined) return { ev, n: c.event.n, ...(who === undefined || says === undefined ? {} : { told: says, who }), ...(ev === "letGo" && foe !== undefined ? { foe: foe as number } : {}) };
   }
   if (c.t === "event" && c.event.e === "mech" && c.event.by === LINE) {
     const ev = SAID_TO_READ[c.event.ev];

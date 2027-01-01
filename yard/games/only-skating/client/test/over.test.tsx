@@ -3,6 +3,7 @@
 // Regressions, all played by thumb or seen on film, 2026-12-24.
 
 import type { ComponentProps } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { newRun, seed } from "../../../../packages/core/src/index.ts";
@@ -15,10 +16,12 @@ import { game } from "../../content/index.ts";
 import { FIGHT_KEYS, STARTER } from "../../content/keys.ts";
 import { edit } from "../../test/helpers/fight.ts";
 import { lineFor, spotFight } from "../../test/helpers/spots.ts";
+import { LET_OFF_LINES } from "../../mechanics/debt/said.ts";
 import { story } from "../../bible/story.ts";
 import { ON_PHONE, besideStop, signWide, zineGeometry } from "../grid.tsx";
 import { HAND_PLACE } from "../hand-on.ts";
 import { landWide } from "../land.tsx";
+import { LetOff } from "../let-off.tsx";
 import { position } from "../lesson.ts";
 import { openingLines, overSpeaker, saidBy, saidLines } from "../fight.tsx";
 import { cornerSizes } from "../margins.ts";
@@ -116,6 +119,12 @@ it("words that are open on a phone leave free what they are weighed against: eve
       expect(at.x + tip.w <= anchor.x || at.x >= anchor.x + anchor.w, `run ${n}, ${s.id}`).toBe(true);
     }
   }
+});
+
+// A line goes out of a can whose letters are drawn one by one, and a letter it has not got would stop the page.
+it("the can has every letter of whatever the gods may say", () => {
+  const sky = { x: 0, y: 0, w: 1280, h: 400 } as const;
+  for (const told of LET_OFF_LINES) expect(renderToStaticMarkup(<LetOff said={{ ev: "letGo", n: 1, told }} on="desk" stage={sky} wide={1280} top={0.1} />), told).toContain("data-let-off");
 });
 
 // Whoever says something on a page of the story is in its picture. Regression (somebody new to it, 2026-12-27): Wheels spoke on

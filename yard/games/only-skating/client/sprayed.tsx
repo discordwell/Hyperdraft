@@ -41,6 +41,17 @@ const LETTERS = {
   t: { wide: 0.32, strokes: [[[0.12, 0.12], [0.13, 0.86], [0.21, 1], [0.35, 0.95]], [[-0.02, 0.43], [0.32, 0.41]]] },
   u: { wide: 0.45, strokes: [[[0, 0.42], [0.02, 0.87], [0.2, 1.01], [0.42, 0.82]], [[0.43, 0.42], [0.45, 1.01]]] },
   y: { wide: 0.46, strokes: [[[0, 0.42], [0.23, 0.98]], [[0.46, 0.41], [0.22, 1.12], [0, 1.36]]] },
+  b: { wide: 0.46, strokes: [[[0, -0.02], [0.01, 1.01]], [[0.01, 0.6], [0.22, 0.41], [0.45, 0.6], [0.42, 0.88], [0.2, 1.01], [0.01, 0.88]]] },
+  d: { wide: 0.48, strokes: [[[0.44, 0.54], [0.24, 0.4], [0.04, 0.58], [0.05, 0.86], [0.22, 1.01], [0.43, 0.86]], [[0.45, -0.02], [0.47, 1.01]]] },
+  g: { wide: 0.48, strokes: [[[0.44, 0.52], [0.24, 0.4], [0.04, 0.58], [0.05, 0.86], [0.22, 1], [0.43, 0.84]], [[0.45, 0.4], [0.46, 1.14], [0.26, 1.36], [0.02, 1.27]]] },
+  i: { wide: 0.07, strokes: [[[0.02, 0.42], [0.03, 1.01]], [[0.02, 0.16], [0.05, 0.19]]] },
+  k: { wide: 0.43, strokes: [[[0, -0.02], [0.01, 1.01]], [[0.4, 0.42], [0.03, 0.74]], [[0.13, 0.66], [0.43, 1.01]]] },
+  m: { wide: 0.74, strokes: [[[0, 0.42], [0.01, 1.01]], [[0.01, 0.62], [0.19, 0.41], [0.35, 0.53], [0.36, 1.01]], [[0.36, 0.62], [0.54, 0.41], [0.71, 0.53], [0.73, 1.01]]] },
+  v: { wide: 0.44, strokes: [[[0, 0.42], [0.22, 1.01]], [[0.44, 0.41], [0.22, 1.01]]] },
+  w: { wide: 0.68, strokes: [[[0, 0.42], [0.17, 1.01]], [[0.17, 1.01], [0.34, 0.5]], [[0.34, 0.5], [0.51, 1.01]], [[0.51, 1.01], [0.68, 0.41]]] },
+  "'": { wide: 0.08, strokes: [[[0.07, -0.02], [0.03, 0.21]]] },
+  "?": { wide: 0.44, strokes: [[[0, 0.18], [0.2, -0.02], [0.43, 0.15], [0.24, 0.46], [0.21, 0.68]], [[0.19, 0.98], [0.22, 1]]] },
+  "!": { wide: 0.08, strokes: [[[0.05, -0.02], [0.04, 0.68]], [[0.02, 0.98], [0.05, 1]]] },
   ",": { wide: 0.1, strokes: [[[0.08, 0.95], [0.08, 1.04], [0, 1.2]]] },
   ".": { wide: 0.06, strokes: [[[0.02, 0.98], [0.05, 1]]] },
   G: { wide: 0.74, strokes: [[[0.69, 0.14], [0.4, 0], [0.1, 0.2], [0.02, 0.55], [0.18, 0.92], [0.46, 1.01], [0.71, 0.85], [0.72, 0.57]], [[0.73, 0.57], [0.42, 0.58]]] },
@@ -85,6 +96,19 @@ function pullsOf(text: string, x: number, y: number, high: number, gap: number):
 }
 /** A word in one curve. */
 export const word = (...as: Parameters<typeof pullsOf>): string => pullsOf(...as).map((p) => p.d).join("");
+/** How far a word goes, and where in it a can that stood too long would run: at the foot of every letter with a stem. */
+export function measured(text: string, x: number, high: number, gap: number): { readonly wide: number; readonly stems: readonly number[] } {
+  const from = x, stems: number[] = [];
+  for (const c of text) {
+    if (c === " ") {
+      x += high * 0.42;
+      continue;
+    }
+    if ("bhiklmnrt".includes(c)) stems.push(Math.round(x + 2));
+    x += (LETTERS[c as keyof typeof LETTERS].wide * 0.72 + gap) * high;
+  }
+  return { wide: Math.ceil(x - from), stems };
+}
 
 /** The box the name is sprayed in. */
 export const SPRAYED = { w: 960, h: 520 } as const;

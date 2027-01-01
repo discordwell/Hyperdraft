@@ -32,7 +32,7 @@ import { blessingNumbers } from "./blessings.ts";
 import { foeLabel } from "../line/payload.ts";
 import { partDid } from "../line/parts.ts";
 import { part } from "../../content/keys.ts";
-import { OWNER_LINE } from "./observe.ts";
+import { saidAsItWent } from "./said.ts";
 import { debtTuning } from "./tuning.ts";
 import { numberWord } from "../line/say.ts";
 
@@ -150,10 +150,10 @@ export function letGo(es: EncSim, s: DebtState, id: number, feat: string): void 
   s.owed = s.owed.filter((d) => d.id !== id);
   if (!s.letGo.includes(id)) s.letGo.push(id);
   const his = s.standing.find((b) => b.debt === id);
-  // 2026-12-13, LN264: the owner's line, built as given, said once for each debt a feat lets go (promise 23).
+  // What its god says to it, once (promise 23): the owner's line to the first of a run (said.ts).
   if (!s.said.includes(id)) {
     s.said.push(id);
-    emitMech(es, DEBT, DEBT_EV.letGo, id, () => `${capital(gods[debt.god].name)} lets the debt go for ${feat}. “${OWNER_LINE}”`, his === undefined ? undefined : { foe: his.uid as EnemyUid });
+    emitMech(es, DEBT, DEBT_EV.letGo, id, () => `${capital(gods[debt.god].name)} lets the debt go for ${feat}. “${saidAsItWent(s, id, Number(es.run.seed))}”`, his === undefined ? undefined : { foe: his.uid as EnemyUid });
   }
   if (his !== undefined) sendOff(es, s, his.uid as EnemyUid);
 }

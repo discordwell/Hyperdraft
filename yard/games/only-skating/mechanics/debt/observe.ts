@@ -15,11 +15,8 @@ import { sendOff, turnSaid, waitsFor } from "./bailiff.ts";
 import { blessingDef, blessingsOf } from "./blessings.ts";
 import { openDebt } from "./fight.ts";
 import { PUMP_ACT, moreEach } from "./price.ts";
+import { OWNER_LINE, saidAsItWent } from "./said.ts";
 import { DEBT_TUNING, debtTuning } from "./tuning.ts";
-
-/** 2026-12-13, LN264: the owner's line, built as given: said each time a debt goes by a feat. */
-export const OWNER_LINE = "yeah, consequences are for other people.";
-
 
 /** A god's name as a sentence opens with it ("The Carver"). */
 const God = (k: Kind): string => gods[k].name.replace(/^the /, "The ");
@@ -58,8 +55,8 @@ export function debtObserve(es: EncSim, s: DebtState): Json {
       const n = e.hp > 0 ? waitsFor(es, e) : 0;
       return n > 0 ? [{ uid: e.uid as number, turn: Math.max(1, es.enc.turn) + n, n }] : [];
     }),
-    // The state keeps which debts went this fight (`said`), not the step: the owner's line stays up for the fight it was said in.
-    line: s.said.length > 0 ? OWNER_LINE : null,
+    // The state keeps which debts went this fight (`said`), not the step: what the gods said last stays up for the fight it was said in.
+    line: s.said.length > 0 ? saidAsItWent(s, s.said.at(-1)!, Number(es.run.seed)) : null,
   };
   return view as unknown as Json;
 }
