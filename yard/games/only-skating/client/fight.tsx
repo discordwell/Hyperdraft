@@ -43,7 +43,7 @@ import { sceneOf } from "../content/act1.ts";
 import { castName } from "../content/act2.ts";
 import { game } from "../content/index.ts";
 import { PARK } from "../content/park.ts";
-import { OWNER_LINE } from "../mechanics/debt/observe.ts";
+import { OWNER_LINE } from "../mechanics/debt/said.ts";
 import { countedFx } from "../mechanics/line/boards.ts";
 import { TAKES_ALL_NEXT } from "../mechanics/line/park.ts";
 import { setLinePoints } from "../mechanics/line/counts.ts";
@@ -714,14 +714,14 @@ export const GODS = "The dark gods";
 
 /**
  * A moment of the gods as a line said over the stage, in a person's words (T7 r1 p1 fixer, 2026-12-15; the lookers'
- * found 1, 2 and 7). A feat that lets a debt go is the owner's line to the letter (LN264, 2026-12-13: OWNER_LINE, the
- * bible's `gods/let-off`); a Bailiff come in names his god, from the page's
+ * found 1, 2 and 7). A debt let go is answered by its god (mechanics/debt/said.ts), the first of a run with the owner's line
+ * to the letter (LN264, 2026-12-13); a Bailiff come in names his god, from the page's
  * own debts; most health cut says how much.
  */
 export function saidLines(said: Said, mech: FightMech | null): readonly Line_[] {
   switch (said.ev) {
     case "letGo":
-      return [{ by: GODS, text: OWNER_LINE }];
+      return [{ by: said.who ?? GODS, text: said.told ?? OWNER_LINE }];
     case "bailiff": {
       const god = mech?.debt.owed.find((d) => d.id === said.n)?.god ?? null;
       return [{ by: null, text: god === null ? "A Bailiff has come for what you owe." : `${godName(god).charAt(0).toUpperCase()}${godName(god).slice(1)}'s Bailiff has come for what you owe.` }];

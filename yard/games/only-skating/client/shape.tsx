@@ -242,7 +242,7 @@ export type FightMech = { readonly line: LineView; readonly debt: DebtView };
  * owner's line, LN264), a Bailiff come in for a debt; and the last fight's two turns, Velvet held up at 1 and the Receiver come out of her, which
  * stand until her next action (slice.tsx `onSettle`). `n` is the event's own (a debt's id).
  */
-export type Said = { readonly ev: "letGo" | "bailiff" | "hangs" | "receiver" | "takesAll" | "enough"; readonly n: number; /** The rule's own words for it. */ readonly told?: string; /** The Bailiff of a debt let go, who is on his way out while it is said. */ readonly foe?: number };
+export type Said = { readonly ev: "letGo" | "bailiff" | "hangs" | "receiver" | "takesAll" | "enough"; readonly n: number; /** The rule's own words for it; of a debt let go, what its god says. */ readonly told?: string; /** And which god says it. */ readonly who?: string; /** The Bailiff of a debt let go, who is on his way out while it is said. */ readonly foe?: number };
 
 /** She has gone round (`LINE_EV.round`): which round of her turn it is, whether it is the fight's first, and when, on which replay's clock. */
 export type Rounded = { readonly n: number; readonly first: boolean; readonly replay: number; readonly at: number };

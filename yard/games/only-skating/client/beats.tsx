@@ -40,7 +40,7 @@ import { GOES_DOWN, READ_MS } from "../../../packages/shell/src/stage/timing.ts"
 import { melee } from "../../../packages/shell/src/stage/beats.ts";
 import { blowPause } from "../../../packages/shell/src/stage/weight.ts";
 import { game } from "../content/index.ts";
-import { OWNER_LINE } from "../mechanics/debt/observe.ts";
+import { LET_OFF_LINES } from "../mechanics/debt/said.ts";
 import { foeLineOf } from "../mechanics/line/data.ts";
 import { FOE_EV, FOE_STATUS } from "../mechanics/line/foes.ts";
 import { handAt } from "../mechanics/line/hand.ts";
@@ -105,7 +105,7 @@ export const HOLD = {
    * caption's reader takes over each of its letters (T7 r2, looker-rules 5: at 1400 ms the line stood about 1.5 s, 54
    * letters, too short to read while the eye was on the landing). Where the fight goes on it stands until she acts.
    */
-  letGo: 1000 + 60 * OWNER_LINE.length,
+  letGo: 1000 + 60 * Math.max(...LET_OFF_LINES.map((l) => l.length)),
   /** What the golden hand gives besides its coin waits till the coin's stamp is off the same place. */
   coin: 280,
   /** The golden hand with motion off: the two hands together, long enough to be seen. */
