@@ -194,7 +194,7 @@ export function steps(): readonly Step<At>[] {
       then: [],
       good: (now) => onLine(now) > 0,
       // The sign of Grip stands by her health from here on, with a 0.
-      answer: (now) => `My line's still up. A ride takes a spin off it, but a flip goes first. It hits for ${lands(now)}. And with no Grip they knocked me off: ${lineTuning(game).wipeOut.hp} health and an energy. Hand tricks give me Grip.`,
+      answer: (now) => `My line's still up. The ride would have taken my spin, but a flip goes in its place. It hits for ${lands(now)}. And with no Grip they knocked me off: ${lineTuning(game).wipeOut.hp} health and an energy. Hand tricks give me Grip.`,
       wrong: "He's still up, and my line's gone.",
     },
     {
