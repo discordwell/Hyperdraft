@@ -151,6 +151,8 @@ type RideOnProps = {
   readonly choosing: { readonly says: string; readonly left: number; readonly done: ActionKey | null } | null;
   /** She has no Grip, and nobody has hold of her: whatever throws her off a ride does it for that. */
   readonly noGrip: boolean;
+  /** A card of her hand that she has played already, in words. */
+  readonly again: string | null;
   /** Where a small sign is told the first time. */
   readonly floor: Floor | null;
   /** Somebody waits for her answer. */
@@ -212,7 +214,7 @@ export function RideOn(props: RideOnProps) {
           {priced !== null && claimsOf(priced).map((s, i) => <Claim key={i} says={s} />)}
         </TailFace>
       </ActionButton>
-      {props.floor !== null && <SignTold form={props.form} on={props.floor} parts={priced?.bill.parts ?? null} noGrip={props.noGrip} keeps={priced === null || props.keeps === null || props.keeps.would ? null : keepsSaid(props.keeps)} />}
+      {props.floor !== null && <SignTold form={props.form} on={props.floor} parts={priced?.bill.parts ?? null} noGrip={props.noGrip} keeps={priced === null || props.keeps === null || props.keeps.would ? null : keepsSaid(props.keeps)} goes={priced?.rides?.decays ?? null} again={quiet ? null : props.again} />}
     </>
   );
 }

@@ -422,7 +422,7 @@ export function termsFor(g: Game): GameTerms {
     mark("heckled", "Seen Before"),
     mark("shorthanded", "Shorthanded"),
     mark("framed", "Stuck to Him"),
-    { id: "stale", name: "Stale", kind: "term", forms: ["stale"], short: `The same card again in one line counts ${stepsSaid(t)}.`, rules: only("line.stale"), glyph: "stale" },
+    { id: "stale", name: "Stale", kind: "term", forms: ["stale"], short: `When you play the very same card again in one line it counts ${stepsSaid(t)}, in all it does. Another card of that name counts in full.`, rules: only("line.stale"), glyph: "stale" },
     { id: "round", name: "Round", kind: "term", forms: ["gone round", "rounds in a turn"], short: "Under No Brakes, all you play from one trick to that same card again, in one turn.", rules: only("line.stale") },
     { id: "sand", name: "Sand", kind: "term", forms: ["Sand"], short: about("line.marks", "Sand")[0] ?? "", rules: only("line.marks"), page: about("line.marks", "Sand"), glyph: "sand" },
 

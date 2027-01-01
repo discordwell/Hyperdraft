@@ -4,7 +4,7 @@
 
 import type { CardFace } from "../../../packages/shell/src/game.ts";
 import type { SortCardView } from "../../../packages/shell/src/ui/sort.ts";
-import { againLine } from "../mechanics/line/stale.ts";
+import { againLine, againTold } from "../mechanics/line/stale.ts";
 import type { FightMech, SkateObs } from "./shape.tsx";
 import { mechOf } from "./shape.tsx";
 import { countingLess } from "./signs.tsx";
@@ -18,6 +18,12 @@ export const scuffsOf = (share: number): Scuffs => (share === 0 ? 3 : share < 0.
 export function againOf(h: { readonly uid: number }, mech: FightMech | null): string | null {
   const uid = String(h.uid), share = mech?.line.worn[uid];
   return share === undefined ? null : againLine(share, mech!.line.wornBefore.includes(uid) ? "line" : "turn");
+}
+
+/** Of the first stale card of her hand, what is told of that once (sign-told.tsx); null with none. */
+export function againFirst(o: SkateObs | null): string | null {
+  const mech = mechOf(o), h = o?.screen.view !== "encounter" ? undefined : o.screen.hand.find((x) => mech?.line.worn[String(x.uid)] !== undefined);
+  return h === undefined || mech === null ? null : againTold(h.name, mech.line.worn[String(h.uid)]!, mech.line.wornBefore.includes(String(h.uid)) ? "line" : "turn");
 }
 
 /** A card as a Scry lays it out. */
