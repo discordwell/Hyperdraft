@@ -40,6 +40,7 @@ import { wayOf } from "../../content/keys.ts";
 import { Chipper, feedOf, mealOf } from "../chipper.tsx";
 import { BoardSign, noLanding } from "../board-sign.tsx";
 import type { Over, Seen } from "../costs.ts";
+import { asideOf } from "../his-deed.tsx";
 import type { OverHead } from "../does.tsx";
 import { OverHim, overSays, overWide } from "../does.tsx";
 import { Pile, Undo, Wheel } from "../grip.tsx";
@@ -147,12 +148,12 @@ function skateAt(l: FightLayout, under: number = TOP.foot): { readonly x: number
 const SKATE_W = 190, SKATE_H = 40;
 
 /** What stands over each of them, how large it is drawn, and where its middle and its foot are: in his own column, over nobody's head and nothing of another's (signs.ts). */
-function overRows(l: FightLayout, foes: readonly { readonly uid: number; readonly intent: OverHead | null; readonly over: Over | undefined; readonly stops: boolean }[], W: number) {
+function overRows(l: FightLayout, foes: readonly { readonly uid: number; readonly intent: OverHead | null; readonly over: Over | undefined; readonly stops: boolean }[], W: number, aside: (uid: number) => number = () => 0) {
   const splash = foes.length >= CROWDED ? OVER_HEAD.crowd : OVER_HEAD.splash, sign = (OVER_HEAD.deed * splash) / OVER_HEAD.splash, signs = cornerSizes(W, true);
   const row = [...l.foes].sort((a, b) => a.feet.x - b.feet.x), way = (i: number, j: number): number => (row[j] === undefined ? (j < i ? 2 * (row[i]!.feet.x - foesPart(W).from) : 2 * (W - PHONE.gap - row[i]!.feet.x)) : Math.abs(row[j]!.feet.x - row[i]!.feet.x));
   const all = foes.map(({ uid, intent, over, stops }): Bearer => {
     const i = row.findIndex((x) => x.uid === uid), f = placeOf(l, uid), side = f.intent.starts === true ? 1 : f.intent.ends === true ? -1 : 0;
-    return { uid, x: f.intent.x - side * OVER_HEAD.half, left: way(i, i - 1), right: way(i, i + 1), foot: f.intent.y, side, wide: (of) => overWide(intent, over, stops, splash * of, sign * of) * l.u, high: (of) => splash * of * l.u };
+    return { uid, x: f.intent.x - side * OVER_HEAD.half - aside(uid) * f.height, left: way(i, i - 1), right: way(i, i + 1), foot: f.intent.y, side, wide: (of) => overWide(intent, over, stops, splash * of, sign * of) * l.u, high: (of) => splash * of * l.u };
   });
   const stood = signsStand(all, l.foes.filter((f) => foes.some((x) => x.uid === f.uid)).map((f) => f.head!), [{ x: signs.x, y: 0, w: W - signs.x, h: signs.foot }], { from: foesPart(W).from - PHONE.gap, to: W - PHONE.gap });
   return {
@@ -421,7 +422,7 @@ export function PhoneFight(props: Props) {
   const herSide = { [TIP_STANDS]: `foot ${overIron(l)} ${10 * l.u} ${400 * l.u}` };
   const look = landLook(l, { phone: true, w: box.size.w, to: box.size.w }, holdsOf([...lands.values()], costs, would), text);
   // What each will do, over his head: nobody's over another's.
-  const { does, rows } = overRows(l, foes.map((e) => ({ uid: e.uid as number, intent: overHead(e, enc, { costs, lost, moves }, mech, would?.then.deeds), over: costs.blows.get(e.uid as number), stops: stops.has(e.uid as number) })), box.size.w);
+  const { does, rows } = overRows(l, foes.map((e) => ({ uid: e.uid as number, intent: overHead(e, enc, { costs, lost, moves }, mech, would?.then.deeds), over: costs.blows.get(e.uid as number), stops: stops.has(e.uid as number) })), box.size.w, (uid) => asideOf(mech?.line.daemons, uid));
   const asking = asksOver(mech, does, box.size.w);
   const picked = aim === null ? undefined : held.hand.find((x) => x.uid === aim), aimName = aim === null ? "" : picked === undefined ? "the card" : cardLabel(picked);
   const heldUid = dragged ?? aim;

@@ -25,6 +25,9 @@ export function hangsOn(deeds: readonly DeedView[], uid: number, then: Readonly<
   return now === undefined || partsOf(now).length === 0 ? null : { now, then: then?.[String(uid)] ?? null };
 }
 
+/** How far to the left of his middle what he will do stands, as a share of his height: in the turn of the axe, which is over his head then. */
+export const asideOf = (deeds: readonly DeedView[] | undefined, uid: number): number => (deeds?.find((d) => d.uid === uid)?.axe === true ? 0.58 : 0);
+
 type Part = "seen" | "arms" | "boards" | "under" | "belly" | "times" | "off";
 const partsOf = (d: DeedView): readonly Part[] => [
   ...(d.seen === undefined ? [] : ["seen" as const]), ...(d.held === undefined ? [] : ["arms" as const]), ...(d.boards === undefined ? [] : ["boards" as const]),
