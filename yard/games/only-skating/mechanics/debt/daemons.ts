@@ -145,7 +145,7 @@ function stands(es: EncSim, s: DebtState, uid: EnemyUid, debt: number, from: num
   const e = enemyByUid(es, uid), his = e === null ? null : daemonOf(es.game.content.enemies[e.enemy]);
   if (e === null || his === null) return;
   const key = e.enemy as string;
-  s.standing.push({ uid: uid as number, debt, god: his.god, size: his.size, from: firstTurn(es, from), bodies: ONE_BAR.has(key) ? manyAt(debtTuning(es.game), key, es.run.act) : 1, ...(key === DAEMONS.hands.great ? { roll: (Math.imul(Number(es.run.seed), 31) + 977 * debt) | 0 } : {}) });
+  s.standing.push({ uid: uid as number, debt, god: his.god, size: his.size, from: firstTurn(es, from), looks: firstTurn(es, from) + debtTuning(es.game).looks, bodies: ONE_BAR.has(key) ? manyAt(debtTuning(es.game), key, es.run.act) : 1, ...(key === DAEMONS.hands.great ? { roll: (Math.imul(Number(es.run.seed), 31) + 977 * debt) | 0 } : {}) });
 }
 
 /** Puts one of them on the board: he sits out the turn he comes in, as anybody does. */

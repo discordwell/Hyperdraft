@@ -3,13 +3,13 @@
 // costs, over the same fight without him.
 //
 //   node games/only-skating/players/daemons.ts --runs 20 [--from 0] [--players ahead,genre] [--gifts none,likes,all] [--regular] [--limit 1500] --out runs.jsonl [--doors doors.jsonl]
-//   node games/only-skating/players/daemons.ts --price doors.jsonl [--arms him,mark,gate] [--gods spin,hands] [--acts 1,2] [--part 0/4] [--limit 200] --out price.jsonl
+//   node games/only-skating/players/daemons.ts --price doors.jsonl [--arms him,mark,gate] [--gods spin,hands] [--acts 1,2] [--part 0/4] [--as careful] [--limit 200] --out price.jsonl
 //   node games/only-skating/players/daemons.ts --read runs.jsonl ... | price.jsonl ...
 //
 // `--doors` keeps the run as it stands before each plain fight from an act's fifth row on, and before each boss. `--price` goes into that stop from
 // there, owing nobody, and then once for each arm: the stop is his own, or under his mark, or he stands beside the boss. The
 // run is the same and so are its dice, so the two differ by him alone. A fight given up after so many seconds of thinking is out of
-// the page for every arm. Players are last-park.ts's.
+// the page for every arm. Players are last-park.ts's; `--as` has one of them fight every door, whoever came to it.
 
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
@@ -238,11 +238,11 @@ type Told = { readonly row: RunRow | Priced; readonly doors: readonly Door[] };
 
 if (!isMainThread && (workerData as { readonly daemons?: true } | null)?.daemons === true) {
   compareRiskWrites(false);
-  const { doors: file, difficulty, limit } = workerData as { readonly doors: string | null; readonly difficulty: Difficulty; readonly limit: number }, doors = file === null ? [] : rowsIn<Door>([file]), bots = new Map<string, Bot>();
+  const { doors: file, difficulty, limit, as } = workerData as { readonly doors: string | null; readonly difficulty: Difficulty; readonly limit: number; readonly as: string | null }, doors = file === null ? [] : rowsIn<Door>([file]), bots = new Map<string, Bot>();
   const botOf = (name: string): Bot => bots.get(name) ?? (bots.set(name, playerBy(name)), bots.get(name)!);
   parentPort!.on("message", (j: Job) => {
     const kept: Door[] = [];
-    const row = "run" in j ? playRun(j.run.player, j.run.gifts, j.run.seed, difficulty, botOf(j.run.player), limit, (d) => void kept.push(d)) : price(doors[j.door]!, j.arm, botOf(doors[j.door]!.player), limit);
+    const row = "run" in j ? playRun(j.run.player, j.run.gifts, j.run.seed, difficulty, botOf(j.run.player), limit, (d) => void kept.push(d)) : price(doors[j.door]!, j.arm, botOf(as ?? doors[j.door]!.player), limit);
     parentPort!.postMessage({ row, doors: kept } satisfies Told);
   });
 } else if (isMainThread && process.argv[1]?.endsWith("players/daemons.ts") === true) {
@@ -260,7 +260,7 @@ if (!isMainThread && (workerData as { readonly daemons?: true } | null)?.daemons
       jobs = doors.flatMap((d, door) => (!acts.includes(d.act) || door % parts !== part ? [] : ["none", ...arms.filter((a) => (a === "gate") === d.boss).flatMap((a) => gods.map((g) => `${a}-${g}`))].filter((arm, _, all) => all.length > 1 && !done.has(`${d.player}:${d.seed}:${d.act}:${d.stop} ${arm}`)).map((arm) => ({ door, arm }))));
     }
     await Promise.all(Array.from({ length: Math.min(Number(arg("--workers") ?? availableParallelism()), jobs.length) }, () => new Promise<void>((resolve, reject) => {
-      const w = new Worker(new URL(import.meta.url), { workerData: { daemons: true, doors: price ?? null, difficulty, limit: Number(arg("--limit") ?? (price === undefined ? 1500 : 200)) } });
+      const w = new Worker(new URL(import.meta.url), { workerData: { daemons: true, doors: price ?? null, difficulty, as: arg("--as") ?? null, limit: Number(arg("--limit") ?? (price === undefined ? 1500 : 200)) } });
       const next = (): void => { const j = jobs.shift(); if (j === undefined) void w.terminate().then(() => resolve()); else w.postMessage(j); };
       w.on("message", (t: Told) => {
         appendFileSync(out, `${JSON.stringify(t.row)}\n`);

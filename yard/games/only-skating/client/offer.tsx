@@ -283,7 +283,7 @@ function ComerClose(props: { readonly at: string; readonly who: Comer; readonly 
         </span>
         <span data-words="rules">{who.says} {who.blow}</span>
         <span className="row" style={{ gap: 7, alignItems: "center", flexWrap: "nowrap", marginTop: 2 }}>
-          <Named title="This sends him home" line="Land it in front of him, whatever health he has left."><LandLabel /></Named>
+          <Named title="This sends him home" line="Land it in front of him, whatever health he has left. He gets one turn first."><LandLabel /></Named>
           <Ways ways={who.ways} god={god} deck={props.deck} px={z.px} says />
         </span>
         {best !== null && <Named title="Nearest landing" line={BEST_SAYS}><BestSoFar way={who.ways[0]!} god={god} bar={best} px={z.px * 0.8} /></Named>}

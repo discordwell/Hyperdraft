@@ -26,8 +26,8 @@ export type Feat = "ultimate" | "hatTrick" | "fourByFour" | "groove";
 /** A feat found on a bar: what it is, the kind that leads it (an Ultimate's or a 4x4's; null for a Hat Trick or a Groove), the kinds its symbols are of, and the symbols it uses. */
 export type FeatFound = { readonly feat: Feat; readonly kind: Kind | null; readonly kinds: readonly Kind[]; readonly uses: BarRead };
 
-/** One a feat may send home: whose he is and his rank. `id`: his uid, or in the last fight the debt's; one who is several bodies is there once for each. */
-export type Ask = { readonly id: number; readonly god: Kind; readonly size: Size };
+/** One a feat may send home: whose he is and his rank. `id`: his uid, or in the last fight the debt's; one who is several bodies is there once for each. `later`: he gets a turn first, and no trick counts yet (`DebtTuning.looks`). */
+export type Ask = { readonly id: number; readonly god: Kind; readonly size: Size; readonly later?: true };
 
 /**
  * What `settle` reads: the bar as she lands (or as it stands, for the counter), and those it may send home. `first`: what a kind's first trick on the bar
@@ -222,9 +222,9 @@ export function featsOn(bar: BarRead, size: Size): readonly FeatFound[] {
 
 /** The one function (2.6): what a landing on `i.bar` sends home, and the shortage for one more. */
 export function settle(i: SettleIn): Settlement {
-  const places = i.asks.map((d) => placeOf(formsOf(d.size).filter((f) => takes(f, d.god))));
+  const asks = i.asks.filter((d) => d.later !== true), places = asks.map((d) => placeOf(formsOf(d.size).filter((f) => takes(f, d.god))));
   const paid = packMost(i.bar, places);
-  const sends = (paid?.at ?? []).map((at, j) => ({ id: i.asks[at]!.id, feat: paid!.feats[j]! }));
+  const sends = (paid?.at ?? []).map((at, j) => ({ id: asks[at]!.id, feat: paid!.feats[j]! }));
 
   const first = i.first ?? 0;
   const next = sends.length < places.length ? pack(i.bar, places, sends.length + 1, false, first) : null;

@@ -17,7 +17,7 @@ import { SCREEN_SEED, andList, blowsOf, callWave, capitalize, cloneState, encSim
 import { gods } from "../../bible/story.ts";
 import { counterWords, settle } from "../feats.ts";
 import type { Settlement } from "../feats.ts";
-import { daemonsStanding, debtOf, debtsOwed, featsInput, gainedOf, godsWatch, lineOf } from "../state.ts";
+import { daemonsStanding, debtOf, debtsOwed, featsInput, gainedOf, godsWatch, lineOf, looksIn } from "../state.ts";
 import { toCome as stillToCome } from "../debt/daemons.ts";
 import type { Bar, BarRead, Blow, Decayed, DeedView, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, Lot, MarkDoes, Moment, SpotDone, SpotMoved, ThingPrice } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, barSize, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
@@ -84,7 +84,7 @@ const settlementNow = (es: EncSim, s: LineState, fells: readonly number[] = []):
  * The counter under the bar and its outlines (promise 22), from `feats.ts` `settle` on `state.ts` `featsInput`.
  */
 export function counterOf(es: EncSim, s: LineState): { readonly words: string | null; readonly missing: Bar } {
-  const settled = settlementNow(es, s), words = counterWords(settled, featsInput(es, emptyBar()).asks.length, godsWatch(es));
+  const settled = settlementNow(es, s), words = counterWords(settled, featsInput(es, emptyBar()).asks.filter((a) => a.later !== true).length, godsWatch(es));
   return { words, missing: words === null ? emptyBar() : { ...settled.missing } };
 }
 
@@ -112,6 +112,13 @@ function goesHome(es: EncSim, { sends }: Settlement, fells: readonly number[]): 
   const who = up.flatMap((x) => ((n) => (n === 0 || fells.includes(x.uid) ? [] : [n < x.bodies || x.bodies > 1 ? `${numberWord(n)} of ${named(es, x.uid)}` : named(es, x.uid)]))(Math.min(x.bodies, went.get(x.uid) ?? 0)));
   const one = who.length === 1 && !/ of /.test(who[0]!);
   return { debts, says: [...(who.length === 0 ? [] : [`${capitalize(andList(who))} ${one ? "goes" : "go"} home.`]), letGoWords(es, debts)].filter((x) => x !== "").join(" ") };
+}
+
+/** Whom this line would send home if he had had his turn (`DebtTuning.looks`), where the landing leaves him: that it doesn't yet. */
+function notYet(es: EncSim, s: LineState, fells: readonly number[]): string | null {
+  const all = featsInput(es, barLands(es, s), fells), now = new Set(settle(all).sends.map((x) => x.id)), then = settle({ ...all, asks: all.asks.map(({ later: _, ...a }) => a) });
+  const who = daemonsStanding(es).filter((x) => !fells.includes(x.uid) && !now.has(x.uid) && looksIn(es, x) > 0 && then.sends.some((y) => y.id === x.uid));
+  return who.length === 0 ? null : `Your trick doesn't send ${andList(who.map((x) => named(es, x.uid)))} home yet: ${who.length === 1 && who[0]!.bodies === 1 ? "he gets" : "they get"} a turn first.`;
 }
 
 /** A running sum as the button shows it: rounded down once, as the landing rounds (`landing.ts`). */
@@ -266,8 +273,9 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   const pile = pileWords(es, landing, run);
   if (pile !== null) words.push(pile);
   if (landing.door !== undefined) words.push(landing.door.says);
-  const gone = home.says;
+  const gone = home.says, yet = notYet(es, s, landing.fells);
   if (gone !== "") words.push(gone);
+  if (yet !== null) words.push(yet);
   // The place may win the fight for it as the turn ends.
   const mark = markDoes(es, landing, goesOn, run), blows = goesOn || landing.endsFight ? undefined : blowsAfter(es, run, (uid) => go.has(uid) || (landing.fells.includes(uid) && !landing.up.includes(uid)));
   if (mark !== null) words.push(mark.says);
@@ -357,8 +365,9 @@ export function thingPrice(now: EncSim, line: LineState): ThingPrice | null {
   const pile = pileWords(es, landing, run);
   if (pile !== null) words.push(pile);
   if (landing.door !== undefined) words.push(landing.door.says);
-  const gone = home.says;
+  const gone = home.says, yet = notYet(es, s, landing.fells);
   if (gone !== "") words.push(gone);
+  if (yet !== null) words.push(yet);
   const mark = markDoes(es, landing, goesOn, run);
   if (mark !== null) words.push(mark.says);
   if (goesOn) words.push("Your turn goes on.");

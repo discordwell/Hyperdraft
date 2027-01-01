@@ -98,6 +98,9 @@ export function edit(game: Game, s: GameState, change: (es: EncSim) => void): Ga
   return c;
 }
 
+/** The same with every daemon's first turn behind him, so that his trick counts (`DebtTuning.looks`). */
+export const hadTurn = (game: Game, s: GameState): GameState => edit(game, s, (es) => { const d = debtIn(game, es.state); d.standing = d.standing.map((x) => ({ ...x, looks: 0 })); });
+
 /**
  * A copy of the state whose hand holds exactly these cards, in this order (each the first card of its key not already
  * taken, wherever it was), the rest of its hand put back on the draw pile, and `energy` to play them with. A planted

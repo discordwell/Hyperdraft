@@ -47,9 +47,11 @@ export function giftPrice(game: Game, run: RunState, god: Kind): GiftPrice {
 }
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+/** What is said wherever his trick is (`DebtTuning.looks`). */
+export const turnFirst = (many: boolean): string => `${many ? "They get" : "He gets"} one turn first.`;
 /** One who comes, as the map says him when he is pointed at: "Three Skinners: 50 health each. Land, and one of them swings. ..." */
 export const comerWords = (c: Comer): string =>
-  [`${cap(COUNTED(c.n, c.key))}${c.people === null ? "" : `, after ${c.people}`}: ${c.hp} health${c.n === 1 ? "" : c.key === "weeper" ? " between them" : " each"}.`, c.says, c.blow, `${c.asks} That sends ${him(c.key, c.n > 1)} home.`].filter((x) => x !== "").join(" ");
+  [`${cap(COUNTED(c.n, c.key))}${c.people === null ? "" : `, after ${c.people}`}: ${c.hp} health${c.n === 1 ? "" : c.key === "weeper" ? " between them" : " each"}.`, c.says, c.blow, `${c.asks} That sends ${him(c.key, c.n > 1)} home. ${turnFirst(c.n > 1)}`].filter((x) => x !== "").join(" ");
 
 /** What a stop of the map says more of to somebody who owes (core `run.atStop`): that his mark hangs there, who he is at his own stop, or who stands beside the act's boss. */
 export function debtAtStop(game: Game, _: unknown, run: RunState, __: unknown, stop: { readonly id: string }): string | null {

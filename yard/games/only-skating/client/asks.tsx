@@ -24,9 +24,9 @@ type WayThen = Extract<AsksThen, readonly unknown[]>[number];
 export const asksThen = (then: Numbers["debts"] | undefined, id: number): AsksThen => (then === undefined ? null : (then[String(id)] ?? PAID));
 
 /** Who asks: one of them by his uid, or in the last fight a debt by its own number, with the trick in words and in pictures. */
-export type Asking = { readonly id: number; readonly god: Kind; readonly asks: string; readonly ways: readonly AskWay[] };
+export type Asking = { readonly id: number; readonly god: Kind; readonly asks: string; readonly ways: readonly AskWay[]; /** He gets a turn first, and no trick sends him home yet. */ readonly later?: boolean };
 /** Everybody who asks for a trick in this fight. */
-export const askingIn = (debt: FightMech["debt"]): readonly Asking[] => [...debt.daemons.map((d) => ({ id: d.uid, god: d.god, asks: d.asks, ways: d.ways })), ...debt.owed].filter((a) => a.ways.length > 0);
+export const askingIn = (debt: FightMech["debt"]): readonly Asking[] => [...debt.daemons.map((d) => ({ id: d.uid, god: d.god, asks: d.asks, ways: d.ways, later: d.looks > 0 })), ...debt.owed].filter((a) => a.ways.length > 0);
 
 /** A trick she has for him is marked under its sign, since every kind's sign keeps its own colour; in a feat that pays, the signs are dark on the stamp. */
 const LIT: CSSProperties = { boxShadow: "0 2px 0 var(--hot)" };
@@ -80,14 +80,14 @@ function Way(props: { readonly way: AskWay; readonly then: WayThen | undefined; 
 export const Or = (props: { readonly h: number }) => <span aria-hidden="true" data-or="" style={{ width: 0, height: props.h, borderLeft: "2px solid currentColor", opacity: 0.35, transform: "rotate(16deg)", flex: "none" }} />;
 
 /** The feats that send him home, over the line as it lies: the one this landing does it with alone, once it does. In words under the pointer. */
-export function Asks(props: { readonly debt: Pick<Asking, "ways" | "asks">; readonly then: AsksThen; readonly px: number; readonly style?: CSSProperties }) {
+export function Asks(props: { readonly debt: Pick<Asking, "ways" | "asks" | "later">; readonly then: AsksThen; readonly px: number; readonly style?: CSSProperties }) {
   const { asks } = props.debt, paid = props.then === PAID;
   const paying = props.debt.ways.filter((w) => w.pays);
   const ways = paying.length > 0 ? paying : props.debt.ways;
-  const tip = useTip({ title: "What sends him home", line: `${asks} Each trick in your line counts for one of them.` }, { focusable: false });
+  const tip = useTip({ title: "What sends him home", line: `${asks} Each trick in your line counts for one of them.${props.debt.later === true ? " Not yet: he gets a turn first." : ""}` }, { focusable: false });
   const then: readonly WayThen[] = props.then === null || props.then === UNSURE || props.then === PAID ? [] : props.then;
   return (
-    <span {...tip} data-asks="" {...(paid ? { "data-would-pay": "" } : {})} role="img" aria-label={asks} style={{ pointerEvents: "auto", display: "inline-flex", alignItems: "center", gap: 3, whiteSpace: "nowrap", lineHeight: 1, color: "var(--paper)", filter: "drop-shadow(0 1px 1px var(--ink))", ...(paid ? { borderRadius: 4, boxShadow: "0 0 0 2px var(--hot)" } : {}), ...props.style }}>
+    <span {...tip} data-asks="" {...(paid ? { "data-would-pay": "" } : {})} {...(props.debt.later === true ? { "data-later": "" } : {})} role="img" aria-label={asks} style={{ pointerEvents: "auto", ...(props.debt.later === true ? { opacity: 0.5 } : {}), display: "inline-flex", alignItems: "center", gap: 3, whiteSpace: "nowrap", lineHeight: 1, color: "var(--paper)", filter: "drop-shadow(0 1px 1px var(--ink))", ...(paid ? { borderRadius: 4, boxShadow: "0 0 0 2px var(--hot)" } : {}), ...props.style }}>
       {ways.map((w, i) => (
         <span key={w.feat} style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
           {i > 0 && <Or h={props.px} />}

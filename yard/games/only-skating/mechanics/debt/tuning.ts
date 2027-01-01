@@ -38,6 +38,9 @@ export const DEBT_TUNING: DebtTuning = {
   },
   // What a mark takes off her, past her Block: the axe and the whip have a blow, the flies and the hand have none.
   marks: { spin: [12, 20, 30], grind: [0, 0, 0], hands: [0, 0, 0], flip: [8, 12, 18] },
+  // He gets one turn before his trick counts. Without it the trick sent home 64 in 100 of those met on Act 2's road, most of them before they had
+  // done anything, and those cost her less than nobody (2027-01-01; docs/yard/only-skating/daemons.md, 5).
+  looks: 1,
   // Double coin under a mark: of 162 times a test player could go round one, it went in 3 times (2027-01-01).
   markPays: 2,
   regular: { hp: 0.65, hit: 0.5 },
