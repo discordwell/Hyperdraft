@@ -3,6 +3,7 @@
 // says how each move looks. A sheet that is not laid yet (art/painted/lay.py) leaves him as he was: a row may be here before
 // its pictures are.
 
+import { HELD } from '../../blows.ts';
 import type { Acts } from './foes.ts';
 import { looksLike } from '../../../content/keys.ts';
 import { standsIn } from '../../stands-in.ts';
@@ -12,7 +13,7 @@ import { SHEETS, type Sheet } from './sheets.ts';
 export const STEEL = [1.13, 1.11, 1.08] as const;
 
 /** `pair`: two of them are one picture (pair.ts), and none of the rest is asked of them. */
-export type Person = { readonly sheet: string; readonly acts: Acts; readonly pair?: true };
+export type Person = { readonly sheet: string; readonly acts: Acts; readonly pair?: true; /** She moves as nobody else does (highness.ts), and none of the rest is asked of her. */ readonly alone?: true };
 /** What a move looks like: as he shows it, and as it lands. One pose is both. */
 type Looks = Readonly<Record<string, readonly [shown: string, lands: string] | string>>;
 
@@ -91,9 +92,9 @@ const WHO: Readonly<Record<string, Person>> = {
   // Every second turn she is in the air for the whole of it, where nothing reaches her.
   heel: daemon('heel', {}, { leaps: { by: 'air', pose: 'draws', up: .24 } }), seen_it: daemon('seen_it'), too_much: daemon('too_much', {}, { boss: true, fills: { by: 'spellbound', poses: [[0, 'stands'], [1, 'second']] } }),
   two_for_one: daemon('two_for_one'), two_for_one_half: daemon('two_for_one_half'), fine_print: daemon('fine_print'), told_you_so: daemon('told_you_so', {}, { boss: true }),
-  velvet: person('velvet', { 'Make an Offer': 'stands', Shove: BLOW, 'Reach Out of Her': 'hangs' }, { boss: true, shadow: [.44, .01, 1.12] }),
-  // Every second turn its hook goes into her guard and tears it off her, and it shows that the turn before.
-  receiver: person('receiver', { Reach: 'second', Hooks: BLOW, 'Take It All': 'takes' }, { boss: true, last: true }),
+  // At 1 she hangs there, and somebody else's arm comes out of her collar (highness.ts `withArm`).
+  velvet: person('velvet', { 'Make an Offer': 'stands', Shove: BLOW, 'One Arm': 'hangs' }, { boss: true, shadow: [.44, .01, 1.12], shows: { [HELD]: 'hangs' }, blows: { any: { drawn: 'draws', lands: 'lands' }, [HELD]: { drawn: 'hangs', lands: 'hangs' } } }),
+  receiver: { ...person('receiver'), alone: true },
 };
 
 /** How a foe is painted, or null for one whose pictures are not all here. */

@@ -50,7 +50,7 @@ const THINGS: Readonly<Record<string, string>> = {
   poles: "two striped poles", shelves: "shelves", pots: "stack of cooking pots", gap: "arrow jumping a gap", beam: "girder with a crowd on either end", pot: "steaming cauldron, pot on legs", fists: "raised fist", plank: "girder, two men",
   case: "glass case, dome", sea: "three keyholes", ledges: "six squares", rope: "rope between two posts", shadow: "sundial", water: "pipe pouring water, waves", stars: "steel plate with a hole", frame: "skateboard on a wall", letter: "closed envelope", number: "door open a little",
   paddle: "two magnets, horseshoes", cloth: "cracked slab, broken stone", hand: "stone hand, broken fingers", shapes: "dashed outlines, dotted squares", curtain: "empty arch, archway", pane: "cracked glass case, broken glass", wall: "notice board, writing", marks: "floor with two streaks", hung: "hanging hook, coat hanger", deep: "steps down, arrow",
-  receiver: "dancer's shoe on a slab",
+  receiver: "dancer on one toe on a slab",
 };
 
 const CARD = "On a card", PAGE = "On the page", RULE = "In a place's rule", PLACES = "The places";

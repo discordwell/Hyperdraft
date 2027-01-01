@@ -41,7 +41,7 @@ import { evenOf, levelled } from "./level.ts";
 /** The acts a foe is met in: the gods' daemons in every act (a debt brings them, a card calls one into any fight); the rest their own. */
 export const actsOf = (spec: FoeSpec): readonly ActNo[] => (spec.kind === "daemon" ? [1, 2, 3, 4] : [spec.act]);
 
-/** Core's role for a foe's kind: Velvet and the Receiver are the Last Park's bosses. */
+/** Core's role for a foe's kind: Velvet and Her Highness are the Last Park's bosses. */
 export const ROLE: Readonly<Record<FoeKind, string>> = { plain: "regular", hard: "elite", boss: "boss", daemon: "regular", park: "boss" };
 
 // ---- a foe's moves ----------------------------------------------------------------------------------------------------

@@ -42,7 +42,7 @@ function plays(s: GameState): GameState | undefined {
   return done?.ok === true ? done.state : undefined;
 }
 /** The fight on Hard, she with a debt and more health than any turn takes. */
-const opens = (key: string): GameState => unhurt(fightOf(game, fight(key), [...STARTER, ...STARTER], { difficulty: "hard", act: FIGHTS[key]!.act, debt: (d) => ({ ...d, owed: [{ id: 1, god: "flip", blessing: "edge", act: 1, from: "stash" }] }) }));
+const opens = (key: string): GameState => unhurt(fightOf(game, fight(key), [...STARTER, ...STARTER], { difficulty: "hard", act: FIGHTS[key]!.act, debt: (d) => ({ ...d, owed: [{ id: 1, god: "flip", blessing: "edge", act: 1, from: "stash", road: { his: null, marks: [] } }] }) }));
 
 it("shows every loss of hers as a blow with its number, and no number of nothing, on every place", () => {
   const out: string[] = [];

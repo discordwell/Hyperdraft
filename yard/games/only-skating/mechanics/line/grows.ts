@@ -1,8 +1,8 @@
 // The foes whose hit grows by itself, and what each will hit for the next time it makes the move it shows: a foe with a move
 // that is harder each time it comes round (the Provost's pistol,
-// the Cook's cleaver, the Collector's "Off the floor, please"), and the Receiver, whose interest goes up every turn, in
+// the Cook's cleaver, the Collector's "Off the floor, please"), and Her Highness, whose interest goes up every turn, in
 // Velvet or out of her. The number is the rule's own: the move's next action in the foe's own
-// order, and for the Receiver its next move whole, off the copy that prices the ride, since what it takes of her Block is in it. A hit that grows by what she does or by who stands (a ride past the Hungry Tick, a Trooper beside a
+// order, and for Her Highness its next move whole, off the copy that prices the ride, since what it takes of her Block is in it. A hit that grows by what she does or by who stands (a ride past the Hungry Tick, a Trooper beside a
 // Trooper) is not one of these: its foe's trait says it.
 
 import type { ActionDef, EncSim, EnemyState, EnemyUid } from "../../../../packages/core/src/index.ts";
@@ -58,7 +58,7 @@ export function wouldHit(es: EncSim, uid: EnemyUid): number | null {
   return n === null ? null : comesTo(es, e, n);
 }
 
-/** The foes whose shown hit will be harder the next time with nothing done about it: what each hit of it will be then, and whether it is every turn. `next`: what the Receiver hits for in her next turn if she rides on now; `again`: those who make the move they show in that turn again. */
+/** The foes whose shown hit will be harder the next time with nothing done about it: what each hit of it will be then, and whether it is every turn. `next`: what Her Highness hits for in her next turn if she rides on now; `again`: those who make the move they show in that turn again. */
 export function growing(es: EncSim, next: Blow | undefined, again: readonly number[] = []): LineView["grows"] {
   const kit = { factors: hitFactors(es.game.content.tuning), table: statusTableOf(es.game) };
   return es.enc.enemies.flatMap((e): LineView["grows"] => {

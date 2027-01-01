@@ -54,9 +54,9 @@ export const walkIn = (these: Iterable<string>): void => void (walking = new Set
 export const walksHimself = (foe: string): boolean => walking.has(foe) || walking.has(looksLike(foe));
 
 /** Whether a foe hangs in the air as she stands, so that she needs nothing under her feet. The owner, 31 December 2026: "remember that Velvet can't touch the ground!" */
-export const hangsInAir = (foe: string): boolean => foe === "velvet";
+export const hangsInAir = (foe: string): boolean => foe === "velvet" || foe === "receiver";
 /** Whether a foe holds something up before his head as he stands: where there is no room over that, what he will do stands behind his head. */
-export const raisesOf = (foe: string): boolean => foe === "pay_wagon" || foe === "cook" || foe === "velvet";
+export const raisesOf = (foe: string): boolean => foe === "pay_wagon" || foe === "cook" || foe === "velvet" || foe === "receiver";
 /** Who has only his voice as far as she is who rides by: the colonel on his wagon, and his trumpet. */
 export const hasTrumpet = (foe: string): boolean => foe === "pay_wagon";
 
@@ -78,7 +78,7 @@ const DOWNS_BY: Readonly<Partial<Record<string, Readonly<Record<string, Downed>>
   pay_wagon: { blow: "back" }, critic: { blow: "back" }, velvet: { blow: "back" }, lord: { blow: "back", reach: "under", order: "under", carts: "under", pieces: "under" },
   knight: { turn: "back", wall: "back" }, knight_captain: { turn: "back", wall: "back" }, oathless: { offer: "back", back: "back" }, framer: { straighten: "back", frames: "back" }, mummer: { fist: "under", cue: "back" },
   skinner: { all: "back" }, weeper: { all: "under" }, heel: { all: "back" }, two_for_one: { all: "thrown" },
-  brute: { blow: "thrown", fist: "thrown", grab: "thrown" }, cook: { knife: "under", grab: "under", gong: "back" }, prizefighter: { all: "thrown" },
+  brute: { blow: "thrown", fist: "thrown", grab: "thrown" }, cook: { knife: "under", grab: "under", gong: "back" }, prizefighter: { all: "thrown" }, receiver: { all: "thrown" },
   no_spin: { all: "under" }, no_grind: { all: "under" }, no_hands: { all: "under" }, no_flip: { all: "under" },
 };
 export function downsHer(foe: string, using: string | undefined, swing: Swing): Downed {

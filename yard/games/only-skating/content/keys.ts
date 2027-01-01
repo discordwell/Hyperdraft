@@ -1,6 +1,6 @@
 // The ids the pack, the modules, the forks and the tests name each other by (the T4 architect, round 1, 2026-12-13;
 // round 4, 2026-12-20). Cards and parts are section 6.3's of docs/yard/only-skating/mechanic/synthesis.md (round 5);
-// foes are round 1's, each keyed by its role, with the gods' daemons, Velvet and the Receiver
+// foes are round 1's, each keyed by its role, with the gods' daemons, Velvet and Her Highness
 // added; fights are the story's page (`bible/story.ts` `page`, its key, party and spot), its three bosses and the Last
 // Park. No key carries a word of the title or a cast name (test/story.test.ts). Owned by the T4 architect.
 
@@ -439,7 +439,7 @@ export const BOSSES: Readonly<Record<string, FightSpec>> = {
   "a3-collection": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, like: "a3-boss", way: { name: "The Collection", opens: "Now you're standing under it." } },
   // Called by the pool's own name, the one the opening gives it and the act bears (2026-12-24).
   "a3-deep": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, like: "a3-boss", way: { name: "The Deep End", opens: "It's deeper than it looks." } },
-  // The Last Park (2.10): every spot's bonus and the Ultimate bonus; Velvet, then the Receiver.
+  // The Last Park (2.10): every spot's bonus and the Ultimate bonus; Velvet, then Her Highness.
   "a4-park": { act: 4, tier: "boss", party: "collectors", spot: "bowl", first: false },
 };
 

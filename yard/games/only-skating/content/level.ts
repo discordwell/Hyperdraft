@@ -70,7 +70,7 @@ export function evenOf(act: 1 | 2 | 3): number | null {
 /**
  * The share of that health a foe has again on Regular, where his fight asks more of a small deck than the
  * others' do: the Giant hits every turn, harder the longer he stands, and two of twelve fell to him; the Pay Wagon fires every turn, at somebody with next to no Block who is there for the first time. The
- * Prizefighter with the whole of it would be larger than the Receiver is there (LN601).
+ * Prizefighter with the whole of it would be larger than Her Highness is there (LN601).
  */
 const APART: Readonly<Record<string, number>> = { giant: 0.62, pay_wagon: 0.916, prizefighter: 0.9 };
 

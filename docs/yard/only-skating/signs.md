@@ -229,7 +229,7 @@ would cost her has the splash alone, with −3 or −6.
 
 | Place | The thing | Its number | It wakes when | Marks | It pays |
 | --- | --- | --- | --- | --- | --- |
-| The Last Park | `receiver` | 48: the Block it wears, and till it is out what it will wear for her debts | never | **harder**, with no number: how much of it counts stands in the hit over its head |  |
+| The Last Park | `receiver`, a dancer on one toe on a slab | 48: the Block Her Highness stands on, and till she is out what she will have for the debts | never | **harder**, with no number: how much of it counts stands in the hit over its head |  |
 
 Beside that hit stands a **struck-out shield** (`no-guard`) in the turns in which it takes her Block before it hits if she rides.
 
@@ -273,7 +273,7 @@ the park. Everything else that was a word, and what stands there now:
 | LAND and RIDE ON at the Pay Wagon | "A plate off", "2 plates off" | the plate and the health it takes: 40, 80 |
 | LAND | "All down" | the mark for one who falls, × how many |
 | LAND, a grown line | "Ultimate" | its star, which stands there already |
-| LAND in the park | "Lets it out" | the receiver, awake |
+| LAND in the park | "Lets her out" | the dancer, awake |
 | LAND on a thing (bells, pots, hole) | "each", "on the pots" | the thing and the number it takes |
 | Under a debt's Bailiff | "or" between its ways | a thin stroke |
 | By the wheel, once a turn | "First card −1", "First grind 0", on a phone "1st −1" | a card's back, or the kind's sign, with the energy's drop: −1, 0 |
@@ -330,7 +330,7 @@ if it is landed on him, and what is seized does not.
 13. **Clocks and eyes**: `long` and `up_late` are clocks for counts of tricks and of turns ridden; `scout`, `seen` and
     `unread` are three eyes. A count of tricks is a trick with its number, of turns ridden the ride's arrow with its number;
     the eye is only the scout's.
-14. **Things drawn twice from now on**, unless the old one goes: bell, letter, wheel, receiver (`hook`), frame (`framed`).
+14. **Things drawn twice from now on**, unless the old one goes: bell, letter, wheel, frame (`framed`).
     The drawing in `things.ts` stays in each case.
 
 ## Rules too crooked for a number
