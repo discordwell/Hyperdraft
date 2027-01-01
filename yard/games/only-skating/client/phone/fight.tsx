@@ -51,7 +51,7 @@ import { BossName, bossName, laidName } from "../boss-name.tsx";
 import { HerHouse, isOver } from "../her-house.tsx";
 import { ParkDark } from "../park-dark.tsx";
 import { CrowdAsk, CrowdSign } from "../crowd.tsx";
-import { asksWhom, cardSeen, hisChip, newcomers, lessOff, goesRound, saidAsHeStands, choiceWords, endsOn, stillStopped, nothingDone, overHead, FEED_LINE, OWN_LAYER, OnceOff, OverStage, StageTake, pressBeside, choiceSays, costSays, freePlay, laidChips, landedOn, noted, playAt, playsOf, cardGoes, cardMeets, lineGoes, styleOf, saidBy, saidLines, boardLine, openingLines, getsNext, rideLeaves, wholeLine } from "../fight.tsx";
+import { asksWhom, cardSeen, hisChip, newcomers, lessOff, goesRound, saidAsHeStands, choiceWords, endsOn, stillStopped, nothingDone, ruleFirst, overHead, FEED_LINE, OWN_LAYER, OnceOff, OverStage, StageTake, pressBeside, choiceSays, costSays, freePlay, laidChips, landedOn, noted, playAt, playsOf, cardGoes, cardMeets, lineGoes, styleOf, saidBy, saidLines, boardLine, openingLines, getsNext, rideLeaves, wholeLine } from "../fight.tsx";
 import { OwesMark, PartPops, popsAt } from "../pops.tsx";
 import { chalkedRects, clearOfChalk } from "../chalked.ts";
 import { GOES_UP, ON_HEAD, STRIP_ON_HEAD, hopped, onItsHead } from "../on-head.ts";
@@ -674,7 +674,7 @@ export function PhoneFight(props: Props) {
         </div>
       </div>
       <span {...herSide} style={{ display: "contents" }}><Asked onAsk={setAsksRide}>
-        <RideOn form="phone" floor={m.said == null && speaks && boardLine(o, deal) !== null ? null : { x: beside.x, w: beside.w, foot: l.kerb.y - 4 - (mech !== null && owesBeside(mech.debt, bare).length > 0 ? OWES_ROW : 0) }} turn={m.obs?.turn ?? null} name={name} price={m.obs?.turn?.sticker == null ? undefined : costs.prices.get(m.obs.turn.sticker)} parts={costs.tail} thing={thing} block={enc.block} open={(mech?.line.cards.length ?? 0) > 0} noGrip={mech?.line.grip === 0 && mech.line.marks.grabbedBy === null} offSign={offSign(mech?.line ?? null, false)} choosing={choice === null ? null : { says: choiceWords(choice), left: choice.remaining, done }} asked={asksFirst(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} playing={theirs || (enc.pending !== null && choice === null) || (store.lesson() !== null && !legal.has(m.obs?.turn?.sticker ?? ""))} hp={m.obs?.run.hp ?? null} />
+        <RideOn form="phone" floor={(m.said == null && speaks && boardLine(o, deal) !== null) || (mech !== null && ruleFirst(mech.line, enc)) ? null : { x: beside.x, w: beside.w, foot: l.kerb.y - 4 - (mech !== null && owesBeside(mech.debt, bare).length > 0 ? OWES_ROW : 0) }} turn={m.obs?.turn ?? null} name={name} price={m.obs?.turn?.sticker == null ? undefined : costs.prices.get(m.obs.turn.sticker)} parts={costs.tail} thing={thing} block={enc.block} open={(mech?.line.cards.length ?? 0) > 0} noGrip={mech?.line.grip === 0 && mech.line.marks.grabbedBy === null} offSign={offSign(mech?.line ?? null, false)} choosing={choice === null ? null : { says: choiceWords(choice), left: choice.remaining, done }} asked={asksFirst(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} playing={theirs || (enc.pending !== null && choice === null) || (store.lesson() !== null && !legal.has(m.obs?.turn?.sticker ?? ""))} hp={m.obs?.run.hp ?? null} />
       </Asked></span>
       {/* The card up or under the finger, whole, over the plates its top reaches: it is what is being read. */}
       {peeked !== null && peek !== null && (
