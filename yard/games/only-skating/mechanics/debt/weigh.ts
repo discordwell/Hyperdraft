@@ -27,7 +27,7 @@ import { cardLineOf, symbolsAt } from "../line/data.ts";
 import type { Bar, BarRead, BlessingId, Debt, DebtRun, DebtTuning, Kind, PerAct, Road, Size } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
 import { blessingDef, blessingNumbers } from "./blessings.ts";
-import { sizeAt } from "./daemons.ts";
+import { sizeAt, timesAt } from "./daemons.ts";
 import { giftPrice } from "./price.ts";
 import { LAST_GATE, hisStops } from "./road.ts";
 import { debtTuning } from "./tuning.ts";
@@ -238,14 +238,15 @@ const STOOD = 0.5;
 const per = (n: PerAct, act: number): number => n[Math.min(3, Math.max(1, act)) - 1]!;
 
 /** What a debt costs where it is met, his trick reckoned in: `road`, his own fight; `gate`, the act's boss with him beside; `mark`, a fight under his mark. */
-function metAt(t: DebtTuning, debt: { readonly god: Kind; readonly act: number }, mu: BarRead): { readonly road: number; readonly gate: number; readonly mark: number } {
+function metAt(t: DebtTuning, debt: { readonly god: Kind; readonly act: number; readonly held?: number }, mu: BarRead): { readonly road: number; readonly gate: number; readonly mark: number } {
   const less = (where: "road" | "gate"): number => 1 - STOOD * featChance(sizeAt(debt.act, where), debt.god, mu);
-  return { road: per(t.weigh.him, debt.act) * less("road"), gate: per(t.weigh.gate, debt.act) * less("gate"), mark: per(t.weigh.mark, debt.act) };
+  const times = timesAt(t, debt.held);
+  return { road: per(t.weigh.him, debt.act) * times * less("road"), gate: per(t.weigh.gate, debt.act) * times * less("gate"), mark: per(t.weigh.mark, debt.act) };
 }
 
 /** What a debt still costs her, by what of its road lies ahead: his own fight or the boss with him beside, the cheaper of the two, and his marks. */
-export function debtCost(t: DebtTuning, debt: { readonly god: Kind; readonly act: number; readonly road: Road }, mu: BarRead): number {
-  if (debt.act > LAST_GATE) return t.weigh.last;
+export function debtCost(t: DebtTuning, debt: { readonly god: Kind; readonly act: number; readonly road: Road; readonly held?: number }, mu: BarRead): number {
+  if (debt.act > LAST_GATE) return t.weigh.last * timesAt(t, debt.held);
   const { road, gate, mark } = metAt(t, debt, mu);
   return (debt.road.his === null ? gate : Math.min(road, gate)) + MET * debt.road.marks.length * mark;
 }
@@ -258,7 +259,7 @@ export function stopCosts(game: Game, r: DebtRun, run: RunState): ReadonlyMap<St
   // To a tenth: the page's own sums differ from a server's in the last places, and the map is to be the same in both.
   const tenth = (c: StopCost): StopCost => ({ more: Math.round(c.more * 10) / 10, last: Math.round(c.last * 10) / 10 });
   return new Map([...his].map(([id, all]) => [id, tenth(all.reduce<StopCost>((c, x) => {
-    const met = metAt(t, { god: x.god, act: Number(run.act) }, mu);
+    const met = metAt(t, { god: x.god, act: Number(run.act), ...(x.held === undefined ? {} : { held: x.held }) }, mu);
     return x.is === "mark" ? { ...c, more: c.more + met.mark } : x.is === "gate" ? { ...c, more: c.more + met.gate } : { more: c.more + met.road, last: c.last + met.gate };
   }, { more: 0, last: 0 }))] as const));
 }

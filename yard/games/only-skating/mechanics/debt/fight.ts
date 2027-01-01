@@ -16,14 +16,15 @@
 //
 // Nothing here writes the line's state (L62): the line is read through `mechanics/state.ts` and its public events.
 
-import type { ActionCardDef, Amount, CardFace, CardUid, EncSim, EnemyUid, FallenFoe, Game, HitAnswer, IncomingHit, MechEvent, MechFault, TurnEnd } from "../../../../packages/core/src/index.ts";
+import type { ActionCardDef, Amount, CardFace, CardUid, CaseDef, EncSim, EnemySlot, EnemyUid, FallenFoe, Game, HitAnswer, IncomingHit, MechEvent, MechFault, Op, RunState, TurnEnd, WaveDef } from "../../../../packages/core/src/index.ts";
 import { addBlock, cardId, createCard, emitMech, gainPlace, opsIn, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import { blessingWorks, debtRunOf, goesHomeNow } from "../state.ts";
-import type { BlessingId, DebtState, Sends } from "../types.ts";
+import type { BlessingId, DebtRun, DebtState, Sends } from "../types.ts";
 import { DEBT, DEBT_EV, DEBT_FOE_EVS, KINDS, LINE, LINE_EV } from "../types.ts";
 import { foe } from "../../content/keys.ts";
-import { DAEMONS, HALF, NAMES, SIGNED_GOD, SIZES, bringNext, callIn, comesApart, daemonCame, daemonOf, fightOf, forget, nameIn, numbersOf, ofDebt, roomIsHis, sendOff, sitsOut, toCome } from "./daemons.ts";
+import type { DaemonLot } from "./daemons.ts";
+import { DAEMONS, HALF, NAMES, ONE_BAR, SIGNED_GOD, SIZES, bringNext, callIn, comesApart, daemonCame, daemonOf, fightOf, forget, godOfFight, healthAt, lotsOf, nameIn, numbersOf, ofDebt, roomIsHis, sendOff, sitsOut, timesAt, toCome } from "./daemons.ts";
 import { blessingNumbers } from "./blessings.ts";
 import { LAST_GATE, hereOf } from "./road.ts";
 import { saidAsItWent } from "./said.ts";
@@ -82,6 +83,26 @@ export function debtInit(es: EncSim): DebtState {
   if (boss) bringNext(es, s);
   if (blessingWorks(es, "overgrowth")) addBlock(es, { unit: "player" }, sized(es.game, "overgrowth", "block"));
   return s;
+}
+
+/** His own fights as they have been met already, by how many times himself he was. */
+const MET = new WeakMap<CaseDef, Map<number, CaseDef>>();
+/** His own fight as this run meets it (core `run.meets`): he who comes last is as much bigger as what she held when she took his blessing makes him, and his people before him are as ever. */
+export function hisFightMet(game: Game, r: DebtRun, run: RunState, kase: CaseDef): CaseDef {
+  const god = godOfFight(kase.id as string), debt = god === null ? undefined : r.owed.find((d) => d.god === god && d.road.his !== null && d.road.his === run.map?.at), t = debtTuning(game), times = timesAt(t, debt?.held);
+  if (god === null || times === 1) return kase;
+  const known = MET.get(kase) ?? new Map<number, CaseDef>(), had = known.get(times);
+  if (had !== undefined) return had;
+  const act = Number(run.act), he = (hard: boolean): DaemonLot => lotsOf(t, god, act, hard, times).at(-1)!, { key, n } = he(false), hp = (hard: boolean): number => healthAt(t, key, act, "road", hard, times) * (ONE_BAR.has(key) ? n : 1);
+  const slot = (x: EnemySlot): EnemySlot => ({ ...x, hp: hp(false), hardHp: hp(true) });
+  const blow = (ops: readonly Op[] | undefined, hard: boolean): readonly Op[] | undefined => ops?.map((op) => (op.op === "attack" && typeof op.amount !== "number" ? { ...op, amount: { ...op.amount, per: he(hard).stepsIn } } : op));
+  const last = kase.waves.length - 1;
+  const met: CaseDef = last < 0
+    ? { ...kase, enemies: kase.enemies.map(slot) as unknown as CaseDef["enemies"] }
+    : { ...kase, waves: kase.waves.map((w, i): WaveDef => (i < last ? w : { ...w, enemies: w.enemies.map(slot) as unknown as WaveDef["enemies"], ...(w.onIn === undefined ? {} : { onIn: blow(w.onIn, false)! }), ...(w.hardOnIn === undefined ? {} : { hardOnIn: blow(w.hardOnIn, true)! }) })) };
+  known.set(times, met);
+  MET.set(kase, known);
+  return met;
 }
 
 /** Her turn's start: whoever is only just in sits it out; Callus's Block. */

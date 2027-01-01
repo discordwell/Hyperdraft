@@ -80,7 +80,7 @@ export function layRoad(game: Game, map: MapState, owed: readonly Debt[]): Road 
 // ---- on the map ------------------------------------------------------------------------------------------------------
 
 /** What a stop of the act's map is to a debt: his mark hangs there, he stands there himself, or he stands beside the act's boss. */
-export type HisStop = { readonly is: "mark" | "him" | "gate"; readonly debt: number; readonly god: Kind };
+export type HisStop = { readonly is: "mark" | "him" | "gate"; readonly debt: number; readonly god: Kind; /** What she held as she took it (`Debt.held`). */ readonly held?: number };
 
 /** The debts of the run as the map has them: those of its act, in the order they were taken. */
 const debtsOn = (run: RunState, r: Pick<DebtRun, "owed"> | null = debtRunOf(run)): readonly Debt[] => (r?.owed ?? []).filter((d) => d.act === Number(run.act));
@@ -95,7 +95,7 @@ const behind = (map: MapState, id: StopId): boolean => map.taken.includes(id) ||
 export function hisStops(run: RunState, r?: Pick<DebtRun, "owed">): ReadonlyMap<StopId, readonly HisStop[]> {
   const map = run.map, out = new Map<StopId, readonly HisStop[]>();
   if (map === undefined || map.act !== run.act) return out;
-  const put = (id: StopId, is: HisStop["is"], d: Debt): void => void out.set(id, [...(out.get(id) ?? []), { is, debt: d.id, god: d.god }]);
+  const put = (id: StopId, is: HisStop["is"], d: Debt): void => void out.set(id, [...(out.get(id) ?? []), { is, debt: d.id, god: d.god, ...(d.held === undefined ? {} : { held: d.held }) }]);
   const ahead = (id: StopId): boolean => id === map.at || !behind(map, id);
   for (const d of debtsOn(run, r)) {
     if (d.road.his !== null && ahead(d.road.his)) put(d.road.his, "him", d);

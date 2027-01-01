@@ -16,7 +16,7 @@ import { part } from "../../content/keys.ts";
 import { featName, featsOn, nearer, settle } from "../feats.ts";
 import { blessingWorks, blessingsHeld, debtsOwed, featsInput, lineOf, godsWatch, sendsHome } from "../state.ts";
 import { debtTuning } from "../debt/tuning.ts";
-import type { BarRead, CardLanding, Landing, LinePayload, LineState, LineView, Sends } from "../types.ts";
+import type { BarRead, CardLanding, Debt, Landing, LinePayload, LineState, LineView, Sends } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
 import { barCounted, barFound, barLands, blessingSize, mostOn } from "./bar.ts";
 import { RIDE_FIRST, mustRide } from "./boards.ts";
@@ -96,14 +96,14 @@ export function rideRefusal(es: EncSim, s: LineState): string | null {
 /** Whether the bar holds the 8x4: two Emperor's Own Grooves in one line (2.6), as the feats' one function finds them; a bar short of eight of a kind holds none, and is not read further. */
 const holds8x4 = (bar: BarRead): boolean => KINDS.every((k) => bar[k] >= 8) && featsOn(bar, "great").length >= 2;
 
-/** How many debts she would still owe in the last fight, where the gods watch, once a landing of this bar's feats has paid theirs. */
-function owesAfter(es: EncSim, bar: BarRead): number {
+/** The debts she would still owe in the last fight, where the gods watch, once a landing of this bar's feats has paid theirs. */
+function owesAfter(es: EncSim, bar: BarRead): readonly Debt[] {
   const gone = new Set(settle(featsInput(es, bar)).sends.map((x) => x.id));
-  return debtsOwed(es).filter((d) => !gone.has(d.id)).length;
+  return debtsOwed(es).filter((d) => !gone.has(d.id));
 }
 
 /** Whether she would hold eight blessings free and clear after a landing of this bar's feats (2.10; LN632): eight blessings, and no debt left. */
-const freeAndClearAfter = (es: EncSim, bar: BarRead): boolean => blessingsHeld(es).length >= debtTuning(es.game).perRun && owesAfter(es, bar) === 0;
+const freeAndClearAfter = (es: EncSim, bar: BarRead): boolean => blessingsHeld(es).length >= debtTuning(es.game).perRun && owesAfter(es, bar).length === 0;
 
 /** Whether only one way to end the turn is open to her, by somebody's or something's doing: a foe who has hold of her, a whistle, nobody within reach. With nothing in her line she has simply not played. */
 export function oneWay(es: EncSim, s: LineState): boolean {

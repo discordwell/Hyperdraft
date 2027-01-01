@@ -86,13 +86,29 @@ what comes if she rides on now, and each LAND says what comes after it.
 
 Past her Block goes what she could have kept off altogether, and nothing else of theirs does.
 
-Told You So's boards come out of a roll drawn as he comes (`DaemonOn.roll`), not out of the run's seed: the copies that price an end of the turn
-have a seed of their own.
+Told You So's boards come out of a roll drawn as he comes (`DaemonOn.roll`), from the fight's own dice (`DebtState.dice`) and not from the run's seed: the copies
+that price a card or an end of the turn have a seed of their own.
+
+**The trick that sends him home** (`feats.ts`): a small one goes for four of his kind in one line, or one of it and two other kinds; the middle one for four of his
+kind and one of each other; the great one for four of every kind. Each gets one turn first (`looks`), in which no trick counts. LAND says so when the
+line has what he wants and he doesn't go yet. Whoever has fallen earlier in the turn is not sent home as well.
 
 ## 5. The numbers, and how they are counted
 
 They stand in `mechanics/debt/tuning.ts`, three for each: Acts 1, 2 and 3, on Hard. On Regular they have 65 in 100 of the health, and so has what goes by how much
 she deals (Old Bellyful's number, what knocks the axe aside). Their blows and the marks' are half in Act 1 and the same from Act 2 on.
+
+**Each blessing held makes the next one's daemon bigger** (`perHeld`, a quarter; `Debt.held`, written down as she takes it, so what the offer shows is what comes). His
+health and every blow of his that her Block can stop are so many times his own, and so is what goes by them: what Old Bellyful swallows, and what it takes to knock the axe aside. It
+holds at his own stop, beside the boss, and for Her Highness's Block in the last act. A blow that goes past her Block never grows (`PAST`:
+Good Boy, Seen It, The Fine Print, Told You So): it is nearly all her health already, and two of them can't always be kept off. His people who come before him stay as they are, and the marks too. Blessings she has
+paid for count. Core asks the debt how this run meets his fight (`run.meets`, `debt/fight.ts` `hisFightMet`), so what stands on NEXT, what a button says and
+what the test players reckon with are one number. The owner: "My request is more to have more difficult/scaling clears of dark god debt".
+
+Why it goes by their number and not by which they are: priced one by one (`players/pairs.ts --ones`, 1 January 2027, 69 fights at a boss and 70 others, the decks of two test
+players, no other blessing), none of the twelve stands out. The five that led or were thought to, played with a long search,
+lie between 7 and 10 health at a boss, half of what Thin Soles does there. A
+catch for Frenzy, More and Up the Sleeve was built and thrown away for that: an offer shows two of twelve, so in 95 of 100 one without a catch lies beside it.
 
 `players/daemons.ts` counts:
 
@@ -103,6 +119,37 @@ she deals (Old Bellyful's number, what knocks the axe aside). Their blows and th
 
 The test players weigh a stop by what the debt says of it (`weigh.ts` `stopCosts`, core `run.costs`): what his fight or his mark costs there, and what beating him
 spares them at the boss.
+
+Two sizes were counted in whole runs on Hard, the same starts, by the careful player and the one who only knows the genre (before blows past her Block were taken out of it):
+
+| A blessing held adds | as she likes | every one | none | his blow ended |
+|---|---|---|---|---|
+| nothing | 14 of 39 | 13 of 39 | 3 of 39 | 5 of 51 lost runs |
+| a quarter | 9 of 39 | 8 of 39 | 3 of 39 | 8 of 61 |
+| a half | 8 of 40 | 1 of 40 | 3 of 39 | 17 of 71 |
+
+A half makes taking every one the trap it was meant to be, and shuts the good ending with it, which asks for all eight: the eighth one's daemon would be four and a half times
+himself. So it is a quarter. `perHeld` is the one number to turn.
+
+### What he costs (1 January 2027)
+
+Health more than the same fight without him, for a first blessing; a fight lost is all the health she began it with. On Hard the decks held two blessings in Act 1 and four or more
+after it, on Regular every second one held none. The careful test player fought all of them.
+
+| | Hard | Wanted | Regular |
+|---|---|---|---|
+| His own fight, Acts 1, 2, 3 | 4.8, 6.2, 6.1 (±1 to 2) | 3 to 8 | 1.6, 9.1, 1.9 |
+| Beside the boss | 7.7, 6.5, 3.3 (±1 to 2.5) | 8, 12, 15 | 3.7, 5.5, 3.0 |
+| Under his mark | 1.2, 3.6, 3.5 | | 0.0, 1.5, 0.2 |
+
+A deck that holds no blessing pays 12.5 beside Act 2's boss. What was found on the way:
+
+- His trick sent 64 of 100 home on Act 2's road, most before he had done anything, and those cost her less than nobody. Since then he gets one turn first, and it is 35.
+- More health makes the fights longer and costs her little. Harder blows cost her health and make them hardly longer.
+- Old Bellyful swallowed what was under 200 in Act 2, where nine of ten landings deal more than 632. The lines the great ones draw stand where her landings are now.
+- At 162 places where she could go round a marked fight the test players went in three times. It pays double coin since.
+- His numbers alone can't make a blessing a bad deal: with everything of his doubled, 6 of 27 runs were won with them and 2 without, and his blow ended half of the
+  lost ones.
 
 ## 6. To stand anywhere by hand
 

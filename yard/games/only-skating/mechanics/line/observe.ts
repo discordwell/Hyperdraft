@@ -100,13 +100,13 @@ function letGoWords(es: EncSim, debts: readonly number[]): string {
   if (names.length === 1) return `${capitalize(names[0]!)} lets ${numberWord(godsOf.length)} go.`;
   return `${godsOf.length === names.length ? `${capitalize(andList(names))} each let one go.` : `${capitalize(numberWord(godsOf.length))} debts go: ${andList(names)}.`}`;
 }
-/** Who goes home by these feats, and which debts go with the last who came for them: the same as the debt does of it (`debt/fight.ts` `homeWith`). */
-function goesHome(es: EncSim, { sends }: Settlement, fells: readonly number[]): { readonly says: string; readonly debts: readonly number[] } {
+/** Who goes home by these feats, and which debts go with the last who came for them: the same as the debt does of it (`debt/fight.ts` `homeWith`). `falls`: whether one the landing leaves is down all the same once her cards are through. Regression (dealt, 2027-01-01): it felled one Heel, sent one home, and Dominoes felled the third; the debt went, and LAND said nothing of it. */
+function goesHome(es: EncSim, { sends }: Settlement, fells: readonly number[], falls: (uid: number) => boolean): { readonly says: string; readonly debts: readonly number[] } {
   if (godsWatch(es)) return ((debts) => ({ debts, says: letGoWords(es, debts) }))(sends.map((x) => x.id));
   const up = daemonsStanding(es), went = new Map<number, number>(), debt = debtOf(es);
   for (const { id } of sends) went.set(id, (went.get(id) ?? 0) + 1);
   const off = up.filter((x) => (went.get(x.uid) ?? 0) >= x.bodies), left = fells.filter((uid) => !off.some((x) => x.uid === uid));
-  const gone = (d: number): boolean => off.some((x) => x.debt === d) && !comesApartNow(es, left.filter((uid) => up.some((x) => x.uid === uid && x.debt === d))) && up.every((x) => x.debt !== d || off.includes(x) || fells.includes(x.uid)) && debt !== null && !stillToCome(es, debt, d);
+  const gone = (d: number): boolean => off.some((x) => x.debt === d) && !comesApartNow(es, left.filter((uid) => up.some((x) => x.uid === uid && x.debt === d))) && up.every((x) => x.debt !== d || off.includes(x) || fells.includes(x.uid) || falls(x.uid)) && debt !== null && !stillToCome(es, debt, d);
   const debts = [...new Set(off.map((x) => x.debt))].filter((d) => d > 0 && gone(d));
   // One it fells as well is told as felled.
   const who = up.flatMap((x) => ((n) => (n === 0 || fells.includes(x.uid) ? [] : [n < x.bodies || x.bodies > 1 ? `${numberWord(n)} of ${named(es, x.uid)}` : named(es, x.uid)]))(Math.min(x.bodies, went.get(x.uid) ?? 0)));
@@ -246,7 +246,7 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   if (won) return { payload, foe: aim, words: WON_FIRST, landing: neverLands(now, landingOf(now, line, aim)), letsGo: 0, brings: false, goesOn: false };
   const foe = on as number, goesOn = landsFree(es, s);
   const landing = comesYet(es, s, hangsYet(onceLanded(es, s, foe, asOf(landingOf(es, s, foe), goesOn), goesOn, run), run), run);
-  const home = goesHome(es, settlementNow(es, s, landing.fells), landing.fells);
+  const home = goesHome(es, settlementNow(es, s, landing.fells), landing.fells, (uid) => run().downs.has(uid as EnemyUid));
   const words: string[] = [`${sumWords(landing)}.`];
   if (landing.fells.length > 0) words.push(`Fells ${andList(landing.fells.map((uid) => named(es, uid)))}.`);
   const go = goWith(es, s, landing);
@@ -351,7 +351,7 @@ export function thingPrice(now: EncSim, line: LineState): ThingPrice | null {
   let ran: EndCopy | null = null;
   const run = (): EndCopy => (ran ??= endCopy(now, payloadText({ t: "thing" })));
   const landing = hangsYet(asOf(landingOf(es, s, null, on), goesOn), run);
-  const home = goesHome(es, settlementNow(es, s, landing.fells), landing.fells);
+  const home = goesHome(es, settlementNow(es, s, landing.fells), landing.fells, (uid) => run().downs.has(uid as EnemyUid));
   const words: string[] = [`${sumWords(landing)}.`];
   if (landing.fells.length > 0) words.push(`Fells ${andList(landing.fells.map((uid) => named(es, uid)))}.`);
   words.push(...fallenWords(es, s, landing, goWith(es, s, landing), on.all !== undefined));

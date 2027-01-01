@@ -14,7 +14,7 @@ import type { DaemonView, DebtState, DebtTuning, DebtView, Kind } from "../types
 import { DEBT, DEBT_EV, KINDS, emptyBar } from "../types.ts";
 import { blessingDef, blessingsOf } from "./blessings.ts";
 import { DAEMONS, NAMES, sendOff, waitsFor } from "./daemons.ts";
-import { PUMP_ACT } from "./price.ts";
+import { GROWS, PUMP_ACT } from "./price.ts";
 import { FREE, NO_ROAD } from "./road.ts";
 import { OWNER_LINE, saidAsItWent } from "./said.ts";
 import { DEBT_TUNING, debtTuning } from "./tuning.ts";
@@ -187,7 +187,8 @@ export function debtRules(t: DebtTuning = DEBT_TUNING): readonly MechRule[] {
       id: "debt.gate",
       text: "Still owe him at the act's boss, and he stands beside the boss, one size bigger than on the road, and the fight isn't won until both are down. He does nothing on its first turn. With the boss down the boss's rule is over. Owe two debts, and the second steps in once the first is gone.",
     },
-    { id: "debt.pump", text: `A gift from the Rest of Act ${PUMP_ACT} is collected in the last fight: whoever collects there comes out in more Block for every debt you still owe.` },
+    { id: "debt.held", text: `${GROWS(DEBT_TUNING)} His people who come before him at his own stop stay as they are.` },
+    { id: "debt.pump", text: `A gift from the Rest of Act ${PUMP_ACT} is collected in the last fight: whoever collects there comes out in more Block for every debt you still owe, and that grows with the blessings you held in the same way.` },
     { id: "debt.feat", text: `Land the trick a daemon wants to see right in front of him, and he goes home, whatever health he has left. He gets one turn first. When the last of them goes that way his god lets the debt go. The first says: “${OWNER_LINE}”` },
     // T5 r7 finding 6 (ask T7-feat-rule): the feat each asks, with its counts, as feats.ts `waysHome` makes it. The
     // counter says how many more one needs; how many go for one line is left for play to show (LN615).

@@ -8,6 +8,7 @@ import { game } from "../../content/index.ts";
 import { PARK_LEVEL } from "../../content/park-level.ts";
 import { giftPrice } from "../../mechanics/debt/price.ts";
 import { FREE, hisStops } from "../../mechanics/debt/road.ts";
+import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import type { Kind } from "../../mechanics/types.ts";
 import { KINDS } from "../../mechanics/types.ts";
 import { debtIn, debtRunIn, edit, endTurn, giftOf, hadTurn, holding, inHand, lineIn, plantHand, play, read } from "../helpers/fight.ts";
@@ -75,6 +76,18 @@ export const PROOFS: Proofs = {
       }
       const last = edit(game, before(DEBTS["him-1-spin"]!(1)), (es) => void es.enc.enemies.splice(1));
       expect(owed(lands(all(last, 900), four("spin")))).toBe(0);
+    },
+  },
+  "stronger-each-time": {
+    says: "fact",
+    shows: "the same debt owed with none held and with three: he has as much more health on the road and at the boss as the answer says, whoever of his people comes before him has what he had, and a blessing paid for counts as one owed for",
+    run: () => {
+      const t = debtTuning(game), held = (s: GameState, n: number): GameState => { const x = structuredClone(s); for (const d of debtRunIn(x.run).owed) (d as { held?: number }).held = n; return into(x); };
+      const hps = (s: GameState): readonly number[] => debtIn(game, s).standing.map((x) => standing(s).find((e) => e.uid === x.uid)!.hp);
+      for (const door of ["him-1-spin", "gate-2-hands", "gate-3-flip"]) expect(hps(held(DEBTS[door]!(1), 3)), door).toEqual(hps(held(DEBTS[door]!(1), 0)).map((n) => Math.round(n * (1 + 3 * t.perHeld))));
+      expect(hps(held(DEBTS["him-2-spin"]!(1), 3))).toEqual(hps(held(DEBTS["him-2-spin"]!(1), 0)));
+      const paid = structuredClone(DEBTS["offer-2"]!(1)), n = debtRunIn(paid.run).blessings.length;
+      expect([n > 0, debtRunIn(paid.run).owed.length, giftPrice(game, paid.run, "spin").held]).toEqual([true, 0, n]);
     },
   },
   "go-round-him": {

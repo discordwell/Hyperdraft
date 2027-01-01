@@ -16,7 +16,9 @@
 
 import type { ActionId, EncSim, EnemyId, EnemyState, EnemyUid, Game } from "../../../../packages/core/src/index.ts";
 import { actionDef, addBlock, addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyByUid, enemyDef, loseBlock, opsIn } from "../../../../packages/core/src/index.ts";
-import type { FoeHabit, FoeTakes, LineState } from "../types.ts";
+import { timesAt } from "../debt/daemons.ts";
+import { debtTuning } from "../debt/tuning.ts";
+import type { Debt, FoeHabit, FoeTakes, LineState } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { lineOf } from "../state.ts";
 import { lostBlock } from "./effects.ts";
@@ -155,15 +157,15 @@ export function collect(es: EncSim, by: EnemyUid): void {
   if (s !== null) lostBlock(es, s, took);
 }
 
-/** The Block it comes out in for so many debts she has not paid, over what its arm wears already. */
-export const owedBlock = (es: EncSim, debts: number): number => debts * (itsTakes(es)?.owed ?? 0);
+/** The Block it comes out in for these debts she has not paid, over what its arm wears already: more for each the more blessings she held as she took it (`Debt.held`). */
+export const owedBlock = (es: EncSim, debts: readonly Debt[]): number => ((t, each) => debts.reduce((n, d) => n + Math.round(each * timesAt(t, d.held)), 0))(debtTuning(es.game), itsTakes(es)?.owed ?? 0);
 
 /**
  * Her Highness stands up out of Velvet hit at her floor, at full health, in the same fight, and she is gone (promise 31): it
  * keeps the Block its arm took and what its hits have grown by. Whoever else stood there goes with her, and it wears what
  * her `debts` are worth to it. The owner, 2026-12-31: "The final fight [...] has way too many phases".
  */
-export function bringReceiver(es: EncSim, s: LineState, velvet: EnemyUid, debts: number): void {
+export function bringReceiver(es: EncSim, s: LineState, velvet: EnemyUid, debts: readonly Debt[]): void {
   const id = receiverOf(es.game);
   if (id === null || s.receiver) return;
   const wore = enemyByUid(es, velvet)?.block ?? 0, owed = owedBlock(es, debts), others = es.enc.enemies.filter((e) => e.hp > 0 && e.uid !== velvet).map((e) => e.uid);

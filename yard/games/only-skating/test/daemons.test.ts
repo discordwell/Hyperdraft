@@ -8,8 +8,9 @@ import type { ActNo, GameState, MapStop, RunState } from "../../../packages/core
 import { LAST_STOP, caseAt, initialRun, makeMap, observe, seed } from "../../../packages/core/src/index.ts";
 import { DEBTS } from "../client/doors.ts";
 import { game } from "../content/index.ts";
-import { sizeAt } from "../mechanics/debt/daemons.ts";
-import { giftPrice } from "../mechanics/debt/price.ts";
+import { PAST, sizeAt } from "../mechanics/debt/daemons.ts";
+import { comerAt, giftPrice } from "../mechanics/debt/price.ts";
+import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { FREE, layRoad } from "../mechanics/debt/road.ts";
 import { wholeSave } from "../mechanics/saved.ts";
 import type { Debt, Kind } from "../mechanics/types.ts";
@@ -220,4 +221,33 @@ it("he gets one turn before his trick counts, and LAND says so: the same line la
       s = landed;
     }
   }
+});
+
+it("each blessing she holds makes the next daemon bigger: he is what the offer said of him, twice himself with four held in health and in every blow her Block can stop, in no other, and his people before him are as ever", () => {
+  const t = debtTuning(game), withHeld = (s: GameState, held: number): GameState => { const x = structuredClone(s); for (const d of debtRunIn(x.run).owed) (d as { held?: number }).held = held; return x; };
+  // What stands there for the debt, lot after lot: who, his health, and the blow of his that is not hung on what she does.
+  const stand = (door: GameState) => {
+    const seen: { readonly key: string; readonly hp: number; readonly each: number }[] = [];
+    let s = into(door);
+    for (let i = 0; i < 6 && s.screen.screen === "encounter"; i++) {
+      const deeds = viewOf(s).daemons, foes = standing(s);
+      for (const x of debtIn(game, s).standing) if (x.debt > 0 && !seen.some((y) => y.key === foes.find((e) => e.uid === x.uid)!.enemy)) { const e = foes.find((y) => y.uid === x.uid)!; seen.push({ key: e.enemy, hp: e.hp, each: deeds.find((d) => d.uid === x.uid)!.each }); }
+      if (debtIn(game, s).here!.is === "gate") break;
+      s = endTurn(game, tricksFor(unhurt(s), [[1_000_000, "flip"]]), `land:${foes[0]!.uid}`).state;
+    }
+    return seen;
+  };
+  for (const act of ACTS) for (const god of KINDS) for (const [door, where] of [["him", "road"], ["gate", "gate"]] as const) {
+    const at = DEBTS[`${door}-${act}-${god}`]!(1), none = stand(withHeld(at, 0)), four = stand(withHeld(at, 4)), said = comerAt(t, god, act, where, at.run.difficulty === "hard", 4), name = `${door}, act ${act}, ${god}`;
+    const he = (xs: typeof none) => xs.find((x) => x.key === said.key)!;
+    expect([he(four).hp, he(four).hp], name).toEqual([said.hp, he(none).hp * 2]);
+    // Regular's half of a blow is rounded, so twice it may be one off.
+    expect(Math.abs(he(four).each - he(none).each * (PAST.has(said.key) ? 1 : 2)), name).toBeLessThanOrEqual(PAST.has(said.key) ? 0 : 1);
+    expect(said.blow === comerAt(t, god, act, where, at.run.difficulty === "hard").blow, name).toBe(PAST.has(said.key));
+    const people = (xs: typeof none) => xs.slice(0, xs.findIndex((x) => x.key === said.key));
+    expect(people(four), name).toEqual(people(none));
+  }
+  // What the offer shows is what taking it then owes, by what she holds there.
+  const offer = DEBTS["offer-2"]!(1), price = giftPrice(game, offer.run, "spin"), took = stepped(offer, keysOf(offer).find((k) => k.startsWith("mech:debt:take:"))!);
+  expect([price.held, debtRunIn(took.run).owed.at(-1)!.held]).toEqual([debtRunIn(offer.run).blessings.length, debtRunIn(offer.run).blessings.length]);
 });

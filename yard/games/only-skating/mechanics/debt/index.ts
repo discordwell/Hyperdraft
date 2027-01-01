@@ -8,7 +8,7 @@ import type { Mechanic } from "../../../../packages/core/src/index.ts";
 import type { DebtRun, DebtState } from "../types.ts";
 import { DEBT } from "../types.ts";
 import { daemonCame } from "./daemons.ts";
-import { debtAfterDraw, debtBeforeBlock, debtCardOp, debtCheck, debtCostLess, debtDraw, debtEnemyOp, debtGone, debtHears, debtInit, debtKeepsBlock, debtOnFall, debtTurnEnd, debtTurnStart } from "./fight.ts";
+import { debtAfterDraw, debtBeforeBlock, debtCardOp, debtCheck, debtCostLess, debtDraw, debtEnemyOp, debtGone, debtHears, debtInit, debtKeepsBlock, debtOnFall, debtTurnEnd, debtTurnStart, hisFightMet } from "./fight.ts";
 import { debtHub } from "./hub.ts";
 import { debtCounts, debtHitWords, debtNarrate, debtObserve, debtRules, debtTell } from "./observe.ts";
 import { debtAtStop } from "./price.ts";
@@ -32,7 +32,7 @@ export const debt: Mechanic<DebtState, DebtRun> = {
   rulesAt: (game) => debtRules(debtTuning(game)),
   check: debtCheck,
   init: (es) => debtInit(es),
-  run: { init: debtRunInit, close: debtRunClose, carried: debtCarried, holds: blessingsHeld, atStop: debtAtStop, costs: stopCosts, coinTimes: markPays },
+  run: { init: debtRunInit, close: debtRunClose, carried: debtCarried, holds: blessingsHeld, atStop: debtAtStop, costs: stopCosts, coinTimes: markPays, meets: hisFightMet },
   hub: debtHub,
   foes: { came: daemonCame, gone: debtGone },
   hooks: { turnStart: debtTurnStart, afterDraw: debtAfterDraw, turnEnd: debtTurnEnd, cardHeard: debtHears },
