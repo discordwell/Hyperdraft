@@ -793,15 +793,17 @@ export function overSpeaker(lines: readonly Line_[], at: { readonly x: number; r
  * as whoever stands before him lets it. `begins`: how far to the left he reaches.
  * Regression (2026-12-31): at the Deep End and in the Collection what The Collector says first stood over Scuff's head, 700 px from him.
  */
-const nearHim = (words: Rect, him: { readonly x: number; readonly begins: number }, signs: readonly Pick<OverOne, "x" | "wide">[], u: number): CSSProperties => {
-  const { wide, least, gap } = SPOKEN, end = him.begins - gap * u, w = Math.min(wide * u, end - Math.max(words.x, ...signs.filter((s) => s.x < him.x).map((s) => s.x + s.wide / 2 + gap * u)));
+const nearHim = (lines: readonly Line_[], words: Rect, him: { readonly x: number; readonly begins: number }, signs: readonly Pick<OverOne, "x" | "wide">[], u: number): CSSProperties => {
+  const { near, least, gap } = SPOKEN, end = him.begins - gap * u, w = Math.min(near * u, Math.max(least, saidWide(lines)) * u, end - Math.max(words.x, ...signs.filter((s) => s.x < him.x).map((s) => s.x + s.wide / 2 + gap * u)));
   return w < least * u ? at(words) : { ...at({ ...words, x: end - w, w }), justifyContent: "flex-end" };
 };
+/** How wide these lines are in one row each, a little more than less, in px of the page as drawn. */
+const saidWide = (lines: readonly Line_[]): number => Math.max(...lines.map(({ by, text }) => 36 + text.length * 9.5 + (by?.length ?? 0) * 8.5));
 /** How high these lines stand in a box so wide, in px of the page as drawn (the shell's ui/Caption.tsx): a letter of it, what is round a line and beside its name, a row, and what is between two lines. */
 const saidHigh = (lines: readonly Line_[], w: number): number =>
   lines.reduce((high, { by, text }) => high + 6 + 26 * Math.ceil((text.length * 8) / (w - 24 - (by === null ? 0 : Math.min(by.length * 8, w * 0.4) + 8))), (lines.length - 1) * 6);
-/** In px of the page as drawn: the widest a line stands and the narrowest, two rows of it, what is between it and his signs; and how far down the page its top row goes, with the signs at the corner. */
-const SPOKEN = { wide: 420, least: 230, two: 66, gap: 10 } as const, TOP_ROW = 64;
+/** In px of the page as drawn: the widest a line stands over him, and beside him, and the narrowest, two rows of it, what is between it and his signs; and how far down the page its top row goes, with the signs at the corner. */
+const SPOKEN = { wide: 420, near: 560, least: 230, two: 66, gap: 10 } as const, TOP_ROW = 64;
 /** What is said over the stage as a fight begins is said by one who is there: not before the first of them has come in and stands. */
 export const saidAsHeStands = (presented: { readonly turn: number; readonly enemies: readonly unknown[] } | null): CSSProperties =>
   presented === null || presented.turn > 0 ? {} : presented.enemies.length === 0 ? { visibility: "hidden" } : { animation: "yard-comes var(--short) ease-out calc(var(--way) * 1.8) backwards" };
@@ -1091,7 +1093,7 @@ export function Fight(props: Props) {
   const spoken = (lines: readonly Line_[]): CSSProperties => {
     const who = saidBy(lines, foes), over = who === null ? null : overSpeaker(lines, { x: rows.get(who)!, signs, foot: placeOf(l, who).intent.y - BLOW_H * l.u, from: opens === undefined ? saidRect(l, box).x : opens + SPOKEN.gap * l.u, sign: mech === null ? 0 : besideSign(mech.line, costs.place, box, IN_PLAY_H).x, alone: comes === null || comes.next.length === 0 }, l.u, box);
     const him = l.foes.find((f) => f.uid === who);
-    return over ?? (him === undefined ? at(words) : nearHim(words, { x: rows.get(who!)!, begins: him.feet.x - him.height * 0.5 }, signs, l.u));
+    return over ?? (him === undefined ? at(words) : nearHim(lines, words, { x: rows.get(who!)!, begins: him.feet.x - him.height * 0.5 }, signs, l.u));
   };
   return (
     // No text is selected by a drag that misses a card (T7 r2, first-timer 14: the numbers painted blue, and drags after it did not play).

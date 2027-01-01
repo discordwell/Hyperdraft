@@ -5,6 +5,7 @@ import { game } from '../../../content/index.ts';
 import { treadOf, walkIn } from '../../people.ts';
 import { KINDS, heroGodsOf, onGolden } from '../../shape.tsx';
 import { SPOTS, type SpotId } from '../../spots.ts';
+import { RAIL_PICTURE } from '../marks.ts';
 import { comesBy, fetchBehind, fetchPainted, fetchPrints, fetchWhole, inPrint, isHere, printsReady } from '../painted.ts';
 import { deepPlace } from './deep.ts';
 import { file, inHand, printsOf } from './files.ts';
@@ -32,10 +33,10 @@ const COMES_UP: Readonly<Partial<Record<SpotId, readonly string[]>>> = { no: ['n
 type Own = { readonly pictures: readonly string[]; world(): ReturnType<typeof placeOf>; readonly who?: Readonly<Record<string, Person>>; cart?: NonNullable<Paints['cart']> };
 
 /** What is on the stage as the last enemy of the game falls. */
-const PRINTED = ['scuff', 'board', 'receiver', 'place.last-park-far', 'place.last-park-ground', ...KINDS.map((k) => `scuff-${k}`)];
+const PRINTED = ['scuff', 'board', RAIL_PICTURE, 'receiver', 'place.last-park-far', 'place.last-park-ground', ...KINDS.map((k) => `scuff-${k}`)];
 
-/** Her sheet and her board's, with the board she has: the wooden one or the golden. */
-const hers = (golden: boolean): readonly string[] => ['scuff', 'board'].map((name) => (golden ? inHand('gold', name) : null) ?? file(name));
+/** Her sheet and her board's, with the board she has, the wooden one or the golden; and the rail she grinds. */
+const hers = (golden: boolean): readonly string[] => [...['scuff', 'board'].map((name) => (golden ? inHand('gold', name) : null) ?? file(name)), file(RAIL_PICTURE)];
 /** For the title, where she is large: whole. */
 export const fetchHer = async (golden: boolean): Promise<void> => void (await Promise.all(hers(golden).map(fetchWhole)));
 /** What the gods whose blessings she holds have made of her, each a picture over hers. */
