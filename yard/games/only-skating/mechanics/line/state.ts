@@ -1,7 +1,8 @@
 // The line's fight state made and emptied (synthesis 9.1). Unit `line-bar`.
 
 import type { CardUid, EncSim, Nested } from "../../../../packages/core/src/index.ts";
-import { caseDef } from "../../../../packages/core/src/index.ts";
+import { caseDef, stopAt } from "../../../../packages/core/src/index.ts";
+import { godOfFight } from "../debt/daemons.ts";
 import { part } from "../../content/keys.ts";
 import type { Bar, CaseLine, LineRun, LineState, Remembered } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
@@ -16,6 +17,16 @@ import { lineTuning } from "./tuning.ts";
 /** The spot of a fight whose case names none (the check names it): a floor, the plainest ground, of spin. */
 const NO_SPOT: CaseLine = { spot: "floor", kinds: ["spin"] };
 
+/**
+ * The ground a fight is fought on: its case's own, and at the stop of one of the gods' daemons, who has driven out whoever was there, that
+ * place's shape and the kinds it favours, bare of any rule or bonus. Where nobody was known yet it is his fight's own floor.
+ */
+function groundOf(es: EncSim): CaseLine {
+  const own = caseLineOf(es.game, es.enc.caseId) ?? NO_SPOT, was = godOfFight(es.enc.caseId) === null || es.run.map === undefined ? null : (stopAt(es.run.map)?.case ?? null);
+  const there = was === null ? null : caseLineOf(es.game, was);
+  return there === null ? own : { spot: there.spot, kinds: there.kinds, bare: true };
+}
+
 /** The bar a fight starts with: the worms' last meals, and the one the last fight was won with where the run kept it. */
 export function fightStarts(kept: LineRun | null): Bar {
   const bar = lineStarts(kept?.company ?? NO_COMPANY);
@@ -26,7 +37,7 @@ export function fightStarts(kept: LineRun | null): Bar {
 /** The line as a fight opens: empty but for the bar the run kept (`keepLine`) and the worms' last meals (`lineStarts`), the closing-in count at 0 (as if she had just landed), the spot from the case. */
 export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
   const t = lineTuning(es.game);
-  const kase = caseLineOf(es.game, es.enc.caseId) ?? NO_SPOT;
+  const kase = groundOf(es);
   const ultimate = kase.ultimate === "always";
   // A run an earlier build saved between fights may lack what whoever came with her keeps today (core `continueRetired` sees to one saved in a fight).
   // What an earlier build let a card wait from one fight into the next, it lets go.
@@ -50,7 +61,6 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     rode: false,
     riding: null,
     tookOnRide: false,
-    noSaves: false,
     wipedOut: false,
     deathGrip: { armed: false, spent: false },
     spot: { shape: kase.spot, kinds: [...kase.kinds], ultimate, bonus: keepsBonus(kase.trick) && kase.bare !== true, ...(kase.bare === true ? { bare: true as const } : {}), trick: spotStarts(kase) },

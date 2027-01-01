@@ -1,6 +1,6 @@
 // The ids the pack, the modules, the forks and the tests name each other by (the T4 architect, round 1, 2026-12-13;
 // round 4, 2026-12-20). Cards and parts are section 6.3's of docs/yard/only-skating/mechanic/synthesis.md (round 5);
-// foes are round 1's, each keyed by its role, with the Bailiff of each god, Velvet and Her Highness
+// foes are round 1's, each keyed by its role, with the gods' daemons, Velvet and the Receiver
 // added; fights are the story's page (`bible/story.ts` `page`, its key, party and spot), its three bosses and the Last
 // Park. No key carries a word of the title or a cast name (test/story.test.ts). Owned by the T4 architect.
 
@@ -305,8 +305,8 @@ export const part = (k: PartKey): RelicId => PARTS.get(k)!;
 
 // ---- foes (sim7.py `F`; 4.1's parties) -------------------------------------------------------------------------------
 
-/** Each foe: its party (the story's), its act, and what it is: a plain foe, a hard fight's, a boss or a Bailiff. */
-export type FoeKind = "plain" | "hard" | "boss" | "bailiff" | "park";
+/** Each foe: its party (the story's), its act, and what it is: a plain foe, a hard fight's, a boss or one of the gods' daemons. */
+export type FoeKind = "plain" | "hard" | "boss" | "daemon" | "park";
 /** `looks`: whose pictures he has, by key, where he has none of his own: somebody who fights another way in another run. */
 export type FoeSpec = { readonly party: PartyId; readonly act: 1 | 2 | 3 | 4; readonly kind: FoeKind; readonly sim: string; readonly looks?: string };
 
@@ -368,12 +368,21 @@ export const FOES = {
   lord_collection: { party: "keepers", act: 3, kind: "boss", sim: "none", looks: "lord" },
   // The same man in his other way to fight (`BOSSES` "a3-deep"): his own health and moves.
   lord_deep: { party: "keepers", act: 3, kind: "boss", sim: "lord", looks: "lord" },
-  // Every act: each god's collector (2.8). His health and hit are the debt's by
-  // act and by the blessings she held (`DebtTuning.bailiff`); his manner is his god's (`mech.debt.god`, `dueFlag`).
-  bailiff_spin: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff" },
-  bailiff_grind: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff" },
-  bailiff_hands: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff" },
-  bailiff_flip: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff" },
+  // Every act: the gods' daemons, three ranks for each god, and what climbs out of a Two-for-One (docs/yard/only-skating/daemons.md).
+  // Their health and blows are the debt's by act (`DebtTuning.daemons`). `looks`: until one is painted he has the pictures of who collected for his god before.
+  skinner: { party: "collectors", act: 1, kind: "daemon", sim: "none", looks: "bailiff_spin" },
+  hill_bomb: { party: "collectors", act: 1, kind: "daemon", sim: "none", looks: "bailiff_spin" },
+  butchers_bill: { party: "collectors", act: 1, kind: "daemon", sim: "none", looks: "bailiff_spin" },
+  weeper: { party: "collectors", act: 1, kind: "daemon", sim: "none", looks: "bailiff_grind" },
+  good_boy: { party: "collectors", act: 1, kind: "daemon", sim: "none", looks: "bailiff_grind" },
+  old_bellyful: { party: "collectors", act: 1, kind: "daemon", sim: "none", looks: "bailiff_grind" },
+  heel: { party: "collectors", act: 1, kind: "daemon", sim: "none", looks: "bailiff_flip" },
+  seen_it: { party: "collectors", act: 1, kind: "daemon", sim: "none", looks: "bailiff_flip" },
+  too_much: { party: "collectors", act: 1, kind: "daemon", sim: "none", looks: "bailiff_flip" },
+  two_for_one: { party: "collectors", act: 1, kind: "daemon", sim: "none", looks: "bailiff_hands" },
+  two_for_one_half: { party: "collectors", act: 1, kind: "daemon", sim: "none", looks: "bailiff_hands" },
+  fine_print: { party: "collectors", act: 1, kind: "daemon", sim: "none", looks: "bailiff_hands" },
+  told_you_so: { party: "collectors", act: 1, kind: "daemon", sim: "none", looks: "bailiff_hands" },
   // Act 4, the Last Park (2.10; LN613, LN614, LN620 to LN622, LN633).
   velvet: { party: "collectors", act: 4, kind: "park", sim: "velvet" },
   receiver: { party: "collectors", act: 4, kind: "park", sim: "receiver" },
@@ -430,7 +439,7 @@ export const BOSSES: Readonly<Record<string, FightSpec>> = {
   "a3-collection": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, like: "a3-boss", way: { name: "The Collection", opens: "Now you're standing under it." } },
   // Called by the pool's own name, the one the opening gives it and the act bears (2026-12-24).
   "a3-deep": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, like: "a3-boss", way: { name: "The Deep End", opens: "It's deeper than it looks." } },
-  // The Last Park (2.10): every spot's bonus and the Ultimate bonus; Velvet, then Her Highness.
+  // The Last Park (2.10): every spot's bonus and the Ultimate bonus; Velvet, then the Receiver.
   "a4-park": { act: 4, tier: "boss", party: "collectors", spot: "bowl", first: false },
 };
 
@@ -457,15 +466,6 @@ export const fight = (k: string): CaseId => {
 /** The page's kinds of stop (core `MapRules.kinds`; the boss is core's `last`). `first`: an act's first fight, one of two or three; `door`, `under` and `under_hard`: the undercity's first fight, its fights and its hard fight, on its side road alone. */
 export const STOP_KINDS = ["first", "fight", "hard", "stash", "rest", "shop", "door", "under", "under_hard"] as const;
 export type StopKey = (typeof STOP_KINDS)[number];
-
-// ---- statuses (11.4) -----------------------------------------------------------------------------------------------------------
-
-/**
- * The game's statuses on foes, by id. Her marks (sand, the mark, grabbed, whistled, roped) and closing in are the line's
- * state, not statuses (4.1: round 2's Ridden was a foe status, ask T5-ridden-resets). `dues` is a Bailiff's doubling hit,
- * the debt's to show on his intent.
- */
-export const STATUS = { dues: "dues" } as const;
 
 // ---- an act of the pack (content/act1.ts to act3.ts) -------------------------------------------------------------------------
 

@@ -13,7 +13,7 @@ import type { FoeKey } from "../../content/keys.ts";
 import { foe } from "../../content/keys.ts";
 import type { Bar, Kind, Landing, SpotMark, SpotNet, SpotTag } from "../types.ts";
 import { KINDS, barSize } from "../types.ts";
-import { bailiffsStanding } from "../state.ts";
+import { daemonsStanding } from "../state.ts";
 import { cantPay, cuts, mostKind, takesBlock } from "./arrives.ts";
 import { mostOn } from "./bar.ts";
 import { deckTricks } from "./crowd.ts";
@@ -116,9 +116,9 @@ export const CASTS = "net";
  */
 type Side = "left" | "right";
 const sideOf = (at: Pick<SpotAt, "now">, uid: number): Side => (at.now.on.includes(uid, 1) ? "right" : "left");
-/** Those on the beam, whatever health they have left; a debt's Bailiff stands at neither end. */
+/** Those on the beam, whatever health they have left; one of the gods' stands at neither end. */
 function onBeam(es: SpotAt["es"]): number[] {
-  const debts = new Set(bailiffsStanding(es).map((b) => b.uid));
+  const debts = new Set(daemonsStanding(es).map((x) => x.uid));
   return es.enc.enemies.map((e) => e.uid as number).filter((uid) => !debts.has(uid));
 }
 /** Those at each end, in the row's order. */
@@ -244,7 +244,7 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
   // The pit took the road and left one beam of it, with two ends: however big a landing is, it is over at the end of one.
   "a2-road": {
     says: "They hold both ends of the beam. A landing reaches only one end.",
-    rule: "They hold both ends of the beam. A landing hits the one you land on, and what it has over runs on only to the others at that end. When the last one at an end is gone, the next ones climb up there: first three Crawlers, then a Gorged Crawler. They do nothing else that turn. One who is called up by another comes up at the end where fewer stand. A card that lands on everybody reaches both ends. A daemon stands at neither, and a landing runs on to him from either.",
+    rule: "They hold both ends of the beam. A landing hits the one you land on, and what it has over runs on only to the others at that end. When the last one at an end is gone, the next ones climb up there: first three Crawlers, then a Gorged Crawler. They do nothing else that turn. One who is called up by another comes up at the end where fewer stand. A card that lands on everybody reaches both ends. One of the gods' own stands at neither, and a landing runs on to him from either.",
     more: "What a landing has over runs on only at that end. When an end is empty, the next ones climb up there.",
     comes: "They climb up at an end as soon as it is empty, and do nothing else that turn.",
     passes: "He stands at neither end, and a landing runs on to him from either.",
@@ -282,11 +282,11 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
     byItself: true,
     does: (at, end) => {
       const next = end.t !== "land" || end.landing.endsFight ? null : climbsNext(at.es);
-      if (next === null || bailiffsStanding(at.es).some((b) => b.uid === (end as { readonly foe: number }).foe)) return null;
+      if (next === null || daemonsStanding(at.es).some((x) => x.uid === (end as { readonly foe: number }).foe)) return null;
       const side = sideOf(at, (end as { readonly foe: number }).foe);
       return standsAt(at, side).every((uid) => leavesDown(end, uid)) ? { n: next.n, later: "falls", says: `This end is empty: ${next.words}.`, mark: { does: "comes", n: `${next.n}`, most: true } } : null;
     },
-    // What is left of a landing on a Bailiff goes no further: nobody else stands where he does.
+    // What is left of a landing on one of the gods' goes no further: nobody else stands where he does.
     restSkips: (at, uid, on) => {
       const beam = onBeam(at.es);
       return beam.includes(uid) && (!beam.includes(on) || sideOf(at, uid) !== sideOf(at, on));

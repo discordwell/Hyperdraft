@@ -43,7 +43,7 @@ const SPECS: Readonly<Record<BlessingId, Spec>> = {
   again: { name: "Again", god: "flip", by: "line", says: () => "Your first trick each turn puts its symbols on the bar twice." },
   afterglow: { name: "Afterglow", god: "flip", by: "line", names: "flip", says: (n) => `Ride: each flip keeps ${n["saves"]} more symbol. ${n["energy"]} more energy on turn 1 and after riding.` },
   foresight: { name: "On Guard", god: "hands", by: "line", says: (n) => `Start every turn with ${n["grip"]} Grip. End it with ${n["block"]} Block for each Grip you have.` },
-  loophole: { name: "Loophole", god: "hands", by: "line", says: (n) => `They start closing in ${n["late"]} turns late. Daemons start hitting ${n["bailiffs"] === 1 ? "a turn" : `${n["bailiffs"]} turns`} late.` },
+  loophole: { name: "Loophole", god: "hands", by: "line", says: (n) => `They start closing in ${n["late"]} turns late. Daemons do nothing for ${n["daemons"] === 1 ? "one more turn" : `${n["daemons"]} more turns`}.` },
   upTheSleeve: { name: "Up the Sleeve", god: "hands", by: "debt", says: (n) => `The first card you play each turn costs ${n["less"]} less.` },
 };
 

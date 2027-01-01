@@ -107,10 +107,8 @@ const cast: Bible["cast"] = [
   // Four of them (LN624), each named in `gods` by its kind of trick, with no colour or number of its own. They sell,
   // and never chase. Their lines are in lower case.
   { id: "sellers", name: "the dark gods", role: "recurring", want: "a buyer, and something they have not seen", fear: "being bored for ever" },
-  // Who the gods keep in Velvet (LN620): she holds her up, and is Act 4's true last boss. She speaks as they do. 2026-12-31, the
-  // owner's own, kept: a "daemon princess (they are very strong and everyone loves them and they never mess up their ballet moves)".
-  // Velvet asked never to fall and is ashamed of it; this is somebody who has never once touched the ground and never been happier.
-  { id: "holder", name: "Her Highness", role: "boss", want: "the whole house on its feet, every night, for ever", fear: "an empty house", voice: ["velvet, darling. you were only ever the understudy."] },
+  // What the gods keep in Velvet (LN620): it holds her up, and it is Act 4's true last boss. It speaks as they do.
+  { id: "holder", name: "the Receiver", role: "boss", want: "Velvet back, and a skater to put in her place" },
   // Another lord of the steel dead, on a visit: he reads the stars, and is in one picture.
   { id: "stargazer", name: "the Stargazer", role: "minor" },
   { id: "sweeper", name: "an Attendant", role: "recurring", want: "every surface left as it was found" },
@@ -436,12 +434,12 @@ const act3: Scene[] = [
   // He pulls her best trick off her line, and she gets it back by landing on him.
   fight("a3-hook", 3, 3, "One for the Wall", { meets: meet(["hanger", "hanger"]) }),
   fight("a3-blind", 3, 4, "Bad News", { meets: meet(["seer", "seer"]) }),
-  fight("a3-next", 3, 5, "Single File", { meets: meet(["taker", "taker"]) }),
+  fight("a3-next", 3, 5, "Single File", { meets: meet(["clown", "clown"]) }),
   after("a3-hook", fight("a3-bids", 3, 7, "Poles Apart", { meets: meet(["hanger", "hanger"]) })),
   hard("a3-private", 3, 5, "Load-Bearing", { meets: meet(["hanger", "hanger"]) }),
   hard("a3-oath", 3, 4, "The Oathless", { meets: meet(["turncoat", "turncoat"]) }),
-  // It reads whether or not the run owes: either they are collecting, or they are early.
-  fight("a3-early", 3, 5, "All Four of Them", { meets: meet(["taker", "taker"]) }),
+  // The Collector had one small daemon of each god behind glass, and she has broken it.
+  fight("a3-early", 3, 5, "Loose Specimens", { meets: meet(["taker", "taker"]) }),
   after("a3-first-play", fight("a3-rewrite", 3, 7, "Play Dead", { meets: meet(["clown", "clown"]) })),
   // A bayonet charge the Collector stopped three hundred years ago and put behind glass. She rides through the glass.
   fight("a3-lost", 3, 7, "Still Charging"),
@@ -477,16 +475,18 @@ const act4: Scene[] = [
   // The last fight, in three parts of one fight (LN614, LN620, LN621; the rules are T3's). Velvet has so little health
   // that she falls in a turn. Beaten, she stands at 1 health, because she cannot fall. Hit again, the thing that holds
   // her up comes out, and it is the true last boss. So the last fight is a rescue.
-  // Velvet waits for Scuff alone. Everybody who ever chased Scuff has come to watch, and they are all there for somebody
-  // else: they have known for years who is in Velvet, and they love her.
+  // Bailiffs sit along the rails, and no line or note says whom
+  // they collect for, since that is the rules' fork (LN633; mechanic synthesis 2.10, DEBT_TUNING.park.bailiffs): as T3
+  // decided, two sit there on every run on Velvet's account, beside any that come for Scuff's own debts; under the
+  // other arm only hers come, and a run that owes nothing finds Velvet alone (T7 r5, ask T3-park-bailiffs declined).
   {
     key: "a4-boss", act: 4, day: 2, slot: "boss", title: "The Last Park", fight: true,
     meets: meet(["holder", "holder"]), names: { people: ["villain"] }, states: ["boss-4.why"],
-    opening: say("villain", "They'll let me go if I bring them you. Knock me down first, love.", { when: "the Last Park in the dark: a stair set, rails, a bowl and a ramp in white concrete nobody has touched, the dust sheet behind it in a heap as high as a hill, one god's sign cut an arm deep into the concrete in each of its four corners, black, and everybody who ever chased Scuff along its rim; Velvet waits in the middle, a finger's width above the floor" }),
-    drawn: [{ what: "Hit again, Velvet opens like a curtain and a ballerina of hell steps out of her, twice her height, on the tip of one black satin toe and with clear air under it, both arms in a perfect round over two horns that bend together into a tiara. She hangs Velvet up behind her like a coat. The whole rim gets to its feet.", hint: { cover: null } }],
+    opening: say("villain", "They'll let me go if I bring them you. Knock me down first, love.", { when: "the Last Park in the dark: a stair set, rails, a bowl and a ramp in white concrete nobody has touched, the dust sheet behind it in a heap as high as a hill, one god's sign cut an arm deep into the concrete in each of its four corners, black, and Bailiffs sitting along its rails; Velvet waits in the middle, a finger's width above the floor" }),
+    drawn: [{ what: "Hit again, Velvet's shadow stands up off the floor of the park, horned, in a long coat, with a hooked blade in one hand, and lifts her by the collar with the other.", hint: { cover: null } }],
     lines: [
       say("villain", "I can't fall. I asked them.", { when: "beaten once: she hangs in the air with her head down, at 1 health, and nothing holds her up", hint: { cover: null } }),
-      say("holder", "velvet, darling. you were only ever the understudy.", { when: "hit again: Her Highness, on the tip of one toe, and everybody on the rim in tears" }),
+      say("holder", "the dark gods sent me to take her back.", { when: "hit again: the Receiver, with Velvet hanging from its hand" }),
     ],
   },
   // 8.5: the endings. A run sees one. No trick is landed for the player in either, and the owner's line is in neither.
@@ -505,8 +505,8 @@ const act4: Scene[] = [
   // Her changed body is her argument: eight blessings did that to her, and Velvet got one. 2026-12-19, LN612, the owner's
   // number, kept: eight blessings a run, two an act across four acts, and the eight is hers here. 2026-12-19, LN580, the
   // owner's example, built first as given: in the second picture Velvet does tricks and never lands one. 2026-12-19,
-  // LN622: the kiss, the naval officer's coat, the drop ship and the knights. Velvet's horned shadow, which is Her
-  // Highness's on the plain run, ends here at her own size as the signs go out (7.5), and Her Highness never gets her entrance.
+  // LN622: the kiss, the naval officer's coat, the drop ship and the knights. Velvet's shadow, which stands up as the
+  // Receiver on the plain run, ends here at her own size as the signs go out (7.5).
   // 2026-12-31, the owner's own ending, kept (BRIEF 5.266): she never touches the ground here either, "she simply turns it into an
   // upside"; the shadows of the two who kiss are "just two girls, no horns"; she flies a squad of yellow marines and says "get ready to
   // jump, boys, 'cause I don't do landings", and then, "four words, four panels", "And I NEVER fall", through ridiculous fire and
@@ -707,7 +707,7 @@ export const parties = {
   // that have lived under the city for longer than anybody knows. Every NO SKATING sign in the city is theirs.
   undercity: { name: "the Teeming", trope: "the cosmic horror under the city", acts: [1], want: "her to stop: they eat the time of people who wait, and get nothing from somebody who is having fun", glance: "pale, blind, ringed with shell, too many long arms, and everything round them gone old" },
   // They come wherever a debt lands, in any act (T3's), and sit along the Last Park's rails (7.4; whom for is the rules').
-  collectors: { name: "the dark gods' daemons", trope: "the daemons, each of its own god's kind", acts: [1, 2, 3, 4], want: "what she owes", glance: "a red swordsman with no skin and somebody's knee pads on his belt; a grey-green one-eyed devil in bandages with an arm out for a friend; a dancer as white as wax with a crab's claw; a pink barrel that is all mouth and hands" },
+  collectors: { name: "the Bailiffs", trope: "the daemons: the dark gods' collectors", acts: [1, 2, 3, 4], want: "what she owes", glance: "goats' heads with the horns grown round and a slot like a collecting box's for a mouth, long coats, and hooked poles, each blade cut with the sign of the god it collects for" },
 } as const satisfies Readonly<Record<string, Party>>;
 
 export type PartyId = keyof typeof parties;
@@ -738,7 +738,7 @@ export const gods = {
   spin: { name: "the Carver", is: "the god of slaughter, who likes things cut", shape: "a long, thin shape with too many edges, like knives hung on a rack", change: "fine forking cracks over one hand and up the arm to the shoulder, as in old glaze, and black", bought: { by: "boss-1", what: "the Pay Wagon's cannon" } },
   grind: { name: "the Scab", is: "the god of rot, who outlasts everything", shape: "a heavy, slow shape crusted like old plaster, that never moves", change: "a grey crust over one elbow and one knee, as hard as plate", bought: { by: "boss-3", what: "the heave in the Deep End's floor" } },
   flip: { name: "the Kick", is: "the god of excess, who never has enough", shape: "a shape that never keeps still, all bright eyes", change: "no white is left in her eyes, and she cannot keep her feet still", bought: { by: "boss-2", what: "the cleaver" } },
-  hands: { name: "the Catch", is: "the god of schemes, who deals", shape: "many long hands reaching out of the dark, each holding something out", change: "her fingers grow a joint too long, and her grip will not let go", bought: { by: "villain", what: "never to fall, long ago; it keeps Her Highness in her" } },
+  hands: { name: "the Catch", is: "the god of schemes, who deals", shape: "many long hands reaching out of the dark, each holding something out", change: "her fingers grow a joint too long, and her grip will not let go", bought: { by: "villain", what: "never to fall, long ago; it keeps the Receiver in her" } },
 } as const satisfies Readonly<Record<Kind, God>>;
 
 // ---- 6.1 What each fight is on the zine's page -----------------------------------------------------------------------
@@ -800,7 +800,7 @@ export const page: Readonly<Record<string, PageStop>> = {
   "a3-review": { stop: "fight", party: "troupe", spot: "floor" },
   "a3-hook": { stop: "fight", party: "keepers", spot: "rail" },
   "a3-blind": { stop: "fight", party: "seers", spot: "ledges" },
-  "a3-next": { stop: "fight", party: "collectors", spot: "bowl" },
+  "a3-next": { stop: "fight", party: "troupe", spot: "bowl" },
   "a3-bids": { stop: "fight", party: "keepers", spot: "gap" },
   "a3-private": { stop: "hard-fight", party: "keepers", spot: "ramp" },
   "a3-oath": { stop: "hard-fight", party: "turncoats", spot: "bowl" },

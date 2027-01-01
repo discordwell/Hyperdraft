@@ -6,15 +6,15 @@
 //   and never at the boss.
 // - **What is shown** (`shownAt`): `shown` of the twelve she does not hold, any god's in any act (LN632), drawn by
 //   the act's map, the act and the stop, and at the pump room by the fights she has won too, since Act 4's map is one
-//   road, the same in every run; there, where they take health (`healthFor`), none that gives health. The draw reads what the run's seed laid, never the seed itself, so a searching player's
+//   road, the same in every run. The draw reads what the run's seed laid, never the seed itself, so a searching player's
 //   public samples (which draw the seed again) are shown what the truth shows.
 // - **Places** (`placesLeft`): two an act and eight a run (2026-12-19, LN612, the owner's number, built as given),
 //   counted on the blessings she holds, by the act each was taken in, as the gods' screen draws them.
 // - **The menu**: each blessing shown, not taken and with a place for it, then Walk on (LN597). Under `offer: "weighed"` the
 //   blessings are listed best first by the weighing. Moving on refuses what is left (LN594): the offer stands only at its
 //   place.
-// - **`apply`**: a blessing taken works at once and is hers for good, and opens its debt (LN262: every one costs her later);
-//   at the pump room, with no later left, it is paid in health there and then.
+// - **`apply`**: a blessing taken works at once and is hers for good, and opens its debt (LN262: every one costs her later),
+//   which lays its stops on the map there and then (`road.ts`): what the offer showed is what is laid.
 //   Walk on ends the offer. An offer left open at another place is answered as it stood (`answerLeft`), and the one she
 //   passed on the way to a fight as that fight closes (`answerPassed`, which `run.close` calls).
 // - **`leave`**: the gods' offers are ones a player may leave (ask T3-hub-refuse): the run policy takes an act only where
@@ -25,11 +25,12 @@
 import type { Game, HubActs, HubAt, HubOffer, MapState, MapStop, RngKey, RunState, Seed, Sim } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, caseAt, emitMech, mapRulesOf, raiseMostHealth, seed, shuffled, stopAt } from "../../../../packages/core/src/index.ts";
 import { FIRST_OFFER_SCENE } from "../../content/keys.ts";
-import type { Blessing, BlessingId, Debt, DebtRun, Offer, OfferPlace } from "../types.ts";
+import type { BlessingId, Debt, DebtRun, Offer, OfferPlace } from "../types.ts";
 import { DEBT, DEBT_EV } from "../types.ts";
 import { godsMayShow } from "../line/boards.ts";
-import { blessingDef, blessingNumbers, blessingsOf } from "./blessings.ts";
-import { PUMP_ACT, giftPrice, giftWords, healthFor } from "./price.ts";
+import { blessingDef, blessingsOf } from "./blessings.ts";
+import { PUMP_ACT, giftPrice, giftWords } from "./price.ts";
+import { dealHis } from "./road.ts";
 import { debtRunInit } from "./run.ts";
 import { debtTuning } from "./tuning.ts";
 import { weighBlessing } from "./weigh.ts";
@@ -93,14 +94,12 @@ function godsSeed(map: MapState, run: RunState, place: OfferPlace): Seed {
   return seed(h);
 }
 
-/** The blessings shown at a place: drawn by the act's map from those of the act she does not hold, `shown` of them; never health for health. */
+/** The blessings shown at a place: drawn by the act's map from those of the act she does not hold, `shown` of them. */
 export function shownAt(game: Game, run: RunState, r: DebtRun, place: OfferPlace): readonly BlessingId[] {
   if (run.map === undefined) throw new Error("debt/hub.ts: the gods offer nothing off the map");
   const t = debtTuning(game);
   const held = new Set(r.blessings.map((b) => b.id));
-  const forHealth = healthFor(t, Number(run.act), r.blessings) !== null;
-  const may = blessingsOf(t).filter((b) => !(forHealth && blessingNumbers(b.id, t)["maxHp"] !== undefined)).map((b) => b.id);
-  return shuffled(godsSeed(run.map, run, place), godsKey(run, place), may)
+  return shuffled(godsSeed(run.map, run, place), godsKey(run, place), blessingsOf(t).map((b) => b.id))
     .filter((id) => !held.has(id) && godsMayShow(game, id))
     .slice(0, t.shown);
 }
@@ -178,8 +177,8 @@ export function answerPassed(game: Game, run: RunState, r: DebtRun): DebtRun {
 
 // ---- the menu --------------------------------------------------------------------------------------------------------------
 
-/** What a blessing costs as the offer says it: a debt to its god, with the feat that pays it and who comes until then, or health now (price.ts). */
-const priceOf = (game: Game, run: RunState, r: DebtRun, id: BlessingId): string => giftWords(giftPrice(game, blessingDef(id).god, Number(run.act), r.blessings, r.seen));
+/** What a blessing costs as the offer says it: the road of its debt, who comes, and how he goes home (price.ts). */
+const priceOf = (game: Game, run: RunState, id: BlessingId): string => giftWords(giftPrice(game, run, blessingDef(id).god));
 
 /** One listed act with what the run policy reads of it (`leave.worth`), in health a fight. */
 type Listed = { readonly offer: HubOffer; readonly worth: number };
@@ -188,13 +187,12 @@ function menuOf(game: Game, run: RunState, r: DebtRun, o: Offer): Listed[] {
   if (o.ended) return [];
   const t = debtTuning(game);
   const held = new Set(r.blessings.map((b) => b.id));
-  const canPay = run.hp > (healthFor(t, Number(run.act), r.blessings) ?? 0);
-  const left = canPay && placesLeft(game, run, r) > 0 ? o.shown.filter((id) => !o.taken.includes(id) && !held.has(id)) : [];
+  const left = placesLeft(game, run, r) > 0 ? o.shown.filter((id) => !o.taken.includes(id) && !held.has(id)) : [];
   if (left.length === 0) return [];
   const worth = (id: BlessingId): number => (t.offer === "always" ? 1 : t.offer === "never" ? -1 : weighBlessing(game, run, r, id) - t.weigh.margin);
   const takes = left.map((id, i) => {
     const def = blessingDef(id, t);
-    return { offer: { payload: `${TAKE}${id}`, name: def.name, price: priceOf(game, run, r, id), gives: def.says }, worth: worth(id), i };
+    return { offer: { payload: `${TAKE}${id}`, name: def.name, price: priceOf(game, run, id), gives: def.says }, worth: worth(id), i };
   });
   if (t.offer === "weighed") takes.sort((a, b) => b.worth - a.worth || a.i - b.i);
   // T5 r7 finding 13: "nothing owed" only while she owes nothing; with an older debt unpaid, walking on adds none.
@@ -215,25 +213,15 @@ function listed(game: Game, run: RunState, r: DebtRun | null, at?: HubAt): Liste
 
 // ---- apply ------------------------------------------------------------------------------------------------------------------
 
-/** Takes a blessing: hers and working from now, its debt opened or its health paid. Regrowth's most health comes with it. */
+/** Takes a blessing: hers and working from now, and its debt opened, with its stops laid on the map. Regrowth's most health comes with it. */
 function take(sim: Sim, r: DebtRun, o: Offer, id: BlessingId): DebtRun {
-  const t = debtTuning(sim.game);
-  const { run } = sim.state;
-  const act = Number(run.act);
-  const { god } = blessingDef(id, t);
-  const offer: Offer = { ...o, taken: [...o.taken, id] };
-  const hp = healthFor(t, act, r.blessings);
-  if (hp !== null) {
-    run.hp -= hp;
-    sim.log.emit({ e: "hp", unit: { unit: "player" }, delta: -hp, after: run.hp, cause: "bleeding" });
-    emitMech(sim, DEBT, DEBT_EV.taken, 0);
-    return { ...r, blessings: [...r.blessings, { id, god, act, debt: 0 }], offer };
-  }
-  const blessing: Blessing = { id, god, act, debt: r.nextId };
-  const debt: Debt = { id: r.nextId, god, blessing: id, act, from: o.place.at };
-  if (id === "regrowth") raiseMostHealth(sim, t.blessings.regrowth?.["maxHp"] ?? 0);
+  const { game } = sim, { run } = sim.state, act = Number(run.act), { god } = blessingDef(id, debtTuning(game));
+  const debt: Debt = { id: r.nextId, god, blessing: id, act, from: o.place.at, road: giftPrice(game, run, god).road };
+  if (id === "regrowth") raiseMostHealth(sim, debtTuning(game).blessings.regrowth?.["maxHp"] ?? 0);
   emitMech(sim, DEBT, DEBT_EV.taken, r.owed.length + 1);
-  return { ...r, blessings: [...r.blessings, blessing], owed: [...r.owed, debt], nextId: r.nextId + 1, offer };
+  const after: DebtRun = { ...r, blessings: [...r.blessings, { id, god, act, debt: r.nextId }], owed: [...r.owed, debt], nextId: r.nextId + 1, offer: { ...o, taken: [...o.taken, id] } };
+  dealHis(game, run, after);
+  return after;
 }
 
 export const debtHub: HubActs<DebtRun> = {

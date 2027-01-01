@@ -21,7 +21,7 @@
 // `relicWorth`: what a part is worth a fight, from its own numbers and a usual fight of the probe pack (`A_FIGHT`). A3 and T5 measure the fight; these are the draft's.
 
 import type { CardId, CardUid, DeckCard, EncSim, EnemyId, EnemyUid, Game, RelicId } from "../../../../packages/core/src/index.ts";
-import { defOf, enemyDef, enemyMaxHp, faceOf, waveSlots } from "../../../../packages/core/src/index.ts";
+import { defOf, enemyDef, enemyMaxHp, faceOf, slotHealth, waveSlots } from "../../../../packages/core/src/index.ts";
 import type { Bar, BarRead, Kind, LineState, LineTuning, Moment } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
 import { decayOf, holds, spinTimes } from "./bar.ts";
@@ -29,6 +29,7 @@ import { liftedFrom } from "./cardop.ts";
 import { crowdAdds, deckTricks, ofTheCall } from "./crowd.ts";
 import { cardFxOf, cardLineOf, isPlain, symbolsAt } from "./data.ts";
 import { debtsOwed, lineOf, lineRunOf } from "../state.ts";
+import { daemonsToCome } from "./daemons.ts";
 import { NO_COMPANY, companyWorth, lineStarts, noCompany, waitsAdds, waitsWorth } from "./company.ts";
 import type { Prices } from "./effects.ts";
 import { ACTS, COUNTS, clausesOf, fxWorth, jammedAt } from "./effects.ts";
@@ -121,7 +122,7 @@ function withWaiting(es: EncSim, s: LineState, hand: NextHand): NextHand {
 /** The foes' health and Block standing: what any landing can take at most. */
 const standing = (es: EncSim): number => es.enc.enemies.filter((e) => e.hp > 0).reduce((n, e) => n + e.hp + e.block, 0);
 
-/** Her Highness's health while it is still in Velvet, and the Block it comes out in for what she owes: she stops at 1, so the fight has all of it to go. */
+/** The Receiver's health while it is still in Velvet, and the Block it comes out in for what she owes: she stops at 1, so the fight has all of it to go. */
 function inVelvet(es: EncSim): number {
   const id = velvetOf(es) === null ? null : receiverOf(es.game);
   return id === null || es.enc.enemies.some((e) => e.enemy === id) ? 0 : enemyMaxHp(es.game, es.run, enemyDef(es.game.content, id)) + owedBlock(es, debtsOwed(es).length);
@@ -129,14 +130,14 @@ function inVelvet(es: EncSim): number {
 
 /** The foes of the rooms still to come, by the health each comes in with. */
 const waiting = (es: EncSim): readonly { readonly enemy: EnemyId; readonly hp: number }[] =>
-  es.enc.waves.flatMap((w, i) => (w.came > 0 ? [] : waveSlots(es, i).map((x) => ({ enemy: x.enemy, hp: enemyMaxHp(es.game, es.run, enemyDef(es.game.content, x.enemy)) }))));
+  es.enc.waves.flatMap((w, i) => (w.came > 0 ? [] : waveSlots(es, i).map((x) => ({ enemy: x.enemy, hp: slotHealth(es.run, x).hp ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, x.enemy)) }))));
 
 /** The health that is still to be got back up with, by the foes standing and by those of the rooms to come: owed from the first turn, so meeting one of them costs nothing. */
 const toRise = (es: EncSim, s: LineState): number =>
   es.enc.enemies.reduce((n, e) => n + (e.hp > 0 ? risesYet(es, s, e) : 0), 0) + waiting(es).reduce((n, e) => n + secondPart(es.game, es.run.act, e.enemy, e.hp), 0);
 
-/** The health of the foes still to come: those a cleared room brings in, the one in Velvet, and the second part of each that gets back up. */
-const toCome = (es: EncSim, s: LineState): number => inVelvet(es) + toRise(es, s) + waiting(es).reduce((n, e) => n + e.hp, 0);
+/** The health of the foes still to come: those a cleared room brings in, the one in Velvet, the second part of each that gets back up, and whoever of the gods' own comes after another. */
+const toCome = (es: EncSim, s: LineState): number => inVelvet(es) + toRise(es, s) + daemonsToCome(es) + waiting(es).reduce((n, e) => n + e.hp, 0);
 
 /** What a line of these points and this bar takes off the foes, landed on the best one she may land on, or on the thing in the row; `mult`, what the cards still to come add to its multiplier. */
 function landsFor(es: EncSim, s: LineState, tricks: number, plain: number, bar: BarRead, mult: number): number {
@@ -264,7 +265,7 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   // A landing on her at 1 brings it out, and reads as no loss: without this a player who can live there rides for ever.
   v -= FOE_HP * inVelvet(es);
   // The same of one that falls and gets back up, and of whoever the place has still to bring in: Suet's next pot comes with a man.
-  v -= FOE_HP * (toRise(es, s) + spotBrings(es, s));
+  v -= FOE_HP * (toRise(es, s) + spotBrings(es, s) + daemonsToCome(es));
   return Number.isFinite(v) ? v : 0;
 }
 

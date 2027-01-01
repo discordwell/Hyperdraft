@@ -716,17 +716,14 @@ export const GODS = "The dark gods";
 /**
  * A moment of the gods as a line said over the stage, in a person's words (T7 r1 p1 fixer, 2026-12-15; the lookers'
  * found 1, 2 and 7). A debt let go is answered by its god (mechanics/debt/said.ts), the first of a run with the owner's line
- * to the letter (LN264, 2026-12-13); a Bailiff come in names his god, from the page's
- * own debts; most health cut says how much.
+ * to the letter (LN264, 2026-12-13); one of the gods' come in is named by the rules; most health cut says how much.
  */
 export function saidLines(said: Said, mech: FightMech | null): readonly Line_[] {
   switch (said.ev) {
     case "letGo":
       return [{ by: said.who ?? GODS, text: said.told ?? OWNER_LINE }];
-    case "bailiff": {
-      const god = mech?.debt.owed.find((d) => d.id === said.n)?.god ?? null;
-      return [{ by: null, text: god === null ? "A daemon has come for what you owe." : `A ${DAEMON[god].one} has come for what you owe ${godName(god)}.` }];
-    }
+    case "daemon":
+      return [{ by: null, text: said.told ?? "A god's daemon comes for what you owe." }];
     case "hangs":
       return [...lastWords("villain"), { by: null, text: PARK_RULE.hangs }];
     case "receiver":
@@ -1157,7 +1154,7 @@ export function Fight(props: Props) {
                 {mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} />}
                 <OverHim figure={plate.figure} uid={uid} intent={does.get(uid)!} over={costs.blows.get(uid)} stops={stops.has(uid)} h={BLOW_H} deed={deed} />
                 <PaysHere traits={e.traits} />
-                {prices.has(uid) && <Asks debt={debtOn(mech, uid)!} others={mech!.debt.owed.length > 1} then={asksThen(would?.then.debts, debtOn(mech, uid)!.id)} px={ASKS_PX.over} style={overHis(prices.get(uid)!)} />}
+                {prices.has(uid) && <Asks debt={debtOn(mech, uid)!} then={asksThen(would?.then.debts, uid)} px={ASKS_PX.over} style={overHis(prices.get(uid)!)} />}
               </span>
             )}
             <FoePlate leaves={walksOff(m.said, uid)} fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} left={lefts.get(uid) ?? null} plate={aimed} name={whoHeIs(e, cooks)} rect={f.plate} k={l.u} aimed={k !== null} clear actionKey={k ?? presses?.key ?? null} style={taking !== null ? { ...OWN_LAYER, ...takesPlate(taking) } : OWN_LAYER} />

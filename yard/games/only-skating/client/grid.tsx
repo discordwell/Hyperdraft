@@ -1124,7 +1124,7 @@ function ZineStop(props: {
       {his !== null && s.been === undefined && <HisRing size={size} stop={props.plain} />}
       {props.would !== null && <Thorns size={size} stop={props.plain} {...(end ? AT_END : {})} />}
       <StopFace stop={s} glyph={props.glyph} here={props.here} size={size} stands={props.stands} word={props.word} drawn={s.case !== undefined} act={props.reads.act} his={his} />
-      {his?.is === "mark" && !props.here && s.been === undefined && <MarkOver god={his.god} px={markPx(props.plain, props.finger !== null)} style={props.finger === null ? { left: `calc(50% - ${size * 0.72}px)`, top: `calc(50% + ${size * FEET - props.stands.tall * 0.98}px)` } : { left: `calc(50% - ${size * 0.66}px)`, top: `calc(50% + ${size * 0.06}px)` }} />}
+      {his?.is === "mark" && !props.here && s.been === undefined && <MarkOver god={his.god} px={markPx(props.plain, props.finger !== null)} disc={props.finger !== null} style={props.finger === null ? { left: `calc(50% - ${size * 0.72}px)`, top: `calc(50% + ${size * FEET - props.stands.tall * 0.98}px)` } : { left: `calc(50% - ${size * 0.5 + 12}px)`, top: `calc(50% + ${size * 0.02}px)` }} />}
     </>
   );
   if (open)

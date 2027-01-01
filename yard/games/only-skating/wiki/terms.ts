@@ -3,7 +3,7 @@
 // and checks read (T7 r5, unit words; LN496, LN606; ask T4-game-terms). The client hands it to the shell as
 // `words.terms` (client/index.tsx), so a rule word in any sentence the shell draws opens its popout on a hover and its
 // page on a click, and a thing on the page with no sentence (a kind on the bar, Grip, a feat, a god's mark, a debt's
-// crack, a Bailiff's sign) anchors its term by id (client/shape.tsx `TERM`).
+// crack, a daemon's sign) anchors its term by id (client/shape.tsx `TERM`).
 //
 // - A term's `page` is the game's own rules, word for word: the module rules it rests on (core `rulesOf`), or the
 //   sentence of one that is about it. The page keeps no rule of its own (B5.29-page-says).
@@ -32,7 +32,8 @@ import type { PartKey } from "../content/keys.ts";
 import { STASH } from "../content/map.ts";
 import { PART_ROWS, partKey } from "../mechanics/line/parts.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
-import { DAEMON } from "../mechanics/debt/manner.ts";
+import { MARK_SAYS } from "../client/his-words.ts";
+import { DAEMONS, DOES, NAMES, SIZES } from "../mechanics/debt/daemons.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { Feat } from "../mechanics/feats.ts";
 import { featsOf, featsOn } from "../mechanics/feats.ts";
@@ -44,7 +45,7 @@ import { COUNTS, touches } from "../mechanics/line/effects.ts";
 import { stepsSaid } from "../mechanics/line/stale.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { GOD_TRICK_NAME, KIND_WORD, STYLE, numberWord } from "../mechanics/line/words.ts";
-import type { BarRead, Kind } from "../mechanics/types.ts";
+import type { BarRead, Kind, Size } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { ASKS, PAGES, QUESTIONS } from "./questions.ts";
 
@@ -89,37 +90,31 @@ function rulesById(g: Game): ReadonlyMap<string, string> {
   return new Map(modulesOf(g).flatMap((m) => rulesOf(g, m).map((r: MechRule) => [r.id, r.text] as const)));
 }
 
-/** The fewest symbols of a shape that make `feat` in `act`, by the feats' own function (feats.ts `featsOn`). */
-function fewest(feat: Feat, act: number, bar: (n: number) => BarRead): number {
-  for (let n = 1; n <= 16; n++) if (featsOn(bar(n), act).some((f) => f.feat === feat)) return n;
-  throw new Error(`terms.ts: no bar of up to 16 makes the feat ${feat} in Act ${act}`);
+/** The fewest symbols of a shape that make `feat` for a daemon of a size, by the feats' own function (feats.ts `featsOn`). */
+function fewest(feat: Feat, size: Size, bar: (n: number) => BarRead): number {
+  for (let n = 1; n <= 16; n++) if (featsOn(bar(n), size).some((f) => f.feat === feat)) return n;
+  throw new Error(`terms.ts: no bar of up to 16 makes the feat ${feat} for a ${size} one`);
 }
 
 const kindsOf = (n: number, each: number): BarRead => ({ spin: 0, grind: 0, hands: 0, flip: 0, ...Object.fromEntries(KINDS.slice(0, n).map((k) => [k, each])) }) as BarRead;
 const fourBy = (lead: number): BarRead => ({ spin: lead, grind: 1, hands: 1, flip: 1 });
 const everyKind = (n: number): BarRead => ({ spin: n, grind: n, hands: n, flip: n });
 
-/** The acts a run is played in, as the feats' function knows them (Act 4 is the Last Park). */
-const ACTS = [1, 2, 3, 4] as const;
+/** Whom a feat sends home, of each god's three. */
+const SENT: Readonly<Record<Size, string>> = { small: "one of the small daemons", middle: "a middle daemon", great: "a great daemon" };
 
-/** "Act 1", "Acts 3 and 4": the acts in which a feat is asked. */
-function actsWords(acts: readonly number[]): string {
-  return acts.length === 1 ? `Act ${acts[0]}` : `Acts ${list(acts.map(String))}`;
-}
-
-/** What each feat is, as the feats' function makes it: the shape's figures, its acts and its name on the screen (the owner's, LN611). */
+/** What each feat is, as the feats' function makes it: the shape's figures, which of a god's three wants to see it, and its name on the screen (the owner's, LN611). */
 export function featShapes() {
-  const actsOfFeat = (f: Feat): number[] => ACTS.filter((a) => featsOf(a).includes(f));
-  const first = (f: Feat): number => actsOfFeat(f)[0] ?? 1;
-  const ultimate = fewest("ultimate", first("ultimate"), (n) => kindsOf(1, n));
-  const hatTrick = fewest("hatTrick", first("hatTrick"), (n) => kindsOf(n, 1));
-  const fourByFour = fewest("fourByFour", first("fourByFour"), fourBy);
-  const groove = fewest("groove", first("groove"), everyKind);
+  const wants = (f: Feat): Size => SIZES.find((s) => featsOf(s).includes(f))!;
+  const ultimate = fewest("ultimate", wants("ultimate"), (n) => kindsOf(1, n));
+  const hatTrick = fewest("hatTrick", wants("hatTrick"), (n) => kindsOf(n, 1));
+  const fourByFour = fewest("fourByFour", wants("fourByFour"), fourBy);
+  const groove = fewest("groove", wants("groove"), everyKind);
   return {
-    ultimate: { of: ultimate, acts: actsOfFeat("ultimate"), name: bibleWord("feat/four-of-a-kind", "Ultimate") },
-    hatTrick: { kinds: hatTrick, acts: actsOfFeat("hatTrick"), name: bibleWord("feat/three-kinds", "Hat Trick") },
-    fourByFour: { of: fourByFour, others: KINDS.length - 1, acts: actsOfFeat("fourByFour"), name: bibleWord("feat/four-then-each", "4x4") },
-    groove: { of: groove, acts: actsOfFeat("groove"), name: bibleWord("feat/four-of-each", "Emperor's Own Groove") },
+    ultimate: { of: ultimate, wants: wants("ultimate"), name: bibleWord("feat/four-of-a-kind", "Ultimate") },
+    hatTrick: { kinds: hatTrick, wants: wants("hatTrick"), name: bibleWord("feat/three-kinds", "Hat Trick") },
+    fourByFour: { of: fourByFour, others: KINDS.length - 1, wants: wants("fourByFour"), name: bibleWord("feat/four-then-each", "4x4") },
+    groove: { of: groove, wants: wants("groove"), name: bibleWord("feat/four-of-each", "Emperor's Own Groove") },
     // 2026-12-19, LN621: the 8x4 is the Emperor's Own twice in one line.
     eightByFour: { grooves: 2, of: groove * 2, name: bibleWord("feat/eight-of-each", "8x4") },
   } as const;
@@ -140,7 +135,7 @@ function cardRoles(def: CardDef, tier: number, g: Game): RoleOf[] {
   for (const op of ops) {
     if (op.op === "gainEnergy") out.push(makes("energy"));
     if (op.op === "scry") out.push(makes("scry"));
-    if (op.op === "mech" && op.id === "debt" && op.ev === "call") out.push(makes("bailiff"));
+    if (op.op === "mech" && op.id === "debt" && op.ev === "call") out.push(makes("daemon"));
   }
   const at = tier > 0 ? 1 : 0;
   if (def.type === "habit") out.push(makes("style"));
@@ -191,7 +186,7 @@ const FOE_EV_ROLES: Readonly<Record<string, readonly RoleOf[]>> = {
   "line:lift": [{ term: "shorthanded", role: "makes", on: "you", way: "puts" }],
   "line:frame": [{ term: "framed", role: "makes", on: "you", way: "puts" }, reads("ride"), reads("land")],
   "line:aim": [reads("land")],
-  "debt:sign": [makes("bailiff")],
+  "debt:sign": [makes("daemon")],
   "flag:cue": [reads("ride")],
   "flag:lantern": [reads("blessing")],
   "flag:oath": [reads("debt")],
@@ -288,26 +283,12 @@ export function termsFor(g: Game): GameTerms {
 
   const godTerms: Draft[] = KINDS.map((k) => {
     const name = godName(k);
-    const bare = gods[k].name.replace(/^the /i, "");
     const blessings = blessingsByGod(k);
-    // Its page: what it is, with its blessings, and its Bailiff's manner after the sentence that says whose hits these are.
-    const named = only("debt.manners").flatMap((id) => sentencesOf(rules.get(id)!).filter((s, i) => i === 0 || new RegExp(`\\b(${bare}|${DAEMON[k].one})\\b`).test(s)));
+    // Its page: what it is, with its blessings, what hangs over a fight that is his, and his three.
+    const his = [`His mark over a fight: ${MARK_SAYS[k]}`, ...SIZES.map((size) => `${NAMES[DAEMONS[k][size]].many}: ${DOES[DAEMONS[k][size]]}`)];
     const short = `${capitalize(gods[k].is)}. ${capitalize(KIND_WORD[k].many)} are ${gods[k].name}'s${blessings.length > 0 ? `, and so are the blessings ${list(blessings)}` : ""}.`;
-    return { id: IDS.god[k], name, kind: "term", forms: [gods[k].name], short, rules: only("debt.blessings", "debt.manners"), page: [short, `At an offer you see ${gods[k].shape}. Take its gift and it shows on you: ${gods[k].change}.`.replace(/\bher\b/g, "your").replace(/\bshe\b/g, "you"), named.join(" ")], glyph: `god-${k}` };
+    return { id: IDS.god[k], name, kind: "term", forms: [gods[k].name], short, rules: only("debt.blessings"), page: [short, `At an offer you see ${gods[k].shape}. Take its gift and it shows on you: ${gods[k].change}.`.replace(/\bher\b/g, "your").replace(/\bshe\b/g, "you"), ...his], glyph: `god-${k}` };
   });
-
-  /** The feats each act asks, act by act as the feats' function has them, said with their names ("an Ultimate or a Hat Trick in Act 1"). */
-  const featsByAct = (): string => {
-    const named: Readonly<Record<Feat, string>> = { ultimate: `an ${f.ultimate.name}`, hatTrick: `a ${f.hatTrick.name}`, fourByFour: `a ${f.fourByFour.name}`, groove: `the ${f.groove.name}` };
-    const groups: { readonly feats: string; acts: number[] }[] = [];
-    for (const a of ACTS) {
-      const feats = featsOf(a).map((x) => named[x]).join(" or ");
-      const last = groups.at(-1);
-      if (last !== undefined && last.feats === feats) last.acts.push(a);
-      else groups.push({ feats, acts: [a] });
-    }
-    return list(groups.map((g) => `${g.feats} in ${actsWords(g.acts)}`));
-  };
 
   /** Spin's god trick is a landing, the 720; the other kinds' are what a ride gets when that kind leads the bar (line/words.ts `godTrickRules`; fork god-tricks closed on `lead` at T5 r7). */
   const riding = (["grind", "hands", "flip"] as const).filter((k) => has(GOD_TRICK_RULE[k]));
@@ -445,13 +426,13 @@ export function termsFor(g: Game): GameTerms {
     { id: "round", name: "Round", kind: "term", forms: ["gone round", "rounds in a turn"], short: "Under No Brakes, all you play from one trick to that same card again, in one turn.", rules: only("line.stale") },
     { id: "sand", name: "Sand", kind: "term", forms: ["Sand"], short: about("line.marks", "Sand")[0] ?? "", rules: only("line.marks"), page: about("line.marks", "Sand"), glyph: "sand" },
 
-    // The feats (LN509, LN611, LN615, LN621): what each is, read off the feats' own function, and in which acts it lets a debt go.
+    // The feats (LN509, LN611, LN615, LN621): what each is, read off the feats' own function, and whom it sends home.
     {
       id: IDS.feat.ultimate,
       name: f.ultimate.name,
       kind: "term",
       forms: [f.ultimate.name, `${f.ultimate.name}s`],
-      short: `${Count(f.ultimate.of)} of one kind on the bar as you land: spin's is the ${GOD_TRICK_NAME.seven20}. In ${actsWords(f.ultimate.acts)} it lets a debt go.`,
+      short: `${Count(f.ultimate.of)} of one kind on the bar as you land: spin's is the ${GOD_TRICK_NAME.seven20}. Right in front of ${SENT[f.ultimate.wants]} it sends him home.`,
       rules: only("line.ultimate", "line.ultimate-bonus", "debt.feat", "debt.feats"),
       glyph: "ultimate",
     },
@@ -460,15 +441,15 @@ export function termsFor(g: Game): GameTerms {
       name: f.hatTrick.name,
       kind: "term",
       forms: [f.hatTrick.name],
-      short: `One each of ${numberWord(f.hatTrick.kinds)} kinds on the bar as you land. In ${actsWords(f.hatTrick.acts)} it lets a debt go.`,
-      rules: only("debt.feat", "debt.feats", "debt.seen"),
+      short: `One each of ${numberWord(f.hatTrick.kinds)} kinds on the bar as you land. Right in front of ${SENT[f.hatTrick.wants]} it sends him home.`,
+      rules: only("debt.feat", "debt.feats"),
     },
     {
       id: IDS.feat.fourByFour,
       name: f.fourByFour.name,
       kind: "term",
       forms: [f.fourByFour.name],
-      short: `${Count(f.fourByFour.of)} of one kind and one each of the other ${numberWord(f.fourByFour.others)} on the bar as you land. In ${actsWords(f.fourByFour.acts)} it lets a debt go.`,
+      short: `${Count(f.fourByFour.of)} of one kind and one each of the other ${numberWord(f.fourByFour.others)} on the bar as you land. Right in front of ${SENT[f.fourByFour.wants]} it sends him home.`,
       rules: only("debt.feat", "debt.feats"),
     },
     {
@@ -476,7 +457,7 @@ export function termsFor(g: Game): GameTerms {
       name: f.groove.name,
       kind: "term",
       forms: [f.groove.name, `${f.groove.name}s`, f.groove.name.replace(/ Groove$/, ""), "Groove", "Grooves"],
-      short: `${Count(f.groove.of)} of each kind on the bar as you land. In ${actsWords(f.groove.acts)} it lets a debt go.`,
+      short: `${Count(f.groove.of)} of each kind on the bar as you land. Right in front of ${SENT[f.groove.wants]} it sends him home.`,
       rules: only("debt.feat", "debt.feats"),
     },
     {
@@ -492,11 +473,11 @@ export function termsFor(g: Game): GameTerms {
       name: "Feat",
       kind: "term",
       forms: ["feat", "feats"],
-      short: `A feat lets a debt go as you land. The gods ask ${featsByAct()}.`,
-      rules: only("debt.feat", "debt.feats", "debt.pay", "debt.seen"),
+      short: "A landing that sends a god's daemon home, right in front of him. The bigger he is, the more he wants to see.",
+      rules: only("debt.feat", "debt.feats"),
     },
 
-    // The gods (LN624): each kind's god, its blessings, and what its Bailiff does.
+    // The gods (LN624): each kind's god, its blessings, and who its daemons are.
     ...godTerms,
     {
       id: "blessing",
@@ -511,17 +492,17 @@ export function termsFor(g: Game): GameTerms {
       name: "Debt",
       kind: "term",
       forms: ["debt", "debts"],
-      short: "A blessing's price: a daemon in every fight. Land the gods' feat and it goes.",
-      rules: only("debt.debt", "debt.bailiff", "debt.pay", "debt.feat", "debt.seen"),
+      short: "A blessing's price. After three stops its god's daemon is on your road. Beat him and you're quits.",
+      rules: only("debt.debt", "debt.road", "debt.fight", "debt.gate", "debt.pump", "debt.feat"),
       glyph: "debt",
     },
     {
-      id: "bailiff",
+      id: "daemon",
       name: "Daemon",
       kind: "term",
       forms: ["daemon", "daemons"],
-      short: "A god sends one to every fight while you owe him. Land the gods' feat and it's gone.",
-      rules: only("debt.bailiff", "debt.pay", "debt.manners"),
+      short: "Whoever a god sends for a debt. Each god has three, and the bigger ones come later.",
+      rules: only("debt.fight", "debt.gate", "debt.feat", "debt.feats"),
     },
     {
       id: "skate-with-her",
@@ -555,13 +536,12 @@ export function termsFor(g: Game): GameTerms {
     },
 
     // The things on the page with a meaning and no rule word of their own (LN496; T7 r5 p1, looker-rules 1 and 9: her
-    // health, coin, the piles, a Bailiff's Dues and the map's kinds of stop opened no page on a click). The client
+    // health, coin, the piles and the map's kinds of stop opened no page on a click). The client
     // anchors each (shape.tsx `TERM`); its page is what the game does with it, nothing it does not.
     { id: "health", name: "Health", kind: "term", forms: ["health"], short: "Hits take it past your Block. When it runs out, the run is over.", rules: [] },
     { id: "coin", name: "Coin", kind: "term", forms: ["coin"], short: "Fights pay it and shops take it. Some hits take it too.", rules: [], page: ["Fights pay it, and a shop takes it for cards, parts and taking a card out of your deck.", "A hit that loots you takes your health and as much coin again. Only what gets past your Block counts."] },
     { id: "draw-pile", name: "Draw pile", kind: "term", forms: ["draw pile"], short: "Cards still to draw. When it runs out your discard pile is shuffled in.", rules: [], page: ["The cards still to draw this fight.", "When it runs out, your discard pile is shuffled in."] },
     { id: "discard-pile", name: "Discard pile", kind: "term", forms: ["discard pile"], short: "Played cards go here, and your hand each turn. Then back to your draw pile.", rules: [], page: ["Played cards go here, and your hand at the end of each turn.", "It is shuffled into the draw pile when that runs out."] },
-    { id: "dues", name: "Dues", kind: "term", forms: ["Dues"], short: "What a daemon collects: his hit doubles each turn he stands. Land the feat the gods ask to pay him off.", rules: only("debt.bailiff", "debt.pay", "debt.manners") },
     { id: "fight", name: bibleWord("page/key/fight", "Fight"), kind: "term", forms: [bibleWord("page/key/fight", "Fight")], short: "A stop on the map. Win it for coin and a choice of cards.", rules: [], page: ["A stop on the map with a fight.", `It pays ${coinOf("normal")} coin and shows you ${numberWord(eco.offerSize)} cards. Take one, or leave them all.`, "The first fight of a run gives you a choice of board parts too."] },
     { id: "hard-fight", name: bibleWord("page/key/hard-fight", "Hard fight"), kind: "term", forms: [bibleWord("page/key/hard-fight", "Hard fight")], short: "A harder fight, drawn bigger on the map. It pays more coin, a choice of board parts, and a choice of cards.", rules: [], page: ["A harder fight, drawn bigger on the map.", `That is ${coinOf("elite")} coin, one of ${numberWord(eco.eliteRelicOffer)} board parts, and one of ${numberWord(eco.offerSize)} cards if you want it. Rare cards come up more often here.`] },
     { id: "stash", name: bibleWord("page/key/stash", "Stash"), kind: "term", forms: [bibleWord("page/key/stash", "Stash")], short: "A stop on the map with a choice hidden in it: a rare card, coin, or work on your deck.", rules: [], page: [`It shows ${numberWord(STASH.shows)} of these, and you take one: ${list(STASH.of.map(stashThing)).replace(/ and (?=[^,]*$)/, " or ")}.`] },

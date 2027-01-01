@@ -12,8 +12,9 @@
 
 import type { ActionId, CardUid, CaseDef, EncSim, EnemyId, EnemySlot, EnemyUid, FallenFoe, FoeAttack, FoeTrait, Json, SizedAttack } from "../../../../packages/core/src/index.ts";
 import { caseDef, caseSlots, emitMech, enemyByUid } from "../../../../packages/core/src/index.ts";
-import { bailiffsOf, debtOf, featsInput } from "../state.ts";
+import { daemonsStanding, debtOf, featsInput, godsWatch } from "../state.ts";
 import { settle } from "../feats.ts";
+import { IN_THE_AIR, daemonOut, daemonTraits, moreOfHis } from "./daemons.ts";
 import { arrives, comesToMuch } from "./arrives.ts";
 import { barLands, withFirst } from "./bar.ts";
 import { evenShare } from "./data.ts";
@@ -83,18 +84,19 @@ function here(es: EncSim, s: LineState): (SpotAt & { readonly row: SpotRow }) | 
   return row === null ? null : { es, s, now: now!, row };
 }
 
-/** Those a landing sends out of the fight without felling them, by uid: whoever leaves by what it does at the place, and each Bailiff who goes with the debt it pays. */
+/** Those a landing sends out of the fight without felling them, by uid: whoever leaves by what it does at the place, and each of the gods' own whom its feats send home, all the bodies of him. */
 export function goWith(es: EncSim, s: LineState, landing: Landing): ReadonlySet<number> {
-  const paid = settle({ ...featsInput(es, barLands(es, s)), first: withFirst(es) }).letGo.map((x) => x.debt);
-  return new Set([...(landing.trick?.goes ?? []), ...bailiffsOf(es, paid)]);
+  const sends = godsWatch(es) ? [] : settle(featsInput(es, barLands(es, s), landing.fells)).sends.map((x) => x.id);
+  return new Set([...(landing.trick?.goes ?? []), ...daemonsStanding(es).filter((x) => sends.filter((id) => id === x.uid).length >= x.bodies).map((x) => x.uid)]);
 }
 
-/** Whether a landing leaves nobody: each of them falls to it or goes with it, and nobody is still to come. */
+/** Whether a landing leaves nobody: each of them falls to it or goes with it, and nobody is still to come. With a boss down whoever is none of the gods' goes home with him. */
 function leavesNobody(es: EncSim, s: LineState, landing: Landing): boolean {
   if (landing.endsFight) return true;
-  if (es.enc.waves.some((w) => w.came === 0)) return false;
-  const go = goWith(es, s, landing);
-  return landing.up.every((uid) => go.has(uid as number)) && es.enc.enemies.every((e) => landing.fells.includes(e.uid) || go.has(e.uid as number));
+  const go = goWith(es, s, landing), down = (uid: number): boolean => go.has(uid) || (landing.fells.includes(uid) && !landing.up.includes(uid));
+  const bosses = bossesHere(es, s), over = bosses.length > 0 && bosses.every(down), his = daemonsStanding(es).map((x) => x.uid);
+  if (moreOfHis(es, landing.fells.filter((uid) => !go.has(uid))) || (!over && es.enc.waves.some((w) => w.came === 0))) return false;
+  return (over ? his : es.enc.enemies.map((e) => e.uid as number)).every(down);
 }
 
 /** The health a landing costs her at the place, or null: nothing where it wins the fight, nor once Bail Money has caught her this turn (`LineState.bailed`). */
@@ -177,7 +179,7 @@ export function would(es: EncSim, s: LineState, end: SpotEnd): SpotDid | null {
 
 /** A landing with what it would do at the spot on it; one that keeps the next ones away ends the fight by clearing the room. */
 export function withTrick(es: EncSim, s: LineState, foe: number | null, l: Landing, clears: boolean): Landing {
-  // A Bailiff who goes with his debt is nobody left to fight: the row is asked of the landing as the one that wins.
+  // One who goes home for the trick is nobody left to fight: the row is asked of the landing as the one that wins.
   const landing = !l.endsFight && openAt(es, s) !== null && leavesNobody(es, s, l) ? { ...l, endsFight: true } : l;
   const trick = would(es, s, foe === null ? { t: "thing", landing } : { t: "land", foe, landing });
   if (trick === null) return l;
@@ -401,10 +403,12 @@ export const spotQuiet = (es: EncSim, s: LineState): boolean => {
   return at?.row.quiet?.(at) === true;
 };
 export const spotOut = (es: EncSim, s: LineState, uid: number): boolean => {
+  if (daemonOut(es, uid)) return true;
   const at = openAt(es, s);
   return at?.row.out?.(at, uid) === true;
 };
 export const spotOutSays = (es: EncSim, s: LineState, uid: number): string | null => {
+  if (daemonOut(es, uid)) return IN_THE_AIR.says;
   const at = openAt(es, s);
   return at?.row.outSays?.(at, uid) ?? null;
 };
@@ -486,7 +490,8 @@ const atTheGate = (es: EncSim, s: LineState): number => (es.enc.turn === 1 && ca
 export function spotTraits(es: EncSim, s: LineState, uid: EnemyUid): readonly FoeTrait[] {
   const at = openAt(es, s);
   const own = at?.row.passes !== undefined && !theirs(es).includes(uid as number) ? [{ id: NO_PART, name: "Not one of them", says: at.row.passes }] : (at?.row.stands?.(at, uid as number) ?? []);
-  const men = atTheGate(es, s);
+  const men = atTheGate(es, s), his = daemonTraits(es, uid as number);
+  if (his.length > 0) return [...own, ...his];
   if (men > 0 && greatest(es) === uid) return [...own, homeTrait(men, isHard(es))];
   return holdsMark(s, "licence") > 0 && kindOf(es, "privateer").includes(uid as number) ? [...own, LICENCE_TRAIT] : own;
 }
@@ -517,7 +522,7 @@ export const spotDrags = (es: EncSim, s: LineState): boolean => openAt(es, s)?.r
 /** Whether he is one the fight itself brought, there from the start or in a later room (core `s0`, `w0s0`), and not somebody a move called or a debt sent. */
 const itsOwn = (origin: string): boolean => /^(w\d+)?s\d+$/.test(origin);
 
-/** One of them has gone: the first of the spot's own to fall takes the trick with him, unless it is open to the end. One who gets back up hasn't fallen, and a debt's Bailiff is none of theirs. */
+/** One of them has gone: the first of the spot's own to fall takes the trick with him, unless it is open to the end. One who gets back up hasn't fallen, and one of the gods' is none of theirs. */
 export function spotGone(es: EncSim, s: LineState, uid: EnemyUid, fallen: FallenFoe): void {
   const at = openAt(es, s);
   if (at === null) return;
@@ -526,13 +531,19 @@ export function spotGone(es: EncSim, s: LineState, uid: EnemyUid, fallen: Fallen
   const its = by !== undefined && (by.trick !== undefined || by.fells.includes(uid as number));
   if (did !== null && !its && es.enc.outcome === null) finish(at, { t: "ride" }, did);
   // The last fight's boss is on nobody's board before it has come out of Velvet.
-  if (at.row.boss !== undefined && (at.row.last !== true || s.receiver) && kindOf(es, at.row.boss).length === 0 && es.enc.outcome === null) walkOff(es);
+  if (at.row.boss !== undefined && (at.row.last !== true || s.receiver) && kindOf(es, at.row.boss).length === 0 && es.enc.outcome === null) bossDown(at);
   const up = enemyByUid(es, uid) !== null;
-  const debts = debtOf(es)?.standing.some((b) => b.uid === (uid as number)) === true;
+  const debts = debtOf(es)?.standing.some((x) => x.uid === (uid as number)) === true;
   if (at.row.allFight === true || at.row.place === true || up || debts || fallen.was.hp > 0 || at.now.state !== "open") return;
   // The landing that fells him may be the one that does it: only then is it known whether it can be done again.
   if (by?.trick === undefined) lost(at);
   else at.now.state = "gone";
+}
+
+/** An act's boss is down: everybody who stood with him goes home. One of the gods' who came for a debt stays, and with him the fight; the boss's rule is over. */
+function bossDown({ es, now }: SpotAt): void {
+  if (daemonsStanding(es).length > 0) now.state = "gone";
+  walkOff(es, daemonsStanding(es).map((x) => x.uid));
 }
 
 // ---- what is read of it ------------------------------------------------------------------------------------------------------

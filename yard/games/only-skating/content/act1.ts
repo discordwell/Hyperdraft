@@ -19,7 +19,7 @@
 // The Pay Wagon (the Carver's buyer, 2.12): its doors shut, its guns every turn, and with each move the next men up. What
 // it hits for goes by her line and is its place's (mechanics/line/spots-bosses.ts `GUN`); a trait says it on the wagon from the first turn.
 //
-// The gods' Bailiffs are content/gods.ts's, and the Last Park's foes content/park.ts's.
+// The gods' daemons are content/gods.ts's, and the Last Park's foes content/park.ts's.
 
 import type { ActDef, ActNo, ActionDef, ActionId, Amount, CaseDef, CaseId, EnemyDef, EnemySlot, HowDone, LeadDef, LeadKind, Line, NonEmpty, Op, TraitDef, WaveDef } from "../../../packages/core/src/index.ts";
 import { HERO, actionId, leadId } from "../../../packages/core/src/index.ts";
@@ -27,6 +27,7 @@ import type { Line as StoryLine, Scene } from "../../../packages/lint/src/story/
 import { parties, story } from "../bible/story.ts";
 import type { CaseLine, DebtFoeEv, FoeDebt, FoeHabit, FoeTakes, FoeLine, HitFlag, Kind, LineFoeEv } from "../mechanics/types.ts";
 import { DEBT, KINDS, LINE, SHAPE_KIND } from "../mechanics/types.ts";
+import { healthAt } from "../mechanics/debt/daemons.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import { habitTrait, getsUpTrait, noKind } from "../mechanics/line/habits.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
@@ -37,11 +38,11 @@ import { evenOf, levelled } from "./level.ts";
 
 // ---- a foe's acts and role ----------------------------------------------------------------------------------------------
 
-/** The acts a foe is met in: the gods' Bailiffs in every act (a debt brings one into any fight); the rest their own. */
-export const actsOf = (spec: FoeSpec): readonly ActNo[] => (spec.kind === "bailiff" ? [1, 2, 3, 4] : [spec.act]);
+/** The acts a foe is met in: the gods' daemons in every act (a debt brings them, a card calls one into any fight); the rest their own. */
+export const actsOf = (spec: FoeSpec): readonly ActNo[] => (spec.kind === "daemon" ? [1, 2, 3, 4] : [spec.act]);
 
-/** Core's role for a foe's kind: Velvet and Her Highness are the Last Park's bosses. */
-export const ROLE: Readonly<Record<FoeKind, string>> = { plain: "regular", hard: "elite", boss: "boss", bailiff: "regular", park: "boss" };
+/** Core's role for a foe's kind: Velvet and the Receiver are the Last Park's bosses. */
+export const ROLE: Readonly<Record<FoeKind, string>> = { plain: "regular", hard: "elite", boss: "boss", daemon: "regular", park: "boss" };
 
 // ---- a foe's moves ----------------------------------------------------------------------------------------------------
 
@@ -81,12 +82,12 @@ export function effectOf(m: Move): Op[] {
   });
 }
 
-/** What a foe is in the modules' rules beyond its party: its line role (types.ts `FoeLine`), a Bailiff's god, core's role. */
+/** What a foe is in the modules' rules beyond its party: its line role (types.ts `FoeLine`), a daemon's god and rank, core's role. */
 export type FoeMore = { readonly role?: FoeLine["role"]; readonly debt?: FoeDebt; readonly core?: string };
 
 /**
  * The enemy definition of a foe: its moves once in order, then its cycle; its line data (its party, and an act's boss
- * its role); a Bailiff's god under the debt (`more.debt`).
+ * its role); a daemon's god and rank under the debt (`more.debt`).
  */
 export function foeDefOf(key: FoeKey, f: Foe, more: FoeMore = {}): EnemyDef {
   const spec: FoeSpec = FOES[key];
@@ -393,7 +394,7 @@ const VOICES: Readonly<Record<string, readonly FoeKey[]>> = {
   "refuser": ["old_no"],
   turncoat: ["oathless"],
   seer: ["seer"],
-  taker: ["bailiff_spin", "bailiff_grind", "bailiff_hands", "bailiff_flip"],
+  taker: ["skinner", "weeper", "two_for_one", "heel"],
   "boss-1": ["pay_wagon"],
   "boss-2": ["cook"],
   "boss-3": ["lord"],
@@ -436,8 +437,8 @@ export function marksOf(key: string): readonly string[] {
   return [cap(parties[f.party].name), cap(f.spot)];
 }
 
-/** A Bailiff is one kind in every act, written with Act 1's health: one who is a room's own, there from the start or stepping in, has the act's. */
-const roomsOwn = (k: FoeKey, act: number): Pick<EnemySlot, "hp"> => (FOES[k]?.kind === "bailiff" ? { hp: DEBT_TUNING.bailiff.room.hp[act - 1]! } : {});
+/** One of the gods' daemons is one kind in every act, written with the health he is first met with: one who is a room's own, there from the start or stepping in, has the act's. */
+const roomsOwn = (k: FoeKey, act: number): Pick<EnemySlot, "hp" | "hardHp"> => (FOES[k]?.kind === "daemon" ? { hp: healthAt(DEBT_TUNING, k, act, "road", false), hardHp: healthAt(DEBT_TUNING, k, act, "road", true) } : {});
 
 /**
  * The case a fight makes: won by clearing the room (no step), named as the story names its scene, at its spot (the

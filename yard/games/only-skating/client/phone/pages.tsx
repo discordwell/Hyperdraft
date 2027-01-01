@@ -28,6 +28,7 @@ import { ON_PHONE, ZineMap, lastDoor, layerOf, readsOf, stopsOpen, zineGeometry 
 import { offTo } from "../ways.ts";
 import { EndingPage } from "../end.tsx";
 import type { StoodAt } from "../daemons-seen.ts";
+import { stoodAt } from "../daemons-seen.ts";
 import { Offer, blessingCloser, offerProps } from "../offer.tsx";
 import { FixNotes, OfferNotes, offerNotes, PartNote } from "../pops.tsx";
 import { PAGE_CARD, cardMost, pickSize } from "../page-card.ts";
@@ -390,7 +391,7 @@ function PhoneRun(props: Props) {
     <Page {...props} region="run" whole>
       {o !== null && map !== undefined && (
         <div style={{ position: "relative" }}>
-          <ZineBox map={map} open={stopsOpen(m.legal)} room={r} act={o.run.act} reads={readsOf(o, m.came)} bound={offTo(m.shown, m.obs)} his={o.daemons.stops} />
+          <ZineBox map={map} open={stopsOpen(m.legal)} room={r} act={o.run.act} reads={readsOf(o, m.came)} bound={offTo(m.shown, m.obs)} his={stoodAt(o)} />
           <div style={{ position: "absolute", left: 14, top: 7, ...WRITTEN }}>
             <PartNote part="bolt_cutters" relics={o.run.relics} phone />
           </div>

@@ -26,7 +26,8 @@ import { MAP, STASH } from "../content/map.ts";
 import { PARK_LEVEL } from "../content/park-level.ts";
 import { PARTS } from "../content/parts.ts";
 import { SIGN_HERE_DEF } from "../mechanics/debt/fight.ts";
-import { debtPrice } from "../mechanics/debt/price.ts";
+import { MARK_SAYS } from "../client/his-words.ts";
+import { FREE } from "../mechanics/debt/road.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { spinTimes } from "../mechanics/line/bar.ts";
 import { THIRD } from "../mechanics/line/cardop.ts";
@@ -134,9 +135,6 @@ const NTH = ["", "first", "second", "third", "fourth", "fifth"] as const;
 
 /** Each god with his kind: "spins for the Carver". */
 const his = KINDS.map((k) => `${KIND_WORD[k].many} for ${gods[k].name}`);
-/** The health of a daemon who comes for a first debt, in an act. */
-const bailiff = (act: number): number => debtPrice(game, "grind", act, 0, []).bailiff.hp;
-const most = [d.bailiff.most[0]!, d.bailiff.most[2]!] as const;
 const pen = SIGN_HERE_DEF;
 const penDraws = opsIn(pen.base.effect).flatMap((o) => (o.op === "draw" && typeof o.n === "number" ? [o.n] : []))[0]!;
 
@@ -1217,7 +1215,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "kick-out-pays",
       q: `Can ${card("kick_out")} pay a debt?`,
-      a: "Yes. A landing in their turn pays like any other. If what the god asks is on the bar as you're hit, the debt is paid there and then, and his daemon leaves.",
+      a: "Yes. A landing in their turn pays like any other. If what the god asks is on the bar as you're hit, @@",
       also: ["Does a landing in their turn pay a debt?", "Do the gods see what Kick Out lands?", "Does Kick Out count for a feat?"],
     },
   ],
@@ -1265,7 +1263,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "sign-here-and-debt",
       q: `Does playing ${pen.name} put me in debt?`,
-      a: `No. You draw ${penDraws} cards and a Two-for-One walks in for this fight alone. You owe nobody for it.`,
+      a: `No. You draw ${penDraws} cards and a Two-for-One walks in for this fight alone. You owe nobody for him.`,
       also: ["What is the paper the knight gave me?", "Do I owe the gods if I sign?", "Does he follow me into the next fight if I sign?", "What happens if I sign?"],
     },
   ],
@@ -1429,7 +1427,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "both-with-one",
       q: "Can one landing take both brothers down?",
-      a: "No. What's left over never goes on into a brother. It does go on into a daemon who stands with them.",
+      a: "No. What's left over never goes on into a brother. It does go on into a daemon who stands beside them for a debt.",
       also: ["Can I fell both brothers at once?", "Why didn't the rest of my landing hit his brother?", "Does the extra damage hit the other brother?", "I felled one brother and the other took nothing"],
     },
   ],
@@ -1813,8 +1811,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "plate-and-takers",
       q: `I have ${PARTS.unbending_plate.name}. Can they still take my Block?`,
-      a: `Yes. It only keeps your Block from falling as your turn starts. A Weeper still takes half of it before he hits, and a move that takes the Block you have left takes all of it.`,
-      also: ["Why did my Block go when it is supposed to stay?", "Does the Magnet take Block that stays?", "Half my Block vanished before he hit me", "Can they take Block that stays?"],
+      a: `Yes. It only keeps your Block from falling as your turn starts. A move that takes the Block you have left takes all of it.`,
+      also: ["Why did my Block go when it is supposed to stay?", "Does the Magnet take Block that stays?", "Can they take Block that stays?"],
     },
   ],
   // ---- the dark gods ---------------------------------------------------------------------------------------------------------
@@ -1822,7 +1820,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "take-a-blessing",
       q: "Should I take a blessing?",
-      a: `Take one if you can pay for it. It works at once and it's yours for good. But one of its god's daemons comes to every fight and hits you, twice as hard each turn, until you land what the gods ask.`,
+      a: `Take one if you can beat whoever comes for it. It works at once and it's yours for good, and for three stops nobody comes. Then its god's daemon is on your road, and beside the act's boss if you go round him.`,
       also: [
         "Should I take a debt?", "Is a debt worth it?", "Is a debt worth taking?",
         "Should I take the blessing?", "Should I take blessings?", "Should I take the dark gods' blessing?", "Should I take the gods' blessing?", "Should I take the dark gods' offer?", "Should I take the gods' offer?", "Should I take a blessing from the dark gods?", "Is a blessing worth it?", "Are blessings worth it?", "Is it bad to take a blessing?", "What's the catch with blessings?",
@@ -1833,14 +1831,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "both-gifts",
       q: "Can I take both gifts?",
-      a: `Yes. You can take ${numberWord(d.perAct)} in an act and ${numberWord(d.perRun)} in a run. Each is a debt of its own, with a daemon of its own.`,
+      a: `Yes. You can take ${numberWord(d.perAct)} in an act and ${numberWord(d.perRun)} in a run. Each is a debt of its own, with stops of its own on the map. At the boss the second steps in once the first is gone.`,
       also: ["Can I take two blessings at once?", "Do I owe twice if I take both?", "How many blessings can I take?", "Can I take both blessings?", "Is there a limit to blessings?", "Do two blessings mean two debts?", "How many blessings can I have?"],
     },
     {
-      id: "gods-take-health",
-      q: "Why does a blessing cost health at the last Rest?",
-      a: `Only one fight is left. So the gods take ${d.atOnce.hp} health for each blessing there and then, and you owe nothing. If you can still hold all ${numberWord(d.perRun)}, they want a debt for these too.`,
-      also: ["What does a blessing cost in Act 4?", "Do I owe a debt for a blessing in Act 4?", "Does a daemon come for a blessing in Act 4?", "Why do the gods want my health?", "Should I take a blessing before the last fight?"],
+      id: "gift-in-the-last-act",
+      q: "What does a blessing cost at the last Rest?",
+      a: `Somebody collects in the last fight, and stands on ${PARK_LEVEL.regular.owed} more Block for each one you still owe for, ${PARK_LEVEL.hard.owed} on Hard.`,
+      also: ["What does a blessing cost in Act 4?", "Do I owe a debt for a blessing in Act 4?", "Does a daemon come for a blessing in Act 4?", "Should I take a blessing before the last fight?"],
     },
     {
       id: "hand-a-blessing-back",
@@ -1863,86 +1861,72 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:debt": [
     {
+      id: "when-does-he-come",
+      q: "When does he come for a debt?",
+      a: `Not for ${numberWord(FREE)} stops. After that one fight in every row of the map is his: at one he stands himself, and over the others hangs his god's mark. The map shows all of it before you take the gift.`,
+      also: ["When do I have to pay?", "How long do I have until they come?", "Does a daemon come to every fight?", "Why is there a black ring on the map?", "What are the black rings on the map?", "What is the axe on the map?", "When does the daemon come?"],
+    },
+    {
+      id: "go-round-him",
+      q: "Can I go round him?",
+      a: "Yes. One road always goes past everything of his. But then he stands beside the act's boss, one size bigger, and you have to beat them both.",
+      also: ["Can I avoid the daemon?", "What happens if I don't fight the daemon?", "Do I have to fight the daemon?", "Why is there a daemon beside the boss?", "Who is standing next to the boss?", "What if I skip him?", "Can I walk past him?"],
+    },
+    {
       id: "pay-a-debt",
-      q: "How do I pay a debt?",
-      a: `In Act 1, land ${numberWord(t.seven20)} of that god's kind in one line, or one of his and one each of two others. ${capital(gods.spin.name)} wants spins, ${gods.grind.name} grinds, ${gods.hands.name} hand tricks and ${gods.flip.name} flips. Later acts ask for more.`,
-      also: ["How do I pay my debt?", "How do I pay off a debt?", "How do I pay the debt?", "How do I clear a debt?", "How do I clear my debt?", "How do I get rid of a debt?", "How do I get rid of debt?", "How do I get out of debt?", "How do I get rid of a daemon?", "How do I get rid of the daemon?", "How do I get rid of daemons?", "How do I stop the daemon?", "How do I stop the daemons?", "How do I pay a daemon?", "How do I pay the daemon?", "How do I beat the daemon?", "Can I pay with coin?", "Can I pay a debt with coin?"],
+      q: "How do I get rid of a debt?",
+      a: "Beat whoever comes for it, at his own stop or beside the boss. Or land the trick he wants to see, right in front of him, and he goes home. Either way you keep the blessing.",
+      also: ["How do I pay a debt?", "How do I pay my debt?", "How do I pay off a debt?", "How do I clear a debt?", "How do I get out of debt?", "How do I get rid of a daemon?", "How do I beat the daemon?", "Can I pay with coin?", "Can I pay a debt with coin?", "What happens when I pay a debt?", "Is the debt paid if I beat him?"],
     },
     {
-      id: "after-paying",
-      q: "What happens when I pay a debt?",
-      a: "His daemon leaves and doesn't come back. You keep the blessing.",
-      also: ["What happens after I pay a debt?", "What happens when I pay my debt?", "What happens when a debt is paid?", "What happens to the daemon when I pay?", "What do I get for paying a debt?", "Why should I pay a debt?", "Why pay a debt?", "Is it worth paying a debt?"],
+      id: "my-trick-did-not-pay",
+      q: "Why didn't my 720 pay the debt?",
+      a: "It counts only right in front of him: in his own fight, or while he stands beside the boss. In any other fight it pays nothing, and under his mark it doesn't either.",
+      also: ["I landed a 720 and I still owe", "I did an Ultimate, why do I still owe?", "Why didn't my Ultimate pay the debt?", "Why didn't my landing pay the debt?", "Why is my debt not paid?", "The gods didn't take my Ultimate", "I landed four of a kind and still owe"],
     },
     {
-      id: "any-four-pays",
-      q: "Does any four of a kind pay my debt?",
-      a: `No. In Act 1 it has to be four of that god's own kind: ${his.slice(0, -1).join(", ")} and ${his.at(-1)!}. Four that have paid once don't pay again.`,
-      also: [
-        "I landed a 720 and the daemon is still here", "I did an Ultimate, why do I still owe?", "Which four do I need for the daemon?", "I landed four of a kind and still owe", "Which kind does the daemon want?", "Why didn't my Ultimate pay the debt?", "I landed four spins. Why is my debt still there?",
-        "The gods didn't take my Ultimate", "Why didn't my 720 pay the debt?", "Why didn't my landing pay the debt?", "Why is my debt not paid?",
-      ],
+      id: "what-he-wants",
+      q: "What sends him home?",
+      a: `The small ones go for four of their god's kind in one line, or one of it and two other kinds. A middle one wants four of his kind and one of each other. A great one wants four of every kind. ${capital(his.slice(0, -1).join(", "))} and ${his.at(-1)!}.`,
+      also: ["What does the daemon want?", "What trick does he want to see?", "Which four do I need for the daemon?", "Which kind does the daemon want?", "How do I send him home?"],
+    },
+    {
+      id: "right-before-the-boss",
+      q: "What if I take a blessing right before the boss?",
+      a: "Then he is at the boss at once, and you have the blessing for that fight. The slip says so before you take it.",
+      also: ["Should I take a gift before a boss?", "The boss is next, so is he", "What does TAKE IT ANYWAY mean?"],
     },
     {
       id: "debt-into-the-next-act",
-      q: "What if I haven't paid my debt when the act ends?",
-      a: `You still owe it, and the next act asks more. In Act 2 it's four of his kind and one of each other kind, from Act 3 on four of every kind. His daemon grows too: ${bailiff(1)} health in Act 1, ${bailiff(2)} in Act 2.`,
-      also: ["Is my debt gone in Act 2?", "Does the debt get harder later?", "Do I have to pay before the boss?", "Do debts carry over to the next act?", "Does a debt go away?", "What does a debt cost in Act 2?", "What happens to a debt from Act 1 when I get to Act 2?", "Is a debt harder to pay later?", "Do I take my debts into the next act?"],
+      q: "Do I take a debt into the next act?",
+      a: "No. He stands beside the act's boss, and you don't get past until he's down. So nobody leaves an act owing.",
+      also: ["Is my debt gone in Act 2?", "Do debts carry over to the next act?", "Does a debt go away?", "Do I have to pay before the boss?", "Does the debt get harder later?"],
     },
     {
       id: "two-debts-one-landing",
-      q: "Can one landing pay two debts?",
-      a: `Yes. Each debt needs a feat of its own, and no symbol counts for two of them. In Act 1, four spins and four hand tricks pay ${gods.spin.name} and ${gods.hands.name} at once.`,
-      also: ["If I owe two gods can I pay both at once?", "I landed the feat, why is one debt still there?"],
+      q: "Can one landing send two of them home?",
+      a: "Yes. Each needs a trick of his own, and no symbol counts for two. So eight of the kind in one line send two of the small ones home.",
+      also: ["If I owe two gods can I pay both at once?", "Can one landing pay two debts?", "Do all three go home at once?"],
     },
   ],
-  "t:hat-trick": [
+  "t:daemon": [
     {
-      id: "second-hat-trick",
-      q: "I landed three kinds again. Why is my debt still there?",
-      a: "A Hat Trick pays one debt and no more, and yours already has. In Act 1 four of that god's kind still pays this one. From Act 2 on the gods ask for more.",
-      also: ["The Hat Trick didn't pay my debt", "Why did a flip and two other kinds not work this time?", "Can I pay two debts the same way?", "Does a Hat Trick work twice?", "Why didn't my three kinds pay?", "Can I pay two debts with Hat Tricks?", "I did a Hat Trick and nothing got paid", "Does a Hat Trick still pay in Act 2?"],
-    },
-  ],
-  "t:bailiff": [
-    {
-      id: "knock-a-bailiff-out",
-      q: "Is the debt paid if I knock the daemon out?",
-      a: "No. He's gone for that fight and back in the next. Only the feat pays him, and it does so even with him knocked out.",
-      also: [
-        "Does killing the daemon pay the debt?", "Does knocking out a daemon pay the debt?", "What happens if I kill the daemon?", "What happens if I knock out a daemon?", "What happens when I beat a daemon?", "Can I kill the daemon?", "Can I just kill the daemon?", "Why did the daemon come back?", "Why does the daemon keep coming back?", "Why is there a daemon in every fight?", "Should I kill the daemon?",
-        "The daemon is back again, didn't I kill him?", "The daemon is back again", "The daemon came back", "Why is the daemon back?", "I killed the daemon, why is he back?", "Didn't I kill the daemon?", "Can I kill the daemon for good?", "How do I make the daemon go away?",
-      ],
+      id: "marks",
+      q: "What does a mark over a fight do?",
+      a: `It adds a rule to that fight. ${KINDS.map((k) => `${capital(gods[k].name)}: ${MARK_SAYS[k]}`).join(" ")}`,
+      also: ["What is the axe over the fight?", "Why did an axe fall on me?", "What are the flies?", "Why did they get up again?", "What is the whip?", "What is the black arm?", "Why did he take my trick?", "What is a mark?"],
     },
     {
-      id: "land-on-anybody",
-      q: "Do I have to land on the daemon to pay him?",
-      a: "No. Land what the gods ask on anybody. It pays in the landing that wins the fight too, and with his daemon knocked out or not in yet.",
-      also: ["Who do I land on to pay a debt?", "Does it matter who I land on for the debt?", "Do I have to hit the daemon to pay the debt?"],
+      id: "his-own-fight",
+      q: "Who is in his own fight?",
+      a: "In Act 1 his small ones. In Act 2 two of them, and the middle one after them. In Act 3 the great one comes last. Whoever was there before lies about on the ground, and the place has no rule of its own.",
+      also: ["How many daemons come?", "Which daemon comes first?", "Who are the daemons?", "What happens at his stop?"],
     },
     {
-      id: "two-bailiffs",
-      q: "Do all my daemons come at once?",
-      a: `No. As a fight starts, ${numberWord(d.bailiff.door[0])} stands there in Act 1, ${numberWord(d.bailiff.door[1])} in Act 2, ${numberWord(d.bailiff.door[2])} in Act 3 and ${numberWord(d.bailiff.door[3])} in the last fight, the oldest debts first. One more walks in each turn.`,
-      also: ["Do the daemons all come at once?", "Do all the daemons come at once?", "How many daemons come?", "How many daemons come to a fight?", "Which daemon comes first?", "What happens if I owe two debts?", "What happens if I have two debts?", "Why did another daemon walk in?"],
-    },
-    {
-      id: "bailiff-and-winning",
-      q: "Do I have to knock out the daemon to win the fight?",
-      a: "Yes, or pay him: then he leaves. While he stands the fight goes on, but a boss's fight is over when the boss falls.",
-      also: ["Everybody is down, why is the fight not over?", "Why does the fight go on?", "Does the fight go on when only the daemon is left?"],
-    },
-    {
-      id: "bailiff-starts-small",
-      q: "Does the daemon's hit start small again in the next fight?",
-      a: `Yes. In every fight he waits out turn 1 and starts over. His hit doubles each turn he stands, up to ${most[0]} in the first two acts and ${most[1]} in the last two.`,
-      also: ["How big can his hit get?", "Does he ever stop doubling?", "What is the most a daemon hits for?", "Is there a limit to the daemon's hit?"],
-    },
-    {
-      id: "bailiff-hits-harder",
-      q: "Why does the daemon hit harder every turn?",
-      a: "His hit doubles each turn he stands. Knock him out and he's gone until the next fight. Pay the debt and he's gone for good.",
-      also: ["Why did the daemon's hit double?", "Why does the daemon hit so hard?", "Why does the daemon's hit go up?", "Why did the daemon hit me for so much?", "The daemon hits twice as hard now, why?", "What does the daemon do?", "What does a Skinner do?", "What does a Weeper do?", "What does a Two-for-One do?", "What does a Heel do?"],
+      id: "beside-the-boss",
+      q: "Do I have to beat him too, beside the boss?",
+      a: "Yes, or send him home. With the boss down the boss's rule is over, and the two of you finish it. What is left of a landing that fells one goes on into the other.",
+      also: ["Everybody is down, why is the fight not over?", "Why does the fight go on after the boss?", "Do all my daemons come at once?", "What happens if I owe two debts?", "What happens if I have two debts?"],
     },
   ],
 };
@@ -1961,7 +1945,7 @@ export const ASKS: Readonly<Record<string, readonly string[]>> = {
   "t:style": ["power", "powers"],
   "t:energy": ["mana"],
   "t:blessing": ["gift", "gifts", "boon", "boons"],
-  "t:bailiff": ["demon", "demons", "devil", "debt collector", "who comes for a debt"],
+  "t:daemon": ["demon", "demons", "devil", "debt collector", "who comes for a debt"],
   "t:god-trick": ["finisher"],
   "t:pocket": ["retain"],
   "u:line.mix": ["multiplier"],

@@ -47,7 +47,7 @@ import { CardList, LISTED, Large } from "./card-list.tsx";
 import { BARE, LookAt, WithCloser } from "./closer.tsx";
 import { ZineMap, lastDoor, layerOf, readsOf, stopsOpen } from "./grid.tsx";
 import { GODS_SLIP, offerHigh, Offer, blessingCloser, giftAt, offerProps, WalkOn, offerParts } from "./offer.tsx";
-import { wouldStand } from "./daemons-seen.ts";
+import { stoodAt, wouldStand } from "./daemons-seen.ts";
 import { WouldCome } from "./his-stops.tsx";
 import type { BlessingId } from "../mechanics/types.ts";
 import type { Beaten, Kind, Model, PagesBetween, PlacePaid, Shape, SkateObs } from "./shape.tsx";
@@ -182,7 +182,7 @@ function Run(props: Props) {
     <>
       <KerbBar {...props} />
       <div data-region="run" style={{ position: "absolute", left: 0, top: 0, width: r.w, height: r.h }}>
-        {o !== null && map !== undefined && <ZineMap map={map} open={stopsOpen(m.legal)} w={r.w} h={r.h} act={o.run.act} reads={readsOf(o, m.came)} bound={offTo(m.shown, m.obs)} wall={whole.h} his={o.daemons.stops} {...(pointed === undefined ? {} : { would: wouldStand(pointed, gift!, map.stops.find((s) => s.kind === LAST_STOP)?.id) })} />}
+        {o !== null && map !== undefined && <ZineMap map={map} open={stopsOpen(m.legal)} w={r.w} h={r.h} act={o.run.act} reads={readsOf(o, m.came)} bound={offTo(m.shown, m.obs)} wall={whole.h} his={stoodAt(o)} {...(pointed === undefined ? {} : { would: wouldStand(pointed, gift!, map.stops.find((s) => s.kind === LAST_STOP)?.id) })} />}
         {o !== null && (
           <div style={{ position: "absolute", left: 48, top: 30, ...WRITTEN }}>
             <PartNote part="bolt_cutters" relics={o.run.relics} />

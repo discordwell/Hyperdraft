@@ -26,7 +26,6 @@
 import type { Amount, CardUid, EncSim, EnemyState, EnemyUid, Game, HitAnswer, IncomingHit, MechFault, StatusDef, StatusTable } from "../../../../packages/core/src/index.ts";
 import { actionDef, changeStacks, dealHit, defOf, emitMech, enemyDef, evalAmount, gainGold, hesitate, loseHp, momentOf, statusKit, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { PartyId } from "../../bible/story.ts";
-import { debtTuning } from "../debt/tuning.ts";
 import { blessingsHeld, debtsOwed } from "../state.ts";
 import type { Bar, HitFlag, Kind, LineCard, LineFoeEv, LineState } from "../types.ts";
 import { HIT_FLAGS, KINDS, LINE, LINE_FOE_EVS } from "../types.ts";
@@ -48,8 +47,8 @@ export type FoeStatus = (typeof FOE_STATUS)[keyof typeof FOE_STATUS];
 
 /** The Lantern Men: 2 harder a hit for each blessing she holds (synthesis 2.12). */
 export const LANTERN_PER = 2;
-/** The Oathless: 3 harder a hit for each debt she owes (synthesis 2.12). */
-export const OATH_PER = 3;
+/** The Oathless: so much harder a hit for each debt she owes (synthesis 2.12): 3 when a run could owe eight, twice that since an act has two at the most. */
+export const OATH_PER = 6;
 
 /** The statuses a game whose foes say the line's words states in its table (the pack's, the fixture's). */
 export const FOE_STATUSES: StatusTable = [
@@ -59,8 +58,8 @@ export const FOE_STATUSES: StatusTable = [
   // A foe she has disarmed (Disarm): halved until the line takes it off as her next turn starts. The share is the tuning's (`shakenBps`).
   // The Hungry Tick's count (habits.ts `upLate`).
   { id: FOE_STATUS.upLate, behaviour: "hitBonus", ticks: "never", name: "Filling Up", note: "Its hits are harder by this for the turns you have ridden on. Land on it and it goes." },
-  // Her Highness's (park.ts).
-  { id: FOE_STATUS.interest, behaviour: "hitBonus", ticks: "never", name: "Her Line", note: "Her hits are harder by this: for every move on her line, and for half the Block she stands on." },
+  // The Receiver's (park.ts).
+  { id: FOE_STATUS.interest, behaviour: "hitBonus", ticks: "never", name: "Interest", note: "Its hits are harder by this. It goes up every turn, and by half the Block it wears." },
   { id: FOE_STATUS.yanked, behaviour: "dealsLess", ticks: "never", name: "Disarmed", note: "Its hits deal half until your next turn." },
 ];
 
@@ -91,10 +90,7 @@ const SAID_BY: Readonly<Partial<Record<LineFoeEv | HitFlag, readonly PartyId[]>>
   collect: ["collectors", "keepers"],
   strip: ["collectors"],
   lift: ["privateers", "troupe"],
-  "due-spin": ["collectors"],
-  "due-grind": ["collectors"],
-  "due-hands": ["collectors"],
-  "due-flip": ["collectors"],
+  past: ["collectors"],
 };
 
 // ---- the line's events for what a foe did to it -----------------------------------------------------------------------------
@@ -141,7 +137,7 @@ export const FOE_EV = {
   lifted: "lifted",
   /** A foe took the Block she had left; n: how much. */
   collected: "collected",
-  /** Her Highness comes out for what Scuff owes the gods; n: the Block she stands on for that. */
+  /** The Receiver comes out for what she owes the gods; n: the Block it wears for that. */
   owed: "owed",
 } as const;
 
@@ -271,12 +267,9 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
 };
 
 /**
- * The words of a hit word the line reads, a clause in brackets after the hit's number, or null. The Carver's and the
- * Scab's `due-` flags are the debt's to word (it sizes and rots them); the Kick's and the Catch's are the line's, which
- * reads them in its own `afterHit` (L62).
+ * The words of a hit word the line reads, a clause in brackets after the hit's number, or null.
  */
-export function lineHitWords(game: Game, flag: string, at?: { readonly es: EncSim; readonly enemy: EnemyUid }): string | null {
-  void at;
+export function lineHitWords(_game: Game, flag: string): string | null {
   if (!isHitFlag(flag)) return null;
   switch (flag) {
     case "cue":
@@ -289,14 +282,8 @@ export function lineHitWords(game: Game, flag: string, at?: { readonly es: EncSi
       return `${LANTERN_PER} more for each blessing you hold`;
     case "oath":
       return `${OATH_PER} more for each debt you owe`;
-    case "due-flip":
-      return "if it gets through, no flip saves at this turn's decay";
-    case "due-hands": {
-      const g = debtTuning(game).manners.grip;
-      return `if it gets through, it takes ${g} Grip`;
-    }
-    case "due-spin":
-    case "due-grind":
+    // The debt's to word, which has it go past her Block.
+    case "past":
       return null;
   }
 }
@@ -471,7 +458,7 @@ export function charges(es: EncSim, s: LineState, k: number, by: EnemyUid | null
 export type Polished = { readonly cards: readonly number[] };
 
 /**
- * Polish and Her Highness's reach: a riding line loses its last `k` tricks, their points and what each put on the bar as played (`LineCard.put`,
+ * Polish and the Receiver's reach: a riding line loses its last `k` tricks, their points and what each put on the bar as played (`LineCard.put`,
  * the extras a part, a blessing, a Wind Up or a spot added with it); a plain card stays. In the last fight a trick the crowd called goes
  * only once no other is left. Under Four Under nothing comes off the bar that turn (promise 15).
  */

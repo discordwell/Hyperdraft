@@ -17,7 +17,6 @@ import type { ActionKey, CardFace } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { part } from "../content/keys.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
-import { askWords, asked } from "../mechanics/feats.ts";
 import { debtRunOf, lineRunOf } from "../mechanics/state.ts";
 import type { BlessingId, DebtRun, Kind, LandPrice, Landing, LineState, ThingPrice, Towed } from "../mechanics/types.ts";
 import { emptyBar } from "../mechanics/types.ts";
@@ -448,9 +447,7 @@ export function godsOfRun(g: Game, act: number, r: DebtRun | null): Gods {
       return { act: a, blessing: b === undefined ? null : { id: b.id, name: blessingDef(b.id).name, god: b.god }, dark: b === undefined && act > a };
     });
   });
-  const seen = r?.seen ?? [];
-  const ways = new Map(asked({ bar: emptyBar(), act, debts: r?.owed ?? [], seen, seenRule: true }).map((a) => [a.debt, a] as const));
-  return { places, owed: (r?.owed ?? []).map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, stands: null, asks: askWords(d.god, act, seen), ways: ways.get(d.id)?.ways ?? [], shut: ways.get(d.id)?.shut ?? null })), letGo: r?.letGo.length ?? 0, seen: [...(r?.seen ?? [])], waits: [], line: null };
+  return { places, owed: (r?.owed ?? []).map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, stands: null, waits: false, asks: "", ways: [] })), letGo: r?.letGo.length ?? 0, here: null, daemons: [], line: null };
 }
 
 /** The run's gods of a state and its observation: the fight's own view while a fight stands (a card or a foe may change them), the run's otherwise. */

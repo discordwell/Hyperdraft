@@ -13,7 +13,7 @@ import { PRINTED, cardFxOf, cardLineOf, lineHeld, pointsAt, symbolsAt } from "./
 import { WHOLE, oftenOps, shareSaid, wornFx } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 
-/** What a card can take: what she loses by it, and the last two, what comes to her with it: a Bailiff as for a debt, and a card of junk. */
+/** What a card can take: what she loses by it, and the last two, what comes to her with it: one of the gods' daemons, and a card of junk. */
 export type TakeOf = "health" | "coin" | "grip" | "block" | "cards" | "energy" | "debt" | "junk";
 /** So much of it; null where the card has no figure for it: all she has, one for each of something, or as many as she picks. */
 export type Take = { readonly of: TakeOf; readonly n: number | null };

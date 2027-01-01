@@ -17,7 +17,7 @@ const BY: Readonly<Record<FoeKey, Death | null>> = {
   many: "undercity", handful: "undercity", bedtime: "undercity", quiet: "undercity", inspector: "undercity", lost: "undercity", old_no: "undercity", no_spin: "undercity", no_grind: "undercity", no_hands: "undercity", no_flip: "undercity",
   brute: "brutes", crawler: "swarm", swarm_mother: "swarm", bought: "debtors", privateer: "privateers", huntsman: "hunter", mummer: "troupe", critic: "troupe", seer: "seers", deep_trooper: "preserved", deep_brute: "preserved", oathless: "turncoats",
   pay_wagon: "pay_wagon", town_clock: "town_clock", giant: "giant", cook: "cook", prizefighter: "prizefighter", brother: "brother", lord: "lord", lord_collection: "lord", lord_deep: "lord_deep",
-  bailiff_spin: null, bailiff_grind: null, bailiff_hands: null, bailiff_flip: null, velvet: "velvet", receiver: null,
+  skinner: null, hill_bomb: null, butchers_bill: null, weeper: null, good_boy: null, old_bellyful: null, heel: null, seen_it: null, too_much: null, two_for_one: null, two_for_one_half: null, fine_print: null, told_you_so: null, velvet: "velvet", receiver: null,
 };
 
 /** All there are, each once. */

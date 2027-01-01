@@ -43,11 +43,20 @@ function EndHeads(props: { readonly boss: string | null; readonly him: string; r
   );
 }
 
+/** The sizes at which a whole road has room on its slip: an act's longest has a stop more than the largest have. */
+function fitted(z: RoadSize, signs: GiftPrice["signs"], boss: boolean): RoadSize {
+  const phone = z.wants === 0, gap = phone ? 3 : 5, room = (phone ? PHONE_ROOM : z.wants - 22) - gap * (signs.length - 1);
+  const wide = signs.reduce((n, s) => n + (s === "gate" ? z.end * (boss ? 1.76 : 1) : s === "him" ? z.head : s === "mark" ? Math.max(z.mark, z.ring) : z.ring), 0), k = Math.min(1, room / wide);
+  return { ...z, ring: z.ring * k, mark: z.mark * k, head: z.head * k, end: z.end * k };
+}
+/** What of a phone's slip a road may take, px of it. */
+const PHONE_ROOM = 268;
+
 const ROW: CSSProperties = { display: "flex", alignItems: "flex-end", minWidth: 0 };
 
 /** The road of a gift, from left to right as on the map, with a dotted line under it. */
 export function RoadStrip(props: { readonly price: GiftPrice; readonly boss: string | null; readonly z: RoadSize }) {
-  const { price, z } = props, { signs, god, him, gate } = price, phone = z.wants === 0;
+  const { price } = props, { signs, god, him, gate } = price, phone = props.z.wants === 0, z = fitted(props.z, signs, props.boss !== null);
   return (
     <span aria-hidden="true" data-road={signs.join(" ")} style={{ ...ROW, position: "relative", flex: 1, justifyContent: "space-between", gap: u(phone ? 3 : 5), alignSelf: "center", padding: phone ? 0 : `0 ${u(12)} 0 ${u(6)}` }}>
       <span style={{ position: "absolute", left: u(phone ? 2 : 10), right: u(z.end), bottom: u(z.ring * 0.19), borderBottom: `${u(phone ? 1 : 2.5)} dotted ${COSTS.bone}`, opacity: 0.4 }} />

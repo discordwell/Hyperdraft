@@ -46,7 +46,8 @@ export function Thorns(props: { readonly size: number; readonly stop: number; re
 const THORNS_COME = "@keyframes only-skating-thorn { from { transform: scaleY(0) } to { transform: scaleY(1) } } [data-motion=off] [data-thorns] path { animation: none !important }";
 
 /** The thing a god hangs over a fight, `px` high, its foot at a point over whoever stands there: black, with a rim of the paper's light, so that it is seen before whoever stands behind it. */
-export function MarkOver(props: { readonly god: Kind; readonly px: number; readonly style?: CSSProperties }) {
+export function MarkOver(props: { readonly god: Kind; readonly px: number; /** On a phone it lies on the ring, light on a black disc: over a head it would be too small to know. */ readonly disc?: boolean; readonly style?: CSSProperties }) {
+  if (props.disc === true) return <span aria-hidden="true" data-mark-over={props.god} style={{ position: "absolute", display: "grid", placeItems: "center", width: props.px * 1.35, height: props.px * 1.35, borderRadius: "50%", background: MAP.edge, border: `1px solid ${COSTS.bone}`, color: COSTS.bone, pointerEvents: "none", ...props.style }}><Glyph name={markGlyph(props.god)} size={props.px} /></span>;
   const light = `drop-shadow(0 0 1px ${COSTS.bone}) drop-shadow(0 0 1.5px ${COSTS.bone})`;
   return <span aria-hidden="true" data-mark-over={props.god} style={{ position: "absolute", width: props.px, height: props.px, color: MAP.edge, filter: light, pointerEvents: "none", ...props.style }}><Glyph name={markGlyph(props.god)} size={props.px} /></span>;
 }
@@ -57,7 +58,7 @@ export function BesideBoss(props: { readonly all: readonly (Stood & { readonly d
   return (
     <>
       {props.all.slice(0, 2).map((x, i) => x.comer === null ? null : (
-        <span key={`${x.god}${i}`} data-beside-boss={x.comer.key} {...(x.dark ? { "data-dark": "" } : {})} style={{ position: "absolute", left: -most.broad * (phone ? 0.3 : 0.46) * (1 + 0.62 * i), top: -most.tall * (0.05 + 0.07 * i), zIndex: -1 - i, pointerEvents: "none" }}>
+        <span key={`${x.god}${i}`} data-beside-boss={x.comer.key} {...(x.dark ? { "data-dark": "" } : {})} style={{ position: "absolute", left: -most.broad * (phone ? 0.3 : 0.46) * (1 + 0.62 * i), top: -most.tall * (0.05 + 0.07 * i), pointerEvents: "none" }}>
           <StopFigure who={{ art: cutOut(x.comer.key), ...(x.dark ? { shape: true as const } : {}) }} most={{ tall: most.tall * 1.12, broad: most.broad * 1.12 }} />
         </span>
       )).reverse()}
@@ -73,7 +74,7 @@ export function WouldCome(props: { readonly price: GiftPrice; readonly x: number
   if (gate === null) return null;
   const at = (x: number, z: number): CSSProperties => ({ position: "absolute", left: props.x + x, top: props.feet, zIndex: z, pointerEvents: "none" });
   return (
-    <span aria-hidden="true" data-would-come={(him ?? gate).key}>
+    <span aria-hidden="true" data-would-come={(him ?? gate).key} data-tip-clear="">
       {him !== null && him.key !== gate.key && <span style={at(broad * 0.2, 0)}><StopFigure who={{ art: cutOut(gate.key), shape: true }} most={{ tall: tall * WOULD.bigger, broad }} /></span>}
       <span style={at(him === null ? 0 : -broad * 0.14, 1)}><StopFigure who={{ art: cutOut((him ?? gate).key) }} most={{ tall, broad }} /></span>
     </span>

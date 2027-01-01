@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import type { DesignBox, MapFacts, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useOffered } from "../../../packages/shell/src/ui/Offered.tsx";
 import type { StoodAt } from "./daemons-seen.ts";
+import { stoodAt } from "./daemons-seen.ts";
 import { walkedIn } from "./diary.ts";
 import { type Reads, layerOf, readsOf } from "./grid.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
@@ -48,7 +49,7 @@ export function MapOver(props: ViewProps<Shape> & { readonly children: (map: Dra
         {lay !== null && <MapOffers faces={faces} lay={lay} high={room.h} />}
         <div style={{ position: "absolute", left, top: 0 }}>
           {/* At a Rest she chooses first: the ways on from there are lit all the same, since that is what she chooses by. After a run lost in its first act none is: she fell where she stands. */}
-          {props.children({ map: o.screen.view === "over" ? { ...map, next: [] } : map.after === undefined ? map : { ...map, next: map.after }, open: {}, looked: true, fell: o.screen.view === "over" && o.screen.result !== "won", act: o.run.act, reads: readsOf(o, m.came), his: o.daemons.stops, room: { w: room.w - left, h: room.h } })}
+          {props.children({ map: o.screen.view === "over" ? { ...map, next: [] } : map.after === undefined ? map : { ...map, next: map.after }, open: {}, looked: true, fell: o.screen.view === "over" && o.screen.result !== "won", act: o.run.act, reads: readsOf(o, m.came), his: stoodAt(o), room: { w: room.w - left, h: room.h } })}
         </div>
       </div>
       {o.screen.view === "encounter" && (

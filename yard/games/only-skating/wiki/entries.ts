@@ -10,13 +10,12 @@ import type { EventEntry, EventKind, SignEntry, StopEntry } from "../../../packa
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
 import { gods } from "../bible/story.ts";
 import { BESIDE2 } from "../content/act2.ts";
-import { BAILIFF_OF } from "../content/gods.ts";
-import { DAEMON } from "../mechanics/debt/manner.ts";
 import { game } from "../content/index.ts";
 import { wayOf } from "../content/keys.ts";
 import { MAP } from "../content/map.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
-import { debtPrice, moreEach } from "../mechanics/debt/price.ts";
+import type { DaemonKey } from "../mechanics/debt/daemons.ts";
+import { DAEMONS, DOES, HALF, NAMES, SIZES } from "../mechanics/debt/daemons.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { askWords } from "../mechanics/feats.ts";
 import { caseLineOf, cardLineOf, foeLineOf, symbolsAt } from "../mechanics/line/data.ts";
@@ -48,7 +47,7 @@ const HOW: OwnEntries["how"] = {
     { head: "They close in", text: `For each turn you don't land they hit you once more: ${closes.join(", then ")}. Land, and it starts again at ${closes[0]}.`, shows: ["glyph:closing"] },
     { head: "You can fall off", text: `Get hurt while you ride and it costs you a [[t:grip|Grip]]. With none left you wipe out: ${t.wipeOut.hp} more health gone, and ${numberWord(t.wipeOut.energy)} energy less next turn. Every hand trick gives you a Grip.`, shows: ["glyph:grip", "glyph:wipeout"] },
     { head: "The same card wears out", text: "Play the same card again in one line and it does half, then a quarter, then nothing. Another card does all it says.", shows: ["glyph:stale"] },
-    { head: "A gift is a debt", text: "The dark gods give you strong things for nothing. Then somebody comes to every fight to collect, until you land what they ask for.", shows: ["glyph:debt", "e:bailiff_spin"] },
+    { head: "A gift is a debt", text: "The dark gods give you strong things for nothing. After three stops somebody waits on the road to collect. Beat him, or find him beside the act's boss.", shows: ["glyph:debt", "e:skinner"] },
   ],
   run: [
     { head: "Choose your road", text: "Each act is a map. You see every fight, shop and Rest on it, and the boss at its end.", shows: ["s:fight", "s:shop", "s:rest"] },
@@ -109,9 +108,9 @@ const PLAIN: OwnEntries["plain"] = {
   yanked: "Its hits do half until your next turn.",
   dues: "How much harder he will hit you. It doubles every turn he stands there.",
   blessing: "A gift from the dark gods. It is strong, it works at once, and it is not free.",
-  debt: "What a gift of the gods costs. Somebody comes to every fight to collect it, until you land what the gods ask for.",
-  bailiff: "Whoever a god sends for a debt: a Skinner, a Weeper, a Heel or a Two-for-One. Each turn he hits twice as hard as the last. Knock him out, and he is back in the next fight.",
-  feat: "What you have to land to pay a debt. It takes a lot of symbols at once, and more in each act.",
+  debt: "What a gift of the gods costs. Somebody waits on your road to collect it, and if you go round him he waits beside the act's boss.",
+  daemon: "Whoever a god sends for a debt. Each god has three: small ones who come in numbers, a middle one and a great one. Beat whoever comes, and you owe nothing.",
+  feat: "A landing that sends a god's daemon home. It takes a lot of symbols at once, and more for a bigger one.",
   "the-carver": "One of the four dark gods. Spins are his.",
   "the-scab": "One of the four dark gods. Grinds are his.",
   "the-catch": "One of the four dark gods. Hand tricks are his.",
@@ -165,8 +164,14 @@ const DOES: readonly (readonly [string, RegExp])[] = [
 
 // ---- the foes -------------------------------------------------------------------------------------------------------
 
-/** What a Bailiff hits for, by the act; the one in the fight has it over his head. */
-const doubling = (k: Kind): string => ((first) => `${DAEMON[k].he === "she" ? "She" : "He"} starts at ${first(1)} in Act 1 and ${first(2)} in Act 2, ${moreEach(d)} for each blessing you already had, and hits twice as hard every turn.`)((act: number) => debtPrice(game, k, act, 0, []).bailiff.hit);
+const godName = (k: Kind): string => gods[k].name;
+/** Where one of the gods' own is met, by his rank. */
+const MET = { small: "You meet them in Act 1, and before the bigger ones later.", middle: "He stands on the road in Act 2, and in Act 3 before the great one. In Act 1 he is the one beside the boss.", great: "He stands on the road in Act 3, and beside the boss in Acts 2 and 3." } as const;
+/** What each of the gods' own does, and where he is met. */
+const GODS_OWN: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(KINDS.flatMap((k) => SIZES.map((size): [DaemonKey, string] => ((key) => [key, `${capital(godName(k))} sends ${size === "small" ? "them" : "him"} for a debt. ${DOES[key]} ${MET[size]}`])(DAEMONS[k][size])))),
+  [HALF]: `${DOES[HALF]} They were one pink Two-for-One before you felled him.`,
+};
 /** What makes a foe another than the rest, where its own first rule does not say it; of a boss and of whoever a fight turns on, how he wants to be fought. */
 const RULES: Readonly<Record<string, string>> = {
   marshal: "His Pistol hits harder each time he fires it. It comes the turn after his Whistle, when you can't ride on.",
@@ -201,10 +206,7 @@ const RULES: Readonly<Record<string, string>> = {
   no_hands: "Each hand trick you play costs you health while this sign stands.",
   no_flip: "Each flip you play costs you health while this sign stands.",
   no_spin: "Each spin you play costs you health while this sign stands.",
-  bailiff_spin: `He comes for a debt you owe the Carver. ${doubling("spin")}`,
-  bailiff_grind: `He comes for a debt you owe the Scab. Half your Block rots away before he hits. ${doubling("grind")}`,
-  bailiff_hands: `He comes for a debt you owe the Catch. If he hurts you it costs you a Grip. ${doubling("hands")}`,
-  bailiff_flip: `She comes for a debt you owe the Kick. If she hurts you, your flips save nothing that turn. ${doubling("flip")}`,
+  ...GODS_OWN,
 };
 const SWEEPER = "steel skeleton long blade red rope", DEVIL = "demon devil daemon horns", SOLDIER = "soldier helmet long coat rifle bayonet", SIGN = "round red road sign", COLLECTOR = "skeleton king steel gold green eyes white hood cloak staff cube museum";
 const LOOKS: Readonly<Record<string, string>> = {
@@ -214,13 +216,13 @@ const LOOKS: Readonly<Record<string, string>> = {
   attendant: SWEEPER, crater_attendant: SWEEPER, deep_attendant: SWEEPER, knight: "giant marine knight black power armour big shoulder plates candle wax tower gun hammer", knight_captain: "giant marine knight black power armour big shoulder plates candle wax tower gun hammer", oathless: "marine knight traitor spikes red power armour big shoulder plates gun chainsaw sword papers",
   shrine_walker: "church house on bare legs", pay_wagon: "tank cannon tracks strongbox padlocks", many: "monk hood brown robe worms name tags", handful: "wheel full of worms", bedtime: "tick bug flat round legs", inspector: "big shell fingers", quiet: "tall thin mouth fingers", lost: "long arms ribs bags cards", old_no: "big mouth nails hammers signs",
   no_spin: `${SIGN} arrow`, no_grind: `${SIGN} rail`, no_hands: `${SIGN} hand`, no_flip: `${SIGN} arrow`, brute: "orc ogre big iron jaw meat hook manhole cover", deep_brute: "orc ogre big iron jaw axe brass museum label dust broken glass case exhibit", cook: "orc ogre big iron jaw leather apron propeller cleaver pot lid", crawler: "grub worm maggot woodlouse teeth armour", swarm_mother: "big grub worm maggot woodlouse teeth armour", bought: "floating skater sandbags", privateer: "paper seal pistol", huntsman: "coat of wheels net knife",
-  mummer: "steel skeleton two plates press door", seer: "tall thin blue closed helmet spear bandage", critic: "steel skeleton kneeling long gun", framer: "steel skeleton magnet crane junk", lord: COLLECTOR, lord_collection: COLLECTOR, lord_deep: `${COLLECTOR} pool cart`, velvet: "woman black velvet coat high collar horned shadow skateboard", receiver: "ballerina dancer princess demon devil horns tiara tutu black wings toe shoes giant woman", town_clock: "tower clock face iron man sledgehammer", giant: "stone giant statue soldier sitting two hammers gate", prizefighter: "huge old man boxer bent back bandaged fists", bailiff_spin: `${DEVIL} red no skin skinless sword knee pads`, bailiff_grind: `${DEVIL} green fat one eye bandages rags flies`, bailiff_hands: `${DEVIL} pink blue barrel big mouth many arms hands`, bailiff_flip: `${DEVIL} white dancer hooves crab claw lilac coat`,
+  mummer: "steel skeleton two plates press door", seer: "tall thin blue closed helmet spear bandage", critic: "steel skeleton kneeling long gun", framer: "steel skeleton magnet crane junk", lord: COLLECTOR, lord_collection: COLLECTOR, lord_deep: `${COLLECTOR} pool cart`, velvet: "woman black velvet coat high collar horned shadow skateboard", receiver: "ballerina dancer princess demon devil horns tiara tutu black wings toe shoes giant woman", town_clock: "tower clock face iron man sledgehammer", giant: "stone giant statue soldier sitting two hammers gate", prizefighter: "huge old man boxer bent back bandaged fists", skinner: `${DEVIL} red no skin skinless sword knee pads`, hill_bomb: `${DEVIL} red rider iron beast bull wheels`, butchers_bill: `${DEVIL} red giant wings axe whip chain`, weeper: `${DEVIL} green fat one eye bandages rags flies`, good_boy: `${DEVIL} green slug dog collar tongue tail`, old_bellyful: `${DEVIL} green fat mountain antlers open belly bell`, heel: `${DEVIL} white dancer hooves crab claw lilac coat`, seen_it: `${DEVIL} white rider bird legs swan neck whip bored`, too_much: `${DEVIL} white bull head four arms claws mirror silk`, two_for_one: `${DEVIL} pink barrel big mouth many arms hands`, two_for_one_half: `${DEVIL} small blue angry`, fine_print: `${DEVIL} hood scroll paper hands flying fish teeth`, told_you_so: `${DEVIL} giant bird vulture feathers staff boards`,
 };
 /**
- * Whose blow is another with every trick she plays or every ride, and the Bailiffs, whose blow goes by the act and by what
- * she owes: a list of their turns would say a number that is not so.
+ * Whose blow is another with every trick she plays or every ride, and the gods' daemons, whose blow goes by the act and by what
+ * each of them waits for: a list of their turns would say a number that is not so.
  */
-const BY_WHAT_SHE_DOES: readonly string[] = ["town_clock", "giant", "old_no", "prizefighter", "lord_deep", ...Object.values(BAILIFF_OF)];
+const BY_WHAT_SHE_DOES: readonly string[] = ["town_clock", "giant", "old_no", "prizefighter", "lord_deep", ...Object.keys(NAMES)];
 const FOES: Readonly<Record<string, OwnFoe>> = Object.fromEntries(Object.keys(content.enemies).map((id): [string, OwnFoe] => [id, { ...(RULES[id] === undefined ? {} : { rule: RULES[id] }), ...(LOOKS[id] === undefined ? {} : { looks: [LOOKS[id], placeLooks[id]].filter((x) => x !== undefined).join(", ") }), ...(BY_WHAT_SHE_DOES.includes(id) ? { turns: false as const } : {}) }]));
 /** The Collector fights in three ways and has one name: each way by its own, as the map and the fight say it. */
 const WAYS: OwnEntries["beside"] = { ...Object.fromEntries((["lord", "lord_collection", "lord_deep"] as const).map((id) => [`e:${id}`, wayOf(Object.values(content.cases).find((c) => c.enemies.some((e) => e.enemy === id))!.id)!])), "e:velvet": content.cases[caseId("a4_park")]!.name };
@@ -254,17 +256,12 @@ function fightLines(id: string): readonly string[] {
 
 // ---- the gods and the road ------------------------------------------------------------------------------------------
 
-const godName = (k: Kind): string => gods[k].name;
-/** What a god takes for a debt, the acts that ask the same together. */
-function asked(k: Kind): string {
-  const by = new Map<string, number[]>();
-  for (const { act } of content.acts) by.set(askWords(k, act), [...(by.get(askWords(k, act)) ?? []), act]);
-  return [...by].map(([says, acts]) => `In ${acts.length === 1 ? "Act" : "Acts"} ${acts.join(" and ")}, ${says.charAt(0).toLowerCase()}${says.slice(1)}`).join(" ");
-}
-const eventKinds: readonly EventKind[] = KINDS.map((k) => ({ id: k, name: `From ${godName(k)}`, line: `${capital(KIND_WORD[k].many)} are his. You pay him with a landing. ${asked(k)}`, stop: "rest", pic: `glyph:god-${k}` }));
+/** What sends each of a god's three home. */
+const asked = (k: Kind): string => SIZES.map((size) => `${NAMES[DAEMONS[k][size]].many}: ${((x) => `${x.charAt(0).toLowerCase()}${x.slice(1)}`)(askWords(k, size))}`).join(" ");
+const eventKinds: readonly EventKind[] = KINDS.map((k) => ({ id: k, name: `From ${godName(k)}`, line: `${capital(KIND_WORD[k].many)} are his. What sends his daemons home: ${asked(k)}`, stop: "rest", pic: `glyph:god-${k}` }));
 const events: readonly EventEntry[] = blessingsOf(d).map((b) => ({
   id: b.id, name: b.name, kind: b.god, pic: `relic/gift_${b.id}`,
-  text: b.says, note: `It is yours for the run. You owe ${godName(b.god)} for it, and a ${DAEMON[b.god].one} comes to every fight until you have paid.`,
+  text: b.says, note: `It is yours for the run. You owe ${godName(b.god)} for it, and his daemon collects in the act you take it in.`,
 }));
 
 const pays = (tier: "normal" | "elite" | "boss"): string => (({ lo, hi }) => (lo === hi ? `${lo}` : `${lo} to ${hi}`))(goldRange(eco, tier));
@@ -322,18 +319,18 @@ const signs: readonly SignEntry[] = [
   { sign: "first", name: "At the front", line: "Only the one at the front hits you. The rest wait behind him." },
   ...KINDS.map((k): SignEntry => ({ sign: `no-${k}`, name: `No ${KIND_WORD[k].many}`, line: `Every ${KIND_WORD[k].one} you play costs you that much health while it stands there.`, to: `e:no_${k}` })),
   ...KINDS.map((k): SignEntry => ({ sign: `net-${k}`, name: `His net, over ${KIND_WORD[k].many}`, line: `Next turn every ${KIND_WORD[k].one} you play costs you health, and Block doesn't stop it.`, to: "e:huntsman" })),
-  ...KINDS.map((k): SignEntry => ({ sign: k, name: capital(KIND_WORD[k].one), line: `Over a daemon: play no ${KIND_WORD[k].many} this turn, and he does nothing. Over a Bought Skater: end your turn on a ${KIND_WORD[k].one}, and he does nothing.`, to: `t:${k}` })),
-  { sign: "god-spin", name: capital(godName("spin")), line: "A debt to the Carver, or a Skinner, whom he sends for it.", to: "t:the-carver" },
-  { sign: "god-grind", name: capital(godName("grind")), line: "A debt to the Scab, or a Weeper, whom he sends for it.", to: "t:the-scab" },
-  { sign: "god-hands", name: capital(godName("hands")), line: "A debt to the Catch, or a Two-for-One, whom he sends for it.", to: "t:the-catch" },
-  { sign: "god-flip", name: capital(godName("flip")), line: "A debt to the Kick, or a Heel, whom he sends for it.", to: "t:the-kick" },
+  ...KINDS.map((k): SignEntry => ({ sign: k, name: capital(KIND_WORD[k].one), line: `Over one of the Collector's daemons: play no ${KIND_WORD[k].many} this turn, and he does nothing. Over a Bought Skater: end your turn on a ${KIND_WORD[k].one}, and he does nothing.`, to: `t:${k}` })),
+  { sign: "god-spin", name: capital(godName("spin")), line: "A debt to the Carver, or one of his daemons.", to: "t:the-carver" },
+  { sign: "god-grind", name: capital(godName("grind")), line: "A debt to the Scab, or one of his daemons.", to: "t:the-scab" },
+  { sign: "god-hands", name: capital(godName("hands")), line: "A debt to the Catch, or one of his daemons.", to: "t:the-catch" },
+  { sign: "god-flip", name: capital(godName("flip")), line: "A debt to the Kick, or one of his daemons.", to: "t:the-kick" },
   ...MORE_SIGNS,
 ];
 
 /** The thing whose picture says best what a word means. */
 const SHOWS: OwnEntries["shows"] = {
   land: "c:big_spin", line: "c:ollie_180", grip: "c:white_knuckles", spin: "c:three_sixty", ride: "c:let_it_ride", "wipe-out": "c:drop_in", bar: "c:powerslide", "closing-in": "c:hangtime", blessing:
-  "c:say_your_prayers", debt: "c:pay_them_back", bailiff: "c:say_yes", health: "c:take_the_hit", trick: "c:slow_grind", style: "c:sparks", roped: "e:attendant", coin: "c:lunch_money", block:
+  "c:say_your_prayers", debt: "c:pay_them_back", daemon: "c:say_yes", health: "c:take_the_hit", trick: "c:slow_grind", style: "c:sparks", roped: "e:attendant", coin: "c:lunch_money", block:
   "c:brace", energy: "c:energy_drink", grind: "c:five_o", hands: "c:nose_grab", flip: "c:kickflip", "seven-twenty": "c:blur", "up-late": "e:bedtime", exhaust: "c:duck", scry: "c:long_game", spot:
   "c:when_in_rome", stale: "c:primo", round: "r:no_brakes", "draw-pile": "c:sticky_feet", fight: "s:fight", "hard-fight": "s:hard", boss: "s:boss", rest: "s:rest", shop: "s:shop", stash: "s:stash",
 };
@@ -351,7 +348,7 @@ const PEOPLE: OwnEntries["pages"] = [
   },
   {
     id: "velvet", name: "Velvet", under: MEET, pic: "e:velvet", looks: "woman purple coat floating skateboard", asks: ["who sells the gifts", "the saleswoman"],
-    text: ["She sells for the dark gods. You see two of their gifts at each Rest, and you can take them or walk on.", "A gift is yours for the run, and you owe the god it comes from. One of his daemons comes to your fights until you have paid.", "She sells to everybody who stands in your way, too."],
+    text: ["She sells for the dark gods. You see two of their gifts at each Rest, and you can take them or walk on.", "A gift is yours for the run, and you owe the god it comes from. After three stops his daemon is on your road.", "She sells to everybody who stands in your way, too."],
   },
   {
     id: "collector", name: "The Collector", under: MEET, pic: "e:lord", looks: COLLECTOR, asks: ["the villain", "the bad guy", "the last boss", "who is the lord", "the collector", "the skeleton king"],
@@ -388,7 +385,7 @@ export const entries: OwnEntries = {
     { id: "staying", name: "Staying on the board", words: ["block", "grip", "wipe-out", "closing-in", "energy", "health", "most-health"] },
     { id: "many", name: "Many symbols at once", words: ["ultimate", "seven-twenty", "god-trick", "last-rail", "dead-hang", "four-under", "hat-trick", "four-by-four", "emperors-own-groove", "eight-by-four"] },
     { id: "foes", name: "What foes do to you", words: ["grabbed", "roped", "whistled", "marked", "heckled", "shorthanded", "framed", "sand", "cue", "yanked", "up-late", "lantern", "oath", "interest", "dues"] },
-    { id: "gods", name: "The dark gods", words: ["blessing", "debt", "bailiff", "feat", "the-carver", "the-scab", "the-catch", "the-kick"] },
+    { id: "gods", name: "The dark gods", words: ["blessing", "debt", "daemon", "feat", "the-carver", "the-scab", "the-catch", "the-kick"] },
     { id: "cards", name: "On a card", words: ["exhaust", "pocket", "scry", "draw-pile", "discard-pile"] },
     { id: "map", name: "On the map", words: ["act", "spot", "fight", "hard-fight", "stash", "shop", "rest", "boss", "coin", "the-crowd", "skate-with-her"] },
   ],

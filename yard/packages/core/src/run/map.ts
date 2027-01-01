@@ -1028,8 +1028,8 @@ export function dealBeside(game: Game, run: RunState): void {
 /** Whether the player's last run opened with this fight and the row is one of those that hold none of them (content `MapRules.unlikeLast`). */
 const openedLast = (rules: MapRules, run: Pick<RunState, "deal">, c: CaseId, row: number): boolean => row < (rules.unlikeLast ?? 0) && run.deal?.opened?.includes(c) === true;
 
-/** The case at a stop: bound as the map was made, or dealt since. */
-export const caseAt = (map: Pick<MapState, "dealt">, s: MapStop): CaseId | null => s.case ?? map.dealt?.[s.id] ?? null;
+/** The case at a stop: one dealt onto it since the map was made, which drives out the one bound there (only-skating, 2027-01-01: a god's daemon stands where somebody else did), else that one. */
+export const caseAt = (map: Pick<MapState, "dealt">, s: MapStop): CaseId | null => map.dealt?.[s.id] ?? s.case ?? null;
 
 /** What the fight at the stop the player stands on pays in its tier's place (content `StopPay`); undefined at any other. */
 export function stopPay(game: Game, run: RunState): StopPay | undefined {
