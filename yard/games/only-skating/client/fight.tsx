@@ -618,6 +618,8 @@ export function handNote(h: Pick<HandCard, "uid">, mech: FightMech | null, stamp
 
 /** Whether nothing has been done in this fight yet: the place's rule is said large until something is (spot-sign.tsx). */
 export const nothingDone = (enc: EncounterView, line: Pick<LineView, "cards">, held: { readonly discard: number | null; readonly inPlay: readonly unknown[] }): boolean => enc.turn <= 1 && line.cards.length === 0 && (held.discard ?? 0) === 0 && held.inPlay.length === 0;
+/** A god's mark hangs here and says its rule on the first turn: no small sign is told beside her until the next (the phone had three of them over her). */
+export const ruleFirst = (line: Pick<LineView, "mark">, enc: Pick<EncounterView, "turn">): boolean => line.mark !== null && enc.turn <= 1;
 /** The picture of a card of hers. */
 export const cardSeen = (o: Pick<SkateObs, "run">, uid: number): SmallCard | null => smallCard(o.run.deck.find((d) => (d.uid as number) === uid));
 
@@ -1341,7 +1343,7 @@ export function Fight(props: Props) {
       {/* The newest turn's: the control is what is legal now. Drawn from the page's turn while a landing replays, it stood
           disabled with no reason on the screen (screen.pending-choice, 110 faults; the fixer, 2026-12-15). */}
       <Asked onAsk={setAsksRide}>
-        <RideOn form="desk" floor={{ x: besideHer.from, w: besideHer.to - besideHer.from, foot: l.kerb.y - 8 * l.u - (mech !== null && owesBeside(mech.debt, (uid) => rows.has(uid) && !prices.has(uid)).length > 0 ? OWES_HIGH * l.u : 0) }} turn={m.obs?.turn ?? null} name={name} price={m.obs?.turn?.sticker == null ? undefined : costs.prices.get(m.obs.turn.sticker)} parts={costs.tail} thing={thing} block={enc.block} open={(mech?.line.cards.length ?? 0) > 0} noGrip={mech?.line.grip === 0 && mech.line.marks.grabbedBy === null} offSign={offSign(mech?.line ?? null, false)} choosing={choice === null ? null : { says: choiceWords(choice), left: choice.remaining, done }} asked={asksFirst(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} playing={theirs || (enc.pending !== null && choice === null) || (store.lesson() !== null && !legal.has(m.obs?.turn?.sticker ?? ""))} hp={m.obs?.run.hp ?? null} />
+        <RideOn form="desk" floor={mech !== null && ruleFirst(mech.line, enc) ? null : { x: besideHer.from, w: besideHer.to - besideHer.from, foot: l.kerb.y - 8 * l.u - (mech !== null && owesBeside(mech.debt, (uid) => rows.has(uid) && !prices.has(uid)).length > 0 ? OWES_HIGH * l.u : 0) }} turn={m.obs?.turn ?? null} name={name} price={m.obs?.turn?.sticker == null ? undefined : costs.prices.get(m.obs.turn.sticker)} parts={costs.tail} thing={thing} block={enc.block} open={(mech?.line.cards.length ?? 0) > 0} noGrip={mech?.line.grip === 0 && mech.line.marks.grabbedBy === null} offSign={offSign(mech?.line ?? null, false)} choosing={choice === null ? null : { says: choiceWords(choice), left: choice.remaining, done }} asked={asksFirst(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} playing={theirs || (enc.pending !== null && choice === null) || (store.lesson() !== null && !legal.has(m.obs?.turn?.sticker ?? ""))} hp={m.obs?.run.hp ?? null} />
       </Asked>
       {mech !== null && <LineHeld line={mech.line} cards={() => laidChips(mech.line, o, [], null)} l={l} wide={box.size.w} strong={over !== null && mark(over)?.strong === true} />}
       <DragLayer

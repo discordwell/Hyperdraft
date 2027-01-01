@@ -568,7 +568,7 @@ export function closeCase(es: EncSim): void {
   // kit leaves behind for an elite's is the first thing chosen.
   const ofKit = dealFindOf(es, def, gainGold);
   const stop = stopPay(game, run);
-  const usual = caseGold(game, run, def.tier, enc.key, def.goldTimes, way, stop?.gold);
+  const usual = caseGold(game, run, def.tier, enc.key, (def.goldTimes ?? 1) * (enc.coinTimes ?? 1), way, stop?.gold);
   const paid = paidGold(game, run, usual);
   gainGold(es, paid, paid === usual ? undefined : { gold: usual, by: changedBy(game, run, "goldTimes") });
   wearRelics(es, def.tier);

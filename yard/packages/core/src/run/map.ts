@@ -1038,6 +1038,11 @@ export function stopPay(game: Game, run: RunState): StopPay | undefined {
   return does?.does === "fight" ? does.pays : undefined;
 }
 
+/** How many times over the fight at a stop pays its coin, by what the game's modules say of it (`Mechanic.run.coinTimes`). */
+function coinTimesAt(game: Game, run: RunState, s: MapStop): number {
+  return modulesOf(game).reduce((n, m) => n * (run.mech?.[m.id] === undefined ? 1 : (m.run?.coinTimes?.(game, run.mech[m.id] as never, run).get(s.id) ?? 1)), 1);
+}
+
 /** Goes to a stop of the next row: the rest of its row is walked past (its flags set), then what is there starts. */
 export function travel(sim: Sim, stop: StopId): void {
   const { game, state } = sim;
@@ -1074,7 +1079,10 @@ export function travel(sim: Sim, stop: StopId): void {
       const kase = caseAt(map, s);
       if (kase === null) throw new Error(`${s.id} is a fight with no case`);
       // Keyed by the act and the row, so a case met twice in an act rolls afresh (rule 129).
-      return startEncounter(sim, { caseId: kase, soured: false, street: { act: run.act, day: run.day } });
+      const times = coinTimesAt(game, run, s);
+      startEncounter(sim, { caseId: kase, soured: false, street: { act: run.act, day: run.day } });
+      if (times !== 1 && state.screen.screen === "encounter") state.screen.enc.coinTimes = times;
+      return;
     }
     case "rest":
       return rest(sim);
@@ -1192,6 +1200,8 @@ export type MapStopView = {
   readonly case?: CaseId;
   /** What a fight there pays, as data (rules 100, 118): the last fight's by the boss its flags choose now. */
   readonly pays?: LeadPay;
+  /** How many times over it pays its coin, where a module says so (`Mechanic.run.coinTimes`): in `says` and `pays` already. */
+  readonly coinTimes?: number;
   /** The marks of the case standing there (content `CaseDef.marks`), shown before the stop is chosen; absent where it has none. */
   readonly marks?: readonly string[];
   /**
@@ -1279,7 +1289,7 @@ function stopModulePays(game: Game, rules: MapRules, act: ActNo, s: MapStop, kas
 }
 
 /** What a stop holds and pays, in words; for a stop of a module's act still ahead, what it offers. */
-function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): Pick<MapStopView, "says" | "pays" | "modules" | "offers"> {
+function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): Pick<MapStopView, "says" | "pays" | "coinTimes" | "modules" | "offers"> {
   if (s.kind === LAST_STOP) {
     const boss = caseDef(game.content, bossCase(game, run));
     const modules = modulePays(game, boss.id);
@@ -1298,7 +1308,8 @@ function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): Pick<Ma
       const c = kase === null ? (d.dealt !== undefined ? { tier: d.does.tier, onClose: [] } : null) : caseDef(game.content, kase);
       if (c === null) return { says: "" };
       const modules = stopModulePays(game, rules, run.map?.act ?? run.act, s, kase);
-      return { says: rewardText(game, run, c, false, modules.map((m) => m.words), d.does.pays), pays: rewardOf(game, run, c, false, d.does.pays), ...(modules.length === 0 ? {} : { modules }) };
+      const times = coinTimesAt(game, run, s), paid = times === 1 ? c : { ...c, goldTimes: (("goldTimes" in c ? c.goldTimes : undefined) ?? 1) * times };
+      return { says: rewardText(game, run, paid, false, modules.map((m) => m.words), d.does.pays), pays: rewardOf(game, run, paid, false, d.does.pays), ...(times === 1 ? {} : { coinTimes: times }), ...(modules.length === 0 ? {} : { modules }) };
     }
     case "rest":
       // What a rest heals from empty: what it heals is no more than is missing when it is reached (rule 110).

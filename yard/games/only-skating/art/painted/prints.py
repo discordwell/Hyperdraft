@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from scipy import ndimage
+import house
 import lay
 from cut import bleed, cuts
 from marks import KINDS, aligned
@@ -57,6 +58,8 @@ def main(raw):
     for hand, name in [(h, n) for h, all_ in HANDS.items() for n in all_]:
         size, cut = at[name]; page = Image.new("RGBA", size); had = 0; all_ = sheets_of(name, raw, hand)
         if not any(new.exists() for _, new, *_ in all_): continue
+        # Of Her Highness what nobody has printed by hand yet is printed by program.
+        if (hand, name) == ("print", "receiver"): page = house.her_print()
         for was, new, poses, rows in all_:
             # Golden, a sheet that has no other stays as it is painted; printed, it is not seen.
             if not new.exists() and hand == "gold": new = was

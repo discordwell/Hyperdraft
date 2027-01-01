@@ -1747,7 +1747,9 @@ export function routeFeatures(game: Game, b: BoardInput, map: MapView, stop: str
     const s = byId.get(id)!;
     const bare = stopFeatures(game, b, s, map.rows, hp, p), more = s.kind === LAST_STOP ? 0 : (s.costs?.more ?? 0);
     // What the game's modules say it costs more than its kind (core `MapStopView.costs`) is health a fight there costs, as an elite's is.
-    const here = more <= 0 ? bare : { x: scaled({ eliteCost: more / 10 }, 1, scaled(bare.x, 1)), hp: Math.max(1, bare.hp - more) };
+    // Coin it pays over what its kind does (core `MapStopView.coinTimes`) is that much less to pay elsewhere.
+    const coin = s.been !== undefined || s.coinTimes === undefined ? 0 : (s.pays?.gold ?? 0) * (1 - 1 / s.coinTimes);
+    const here = more <= 0 && coin === 0 ? bare : { x: scaled({ eliteCost: more / 10, price: -coin / 100 }, 1, scaled(bare.x, 1)), hp: Math.max(1, bare.hp - more) };
     // What a fight here carries makes the last fight cost less from here on (core Mechanic.carry; `MapStopView.costs`).
     const carry = s.been === undefined ? carryOf(game, s.kind) + (s.costs?.last ?? 0) : 0;
     let on: { readonly x: Features; readonly v: number } | null = null;

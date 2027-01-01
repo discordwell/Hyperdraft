@@ -46,7 +46,7 @@ const TURNS: readonly number[] = ['sergeant', 'sister', 'trooper', 'brute', 'man
 const PICTURE = { wide: 1200, high: 800 } as const, SCUFF = 32;
 /** Out of each god's sign, in the same px: spins, grinds, hands, flips; and how far over to the left. Grinds' hangs behind her, so its hand comes out slanting at her side. */
 const TENS: readonly { readonly cut: string; readonly at: readonly [number, number]; readonly turn: number; /** Once she is down and Velvet stands there. */ readonly after?: number }[] = [
-  { cut: 'ten_spin', at: [396, 366], turn: -.06 }, { cut: 'ten_grind', at: [742, 304], turn: .86, after: -.95 }, { cut: 'ten_hands', at: [952, 362], turn: -.09 }, { cut: 'ten_flip', at: [1126, 268], turn: .07 },
+  { cut: 'ten_spin', at: [396, 366], turn: -.06, after: -.95 }, { cut: 'ten_grind', at: [742, 304], turn: .86, after: -.95 }, { cut: 'ten_hands', at: [952, 362], turn: -.09 }, { cut: 'ten_flip', at: [1126, 268], turn: .07 },
 ];
 /** How long they applaud, s, and when a hand is up and gone again after her leap. */
 const CLAPS = 2.3, HOLDS = { after: .16, apart: .09, up: .26, until: 1.75, down: .3, high: 158 } as const;

@@ -27,6 +27,9 @@ export const MARK_SAYS: Readonly<Record<Kind, string>> = {
   hands: "He takes your first trick. Ride on: it's back, twice. Land: he keeps it.",
 };
 
+/** What a fight under one pays (`DebtTuning.markPays`), as the map says it. */
+export const MARK_PAYS = "It pays double coin.";
+
 /** Whose mark hangs over this fight, or null: it goes out with the debt, wherever she is rid of that (The Bought take one over). */
 export function markHere(es: EncSim): Kind | null {
   const debt = debtOf(es), here = debt?.here ?? null;

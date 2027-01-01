@@ -43,6 +43,8 @@ ride on, so LAND and RIDE ON both say what it makes of them.
 
 The axe and the whip go past her Block, since both can be kept off altogether. What pays for a fall pays once for each foe, when he stays down.
 
+A fight under a mark pays double coin (`markPays`, core `run.coinTimes`): the map's sign says the doubled sum, and the fight pays what the map said as she went in.
+
 ## 3. Who stands where
 
 Each god has three: small ones who come in numbers, a middle one and a great one (`mechanics/debt/daemons.ts` `DAEMONS`).

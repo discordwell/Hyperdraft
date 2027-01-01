@@ -263,6 +263,10 @@ export function stopCosts(game: Game, r: DebtRun, run: RunState): ReadonlyMap<St
   }, { more: 0, last: 0 }))] as const));
 }
 
+/** The fights under a mark pay their coin so many times over (core `run.coinTimes`): under two of them no more than under one. */
+export const markPays = (game: Game, r: DebtRun, run: RunState): ReadonlyMap<StopId, number> =>
+  new Map([...hisStops(run, r)].flatMap(([id, all]) => (all.some((x) => x.is === "mark") ? [[id, debtTuning(game).markPays] as const] : [])));
+
 /** A debt with the stops she has walked past taken off it, and his fight where she is in it: what of it is still to come. */
 export function stillAhead(run: RunState, d: Debt): Debt {
   const ahead = (id: string): boolean => run.map !== undefined && !run.map.taken.includes(id as never) && !run.map.passed.includes(id as never);

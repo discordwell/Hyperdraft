@@ -44,10 +44,16 @@ export type RunRow = {
   readonly by: string | null;
 };
 export type Door = { readonly seed: number; readonly player: string; readonly difficulty: Difficulty; readonly act: number; readonly row: number; readonly boss: boolean; readonly stop: string; readonly state: GameState };
-export type Priced = { readonly door: string; readonly player: string; readonly difficulty: Difficulty; readonly act: number; readonly row: number; readonly arm: string; readonly hpIn: number; readonly took: number; readonly dead: boolean; readonly turns: number; readonly sent: boolean; readonly his: number; readonly marked: number; readonly given: boolean; readonly secs: number };
+export type Priced = { readonly door: string; readonly player: string; readonly difficulty: Difficulty; readonly act: number; readonly row: number; readonly arm: string; readonly hpIn: number; readonly took: number; readonly dead: boolean; readonly turns: number; readonly sent: boolean;
+  /** Sent home on a turn he did nothing yet; and her turns in which one of his acted. */
+  readonly fresh: boolean; readonly acted: number;
+  readonly his: number; readonly marked: number; readonly given: boolean; readonly secs: number };
 
 const isBlock = (x: LogEntry): x is EventBlock => "block" in x;
 const spent = (): number => process.threadCpuUsage().user / 1e6;
+
+/** Which of these acted in a step. */
+const actedIn = (entries: readonly LogEntry[], his: ReadonlySet<number>): boolean => entries.some((x) => isBlock(x) && (x.block === "enemyAct" ? x.actor !== undefined && his.has(x.actor as number) : actedIn(x.children, his)));
 
 /** What took health from her in a step: of each loss the one it fell to, one of the gods' (`his`), the mark (`mark`), or another. */
 function losses(state: GameState, entries: readonly LogEntry[]): readonly { readonly by: string; readonly n: number }[] {
@@ -151,7 +157,7 @@ function planted(d: Door, arm: string): GameState {
 
 function price(d: Door, arm: string, bot: Bot, limit: number): Priced {
   const t0 = spent();
-  let state = planted(d, arm), turns = 0, given = false, his = 0, marked = 0;
+  let state = planted(d, arm), turns = 0, given = false, his = 0, marked = 0, acted = 0, fresh = false;
   bot.reset();
   const hpIn = state.run.hp, goes = step(game, state, { t: "travel", stop: d.stop } as Action);
   if (!goes.ok) throw new Error(`no way to ${d.stop}`);
@@ -159,15 +165,18 @@ function price(d: Door, arm: string, bot: Bot, limit: number): Priced {
   for (let i = 0; i < 6000 && state.screen.screen === "encounter"; i++) {
     if (spent() - t0 > limit || state.screen.enc.turn > 40) { given = true; break; }
     turns = state.screen.enc.turn;
+    const standing = (state.screen.enc.mech?.[DEBT] as unknown as DebtState | undefined)?.standing ?? [], waits = standing.length > 0 && standing.every((x) => x.from > turns), owed = debtRunOf(state.run)?.freed.includes(900) === true;
     const legal = legalAction(game, state, bot.decide(observe(game, state), publicModel(game, state)).key);
     if (legal === null) throw new Error("the player chose what is not legal");
     const r = step(game, state, legal.action, { events: true });
     if (!r.ok) throw new Error("a legal action was rejected");
     for (const x of losses(state, r.events as unknown as readonly LogEntry[])) { if (x.by === "his") his += x.n; if (x.by === "mark") marked += x.n; }
+    if (actedIn(r.events as unknown as readonly LogEntry[], new Set(standing.map((x) => x.uid)))) acted++;
     state = r.state;
+    if (!owed && debtRunOf(state.run)?.freed.includes(900) === true) fresh = waits;
   }
   const dead = state.run.hp <= 0 || state.screen.screen === "over";
-  return { door: `${d.player}:${d.seed}:${d.act}:${d.stop}`, player: d.player, difficulty: d.difficulty, act: d.act, row: d.row, arm, hpIn, took: dead ? hpIn : hpIn - state.run.hp, dead, turns, sent: debtRunOf(state.run)?.freed.includes(900) === true, his, marked, given, secs: spent() - t0 };
+  return { door: `${d.player}:${d.seed}:${d.act}:${d.stop}`, player: d.player, difficulty: d.difficulty, act: d.act, row: d.row, arm, hpIn, took: dead ? hpIn : hpIn - state.run.hp, dead, turns, sent: debtRunOf(state.run)?.freed.includes(900) === true, fresh, acted, his, marked, given, secs: spent() - t0 };
 }
 
 // ---- the page ------------------------------------------------------------------------------------------------------------------
@@ -212,7 +221,7 @@ export function pricePage(all: readonly Priced[]): string {
         const rs = mine.filter((r) => (r.arm === arm || r.arm.startsWith(`${arm}-`)) && none.has(r.door));
         if (rs.length === 0) continue;
         const more = rs.map((r) => r.took - none.get(r.door)!.took), sd = Math.sqrt(mean(more.map((x) => (x - mean(more)) ** 2)) / rs.length);
-        out.push(`  ${arm.padEnd(11)} ${String(rs.length).padStart(4)}  ${mean(more) >= 0 ? "+" : ""}${mean(more).toFixed(1).padStart(4)} health (±${sd.toFixed(1)}), ${mean(rs.map((r) => r.turns - none.get(r.door)!.turns)).toFixed(1).padStart(4)} turns more, longest ${Math.max(...rs.map((r) => r.turns))}, lost ${of(rs.filter((r) => r.dead).length, rs.length)} where without him ${rs.filter((r) => none.get(r.door)!.dead).length}; sent home ${of(rs.filter((r) => r.sent).length, rs.length)}; ${mean(rs.map((r) => r.his)).toFixed(1)} by his blows, ${mean(rs.map((r) => r.marked)).toFixed(1)} by the mark`);
+        out.push(`  ${arm.padEnd(11)} ${String(rs.length).padStart(4)}  ${mean(more) >= 0 ? "+" : ""}${mean(more).toFixed(1).padStart(4)} health (±${sd.toFixed(1)}), ${mean(rs.map((r) => r.turns - none.get(r.door)!.turns)).toFixed(1).padStart(4)} turns more, longest ${Math.max(...rs.map((r) => r.turns))}, lost ${of(rs.filter((r) => r.dead).length, rs.length)} where without him ${rs.filter((r) => none.get(r.door)!.dead).length}; sent home ${of(rs.filter((r) => r.sent).length, rs.length)}, ${rs.filter((r) => r.fresh).length} of them as he came; he acted in ${mean(rs.map((r) => r.acted ?? 0)).toFixed(1)} turns; ${mean(rs.map((r) => r.his)).toFixed(1)} by his blows, ${mean(rs.map((r) => r.marked)).toFixed(1)} by the mark`);
       }
     }
   }
