@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useStore, useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { DaemonKey } from "../mechanics/debt/daemons.ts";
-import { NAMES, SIZES } from "../mechanics/debt/daemons.ts";
+import { NAMES, daemonAt } from "../mechanics/debt/daemons.ts";
 import type { FightMech } from "./shape.tsx";
 import { PALETTE } from "./skin/inks.ts";
 import { measured, picture, word } from "./sprayed.tsx";
@@ -23,10 +23,10 @@ function sprayedName(name: string): { readonly url: string; readonly w: number; 
   return { url: picture(w, h, 3, 13, [[can, word(text, edge, edge, high, gap)]], PALETTE.bone), w, h };
 }
 
-/** Who of a fight at his own stop is the one it is named for, and his uid: the biggest who stands there; null elsewhere, and while his people are there alone. */
+/** Who of a fight at his own stop is the one it is named for, and his uid; null elsewhere, and while only his people stand there, or what is left of him. */
 export function himself(mech: Pick<FightMech, "debt"> | null, act: number): { readonly key: DaemonKey; readonly uid: number } | null {
   if (mech?.debt.here?.is !== "him") return null;
-  const size = SIZES[Math.min(SIZES.length, Math.max(1, act)) - 1], him = mech.debt.daemons.find((d) => d.size === size);
+  const him = mech.debt.daemons.find((d) => d.key === daemonAt(d.god, act, "road"));
   return him === undefined ? null : { key: him.key as DaemonKey, uid: him.uid };
 }
 
