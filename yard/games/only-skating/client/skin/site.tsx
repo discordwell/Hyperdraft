@@ -11,6 +11,7 @@ import type { Later, Now } from "../../../../packages/shell/src/app/later.ts";
 import { behind, later } from "../../../../packages/shell/src/app/later.ts";
 import { Moving } from "../../../../packages/shell/src/app/waiting.ts";
 import { LONGEST_MS } from "../../../../packages/shell/src/app/whole.ts";
+import { slowLine } from "../../../../packages/shell/src/art/line.ts";
 import { ownStage, unavailable } from "../../../../packages/shell/src/cinema/available.ts";
 import { laterPicture, laterTheatre } from "../../../../packages/shell/src/cinema/later.tsx";
 import type { StageProps } from "../../../../packages/shell/src/game.ts";
@@ -77,7 +78,10 @@ const LONGEST = LONGEST_MS - 100;
 /** When a fight at a spot was gone to, till it stands there; and that wait. */
 const gone = new Map<SpotId | null, number>();
 function waitFor(id: SpotId | null, keys: readonly string[]): readonly Later<unknown>[] {
-  const waits = lacks(id, keys), from = gone.get(id) ?? performance.now(), left = from + LONGEST - performance.now();
+  const waits = lacks(id, keys);
+  // Gone to by a press on the page that stood before the script: nobody asked for it then, and that page stands five seconds more by the shell's own count.
+  if (!gone.has(id) && slowLine()) return [];
+  const from = gone.get(id) ?? performance.now(), left = from + LONGEST - performance.now();
   gone.set(id, from);
   if (waits.length === 0 || left <= 0) return [];
   // What will not come is known at once (`Standing`).
