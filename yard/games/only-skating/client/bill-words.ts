@@ -229,6 +229,11 @@ export function sumLine(e: Pick<End, "after" | "bill"> & Partial<Pick<End, "tric
   if (takes.length === 1 && less.length === 0) return `All of it${takes[0]!.replace(/^\d+/, "")}.`;
   return `${andList(takes)}${less.length === 0 ? "" : `, less ${andList(less)}`}.`;
 }
+/** The same in a sentence that names the number, where it has more than one part: on a phone what is told of RIDE ON lies over her feet, where the fall's own number stands (ride-sum.tsx). */
+export function countedLine(e: Pick<End, "after" | "bill"> & Partial<Pick<End, "trick">>, block: number): string {
+  const sum = e.after === null || e.after.takes === 0 ? null : sumLine(e, block);
+  return sum === null || sum.startsWith("All of it") ? "" : ` The ${Math.max(e.after!.takes, comesTo(e.bill, block))} is ${sum}`;
+}
 /** What stands over the sum: the number on the splash, all of it where that is more than she has (costs.ts `comesOf`). */
 export const sumTitle = (e: Pick<End, "after" | "bill" | "gains" | "own">, block: number): string => (e.gains !== undefined ? `You get ${e.gains} back` : e.after === null ? `You take ${e.own ?? 0} or more` : e.after.takes === 0 ? "You take nothing" : `You take ${Math.max(e.after.takes, comesTo(e.bill, block))}`);
 
