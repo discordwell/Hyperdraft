@@ -7205,3 +7205,38 @@ About 03:20 UTC on 1 January, of the page with four ways to draw Stack Rank and 
 - **The hand** is between an old manuscript (the one they like), the brush (the one that reads best) and a tapestry, which they asked to see; it is shown sewn and woven, each with the same room and the same six cards, so that they can be
   compared. The pick is theirs.
 - **The story** is told three times anew for them to pick from. What went wrong with the first was no fault of its telling.
+
+The same evening, 05:35 UTC, they took **Norman** out of three: every quarter somebody has to be last and go, so the head of a small team made up a man, blamed everything on him and fired him each time; and on Monday he sits at his desk.
+
+### 5.271 Daemons collect, she dies gruesomely, and whose board it is (Only Skating, 2026-12-31)
+
+About 06:00 UTC on 1 January, after playing it:
+
+> a request for Only Skating--can we add some gruesome death scenes (varied by enemy!), and some lines besides "consequences are for other people?" when you send one of the dark gods off.
+>
+> A couple of things I'd like to tweak: the "baliff" seems a bit out of character for Khorne, Tzeentch, Nurgle, or Slaanesh. Maybe they send a lesser daemon / mid-tier daemon / greater daemon / daemon princess (they are very strong and everyone loves them and they never mess up their ballet moves), and maybe they give you a few "free" fights before coming to collect. Maybe some things get harder, like they mark some fights with a hazard and you have to path around them then kick the daemon's ass to pass. Daemons always show up for act bosses... turns out I actually kinda liked the "play now pay later" though it'll warn you if you're goign to take the boon right before!
+>
+> Also I find some of the chip damage in Act 3 to be a bit tiresome, though it'll need to be balanced around.
+>
+> At the end your skateboard has the emperor's sticker; his name is crossed out and you've written yours in.
+>
+> At the very end, on your skateboard, there's a "property of Scuff" on it; the name has been crossed out and in golden letters says "Big E"
+
+And in the quarter of an hour after it:
+
+> okay it should look like one of the daemons of their god
+
+> so like bloodletter / bloodsomething-I-dont-remember / bloodthirster
+>
+> something up to lord of change / keeper of secrets
+>
+> IDK daemon princess just seems kinda funny as a final enemy
+
+And of the small damage, when told that it was being taken out:
+
+> okay, so we can have it occasionally but it's annoying so we should have it be limited
+
+- **No Bailiffs.** Each god sends his own kind, known at a glance, in three ranks up to the great one everybody knows; our own drawings and names, as with every figure of this game (5.39). The daemon princess is one, and the final enemy.
+- **Play now, pay later stays.** After a gift some fights are free, then fights on the map are marked with a hazard one can go round, and a daemon always stands at the act's boss. Whoever is about to take a gift right before that is warned.
+- **Small damage in Act 3** may be met here and there as a place's own trait, and is no longer the rule.
+- **The last two pictures of the good ending** are the two boards: on the golden one BIG E is crossed out and SCUFF written in, and on her old one, which she left with him, SCUFF is crossed out and BIG E stands there in golden letters.

@@ -90,6 +90,8 @@ The page is public, as `BRIEF.md` is, where every line stands with its context. 
 - Balance is tested by "agents that see an api-like interface for what the player-visible gamestate is + tools. Mouse play is for like a final quality pass." (12-25) How: [players/README.md](players/README.md).
 - A strong card that no test player takes "is a failure of the agent harness". (12-25) A thin deck has a worth too: "if you have an idea of how good each card is and you're drawing your more valuable cards every turn it increases value".
 - "How do you learn to play? How do you develop strategies for these things?" (12-29) What agents did with that, and that nobody was seen to get better: `docs/school/` on the branch `cards/school`.
+- Damage in small coins, every turn: "I find some of the chip damage in Act 3 to be a bit tiresome, though it'll need to be balanced around." And not none: "we can have it occasionally but it's annoying so we should have it be limited". (12-31, Only Skating)
+- Power now and the price later is liked where the price is seen coming: "I actually kinda liked the 'play now pay later' though it'll warn you if you're going to take the boon right before!" A few fights are free, then places on the map carry a hazard one can go round. (12-31, Only Skating)
 
 **Played many times**
 - "If I'm going to play this a lot, the events and [...] crew that joins will need variety. They're good scenes but we need more." (12-27) What a player has not seen comes first.
@@ -151,6 +153,7 @@ The page is public, as `BRIEF.md` is, where every line stands with its context. 
   a clown theme have "no business in what's basically a Warhammer fan game". Nobody stands in a picture for no reason: "There are random Imperial Guardsmen." Nor does anybody turn up in a later act only because he was in an earlier one: "They end up just being references to characters who are kinda there." (12-31)
 - The hand may be from one age and the place from another: "I want it with the hand-drawn aesthetic but set in a modern office." (12-31, Stack Rank) Dark fantasy is how it is drawn and what is found there; desks, clothes and talk are today's. And of two
   hands, the one they like and the one that reads best are both named: "I like old manuscript, but brush is the clearest."
+- Who comes for whom is of his kind: a collector in a long coat was "a bit out of character" for the gods of slaughter, schemes, rot and excess; "it should look like one of the daemons of their god". (12-31, Only Skating)
 - A figure whose type everybody knows is that type at the first look, with its gear: "space marines need to look more like space marines [...] carrying bolters and power weapons and with some chapter heraldry". (12-31, Only Skating) And what is strange has a cause one could see: "she should be wearing her collar so it's actually plausible that a light source could cast that shadow."
 - A name goes when it has kept the wrong company: "we're renaming him The Collector; Lord Alabaster got too many dumb mime / circus slop enemies". (12-31, Only Skating)
 
