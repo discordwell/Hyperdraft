@@ -93,7 +93,7 @@ energy for each card that was free), *Sleep When You're Dead* (0 of 15, −10), 
 **What hardly exists.** Of 168 cards 60 give, 35 save, 4 deny (Chicken, Hush Money, Disarm, Did You See That?), 3 return and 72 are
 size alone. Two ways to play are missing: the deck that keeps them from moving, and the deck that plays one card all fight.
 
-**Where foes have an answer.** To Block that stays: the Picture Framer, the Receiver, and the Scab's Bailiff if she owes. To many
+**Where foes have an answer.** To Block that stays: the Picture Framer, the Receiver, and Old Bellyful, who swallows a small landing. To many
 tricks a turn: only the Critic, past the sixth. To what she draws: a Licensed Privateer in Act 2 and the Critic in Act 3, a card
 each. To her energy: nobody. Most of what the foes of Acts 2 and 3 do punishes riding, which she does on one turn in sixteen.
 
@@ -391,15 +391,15 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 
 | | Which | How much | How | It pays | From |
 |---|---|---|---|---|---|
-| Frenzy | gives | 1 energy a turn | 1 more energy every turn. | a debt and its Bailiffs | Act 1, the gods |
-| Edge | saves | the spins at a ride | Each landing counts 1 more spin. Your spins don't decay. | a debt and its Bailiffs | Act 1, the gods |
-| Blood In | size only |  |  | a debt and its Bailiffs | Act 1, the gods |
-| Callus | size only |  |  | a debt and its Bailiffs | Act 1, the gods |
-| Overgrowth | saves | all her Block, every turn | Your Block stays between turns. Start every fight with 8 Block. | a debt and its Bailiffs | Act 1, the gods |
-| Regrowth | size only |  |  | a debt and its Bailiffs | Act 1, the gods |
-| More | gives | 2 cards a turn | Draw 2 more cards every turn. | a debt and its Bailiffs | Act 1, the gods |
-| Again | gives | a trick's symbols a turn | Your first trick each turn puts its symbols on the bar twice. | a debt and its Bailiffs | Act 1, the gods |
-| Afterglow | gives, saves | 1 energy on turn 1 and after a ride; 1 symbol a flip | Each flip saves 1 more symbol. 1 more energy on turn 1 and after a ride. | a debt and its Bailiffs | Act 1, the gods |
-| On Guard | saves | 1 Grip a turn, so a ride | Start every turn with 1 Grip. End it with 2 Block for each Grip you have. | a debt and its Bailiffs | Act 1, the gods |
-| Loophole | denies | 2 closings in, and a Bailiff's turn | They start closing in 2 turns late. Bailiffs start hitting a turn late. | a debt and its Bailiffs | Act 1, the gods |
-| Up the Sleeve | gives | 1 energy a turn | The first card you play each turn costs 1 less. | a debt and its Bailiffs | Act 1, the gods |
+| Frenzy | gives | 1 energy a turn | 1 more energy every turn. | a debt to its god | Act 1, the gods |
+| Edge | saves | the spins at a ride | Each landing counts 1 more spin. Your spins don't decay. | a debt to its god | Act 1, the gods |
+| Blood In | size only |  |  | a debt to its god | Act 1, the gods |
+| Callus | size only |  |  | a debt to its god | Act 1, the gods |
+| Overgrowth | saves | all her Block, every turn | Your Block stays between turns. Start every fight with 8 Block. | a debt to its god | Act 1, the gods |
+| Regrowth | size only |  |  | a debt to its god | Act 1, the gods |
+| More | gives | 2 cards a turn | Draw 2 more cards every turn. | a debt to its god | Act 1, the gods |
+| Again | gives | a trick's symbols a turn | Your first trick each turn puts its symbols on the bar twice. | a debt to its god | Act 1, the gods |
+| Afterglow | gives, saves | 1 energy on turn 1 and after a ride; 1 symbol a flip | Each flip saves 1 more symbol. 1 more energy on turn 1 and after a ride. | a debt to its god | Act 1, the gods |
+| On Guard | saves | 1 Grip a turn, so a ride | Start every turn with 1 Grip. End it with 2 Block for each Grip you have. | a debt to its god | Act 1, the gods |
+| Loophole | denies | 2 closings in, and a daemon's turn | They start closing in 2 turns late. Daemons do nothing for one more turn. | a debt to its god | Act 1, the gods |
+| Up the Sleeve | gives | 1 energy a turn | The first card you play each turn costs 1 less. | a debt to its god | Act 1, the gods |

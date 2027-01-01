@@ -192,7 +192,7 @@ function partRow(key: PartKey): PoolRow {
 /** Every card an offer deals and the starter's, each fixed too, every part, gift and prize. */
 export function poolRows(): readonly PoolRow[] {
   const cards = CARD_KEYS.filter((k) => POOL[k] !== undefined && POOL[k].rarity !== "special").flatMap((k) => [cardRow(k, 0), cardRow(k, 1)]);
-  const gifts = blessingsOf().map((b): PoolRow => ({ key: b.id, name: b.name, what: "gift", rarity: "gift", pays: "a debt and its daemons", from: "Act 1, the gods", acts: OF_GIFT[b.id][1], does: Object.fromEntries(OF_GIFT[b.id][0].map((f) => [f, b.says])) }));
+  const gifts = blessingsOf().map((b): PoolRow => ({ key: b.id, name: b.name, what: "gift", rarity: "gift", pays: "a debt to its god", from: "Act 1, the gods", acts: OF_GIFT[b.id][1], does: Object.fromEntries(OF_GIFT[b.id][0].map((f) => [f, b.says])) }));
   return [...cards, ...PART_KEYS.map(partRow), ...gifts];
 }
 

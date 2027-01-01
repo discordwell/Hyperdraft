@@ -47,7 +47,7 @@ export type Door = { readonly seed: number; readonly player: string; readonly di
 export type Priced = { readonly door: string; readonly player: string; readonly difficulty: Difficulty; readonly act: number; readonly row: number; readonly arm: string; readonly hpIn: number; readonly took: number; readonly dead: boolean; readonly turns: number; readonly sent: boolean; readonly his: number; readonly marked: number; readonly given: boolean; readonly secs: number };
 
 const isBlock = (x: LogEntry): x is EventBlock => "block" in x;
-const spent = (): number => process.cpuUsage().user / 1e6;
+const spent = (): number => process.threadCpuUsage().user / 1e6;
 
 /** What took health from her in a step: of each loss the one it fell to, one of the gods' (`his`), the mark (`mark`), or another. */
 function losses(state: GameState, entries: readonly LogEntry[]): readonly { readonly by: string; readonly n: number }[] {

@@ -1,4 +1,4 @@
-// The gods' daemons on the act's map (docs/yard/only-skating/daemons.md, 6): the black cracked ring under a stop that is one's, the
+// The gods' daemons on the act's map (docs/yard/only-skating/daemons.md, 1): the black cracked ring under a stop that is one's, the
 // thing his god hangs over a fight, he himself at his own stop, and at the act's end beside the boss, a black shape for as long as
 // she can still meet him before. And the thorns that come up round every stop a gift would give him, while she points at it. Pictures, never controls: the
 // stop itself says it all under the pointer (grid.tsx `stopWords`).
