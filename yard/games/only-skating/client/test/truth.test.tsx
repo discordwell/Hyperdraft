@@ -21,7 +21,7 @@ import type { Look, Told } from "./truth/says.ts";
 import { cardHolds, cardSays, endsHold, forms, lookAt, stepTold } from "./truth/says.ts";
 
 /** Fights that found something the page said and that did not come, as many as run in a few seconds. */
-const FOUND = [6, 93, 346, 3067, 9116, 9589];
+const FOUND = [6, 93, 346, 3067, 9116, 9589, 12317];
 /** And on the board where whoever falls gets up once more. */
 const FOUND_ENCORE = [43035], ENCORE = "deal-encore";
 const FROM = Number(process.env["YARD_TRUTH_FROM"] ?? 0), FIGHTS = Number(process.env["YARD_TRUTH_FIGHTS"] ?? 0), DEAL = process.env["YARD_TRUTH_DEAL"] ?? null, TELL = process.env["YARD_TRUTH_TELL"] !== undefined;
