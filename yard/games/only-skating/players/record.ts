@@ -10,7 +10,7 @@
 //     where read, how the same turn ends against the matched neutral foes;
 //   - a fight: its act, tier and party, won, run to the turn cap, health and most health in and out, the blessings held
 //     and owed as it started, 720s, Ultimates by kind, debts let go, Bailiffs who came in and
-//     the health their hits took, Velvet stopped at 1, the Receiver, the secret ending;
+//     the health their hits took, Velvet stopped at 1, Her Highness, the secret ending;
 //   - a run: its result, its fights, each offer answered, each debt opened with how it ended, the blessings held, its
 //     deck read for its kinds, its parts, its most health, whether it ended free and clear;
 //   - a wait (LN644): a fight in which the waiter rode on every turn it could for its first turns, with the health lost,
@@ -95,7 +95,7 @@ export type FightRecord = {
   /** Bailiffs who came in, and the health their hits took from her. */
   readonly bailiffs: number;
   readonly bailiffHp: number;
-  /** The Last Park: Velvet stopped at 1, the Receiver stood up, she skated with Velvet (the secret ending). */
+  /** The Last Park: Velvet stopped at 1, Her Highness stood up, she skated with Velvet (the secret ending). */
   readonly velvet: boolean;
   readonly receiver: boolean;
   readonly skated: boolean;

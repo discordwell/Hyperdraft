@@ -7,7 +7,7 @@ import type { EncounterView } from "../../../packages/core/src/index.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { BOSS_COMES } from "./beats.tsx";
-import { wayOf } from "../content/keys.ts";
+import { foe, wayOf } from "../content/keys.ts";
 import type { BossIn } from "./shape.tsx";
 import { kindOfFoe, weightOf } from "./table.tsx";
 import { paceOf } from "./pace.ts";
@@ -18,7 +18,8 @@ import { INK_EDGE, clamp01, useSince } from "./sum.tsx";
  * own observation still has the one who fell while the next one stands in his place, and the layout has none for him.
  */
 export const bossName = (enc: EncounterView): { readonly uid: number | null; readonly name: string; readonly way: string | null } => {
-  const boss = enc.enemies.find((e) => weightOf(e.enemy) === "boss") ?? enc.enemies.find((e) => kindOfFoe(e.enemy) === "hard");
+  // Whoever comes out of Velvet is whom the fight is against from then on.
+  const boss = enc.enemies.find((e) => e.enemy === foe("receiver")) ?? enc.enemies.find((e) => weightOf(e.enemy) === "boss") ?? enc.enemies.find((e) => kindOfFoe(e.enemy) === "hard");
   return { uid: (boss?.uid as number | undefined) ?? null, name: boss?.name ?? "", way: boss === undefined ? null : wayOf(String(enc.case.id)) };
 };
 /** The way's name, under his: of his letters' size, and how far under, of its own. */

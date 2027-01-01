@@ -909,7 +909,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   // so its Bailiff stands beside Velvet and the rails' two. The line is built to the 8x4 in one turn, a hand at a time:
   // each hand planted from the deck's tricks of the kinds the bar holds fewest of, and the turn's Energy given again.
   // Landed on Velvet, she hangs at 1, and Skate with her is
-  // listed beside the kicktail (`compose:last`; promise 32); taken it is the secret ending. Hit again instead, the Receiver
+  // listed beside the kicktail (`compose:last`; promise 32); taken it is the secret ending. Hit again instead, Her Highness
   // stands up out of her.
   moment("the Last Park", () => {
     const g = gameForRun(game, variant === null ? {} : { tuning: variant });
@@ -955,7 +955,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("last", s, [composeTag("last")]);
     blow("last-skate", s, skate);
     // The secret ending's pictures over the won page, one frame a picture, then the page (T7 r5 p1, looker-rules 4:
-    // "YOU WON" alone). Down at Last is drawn over the same won page: the Receiver's fight is not walked to its end.
+    // "YOU WON" alone). Down at Last is drawn over the same won page: Her Highness's fight is not walked to its end.
     moment("the secret ending", () => {
       const won = press(s, skate);
       for (const [key, id] of [["a4-free", "ending-secret"], ["a4-down", "ending-down"]] as const) {
@@ -963,7 +963,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         for (let k = 0; k <= n; k++) push(k === 0 ? id : `${id}-${k + 1}`, won, [`${ENDING_TAG}:${key}`, k < n ? `${SCENE_TAG}:${k}` : `${ENDING_SEEN_TAG}:${k}`]);
       }
     });
-    moment("Velvet at 1, then the Receiver", () => {
+    moment("Velvet at 1, then Her Highness", () => {
       const out = press(s, must(s, (k) => k === END.land(velvet), "landing on Velvet at 1"));
       if (encOf(out)?.enemies.some((e) => e.enemy === foe("receiver")) !== true) throw new Missed("Velvet hit at 1 brought no Receiver");
       push("last-receiver", out);

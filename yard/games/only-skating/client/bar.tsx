@@ -14,6 +14,7 @@ import { termPage, useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { game } from "../content/index.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
+import { DAEMON } from "../mechanics/debt/manner.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { BlessingId } from "../mechanics/types.ts";
 import { Deed, DeedSign } from "./cost.tsx";
@@ -81,7 +82,7 @@ export function useBarStands(): void {
 /** What a blessing does, in its words (debt/blessings.ts), and how its debt stands. */
 export function blessingState(g: Pick<GodsView, "owed">, id: BlessingId): string {
   const { god, says } = blessingDef(id, debtTuning(game));
-  return `${says} ${g.owed.some((d) => d.blessing === id) ? `You owe a debt for it, and ${godName(god)}'s Bailiff is after you.` : "Its debt is paid."}`;
+  return `${says} ${g.owed.some((d) => d.blessing === id) ? `You owe ${godName(god)} for it, and a ${DAEMON[god].one} is after you.` : "Its debt is paid."}`;
 }
 
 // ---- the gods on the bar ------------------------------------------------------------------------------------------------------

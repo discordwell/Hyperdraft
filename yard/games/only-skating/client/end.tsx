@@ -55,7 +55,7 @@ const P: CSSProperties = { margin: 0, textWrap: "balance" };
 const BRASS = "var(--game-brass, var(--hot))";
 /** How many of the ways to die there have been, on the white edge of the print: a press opens the wall of them. */
 const ON_EDGE: CSSProperties = { font: "inherit", fontWeight: 700, color: "inherit", background: "none", border: 0, height: "100%", padding: "0 0.7em", textDecoration: "underline", textUnderlineOffset: "0.2em", cursor: "pointer" };
-/** "The Receiver" inside a sentence. */
+/** "The Great No" inside a sentence. */
 const inside = (name: string): string => name.replace(/^The /, "the ");
 
 /** What the page's words are laid out by: where they stand, in shares of the page across, and how large its title is, px of a page 1728 by 934 and of a phone's 390 high. `beside`: between them, where she lies across the place from him. Regression (2026-12-27): they began at the left edge, over her, and over his face where he had come to her all the same. */

@@ -36,7 +36,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   id: LINE,
   role: "defining",
   secondWay: false,
-  // Its own state; foes' health (a landing, through `dealHit`), arrivals (the Receiver), statuses (a foe's hit sized by
+  // Its own state; foes' health (a landing, through `dealHit`), arrivals (Her Highness), statuses (a foe's hit sized by
   // the line's rules), Block (grinds, parts), the hand and piles (a seized trick), coin (a fee, the
   // loot), energy (a wipe-out), her health (Blood In, what Dead Hang held).
   writes: [LINE, "enemies", "arrivals", "statuses", "block", "hand", "piles", "gold", "energy", "hp"],

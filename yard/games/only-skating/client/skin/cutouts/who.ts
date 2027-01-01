@@ -3,14 +3,16 @@
 // says how each move looks. A sheet that is not laid yet (art/painted/lay.py) leaves him as he was: a row may be here before
 // its pictures are.
 
+import { HELD } from '../../blows.ts';
 import type { Acts } from './foes.ts';
+import { looksLike } from '../../../content/keys.ts';
 import { SHEETS, type Sheet } from './sheets.ts';
 
 /** Steel is painted darker than her coat and her face: so much lighter, and it stands in the same fire. */
 export const STEEL = [1.13, 1.11, 1.08] as const;
 
 /** `pair`: two of them are one picture (pair.ts), and none of the rest is asked of them. */
-export type Person = { readonly sheet: string; readonly acts: Acts; readonly pair?: true };
+export type Person = { readonly sheet: string; readonly acts: Acts; readonly pair?: true; /** She moves as nobody else does (highness.ts), and none of the rest is asked of her. */ readonly alone?: true };
 /** What a move looks like: as he shows it, and as it lands. One pose is both. */
 type Looks = Readonly<Record<string, readonly [shown: string, lands: string] | string>>;
 
@@ -21,8 +23,6 @@ function person(sheet: string, looks: Looks = {}, more: Partial<Acts> = {}): Per
 }
 const BLOW = ['draws', 'lands'] as const;
 
-/** The four Bailiffs, each with his god's sign: `special` is what each of those who are like another has as his own (art/painted/people.json `like`). */
-const bailiff = (sheet: string): Person => person(sheet, { Hook: ['draws', 'special'] });
 const BROTHERS: Person = { ...person('brother', {}, { boss: true }), pair: true };
 /** A sign stands where he nailed it up, and the hand that holds its post whips it down at her. */
 const sign = (sheet: string): Person => person(sheet, {}, { rooted: true, strikes: 'hits' });
@@ -83,13 +83,13 @@ const WHO: Readonly<Record<string, Person>> = {
   oathless: person('oathless', { 'Great Swing': BLOW, Backswing: BLOW, 'Offer the Pen': 'second' }),
   lord: LORD, lord_collection: LORD, lord_deep: LORD,
   // ---- whoever is owed, and the last ----
-  bailiff_spin: bailiff('bailiff_spin'), bailiff_grind: bailiff('bailiff_grind'), bailiff_hands: bailiff('bailiff_hands'), bailiff_flip: bailiff('bailiff_flip'),
-  rails_bailiff: person('rails_bailiff', { Hook: ['stands', 'special'] }, { rooted: true }),
-  velvet: person('velvet', { 'Make an Offer': 'stands', Shove: BLOW, 'Reach Out of Her': 'hangs' }, { boss: true, shadow: [.44, .01, 1.12] }),
-  // Every second turn its hook goes into her guard and tears it off her, and it shows that the turn before.
-  receiver: person('receiver', { Reach: 'second', Hooks: BLOW, 'Take It All': 'takes' }, { boss: true, last: true }),
+  // Paid, each of them goes in a way of his own.
+  skinner: person('skinner', {}, { goes: 'goes' }), weeper: person('weeper', {}, { goes: 'goes' }), heel: person('heel', {}, { goes: 'goes' }), two_for_one: person('two_for_one', {}, { goes: 'goes' }),
+  // At 1 she hangs there, and somebody else's arm comes out of her collar (highness.ts `withArm`).
+  velvet: person('velvet', { 'Make an Offer': 'stands', Shove: BLOW, 'One Arm': 'hangs' }, { boss: true, shadow: [.44, .01, 1.12], shows: { [HELD]: 'hangs' }, blows: { any: { drawn: 'draws', lands: 'lands' }, [HELD]: { drawn: 'hangs', lands: 'hangs' } } }),
+  receiver: { ...person('receiver'), alone: true },
 };
 
 export const sheetOf = (name: string): Sheet | null => (SHEETS as Readonly<Record<string, Sheet>>)[name] ?? null;
 /** How a foe is painted, or null for one whose pictures are not all here. */
-export const paintedAs = (foe: string): Person | null => { const p = WHO[foe]; return p === undefined || sheetOf(p.sheet) === null ? null : p; };
+export const paintedAs = (foe: string): Person | null => { const p = WHO[foe] ?? WHO[looksLike(foe)]; return p === undefined || sheetOf(p.sheet) === null ? null : p; };

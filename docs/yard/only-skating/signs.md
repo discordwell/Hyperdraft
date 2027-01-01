@@ -200,26 +200,26 @@ on the map and under the pointer, and not on the sign in a fight.
 | --- | --- | --- | --- | --- | --- |
 | Attendants | `case` | on Regular 3: tricks in her hand, each of which would stay there; none on Hard, where the price tag is all there is | on Regular from turn 2 on, in the colour of a loss while she holds one | on Regular **health** −9, for all of them; none on turn 1 |  |
 | The Play | `sea` | 1/3: tricks on the line, each of another kind | the line is three such and no more | **out** 1 | one foe fewer, and 20 coin |
-| The Plaza | `ledges` | 3/6: tricks on the line | exactly six | **health** −6, counted from the line | a rare card |
+| The Plaza | `ledges` | 3/6: tricks on the line | exactly six | none | a rare card |
 | More Attendants | `rope` | 2: last tricks they would take | a line up, so she can ride on | **takes a trick**; (**does not hit**) |  |
-| The Forewarned | `shadow` | 2/3: tricks this turn | a fourth trick: then ×2 stands in the marks' place | **not here** 0; **health** −4 |  |
+| The Forewarned | `shadow` | 2/3: tricks this turn | a fourth trick: then ×2 stands in the marks' place | **not here** 0 |  |
 | The Ditch | `water` | 168/500: what is in the ditch once this line is landed | it would flood | **out**; **health** −15 |  |
 | First Night | `stars` | 2: stars the line would get, landed now | one star or more | none: it only pays | 20 coin a star |
 | One for the Wall | `frame` | ×2: what the trick he has framed scores, landed on him | he has one up, and the line lands on him | **takes a trick**, until he has one |  |
-| Bad News | `letter` | none | a ride on which nothing will hurt her | **out** 1; **health** −3, on a landing |  |
+| Bad News | `letter` | none | a ride on which nothing will hurt her | **out** 1; **hits you** 24, on a landing |  |
 | Next in Line | `number` | 2: men who stand in the line: so often the first one hits | in the colour of a loss when a landing fells two | **harder**; **health** −8, a landing would fell two |  |
 | Two Bidders | `paddle` | none | a first landing that leaves one up | **out** 1 | 35 coin, or a card offered already Fixed |
-| The Bailiffs | `shapes` | none | a landing that fells one whose kind is not on the line | **health** −2, a kind of theirs was played this turn | your oldest debt let go, or 25 coin |
-| The Play, Again | `curtain` | 0: Grip she still has | none, and a hit that will get through | **over**; **health** −3, a landing with Grip left | 30 coin |
+| The Bailiffs | `shapes` | none | a landing that fells one whose kind is not on the line | **hits you**, a kind of theirs was played this turn | your oldest debt let go, or 25 coin |
+| The Play, Again | `curtain` | 0: Grip she still has | none, and a hit that will get through | **over** | 30 coin |
 | Still Charging | `pane` | 1: men still to fell, all but one | one left up, so she can ride on | **over** | 30 coin |
-| The Stairs of Old | `wall` | >1,234: her biggest landing | a landing bigger than that | **health** −6 | a Fix |
-| The Oathless | `hand` | 3: tricks until the next fist | in the colour of a loss when it is one | **health** −4, all the fists there are, counted |  |
+| The Stairs of Old | `wall` | >1,234: her biggest landing | a landing bigger than that | **hits you** 30 | a Fix |
+| The Oathless | `hand` | 3: tricks until the next fist | in the colour of a loss when it is one | **hits you** 16, all the fists there are, counted, three at the most |  |
 | Private View | `cloth` | none | in the colour of a loss while this line would clear the room | three tags hang beside it, a price for each one felled: spins and grinds **health** −8, hand tricks **coin** 25, flips **short** 1. The one this line would pay is lit, the others are pale; none is lit with nothing on the bar. What this landing comes to stands on LAND |  |
 | Lord Alabaster, The Clean Floor | `marks` | 2/4: marks on his floor, of those it wants before she can land on him; from then on only how many | it has them | **hits them** 160, 80 a mark, as the turn ends; **health** −2, 1 a mark, 2 on the last floor |  |
 | Lord Alabaster, The Deep End | `deep` | ×2: what the step she is on counts, for her landing and his blow alike | on every step under the first | (**hits them** harder, **you** harder) and nothing else. While a turn plays it turns with the wall and the lamp. What a landing's sand takes past her Block, 4 from turn 2, stands on LAND after his hit; RIDE ON has the next step's ×3 and its own sand |  |
 | Lord Alabaster, The Collection | `hung` | (4: pieces of the park still over the pool) | never | (**harder** +15 and **health** −5, a piece that falls, while one hangs): both together stand on each of them; (**points** ×2, those of a kind whose piece is down): it stands on that piece in the pool, and on the map on the sign |  |
 
-**The price tag** hangs on Hard at Attendants, The Play, First Night, Still Charging and One for the Wall
+**The price tag** hangs on Hard at Attendants, and until 1 January 2027 in four more rooms
 ([hard-round-3.md](hard-round-3.md#1-the-price-tag)). It is one paper with the kind of trick that costs nothing there, a
 stroke, and the splash with −3 for every other kind. It stands after the place's own marks. It is pale once every other kind is
 paid for this turn, and awake again on the next. The same tag stands on the map beside whoever is at that stop. A card that
@@ -229,7 +229,7 @@ would cost her has the splash alone, with −3 or −6.
 
 | Place | The thing | Its number | It wakes when | Marks | It pays |
 | --- | --- | --- | --- | --- | --- |
-| The Last Park | `receiver` | 48: the Block it wears, and till it is out what it will wear for her debts | never | **harder**, with no number: how much of it counts stands in the hit over its head |  |
+| The Last Park | `receiver`, a dancer on one toe on a slab | 48: the Block Her Highness stands on, and till she is out what she will have for the debts | never | **harder**, with no number: how much of it counts stands in the hit over its head |  |
 
 Beside that hit stands a **struck-out shield** (`no-guard`) in the turns in which it takes her Block before it hits if she rides.
 
@@ -273,7 +273,7 @@ the park. Everything else that was a word, and what stands there now:
 | LAND and RIDE ON at the Pay Wagon | "A plate off", "2 plates off" | the plate and the health it takes: 40, 80 |
 | LAND | "All down" | the mark for one who falls, × how many |
 | LAND, a grown line | "Ultimate" | its star, which stands there already |
-| LAND in the park | "Lets it out" | the receiver, awake |
+| LAND in the park | "Lets her out" | the dancer, awake |
 | LAND on a thing (bells, pots, hole) | "each", "on the pots" | the thing and the number it takes |
 | Under a debt's Bailiff | "or" between its ways | a thin stroke |
 | By the wheel, once a turn | "First card −1", "First grind 0", on a phone "1st −1" | a card's back, or the kind's sign, with the energy's drop: −1, 0 |
@@ -330,7 +330,7 @@ if it is landed on him, and what is seized does not.
 13. **Clocks and eyes**: `long` and `up_late` are clocks for counts of tricks and of turns ridden; `scout`, `seen` and
     `unread` are three eyes. A count of tricks is a trick with its number, of turns ridden the ride's arrow with its number;
     the eye is only the scout's.
-14. **Things drawn twice from now on**, unless the old one goes: bell, letter, wheel, receiver (`hook`), frame (`framed`).
+14. **Things drawn twice from now on**, unless the old one goes: bell, letter, wheel, frame (`framed`).
     The drawing in `things.ts` stays in each case.
 
 ## Rules too crooked for a number

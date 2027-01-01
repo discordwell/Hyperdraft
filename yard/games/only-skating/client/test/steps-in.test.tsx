@@ -29,7 +29,7 @@ function lands(s: GameState): readonly string[] {
   return encounterOf(model().obs)?.enemies.map((e) => e.enemy as string) ?? [];
 }
 
-// Regression (2026-12-25, the last fight played by mouse): every landing that brought the Receiver out of Velvet stopped the page. The
+// Regression (2026-12-25, the last fight played by mouse): every landing that brought Her Highness out of Velvet stopped the page. The
 // boss's name went by whom the page knew of, and his place by whom it had laid out, where Velvet was gone already.
 it("is drawn whoever goes and whoever comes, a boss too, on both settings", () => {
   const bosses = Object.keys(FIGHTS).filter((f) => read(game, spotFight(f)).enc.enemies.some((e) => weightOf(e.enemy) === "boss"));

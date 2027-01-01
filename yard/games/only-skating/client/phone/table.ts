@@ -222,10 +222,12 @@ type Perched = { readonly uid: number; readonly perch: Share } | null;
 
 /**
  * The perch a phone's layout stands its lead on: `perchOf`'s, unless it leaves Scuff under her least (the lead's intent, a
- * tap-high row, over a tall figure on a high perch: the Receiver at the Last Park drew her 21 px tall at 750 by 340), when
+ * tap-high row, over a tall figure on a high perch: Her Highness at the Last Park drew her 21 px tall at 750 by 340), when
  * the lead stands on the floor.
  */
 function phonePerchOf(box: DesignBox, foes: readonly { readonly uid: number; readonly enemy: string }[], place: FightPlace): Perched {
+  // The last of them all is as large as the page has room for, and that is over the floor.
+  if (foes.length === 1 && foes[0]!.enemy === "receiver") return null;
   const perch = perchOf(box, foes, place);
   if (perch === null || foes.length > PERCHED_MOST) return null;
   if (hasEnds(place)) return null;
@@ -241,7 +243,7 @@ export const LEAST_HERO = 1 / 14;
 /** The least the tallest of a fight's foes is, up to three of them, with who stands on him. */
 const LEAST_FOE = 1 / 7;
 /** Whose face is the fight: as large as the page has room for up to so much of its height, and what he does beside him, so far from his middle in shares of his height. */
-const FACES: Readonly<Record<string, { readonly high: number; readonly side: number }>> = { town_clock: { high: 0.32, side: 0.3 }, giant: { high: 0.27, side: 0.3 }, prizefighter: { high: 0.32, side: 0.3 } };
+const FACES: Readonly<Record<string, { readonly high: number; readonly side: number }>> = { town_clock: { high: 0.32, side: 0.3 }, giant: { high: 0.27, side: 0.3 }, prizefighter: { high: 0.32, side: 0.3 }, receiver: { high: 0.42, side: 0.34 } };
 /** The last boss of the game stands among Bailiffs twice her weight: on a phone, where all of them are small, larger than the largest of them by so much. */
 const OVER_THE_REST: Readonly<Record<string, number>> = { velvet: 1.18 };
 /** Each foe's height in Scuffs on a phone. */

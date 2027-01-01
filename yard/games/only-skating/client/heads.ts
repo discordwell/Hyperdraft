@@ -14,7 +14,6 @@ export const HEADS: Readonly<Partial<Record<string, HeadBox>> & { readonly playe
   sergeant: SOLDIER,
   front_trooper: SOLDIER,
   deep_trooper: SOLDIER,
-  bailiff: { x: 50, y: 0, side: 216 },
   attendant: ATTENDANT,
   crater_attendant: ATTENDANT,
   deep_attendant: ATTENDANT,
@@ -26,8 +25,8 @@ export const HEADS: Readonly<Partial<Record<string, HeadBox>> & { readonly playe
   prizefighter: { x: 28, y: 0, side: 118 },
   // Inside his frame, with the nails he has in his mouth.
   framer: { x: 88, y: 38, side: 116 },
-  // Of the two of them the left one, with his hat.
-  brother: { x: 37, y: 34, side: 66 },
+  // Of the two of them the left one.
+  brother: { x: 77, y: 2, side: 67 },
   // All of his ruff, his rod and his train to either side of it.
   lord: { x: 194, y: 0, side: 140 },
   // Her collar stands up round her face, and her coat's tail is wide.
@@ -52,7 +51,7 @@ export const HEADS: Readonly<Partial<Record<string, HeadBox>> & { readonly playe
   pay_wagon: { x: 176, y: 0, side: 140 },
   privateer: { x: 110, y: 6, side: 146 },
   quiet: { x: 76, y: 4, side: 183 },
-  receiver: { x: 230, y: 4, side: 140 },
+  receiver: { x: 65, y: 29, side: 86 },
   seer: { x: 78, y: 58, side: 132 },
   shrine_walker: { x: 15, y: 7, side: 285 },
   sister: { x: 80, y: 2, side: 152 },

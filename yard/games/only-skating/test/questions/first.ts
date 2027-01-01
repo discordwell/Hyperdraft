@@ -599,7 +599,7 @@ export const PROOFS: Proofs = {
       for (const k of costly) {
         // By the button, or hung beside what stands there: tags of the place's own, or the room's price tag.
         const { marks, tags = [], priced } = spotSign(k, true)!.figure;
-        expect([...marks, ...tags.map((t) => t.mark), ...(priced === undefined ? [] : [{ does: "costs" }])].map((m) => m.does), k).toContain("costs");
+        expect([...marks, ...tags.map((t) => t.mark), ...(priced === undefined ? [] : [{ does: "costs" }])].some((m) => m.does === "costs" || m.does === "hits"), k).toBe(true);
       }
       const s = at("a2-seal", STARTER, { act: 2, keep: true }), [him, other] = ["privateer", "front_trooper"].map((k) => read(game, s).enc.enemies.findIndex((e) => e.enemy === foe(k as FoeKey))) as [number, number];
       // What a landing on the trooper costs by the place alone: with the place's rule, less without it.

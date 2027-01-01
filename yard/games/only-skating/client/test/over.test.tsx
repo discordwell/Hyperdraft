@@ -145,8 +145,8 @@ it("nobody speaks on a page of the story who is not in its picture", () => {
 });
 
 // What one says stands whole on the page, however tall he is, and lies on nobody's signs. Regression (seen on a page of the last
-// fight, 2026-12-28): the Receiver's head is near the page's top, and the words that say who it is were cut off there.
-it("what the Receiver says as it comes stands whole on the page, clear of its signs and Velvet's", () => {
+// fight, 2026-12-28): Her Highness's head is near the page's top, and the words that say who it is were cut off there.
+it("what Her Highness says as it comes stands whole on the page, clear of its signs and Velvet's", () => {
   const box = { size: { w: 1500, h: 811 }, form: "desk" } as Parameters<typeof overSpeaker>[3], lines = saidLines({ ev: "receiver", n: 0 }, null);
   const velvet = { x: 575, wide: 216 }, its = { x: 1110, wide: 204 };
   const over = overSpeaker(lines, { x: its.x, foot: 88, from: 20, signs: [velvet, its] }, 1, box)!;

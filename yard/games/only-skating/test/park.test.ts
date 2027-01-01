@@ -60,6 +60,22 @@ it.each(LEVELS)("Velvet falls in a turn and stands at 1; what is in her comes ou
   expect(wore[1]! - wore[0]!).toBe(6 * PARK_LEVEL[difficulty].owed);
 });
 
+// The design of 1 January 2027, a promise to whoever reads her line: each move on it is one she has made, in that order, and what she hits harder by is so much for each of them.
+it.each(LEVELS)("has every move she has made on her own line, and hits harder by so much for each, on %s", (difficulty) => {
+  const bare = (s: GameState): GameState => edit(game, unhurt(s), (es) => void (es.enc.player.block = 0)), her = (s: GameState) => (s.screen as Extract<GameState["screen"], { readonly screen: "encounter" }>).enc.enemies[0]!;
+  const moves = game.content.enemies["receiver" as never]!.pattern.actions, line = (s: GameState): readonly string[] | null => (observe(game, s).screen as unknown as { readonly mech: { readonly line: { readonly herLine: readonly string[] | null } } }).mech.line.herLine;
+  let s = bare(lands(bare(endTurn(game, atOne({ difficulty }), "ride").state), 1, 5));
+  const made = ["One Arm"];
+  for (let n = 0; n < 6; n++) {
+    const { name, effect } = moves.find((a) => a.id === her(s).intent!.action)!, { times = 1 } = effect.find((o) => o.op === "attack") as { readonly times?: number };
+    expect(line(s)).toEqual(made);
+    // Until the top of her turn is in the way.
+    if (n < 2) expect(her(s).statuses["interest" as never]).toBe(Math.floor((PARK_LEVEL[difficulty].grows * made.length + Math.floor(her(s).block / 2)) / times));
+    made.push(name);
+    s = bare(endTurn(game, s, "ride").state);
+  }
+});
+
 // LN621: with eight blessings free and clear she can skate with Velvet at 1 instead of hitting her, once the 8x4 is in the line or landed.
 it("she can skate with Velvet at 1, with eight gifts paid for or paid by the 8x4 in her line, and it wins the fight", () => {
   /** Velvet with this health, so many tricks of each kind in the line, and whoever she owes for walked in. */

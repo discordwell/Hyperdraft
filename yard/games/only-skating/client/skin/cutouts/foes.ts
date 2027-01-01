@@ -3,11 +3,13 @@ import type { Cast } from '../../../../../packages/shell/src/cinema/scene.tsx';
 import type { Told } from '../../../../../packages/shell/src/stage/director.ts';
 import { GOES_DOWN } from '../../../../../packages/shell/src/stage/timing.ts';
 import { DRAWN_SHARE, FEET_DROP } from '../../shape.tsx';
-import { blowAt, goes, wayOf } from '../goes.ts';
+import { blowAt, goes, turnedBy, wayOf } from '../goes.ts';
 import { OVER_HIM, cracks } from './cracks.ts';
 import { BOSS_GOES } from '../plays.ts';
 import { inPrint } from '../painted.ts';
-import { BOOT, DIE, RISE, STRIKES, STRIKES_AT, isBelow } from '../below/names.ts';
+import { BOOT, DIE, LEAVES, RISE, STRIKES, STRIKES_AT, isBelow } from '../below/names.ts';
+import { treadOf } from '../../people.ts';
+import { heardNow } from '../../touches.ts';
 import { moveMood } from '../../blows.ts';
 import { pane, type Held, type Pane } from './pane.ts';
 import type { Cut, Sheet } from './sheets.ts';
@@ -29,6 +31,8 @@ export type Acts = {
   readonly walks: readonly [string, string];
   readonly blows: Readonly<Record<string, Blow>> & { readonly any: Blow };
   readonly hit: string; readonly kneels: string; readonly lies: string;
+  /** As he leaves for good, painted from behind or looking back: turned to the right, the way he goes. */
+  readonly goes?: string;
   /** Half of what he stands on, in his heights: as it is painted, where nothing is said. */
   readonly wide?: number;
   /** He never leaves his place. */
@@ -57,6 +61,8 @@ const GROUND = FEET_DROP-.53/DRAWN_SHARE;
 const NEXT = { ms: 1250, from: 1.5, aside: [.42, -.5] } as const;
 /** How long the last blow stays a graphic, ms from the hit: he is on his knees at 700 and lies at 1100 (../plays.ts `BOSS_GOES`). */
 const GRAPHIC = 1300, STILL = 600;
+/** One who is let go or sent home: he turns on his heel in so much of it, and is so far off to the right by its end, in his heights, by so many steps. */
+const HOMEWARD = { turns: .14, far: 4.4, steps: 7 } as const;
 /** How long a crack shakes him, s. */
 const JOLT = .42;
 /** How long he settles in a pose he has just been put into, s, and how far he goes over it. */
@@ -118,6 +124,18 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
     else if (ms < lies) show(acts.kneels, time, { gives: .1*soft((ms-knees)/(lies-knees)), over: -.05*soft((ms-knees)/(lies-knees)) });
     else { const knock = Math.max(0, 1-(ms-lies)/140); show(acts.lies, time, { high: 1+.1*knock*Math.sin(knock*9), wide: 1+.03*knock }); }
   }
+  /** Off the way he came, for good: as he is painted going, or in his walk turned over. His steps are heard as they come down, fainter and fainter. */
+  let trod = 0;
+  function homeward(at: number, time: number): void {
+    const u = Math.max(0, (at-HOMEWARD.turns)/(1-HOMEWARD.turns)), step = u*HOMEWARD.steps, n = Math.floor(step), up = Math.abs(Math.sin(step*Math.PI));
+    if (at < HOMEWARD.turns/2) show(acts.stands, time, { over: .06*(at/HOMEWARD.turns) });
+    else if (acts.goes !== undefined && him.has(acts.goes)) show(acts.goes, time, { over: .04*up });
+    else show(acts.walks[n%2]!, time, { flip: true, over: -.04*up });
+    him.mesh.position.x += HOMEWARD.far*u*(.55+.45*u); him.mesh.position.y += .02*up;
+    const tread = treadOf(key);
+    if (n > trod && tread !== null && time > 0) heardNow([{ sound: tread.sound, rate: tread.rate ?? 1, gain: (tread.gain ?? 0)-3-1.6*n }]);
+    trod = n;
+  }
   let wall: T.Mesh | null = null, lay: number | null = null;
   /** Her own outline as she is just now, black and out of focus. It is hung up as she first moves: the stage has measured her by then. */
   function shades([across, up, larger]: readonly [number, number, number]): T.Mesh {
@@ -139,6 +157,7 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
     // The move he showed last is the one he makes: as he sets out for it nothing is shown any more.
     move = moves.find(([key]) => told?.mood?.[key] === 1)?.[1] ?? move;
     if (act?.name === DIE) { over = true; down(act.at*ENDS.of, ENDS.knees, ENDS.lies, time); return; }
+    if (act?.name === LEAVES) { homeward(act.at, time); return; }
     if (act?.name === RISE) {
       // Up out of what lies there; or, where nothing did, out of the ground, and a little over.
       if (act.began !== rose.at) rose = { at: act.began, lay: over };
@@ -190,7 +209,10 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
       return;
     }
     if (hit > .12 && !steps) { show(acts.hit, time, { over: .1*hit, turn: -.05*hit, about: [wide*.8, 0] }); return; }
-    if (steps) { const n = Math.floor(steps.at), up = Math.sin(Math.PI*(steps.at%1)); show(acts.walks[n%2]!, time, { over: -.03*steps.way*up*-1 }); return; }
+    if (steps) { const n = Math.floor(steps.at), up = Math.sin(Math.PI*(steps.at%1));
+      // The stage has turned him round by then, and his picture with him: turned over it looks as it is painted.
+      if (acts.goes !== undefined && him.has(acts.goes) && turnedBy(steps) > .5) { show(acts.goes, time, { flip: true, over: .03*up }); return; }
+      show(acts.walks[n%2]!, time, { over: -.03*steps.way*up*-1 }); return; }
     const does = acts.idles, idle = does && time > 0 && (time+own)%does.every > does.every-does.for ? does.pose : null;
     // He is of iron and does not breathe: what moves in him is that he is old, and gives a little.
     const creaks = time > 0 ? Math.sin(time*.9+own) : 0;
@@ -223,7 +245,7 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
     // One who goes nowhere has no steps to be told of, and is told of his blow all the same.
     ...(acts.rooted ? { manned: true as const } : {}),
     footing: { low: GROUND, feet: [[-half, half]] },
-    ...(boss || below ? { plays: (name: string) => boss ? name === 'defeat' : name === DIE || name === RISE || name === STRIKES } : {}),
+    plays: (name: string) => name === LEAVES ? 'goes' as const : boss ? name === 'defeat' : below && (name === DIE || name === RISE || name === STRIKES),
     falls: { knocks: [{ at: FALLS.knees, hard: .4 }, { at: FALLS.lies-20, hard: 1 }] },
     lies: () => 0,
     ...(acts.spare === undefined ? {} : { rises: NEXT.ms }),

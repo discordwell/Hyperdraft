@@ -177,7 +177,7 @@ function comeLine({ trick, called }: Pick<End, "trick" | "called">): string {
   const up = trick?.mark?.does === "comes" ? trick.says : "", names = [...new Set(called ?? [])], n = called?.length ?? 0;
   return both(up, n === 0 ? "" : names.length > 1 ? `Those left call up ${numberWord(n)} more.` : `Those left call up ${n === 1 ? `another ${names[0]}` : `${numberWord(n)} more ${names[0]}s`}.`);
 }
-/** What a landing says: what it does to them and for her cards, what the Receiver makes of her Block, and what it costs her, her turn first unless that goes on or the fight is won by it. `his`: the health of the one it is on, null on the place's thing. */
+/** What a landing says: what it does to them and for her cards, what Her Highness makes of her Block, and what it costs her, her turn first unless that goes on or the fight is won by it. `his`: the health of the one it is on, null on the place's thing. */
 export const landLine = (e: End, name: Names, his: number | null, hp: number | null): string => {
   // Who goes as the last boss comes out is in that one's own sentence.
   const stay = e.comesOut === undefined ? e.took : e.took.filter((t) => t.goes !== true), on = e.comesOut !== undefined && !stay.some((t) => t.uid === e.foe) ? null : e.foe;

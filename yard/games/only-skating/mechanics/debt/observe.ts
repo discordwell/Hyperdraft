@@ -14,6 +14,7 @@ import { DEBT, DEBT_EV, KINDS, dueFlag, emptyBar } from "../types.ts";
 import { sendOff, turnSaid, waitsFor } from "./bailiff.ts";
 import { blessingDef, blessingsOf } from "./blessings.ts";
 import { openDebt } from "./fight.ts";
+import { DAEMON } from "./manner.ts";
 import { PUMP_ACT, moreEach } from "./price.ts";
 import { OWNER_LINE, saidAsItWent } from "./said.ts";
 import { DEBT_TUNING, debtTuning } from "./tuning.ts";
@@ -71,7 +72,7 @@ export function debtNarrate(view: Json, _words: Words): readonly string[] {
     lines.push(`You owe the gods ${v.owed.length === 1 ? "a debt" : `${v.owed.length} debts`}: ${list(v.owed.map((d) => godsOwn(d.god)))}.`);
     for (const d of v.owed) {
       lines.push(`To pay ${gods[d.god].name}: ${d.asks}${d.shut === null ? "" : ` ${d.shut}`}`);
-      if (d.stands !== null) lines.push(`${God(d.god)}'s Bailiff is here for it.`);
+      if (d.stands !== null) lines.push(`A ${DAEMON[d.god].one} is here for it.`);
     }
   }
   const held = v.places.flatMap((p) => (p.blessing === null ? [] : [p.blessing]));
@@ -86,7 +87,7 @@ const TELLS: Readonly<Record<string, (n: number) => string | null>> = {
   [DEBT_EV.owed]: (n) => `You owe the gods one more debt. ${n === 1 ? "That's 1" : `That's ${n}`}.`,
   // Nothing owed for it where it was paid in health (hub.ts `take`).
   [DEBT_EV.taken]: (n) => `You take the blessing.${n === 0 ? "" : ` You owe the gods ${n === 1 ? "a debt" : `${n} debts`}.`}`,
-  [DEBT_EV.bailiff]: () => "A Bailiff comes for what you owe.",
+  [DEBT_EV.bailiff]: () => "A daemon comes for what you owe.",
   // LN264: the owner's line, each time a debt goes by a feat, to the letter.
   [DEBT_EV.letGo]: () => `The gods let a debt go: “${OWNER_LINE}”`,
   [DEBT_EV.refused]: () => "You walk on.",
@@ -186,7 +187,7 @@ export function debtRules(t: DebtTuning = DEBT_TUNING): readonly MechRule[] {
     { id: "debt.debt", text: "A blessing works from the moment you take it, and it's yours for good. It is a debt to its god too, a crack in your board." },
     {
       id: "debt.bailiff",
-      text: `Until you pay a debt, its god's Bailiff is after you in every fight. Owe more than one and up to ${each(t.bailiff.door)} of them stand there as a fight starts in Acts 1 to 4, oldest debt first. One more walks in each turn. They take turns: nobody hits on a fight's first turn, then one a turn, of those at the door the one who hits hardest first. In Acts 1 to 4 he has ${each(t.bailiff.hp)} health and hits for ${each(t.bailiff.hit)}, and ${moreEach(t)} for each blessing you held when you took his. His hit doubles each turn he stands, his turn or not, up to ${each(t.bailiff.most)}. Knock him out and he's gone for that fight, and his turn goes by.`,
+      text: `Until you pay a debt, one of its god's daemons is after you in every fight: the Carver's are the Skinners, the Scab's the Weepers, the Kick's the Heels, the Catch's the Two-for-Ones. Owe more than one and up to ${each(t.bailiff.door)} of them stand there as a fight starts in Acts 1 to 4, oldest debt first. One more walks in each turn. They take turns: nobody hits on a fight's first turn, then one a turn, of those at the door the one who hits hardest first. In Acts 1 to 4 he has ${each(t.bailiff.hp)} health and hits for ${each(t.bailiff.hit)}, and ${moreEach(t)} for each blessing you held when you took his. His hit doubles each turn he stands, his turn or not, up to ${each(t.bailiff.most)}. Knock him out and he's gone for that fight, and his turn goes by.`,
     },
     {
       id: "debt.pay",
@@ -194,7 +195,7 @@ export function debtRules(t: DebtTuning = DEBT_TUNING): readonly MechRule[] {
     },
     {
       id: "debt.manners",
-      text: `Each god's Bailiff has his own way of hitting. The Carver's hits ${timesWords(t.manners.cut)}. The Scab's first rots ${shareWords(t.manners.rot)} your Block. If the Kick's gets through, your flips save nothing that turn. If the Catch's gets through, it takes ${t.manners.grip} Grip.`,
+      text: `Each of them has a way of hitting. A Skinner hits ${timesWords(t.manners.cut)}. A Weeper first rots ${shareWords(t.manners.rot)} your Block. If a Heel's hit gets through, your flips save nothing that turn. If a Two-for-One's does, it takes ${t.manners.grip} Grip.`,
     },
     { id: "debt.feat", text: `Land the feat the gods ask and a debt goes. They say: “${OWNER_LINE}”` },
     // T5 r7 finding 6 (ask T7-feat-rule): the feat each act asks, with its counts, as feats.ts `featsOf` makes it. The

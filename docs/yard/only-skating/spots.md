@@ -39,9 +39,11 @@ The word in code type is that moving thing's name, for the set to play.
    the fight (a foe gone, a turn without their hits), the trick has cost the landing. No health is ever paid, for
    anything.
 7. Nothing is capped. A deck that clears a room on turn 1 clears it, and is asked whether it could have done both.
-8. What a place does to her is said before the first card and has an answer. A blow is met by Block. In Act 3 a place may ask
-   health instead, which Block doesn't stop: then other cards, a smaller landing, a ride or the place's own trick is the way
-   round it, and the landing that wins the fight is free.
+8. What a place does to her is said before the first card and has an answer. A blow is met by Block. A small price in health,
+   every turn and past her Block, is what one plain room of an act may be about (in Act 3 Attendants, and the Collector's floor at its
+   end), and no other ([level.md](level.md#act-3-without-the-small-losses)). Where a place asks health past her Block
+   besides, it is once and much: other cards, a smaller landing or a ride is the way round it, and the landing that wins
+   the fight is free.
 9. The trick takes the place of the spot's bonus for a kind, so there is one thing to read.
 10. The map says each spot's sentence and what it pays, so a fork between two fights is a choice.
 11. The sentence is a rule before it is a line: after it a stranger can say what to do, with the picture and nothing
@@ -873,9 +875,8 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
   board. Done, the sea is worked up and down by a handle, and he goes over the side into it.
 - **The rule:** once, while both stand: a landed line of three tricks, each of another kind, in any order, and no other
   trick with them; plain cards don't count. Where the landing fells them both, the one still to come doesn't.
-- **It asks:** the one who steps in does her landing over again: 1 health for every two tricks on it. A short line, or the trick itself.
-- **On Hard a price tag** beside that: every kind of trick but flips costs her 3 health a turn
-  ([hard-round-3.md](hard-round-3.md#1-the-price-tag)).
+- **It asks:** the one who steps in slams the door back at her: a hit of 8 for each trick she landed, up to
+  48, which Block meets. A short line, Block, or the trick itself.
 - **Why:** a play has three acts, and nobody goes on playing somebody who has just turned up and done all three better.
 - **Pays:** the one in the wig bows and goes, all 211 of him; and 20 coin in the hat.
 - **There:** two Mummers (211), then one more, then another.
@@ -888,13 +889,12 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
   does.
 - **Rows:** 3 without, 3 with. Done in three of twelve. Dearest: 31 of 40 health, where it was 34.
 ### 3. The Plaza (`a3-ledges`, ledges)
-> **Land exactly six tricks. Each one over or short costs you 2 health.**
+> **Land exactly six tricks in one line, and a rare card is yours.**
 - **On the stage:** she rides the nearest of a hundred white `ledges` without a scratch on them. One lights for each
   trick on the line, further and further off, and when an Attendant polishes one off the end it goes out.
 - **The rule:** once, while both stand: a landed line with six tricks on it, no fewer and no more, whichever turns they
   were played in. What an Attendant has taken off it doesn't count, and nor do plain cards.
-- **It asks:** 2 health for each trick over six or short of it, on every landing until one of six is made; it is open all fight.
-- **As he steps in** an Attendant ropes off the kind her line has most of, for her next turn. With two kinds level he
+- **As he steps in** an Attendant hits her, and ropes off the kind her line has most of, for her next turn. With two kinds level he
   doesn't know which, and ropes off nothing.
 - **Why:** the label says the work is in six parts: five is a fragment and seven is damage, and an Attendant counts.
 - **Pays:** a rare card, one of three.
@@ -930,14 +930,14 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
   ([hard-asks.md](hard-asks.md)).
 
 ### 5. The Forewarned (`a3-masks`, floor)
-> **A turn's third trick costs 4 health. Play a fourth and it counts double.**
+> **A turn's third trick scores nothing. Play a fourth, and it counts double.**
 - **On the stage:** she rides the blade of a sundial. Named first: the `shadow` on it, of somebody who isn't there. On
   the third trick it falls over, and she wobbles. On the fourth she is past, and the mask turns its head to look at it
   lying there.
 - **The rule:** the place's own, all fight: the third trick of a turn scores nothing, though its symbols count. With a
   fourth after it in the same turn its points count twice. Plain cards don't count.
-- **It asks:** 4 health for the third trick of each turn, as it is played. Stop at two, or go on and have it count twice.
-- **As he steps in** a Mask has seen her next trick: the first of her next turn scores nothing. A poor one goes first.
+- **It asks:** stop at two, or go on and have the third count twice.
+- **As he steps in** he hits her, the hardest of any who come.
 - **Why:** they have foreseen that she falls on the third, and have not looked any further.
 - **Pays:** the third trick, twice.
 - **There:** two Long Masks (236), then one more, then another.
@@ -979,9 +979,7 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
 - **The rule:** her first landing in the fight and no other: a star at 250 (170 on Regular), at 500, at 1,000, and so
   on, twice as much each time, with no last one.
 - **As he steps in** the next Critic has read it: he cuts a card out of her next hand for each star, and leaves her one.
-  Fewer stars, or the coin. The Critic after him only hits.
-- **On Hard a price tag** beside that: every kind of trick but spins costs her 3 health a turn
-  ([hard-round-3.md](hard-round-3.md#1-the-price-tag)).
+  Fewer stars, or the coin. The one after him hits her.
 - **Why:** he writes one notice a night and has always left by the second act.
 - **Pays:** 20 coin a star.
 - **There:** a Critic (260) and a Mummer (211), then a Critic, then another.
@@ -1001,8 +999,6 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
 - **Why:** what has hung in a frame is worth twice what it was: that is his whole trade, and she has taken it back out.
 - **Pays:** as many points again on that card, for the rest of the run.
 - **As he steps in** he hits her, and hangs the best trick she landed with on the wall. She has it back when he falls.
-- **On Hard a price tag** beside that: every kind of trick but grinds costs her 3 health a turn
-  ([hard-round-3.md](hard-round-3.md#1-the-price-tag)).
 - **There:** a Gallery Attendant (211) and a Picture Framer (273), then an Attendant, then a Mummer.
 - **The turn:** *a grind deck* has 994 now, and its one big rail is worth what it is worth. Or it rides behind its Block
   while he hangs it, and next turn lands on the big man and not the easy one. *A deck that rides* has 140 with 118 Block
@@ -1015,19 +1011,19 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
   one of twelve lost: it wants a turn of Block first.
 
 ### 9. Bad News (`a3-blind`, ledges)
-> **Landing costs 3 health. Ride on without getting hurt: the Spear leaves.**
+> **Land, and the Spear hits you for 24. Ride on unhurt, and he leaves.**
 - **On the stage:** she rides the sorting bench under Lord Alabaster's stamp collection, a wall of letters he never opened.
   One `letter` comes out of the wall and down into the Spear's hand. He reads it, puts his bandage away, and goes.
 - **The rule:** all fight: she ends her turn on a ride, and if none of their hits takes her health he is out of the fight
   as her next turn begins.
-- **It asks:** 3 health for each landing while he stands. He stands at the back, out of reach while anybody stands before
-  him.
+- **It asks:** a hit of 24 for each landing that leaves him standing, which Block meets. He stands at the back, out of
+  reach while anybody stands before him.
 - **Why:** he has told everybody she would ride into it and be hurt, and he has never been wrong before. The two Crushers are
   the door to the stamps, and he stands behind it.
 - **Pays:** 236 health of him.
 - **There:** two Crushers and a Forewarned Spear, then one more Crusher.
 - **The turn:** the Crushers stand open, both hit, and a ride makes that twice as much. The turn after they are both shut, and
-  nobody hits her but the Spear: that is the turn to ride. Or land on them while they are open, for 3 health a time.
+  nobody hits her but the Spear: that is the turn to ride. Or land on them while they are open, and have Block for him.
 - **Changed:** it was any turn of theirs that took no health, and eight decks of eleven had that on turn 1 with whatever
   they were landing anyway. Now it is the landing or him. Only what they do counts, and not what she pays herself: a
   Slam or a fall she chose is no blow of theirs. Until 31 December two soldiers stood before him, and two more came.
@@ -1062,7 +1058,7 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
 - **Why:** she went through one frame and not the other, so it is sold, and the one who has bought it wants it home
   before it rains.
 - **Pays:** that.
-- **As he steps in** he takes the Block she has left, and wears it.
+- **As he steps in** he hits her, and then takes the Block that leaves her, and wears it.
 - **There:** two Framers (273), each about to do something else; then a Framer, then another.
 - **The turn:** the one who is about to frame the best trick may be the one with the card. *A grind deck* has 1,209,
   which fells both, and nobody pays. Leave a rail out and it is 869 on one, and the other goes with his hand in his
@@ -1079,10 +1075,9 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
 - **The rule:** all fight. One has come about grinds, one about hand tricks and one about flips, with the sign over him.
   A Bailiff whose kind she hasn't played this turn does nothing at the end of it. One who is felled by a landing in such
   a turn has her oldest debt let go, or leaves 25 coin if she owes nothing.
-- **It asks:** 2 health for the first trick of his kind in a turn, there and then, for each of them. Once a turn, so a long line pays
-  no more than a short one. And his hook lands though her landing fells him, if she played one: Block meets it.
-- **As he steps in** the fourth has come about spins, the one kind the first three leave her: 2 health for each spin on
-  the line that let him in.
+- **It asks:** whose kind to leave out. Play one, and his hook lands though her landing fells him: Block meets it.
+- **As he steps in** the fourth has come about spins, the one kind the first three leave her: a hit of 12 for each spin on
+  the line that let him in, up to 48.
 - **Why:** he is here to collect on a kind of trick, and if there wasn't one there is nothing to collect.
 - **Pays:** turns without them, and that for each.
 - **There:** three Bailiffs of the room's own size: 160 health, first hook 10 on turn 2, doubling (*Found on the way*); then one more.
@@ -1095,14 +1090,12 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
   leave out?
 - **Rows:** none without, none with: twelve decks of twelve fell the three by turn 2. Ten of them are paid by one at least.
 ### 13. The Play, Again (`a3-rewrite`, ramp; comes back after The Play)
-> **Wipe out while both stand and you win. Landing with Grip costs 3 health.**
+> **Wipe out while both of them stand, and you win.**
 - **On the stage:** the cart again, its scenery up backwards and the props all over. She goes over, they gasp, somebody
   claps, and the `curtain` comes down on all of it with a man's shoe sticking out. The seat in the front row is empty.
 - **The rule:** once, while both stand: a wipe-out, by a hit that gets through with no Grip to cover it. The fight is
   over there and then. A fall before the first turn (Loose Trucks) doesn't count.
-- **It asks:** 3 health for a landing with any Grip left: they have come to see her fall off. It goes on once one of
-  them is down and the way out is shut; the sign then says the price alone, and stays bright.
-- **As he steps in** a Critic cuts a card out of her next hand for each trick on her line that was of the same kind as the
+- **As he steps in** a Gunner hits her, and cuts a card out of her next hand for each trick on her line that was of the same kind as the
   one before it.
 - **Why:** it is their ending: she falls off, that is the play, and what do you do after the play but go home.
 - **Pays:** 30 coin in the hat, and no Critic.
@@ -1119,10 +1112,7 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
   behind glass, and she has ridden through the glass. The place's sign is a broken `pane`.
 - **The rule:** all fight, in the first room: exactly one is left up, and she ends the turn on a ride, her line up or
   empty. The fight is over there and then.
-- **As they step in** each costs her health, which Block doesn't stop: the next rank stands behind glass of its own, and runs
-  through it at her.
-- **On Hard a price tag** beside that: every kind of trick but hand tricks costs her 3 health a turn
-  ([hard-round-3.md](hard-round-3.md#1-the-price-tag)).
+- **As they step in** each hits her for 24: the next rank stands behind glass of its own, and runs through it at her.
 - **Why:** a man charges for as long as somebody runs beside him. Alone he looks round, sees that his war is long over, and
   takes the others home.
 - **Pays:** 30 coin, and the four who never come.
@@ -1135,18 +1125,18 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
   stepped in took 10 coin.
 
 ### 15. The Stairs of Old (`a3-famous`, stairs)
-> **Beat your best landing at a plain fight. Until then landing costs 6 health.**
+> **Beat your best landing at a plain fight. Until then each landing hits you for 30.**
 - **On the stage:** she rides the low wall down the side of twelve steps that everybody has seen a picture of. Named
   first: the `wall`, full of scratched names, a number after each. There is a chisel, and hers goes up a line with the
   new number.
 - **The rule:** once, while both stand: a landing bigger than her biggest at an ordinary fight of this run. The board
   has the number.
-- **It asks:** 6 health for each landing until one beats the number; it is open all fight.
+- **It asks:** a hit of 30 (20) for each landing until one beats the number, which Block meets; it is open all fight.
 - **As he steps in** he has seen it all before: in her next turn a trick of the same kind as the one before it scores
   nothing.
 - **Why:** everybody who has ever skated it has put a number on that wall, and hers is on it already.
 - **Pays:** a Fix, for one of the cards she did it with.
-- **There:** a Gallery Attendant (211) and a Long Mask (236), then an Attendant, then a Long Mask, who hits her as he steps in too.
+- **There:** a Gallery Attendant (211) and a Long Mask (236), then an Attendant, then a Long Mask.
 - **The turn:** *a grind deck* has 1,029 and 1,209 on the wall. *A mixed deck* has 218 and 246 on it. Land now for one
   of them, or ride and beat it tomorrow. A deck that did one great thing once has to do it again.
 - **Clears on turn 1:** 447, and has the biggest number to beat.
@@ -1161,10 +1151,10 @@ By Act 3 her energy stops being a limit, and two cards can be a line far too big
 each has a price on the line itself. It stands on the thing from before her first card, it ticks as she plays, and a turn of
 twenty tricks is allowed. The numbers are in one place (`mechanics/line/spots-hard.ts`).
 
-- **The Oathless.** "Every five tricks on your bar hit you for 4 at the end of each turn." The stone hand shuts a
-  finger for each trick on her bar, those the worm holds too, and as her turn ends, landed or ridden, its fists come down.
-  Block meets all of them but the second of a turn, so a bar of ten costs a deck behind a wall 4 health a turn, and a bar of
-  a hundred no more than that. The landing that wins the fight comes before them. **`FIST` makes it harder**: at 6,
+- **The Oathless.** "Every five tricks on your bar hit you for 16 as your turn ends, up to 48." The stone hand shuts a
+  finger for each trick on her bar, those the worm holds too, and as her turn ends, landed or ridden, its fists come down
+  together, three of them at the most, as one blow, and Block meets it (until 1 January 2027 they were 4 each, and the second went through her Block). The
+  landing that wins the fight comes before them. **`FIST` makes it harder**: at 6 and through Block,
   against knights of 110 health who called each other, careful decks lost 47 health a fight, and at 0 they lost 14.
   *On the stage:* `hand` shuts, `fist` comes down.
 - **Its knights, one after another.** The first offers his pen. The second hits her as he steps in. The third steps in
@@ -1191,10 +1181,10 @@ twenty tricks is allowed. The numbers are in one place (`mechanics/line/spots-ha
 ## What each room of Act 3 asks
 
 A room of Act 3 cost a deck that got there nothing in half its meetings: she fells who stands there each turn, or has
-Block to spare. So each room asks a price of its own (*It asks*, in the entries above), and never the same one: tricks
-off a number, the third trick, cards left in hand, the last trick, Grip not spent, stars, two felled at once. She can go
-round every one of them, and LAND and RIDE ON say the sum before she presses. Three keep a blow that Block answers, from
-whoever steps in: One for the Wall, Two Bidders and Bad News.
+Block to spare. So each room asks something of its own (*It asks*, in the entries above), and never the same thing. She can
+go round every one of them, and LAND and RIDE ON say the sum before she presses. Until 1 January 2027 what nine of the
+fifteen asked was a small price in health past her Block, the same every turn. Now it is a real blow in most, which NEXT IN, the sign
+or LAND shows a turn ahead and Block meets ([level.md](level.md#act-3-without-the-small-losses)).
 
 **And whoever steps in does his own trick as he comes** (*As he steps in*, in the entries above; [level.md](level.md) says why and
 has the count): her best kind, her next trick, her hand, her best card, her Block, her coin. The sign of who is next in shows
@@ -1202,7 +1192,7 @@ it from the fight's first turn, with its number as the line stands. Where a
 room's own trick can't be done any more and somebody is still to come (One for the Wall, Two Bidders, Still Charging),
 the sign says what each to come does, and stays bright.
 
-Thirty boards out of whole runs on Hard, each played by the player whose run it was: 13 careful ones no god helped, 7 by
+From December, with the small prices: thirty boards out of whole runs on Hard, each played by the player whose run it was: 13 careful ones no god helped, 7 by
 habits, 6 bold, 4 blind (`players/spots.ts --players own`). Meetings by the health they cost, before and then
 with the price; the same boards both times.
 

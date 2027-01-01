@@ -43,6 +43,7 @@ import { sceneOf } from "../content/act1.ts";
 import { castName } from "../content/act2.ts";
 import { game } from "../content/index.ts";
 import { PARK } from "../content/park.ts";
+import { DAEMON } from "../mechanics/debt/manner.ts";
 import { OWNER_LINE } from "../mechanics/debt/said.ts";
 import { countedFx } from "../mechanics/line/boards.ts";
 import { TAKES_ALL_NEXT } from "../mechanics/line/park.ts";
@@ -76,6 +77,7 @@ import { useStrips } from "./under.ts";
 import { u, unit } from "./unit.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import { BossName, bossName } from "./boss-name.tsx";
+import { HerHouse, isOver } from "./her-house.tsx";
 import { ParkDark } from "./park-dark.tsx";
 import { CrowdAsk, CrowdSign } from "./crowd.tsx";
 import { OwesMark, PartPops, popsAt } from "./pops.tsx";
@@ -724,7 +726,7 @@ export function saidLines(said: Said, mech: FightMech | null): readonly Line_[] 
       return [{ by: said.who ?? GODS, text: said.told ?? OWNER_LINE }];
     case "bailiff": {
       const god = mech?.debt.owed.find((d) => d.id === said.n)?.god ?? null;
-      return [{ by: null, text: god === null ? "A Bailiff has come for what you owe." : `${godName(god).charAt(0).toUpperCase()}${godName(god).slice(1)}'s Bailiff has come for what you owe.` }];
+      return [{ by: null, text: god === null ? "A daemon has come for what you owe." : `A ${DAEMON[god].one} has come for what you owe ${godName(god)}.` }];
     }
     case "hangs":
       return [...lastWords("villain"), { by: null, text: PARK_RULE.hangs }];
@@ -737,11 +739,11 @@ export function saidLines(said: Said, mech: FightMech | null): readonly Line_[] 
   }
 }
 
-/** The Last Park's odd rules, each in one short line as it begins to matter: at the fight's start, with Velvet held up at 1, and with the Receiver out. */
+/** The Last Park's odd rules, each in one short line as it begins to matter: at the fight's start, with Velvet held up at 1, and with Her Highness out. */
 export const PARK_RULE = {
-  start: "At 1 health she stops. Land on her again, and everybody else goes.",
-  hangs: "What holds her up hits harder every turn. Land on her again.",
-  receiver: "If you ride, its first move takes all your Block before it hits.",
+  start: "At 1 health she stops. Then land on her again.",
+  hangs: "That arm hits harder every turn. Land on her again.",
+  receiver: "If you ride, her first move takes all your Block before it hits.",
 } as const;
 
 /** What one of the Last Park's two says in the fight (the bible's `a4-boss`), as captions under their name. */
@@ -772,7 +774,7 @@ export function saidBy(lines: readonly Line_[], foes: readonly Pick<EnemyView, "
  * Regression (played by somebody new, 2026-12-24): a Trooper's line stood over Scuff's head, 700 px from him, and was read as her answer.
  * `alone`: nobody is to come after them, so the page's top row is free up to the signs at its corner. `signs`: how far each
  * one's reach, his own among them. Where he is so tall that not all of it has room over him, it stands from the page's top down beside his signs.
- * Regression (seen on a page of the last fight, 2026-12-28): the Receiver's first words, who it is, were cut off at the page's top;
+ * Regression (seen on a page of the last fight, 2026-12-28): Her Highness's first words, who it is, were cut off at the page's top;
  * and where he stands far to the right, the signs at the page's corner lay over them: they begin under those.
  * `sign`: how far the place's own sign goes in that row; with no room between it and his signs it stands on their other side.
  * Regression (played by mouse, 2026-12-28): what Velvet says lay over the tags of the Last Park for as long as it stood.
@@ -1112,6 +1114,7 @@ export function Fight(props: Props) {
       {mech !== null && Object.keys(mech.line.worn).length > 0 && <style>{SCUFFED}</style>}
       {/* The stage takes a card dropped on no one: a play with no target. Lit while such a card is held (LN503). */}
       {crowd !== null && <ParkDark foes={enc.enemies} rect={l.stage} />}
+      {crowd !== null && <HerHouse n={crowd.n} foes={enc.enemies} line={mech!.line.herLine} draws={m.draws ?? null} over={isOver(enc.enemies, foes, encounterOf(m.obs) === null)} l={l} />}
       <div data-drop={DROP.stage} aria-hidden="true" {...(stageLit ? { "data-drop-lit": "true" } : {})} style={{ ...at(l.stage), pointerEvents: "none" }} />
       <HerLight on={onHer !== null} hero={l.hero} />
       {/* A card that goes neither into her line nor among her Styles is for herself. */}
@@ -1181,7 +1184,7 @@ export function Fight(props: Props) {
       {chipper !== null && dealt && <Asked onAsk={setAsksFeed}><Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} mark={mark(DROP.chipper)} picked={dragged === null && aim !== null ? aimName : null} over={feeding} meal={mealOf(held.hand, heldUid)} /></Asked>}
       </div>
       {(m.ends ?? null) === null && <PartPops pops={m.pops ?? []} relics={o.run.relics} at={popsAt(l.hero, false, looseEnd(trick, l.stage), styled)} />}
-      <BossName comes={m.comes ?? null} name={boss} his={boss.uid === null ? 0 : figureRect(placeOf(l, boss.uid).feet, placeOf(l, boss.uid).height, l.kerb.y).x} y={l.stage.y + l.stage.h * 0.49} size={96} />
+      <BossName comes={m.comes ?? null} name={boss} his={boss.uid === null ? 0 : figureRect(placeOf(l, boss.uid).feet, placeOf(l, boss.uid).height, l.kerb.y).x} y={l.stage.y + l.stage.h * (crowd !== null ? 0.58 : 0.49)} size={96} />
       <FourLit {...counted} />
       <LandingCount {...counted} />
       {counted.thing !== null && <Pours landed={counted.landed} paid={m.paid ?? null} at={counted.thing} />}

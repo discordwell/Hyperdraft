@@ -399,6 +399,18 @@ export const PATCHES = {
   "foe.step.man": fx(150, -11, (s) => foot(s, 0.3)),
   "foe.step.heavy": fx(420, -6, (s) => foot(s, 1)),
   "foe.step.felt": fx(130, -13, felt),
+  // A hoof worn hollow, dry on the stones; and a bare foot or a wet rag, flat.
+  "foe.step.hoof": fx(150, -12, (s) => {
+    knock(s, 0, 1500, 0.9, 0.008);
+    struck(s, { at: 0, f: s.vary(640, 0.05), peak: 0.5, ring: 0.03, modes: DECK, dull: 1 });
+    push(s, 0, 170, 90, 0.04, 0.5);
+  }),
+  "foe.step.wet": fx(190, -13, (s0) => {
+    const s = dark(s0, 2200);
+    s.burst({ at: 0, dur: 0.05, type: "lowpass", freq: s.vary(620, 0.1), q: 0.8, attack: 0.003, peak: 1 });
+    band(s, { at: 0.02, dur: 0.11, freq: [[0.02, 500], [0.13, 1300]], q: 2, loud: [[0.02, 0], [0.06, 0.6], [0.13, 0]] });
+    push(s, 0, 120, 70, 0.05, 0.4);
+  }),
   "foe.step.iron": fx(260, -9, plated),
   // One in iron plate is struck: the plate, under the blow's own sound.
   "foe.plate": fx(420, -10, (s0) => {
@@ -741,6 +753,11 @@ export const PATCHES = {
     truck(s, 0.012, s.vary(520, 0.04), 0.07, 0.3);
     stone(s, 0, 0.45, 140, 78);
   }),
+  // The hard block in Her Highness's shoe, on a stage's boards: small, dry and exactly on time.
+  "her.toe": fx(110, -15, (s) => {
+    ply(s, 0, s.vary(620, 0.02), 0.7);
+    knock(s, 0, 1450, 0.9, 0.009, 1.4);
+  }),
   // She gets her breath back.
   "her.breath": fx(620, -15, (s) => {
     breath(dark(s, 2600), 0, 0.3, 350, 540, 1);
@@ -902,7 +919,7 @@ export const PATCHES = {
     coin(s, s.between(0.05, 0.065), 0.45);
   }),
 
-  // ---- Wheels and her three boards, and a Bailiff at the door.
+  // ---- Wheels and her three boards, and whoever comes for a debt.
   // Her cart rolls in, and the three come off it one after the other, each a little smaller.
   "boards.off": fx(1500, -8, (s) => {
     wheels(at(s, 0.9), [[0, 0.1], [0.12, 1], [0.46, 0.6], [0.64, 0]], [0.09, 0.2, 0.36]);
@@ -922,16 +939,48 @@ export const PATCHES = {
     ply(s, 0.3, 280, 0.45);
     wheels(s, [[0.3, 0], [0.5, 1], [0.95, 0.7], [1.65, 0]], [0.56, 0.83, 1.17]);
   }, 1),
-  // He has come for what she owes: three knocks of a gauntlet on a door, each heavier than the one before.
-  "bailiff.knocks": fx(1250, -4, (s0) => {
-    const s = pressed(room(s0, { long: 0.7, wet: 0.26, bright: 1500, near: 0.018 }), 1.8);
-    [0, 0.23, 0.46].forEach((t, i) => {
-      const k = 0.6 + 0.2 * i;
-      s0.burst({ at: t, dur: 0.02, type: "bandpass", freq: s.vary(1350, 0.05), q: 0.7, attack: 0.0004, peak: 1.8 * k });
-      struck(s, { at: t, f: s.vary(196 - 8 * i, 0.01), peak: 0.8 * k, ring: 0.11, modes: DECK, dull: 0.7 });
-      s.burst({ at: t, dur: 0.05, type: "bandpass", freq: 440, q: 1, attack: 0.0008, peak: 1.5 * k });
-      push(s, t, 112, 58, 0.13, 0.7 * k);
+  // Whoever a god sends for what she owes (client/sounds.ts `debtSound`), heard before he stands there.
+  // The Carver's: a toothed sword dragged along the stones behind him, tooth by tooth, and set down.
+  "daemon.skinner": fx(1500, -6, (s0) => {
+    const s = pressed(room(s0, { long: 0.7, wet: 0.22, bright: 3000 }), 1.5);
+    grinding(s, 0, 0.78, 0.3, 17);
+    for (let i = 0; i < 13; i++) knock(s, s.vary(0.03 + 0.056 * i, 0.12), s.vary(2300, 0.14), 0.3 + 0.04 * i, 0.006);
+    struck(s, { at: 0.84, f: s.vary(318, 0.02), peak: 0.9, ring: 0.3, modes: BAR, dull: 0.8 });
+    stone(s, 0.84, 0.6, 128, 54);
+  }, 1),
+  // The Scab's: a cracked handbell with no ring left in it, twice, and the flies that come along.
+  "daemon.weeper": fx(1700, -7, (s0) => {
+    const s = room(s0, { long: 0.8, wet: 0.26, bright: 1700 });
+    for (const [t, k] of [[0.02, 1], [0.62, 0.8]] as const) {
+      knock(s, t, 900, 0.7 * k, 0.014);
+      s.modal(t, [[233, 0.5, 0.8], [247, 0.34, 0.66], [512, 0.22, 0.42], [655, 0.12, 0.3], [701, 0.1, 0.26]].map(([f, decay, amp]) => ({ f: s.vary(f!, 0.01), decay: decay!, amp: amp! * k })));
+      // The crack: its two lips rattle against each other.
+      for (let i = 0; i < 5; i++) knock(s, s.vary(t + 0.03 + 0.024 * i, 0.1), 1900, 0.3 * k * 0.75 ** i, 0.005);
+    }
+    // Three flies, each at its own pitch, nearer and past.
+    for (const [hz, from, dur, k] of [[196, 0.1, 1.2, 0.2], [221, 0.34, 1.1, 0.16], [172, 0.55, 1.05, 0.14]] as const)
+      band(s, { at: from, dur, freq: [[from, hz * 3], [from + dur * 0.5, hz * 3.4], [from + dur, hz * 2.8]], q: 9, loud: [[from, 0], [from + dur * 0.45, k * 9], [from + dur, 0]], shake: { hz, depth: 0.9 } });
+  }, 1),
+  // The Kick's: small hooves count in, one, two, three, four, each a little nearer, and the claw shuts.
+  "daemon.heel": fx(1250, -8, (s0) => {
+    const s = room(s0, { long: 0.5, wet: 0.2, bright: 4200 });
+    [0, 0.21, 0.42, 0.63].forEach((t, i) => {
+      const k = 0.55 + 0.15 * i;
+      knock(s, t, s.vary(2600, 0.03), 0.9 * k, 0.006);
+      struck(s, { at: t, f: s.vary(i === 3 ? 960 : 860, 0.015), peak: 0.5 * k, ring: 0.035, modes: BAR, dull: 1 });
+      knock(s, t + 0.034, 1700, 0.34 * k, 0.005);
     });
+    struck(s, { at: 0.88, f: 540, peak: 0.8, ring: 0.05, modes: DECK, dull: 0.8 });
+    knock(s, 0.88, 1500, 1.2, 0.01);
+  }, 1),
+  // The Catch's: far too many hands go through paper and small change at once, and something is slapped down on a table.
+  "daemon.two_for_one": fx(1200, -8, (s0) => {
+    const s = room(s0, { long: 0.4, wet: 0.16, bright: 3600 });
+    for (const [t, dur, a, b, k] of [[0, 0.16, 1500, 3400, 0.5], [0.11, 0.14, 3100, 1700, 0.45], [0.23, 0.2, 1300, 3800, 0.6], [0.4, 0.12, 3600, 2000, 0.45]] as const) paper(s, t, dur, a, b, k);
+    for (const [t, k] of [[0.07, 0.5], [0.19, 0.4], [0.33, 0.6], [0.37, 0.35], [0.52, 0.45]] as const) coin(s, s.vary(t, 0.08), k);
+    for (const [t, k] of [[0.02, 0.5], [0.16, 0.4], [0.3, 0.5], [0.46, 0.45]] as const) s.burst({ at: s.vary(t, 0.1), dur: 0.03, type: "lowpass", freq: 700, q: 0.8, attack: 0.002, peak: k });
+    ply(s, 0.68, 250, 0.9);
+    push(s, 0.68, 150, 80, 0.06, 0.6);
   }, 1),
 
   // ---- Something heavy comes to rest on the stones. The cue table asks for it lower and higher (beats.tsx).

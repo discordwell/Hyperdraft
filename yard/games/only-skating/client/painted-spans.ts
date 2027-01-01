@@ -48,12 +48,16 @@ export const PAINTED: Readonly<Partial<Record<string, { readonly left: number; r
   bailiff_flip: { left: 0.34, right: 0.34, top: 1.09 },
   rails_bailiff: { left: 0.53, right: 0.40, top: 1.09 },
   velvet: { left: 0.29, right: 0.28, top: 1.11 },
-  receiver: { left: 0.38, right: 0.29, top: 1.09 },
+  receiver: { left: 0.27, right: 0.24, top: 1.29 },
   no_flip: { left: 0.16, right: 0.18, top: 1.09 },
   no_spin: { left: 0.22, right: 0.18, top: 1.09 },
   no_grind: { left: 0.20, right: 0.18, top: 1.09 },
   no_hands: { left: 0.21, right: 0.18, top: 1.09 },
   deep_brute: { left: 0.39, right: 0.36, top: 1.41 },
+  skinner: { left: 0.29, right: 0.35, top: 1.09 },
+  weeper: { left: 0.47, right: 0.28, top: 1.09 },
+  heel: { left: 0.18, right: 0.25, top: 1.09 },
+  two_for_one: { left: 0.72, right: 0.43, top: 1.36 },
   // She herself.
   player: { left: 0.5, right: 0.5, top: 1 },
 };
