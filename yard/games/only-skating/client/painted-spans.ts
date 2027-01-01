@@ -48,7 +48,7 @@ export const PAINTED: Readonly<Partial<Record<string, { readonly left: number; r
   bailiff_flip: { left: 0.34, right: 0.34, top: 1.09 },
   rails_bailiff: { left: 0.53, right: 0.40, top: 1.09 },
   velvet: { left: 0.29, right: 0.28, top: 1.11 },
-  receiver: { left: 0.49, right: 0.02, top: 1.29 },
+  receiver: { left: 0.27, right: 0.24, top: 1.29 },
   no_flip: { left: 0.16, right: 0.18, top: 1.09 },
   no_spin: { left: 0.22, right: 0.18, top: 1.09 },
   no_grind: { left: 0.20, right: 0.18, top: 1.09 },
