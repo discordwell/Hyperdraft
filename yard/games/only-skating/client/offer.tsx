@@ -289,7 +289,7 @@ function ComerClose(props: { readonly at: string; readonly who: Comer; /** The s
         <span data-words="rules">{who.says} {who.blow}</span>
         {/* What it does stands with it. Regression (a stranger's first offer, 2027-01-01): "what happens when I land it is not said: do they let me off, do they die?" */}
         <span style={{ display: "flex", flexDirection: "column", alignItems: phone ? "flex-start" : "center", gap: 3, marginTop: 2 }}>
-          <span style={{ color: GODS_SAY_INK }}>{who.n > 1 ? "Land this, and one of them goes home:" : "Land this, and he goes home:"}</span>
+          <span style={{ color: GODS_SAY_INK }}>{who.n > 1 ? "They get one turn. Then land this, and one of them goes home:" : "He gets one turn. Then land this, and he goes home:"}</span>
           <Ways ways={who.ways} god={god} deck={props.deck} px={z.px} says />
         </span>
         {best !== null && <Named title="Your closest so far" line={BEST_SAYS}><BestSoFar way={who.ways[0]!} god={god} bar={best} px={z.px * 0.8} /></Named>}

@@ -28,12 +28,12 @@ export const asksThen = (then: Numbers["debts"] | undefined, asks: Pick<Asking, 
 };
 
 /** Who asks: one of them by his uid, or in the last fight a debt by its own number, with the trick in words and in pictures. */
-export type Asking = { readonly id: number; readonly god: Kind; readonly asks: string; readonly ways: readonly AskWay[]; /** Those like him whom this line sends nowhere yet: the signs are theirs too. */ readonly alike: readonly number[]; /** What it sends others like him home by, one for each. */ readonly sends: readonly AskWay[] };
+export type Asking = { readonly id: number; readonly god: Kind; readonly asks: string; readonly ways: readonly AskWay[]; /** Those like him whom this line sends nowhere yet: the signs are theirs too. */ readonly alike: readonly number[]; /** What it sends others like him home by, one for each. */ readonly sends: readonly AskWay[]; /** He gets a turn first, and no trick sends him home yet. */ readonly later?: boolean };
 /** Everybody who asks for a trick in this fight. */
 export const askingIn = (debt: FightMech["debt"]): readonly Asking[] => [
   ...debt.daemons.map((d) => {
     const like = debt.daemons.filter((x) => x.key === d.key && x.uid !== d.uid && x.ways.length > 0), goes = like.flatMap((x) => x.ways.filter((w) => w.pays));
-    return { id: d.uid, god: d.god, asks: d.asks, ways: d.ways, alike: like.filter((x) => !x.ways.some((w) => w.pays)).map((x) => x.uid), sends: goes };
+    return { id: d.uid, god: d.god, asks: d.asks, ways: d.ways, alike: like.filter((x) => !x.ways.some((w) => w.pays)).map((x) => x.uid), sends: goes, later: d.looks > 0 };
   }),
   ...debt.owed.map((d) => ({ ...d, alike: [], sends: [] })),
 ].filter((a) => a.ways.length > 0);
@@ -90,14 +90,14 @@ function Way(props: { readonly way: AskWay; readonly then: WayThen | undefined; 
 export const Or = (props: { readonly h: number }) => <span aria-hidden="true" data-or="" style={{ width: 0, height: props.h, borderLeft: "2px solid currentColor", opacity: 0.35, transform: "rotate(16deg)", flex: "none" }} />;
 
 /** The feats that send him home, over the line as it lies: the one this landing does it with alone, once it does. In words under the pointer. */
-export function Asks(props: { readonly debt: Pick<Asking, "ways" | "asks" | "sends">; readonly then: AsksThen; readonly px: number; readonly style?: CSSProperties }) {
+export function Asks(props: { readonly debt: Pick<Asking, "ways" | "asks" | "sends" | "later">; readonly then: AsksThen; readonly px: number; readonly style?: CSSProperties }) {
   const { asks } = props.debt, paid = props.then === PAID;
   const paying = props.debt.ways.filter((w) => w.pays);
   const ways = paying.length > 0 ? paying : props.debt.ways;
-  const tip = useTip({ title: "What sends him home", line: `${asks} Each trick in your line counts for one of them.` }, { focusable: false });
+  const tip = useTip({ title: "What sends him home", line: `${asks} Each trick in your line counts for one of them.${props.debt.later === true ? " Not yet: he gets a turn first." : ""}` }, { focusable: false });
   const then: readonly WayThen[] = props.then === null || props.then === UNSURE || props.then === PAID ? [] : props.then;
   return (
-    <span {...tip} data-asks="" {...(paid ? { "data-would-pay": "" } : {})} role="img" aria-label={asks} style={{ pointerEvents: "auto", display: "inline-flex", alignItems: "center", gap: 3, whiteSpace: "nowrap", lineHeight: 1, color: "var(--paper)", filter: "drop-shadow(0 1px 1px var(--ink))", ...(paid ? { borderRadius: 4, boxShadow: "0 0 0 2px var(--hot)" } : {}), ...props.style }}>
+    <span {...tip} data-asks="" {...(paid ? { "data-would-pay": "" } : {})} {...(props.debt.later === true ? { "data-later": "" } : {})} role="img" aria-label={asks} style={{ pointerEvents: "auto", ...(props.debt.later === true ? { opacity: 0.5 } : {}), display: "inline-flex", alignItems: "center", gap: 3, whiteSpace: "nowrap", lineHeight: 1, color: "var(--paper)", filter: "drop-shadow(0 1px 1px var(--ink))", ...(paid ? { borderRadius: 4, boxShadow: "0 0 0 2px var(--hot)" } : {}), ...props.style }}>
       {/* Of three alike one is sent home by it already: his feat stands stamped before what the next one asks. Regression (a stranger's first debt, 2027-01-01): a flip, a spin and a grab were in the line, and the signs said that it had a spin. */}
       {props.debt.sends.map((w, i) => (
         <span key={`goes:${i}`} style={{ display: "inline-flex", alignItems: "center", marginRight: 6 }}>

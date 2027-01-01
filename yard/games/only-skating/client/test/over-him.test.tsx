@@ -9,7 +9,7 @@ import { rand } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { CARD_KEYS, FIGHTS, FIGHT_KEYS, STARTER, fight } from "../../content/keys.ts";
 import { type Kind, LINE_EV } from "../../mechanics/types.ts";
-import { debtIn, edit, endTurn, fightOf, flat, lineIn } from "../../test/helpers/fight.ts";
+import { debtIn, edit, endTurn, fightOf, flat, hadTurn, lineIn } from "../../test/helpers/fight.ts";
 import { lineFor, spotFight, tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { keysOf, stepped } from "../../test/helpers/stops.ts";
 import { askedForBy, askingIn, asksThen } from "../asks.tsx";
@@ -105,7 +105,7 @@ it("one of the gods' daemons says that he collects a debt of hers where he came 
 // signs over them showed only what the next one still wanted: as if the line had nothing for them.
 it("of several alike, the one whom the line already sends home stands stamped over them, and a card that would do it is seen to", () => {
   const over3 = (...line: readonly Kind[]) => {
-    const s = tricksFor(edit(game, into("him-1-flip"), (es) => es.enc.enemies.forEach((e) => void (e.hp = 300))), line.map((k) => [7, k] as const)), debt = mechOf(engine.observe(s) as SkateObs)!.debt;
+    const s = tricksFor(edit(game, hadTurn(game, into("him-1-flip")), (es) => es.enc.enemies.forEach((e) => void (e.hp = 300))), line.map((k) => [7, k] as const)), debt = mechOf(engine.observe(s) as SkateObs)!.debt;
     return { asks: askingIn(debt).find((a) => !askedForBy(debt).has(a.id))!, then: Object.fromEntries(askingIn(debt).map((a) => [a.id, a.ways])) };
   };
   const none = over3("flip", "spin"), one = over3("flip", "spin", "hands"), two = over3("flip", "spin", "hands", "flip", "grind", "spin");

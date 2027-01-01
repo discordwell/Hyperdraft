@@ -9,7 +9,7 @@ import { capitalize } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import { asked, askWords } from "../feats.ts";
 import { barLands, withFirst } from "../line/bar.ts";
-import { daemonsStanding, featsInput, godsWatch, lineOf } from "../state.ts";
+import { daemonsStanding, featsInput, godsWatch, lineOf, looksIn } from "../state.ts";
 import type { DaemonView, DebtState, DebtTuning, DebtView, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS, emptyBar } from "../types.ts";
 import { blessingDef, blessingsOf } from "./blessings.ts";
@@ -54,7 +54,7 @@ export function debtObserve(es: EncSim, s: DebtState): Json {
     owed: s.owed.map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, stands: up.find((x) => x.debt === d.id)?.uid ?? null, waits: s.waiting.includes(d.id), asks: watched ? askWords(d.god, "great") : "", ways: watched ? (asks.get(d.id)?.ways ?? []) : [] })),
     letGo: s.letGo.length,
     here: s.here,
-    daemons: up.map((x): DaemonView => ({ uid: x.uid, key: String(es.enc.enemies.find((e) => (e.uid as number) === x.uid)!.enemy), god: x.god, size: x.size, debt: x.debt, bodies: x.bodies, waits: waitsFor(es, x), asks: askWords(x.god, x.size), ways: watched ? [] : (asks.get(x.uid)?.ways ?? []) })),
+    daemons: up.map((x): DaemonView => ({ uid: x.uid, key: String(es.enc.enemies.find((e) => (e.uid as number) === x.uid)!.enemy), god: x.god, size: x.size, debt: x.debt, bodies: x.bodies, waits: waitsFor(es, x), looks: looksIn(es, x), asks: askWords(x.god, x.size), ways: watched ? [] : (asks.get(x.uid)?.ways ?? []) })),
     // The state keeps which debts went this fight (`said`), not the step: what the gods said last stays up for the fight it was said in.
     line: s.said.length > 0 ? saidAsItWent(s, s.said.at(-1)!, Number(es.run.seed)) : null,
   };
@@ -71,7 +71,7 @@ export function debtNarrate(view: Json, _words: Words): readonly string[] {
       if (d.waits) lines.push(`${God(d.god)}'s daemon steps in beside the boss once the one before him is gone.`);
     }
   }
-  for (const d of v.daemons) lines.push(`${capitalize(d.bodies > 1 ? `one of the ${NAMES[d.key as keyof typeof NAMES].many}` : NAMES[d.key as keyof typeof NAMES].one)} (foe ${d.uid}) goes home for this: ${d.asks}${d.waits > 0 ? ` He does nothing for ${d.waits === 1 ? "one turn" : `${d.waits} turns`}.` : ""}`);
+  for (const d of v.daemons) lines.push(`${capitalize(d.bodies > 1 ? `one of the ${NAMES[d.key as keyof typeof NAMES].many}` : NAMES[d.key as keyof typeof NAMES].one)} (foe ${d.uid}) goes home for this${d.looks === 0 ? "" : d.looks === 1 ? ", from your next turn on" : `, from ${d.looks} turns on`}: ${d.asks}${d.waits > 0 ? ` He does nothing for ${d.waits === 1 ? "one turn" : `${d.waits} turns`}.` : ""}`);
   const held = v.places.flatMap((p) => (p.blessing === null ? [] : [p.blessing]));
   if (held.length > 0) lines.push(`Your blessings: ${list(held.map((b) => b.name))}.`);
   if (v.line !== null) lines.push(`The gods: “${v.line}”`);
@@ -188,7 +188,7 @@ export function debtRules(t: DebtTuning = DEBT_TUNING): readonly MechRule[] {
       text: "Still owe him at the act's boss, and he stands beside the boss, one size bigger than on the road, and the fight isn't won until both are down. He does nothing on its first turn. With the boss down the boss's rule is over. Owe two debts, and the second steps in once the first is gone.",
     },
     { id: "debt.pump", text: `A gift from the Rest of Act ${PUMP_ACT} is collected in the last fight: whoever collects there comes out in more Block for every debt you still owe.` },
-    { id: "debt.feat", text: `Land the trick a daemon wants to see right in front of him, and he goes home, whatever health he has left. When the last of them goes that way his god lets the debt go. The first says: “${OWNER_LINE}”` },
+    { id: "debt.feat", text: `Land the trick a daemon wants to see right in front of him, and he goes home, whatever health he has left. He gets one turn first. When the last of them goes that way his god lets the debt go. The first says: “${OWNER_LINE}”` },
     // T5 r7 finding 6 (ask T7-feat-rule): the feat each asks, with its counts, as feats.ts `waysHome` makes it. The
     // counter says how many more one needs; how many go for one line is left for play to show (LN615).
     {

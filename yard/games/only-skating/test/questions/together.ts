@@ -13,7 +13,7 @@ import { figure } from "../../mechanics/line/say.ts";
 import { numberWord } from "../../mechanics/line/words.ts";
 import type { Bar, BlessingId, DebtRun, Kind, LineCard } from "../../mechanics/types.ts";
 import { barSize, emptyBar } from "../../mechanics/types.ts";
-import { act, debtIn, debtRunIn, edit, endTurn, fightOf, flat, hisFight, inHand, lineIn, nextFight, plantHand, play, read } from "../helpers/fight.ts";
+import { act, debtIn, debtRunIn, edit, endTurn, fightOf, flat, hadTurn, hisFight, inHand, lineIn, nextFight, plantHand, play, read } from "../helpers/fight.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { AT_PLAIN, barOf, blockIs, falls, foeHp, foes, hitsOn, hp, lands, legal, lined, marked, plays, rides, takes, timesOf, viewOf, wins } from "../helpers/proof.ts";
 
@@ -58,10 +58,10 @@ function hold(hand: readonly CardKey[], o: Hold = {}): GameState {
   });
 }
 
-/** The last of a god's small ones, alone before her at his own stop, with these in hand. */
+/** The last of a god's small ones, alone before her at his own stop, his one turn behind him, with these in hand. */
 function beforeHis(god: Kind, hand: readonly CardKey[], parts: readonly PartKey[] = []): GameState {
   const s = hisFight(game, god, 1, ["ollie", ...hand, ...Array.from({ length: 12 }, () => "ollie")], { parts });
-  return edit(game, plantHand(game, s, hand), (es) => {
+  return edit(game, hadTurn(game, plantHand(game, s, hand)), (es) => {
     es.run.hp = es.run.maxHp = PLENTY;
     es.enc.enemies.splice(1);
     for (const e of es.enc.enemies) e.hp = e.maxHp = PLENTY;
