@@ -19,13 +19,24 @@ import { useTermTip } from "./line.tsx";
 import { cornerSizes, marginOf } from "./margins.ts";
 import { lotNames, nextSaid } from "../mechanics/line/arrives.ts";
 import { markGlyph } from "./place-marks.ts";
-import type { End, FightLayout, LineView } from "./shape.tsx";
+import type { DaemonKey } from "../mechanics/debt/daemons.ts";
+import { NAMES, daemonAt } from "../mechanics/debt/daemons.ts";
+import type { End, FightLayout, FightMech, LineView } from "./shape.tsx";
 import { deedGlyph } from "./shut-out.tsx";
 import { COSTS } from "./skin/palette.ts";
 
 export type NextLine = Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes" | "nextAtOne" | "nextComes">;
 /** Of a line, what NEXT says. */
 export const nextLine = ({ next, nextThen, nextHits, nextSwing, nextSays, nextNoHit, nextDoes, nextAtOne, nextComes }: NextLine): NextLine => ({ next, nextThen, nextHits, nextSwing, nextSays, nextNoHit, nextDoes, nextAtOne, nextComes });
+
+/** The same with the daemon of a second debt beside a boss, who steps in once the one before him is gone (mechanics/debt/fight.ts): after whoever else is still to come. `there`: those who stand there as the step is played. */
+export function withWaiting(line: NextLine, debt: FightMech["debt"], act: number, there: readonly { readonly enemy: unknown }[] = []): NextLine {
+  const keys = debt.owed.flatMap((d) => (d.waits && !there.some((x) => x.enemy === daemonAt(d.god, act, "gate")) ? [daemonAt(d.god, act, "gate")] : [])), lots = keys.map((foe): Lot => [{ name: NAMES[foe].one, n: 1, foe }]), [first, ...more] = lots;
+  if (first === undefined) return line;
+  if (line.next.length > 0) return { ...line, nextThen: [...line.nextThen, ...lots] };
+  const stands = debt.daemons[0], name = first[0]!.name;
+  return { ...line, next: first, nextThen: more, nextHits: null, nextSwing: 0, nextDoes: null, nextAtOne: false, nextComes: `Once ${stands === undefined ? "the one beside the boss" : NAMES[stands.key as DaemonKey].one} is gone, ${name} steps in.`, nextSays: `${name} does nothing that turn.` };
+}
 
 /** How many they are, all these lots together. */
 const heads = (lots: readonly Lot[]): number => lots.flat().reduce((n, x) => n + x.n, 0);
