@@ -93,6 +93,8 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
   const weapon = new T.Group(), end = new T.Mesh(new T.BufferGeometry().setFromPoints([new T.Vector3(0, .001, 0)]));
   weapon.name = 'weapon'; weapon.visible = false; weapon.add(end); base.add(weapon);
 
+  // One who comes up out of what lies there, and not in from the street.
+  const climbs = /\/two_for_one_half\b/.test(key);
   const boss = acts.boss === true, blowOf = (using: string | undefined): Blow => (using === undefined ? undefined : acts.blows[using]) ?? acts.blows.any;
   const left = acts.spare === undefined ? [] : NEXT.aside.map((_, i) => { const old = pane(url, sheet, acts.tone); old.mesh.visible = false; old.mesh.renderOrder = -1-i; old.uniforms.tone.value.multiplyScalar(.5); base.add(old.mesh); return old; });
   const split = acts.cracks === undefined ? null : cracks();
@@ -288,7 +290,7 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
     // One who goes nowhere has no steps to be told of, and is told of his blow all the same.
     ...(acts.rooted ? { manned: true as const } : {}),
     footing: { low: GROUND, feet: [[-half, half]] },
-    plays: (name: string) => name === LEAVES ? 'goes' as const : boss ? name === 'defeat' : below && (name === DIE || name === RISE || name === STRIKES),
+    plays: (name: string) => name === LEAVES ? 'goes' as const : boss ? name === 'defeat' : below ? name === DIE || name === RISE || name === STRIKES : name === RISE && climbs,
     falls: { knocks: [{ at: FALLS.knees, hard: .4 }, { at: FALLS.lies-20, hard: 1 }] },
     lies: () => 0,
     ...(acts.spare === undefined ? {} : { rises: NEXT.ms }),

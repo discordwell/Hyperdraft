@@ -58,6 +58,7 @@ import { COMES_OUT } from "./her-entrance.ts";
 import { HELD, LETS_GO, falls, flightOf, hurts, joltOf, liftsOf, pullsHer, sentBy, shakesHer, withOf } from "./blows.ts";
 import { DIPPED, HAULS, PAST } from "../mechanics/line/spots-bosses.ts";
 import { CASTS, SIGNS } from "../mechanics/line/spots-hard.ts";
+import { HALF } from "../mechanics/debt/daemons.ts";
 import { MARK_COMES } from "./mark-hangs.tsx";
 import { BOOT, DIE, GONG, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
 import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, TURNS_OVER, fallsBy, guards, goesRound, inLine, isFall, leavesBy, slam, trickFor } from "./skin/plays.ts";
@@ -523,6 +524,7 @@ const paidIsRead = (uid: number, cue: EventCue): readonly Beat[] =>
   paidOff(uid, placeOf(cue).list) && nextOwedComes(cue) ? [{ beat: "hold", ms: LET_OFF_MS, press: "ends" }] : [];
 
 /** What comes in as the room's next wave: a Tangle is what crawls together out of Brother Many, so it gets up from the floor there, on the cue after its own. One that fell in this step and is back gets up where it lies. */
+const HALF_UP = { ms: 560, apart: 260 } as const;
 function comesIn(e: Of<"arrived">, cue: EventCue, at: At): readonly Beat[] {
   if (fellBefore(e.enemy, cue)) {
     // One with an end of its own went down by that, so it comes up by the same run backwards, and stands by the stamp.
@@ -535,6 +537,8 @@ function comesIn(e: Of<"arrived">, cue: EventCue, at: At): readonly Beat[] {
   if (lit?.uid === (e.enemy as number)) return [{ beat: "arrive", who: lit.who, from: "right", drops: lit.drops, by: { pose: COMES_LIT, ms: BOSS_LIT.ms } }, BOSS_LIT];
   // She comes out of Velvet, who hangs there, and not from the street.
   if (foeLineOf(playedBy(at.before ?? at.obs), e.def)?.role === "receiver") return [{ beat: "arrive", who: FIG.foe(e.enemy), from: "right", by: COMES_OUT }];
+  // The halves climb out of what is left of him, where he fell, one after the other.
+  if (e.def === HALF) return [{ beat: "pose", who: FIG.foe(e.enemy), pose: RISE, as: "move", ms: HALF_UP.ms }, { beat: "sound", sound: "foe.step.wet", rate: 1.3, after: 120 }, { beat: "hold", ms: HALF_UP.apart }];
   // A sign has no turn of its own to be told after it, so it swings up as it comes in, and rings.
   if (isSign(e.def as string)) return [{ beat: "pose", who: FIG.foe(e.enemy), pose: RISE, as: "move", ms: SIGN_UP.ms }, { beat: "sound", sound: "foe.block", rate: 0.7, after: 300 }, { beat: "hold", ms: SIGN_UP.seen }];
   if (isTangle(e.def as string)) return [{ beat: "hold", ms: UP_AFTER }];

@@ -91,7 +91,7 @@ const WHO: Readonly<Record<string, Person>> = {
   weeper: daemon('weeper'), good_boy: daemon('good_boy', {}, { fills: { by: 'rolls', poses: [[0, 'stands'], [1, 'second']] } }), old_bellyful: daemon('old_bellyful', {}, { boss: true, fills: { by: 'open', poses: [[0, 'stands'], [1, 'second']] } }),
   // Every second turn she is in the air for the whole of it, where nothing reaches her.
   heel: daemon('heel', {}, { leaps: { by: 'air', pose: 'draws', up: .24 } }), seen_it: daemon('seen_it'), too_much: daemon('too_much', {}, { boss: true, fills: { by: 'spellbound', poses: [[0, 'stands'], [1, 'second']] } }),
-  two_for_one: daemon('two_for_one'), two_for_one_half: daemon('two_for_one_half'), fine_print: daemon('fine_print'), told_you_so: daemon('told_you_so', {}, { boss: true }),
+  two_for_one: daemon('two_for_one'), two_for_one_half: daemon('two_for_one_half'), fine_print: daemon('fine_print'), told_you_so: daemon('told_you_so', {}, { boss: true, fills: { by: 'wrong', poses: [[0, 'stands'], [1, 'second']] } }),
   // At 1 she hangs there, and somebody else's arm comes out of her collar (highness.ts `withArm`).
   velvet: person('velvet', { 'Make an Offer': 'stands', Shove: BLOW, 'One Arm': 'hangs' }, { boss: true, shadow: [.44, .01, 1.12], shows: { [HELD]: 'hangs' }, blows: { any: { drawn: 'draws', lands: 'lands' }, [HELD]: { drawn: 'hangs', lands: 'hangs' } } }),
   receiver: { ...person('receiver'), alone: true },
