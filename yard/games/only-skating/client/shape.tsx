@@ -779,7 +779,7 @@ export const TERM = {
   eightByFour: "eight-by-four",
   debt: "debt",
   blessing: "blessing",
-  bailiff: "bailiff",
+  daemon: "daemon",
   skate: "skate-with-her",
   crowd: "the-crowd",
   spot: "spot",

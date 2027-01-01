@@ -6,7 +6,7 @@ import { healRun } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import type { DebtRun, DebtState } from "../types.ts";
 import { blessingDef } from "./blessings.ts";
-import { ends } from "./fight.ts";
+import { closes } from "./fight.ts";
 import { answerPassed } from "./hub.ts";
 import { dealHis } from "./road.ts";
 import { debtTuning } from "./tuning.ts";
@@ -25,9 +25,7 @@ export function debtRunInit(_game: Game, _run: RunState): DebtRun {
 export function debtRunClose(es: EncSim, s: DebtState | null, r: DebtRun): DebtRun {
   const before = r ?? debtRunInit(es.game, es.run);
   if (s === null) return before;
-  ends(es, s);
-  // Nobody leaves an act owing: his boss is beaten only with every daemon of hers, so none is left but one a run saved before this brought along.
-  if (es.enc.tier === "boss" && es.enc.outcome === "victory") s.owed = [];
+  closes(es, s);
   const next: DebtRun = {
     ...before,
     blessings: s.blessings.map((b) => ({ ...b })),

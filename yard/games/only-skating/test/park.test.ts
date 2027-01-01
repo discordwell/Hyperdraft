@@ -33,7 +33,7 @@ it("follows Act 3: a last Rest with two of the gods' gifts held out, and then th
 /** So many blessings, the last `owed` of them not paid for. */
 const gods = (held: number, owed: number) => (r: DebtRun): DebtRun => {
   const blessings: Blessing[] = BLESSINGS.slice(0, held).map((id, i) => ({ id, god: KINDS[i % 4]!, act: 1 + (i >> 1), debt: i + 1 }));
-  return { ...r, blessings, owed: blessings.slice(held - owed).map((b) => ({ id: b.debt, god: b.god, blessing: b.id, act: b.act, from: "rest" })), letGo: blessings.slice(0, held - owed).map((b) => b.debt), nextId: held + 1 };
+  return { ...r, blessings, owed: blessings.slice(held - owed).map((b) => ({ id: b.debt, god: b.god, blessing: b.id, act: b.act, from: "rest", road: { his: null, marks: [] } })), letGo: blessings.slice(0, held - owed).map((b) => b.debt), nextId: held + 1 };
 };
 
 // The owner, 2026-12-31: "The final fight that isn't the secret ending has way too many phases". Since then: one boss, one bar, and nobody beside it.

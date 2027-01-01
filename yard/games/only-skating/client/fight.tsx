@@ -43,7 +43,6 @@ import { sceneOf } from "../content/act1.ts";
 import { castName } from "../content/act2.ts";
 import { game } from "../content/index.ts";
 import { PARK } from "../content/park.ts";
-import { DAEMON } from "../mechanics/debt/manner.ts";
 import { OWNER_LINE } from "../mechanics/debt/said.ts";
 import { countedFx } from "../mechanics/line/boards.ts";
 import { TAKES_ALL_NEXT } from "../mechanics/line/park.ts";

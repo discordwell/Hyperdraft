@@ -156,6 +156,13 @@ export function ends(es: EncSim, s: DebtState): void {
   forget(es, s);
 }
 
+/** The fight is won or lost: every debt whose daemon it was about is gone with a win, his own fight's or a boss's, and nobody leaves an act owing. */
+export function closes(es: EncSim, s: DebtState): void {
+  ends(es, s);
+  if (es.enc.outcome !== "victory") return;
+  for (const d of [...s.owed]) if (es.enc.tier === "boss" || (s.here?.is === "him" && s.here.debt === d.id)) rid(s, d.id);
+}
+
 /**
  * One of them has left the board. A Two-for-One she has felled leaves two halves where he stood; and beside a boss the next debt's
  * daemon steps in the moment the one before him is gone, whoever else stands there. Both before the room counts as cleared, or the fight would be over.
