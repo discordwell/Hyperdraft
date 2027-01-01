@@ -229,7 +229,7 @@ function applause(seconds: number, loud: number, more: { readonly gasps?: true; 
         breath.connect(draws);
         breath.start(0);
       }
-      const hall = shaped(ctx, out, [[0, 0], [from, 0], [from + 0.16, 1], [from + seconds * 0.55, 0.8], [end - 0.03, 0], [end, 0]]);
+      const hall = shaped(ctx, out, [[0, 0], [from, 0], [from + 0.16, 2.2], [from + seconds * 0.55, 1.8], [end - 0.03, 0], [end, 0]]);
       // Under the single hands all the others, who are too many to be told apart.
       const rain = noise(ctx, end);
       rain.playbackRate.value = 0.9;
