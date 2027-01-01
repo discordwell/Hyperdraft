@@ -435,7 +435,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   "a2-boss": {
     says: COOKS,
     rule: (hard) => `Land on the pot for its heat or more and it goes over: that much on each of them, and 1 on you for each 100 of it, which Block doesn't stop. A landing with the heat for the next pot too goes on into that one, and so on. What isn't enough for the next is lost, and what is over after the last one goes into Suet. You can't land on him while a pot hangs. As your turn ends a Greedygut brings the next one, hotter than the last, and hits you for ${POT.swing[+hard]!} as he comes. Each turn a pot hangs it is ${POT.grows[+hard]!} hotter. Ride on under one and he dips you in it: you lose ${POT.dip[+hard]!} health for each 100 of its heat, and Block doesn't stop that either. When one goes over you're out of anybody's hands. After ${numberWord(potsOf(hard))} pots there are no more, and he swings his cleaver twice every turn, harder each time.`,
-    more: (hard) => `A landing with enough left over tips the next pot too. Less than that is lost, and what is left after the last pot goes into him. A dip costs ${POT.dip[+hard]!} health for each 100 of heat and a splash 1, past your Block.`,
+    more: (hard) => `What is left tips the next pot if it can, and after the last one it goes into him. A dip costs ${POT.dip[+hard]!} health for each 100 of heat and a splash 1, past your Block.`,
     now: ({ es, now }) => (now.on[0]! >= potsOf(isHard(es)) ? { says: "Nothing stands before him now. Land on him.", rule: "The pots are gone. He swings his cleaver twice every turn, harder each time." } : { says: COOKS }),
     name: "Over it goes",
     thing: "pot",
