@@ -21,8 +21,8 @@ const ALL: readonly Fan[] = [
   // The gods' own four, on the rise behind.
   { who: 'weeper', at: [574, 314], far: .88, has: { cut: 'weeps', at: [-.1, .9], size: .2, weeps: true } },
   { who: 'heel', at: [598, 305], far: .88 },
-  { who: 'two_for_one', at: [624, 290], far: .88, has: { cut: 'rose', at: [-.5, 1.1], size: .5 } },
-  { who: 'skinner', at: [650, 274], far: .88 },
+  { who: 'two_for_one', at: [624, 294], far: .88, has: { cut: 'rose', at: [-.5, 1.1], size: .5 } },
+  { who: 'skinner', at: [650, 279], far: .88 },
   { who: 'provost', at: [306, 345], has: { cut: 'weeps', at: [-.2, 1.12], size: .2, weeps: true } },
   { who: 'many', at: [338, 322] },
   { who: 'trooper', at: [374, 311], has: { cut: 'waves', at: [-.45, 1.3], size: .42 } },
