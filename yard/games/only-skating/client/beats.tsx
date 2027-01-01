@@ -23,7 +23,7 @@
 //   seen (LN569).
 // - The Last Park (LN620; T7 r5, the fight unit, 2026-12-20): Velvet stopped at 1 shows her `hang` (the pose plan's: a
 //   finger above the floor) and holds; hit again, the gods' crack is stamped on her and the replay holds while the thing
-//   in her comes out, she goes down into her shadow (not walking off, as a foe that flees does), and the Receiver stands
+//   in her comes out, she goes down into her shadow (not walking off, as a foe that flees does), and Her Highness stands
 //   up where she stood, walking in from the right until the shell's stage has an arrival in place (ask
 //   T7-rise-in-place).
 // - Block, healing, arrivals and falls are the shell's beats. A status that goes down is no stamp, so it takes no time.
@@ -116,7 +116,7 @@ export const HOLD = {
   up: 460,
   /** Kept down where he would have got up: long enough to read what did it. */
   forGood: 1100,
-  /** The Receiver coming out of her: the run's last boss, held as a boss's coming (LN620). */
+  /** Her Highness coming out of her: the run's last boss, held as a boss's coming (LN620). */
   receiver: 1400,
 } as const;
 
@@ -1248,7 +1248,7 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       return by === null ? [] : [...stepsUp(e, cue, at), stamp(FIG.foe(by), newcomer(e, at) === null ? "kept" : "framed")];
     }
     case FOE_EV.collected:
-      // The Block she had left goes over to the Receiver: how much, on it, before it moves again.
+      // The Block she had left goes over to Her Highness: how much, on it, before it moves again.
       return e.about?.foe === undefined ? [] : [...stepsUp(e, cue, at), stamp(FIG.foe(e.about.foe as number), "collect", e.n), hold(HOLD.line, at.level)];
     case FOE_EV.owed:
       // What she owes the gods goes over to it as Block, once those who came for it have gone.
@@ -1412,7 +1412,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       // One that gets back up went over as its health ran out (`goesDown`), and is off the board only once that has run: a
       // cue with no beat at all is placed with the one before it, and took his plate and him away as he began to fall.
       if (goesOver(e.enemy, cue)) return [{ beat: "hold", ms: 0 }];
-      // Velvet taken by the Receiver goes down into her shadow, not off the stage as a foe that flees (LN620). Skated with, she
+      // Velvet taken by Her Highness goes down into her shadow, not off the stage as a foe that flees (LN620). Skated with, she
       // rides off like the rest.
       return [...(fellLast(e.enemy, cue, at) ? LIES_THERE : []), { beat: "defeat", who: FIG.foe(e.enemy), how: e.how === "fled" && (e.enemy !== velvetIn(at) || skatedWith(cue)) ? "flee" : "fall", weight: weightOf(FIG.foe(e.enemy), at), ...outBy(e, cue) }, ...(e.how === "fled" ? [...ridesOff(cue, at), ...trickStands(cue, at), ...paidIsRead(e.enemy as number, cue)] : [])];
     case "cardMoved":

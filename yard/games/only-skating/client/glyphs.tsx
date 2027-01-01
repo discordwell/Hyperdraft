@@ -181,8 +181,8 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   oath: { svg: LINK(6.7) + LINK(17.3) + strip("M9 9L15 15", 3), title: "Oath" },
   // What it would have hit with, broken: its deed is off this turn.
   yanked: { svg: cut("M3 14.2H16.6V17.4H3ZM8.1 17.4H11.5V23.4H8.1ZM6.6 14.2V8.6L8.9 10.6L10.9 7.7L13 9.7V14.2Z") + `<g transform="translate(17.6 6.6) rotate(48)">${cut("M-3.2 4.8V-2.6L0-7L3.2-2.6V3.2L1.1 5.4L-1 2.8Z")}</g>`, title: "Disarmed" },
-  // The Receiver's: what its hits have grown by; and the Block it takes, in a grab (an open hand under it gives).
-  interest: { svg: cut("M17.5 1.5h4.8L6.5 22.5H1.7Z") + ring(6, 6.5, 3.3, 3.2) + ring(18, 17.5, 3.3, 3.2), title: "Interest" },
+  // Her Highness's: what her line has made her hits harder by, in the middle of her leap; and the Block she takes, in a grab (an open hand under it gives).
+  interest: { svg: `<circle cx="12" cy="3.600" r="2.700" fill="currentColor"/>` + cut("M9.800 7h4.400l.8 5.200h-6ZM6.200 11.200h11.600l1.700 3H4.500Z") + strip("M1.500 17.500Q7.500 16.800 12 14.200Q16.500 16.800 22.500 17.500", 3.200) + strip("M3.200 5.200Q6.500 9 10.500 8.600M20.800 5.200Q17.500 9 13.500 8.600", 2.200), title: "Her Line" },
   "no-guard": { svg: struck(look("shield")), title: "Takes all your Block first" },
   collect: { svg: `<g transform="translate(6.6 12) scale(.62)"><path fill-rule="evenodd" d="${icons["shield"]}" fill="currentColor"/></g>` + LESS, title: "Takes your Block" },
   marked: { svg: `<g transform="translate(12.5 10.5) rotate(-36)">${cut("M-11.5-4.2h3.6l1.8 2H6.1l1.8-2h3.6L8.3 1.2H-8.3ZM-7.4 1.8h4v3.6h-4ZM3.4 1.8h4v3.6h-4Z")}</g>` + strip("M1 22.3H23", 2), title: "Off Balance" },

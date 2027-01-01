@@ -27,7 +27,7 @@ const HEARD: Readonly<Partial<Record<string, Heard>>> = {
   trooper: boots(), unpaid: boots(), sergeant: boots(), front_trooper: boots(), deep_trooper: boots(), privateer: boots(),
   // An officer's heels ring a little higher than his men's, and a nun has felt on.
   provost: boots(1.12), marshal: boots(1.06), wright: boots(0.9), huntsman: boots(0.94), sister: { tread: { sound: "foe.step.felt" } },
-  bailiff: heavy(), bailiff_spin: heavy(), bailiff_grind: heavy(), bailiff_hands: heavy(), bailiff_flip: heavy(), rails_bailiff: heavy(),
+  bailiff: heavy(), bailiff_spin: heavy(), bailiff_grind: heavy(), bailiff_hands: heavy(), bailiff_flip: heavy(),
   brute: heavy(), prizefighter: heavy(), brother: heavy(1.1), swarm_mother: heavy(), crawler: { tread: { sound: "foe.step.many" } },
   // The Cook's lid goes over on its rim and settles.
   cook: { ...heavy(), lies: "foe.lid" },

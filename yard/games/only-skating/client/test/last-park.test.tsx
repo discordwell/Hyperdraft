@@ -23,7 +23,7 @@ it.each(FORMS)("no page before Velvet shows it to her names the Last Park, nor d
 });
 
 // Regression (the same reader): "You set Velvet free." stood over an empty park.
-it.each(FORMS)("once the Receiver is down Velvet is there where it stood, and not before (%s)", (form) => {
+it.each(FORMS)("once Her Highness is down Velvet is there where it stood, and not before (%s)", (form) => {
   const box = boxAt(form), park = (hp: number): GameState => edit(game, lineFor(frame("last-receiver"), 50), (es) => es.enc.enemies.forEach((e) => { e.hp = hp; e.block = 0; }));
   /** Who is on the stage as the replay has it go down. */
   const falls = (s: GameState) => {

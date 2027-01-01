@@ -110,7 +110,7 @@ export function layFirst(board: string | null): void {
   }
 }
 
-/** "Won once: 1,023,000 on the Receiver, with 24 cards, mostly grinds."; null for a board not won on. */
+/** "Won once: 1,023,000 on Her Highness, with 24 cards, mostly grinds."; null for a board not won on. */
 export function wonWords(won: number, k: Kept | undefined): string | null {
   if (won === 0) return null;
   const times = won === 1 ? "once" : won === 2 ? "twice" : `${won} times`;

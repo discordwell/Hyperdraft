@@ -151,7 +151,7 @@ export function lineLies(joint: number, u: number): FightLayout["line"] {
 
 // ---- the foes as the story draws them ---------------------------------------------------------------------------------
 
-/** A foe's kind (content/keys.ts `FOES`), a boss by the pack's own role too (the Last Park's Velvet and the Receiver). */
+/** A foe's kind (content/keys.ts `FOES`), a boss by the pack's own role too (the Last Park's Velvet and Her Highness). */
 export const kindOfFoe = (enemy: string): string | null => {
   const role = (game.content.enemies as Readonly<Record<string, { readonly role?: string }>>)[enemy]?.role;
   return role === "boss" ? "boss" : ((FOES as Readonly<Record<string, { readonly kind: string }>>)[enemy]?.kind ?? null);
@@ -161,7 +161,7 @@ export const kindOfFoe = (enemy: string): string | null => {
  * Scuff's drawn height, as a share of the stage's height, and each figure's in Scuffs: the composed screens' sizes
  * (packet-vigil.md section 4: Scuff 0.279 of the stage, a trooper 0.358, an Unbending Sentry 0.615, a Greedygut 0.586,
  * a Bailiff 0.526, an Attendant 0.483, the Collector 0.494:
- * Velvet 1.14, the Receiver 1.95, the Pay Wagon 1.92). A party the look has not built (a plain stand-in) stands by its
+ * Velvet 1.14, Her Highness 1.95, the Pay Wagon 1.92). A party the look has not built (a plain stand-in) stands by its
  * glance in the bible: a nun, an officer or a priest a head over her, a huntsman or a seer taller, the Teeming a heap.
  */
 const SCUFF_SHARE = 0.279;
@@ -547,7 +547,7 @@ export const overFrom = (l: FightLayout, f: FightLayout["foes"][number], place: 
 
 /**
  * How far to the right, for a row whose top is at `top`: up to the signs at the page's corner, where it stands as high as they
- * do. Regression (2026-12-24, somebody's whole evening): `overFrom` had no other side, and five signs over the Receiver's head
+ * do. Regression (2026-12-24, somebody's whole evening): `overFrom` had no other side, and five signs over Her Highness's head
  * ran on under the deck's picture.
  */
 export const overTo = (top: number, box: DesignBox): number => { const { x, foot } = cornerSizes(box.size.w, false); return top < foot ? x - GAP : box.size.w - GAP; };
@@ -866,7 +866,7 @@ function ringOn({ hero, foes }: Pick<FightLayout, "hero" | "foes">): Readonly<Re
 }
 
 /**
- * Velvet on her board where the Receiver stood, from the moment it goes down for good: she fades in there as it falls.
+ * Velvet on her board where Her Highness stood, from the moment it goes down for good: she fades in there as it falls.
  * Regression (a reader new to it, 2026-12-28): "You set Velvet free." stood over an empty park.
  */
 function freed({ obs, view: v }: Presented, enc: EncounterView, there: FightLayout, local: (p: Point) => Point): readonly StageFigure[] {

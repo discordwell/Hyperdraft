@@ -1505,20 +1505,20 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "block-at-the-last",
       q: "Does it help to pile up Block against the last boss?",
-      a: "Only against the hit that's coming. It takes whatever Block you have left after that and wears it, and hits you harder by half as much.",
-      also: ["Why does it hit harder after I blocked?", "How much Block should I have here?", "Why does it wear my Block?"],
+      a: "Only against the hit that's coming. She takes whatever Block you have left after that and stands on it, and hits you harder by half as much. Land on her, and it goes first.",
+      also: ["Why does she hit harder after I blocked?", "How much Block should I have here?", "Why is she standing on my Block?", "What are the slabs under her?"],
     },
     {
       id: "block-did-nothing",
       q: "Why did my Block do nothing against the last boss?",
-      a: "You rode on in a turn in which it takes all your Block before it hits. That's its first turn out and every second one after that, and a struck-out shield stands over it then. Land in those turns and your Block works.",
-      also: ["It took all my Block", "It hit me through my Block", "What does the struck-out shield mean?", "When should I land in the last fight?", "When can I ride against the last boss?"],
+      a: "You rode on in a turn in which she leaps, and then she takes all your Block before she hits. That's her first turn out and every second one after that, and a struck-out shield stands over her then. Land in those turns and your Block works.",
+      also: ["She took all my Block", "She hit me through my Block", "What does the Grand Jeté do?", "What does the struck-out shield mean?", "When should I land in the last fight?", "When can I ride against the last boss?"],
     },
     {
       id: "bailiffs-at-the-last",
       q: "Do my Bailiffs fight beside the last boss?",
-      a: `No. Everybody goes as it comes out, and no more of them come. It wears ${PARK_LEVEL.regular.owed} Block for each debt you still owe then, ${PARK_LEVEL.hard.owed} on Hard. A debt you pay with the landing that brings it out counts no more.`,
-      also: ["Where did my Bailiffs go?", "Why does it come out with Block on?", "Should I fell the Bailiffs in the last fight?", "What do my debts do in the last fight?", "Do I have to beat the Bailiffs after the last boss?"],
+      a: `No. Everybody goes as she comes out, and no more of them come. She stands on ${PARK_LEVEL.regular.owed} Block for each debt you still owe then, ${PARK_LEVEL.hard.owed} on Hard. A debt you pay with the landing that brings her out counts no more.`,
+      also: ["Where did my Bailiffs go?", "Why does she come out with Block on?", "Should I fell the Bailiffs in the last fight?", "What do my debts do in the last fight?", "Do I have to beat the Bailiffs after the last boss?"],
     },
   ],
   "t:the-crowd": [

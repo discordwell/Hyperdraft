@@ -59,8 +59,8 @@ export const FOE_STATUSES: StatusTable = [
   // A foe she has disarmed (Disarm): halved until the line takes it off as her next turn starts. The share is the tuning's (`shakenBps`).
   // The Hungry Tick's count (habits.ts `upLate`).
   { id: FOE_STATUS.upLate, behaviour: "hitBonus", ticks: "never", name: "Filling Up", note: "Its hits are harder by this for the turns you have ridden on. Land on it and it goes." },
-  // The Receiver's (park.ts).
-  { id: FOE_STATUS.interest, behaviour: "hitBonus", ticks: "never", name: "Interest", note: "Its hits are harder by this. It goes up every turn, and by half the Block it wears." },
+  // Her Highness's (park.ts).
+  { id: FOE_STATUS.interest, behaviour: "hitBonus", ticks: "never", name: "Her Line", note: "Her hits are harder by this: for every move on her line, and for half the Block she stands on." },
   { id: FOE_STATUS.yanked, behaviour: "dealsLess", ticks: "never", name: "Disarmed", note: "Its hits deal half until your next turn." },
 ];
 
@@ -141,7 +141,7 @@ export const FOE_EV = {
   lifted: "lifted",
   /** A foe took the Block she had left; n: how much. */
   collected: "collected",
-  /** The Receiver comes out for what she owes the gods; n: the Block it wears for that. */
+  /** Her Highness comes out for what Scuff owes the gods; n: the Block she stands on for that. */
   owed: "owed",
 } as const;
 
@@ -471,7 +471,7 @@ export function charges(es: EncSim, s: LineState, k: number, by: EnemyUid | null
 export type Polished = { readonly cards: readonly number[] };
 
 /**
- * Polish and the Receiver's reach: a riding line loses its last `k` tricks, their points and what each put on the bar as played (`LineCard.put`,
+ * Polish and Her Highness's reach: a riding line loses its last `k` tricks, their points and what each put on the bar as played (`LineCard.put`,
  * the extras a part, a blessing, a Wind Up or a spot added with it); a plain card stays. In the last fight a trick the crowd called goes
  * only once no other is left. Under Four Under nothing comes off the bar that turn (promise 15).
  */

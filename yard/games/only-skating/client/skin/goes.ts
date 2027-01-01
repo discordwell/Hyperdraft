@@ -33,7 +33,7 @@ const OFFICER: Way = { ...MAN, does: { gun: .85, whistle: .34, order: 0 } };
 const SOLDIER: Way = { ...MAN, reach: .92 }, KNIGHT: Way = { on: 'legs', stride: 118, jolt: 1.2, reach: .98, kicks: .76 }, KEEPER: Way = { ...MAN, reach: .8, kicks: .46 };
 /** Each foe's own; whoever is in no row goes as a man does. */
 const WAYS: Readonly<Record<string, Way>> = {
-  trooper: SOLDIER, unpaid: SOLDIER, front_trooper: SOLDIER, deep_trooper: SOLDIER, sergeant: { ...MAN, reach: 1.1 }, ...Object.fromEntries(['bailiff', 'bailiff_spin', 'bailiff_grind', 'bailiff_hands', 'bailiff_flip', 'rails_bailiff'].map((k) => [k, { ...MAN, reach: .72, kicks: .5 }])),
+  trooper: SOLDIER, unpaid: SOLDIER, front_trooper: SOLDIER, deep_trooper: SOLDIER, sergeant: { ...MAN, reach: 1.1 }, ...Object.fromEntries(['bailiff', 'bailiff_spin', 'bailiff_grind', 'bailiff_hands', 'bailiff_flip'].map((k) => [k, { ...MAN, reach: .72, kicks: .5 }])),
   attendant: KEEPER, crater_attendant: KEEPER, deep_attendant: KEEPER, framer: KEEPER, lord: { ...MAN, stride: 120, reach: .52, kicks: .46 },
   knight: KNIGHT, knight_captain: KNIGHT, oathless: KNIGHT, brute: { on: 'legs', stride: 108, jolt: 1, reach: 1.24, kicks: .78 },
   cook: { on: 'legs', stride: 124, jolt: 1.6, reach: 1.24, kicks: .78 }, prizefighter: { on: 'legs', stride: 138, jolt: 1.6, reach: .7, kicks: .42 }, brother: { on: 'legs', stride: 112, jolt: 1.4, reach: .62, kicks: .4 }, receiver: { on: 'legs', stride: 130, reach: 1.06, kicks: .5 },

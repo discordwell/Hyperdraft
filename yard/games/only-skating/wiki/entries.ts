@@ -104,7 +104,7 @@ const PLAIN: OwnEntries["plain"] = {
   oath: "He hits harder for every debt you owe.",
   cue: "His hit is doubled, because you didn't land.",
   "up-late": "It hits harder for each turn you waited. Hit it, and that is over.",
-  interest: "It hits harder every turn.",
+  interest: "Every move she makes stays on her line, and she hits harder for each.",
   yanked: "Its hits do half until your next turn.",
   dues: "How hard he will hit you. It is twice as much every turn he stands there.",
   blessing: "A gift from the dark gods. It is strong, it works at once, and it is not free.",
@@ -213,7 +213,7 @@ const LOOKS: Readonly<Record<string, string>> = {
   attendant: SWEEPER, crater_attendant: SWEEPER, deep_attendant: SWEEPER, knight: "giant marine knight black power armour big shoulder plates candle wax tower gun hammer", knight_captain: "giant marine knight black power armour big shoulder plates candle wax tower gun hammer", oathless: "marine knight traitor spikes red power armour big shoulder plates gun chainsaw sword papers",
   shrine_walker: "church house on bare legs", pay_wagon: "tank cannon tracks strongbox padlocks", many: "monk hood brown robe worms name tags", handful: "wheel full of worms", bedtime: "tick bug flat round legs", inspector: "big shell fingers", quiet: "tall thin mouth fingers", lost: "long arms ribs bags cards", old_no: "big mouth nails hammers signs",
   no_spin: `${SIGN} arrow`, no_grind: `${SIGN} rail`, no_hands: `${SIGN} hand`, no_flip: `${SIGN} arrow`, brute: "orc ogre big iron jaw meat hook manhole cover", deep_brute: "orc ogre big iron jaw axe brass museum label dust broken glass case exhibit", cook: "orc ogre big iron jaw leather apron propeller cleaver pot lid", crawler: "grub worm maggot woodlouse teeth armour", swarm_mother: "big grub worm maggot woodlouse teeth armour", bought: "floating skater sandbags", privateer: "paper seal pistol", huntsman: "coat of wheels net knife",
-  mummer: "steel skeleton two plates press door", seer: "tall thin blue closed helmet spear bandage", critic: "steel skeleton kneeling long gun", framer: "steel skeleton magnet crane junk", lord: COLLECTOR, lord_collection: COLLECTOR, lord_deep: `${COLLECTOR} pool cart`, velvet: "woman black velvet coat high collar horned shadow skateboard", receiver: "devil horns grey hide hooked blade armour hollow chest", town_clock: "tower clock face iron man sledgehammer", giant: "stone giant statue soldier sitting two hammers gate", prizefighter: "huge old man boxer bent back bandaged fists", rails_bailiff: BAILIFF, bailiff_spin: BAILIFF, bailiff_grind: BAILIFF, bailiff_hands: BAILIFF, bailiff_flip: BAILIFF,
+  mummer: "steel skeleton two plates press door", seer: "tall thin blue closed helmet spear bandage", critic: "steel skeleton kneeling long gun", framer: "steel skeleton magnet crane junk", lord: COLLECTOR, lord_collection: COLLECTOR, lord_deep: `${COLLECTOR} pool cart`, velvet: "woman black velvet coat high collar horned shadow skateboard", receiver: "ballerina dancer princess demon devil horns tiara tutu black wings toe shoes giant woman", town_clock: "tower clock face iron man sledgehammer", giant: "stone giant statue soldier sitting two hammers gate", prizefighter: "huge old man boxer bent back bandaged fists", bailiff_spin: BAILIFF, bailiff_grind: BAILIFF, bailiff_hands: BAILIFF, bailiff_flip: BAILIFF,
 };
 /**
  * Whose blow is another with every trick she plays or every ride, and the Bailiffs, whose blow goes by the act and by what

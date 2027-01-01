@@ -121,7 +121,7 @@ function withWaiting(es: EncSim, s: LineState, hand: NextHand): NextHand {
 /** The foes' health and Block standing: what any landing can take at most. */
 const standing = (es: EncSim): number => es.enc.enemies.filter((e) => e.hp > 0).reduce((n, e) => n + e.hp + e.block, 0);
 
-/** The Receiver's health while it is still in Velvet, and the Block it comes out in for what she owes: she stops at 1, so the fight has all of it to go. */
+/** Her Highness's health while it is still in Velvet, and the Block it comes out in for what she owes: she stops at 1, so the fight has all of it to go. */
 function inVelvet(es: EncSim): number {
   const id = velvetOf(es) === null ? null : receiverOf(es.game);
   return id === null || es.enc.enemies.some((e) => e.enemy === id) ? 0 : enemyMaxHp(es.game, es.run, enemyDef(es.game.content, id)) + owedBlock(es, debtsOwed(es).length);

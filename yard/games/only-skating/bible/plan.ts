@@ -52,7 +52,7 @@ export const PROMISES = [
   "No debt outlives the run: what is owed at the last fight comes in there.",
   "A spot gives its kinds' bonuses: spin's step a third and two thirds past the 720; 3 Block for each grind symbol played; each flip saves one more; each Grip takes 1 off the closing-in hit. The Ultimate bonus: the second trick of a kind in a turn puts one more symbol of it.",
   "Velvet's health stops at 1. The hit that takes her down carries nothing through her.",
-  "Hit at 1, the Receiver comes out at full health in the same fight.",
+  "Hit at 1, Her Highness comes out of her at full health in the same fight.",
   "Skate with her is listed only while Velvet stands at 1, with the 8x4 landed in this fight or in the line now, and eight blessings free and clear once that line's feats are read. Choosing it wins the fight with the secret ending.",
   "The run's first selection is three parts drawn at random, of which she takes one, and nothing else is asked beside them.",
   "A fight's coin is drawn from a range, more for a hard fight and more again for a boss.",

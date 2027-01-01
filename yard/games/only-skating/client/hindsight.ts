@@ -50,7 +50,7 @@ export function roadAfter(step: Step, was: Road): Road {
   return a.run.act === b.run.act ? r : { ...r, came: [] };
 }
 
-/** "The Receiver" inside a sentence. */
+/** "The Great No" inside a sentence. */
 const inside = (name: string): string => name.replace(/^The /, "the ");
 
 /** What is said of a lost run, the first of these that is so; null where none is. `step` is the one that lost it, `left` the boss that stood over her. */
