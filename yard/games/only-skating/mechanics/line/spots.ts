@@ -31,7 +31,7 @@ import { SPOTS4 } from "./spots4.ts";
 import { HARD_SPOTS } from "./spots-hard.ts";
 import { BOSS_SPOTS } from "./spots-bosses.ts";
 import type { Falls, Rises, Says, SpotAt, SpotBlow, SpotEnd, SpotHeard, SpotMoment, SpotRow } from "./spot-verbs.ts";
-import { LICENCE_TRAIT, NO_PART, TIP_PARTS, callOff, gateOf, greatest, heHitsHer, holdsMark, homeTrait, isHard, keepingOut, kindOf, lost, marksIn, moved, pastShut, payOf, placeCostsHer, placeHits, placeHitsHer, saysLost, showing, stepped, theirs, useMark, waits, walkOff } from "./spot-verbs.ts";
+import { LICENCE_TRAIT, TIP_PARTS, callOff, gateOf, greatest, heHitsHer, holdsMark, homeTrait, isHard, keepingOut, kindOf, lost, marksIn, moved, pastShut, payOf, placeCostsHer, placeHits, placeHitsHer, saysLost, showing, stepped, theirs, useMark, waits, walkOff } from "./spot-verbs.ts";
 
 /** A fight's row by its key ("a2-gap"), or null for one with no trick. */
 export const rowOf = (key: string): SpotRow | null => SPOTS1[key] ?? SPOTS2[key] ?? SPOTS3[key] ?? SPOTS4[key] ?? HARD_SPOTS[key] ?? BOSS_SPOTS[key] ?? null;
@@ -489,7 +489,7 @@ const atTheGate = (es: EncSim, s: LineState): number => (es.enc.turn === 1 && ca
 /** What stands on one of them by the place's rule, or by what an earlier place left her with. */
 export function spotTraits(es: EncSim, s: LineState, uid: EnemyUid): readonly FoeTrait[] {
   const at = openAt(es, s);
-  const own = at?.row.passes !== undefined && !theirs(es).includes(uid as number) ? [{ id: NO_PART, name: "Not one of them", says: at.row.passes }] : (at?.row.stands?.(at, uid as number) ?? []);
+  const own = at?.row.stands?.(at, uid as number) ?? [];
   const men = atTheGate(es, s), his = daemonTraits(es, uid as number);
   if (his.length > 0) return [...own, ...his];
   if (men > 0 && greatest(es) === uid) return [...own, homeTrait(men, isHard(es))];

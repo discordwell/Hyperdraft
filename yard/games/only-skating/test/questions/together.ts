@@ -58,6 +58,16 @@ function hold(hand: readonly CardKey[], o: Hold = {}): GameState {
   });
 }
 
+/** The last of a god's small ones, alone before her at his own stop, with these in hand. */
+function beforeHis(god: Kind, hand: readonly CardKey[], parts: readonly PartKey[] = []): GameState {
+  const s = hisFight(game, god, 1, ["ollie", ...hand, ...Array.from({ length: 12 }, () => "ollie")], { parts });
+  return edit(game, plantHand(game, s, hand), (es) => {
+    es.run.hp = es.run.maxHp = PLENTY;
+    es.enc.enemies.splice(1);
+    for (const e of es.enc.enemies) e.hp = e.maxHp = PLENTY;
+  });
+}
+
 // ---- what is read off a state ------------------------------------------------------------------------------------------------
 
 const cards = (s: GameState): readonly LineCard[] => lineIn(game, s).cards;
@@ -72,7 +82,7 @@ const handSize = (s: GameState): number => read(game, s).enc.piles.hand.length;
 const lost = (before: GameState, after: GameState): number => foeHp(before)[0]! - foeHp(after)[0]!;
 const each = (change: (e: { hp: number; maxHp: number; block: number }, i: number) => void) => (s: GameState): GameState => edit(game, s, (es) => es.enc.enemies.forEach(change));
 const foesBlock = (s: GameState, n: number): GameState => each((e) => void (e.block = n))(s);
-const debts = (s: GameState): string[] => debtIn(game, s).owed.map((d) => d.god);
+const debts = (s: GameState): string[] => (s.screen.screen === "encounter" ? debtIn(game, s) : debtRunIn(s.run)).owed.map((d) => d.god);
 /** The bar's symbols planted under the line she has. */
 const barIs = (s: GameState, bar: Partial<Bar>): GameState => marked(s, { bar: { ...emptyBar(), ...bar } });
 /** Every foe's coming move put off, as by a card that makes it lose its turn. */
@@ -376,9 +386,9 @@ export const PROOFS: Proofs = {
   },
   "halo-three-spins": {
     says: "yes",
-    shows: "three spins under Grip Tape Halo are a 720 at the figure four have without it, and pay the Carver's debt; without it they are none and pay nothing; three grinds ride as four, and a Carve on two spins has the points of one on three",
+    shows: "three spins under Grip Tape Halo are a 720 at the figure four have without it, and send the last of the Carver's Skinners home; without it they are none and he stays; three grinds ride as four, and a Carve on two spins has the points of one on three",
     run: (a) => {
-      const at = (spin: number, parts: readonly PartKey[]): GameState => lined(hold(["ollie"], { parts, owes: ["spin"] }), 9, { spin });
+      const at = (spin: number, parts: readonly PartKey[]): GameState => lined(beforeHis("spin", ["ollie"], parts), 9, { spin });
       const [three, bare, four] = [at(3, ["grip_tape_halo"]), at(3, []), at(4, [])];
       const is720 = (s: GameState): boolean => viewOf(s).lands[0]!.landing.seven20;
       expect([is720(three), is720(bare), is720(four)]).toEqual([true, false, true]);
@@ -578,7 +588,7 @@ export const PROOFS: Proofs = {
   },
   "card-landing-counts": {
     says: "yes",
-    shows: "after a Stomp Big Spin costs one less, On a Roll puts up one more spin, and four hand tricks have paid the Catch; Cannonball on three foes hits them all and is one landing, and Hair Trigger's counts too",
+    shows: "after a Stomp Big Spin costs one less, On a Roll puts up one more spin, and four hand tricks in it have sent his Two-for-One home; Cannonball on three foes hits them all and is one landing, and Hair Trigger's counts too",
     run: () => {
       const s = hold(["kickflip", "stomp", "cannonball", "big_spin", "on_a_roll", "hair_trigger", "pop_shove_it", "one_foot"], { foes: 3 });
       const down = plays(s, ["kickflip", "stomp"]);
@@ -590,7 +600,7 @@ export const PROOFS: Proofs = {
       const hit = plays(barIs(plays(s, ["kickflip"]), { spin: 4 }), ["cannonball"]);
       expect(foeHp(hit).every((n, i) => n < foeHp(s)[i]!)).toBe(true);
       expect(lineIn(game, hit).landings).toBe(1);
-      const owes = hold(["stomp", "hang_on", "cannonball"], { owes: ["hands"] });
+      const owes = beforeHis("hands", ["stomp", "hang_on", "cannonball"]);
       const four = lined(owes, 9, { hands: 4 });
       expect([debts(four), debts(plays(four, ["stomp"])), debts(plays(owes, ["hang_on", "cannonball"])), debts(plays(lined(owes, 9, { hands: 3 }), ["stomp"]))]).toEqual([["hands"], [], [], ["hands"]]);
     },
@@ -613,14 +623,13 @@ export const PROOFS: Proofs = {
     says: "yes",
     shows: "Kick Out and Hang On up as she is hit: four hand tricks land in their turn, his Two-for-One goes home and the Catch is owed nothing; with three it is owed still",
     run: () => {
-      const hand = ["kick_out", "hang_on", "nose_grab"] as const, deck = [...hand, ...Array.from({ length: 12 }, () => "ollie")];
-      const s = edit(game, plantHand(game, hisFight(game, "hands", 1, deck), hand), (es) => { es.run.hp = es.run.maxHp = 900; es.enc.enemies.splice(1); for (const e of es.enc.enemies) e.hp = e.maxHp = 900; });
-      const his = (x: GameState): number => (x.screen.screen === "encounter" ? read(game, x).enc.enemies.length : 0), owes = (x: GameState): number => debtRunIn(x.run).owed.length;
+      const s = beforeHis("hands", ["kick_out", "hang_on", "nose_grab"]);
+      const his = (x: GameState): number => (x.screen.screen === "encounter" ? read(game, x).enc.enemies.length : 0);
       const [four, three] = [plays(s, ["kick_out", "hang_on"]), plays(s, ["kick_out", "nose_grab"])];
       expect([barOf(four).hands, barOf(three).hands]).toEqual([4, 3]);
-      expect([owes(four), his(four)]).toEqual([1, 1]);
-      expect([owes(rides(four)), his(rides(four))]).toEqual([0, 0]);
-      expect([owes(rides(three)), his(rides(three))]).toEqual([1, 1]);
+      expect([debts(four).length, his(four)]).toEqual([1, 1]);
+      expect([debts(rides(four)).length, his(rides(four))]).toEqual([0, 0]);
+      expect([debts(rides(three)).length, his(rides(three))]).toEqual([1, 1]);
     },
   },
   "what-is-coming": {

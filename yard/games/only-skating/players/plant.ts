@@ -27,7 +27,7 @@ export function plant(p: Plant): GameState {
   const key = won ? p.at.slice(4) : on !== null || p.at === "study" || p.at === "shop" ? "a1-first-boots" : p.at;
   const deck: string[] = [...(p.deck ?? STARTER)];
   for (const k of new Set(p.hand)) while (deck.filter((x) => x === k).length < p.hand!.filter((x) => x === k).length) deck.push(k);
-  let s = fightOf(game, fight(key), deck, { seed: n, ...(p.parts === undefined ? {} : { parts: p.parts }), ...(p.fixed === undefined ? {} : { fixed: p.fixed }), ...(p.gold === undefined ? {} : { gold: p.gold }), ...(p.hp === undefined ? {} : { hp: p.hp }), ...(p.owes !== true ? {} : { debt: (r) => ({ ...r, blessings: [{ id: "callus", god: "grind", act: 1, debt: 1, awake: false }], owed: [{ id: 1, god: "grind", blessing: "callus", act: 1, from: "stash" }], nextId: 2 }) }) });
+  let s = fightOf(game, fight(key), deck, { seed: n, ...(p.parts === undefined ? {} : { parts: p.parts }), ...(p.fixed === undefined ? {} : { fixed: p.fixed }), ...(p.gold === undefined ? {} : { gold: p.gold }), ...(p.hp === undefined ? {} : { hp: p.hp }), ...(p.owes !== true ? {} : { debt: (r) => ({ ...r, blessings: [{ id: "callus", god: "grind", act: 1, debt: 1, awake: false }], owed: [{ id: 1, god: "grind", blessing: "callus", act: 1, from: "stash", road: { his: null, marks: [] } }], nextId: 2 }) }) });
   // A run's map and its place on it, which a fight alone has none of.
   const whole = newRun(game, { seed: seed(n), difficulty: "regular" }).run;
   s.run = { ...whole, relics: s.run.relics, deck: s.run.deck, hp: s.run.hp, gold: s.run.gold, lastEncounter: s.run.lastEncounter, mech: s.run.mech } as typeof s.run;

@@ -6,10 +6,10 @@
 //   - a turn: how it ended (a landing, a ride, a stay with an empty line, the skate), the line's cards and bar then, what
 //     the landing dealt by the Land button's own reckoning (promise 3) with its 720, the Ultimates and the
 //     debts it let go, the riding god trick the Ride on button named, the closing-in hit and what Dead Hang held, the
-//     Grip spent, a wipe-out, decay, the health she lost before her next turn, the debts owed, a Bailiff standing, and,
+//     Grip spent, a wipe-out, decay, the health she lost before her next turn, the debts owed, a daemon standing, and,
 //     where read, how the same turn ends against the matched neutral foes;
 //   - a fight: its act, tier and party, won, run to the turn cap, health and most health in and out, the blessings held
-//     and owed as it started, 720s, Ultimates by kind, debts let go, Bailiffs who came in and
+//     and owed as it started, 720s, Ultimates by kind, debts let go, daemons who came in and
 //     the health their hits took, Velvet stopped at 1, the Receiver, the secret ending;
 //   - a run: its result, its fights, each offer answered, each debt opened with how it ended, the blessings held, its
 //     deck read for its kinds, its parts, its most health, whether it ended free and clear;
@@ -21,7 +21,7 @@ import { SCHEMA, caseDef, cardId, cloneState, contentHash, createLog, finishEnde
 import type { Bot } from "../../../packages/sim/src/index.ts";
 import { flat, hpAfterFight, publicModel } from "../../../packages/sim/src/index.ts";
 import { FIGHTS, FIGHT_KEYS, fight } from "../content/keys.ts";
-import type { BarRead, Blessing, Debt, DebtFrom, DebtRun, DebtState, GodTrick, Kind, LineState, LineView } from "../mechanics/types.ts";
+import type { BarRead, Blessing, Debt, DebtFrom, DebtRun, DebtState, GodTrick, Kind, LineState, LineView, Size } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, barOf, emptyBar, parsePayload } from "../mechanics/types.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { deckBar, deckLead } from "./decks.ts";
@@ -56,9 +56,9 @@ export type TurnRecord = {
   readonly decayed: number;
   /** Health she lost from the turn's end to her next turn. */
   readonly lost: number;
-  /** Debts owed as the turn ended, and whether a Bailiff of hers stood. */
+  /** Debts owed as the turn ended, and whether a daemon of hers stood. */
   readonly owed: number;
-  readonly bailiff: boolean;
+  readonly daemon: boolean;
   /** The same turn's end against the matched neutral foes (LN352's reading); null where it was not read. */
   readonly neutral: TurnEnd | null;
 };
@@ -92,9 +92,9 @@ export type FightRecord = {
   readonly ultimates: Readonly<Record<Kind, number>>;
   /** Debts let go by a feat. */
   readonly letGo: number;
-  /** Bailiffs who came in, and the health their hits took from her. */
-  readonly bailiffs: number;
-  readonly bailiffHp: number;
+  /** daemons who came in, and the health their hits took from her. */
+  readonly daemons: number;
+  readonly daemonHp: number;
   /** The Last Park: Velvet stopped at 1, the Receiver stood up, she skated with Velvet (the secret ending). */
   readonly velvet: boolean;
   readonly receiver: boolean;
@@ -116,8 +116,8 @@ const TAKES = `mech:${DEBT}:take:`;
 const shownOn = (obs: Observation): readonly string[] =>
   ((obs.screen as { readonly hub?: readonly { readonly key: string; readonly by: string }[] }).hub ?? []).filter((h) => h.by === DEBT && h.key.startsWith(TAKES)).map((h) => h.key);
 
-/** One debt of the run and how it ended: let go by a feat, or still owed when the run ended. */
-export type DebtEnd = "letGo" | "owed";
+/** One debt of the run and how it ended: let go by a feat, his daemon beaten (or sold on, at The Bought), or still owed when the run ended. */
+export type DebtEnd = "letGo" | "beaten" | "owed";
 export type DebtRecord = { readonly id: number; readonly god: Kind; readonly blessing: string | null; readonly act: number; readonly from: DebtFrom; readonly end: DebtEnd };
 
 export type RunRecord = {
@@ -194,8 +194,11 @@ const fail = (why: string): never => {
 export const lineOf = (state: GameState): LineState | null => (state.screen.screen === "encounter" ? ((state.screen.enc.mech?.[LINE] as unknown as LineState | undefined) ?? null) : null);
 export const debtOf = (state: GameState): DebtState | null => (state.screen.screen === "encounter" ? ((state.screen.enc.mech?.[DEBT] as unknown as DebtState | undefined) ?? null) : null);
 
+/** The size of whom an act's boss fight has beside him, and so the feat an act asks for the most (mechanics/feats.ts). */
+export const sizeOfAct = (act: number): Size => (act === 1 ? "small" : act === 2 ? "middle" : "great");
+
 /** The debt's run state, or an empty one for a run that has none. */
-export const debtRunOf = (run: RunState): DebtRun => (run.mech?.[DEBT] as unknown as DebtRun | undefined) ?? { blessings: [], owed: [], letGo: [], seen: [], nextId: 1, offer: null, offers: [] };
+export const debtRunOf = (run: RunState): DebtRun => (run.mech?.[DEBT] as unknown as DebtRun | undefined) ?? { blessings: [], owed: [], letGo: [], freed: [], nextId: 1, offer: null, offers: [] };
 
 /** The gods as they stand: the fight's copy in a fight, else the run's. */
 const godsOf = (state: GameState): Pick<DebtState, "blessings" | "owed" | "letGo"> => debtOf(state) ?? debtRunOf(state.run);
@@ -221,8 +224,8 @@ export type StepRead = {
   readonly wipedOut: boolean;
   readonly decayed: number;
   readonly letGo: number;
-  /** Bailiffs who came in, by uid. */
-  readonly bailiffs: readonly number[];
+  /** daemons who came in, by uid. */
+  readonly daemons: readonly number[];
   readonly velvet: boolean;
   readonly receiver: boolean;
   readonly skated: boolean;
@@ -245,7 +248,7 @@ export function readStep(entries: readonly LogEntry[]): StepRead {
     wipedOut: n(LINE_EV.wipedOut).length > 0,
     decayed: n(LINE_EV.decayed).reduce((s, e) => s + e.n, 0),
     letGo: n(DEBT_EV.letGo, DEBT).length,
-    bailiffs: n(DEBT_EV.bailiff, DEBT).flatMap((e) => (e.about?.foe === undefined ? [] : [e.about.foe as number])),
+    daemons: n(DEBT_EV.daemon, DEBT).flatMap((e) => (e.about?.foe === undefined ? [] : [e.about.foe as number])),
     velvet: n(LINE_EV.velvet).length > 0,
     receiver: n(LINE_EV.receiver).length > 0,
     skated: n(LINE_EV.skated).length > 0,
@@ -274,7 +277,7 @@ function endedIn(events: readonly GameEvent[]): "victory" | "loss" | null {
   return e === undefined ? null : e.result;
 }
 
-/** The Bailiffs of her debts standing on the board, by uid. */
+/** The daemons of her debts standing on the board, by uid. */
 const standingIn = (state: GameState): number[] => {
   const d = debtOf(state);
   if (d === null || state.screen.screen !== "encounter") return [];
@@ -334,7 +337,7 @@ export function fightStart(game: Game, f: FightSetup): GameState {
 /** The debt's run state of a placed player free and clear: these blessings held, each debt let go. */
 export function freeAndClear(blessings: readonly { readonly id: string; readonly god: Kind }[], act: number): DebtRun {
   const held: Blessing[] = blessings.map((b, i) => ({ id: b.id as Blessing["id"], god: b.god, act: Math.min(act, Math.floor(i / 2) + 1), debt: i + 1 }));
-  return { blessings: held, owed: [], letGo: held.map((b) => b.debt), seen: [], nextId: held.length + 1, offer: null, offers: [] };
+  return { blessings: held, owed: [], letGo: held.map((b) => b.debt), freed: held.map((b) => b.debt), nextId: held.length + 1, offer: null, offers: [] };
 }
 
 // ---- the seat ---------------------------------------------------------------------------------------------------------
@@ -446,7 +449,7 @@ const landingAt = (view: LineView | null, payload: string) => view?.lands.find((
 type Turn = { -readonly [K in keyof TurnRecord]: TurnRecord[K] };
 
 const blankTurn = (turn: number, neutral: TurnEnd | null): Turn => ({
-  turn, end: "stay", cards: 0, bar: emptyBar(), deals: 0, seven20: false, ultimates: 0, letGo: 0, godTrick: null, closingHit: 0, heldIn: 0, held: 0, heldLanded: 0, grip: 0, wipedOut: false, decayed: 0, lost: 0, owed: 0, bailiff: false, neutral,
+  turn, end: "stay", cards: 0, bar: emptyBar(), deals: 0, seven20: false, ultimates: 0, letGo: 0, godTrick: null, closingHit: 0, heldIn: 0, held: 0, heldLanded: 0, grip: 0, wipedOut: false, decayed: 0, lost: 0, owed: 0, daemon: false, neutral,
 });
 
 /**
@@ -459,12 +462,12 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
   const caseId = start.screen.enc.caseId as string;
   const def = caseDef(game.content, caseId as CaseId);
   const gods = godsOf(start);
-  const sums = { seven20s: 0, letGo: 0, bailiffHp: 0 };
+  const sums = { seven20s: 0, letGo: 0, daemonHp: 0 };
   const ultimates: Record<Kind, number> = { spin: 0, grind: 0, hands: 0, flip: 0 };
   const flags = { velvet: false, receiver: false, skated: false };
-  // Every Bailiff seen in the fight: those standing as it starts (they come in as the fight opens), each the debt says
+  // Every daemon seen in the fight: those standing as it starts (they come in as the fight opens), each the debt says
   // came in, and each the debt's state holds after a step.
-  const bailiffUids = new Set<number>(standingIn(start));
+  const daemonUids = new Set<number>(standingIn(start));
   const turns: TurnRecord[] = [];
   let t: Turn | null = null;
   const close = (): void => {
@@ -475,7 +478,7 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
     tag: meta.tag, fight: caseId, act: def.act, tier: tierOf(game, caseId), party: fightSpecOf(caseId)?.party ?? "?", deck: meta.deck, player: meta.player, seed: meta.seed,
     won, capped, hpStart: start.run.hp, hpEnd, maxHpStart: start.run.maxHp, maxHpEnd: end.run.maxHp,
     blessings: gods.blessings.length, owedStart: gods.owed.length,
-    ...sums, ultimates, bailiffs: bailiffUids.size, ...flags, turns,
+    ...sums, ultimates, daemons: daemonUids.size, ...flags, turns,
   });
   seat.bot.reset();
   let state = start;
@@ -504,7 +507,7 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
       const end = endOf(a.payload, cards);
       const landing = end === "land" ? landingAt(view, a.payload) : null;
       Object.assign(t, {
-        end, cards, bar: barOf(line?.bar ?? {}), heldIn: line?.held ?? 0, owed: godsOf(state).owed.length, bailiff: standingIn(state).length > 0,
+        end, cards, bar: barOf(line?.bar ?? {}), heldIn: line?.held ?? 0, owed: godsOf(state).owed.length, daemon: standingIn(state).length > 0,
         deals: landing?.deals ?? 0, seven20: landing?.seven20 ?? false,
         godTrick: end === "ride" ? (view?.ride.godTrick ?? null) : null,
       } satisfies Partial<Turn>);
@@ -512,12 +515,12 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
     const r = step(game, state, a, { events: true });
     if (!r.ok) throw new Error(`playFight: a legal action was rejected (${legal.key})`);
     const read = readStep(r.events);
-    for (const uid of [...read.bailiffs, ...standingIn(r.state)]) bailiffUids.add(uid);
+    for (const uid of [...read.daemons, ...standingIn(r.state)]) daemonUids.add(uid);
     sums.letGo += read.letGo;
     for (const k of read.ultimates) ultimates[k] += 1;
-    // A Bailiff's acts are labelled by his name, which a content fight's own collectors may share: read only in a fight
-    // where a debt's Bailiff has stood.
-    if (bailiffUids.size > 0) sums.bailiffHp += read.lostTo(namesOf(game, r.state, bailiffUids));
+    // A daemon's acts are labelled by his name, which a content fight's own collectors may share: read only in a fight
+    // where a debt's daemon has stood.
+    if (daemonUids.size > 0) sums.daemonHp += read.lostTo(namesOf(game, r.state, daemonUids));
     flags.velvet ||= read.velvet;
     flags.receiver ||= read.receiver;
     flags.skated ||= read.skated;
@@ -639,10 +642,10 @@ export function playRun(seat: Seat, plan: RunPlan, runSeed: number, meta: RunMet
   }
   closeOffer();
   const r = debtRunOf(state.run);
-  const letGo = new Set(r.letGo);
+  const letGo = new Set(r.letGo), freed = new Set(r.freed);
   const ledger: DebtRecord[] = [...debts.values()]
     .sort((a, b) => a.id - b.id)
-    .map((x) => ({ id: x.id, god: x.god, blessing: x.blessing, act: x.act, from: x.from, end: letGo.has(x.id) ? "letGo" : "owed" }));
+    .map((x) => ({ id: x.id, god: x.god, blessing: x.blessing, act: x.act, from: x.from, end: freed.has(x.id) ? "letGo" : letGo.has(x.id) ? "beaten" : "owed" }));
   const deck = Object.values(state.run.deck).filter((c) => c.lifetime === "run");
   const bar = deckBar(game, deck.map((c) => ({ card: c.card as string, tier: c.tier })));
   const perRun = debtTuning(game).perRun;

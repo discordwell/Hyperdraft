@@ -85,8 +85,6 @@ export type SpotRow = {
   readonly beside?: true;
   /** What he then does goes by his place among them, so his sign says no hit of his. */
   readonly byPlace?: true;
-  /** What the rule leaves alone of whoever stands here and is none of theirs (`theirs`: one of the gods'), in one short sentence on his own sign. A row without it has a rule that holds for him too, or names whom it is about. */
-  readonly passes?: string;
   readonly name: string;
   readonly thing: string;
   /**
@@ -425,9 +423,6 @@ export function theirs(es: EncSim): number[] {
   const debts = new Set(daemonsStanding(es).map((x) => x.uid));
   return es.enc.enemies.filter((e) => e.hp > 0 && !debts.has(e.uid as number)).map((e) => e.uid as number);
 }
-
-/** What stands on one the place's rule passes over: the page has him stand clear of the others for it, with the place's thing struck out over him (client/table.tsx). */
-export const NO_PART = "no_part";
 
 /** Whether an end of the turn leaves one of them down: a landing fells him, and he does not get up again (everybody does once under Encore). */
 export const leavesDown = (end: SpotEnd, uid: number): boolean => end.t !== "ride" && end.landing.fells.includes(uid) && !end.landing.up.includes(uid);

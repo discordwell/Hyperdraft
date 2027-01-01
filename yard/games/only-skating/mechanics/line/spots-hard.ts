@@ -247,7 +247,6 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
     rule: "They hold both ends of the beam. A landing hits the one you land on, and what it has over runs on only to the others at that end. When the last one at an end is gone, the next ones climb up there: first three Crawlers, then a Gorged Crawler. They do nothing else that turn. One who is called up by another comes up at the end where fewer stand. A card that lands on everybody reaches both ends. One of the gods' own stands at neither, and a landing runs on to him from either.",
     more: "What a landing has over runs on only at that end. When an end is empty, the next ones climb up there.",
     comes: "They climb up at an end as soon as it is empty, and do nothing else that turn.",
-    passes: "He stands at neither end, and a landing runs on to him from either.",
     name: "Both ends",
     thing: "beam",
     sign: (_, at) => {
