@@ -522,7 +522,7 @@ function rideSays({ g, s, out, o, line: v }: Look, e: End, p: EndPrice, d: Did):
     } else if ((m = /^(.+) has (\d+) more points for good\.$/.exec(x)) !== null) {
       if (!won && !gained(g, s, d.to).some((y) => y.n === Number(m![2]))) out("ride/learns", `"${x}", and it was ${JSON.stringify(gained(g, s, d.to))}`);
     } else if (/^The Limpet (?:turns|makes) /.test(x)) stamps("ride", x, s, d, out);
-    else if (/^Your flips keep the bar: Four Under\.$/.test(x)) {
+    else if (/^Your flips keep every symbol in your line: Four Under\.$/.test(x)) {
       if (line(d, LINE_EV.decayed).some((y) => y.n > 0)) out("ride/four-under", `"${x}", and decay took some`);
     }
     // What the place does with it is told as it does it.
@@ -692,11 +692,11 @@ function givesNow({ s: before, o, out }: Look, uid: number, d: Did): void {
     const lie = sum((lies ?? []).map((x) => x.points)) - sum(points);
     // Points are told as often as the place counts them, and where its clause gives Block besides, by what lies in the line (`hand/points`).
     const times = mechOf(o)?.line.brings[String(uid)]?.times ?? 1;
-    // "Put a spin on the bar and add 3 to the line for each (5 now)": there are five of them.
+    // "Put a spin in your line and add 3 to the line for each (5 now)": there are five of them.
     const adds = /\bput .+ and (?:add |\+)([\d.]+) to the line for each/i.exec(c!.text), over = (by: number): number => (sums[0] ?? 0) - (n * Number(adds![1])) / by;
     // A Scry looks at as many as there are to draw.
     const pile = encOf(before)!.piles, looks = /\bScry\b/i.test(m[1]!) && pile.window.length + pile.unseen.length < n;
-    const gives = looks || / again /.test(m[1]!) || (goes > 1 && (lie === n || (adds === null && /\bput .+ on the bar for each/i.test(m[1]!) && sum((lies ?? []).flatMap((x) => Object.values(x.put))) >= n))) || (adds !== null ? [1, times].some((by) => over(by) >= 0 && over(by) <= 2 * n) : n === 0 ? sums.length === 0 || besides.has(sums[0]!) || own0 : sums.some((x) => besides.has(x - n)) || (points.length > 1 && sum(points) >= n) || [...points.map((x) => x * times), ...blocks, sum(blocks)].some((x) => x >= n) || (times > 1 && (sums.includes(n / times) || /Block for each too/.test(c!.text))));
+    const gives = looks || / again /.test(m[1]!) || (goes > 1 && (lie === n || (adds === null && /\bput .+ in your line for each/i.test(m[1]!) && sum((lies ?? []).flatMap((x) => Object.values(x.put))) >= n))) || (adds !== null ? [1, times].some((by) => over(by) >= 0 && over(by) <= 2 * n) : n === 0 ? sums.length === 0 || besides.has(sums[0]!) || own0 : sums.some((x) => besides.has(x - n)) || (points.length > 1 && sum(points) >= n) || [...points.map((x) => x * times), ...blocks, sum(blocks)].some((x) => x >= n) || (times > 1 && (sums.includes(n / times) || /Block for each too/.test(c!.text))));
     if (!gives) out("card/now", `${c!.name}: "${m[0]!.trim()}", and it gave ${sums.join() || "nothing"}, for ${points.join() || "no"} points`);
   }
 }

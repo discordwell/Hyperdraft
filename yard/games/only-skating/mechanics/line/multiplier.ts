@@ -60,7 +60,7 @@ const minus = (n: number): string => figure(n).replace("-", "\u2212");
 /** What the rules add of a part for anybody, by what of it is new: several spins at once are said together, and the fourth by its number, for it is what leaps. */
 function newOf(what: TimesPart["what"], was: number, n: number): string {
   const more = n - was;
-  if (more < 0) return "for what comes off the bar";
+  if (more < 0) return "for what comes off your line";
   if (what === "tricks") return more === 1 ? "for the trick" : `for ${numberWord(more)} tricks`;
   if (what === "spin") return was < LEAPS && n >= LEAPS ? "for your fourth spin" : more === 1 ? "for the spin" : `for ${numberWord(more)} spins`;
   // One kind alone adds nothing for that, and is no part of the sum.

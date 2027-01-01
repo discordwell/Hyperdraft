@@ -141,7 +141,7 @@ function chipWords(t: LineChip): TipWords {
     ...(t.stale === undefined ? [] : [staleLine(t.stale)]),
     `${put === "" ? (t.plain ? "A plain card" : "A trick") : capitalize(put)}: ${addsWords(t)}. ${splitOf(t).after > 0 ? "The multiplier doesn't touch the damage." : "It is multiplied when you land."}`,
     ...(t.brings === undefined ? [] : [`${pieceSays(t.brings.adds)} on the multiplier: ${t.brings.why}.`]),
-    ...(lost === 0 ? [] : [`${capitalize(kindsSaid(off, "the"))} came off the bar as you rode on: ${lost === 1 ? "it counts" : "they count"} for the multiplier no more.`]),
+    ...(lost === 0 ? [] : [`${capitalize(kindsSaid(off, "the"))} came off your line as you rode on: ${lost === 1 ? "it counts" : "they count"} for the multiplier no more.`]),
     ...(t.says === undefined ? [] : [t.says]),
     ...(t.asks === undefined ? [] : [asksWords(t.asks)]),
     ...(t.framed === undefined ? [] : [`Stuck to ${t.framed}: it counts only if you land there.`]),
@@ -585,7 +585,7 @@ export const totalWords = (v: LineView, tally: Tally): TipWords => ({ title: `Yo
 export function lineWords(v: LineView, cards: readonly LineChip[], tally: Tally, lands: boolean, each: boolean, coin = 0): TipWords {
   if (v.cards.length === 0) return { title: "Your line", line: `${v.points.tricks > 0 ? `${figure(v.points.tricks)} ${v.points.tricks === 1 ? "point is" : "points are"} on it already${v.points.from === undefined ? "" : `, left by ${andList(v.points.from)}`}. ` : ""}Every card you play goes in here. Nothing hits until you land it.` };
   const how = `${lands ? "Drag it onto the one you want to hit to land it there, or ride on." : "Ride on to end your turn."}${ultimateWords(v.stars)}`;
-  const named = !each ? "" : ` In it: ${cards.filter((c) => c.comes !== true).map((c) => `${c.name} ${addsWords(c)}${c.stale === undefined ? "" : " (stale)"}${KINDS.some((k) => (c.off?.[k] ?? 0) > 0) ? ` (${kindsSaid(c.off!, "the")} came off the bar as you rode on)` : ""}${c.framed === undefined ? "" : ` (${c.framed} has it in a frame: it counts only if you land there)`}`).join(", ")}.`;
+  const named = !each ? "" : ` In it: ${cards.filter((c) => c.comes !== true).map((c) => `${c.name} ${addsWords(c)}${c.stale === undefined ? "" : " (stale)"}${KINDS.some((k) => (c.off?.[k] ?? 0) > 0) ? ` (${kindsSaid(c.off!, "the")} came off your line as you rode on)` : ""}${c.framed === undefined ? "" : ` (${c.framed} has it in a frame: it counts only if you land there)`}`).join(", ")}.`;
   const loses = cards.find((c) => c.loses !== undefined)?.loses?.says;
   return { title: `Your line: ${whole(tally.total)}`, line: `${sumSaid(v, tally)}${stopWords(v)}${coin === 0 ? "" : ` It is your longest line yet: landing it gives you ${coin} coin.`}${stayedWords(v.stayed)}${each && v.times.n !== 1 ? ` The ×${figure(v.times.n)} is ${partsSaid(v.times.parts)}.` : ""}${named}${!each || loses === undefined ? "" : ` ${loses}`}${!each || v.counter === null ? "" : ` ${v.counter}.`} ${how}` };
 }
@@ -672,7 +672,7 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
       >
         <span data-line-tricks="" style={{ position: "absolute", inset: 0, translate: hopped(rises), ...(lifted ? LIFTED : LIES_THERE) }}>
           {lay.loose.held && (
-            <Told off={phone} words={{ title: "On the bar", line: [...(Object.keys(loose).length === 0 ? [] : [`${capitalize(kindsSaid(loose, "a"))} with no card in your line. ${Object.values(loose).reduce((a, b) => a + (b ?? 0), 0) === 1 ? "It counts" : "They count"} for the multiplier.`]), ...(held ? [`${PARTS.hand_me_downs.name}: ${kindsSaid(hand, "a")} in your hand, counted as you land.`] : [])].join(" ") }} attrs={{ "data-loose": "" }} style={place(0)}>
+            <Told off={phone} words={{ title: "In your line, on no card", line: [...(Object.keys(loose).length === 0 ? [] : [`${capitalize(kindsSaid(loose, "a"))} with no card in your line. ${Object.values(loose).reduce((a, b) => a + (b ?? 0), 0) === 1 ? "It counts" : "They count"} for the multiplier.`]), ...(held ? [`${PARTS.hand_me_downs.name}: ${kindsSaid(hand, "a")} in your hand, counted as you land.`] : [])].join(" ") }} attrs={{ "data-loose": "" }} style={place(0)}>
               <span style={drawn}><Loose signs={lying} room={n === 0 ? CARD.w : lay.loose.room} /></span>
             </Told>
           )}

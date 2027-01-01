@@ -29,6 +29,6 @@ export function favourLine(game: Game, { bonus, kinds, readBy }: LineView["spot"
   const first = kinds[0] === k, { many } = KIND_WORD[k];
   return [
     ...(bonus ? [gives(game)[k]] : []),
-    ...(readBy.part && first ? [`Your plain cards are ${many} here: that's ${reader(game)}.`] : readBy.card !== null ? [`${readBy.card} puts ${many} on the bar here.`] : readBy.part && !bonus ? [`This place favours ${many} too. ${reader(game)} goes by the first.`] : []),
+    ...(readBy.part && first ? [`Your plain cards are ${many} here: that's ${reader(game)}.`] : readBy.card !== null ? [`${readBy.card} puts ${many} in your line here.`] : readBy.part && !bonus ? [`This place favours ${many} too. ${reader(game)} goes by the first.`] : []),
   ].join(" ");
 }

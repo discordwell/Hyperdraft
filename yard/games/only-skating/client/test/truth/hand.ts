@@ -52,7 +52,7 @@ export function named(s: GameState, only: number | null = null, o: SkateObs = cl
     const has = mechOf(client.engine.observe(done(r.state)))?.line.mark?.has, taken = has?.uid === (h.uid as number) && mech!.line.mark?.has?.uid !== has.uid ? has.points : 0;
     if (chips.length === 0) return [];
     // "(3 now)" after "a spin on the bar and 5 to the line for each foe" is how many foes there are, and 15 points.
-    const nothing = scoresNothing(stamp), each = / on the bar (?:for every [^.]*? )?and (?:add |\+)([\d.]+) to the line for each(?:[^.]|\.\d)*\((\d+) now\)/.exec(h.text);
+    const nothing = scoresNothing(stamp), each = / in your line (?:for every [^.]*? )?and (?:add |\+)([\d.]+) to the line for each(?:[^.]|\.\d)*\((\d+) now\)/.exec(h.text);
     const counts = nothing ? undefined : each !== null ? String(Number(each[1]) * Number(each[2])) : / to the line(?:[^.]|\.\d)*\((\d+|\?) now\)/.exec(h.text)?.[1];
     // Points another card of hers lays on this one as it is played (Grudge, for the Grip it spends) are in that one's words, and so
     // is that it happens again for a hit it brings on her (Stunt Double); so are those it has once it has landed the line (Hair Trigger, with Bolts).

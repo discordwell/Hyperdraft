@@ -292,7 +292,7 @@ export function termsFor(g: Game): GameTerms {
 
   /** Spin's god trick is a landing, the 720; the other kinds' are what a ride gets when that kind leads the bar (line/words.ts `godTrickRules`; fork god-tricks closed on `lead` at T5 r7). */
   const riding = (["grind", "hands", "flip"] as const).filter((k) => has(GOD_TRICK_RULE[k]));
-  const ridingWords = riding.length === 0 ? "" : ` A ride gets ${list(riding.map((k) => GOD_TRICK_OF[k])).replace(/ and /, " or ")} when ${list(riding.map((k) => KIND_WORD[k].many)).replace(/ and /, " or ")} lead the bar.`;
+  const ridingWords = riding.length === 0 ? "" : ` A ride gets ${list(riding.map((k) => GOD_TRICK_OF[k])).replace(/ and /, " or ")} when ${list(riding.map((k) => KIND_WORD[k].many)).replace(/ and /, " or ")} lead your line.`;
 
   /** A mark of the line's rules (`line.marks`): all it says after the mark's own name, up to the next mark. */
   const mark = (id: string, name: string): Draft => {
@@ -322,13 +322,13 @@ export function termsFor(g: Game): GameTerms {
     kindTerm("spin", "Spin is for big damage. Each one multiplies your landing.", ["line.spin", "line.ultimate", "line.spot-spin"]),
     kindTerm("grind", "Grind is for Block. Most grind tricks gain some.", ["line.last-rail", "line.spot-grind"]),
     kindTerm("hands", "Gives 1 Grip. A Grip saves you from a wipe-out while you ride.", ["line.grip", "line.wipe-out", "line.dead-hang", "line.spot-hands"]),
-    kindTerm("flip", "Flip protects your line. Each goes in place of another symbol when the bar decays.", ["line.decay", "line.four-under", "line.spot-flip"]),
+    kindTerm("flip", "Flip protects your line. Each goes in place of another symbol when your line decays.", ["line.decay", "line.four-under", "line.spot-flip"]),
     {
       id: "trick",
       name: "Trick",
       kind: "term",
       forms: ["trick", "tricks"],
-      short: "A card that puts a symbol on the bar. A plain Ollie puts none.",
+      short: "A card that puts a symbol in your line. A plain Ollie puts none.",
       rules: only("line.trick"),
     },
     {
@@ -340,7 +340,7 @@ export function termsFor(g: Game): GameTerms {
       rules: only("line.trick", "line.landing"),
     },
     // What a beginner opens first: what makes the multiplier, and no rule that a trick, Decay or a landing says on a page of its own.
-    { id: "bar", name: "Bar", kind: "term", forms: ["bar"], short: "Where your tricks' symbols go. It empties when you land.", rules: only("line.mix", "line.spin", "line.decay"), page: [...only("line.mix").map((id) => rules.get(id)!), ...about("line.decay", "the bar loses"), ...about("line.decay", "Each flip")] },
+    { id: "bar", name: "Symbols", kind: "term", forms: ["symbol", "symbols"], short: "Spins, grinds, hand tricks and flips: what your tricks put in your line. Each makes the landing bigger, and then they are gone.", rules: only("line.mix", "line.spin", "line.decay"), page: [...only("line.mix").map((id) => rules.get(id)!), ...about("line.decay", "your line loses"), ...about("line.decay", "Each flip")] },
     { id: "line", name: "Line", kind: "term", forms: ["line"], short: "What your cards add up to. Nothing hits until you land it.", rules: only("line.trick", "line.end", "line.end-of-fight"), glyph: "line" },
     { id: "land", name: "Land", kind: "term", forms: ["land", "lands", "landing", "landings", "landed"], short: "Landing ends your turn. The whole line hits the foe you pick.", rules: only("line.landing", "line.end", "line.spin", "line.words"), glyph: "land" },
     { id: "style", name: STYLE, kind: "keyword", forms: [STYLE, `${STYLE}s`], short: "It stays in play until the fight ends.", rules: only("line.style") },
@@ -359,7 +359,7 @@ export function termsFor(g: Game): GameTerms {
       name: "Decay",
       kind: "term",
       forms: ["decay", "decays"],
-      short: "Riding on takes a spin, a grind and a hand trick off the bar. Each flip goes in place of one.",
+      short: "Riding on takes a spin, a grind and a hand trick off your line. Each flip goes in place of one.",
       rules: only("line.decay", "line.four-under", "line.spot-flip"),
       glyph: "decay",
     },
@@ -432,7 +432,7 @@ export function termsFor(g: Game): GameTerms {
       name: f.ultimate.name,
       kind: "term",
       forms: [f.ultimate.name, `${f.ultimate.name}s`],
-      short: `${Count(f.ultimate.of)} of one kind on the bar as you land: spin's is the ${GOD_TRICK_NAME.seven20}. Right in front of ${SENT[f.ultimate.wants]} it sends him home.`,
+      short: `${Count(f.ultimate.of)} of one kind in your line as you land: spin's is the ${GOD_TRICK_NAME.seven20}. Right in front of ${SENT[f.ultimate.wants]} it sends him home.`,
       rules: only("line.ultimate", "line.ultimate-bonus", "debt.feat", "debt.feats"),
       glyph: "ultimate",
     },
@@ -441,7 +441,7 @@ export function termsFor(g: Game): GameTerms {
       name: f.hatTrick.name,
       kind: "term",
       forms: [f.hatTrick.name],
-      short: `One each of ${numberWord(f.hatTrick.kinds)} kinds on the bar as you land. Right in front of ${SENT[f.hatTrick.wants]} it sends him home.`,
+      short: `One each of ${numberWord(f.hatTrick.kinds)} kinds in your line as you land. Right in front of ${SENT[f.hatTrick.wants]} it sends him home.`,
       rules: only("debt.feat", "debt.feats"),
     },
     {
@@ -449,7 +449,7 @@ export function termsFor(g: Game): GameTerms {
       name: f.fourByFour.name,
       kind: "term",
       forms: [f.fourByFour.name],
-      short: `${Count(f.fourByFour.of)} of one kind and one each of the other ${numberWord(f.fourByFour.others)} on the bar as you land. Right in front of ${SENT[f.fourByFour.wants]} it sends him home.`,
+      short: `${Count(f.fourByFour.of)} of one kind and one each of the other ${numberWord(f.fourByFour.others)} in your line as you land. Right in front of ${SENT[f.fourByFour.wants]} it sends him home.`,
       rules: only("debt.feat", "debt.feats"),
     },
     {
@@ -457,7 +457,7 @@ export function termsFor(g: Game): GameTerms {
       name: f.groove.name,
       kind: "term",
       forms: [f.groove.name, `${f.groove.name}s`, f.groove.name.replace(/ Groove$/, ""), "Groove", "Grooves"],
-      short: `${Count(f.groove.of)} of each kind on the bar as you land. Right in front of ${SENT[f.groove.wants]} it sends him home.`,
+      short: `${Count(f.groove.of)} of each kind in your line as you land. Right in front of ${SENT[f.groove.wants]} it sends him home.`,
       rules: only("debt.feat", "debt.feats"),
     },
     {
@@ -465,7 +465,7 @@ export function termsFor(g: Game): GameTerms {
       name: f.eightByFour.name,
       kind: "term",
       forms: [f.eightByFour.name],
-      short: `${capitalize(numberWord(f.eightByFour.grooves))} ${f.groove.name}s in one line: ${numberWord(f.eightByFour.of)} of each kind on the bar as you land.`,
+      short: `${capitalize(numberWord(f.eightByFour.grooves))} ${f.groove.name}s in one line: ${numberWord(f.eightByFour.of)} of each kind in your line as you land.`,
       rules: only("debt.feats", "line.velvet"),
     },
     {

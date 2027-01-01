@@ -37,8 +37,8 @@ const spins = t.seven20 + 4 * t.adds.perTrick;
 const HOW: OwnEntries["how"] = {
   turn: [
     { head: "Look what is coming", text: "The signs over a foe say what it does once your turn is over, and how hard it hits.", shows: ["e:trooper", "glyph:hit"] },
-    { head: "Build a line", text: `You have ${numberWord(tuning.draw)} cards and ${numberWord(eco.energy)} energy. A card you play hits nobody yet. Its points go into your line, and its symbols go up on the bar.`, shows: ["c:ollie_180", "c:five_o", "glyph:line"] },
-    { head: "Make it bigger", text: `Every symbol on the bar multiplies the yellow numbers in your line. The white ones are added after that. Mix the four kinds, or stack one: ${numberWord(4)} spins alone make them ${numberWord(spins)} times as big.`, shows: ["glyph:spin", "glyph:grind", "glyph:hands", "glyph:flip"] },
+    { head: "Build a line", text: `You have ${numberWord(tuning.draw)} cards and ${numberWord(eco.energy)} energy. A card you play hits nobody yet. Its points and its symbols go into your line.`, shows: ["c:ollie_180", "c:five_o", "glyph:line"] },
+    { head: "Make it bigger", text: `Every symbol in your line multiplies the yellow numbers in your line. The white ones are added after that. Mix the four kinds, or stack one: ${numberWord(4)} spins alone make them ${numberWord(spins)} times as big.`, shows: ["glyph:spin", "glyph:grind", "glyph:hands", "glyph:flip"] },
     { head: "Get your guard up", text: "Block stops their hits until your next turn starts. Play it first, because your turn is over as soon as you land.", shows: ["c:brace", "glyph:guard"] },
     { head: "Land it", text: "Drag the line onto a foe. He takes all of it, and what is left over when he falls goes on to the next one. Then the foes have their turn, and you start a new line.", shows: ["glyph:land", "e:trooper"] },
     { head: "Or ride on", text: "You keep the line for your next turn and make it bigger still. The foes have their turn now, and the line loses a few of its symbols.", shows: ["glyph:ride", "glyph:decay"] },
@@ -149,7 +149,7 @@ const GROUPS: OwnEntries["groups"] = [
   { id: "grind", name: "Grinds", line: "They guard you, and some turn your guard into a hit." },
   { id: "hands", name: "Hand tricks", chip: "Hands", line: "They keep you on the board, so you can wait and build a bigger line." },
   { id: "flip", name: "Flips", line: "Quick and cheap. They keep your symbols up when you ride on." },
-  { id: "mixed", name: "More than one kind", chip: "Mixed", line: "Two symbols or more on one card, for a bar with all four kinds." },
+  { id: "mixed", name: "More than one kind", chip: "Mixed", line: "Two symbols or more on one card, for a line with all four kinds." },
   { id: "plain", name: "Plain cards", chip: "Plain", line: "No symbol. They guard you, draw cards, or add damage that nothing multiplies." },
   { id: "styles", name: "Styles", line: "Play one, and it helps you until the fight ends." },
   { id: "junk", name: "Only on Hard", chip: "Junk", line: "It starts in your deck, and nothing takes it out." },

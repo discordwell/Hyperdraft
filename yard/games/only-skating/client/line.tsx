@@ -71,10 +71,10 @@ const KIND_FOR: Readonly<Record<Kind, string>> = {
  * name of it before that. A fresh player (2026-12-24) read "Four Under" and "Ultimate" before anything had said what they are.
  */
 export const GOD_TRICK_WORDS: Readonly<Record<Kind, string>> = {
-  spin: "Four spins on the bar make the multiplier leap. Landed, that's a 720.",
-  grind: "Four grinds on the bar, more than of any other kind: ride on, and your Block stays up.",
-  hands: "Four hand tricks on the bar, more than of any other kind: ride on, and the closing-in hit hangs over you until you come down.",
-  flip: "Four flips on the bar, more than of any other kind: ride on, and nothing comes off it.",
+  spin: "Four spins in your line make the multiplier leap. Landed, that's a 720.",
+  grind: "Four grinds in your line, more than of any other kind: ride on, and your Block stays up.",
+  hands: "Four hand tricks in your line, more than of any other kind: ride on, and the closing-in hit hangs over you until you come down.",
+  flip: "Four flips in your line, more than of any other kind: ride on, and nothing comes off it.",
 };
 
 // ---- a thing that anchors its term (LN496) --------------------------------------------------------------------------------
@@ -244,7 +244,7 @@ export function spotLine(s: LineView["spot"]): string {
   if (s.trick !== null) return `Where this fight is skated. ${s.trick.rule}`;
   if (s.bare) return "Where this fight is skated. It helps no kind of trick.";
   if (!s.bonus) return "Where this fight is skated. Its bonus is eaten for this fight.";
-  const ultimate = s.ultimate ? " The second trick of a kind you play in a turn puts one more of that kind on the bar." : "";
+  const ultimate = s.ultimate ? " The second trick of a kind you play in a turn puts one more of that kind in your line." : "";
   return `Where this fight is skated. It favours ${s.kinds.map((k) => KIND_NAME[k].many).join(" and ")}. ${s.kinds.map((k) => KIND_FOR[k]).join(" ")}${ultimate}`;
 }
 /** Whether the spot's bonus has been eaten: one with a trick of its own, or bare floor, has none to eat. */
