@@ -244,7 +244,7 @@ export const partWide = (p: SeenPart, h: number, all = false, words = false): nu
   const word = words ? wordOf(p) : null;
   if (word !== null) return h * (0.42 * WORDED * word.name.length + 0.16 + 0.32 * word.says.length);
   const stays = p.stays === undefined ? 0 : h * (0.09 + 0.3 * p.stays.length);
-  if (p.part.gives !== undefined) return h * 1.7;
+  if (p.part.gives !== undefined) return h * 1.9;
   if (all || bare(p)) return h * 0.82 + stays;
   const n = figureOf(p.n).length;
   switch (p.part.why) {

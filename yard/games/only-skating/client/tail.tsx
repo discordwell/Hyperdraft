@@ -42,10 +42,10 @@ export function Board(props: { readonly form: Form }) {
   );
 }
 
-/** Where things stand on the tail, in the px it was drawn in: its word, the price, what is most of that, and the tape; `two`: the price and its parts where those take two rows; `line`: the price, what the ride keeps of her line, and the parts under both. */
+/** Where things stand on the tail, in the px it was drawn in: its word, the price, what is most of that, and the tape; `two`: the price and its parts where those take two rows; `line`: the price, what the ride keeps of her line, and the parts under both, in one row. */
 const ON = {
   desk: { w: 236, h: 262, right: -4, top: 674, word: { x: 48, w: 156, y: 40, f: 45 }, price: { x: 48, w: 156, y: 95, h: 82, f: 54 }, parts: { x: 48, w: 148, y: 184, h: 34, gap: 16, least: 0.9, rim: 0.84 }, tape: { x: 6, right: 14, y: 96, h: 30 }, why: { y: 144, h: 42 }, two: { price: { x: 48, w: 156, y: 90, h: 76, f: 50 }, parts: 173 }, line: { price: { x: 48, w: 156, y: 84, h: 66, f: 45 }, keeps: { x: 48, w: 156, y: 153, h: 36, f: 40, word: 21 }, parts: 194 } },
-  phone: { w: 124, h: 138, right: -2, top: 253, word: { x: 24, w: 84, y: 20, f: 27 }, price: { x: 20, w: 88, y: 49, h: 46, f: 31 }, parts: { x: 27, w: 82, y: 99, h: 20, gap: 8, least: 0.9, rim: 0.78 }, tape: { x: 4, right: 8, y: 51, h: 17 }, why: { y: 74, h: 26 }, two: { price: { x: 20, w: 88, y: 46, h: 38, f: 26 }, parts: 88 }, line: { price: { x: 20, w: 88, y: 43, h: 36, f: 25 }, keeps: { x: 20, w: 88, y: 80, h: 22, f: 23, word: 13 }, parts: 104 } },
+  phone: { w: 124, h: 138, right: -2, top: 253, word: { x: 24, w: 84, y: 18, f: 26 }, price: { x: 20, w: 88, y: 49, h: 46, f: 31 }, parts: { x: 27, w: 82, y: 99, h: 20, gap: 8, least: 0.9, rim: 0.78 }, tape: { x: 4, right: 8, y: 51, h: 17 }, why: { y: 74, h: 26 }, two: { price: { x: 20, w: 88, y: 46, h: 38, f: 26 }, parts: 88 }, line: { price: { x: 20, w: 88, y: 46, h: 34, f: 24 }, keeps: { x: 20, w: 88, y: 81, h: 22, f: 23, word: 13 }, parts: 103 } },
 } as const;
 
 /** Parts whose number stands bare, in no splash. */
@@ -62,7 +62,7 @@ const ownSign = (p: SeenPart): boolean => p.part.why !== "closes" && p.part.why 
 /** One row of parts as large as they are drawn, smaller where they need that, and in two rows before they are too small to read. */
 function partsIn(parts: readonly SeenPart[], z: { readonly w: number; readonly h: number; readonly gap: number; /** Under so much of their size they lie in two rows. */ readonly least: number; readonly rim: number }, comes: Comes | null = null, text = 1): { readonly rows: readonly (readonly SeenPart[])[]; readonly h: number } {
   const wide = (row: readonly SeenPart[]): number => row.reduce((n, p) => n + partWide(p, z.h, isAll(p, comes, parts), true), z.gap * (row.length - 1));
-  const room = endsBare(clearOfRim(parts)) ? z.rim : 1, one = Math.min(1, (room * z.w) / Math.max(1, wide(parts)));
+  const room = endsBare(clearOfRim(parts)) || z.least === 0 ? z.rim : 1, one = Math.min(1, (room * z.w) / Math.max(1, wide(parts)));
   // In larger words (Settings, TEXT) one row is as much larger as ends well before the tail's round end.
   if (one >= z.least || parts.length < 2) return { rows: [clearOfRim(parts)], h: z.h * Math.max(one, Math.min(1 + Math.min(1, 23 / z.h) * (text - 1), (Math.min(0.85, room) * z.w) / Math.max(1, wide(parts)))) };
   // The wider of them above, since the tail's round end takes of the lower one.
@@ -90,7 +90,7 @@ const keepsSaid = (k: Keeps): string => (k.n === UNSURE ? "?" : figure(k.n));
 
 /** The tail with a word on it and what that costs her. `cannot`: it takes no press now; `why`: the tape over it says so, and what for. */
 function TailFace(props: { readonly form: Form; readonly word: string; readonly cannot: boolean; readonly comes?: Comes | null; /** The end it is the price of. */ readonly of?: End | null; readonly block?: number; readonly would?: boolean; readonly parts?: readonly SeenPart[]; readonly keeps?: Keeps | null; readonly thing?: string | null; readonly why?: ReactNode; readonly children?: ReactNode }) {
-  const z = ON[props.form], { word, cannot, comes = null, keeps = null } = props, parts = (props.parts ?? []).filter(ownSign), laid = partsIn(parts, z.parts, comes, useTextFactor());
+  const z = ON[props.form], { word, cannot, comes = null, keeps = null } = props, parts = (props.parts ?? []).filter(ownSign), laid = partsIn(parts, keeps === null ? z.parts : { ...z.parts, least: 0 }, comes, useTextFactor());
   // A phone's tail has no room for a name that can be read.
   const named = useNamed() && props.form === "desk" && parts.length > 0;
   const two = laid.rows.length > 1, price = keeps !== null ? z.line.price : two ? (named ? NAMED.price : z.two.price) : z.price, partsAt = { ...z.parts, y: keeps !== null ? z.line.parts : two ? (named ? NAMED.parts : z.two.parts) : z.parts.y };
@@ -113,7 +113,7 @@ function TailFace(props: { readonly form: Form; readonly word: string; readonly 
         <span data-ride-parts="" style={{ ...centred(partsAt), flexDirection: "column", minHeight: u(z.parts.h), gap: u(1) }}>
           {laid.rows.map((row, r) => (
             // The lower of two a little to the left: the tail's round end lay under its last splash.
-            <span key={r} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: u((z.parts.gap * laid.h) / z.parts.h), marginRight: r > 0 ? u(z.parts.h * 0.4) : laid.rows.length === 1 && (endsBare(row) || row[0]?.part.why === "energy") ? u(z.parts.w * (1 - z.parts.rim)) : undefined }}>
+            <span key={r} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: u((z.parts.gap * laid.h) / z.parts.h), marginRight: r > 0 ? u(z.parts.h * 0.4) : laid.rows.length === 1 && (endsBare(row) || keeps !== null) ? u(z.parts.w * (1 - z.parts.rim)) : undefined }}>
               {row.map((p, i) => <NamedIn key={p.key} name={named && p.part.why !== "grip" && p.part.why !== "energy" ? PART_NAME[p.part.why] : null} px={NAMED.px}><PartTold part={p} h={laid.h} thing={props.thing ?? null} star={(r * 3 + i) * 3 + 2} all={isAll(p, comes, parts)} words /></NamedIn>)}
             </span>
           ))}
