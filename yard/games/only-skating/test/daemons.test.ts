@@ -194,3 +194,15 @@ it("none of the bigger ones, no axe and no whip comes down on a fight's first tu
     expect(daemons.every((d) => d.hits === 0)).toBe(true);
   }
 });
+
+it("a fight under a mark pays twice what it would, and as much as the map said", () => {
+  for (const act of ACTS) {
+    const before = DEBTS[`mark-${act}-grind`]!(1), id = keysOf(before).find((k) => k.startsWith("travel:"))!.slice("travel:".length), stop = (s: GameState) => observe(game, s).run.map!.stops.find((x) => x.id === id)!;
+    const free = structuredClone(before);
+    for (const d of debtRunIn(free.run).owed) (d.road as { marks: readonly string[] }).marks = [];
+    const said = stop(before).pays!.goldRange!, once = stop(free).pays!.goldRange!;
+    expect([said.min, said.max]).toEqual([once.min * 2, once.max * 2]);
+    const fight = into(before), paid = wonHere(fight).run.gold - fight.run.gold;
+    expect(paid >= said.min && paid <= said.max, `act ${act}: ${paid} of ${said.min} to ${said.max}`).toBe(true);
+  }
+});

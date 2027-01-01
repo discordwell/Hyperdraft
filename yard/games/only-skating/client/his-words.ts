@@ -4,7 +4,7 @@
 import { capitalize } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
-import { MARK_SAYS } from "../mechanics/line/marks.ts";
+import { MARK_PAYS, MARK_SAYS } from "../mechanics/line/marks.ts";
 import { numberWord } from "../mechanics/line/say.ts";
 import type { GiftPrice } from "../mechanics/debt/price.ts";
 import { comerWords } from "../mechanics/debt/price.ts";
@@ -19,7 +19,7 @@ const forWhat = (x: Stood): string => (x.gift === null ? godName(x.god) : blessi
 /** His own stop's title and words. */
 export const himWords = (x: Stood): { readonly title: string; readonly line: string } => ({ title: `${capitalize(x.comer?.name ?? godName(x.god))}, for ${forWhat(x)}`, line: x.comer === null ? "" : comerWords(x.comer) });
 /** What a fight says more of under a mark. */
-export const markWords = (god: Kind): string => `${capitalize(godName(god))}'s mark hangs there. ${MARK_SAYS[god]}`;
+export const markWords = (god: Kind): string => `${capitalize(godName(god))}'s mark hangs there. ${MARK_SAYS[god]} ${MARK_PAYS}`;
 /** A gift's price in a sentence or two, for a slip that is pointed at: its road and who stands on it are to be seen. */
 export function slipWords(p: GiftPrice): string {
   if (p.gate === null) return `Somebody collects it in the last fight, and stands on ${p.block} more Block for it.`;
