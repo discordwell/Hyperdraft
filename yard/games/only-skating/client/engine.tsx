@@ -10,7 +10,7 @@
 // gods (`gods`) and the tricks the Wrights hold (`seized`) beside it (turn.tsx). Every file is .tsx so the
 // harness's own TypeScript project (harness/tsconfig.json, `**/*.ts`) does not compile it without the DOM.
 
-import type { Action, Difficulty, EventBlock, GameEvent, GameState, Profile, RunSetup } from "../../../packages/core/src/index.ts";
+import type { Action, Difficulty, EventBlock, GameEvent, GameState, Observation, Profile, RunSetup } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE, SCHEMA, contentHash, continueRetired, dealTable, foldEvents, gameForRun, knownVariant, legalAction, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, runBegins, seed, statusTableOf, step, variantsOf, withOpenStarted, withOpened } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Did, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
@@ -18,9 +18,12 @@ import { game } from "../content/index.ts";
 import { heldBy } from "../mechanics/line/fit.ts";
 import { wholeSave } from "../mechanics/saved.ts";
 import { lineRunOf } from "../mechanics/state.ts";
-import type { LineState } from "../mechanics/types.ts";
+import { blessingDef } from "../mechanics/debt/blessings.ts";
+import { debtTuning } from "../mechanics/debt/tuning.ts";
+import type { Kind, LineState } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
 import { chanceOf } from "./chance.ts";
+import { daemonsSeen } from "./daemons-seen.ts";
 import { NEW_DIARY, diaryAfter } from "./diary.ts";
 import { DOORS, ROOMS } from "./doors.ts";
 import type { Shape, SkateState } from "./shape.tsx";
@@ -49,6 +52,9 @@ const readsAs = (state: SkateState, read: Shape["obs"]): Shape["obs"] => {
   return obs;
 };
 
+/** Whose gifts are held out to her now. */
+const offeredGods = ({ screen }: Observation): readonly Kind[] => [...new Set(("hub" in screen ? (screen.hub ?? []) : []).flatMap((h) => ((r) => (r?.t === "take" ? [blessingDef(r.id, debtTuning(game)).god] : []))(readHub(h.key as string))))];
+
 /** A state as its page has it, but for what is written down of the run. */
 function look(state: GameState): Shape["obs"] {
   const g = played(state);
@@ -57,7 +63,7 @@ function look(state: GameState): Shape["obs"] {
   const tally = obs.screen.view === "over" ? lineRunOf(state.run)?.tally : undefined;
   const barred = obs.screen.view === "over" || obs.screen.view === "encounter" ? undefined : lineRunOf(state.run)?.refused;
   const inFight = state.screen.screen === "encounter" ? (state.screen.enc.mech?.[LINE] as unknown as LineState | undefined) : undefined, marks = (inFight ?? lineRunOf(state.run))?.marks;
-  return { ...freeInDeck(state, obs), turn: turnIn(g, state, obs), gods: godsIn(g, state, obs), seized: seizedOf(state, obs), held: heldBy(state.run), ...(marks === undefined ? {} : { marks }), ...(trace === null ? {} : { trace }), ...(barred === undefined ? {} : { barred }), ...(tally === undefined ? {} : { tally }) };
+  return { ...freeInDeck(state, obs), turn: turnIn(g, state, obs), gods: godsIn(g, state, obs), daemons: daemonsSeen(g, state.run, offeredGods(obs)), seized: seizedOf(state, obs), held: heldBy(state.run), ...(marks === undefined ? {} : { marks }), ...(trace === null ? {} : { trace }), ...(barred === undefined ? {} : { barred }), ...(tally === undefined ? {} : { tally }) };
 }
 const observed = (state: SkateState): Shape["obs"] => readAs.get(state) ?? readsAs(state, look(state));
 

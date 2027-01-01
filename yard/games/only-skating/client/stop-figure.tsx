@@ -24,7 +24,7 @@ export const nameOfFoe = (foe: string, g: Game = game): string => stops.nameOfFo
 export const endsOnTheCook = (map: Parameters<typeof stops.endsOnTheCook>[1]): boolean => stops.endsOnTheCook(game, map);
 
 /** A picture cut close to what it shows, so its foot is the thing's own; `dark`: somebody, and not yet known who. */
-type Stands = { readonly art: string; readonly dark?: true };
+type Stands = { readonly art: string; readonly dark?: true; /** Known, and seen as a black shape alone. */ readonly shape?: true };
 
 /** Whose shape somebody has who is not known yet, by the act: a soldier's in the city and at the front, and in the dome, where no soldier has followed her, one of its lord's own. */
 const UNKNOWN = (act: number | undefined): string => (act === 3 ? "deep_attendant" : "trooper");
@@ -44,7 +44,7 @@ const SHADE = "brightness(0)";
  * to the right of that middle, for one who may be broader than it: he stands as near the middle as it lets him.
  */
 export function StopFigure(props: { readonly who: Stands; readonly most: { readonly tall: number; readonly broad: number }; readonly edge?: number }): ReactNode {
-  const { who: { art, dark }, most: { tall, broad }, edge } = props, url = useStore().game.art.picture(art);
+  const { who: { art, dark, shape }, most: { tall, broad }, edge } = props, url = useStore().game.art.picture(art);
   if (url === null) return null;
   const figure = (
     <Img
@@ -52,7 +52,7 @@ export function StopFigure(props: { readonly who: Stands; readonly most: { reado
       aria-hidden="true"
       data-stands={art}
       {...(dark === true ? { "data-dark": "" } : {})}
-      style={{ position: "absolute", top: -tall, height: tall, ...(edge === undefined ? { left: -broad / 2, width: broad, maxWidth: "none" } : { left: 0, width: "auto", maxWidth: broad, transform: `translateX(min(-50%, calc(${edge}px - 100%)))` }), objectFit: "contain", objectPosition: "50% 100%", pointerEvents: "none", ...(dark === true ? { filter: SHADE, opacity: 0.86 } : {}) }}
+      style={{ position: "absolute", top: -tall, height: tall, ...(edge === undefined ? { left: -broad / 2, width: broad, maxWidth: "none" } : { left: 0, width: "auto", maxWidth: broad, transform: `translateX(min(-50%, calc(${edge}px - 100%)))` }), objectFit: "contain", objectPosition: "50% 100%", pointerEvents: "none", ...(dark === true || shape === true ? { filter: SHADE, opacity: shape === true ? 0.94 : 0.86 } : {}) }}
     />
   );
   // Regression (played by thumb, 2026-12-28): eight black soldiers, and nothing on the page said that they are whoever.
