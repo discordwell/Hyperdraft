@@ -5,6 +5,7 @@
 
 import type { Acts } from './foes.ts';
 import { looksLike } from '../../../content/keys.ts';
+import { standsIn } from '../../stands-in.ts';
 import { SHEETS, type Sheet } from './sheets.ts';
 
 /** Steel is painted darker than her coat and her face: so much lighter, and it stands in the same fire. */
@@ -20,10 +21,11 @@ function person(sheet: string, looks: Looks = {}, more: Partial<Acts> = {}): Per
   const moves = Object.fromEntries(Object.entries(looks).map(([name, l]) => { const [drawn, lands] = typeof l === 'string' ? [l, l] : l; return [name, { drawn, lands }]; }));
   return { sheet, acts: { stands: 'stands', walks: ['stands', 'stands'], hit: 'hit', kneels: 'kneels', lies: 'lies', shows: {}, blows: { any: { drawn: 'draws', lands: 'lands' } }, moves, ...more } };
 }
+export const sheetOf = (name: string): Sheet | null => (SHEETS as Readonly<Record<string, Sheet>>)[name] ?? null;
 const BLOW = ['draws', 'lands'] as const;
 
-/** The gods' daemons until each has a sheet of his own: on that of whoever collected for his god before, every blow done as his was (`special` is what each of those who are like another has as his own, art/painted/people.json `like`). */
-const collector = (god: string, ...moves: readonly string[]): Person => person(`bailiff_${god}`, Object.fromEntries(moves.map((m) => [m, ['draws', 'special']])));
+/** One of the gods' own: in his own sheet, or until that is laid in that of who collected for his god before (../../stands-in.ts). He leaves in a way of his own, and has one blow unless a row says more. */
+const daemon = (sheet: string, looks: Looks = {}, more: Partial<Acts> = {}): Person => (sheetOf(sheet) === null ? person(standsIn(sheet), {}, more.leaps === undefined ? {} : { leaps: more.leaps }) : person(sheet, looks, { goes: 'goes', ...more }));
 const BROTHERS: Person = { ...person('brother', {}, { boss: true }), pair: true };
 /** A sign stands where he nailed it up, and the hand that holds its post whips it down at her. */
 const sign = (sheet: string): Person => person(sheet, {}, { rooted: true, strikes: 'hits' });
@@ -84,17 +86,15 @@ const WHO: Readonly<Record<string, Person>> = {
   oathless: person('oathless', { 'Great Swing': BLOW, Backswing: BLOW, 'Offer the Pen': 'second' }),
   lord: LORD, lord_collection: LORD, lord_deep: LORD,
   // ---- whoever is owed, and the last ----
-  // Until he is painted each has the pictures of who collected for his god before (content/keys.ts `looks`).
-  bailiff_spin: person('bailiff_spin'), bailiff_grind: person('bailiff_grind'), bailiff_hands: person('bailiff_hands'), bailiff_flip: person('bailiff_flip'),
-  skinner: collector('spin', 'Swing'), hill_bomb: collector('spin', 'Run Her Down'), butchers_bill: collector('spin', 'Axe', 'Chain'),
-  weeper: collector('grind', 'Lean on Her'), good_boy: collector('grind', 'Jump Up'), old_bellyful: collector('grind', 'Ring the Bell'),
-  heel: collector('flip', 'Come Down'), seen_it: collector('flip', 'Whip'), too_much: collector('flip', 'Four Arms'),
-  two_for_one: collector('hands', 'Hand It Over'), two_for_one_half: collector('hands', 'Want It Back'), fine_print: collector('hands', 'Read It Out'), told_you_so: collector('hands', 'Staff'),
+  skinner: daemon('skinner'), hill_bomb: daemon('hill_bomb'), butchers_bill: daemon('butchers_bill', { Axe: BLOW, Chain: 'second' }, { boss: true }),
+  weeper: daemon('weeper'), good_boy: daemon('good_boy'), old_bellyful: daemon('old_bellyful', {}, { boss: true }),
+  // Every second turn she is in the air for the whole of it, where nothing reaches her.
+  heel: daemon('heel', {}, { leaps: { by: 'air', pose: 'draws', up: .24 } }), seen_it: daemon('seen_it'), too_much: daemon('too_much', {}, { boss: true }),
+  two_for_one: daemon('two_for_one'), two_for_one_half: daemon('two_for_one_half'), fine_print: daemon('fine_print'), told_you_so: daemon('told_you_so', {}, { boss: true }),
   velvet: person('velvet', { 'Make an Offer': 'stands', Shove: BLOW, 'Reach Out of Her': 'hangs' }, { boss: true, shadow: [.44, .01, 1.12] }),
   // Every second turn its hook goes into her guard and tears it off her, and it shows that the turn before.
   receiver: person('receiver', { Reach: 'second', Hooks: BLOW, 'Take It All': 'takes' }, { boss: true, last: true }),
 };
 
-export const sheetOf = (name: string): Sheet | null => (SHEETS as Readonly<Record<string, Sheet>>)[name] ?? null;
 /** How a foe is painted, or null for one whose pictures are not all here. */
 export const paintedAs = (foe: string): Person | null => { const p = WHO[foe] ?? WHO[looksLike(foe)]; return p === undefined || sheetOf(p.sheet) === null ? null : p; };
