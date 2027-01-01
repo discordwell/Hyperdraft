@@ -61,7 +61,7 @@ import { type SmallCard, faceTitle, smallCard } from "./card-plus.tsx";
 import { HELD, withOf, moveMood } from "./blows.ts";
 import { DARK, litBy } from "./boss-comes.ts";
 import { canDance } from "./her-line.tsx";
-import { FROM, WORN } from "./her-entrance.ts";
+import { FROM, OFF, UP, WORN } from "./her-entrance.ts";
 import { hangsInAir } from "./people.ts";
 import { HITS, MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
 import type { MarkOn } from "./marks.tsx";
@@ -961,7 +961,7 @@ export const sceneOf: SceneOf = (m, box) => {
         const f = placeOf(there, e.uid as number);
         const many = manyOf(e, enc), figure = `${look.figureArt(drawnAs(e))}${many > 1 ? `~${many}` : ""}`, coming = onHisWay(e, m);
         const held = heldNow(e, m.view), ready = held ? HELD : (m.view?.encounter?.turn ?? 0) > enc.turn ? undefined : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
-        const his = { ...(has(e, "in_the_air") ? { air: 1 } : {}), ...deedMood(m, o, e), ...(many > 1 ? { bodies: bodiesNow(e, m) } : {}), ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(e.enemy === foe("receiver") ? { [WORN]: block, [FROM]: fromVelvet(f, foes.find((x) => x.enemy === foe("velvet")), there) } : {}), ...(!held && (m.view?.encounter?.turn ?? 0) <= enc.turn && showsMove(e, enc) ? { [moveMood(e.intent!.name)]: 1 } : {}), ...(e.enemy === "bedtime" ? { late: turnsWaited(now?.statuses ?? e.statuses) } : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
+        const his = { ...(has(e, "in_the_air") ? { air: 1 } : {}), ...deedMood(m, o, e), ...(many > 1 ? { bodies: bodiesNow(e, m) } : {}), ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1, [OFF]: (f.feet.x - l.hero.feet.x) / f.height, [UP]: (f.feet.y - l.hero.feet.y + l.hero.height * 0.5) / f.height } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(e.enemy === foe("receiver") ? { [WORN]: block, [FROM]: fromVelvet(f, foes.find((x) => x.enemy === foe("velvet")), there) } : {}), ...(!held && (m.view?.encounter?.turn ?? 0) <= enc.turn && showsMove(e, enc) ? { [moveMood(e.intent!.name)]: 1 } : {}), ...(e.enemy === "bedtime" ? { late: turnsWaited(now?.statuses ?? e.statuses) } : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
         return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(held ? { staysReady: true as const } : {}), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...(waits.includes(e) ? { value: litBy(e.enemy as string)!.dark } : coming ? { value: ON_HIS_WAY.value } : {}) };
       }),
       ...freed(m, enc, there, local),
