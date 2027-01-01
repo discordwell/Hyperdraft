@@ -96,6 +96,9 @@ import { SignAnswers, goesOut } from "./answers.tsx";
 import { LetOff, saidThen } from "./let-off.tsx";
 import { NoBrakes } from "./brakes.tsx";
 import { PayFlight, PaysHere, Pours, SpotMoves, SpotThing, WayUp, guardOf, liveThings, thingAt, wakes, wouldDo } from "./spot-board.tsx";
+import { MarkHangs } from "./mark-hangs.tsx";
+import { MarkSign } from "./mark-sign.tsx";
+import { markFoot } from "./mark-size.ts";
 import { PlaceSign, besideSign, costOf, onSign, openEnd, saidOn, signFoot, usePlaceAsked } from "./spot-sign.tsx";
 import { HisName, himself } from "./his-name.tsx";
 import { FallenWords, FoePlate, shortOf, walksOff } from "./fallen.tsx";
@@ -685,9 +688,21 @@ export function laidChips(v: LineView, o: SkateObs, wiped: Wiped, then: Numbers[
   const known = then.cards.flatMap((c) => (c === UNSURE ? [] : [c])), bar = KINDS.some((k) => then.bar[k] === UNSURE) ? v.bar : (then.bar as Bar);
   const chips = lineChips({ ...v, cards: known, bar, ...(then.grip === UNSURE ? {} : { grip: then.grip }), ...(then.tricks === UNSURE ? {} : { tricksThisTurn: then.tricks }), times: timesThen(v, then) }, o), laid: LineChip[] = [];
   let next = 0;
-  for (const c of now) laid.push(chips[next]?.uid === c.uid ? lights(chips[next++]!, c) : { ...c, goes: true });
+  for (const c of now) {
+    // What the long hand gives back as she rides on lies where it lay before.
+    if (chips[next] !== undefined && chips[next]!.uid === v.mark?.has?.uid && c.uid !== chips[next]!.uid) laid.push({ ...chips[next++]!, comes: true });
+    laid.push(chips[next]?.uid === c.uid ? lights(chips[next++]!, c) : { ...c, goes: true });
+  }
   const unknown = then.cards.length - known.length;
   return [...laid, ...chips.slice(next).map((c) => ({ ...c, comes: true as const })), ...Array.from({ length: unknown }, (_, i): LineChip => ({ uid: -2 - i, name: "", points: 0, plain: false, put: {}, comes: true, unsure: true }))];
+}
+
+/** The trick the long hand has taken out of it, or would with the card looked at, as it lies there. */
+export function hisChip(v: LineView, o: SkateObs, then: Numbers["line"] | null): LineChip | null {
+  const now = v.mark?.has ?? null, has = then === null || then.his === UNSURE ? now : then.his;
+  if (has === null) return null;
+  const held = o.run.deck.find((d) => (d.uid as number) === has.uid);
+  return { uid: has.uid, name: has.name, points: has.points, plain: false, put: has.bar, ...lies(smallCard(held)), ...(now === null ? { comes: true as const } : {}) };
 }
 
 /** The fight's line with the points off it that their hits have taken by now (slice.tsx `crumpledAt`): each card's share as the rules take it, hit by hit. */
@@ -1093,7 +1108,7 @@ export function Fight(props: Props) {
   const prices = pricesWorn(signs, mech, l, place, nextIn, box);
   const besideHer = roomBeside(l, box);
   const placeSaid = usePlaceAsked() || fresh;
-  const under = inPlayRect(l, box, false, mech === null ? 0 : placeSaid && trick !== null ? saidOn(trick, box, l).foot : signFoot(mech.line, box)), hung = hangsHere(trick);
+  const under = inPlayRect(l, box, false, mech === null ? 0 : placeSaid && trick !== null ? markFoot(mech.line, box, saidOn(trick, box, l).foot, fresh) : signFoot(mech.line, box)), hung = hangsHere(trick);
   const styles = hung ? besideSign(mech!.line, costs.place, box, IN_PLAY_H) : under;
   const styled = hung ? 0 : stylesFoot(under, held.inPlay), words = saidUnder(under, styled, saidRect(l, box).h);
   const spoken = (lines: readonly Line_[]): CSSProperties => {
@@ -1175,9 +1190,11 @@ export function Fight(props: Props) {
       })}
       {takes !== null && <Asked onAsk={setAsksStage}><StageTake card={aimName} actionKey={takes} rect={l.stage} touch={false} says={teach} /></Asked>}
       <OverStage takes={takes} act={act} onAsk={setAsksStage}>
-      {mech !== null && <Line line={mech.line} lies={l.line} k={l.u} then={lineThen} gets={gets} same={looksAt} on={landedOn(o.turn, asked)} cards={laidChips(mech.line, o, m.wiped ?? [], dealt ? lineThen : null, dealt && !theirs && (asksRide || goesRound(o, looksAt)), dealt && !theirs ? back : undefined)} turn={o.turn} dealt={dealt} land={act} blocked={blocked} takes={onHer} counted={counted} />}
+      {mech !== null && <Line line={mech.line} lies={l.line} k={l.u} his={hisChip(mech.line, o, dealt ? lineThen : null)} then={lineThen} gets={gets} same={looksAt} on={landedOn(o.turn, asked)} cards={laidChips(mech.line, o, m.wiped ?? [], dealt ? lineThen : null, dealt && !theirs && (asksRide || goesRound(o, looksAt)), dealt && !theirs ? back : undefined)} turn={o.turn} dealt={dealt} land={act} blocked={blocked} takes={onHer} counted={counted} />}
       {mech !== null && <Owes debt={mech.debt} then={would?.then.debts ?? null} px={ASKS_PX.beside} bare={(uid) => rows.has(uid) && !prices.has(uid)} at={{ left: besideHer.from, maxWidth: besideHer.to - besideHer.from, bottom: box.size.h - l.kerb.y + 6 * l.u, flexWrap: "wrap" }} />}
       <HisName who={himself(mech, o.run.act)} at={{ x: l.stage.x + 30 * l.u, y: l.stage.y + 26 * l.u, w: Math.min(...l.foes.map((f) => f.feet.x - f.height * 0.5), l.stage.w * 0.62) - 60 * l.u, h: 190 * l.u }} />
+      {mech !== null && mech.line.mark !== null && <MarkHangs mark={mech.line.mark} l={l} hung={m.hung ?? null} />}
+      {mech !== null && <MarkSign line={mech.line} box={box} l={l} price={costs.place} fresh={fresh} />}
       {mech !== null && <PlaceSign key={trick?.key ?? "none"} line={mech.line} place={wayOf(String(enc.case.id)) ?? enc.case.name} lit={trick !== null && wouldDo(o.turn, trick)} then={would?.then.spot} price={costs.place} paid={m.paid ?? null} struck={m.struck === true || pointed?.loses === true} box={box} l={l} fresh={fresh} plays={m.shell.replayKind !== null} card={(uid) => cardSeen(o, uid)} />}
       <div data-goes="all-out" style={{ display: "contents" }}>
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} live={liveThings(trick, enc.enemies, v?.encounter?.enemies, pointed)} l={l} />}

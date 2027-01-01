@@ -255,6 +255,8 @@ export type Rounded = { readonly n: number; readonly first: boolean; readonly re
 /** A landing played back over the stage while its step replays (slice.tsx `onCue`; sum.tsx): the foe it was landed on, when it began on which replay's clock, and a card's own landing in the middle of a turn, which no button priced. */
 export type Landed = { readonly foe: number | null; readonly replay: number; readonly at: number; readonly own?: Landing; /** On the place's own thing, and not on them. */ readonly thing?: true };
 
+/** What hangs over this fight has just done (slice.tsx `onCue`; mark-hangs.tsx): the axe or the whip strikes, the hand takes her trick, gives it back or keeps it, the flies get somebody up (`n`: whom). When, on which replay's clock. */
+export type MarkDone = { readonly does: "strikes" | "takes" | "gives" | "keeps" | "raises"; readonly n: number; readonly replay: number; readonly at: number };
 /** A foe felled that gets back up, or is kept down, as it happens (slice.tsx `onCue`; `fallen.tsx`): `up`: the health he rises with, null for one kept down; `ms`: how long he takes for it, where he does it on legs of his own; and when, on which replay's clock. */
 export type Fallen = { readonly uid: number; readonly up: number | null; readonly replay: number; readonly at: number };
 
@@ -319,7 +321,7 @@ export type BossIn = Pick<Landed, "replay" | "at"> & { readonly there: number };
 /** Who may step in in the step replayed (`who`, foes' ids), whether they have, and who is next after it. */
 export type NextComes = { readonly who: readonly string[]; readonly came: boolean; readonly then: NextLine };
 
-export type Local = { readonly aim: number | null; /** The card played in the last step, by its action's key; none for any other step. */ readonly play?: string | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; /** A boss comes in, in the step replayed: when that began, and how long after it his name comes. */ readonly comes?: BossIn | null; /** The fight ends in the step replayed, as his last blow or hers lands: what she plays with leaves the page. */ readonly ends?: Ends | null; readonly fallen?: Fallen | null; /** The spot's trick, done in the step replayed. */ readonly paid?: Paid | null; /** The round she closed last (No Brakes, brakes.tsx): the step that did it is the last one. */ /** She had gone round in this fight before the step. */ readonly went?: boolean; readonly round?: Rounded | null; /** A card taken off her next hand, in the step replayed. */ readonly draws?: Draws | null; /** Whether a foe has set out for her in the step replayed, his boot as she rides by included. */ readonly theirs?: boolean; /** The step replayed lets in whoever is next. */ readonly next?: NextComes | null; readonly lifted?: Lifted | null; readonly taken?: Taken | null; readonly wiped?: Wiped; /** The points of her line their hits have taken so far (Crumple Zone), in the step replayed. */ readonly crumpled?: readonly number[]; readonly framed?: Framed; readonly seam?: readonly SeamPicture[] | null; /** The ending a frame asks for (`Msg`); a run's own is written down (diary.ts). */ readonly ending?: EndingKey | null; readonly fired?: Lit | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; /** The place's trick can't be done any more, from the moment that was so in the step replayed. */ readonly struck?: boolean };
+export type Local = { readonly aim: number | null; /** The card played in the last step, by its action's key; none for any other step. */ readonly play?: string | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; /** A boss comes in, in the step replayed: when that began, and how long after it his name comes. */ readonly comes?: BossIn | null; /** The fight ends in the step replayed, as his last blow or hers lands: what she plays with leaves the page. */ readonly ends?: Ends | null; readonly fallen?: Fallen | null; /** The spot's trick, done in the step replayed. */ readonly paid?: Paid | null; /** The round she closed last (No Brakes, brakes.tsx): the step that did it is the last one. */ /** She had gone round in this fight before the step. */ readonly went?: boolean; /** What hangs over this fight has just done. */ readonly hung?: MarkDone | null; readonly round?: Rounded | null; /** A card taken off her next hand, in the step replayed. */ readonly draws?: Draws | null; /** Whether a foe has set out for her in the step replayed, his boot as she rides by included. */ readonly theirs?: boolean; /** The step replayed lets in whoever is next. */ readonly next?: NextComes | null; readonly lifted?: Lifted | null; readonly taken?: Taken | null; readonly wiped?: Wiped; /** The points of her line their hits have taken so far (Crumple Zone), in the step replayed. */ readonly crumpled?: readonly number[]; readonly framed?: Framed; readonly seam?: readonly SeamPicture[] | null; /** The ending a frame asks for (`Msg`); a run's own is written down (diary.ts). */ readonly ending?: EndingKey | null; readonly fired?: Lit | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; /** The place's trick can't be done any more, from the moment that was so in the step replayed. */ readonly struck?: boolean };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
@@ -349,6 +351,7 @@ export type Model = {
   readonly paid?: Paid | null;
   readonly round?: Rounded | null;
   readonly struck?: boolean;
+  readonly hung?: MarkDone | null;
   readonly lifted?: Lifted | null;
   readonly taken?: Taken | null;
   readonly draws?: Draws | null;
@@ -712,6 +715,8 @@ export const kindGlyph = (k: Kind | null): GlyphName => (k === null ? "plain" : 
 export const godGlyph = (k: Kind): GlyphName => `god-${k}`;
 /** What a god hangs over a fight that is his daemon's, by its kind. */
 export const markGlyph = (k: Kind): GlyphName => `mark-${k}`;
+/** What that is called. */
+export const MARK_NAME: Readonly<Record<Kind, string>> = { spin: "The axe", grind: "The flies", flip: "The whip", hands: "The long hand" };
 
 /**
  * A party's face (packet section 5: each fight on the map is its party's face in an inked ring over its spot's shape),

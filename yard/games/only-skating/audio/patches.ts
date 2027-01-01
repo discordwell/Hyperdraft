@@ -978,6 +978,31 @@ export const PATCHES = {
     push(s, 0.68, 150, 80, 0.06, 0.6);
   }, 1),
 
+  // ---- What a god hangs over a fight. The axe: its chain runs through a ring, and the blade is in the wood. The blow is .42 s in (client/mark-hangs.tsx `MARK_COMES`).
+  "mark.axe": fx(1500, -6, (s0) => {
+    const s = pressed(room(s0, { long: 0.6, wet: 0.2, bright: 2600 }), 1.4);
+    for (let i = 0; i < 9; i++) struck(s, { at: 0.02 + 0.3 * (i / 9) ** 0.8, f: s.vary(1150, 0.16), peak: 0.16 + 0.02 * i, ring: 0.03, modes: BAR, dull: 1 });
+    push(s, 0.4, 150, 46, 0.14, 1);
+    knock(s, 0.42, 900, 1.5, 0.016);
+    struck(s, { at: 0.42, f: s.vary(212, 0.02), peak: 1, ring: 0.34, modes: BAR, dull: 0.9 });
+    stone(s, 0.43, 0.6, 104, 48);
+  }, 1),
+  // The whip: drawn through the air, and the crack .3 s in.
+  "mark.whip": fx(900, -7, (s0) => {
+    const s = room(s0, { long: 0.5, wet: 0.24, bright: 5200 });
+    band(s, { at: 0, dur: 0.3, freq: [[0, 420], [0.22, 1500], [0.3, 3600]], q: 1.6, loud: [[0, 0], [0.16, 0.18], [0.29, 0.7], [0.3, 0]] });
+    s.burst({ at: 0.3, dur: 0.014, type: "highpass", freq: 1800, q: 0.7, attack: 0.0006, peak: 2.2 });
+    knock(s, 0.3, 2600, 1.6, 0.006);
+    push(s, 0.302, 260, 110, 0.03, 0.6);
+  }, 1),
+  // The long hand closes on a card, or lets it go: dry skin on paper.
+  "mark.hand": fx(420, -12, (s0) => {
+    const s = dark(s0, 3800);
+    paper(s, 0.01, 0.11, 1500, 800, 0.7);
+    for (let i = 0; i < 4; i++) knock(s, s.vary(0.07 + 0.022 * i, 0.15), s.vary(1300, 0.1), 0.5 - 0.06 * i, 0.007);
+    push(s, 0.12, 140, 80, 0.05, 0.4);
+  }),
+
   // ---- Something heavy comes to rest on the stones. The cue table asks for it lower and higher (beats.tsx).
   "case.floor": fx(760, -5, (s0) => {
     const s = pressed(room(s0, { long: 0.6, wet: 0.24, bright: 1500 }), 1.9);

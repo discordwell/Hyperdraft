@@ -164,7 +164,7 @@ const isEnergy = (p: SeenPart): boolean => p.part.why === "energy";
 /** Whether falls have taken of the energy her next turn begins with after any of these. */
 const shortOf = (ends: readonly End[], costs: Pick<Costs, "strips">): boolean => ends.some((e) => costs.strips.get(e.key)?.some(isEnergy) === true);
 /** How many things any landing's price has beside it, at the most, her next energy aside. */
-const besides = (ends: readonly End[], costs: Pick<Costs, "strips" | "prices">, would: Would | null): number => Math.max(0, ...ends.map((e) => (costs.strips.get(e.key) ?? []).filter((p) => !isEnergy(p) && (p.part.says === undefined || markOf(e, null) !== undefined)).length + Number(((m) => m !== undefined && !m.most && !onlyAsks(m, costs.prices.get(e.key)))(markOf(e, null))) + Number(doorOf(e, endThen(would, e.key)?.then) !== null)));
+const besides = (ends: readonly End[], costs: Pick<Costs, "strips" | "prices">, would: Would | null): number => Math.max(0, ...ends.map((e) => (costs.strips.get(e.key) ?? []).filter((p) => !isEnergy(p) && (p.part.says === undefined || p.part.why === "mark" || markOf(e, null) !== undefined)).length + Number(((m) => m !== undefined && !m.most && !onlyAsks(m, costs.prices.get(e.key)))(markOf(e, null))) + Number(doorOf(e, endThen(would, e.key)?.then) !== null)));
 const small = ({ size }: Pick<LandLook, "size">): boolean => size === "phone" || size === "phoneTight" || size === "crowdPhone";
 /** How much over its top a finger's press on it reaches: his bar is over it, and her cards begin under it. */
 const REACH = 15;
@@ -233,7 +233,7 @@ const ASKS: ReadonlySet<SpotMark["does"]> = new Set(["coin", "short", "takes"]);
  * fight does, where the landing has none: over their heads is no hit, since they fall, and LAND alone knows of it
  * (2026-12-25, pictures read by somebody new: only the splash's own tip said what 10 of the 12 was).
  */
-const hookIn = (parts: readonly SeenPart[] | undefined): SeenPart | undefined => parts?.find((p) => p.part.says !== undefined);
+const hookIn = (parts: readonly SeenPart[] | undefined): SeenPart | undefined => parts?.find((p) => p.part.says !== undefined && p.part.why !== "mark");
 const hookMark = (p: SeenPart | undefined): LandMarked | undefined => (p === undefined ? undefined : { sign: "hit", does: "harder", n: figureOf(p.n), would: p.would, asks: false, most: true });
 
 /** What it asks is all it costs: none of her health. */
