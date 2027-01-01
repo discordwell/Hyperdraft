@@ -26,7 +26,6 @@
 import type { Amount, CardUid, EncSim, EnemyState, EnemyUid, Game, HitAnswer, IncomingHit, MechFault, StatusDef, StatusTable } from "../../../../packages/core/src/index.ts";
 import { actionDef, changeStacks, dealHit, defOf, emitMech, enemyDef, evalAmount, gainGold, hesitate, loseHp, momentOf, statusKit, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { PartyId } from "../../bible/story.ts";
-import { debtTuning } from "../debt/tuning.ts";
 import { blessingsHeld, debtsOwed } from "../state.ts";
 import type { Bar, HitFlag, Kind, LineCard, LineFoeEv, LineState } from "../types.ts";
 import { HIT_FLAGS, KINDS, LINE, LINE_FOE_EVS } from "../types.ts";
@@ -48,8 +47,8 @@ export type FoeStatus = (typeof FOE_STATUS)[keyof typeof FOE_STATUS];
 
 /** The Lantern Men: 2 harder a hit for each blessing she holds (synthesis 2.12). */
 export const LANTERN_PER = 2;
-/** The Oathless: 3 harder a hit for each debt she owes (synthesis 2.12). */
-export const OATH_PER = 3;
+/** The Oathless: so much harder a hit for each debt she owes (synthesis 2.12): 3 when a run could owe eight, twice that since an act has two at the most. */
+export const OATH_PER = 6;
 
 /** The statuses a game whose foes say the line's words states in its table (the pack's, the fixture's). */
 export const FOE_STATUSES: StatusTable = [
@@ -91,10 +90,7 @@ const SAID_BY: Readonly<Partial<Record<LineFoeEv | HitFlag, readonly PartyId[]>>
   collect: ["collectors", "keepers"],
   strip: ["collectors"],
   lift: ["privateers", "troupe"],
-  "due-spin": ["collectors"],
-  "due-grind": ["collectors"],
-  "due-hands": ["collectors"],
-  "due-flip": ["collectors"],
+  past: ["collectors"],
 };
 
 // ---- the line's events for what a foe did to it -----------------------------------------------------------------------------
@@ -271,12 +267,9 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
 };
 
 /**
- * The words of a hit word the line reads, a clause in brackets after the hit's number, or null. The Carver's and the
- * Scab's `due-` flags are the debt's to word (it sizes and rots them); the Kick's and the Catch's are the line's, which
- * reads them in its own `afterHit` (L62).
+ * The words of a hit word the line reads, a clause in brackets after the hit's number, or null.
  */
-export function lineHitWords(game: Game, flag: string, at?: { readonly es: EncSim; readonly enemy: EnemyUid }): string | null {
-  void at;
+export function lineHitWords(_game: Game, flag: string): string | null {
   if (!isHitFlag(flag)) return null;
   switch (flag) {
     case "cue":
@@ -289,14 +282,8 @@ export function lineHitWords(game: Game, flag: string, at?: { readonly es: EncSi
       return `${LANTERN_PER} more for each blessing you hold`;
     case "oath":
       return `${OATH_PER} more for each debt you owe`;
-    case "due-flip":
-      return "if it gets through, no flip saves at this turn's decay";
-    case "due-hands": {
-      const g = debtTuning(game).manners.grip;
-      return `if it gets through, it takes ${g} Grip`;
-    }
-    case "due-spin":
-    case "due-grind":
+    // The debt's to word, which has it go past her Block.
+    case "past":
       return null;
   }
 }

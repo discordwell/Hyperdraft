@@ -28,6 +28,6 @@ export function letOffLine(god: Kind, nth: number, roll: number): string {
   return from[(Math.abs(Math.trunc(roll)) + nth) % from.length]!;
 }
 
-/** What was said as debt `id` went, as often as it is asked: its god, by the blessing it was for, and how many had gone with it. */
-export const saidAsItWent = (s: Pick<DebtState, "blessings" | "letGo">, id: number, roll: number): string =>
-  letOffLine(s.blessings.find((b) => b.debt === id)?.god ?? "spin", s.letGo.indexOf(id) + 1, roll);
+/** What was said as debt `id` went, as often as it is asked: its god, by the blessing it was for, and how many a god had let go with it. */
+export const saidAsItWent = (s: Pick<DebtState, "blessings" | "freed">, id: number, roll: number): string =>
+  letOffLine(s.blessings.find((b) => b.debt === id)?.god ?? "spin", s.freed.indexOf(id) + 1, roll);

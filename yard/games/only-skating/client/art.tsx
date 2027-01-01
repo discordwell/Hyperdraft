@@ -51,10 +51,12 @@ const CUT_OUT: Readonly<Record<string, string>> = {
   ...cutOuts(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/cutouts/small/{foe,person,sign}.*.webp", { eager: true, query: "?url", import: "default" })),
 };
 export const CUT_OUTS: readonly string[] = Object.keys(CUT_OUT).sort();
+/** Somebody's picture of a kind: his own, or of whoever he looks like (content/keys.ts). */
+const pictureOf = (kind: "foe" | "sign", foe: string): string => [foe, looksLike(foe), finalIdOf(foe) ?? foe].map((x) => `${kind}/${x}`).find((x) => x in CUT_OUT) ?? `${kind}/${foe}`;
 /** A foe cut out, by the figure he is. */
-export const cutOut = (foe: string): string => (`foe/${foe}` in CUT_OUT ? `foe/${foe}` : `foe/${finalIdOf(foe) ?? foe}`);
+export const cutOut = (foe: string): string => pictureOf("foe", foe);
 /** His head alone, for where he stands small beside a number. */
-export const headOf = (foe: string): string => (`sign/${foe}` in CUT_OUT ? `sign/${foe}` : `sign/${finalIdOf(foe) ?? foe}`);
+export const headOf = (foe: string): string => pictureOf("sign", foe);
 
 /** The finals this client names, by their names in the art run. */
 export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();

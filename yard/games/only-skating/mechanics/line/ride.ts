@@ -1,11 +1,10 @@
 // Riding on (synthesis 2.4, 2.5, 3; promises 6 to 10, 13 to 16, 48, 53): the closing-in hit, the god trick of a ride,
-// Grip and the wipe-out, decay, Block kept, and the Bailiffs' manners the line reads in its own `afterHit` (L62). Core
+// Grip and the wipe-out, decay, and Block kept. Core
 // has no hook at the end of the foes' turn: the closing-in hit is dealt in `turnEnd` as their turn opens; Grip, the
 // wipe-out and decay settle at her next `turnStart`. Unit `line-ride`.
 //
 // A ride's state across the turn: `turnEnd` sets `rode` and `riding` (the lead kind's god trick) and deals or holds the
-// closing-in hit; in their turn `afterHit` notes health taken while a line rides (`tookOnRide`) and reads a Bailiff's
-// flag (`noSaves`, Grip); at her next turn's start `keepsBlock` reads Last Rail before Block goes, then `turnStart`
+// closing-in hit; in their turn `afterHit` notes health taken while a line rides (`tookOnRide`); at her next turn's start `keepsBlock` reads Last Rail before Block goes, then `turnStart`
 // spends a Grip or wipes her out and decays the bar, and clears the ride's god trick. `rode` stands until her next turn's
 // end, so the draw (Night Wheels) and `afterDraw` (the wipe-out's energy, Afterglow's) read it after `turnStart`.
 //
@@ -15,11 +14,10 @@
 import type { CardUid, EncSim, EnemyUid, FallenFoe, HitAnswer, IncomingHit, LandedOnYou } from "../../../../packages/core/src/index.ts";
 import { addBlock, dealHit, defOf, drive, emitMech, enemyByUid, enemyDef, gainGold, hesitate, toHabits } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
-import { godOf, standsBy } from "../debt/bailiff.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import { blessingWorks, lineOf } from "../state.ts";
 import type { Decayed, LineState, Towed } from "../types.ts";
-import { KINDS, LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
+import { KINDS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
 import { applyDecay, barCounted, blessingSize, cameOff, decayOf, mostOn, rideTrickOf } from "./bar.ts";
 import { rideGrows } from "./boards.ts";
 import { setLinePoints } from "./counts.ts";
@@ -28,6 +26,7 @@ import { addPoints, fire, fireLine, flinches, hurtable, jams, loseHealth, lostBl
 import { companyOpens, waitsNow } from "./company.ts";
 import { FOE_EV, FOE_STATUS, aloneOf, foeName, foesAtRide, foesAtTurnStart, foesBeforeBlock, offLine, setStacks } from "./foes.ts";
 import { bailsAt, partNow } from "./fit.ts";
+import { leftAlone } from "./daemons.ts";
 import { habitsAtTurnStart } from "./habits.ts";
 import { LINE_SOURCE, owedBy } from "./landing.ts";
 import { interestAtTurnStart } from "./park.ts";
@@ -38,6 +37,7 @@ import { whoCloses } from "./say.ts";
 import { landsNow, spotDrags, spotFell, spotQuiet, spotRides, spotStays, spotTurnStarts, would } from "./spots.ts";
 import { staleTurns } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
+import { turnsOver } from "./watched.ts";
 
 /** What is said over the stage as they have had enough, a caption at a time. */
 export const enoughSays = (alone: Closer | null): readonly [string, string, string] => [alone === null ? "They've had enough of you." : `${alone.name} has had enough of you.`, `From now on ${closes(alone)} even when you land.`, "Your Block won't stop it."];
@@ -69,8 +69,8 @@ export function lendHealth(es: EncSim, n: number): void {
 /** Her own health, in the fight and on a copy of it that was lent some. */
 const healthOf = (es: EncSim): number => es.run.hp - (lent.get(es.enc) ?? 0);
 
-/** Whether nobody can close in: every foe standing has only just come in, and sits their next turn out (core rule 54). A Bailiff who waits for his turn is there, and closes in. */
-export const allJustIn = (es: EncSim): boolean => es.enc.enemies.length > 0 && es.enc.enemies.every((e) => e.justIn && !standsBy(es, e));
+/** Whether nobody can close in: every foe standing has only just come in, and sits their next turn out (core rule 54). */
+export const allJustIn = (es: EncSim): boolean => es.enc.enemies.length > 0 && es.enc.enemies.every((e) => e.justIn);
 
 /** Whether the fight has gone on so long that they have had enough: from here they close in every turn, landed or not, and no Block stops it. Every standoff ends by it, whatever the foe mends, calls or blocks. */
 export const hadEnough = (es: EncSim): boolean => es.enc.turn >= lineTuning(es.game).closing.enough;
@@ -401,11 +401,11 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
   habitsAtTurnStart(es, s);
   interestAtTurnStart(es, s);
   s.tookOnRide = false;
-  s.noSaves = false;
   s.riding = null;
   s.keepBlock = false;
   s.printed = emptyBar();
   s.tricksThisTurn = 0;
+  turnsOver(es, s, leftAlone(es, s));
   delete s.flipsThisTurn;
   staleTurns(es, s);
   s.shuffled = false;
@@ -440,9 +440,6 @@ export function lineBlockComing(es: EncSim, s: LineState, n: number): number {
   return 0;
 }
 
-/** The Block the Scab's Bailiff's hit rots away before it meets the rest (debt `debtBeforeBlock`, which has its step after the line's). */
-const rotsFrom = (es: EncSim, hit: IncomingHit): number => (hit.flags.includes(dueFlag("grind")) ? Math.round(es.enc.player.block * debtTuning(es.game).manners.rot) : 0);
-
 /**
  * Crumple Zone: nothing of a hit reaches her. What goes past her Block comes off the points of her line, half of it where the
  * card is fixed, for as long as there are any; the symbols stay. The part of the hit that is not hers to take. On the copy
@@ -450,8 +447,8 @@ const rotsFrom = (es: EncSim, hit: IncomingHit): number => (hit.flags.includes(d
  */
 function crumple(es: EncSim, s: LineState, hit: IncomingHit, amount: number): number {
   if (s.crumples === undefined || onlyAsked()) return 0;
-  const holds = es.enc.player.block - rotsFrom(es, hit);
-  const past = Math.max(0, amount - holds), points = s.trickPoints + s.plainPoints, takes = Math.min(points, Math.ceil(past / s.crumples.part));
+  // What goes past any Block (`HitFlag` "past") finds none here either: the debt has its step after this one.
+  const past = hit.flags.includes("past") ? amount : Math.max(0, amount - es.enc.player.block), points = s.trickPoints + s.plainPoints, takes = Math.min(points, Math.ceil(past / s.crumples.part));
   if (takes > 0) setLinePoints(s, points - takes);
   if (past > 0) crumpled.set(es.enc, { off: takes, spared: past });
   return past;
@@ -494,7 +491,6 @@ export function lineBeforeBlock(es: EncSim, s: LineState, hit: IncomingHit): Hit
   const amount = s.bailed ? 0 : hit.amount, answer: HitAnswer = { pass: amount - crumple(es, s, hit, amount), block: true };
   // The foes' hit words the line meets here (a `loot` hit's coin).
   foesBeforeBlock(es, s, hit, answer);
-  if (answer.pass > 0) lostBlock(es, s, rotsFrom(es, hit));
   return answer;
 }
 
@@ -504,7 +500,7 @@ function owes(s: LineState, foe: EnemyUid, n: number): void {
   s.owes = [...(s.owes ?? []).filter((x) => x.foe !== (foe as number)), { foe: foe as number, n: before + n }];
 }
 
-/** After a hit: health taken while a line rides (`tookOnRide`); the Kick's Bailiff's flag stops this turn's saves, the Catch's takes 1 Grip, each when the hit got through (promise 26). */
+/** After a hit: health taken while a line rides (`tookOnRide`). */
 export function lineAfterHit(es: EncSim, s: LineState, hit: LandedOnYou): void {
   // One that somebody else took was no hit on her: nothing of hers answers it, and it costs her nothing.
   const him = inHerPlace.get(es.enc);
@@ -530,11 +526,6 @@ export function lineAfterHit(es: EncSim, s: LineState, hit: LandedOnYou): void {
   if (lost <= 0) return;
   fire(es, s, "hurt", { lost });
   gotThrough(s);
-  if (hit.flags.includes(dueFlag("flip"))) s.noSaves = true;
-  if (hit.flags.includes(dueFlag("hands")) && s.grip > 0) {
-    s.grip = Math.max(0, s.grip - debtTuning(es.game).manners.grip);
-    emitMech(es, LINE, LINE_EV.grip, s.grip, () => `${hit.source.src === "enemy" ? foeName(es, hit.source.enemy) : "The hit"} takes 1 Grip.`);
-  }
 }
 
 /** At 0 health: Bail Money pays for her with all the coin she has, and she stays up at what it buys, never over her most health. What is left of the turn does not touch her, but for what she pays herself, and it pays for that once a turn: where health lost brings coin (Whiplash Claim), it would buy back more health than she pays for ever. */

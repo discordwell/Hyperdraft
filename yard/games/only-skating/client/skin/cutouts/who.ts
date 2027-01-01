@@ -21,8 +21,11 @@ function person(sheet: string, looks: Looks = {}, more: Partial<Acts> = {}): Per
   const moves = Object.fromEntries(Object.entries(looks).map(([name, l]) => { const [drawn, lands] = typeof l === 'string' ? [l, l] : l; return [name, { drawn, lands }]; }));
   return { sheet, acts: { stands: 'stands', walks: ['stands', 'stands'], hit: 'hit', kneels: 'kneels', lies: 'lies', shows: {}, blows: { any: { drawn: 'draws', lands: 'lands' } }, moves, ...more } };
 }
+export const sheetOf = (name: string): Sheet | null => (SHEETS as Readonly<Record<string, Sheet>>)[name] ?? null;
 const BLOW = ['draws', 'lands'] as const;
 
+/** One of the gods' own: he leaves in a way of his own, and has one blow unless a row says more. */
+const daemon = (sheet: string, looks: Looks = {}, more: Partial<Acts> = {}): Person => person(sheet, looks, { goes: 'goes', ...more });
 const BROTHERS: Person = { ...person('brother', {}, { boss: true }), pair: true };
 /** A sign stands where he nailed it up, and the hand that holds its post whips it down at her. */
 const sign = (sheet: string): Person => person(sheet, {}, { rooted: true, strikes: 'hits' });
@@ -83,13 +86,15 @@ const WHO: Readonly<Record<string, Person>> = {
   oathless: person('oathless', { 'Great Swing': BLOW, Backswing: BLOW, 'Offer the Pen': 'second' }),
   lord: LORD, lord_collection: LORD, lord_deep: LORD,
   // ---- whoever is owed, and the last ----
-  // Paid, each of them goes in a way of his own.
-  skinner: person('skinner', {}, { goes: 'goes' }), weeper: person('weeper', {}, { goes: 'goes' }), heel: person('heel', {}, { goes: 'goes' }), two_for_one: person('two_for_one', {}, { goes: 'goes' }),
+  skinner: daemon('skinner'), hill_bomb: daemon('hill_bomb', {}, { backs: { by: 'back', each: .2 } }), butchers_bill: daemon('butchers_bill', { Axe: BLOW, Chain: ['stands', 'second'] }, { boss: true, fills: { by: 'axe', poses: [[0, 'stands'], [1, 'draws']] } }),
+  weeper: daemon('weeper'), good_boy: daemon('good_boy', {}, { fills: { by: 'rolls', poses: [[0, 'stands'], [1, 'second']] } }), old_bellyful: daemon('old_bellyful', {}, { boss: true, fills: { by: 'open', poses: [[0, 'stands'], [1, 'second']] } }),
+  // Every second turn she is in the air for the whole of it, where nothing reaches her.
+  heel: daemon('heel', {}, { leaps: { by: 'air', pose: 'draws', up: .24 } }), seen_it: daemon('seen_it'), too_much: daemon('too_much', {}, { boss: true, fills: { by: 'spellbound', poses: [[0, 'stands'], [1, 'second']] } }),
+  two_for_one: daemon('two_for_one'), two_for_one_half: daemon('two_for_one_half'), fine_print: daemon('fine_print', {}, { floats: .09 }), told_you_so: daemon('told_you_so', {}, { boss: true, fills: { by: 'wrong', poses: [[0, 'stands'], [1, 'second']] } }),
   // At 1 she hangs there, and somebody else's arm comes out of her collar (highness.ts `withArm`).
   velvet: person('velvet', { 'Make an Offer': 'stands', Shove: BLOW, 'One Arm': 'hangs' }, { boss: true, shadow: [.44, .01, 1.12], shows: { [HELD]: 'hangs' }, blows: { any: { drawn: 'draws', lands: 'lands' }, [HELD]: { drawn: 'hangs', lands: 'hangs' } } }),
   receiver: { ...person('receiver'), alone: true },
 };
 
-export const sheetOf = (name: string): Sheet | null => (SHEETS as Readonly<Record<string, Sheet>>)[name] ?? null;
 /** How a foe is painted, or null for one whose pictures are not all here. */
 export const paintedAs = (foe: string): Person | null => { const p = WHO[foe] ?? WHO[looksLike(foe)]; return p === undefined || sheetOf(p.sheet) === null ? null : p; };

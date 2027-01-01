@@ -48,6 +48,8 @@ export function named(s: GameState, only: number | null = null, o: SkateObs = cl
     if (r === null || !r.ok) return [];
     const stamp = stampOf(h, mech, holdsPart(o, "locals_only")), face = stamped(faceOf(h, h.uid, herOf(o, mech)), stamp), points = pinnedOf(face.pinned ?? "").points;
     const chips = mechOf(client.engine.observe(done(r.state)))?.line.cards.filter((c) => c.uid === h.uid).slice(lay(h.uid)) ?? [];
+    // The turn's first trick is in the long hand, with what it brings (line/marks.ts).
+    const has = mechOf(client.engine.observe(done(r.state)))?.line.mark?.has, taken = has?.uid === (h.uid as number) && mech!.line.mark?.has?.uid !== has.uid ? has.points : 0;
     if (chips.length === 0) return [];
     // "(3 now)" after "a spin on the bar and 5 to the line for each foe" is how many foes there are, and 15 points.
     const nothing = scoresNothing(stamp), each = / on the bar (?:for every [^.]*? )?and (?:add |\+)([\d.]+) to the line for each(?:[^.]|\.\d)*\((\d+) now\)/.exec(h.text);
@@ -57,6 +59,6 @@ export function named(s: GameState, only: number | null = null, o: SkateObs = cl
     const others = flat(r.events).some((e) => e.e === "mech" && e.ev === LINE_EV.landed || e.e === "mech" && e.ev === LINE_EV.fired && (e.about as { readonly card?: number } | undefined)?.card !== (h.uid as number) && / (?:in)?to the line|foe hits you, .* happens again/.test(e.told ?? ""));
     const elsewhere = others || !nothing && counts === undefined && /add [\d.]+ to the line for each|\+[\d.]+ to the line(?: and [^.]*)? (?:for|equal)|plus [\d.]+ (?:for|equal)|points|Add /.test(h.text);
     const says = elsewhere || counts === "?" ? null : (points?.n ?? 0) + Number(counts ?? 0);
-    return [{ card: `${h.card}${h.tier > 0 ? "+" : ""}`, own: points?.n ?? 0, raised: points?.up, says, text: h.text, brings: chips.reduce((n, c) => n + c.points, 0), note: handNote(h, mech, stamp) }];
+    return [{ card: `${h.card}${h.tier > 0 ? "+" : ""}`, own: points?.n ?? 0, raised: points?.up, says, text: h.text, brings: taken + chips.reduce((n, c) => n + c.points, 0), note: handNote(h, mech, stamp) }];
   });
 }

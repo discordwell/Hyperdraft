@@ -7,9 +7,14 @@ import { cloneState, dealsOf, gameForRun, legalActions } from "../../../../../pa
 import { game } from "../../../content/index.ts";
 import { CARD_KEYS, FIGHTS, FIGHT_KEYS, STARTER, fight } from "../../../content/keys.ts";
 import { blessingDef } from "../../../mechanics/debt/blessings.ts";
-import { BLESSINGS } from "../../../mechanics/types.ts";
+import { fightOf as daemonCase } from "../../../mechanics/debt/daemons.ts";
+import { NO_ROAD } from "../../../mechanics/debt/road.ts";
+import type { Kind } from "../../../mechanics/types.ts";
+import { BLESSINGS, KINDS } from "../../../mechanics/types.ts";
 import { PLANS } from "../../../players/engines.ts";
-import { edit, fightOf, nextFight } from "../../../test/helpers/fight.ts";
+import { asHis, edit, fightOf, nextFight } from "../../../test/helpers/fight.ts";
+
+type FightKey = Parameters<typeof fight>[0];
 
 /** Numbers by chance, the same again from the same seed. */
 type Rand = { readonly n: () => number; readonly upTo: (k: number) => number; readonly pick: <T>(xs: readonly T[]) => T; readonly some: <T>(xs: readonly T[], k: number) => T[]; readonly odds: (p: number) => boolean };
@@ -47,22 +52,28 @@ function runDeck(r: Rand): { readonly deck: readonly string[]; readonly parts: r
   return { deck: [...r.some(STARTER, 5 + r.upTo(6)), ...r.some(plan.cards, 5 + r.upTo(5)), ...r.some(CARD_KEYS, r.upTo(5))], parts: [...r.some(plan.parts, 1 + r.upTo(2)), ...r.some(PARTS, r.upTo(4))] };
 }
 
+/** Everywhere somebody stands against her: the places, and each god's own fight in each act. */
+const HIS: ReadonlyMap<string, { readonly god: Kind; readonly act: 1 | 2 | 3 }> = new Map(KINDS.flatMap((god) => ([1, 2, 3] as const).map((act) => [`daemon-${act}-${god}`, { god, act }] as const)));
+const STANDS: readonly string[] = [...FIGHT_KEYS, ...HIS.keys()];
+const PLAIN = (key: string): boolean => game.content.cases[fight(key as FightKey)]!.tier === "normal";
 /** Whether fight `n` is one of these, by the start of its key. */
-export const isAt = (n: number, at: readonly string[]): boolean => at.length === 0 || at.some((k) => FIGHT_KEYS[n % FIGHT_KEYS.length]!.startsWith(k));
+export const isAt = (n: number, at: readonly string[]): boolean => at.length === 0 || at.some((k) => STANDS[n % STANDS.length]!.startsWith(k));
 
 /** Fight `n`, as it opens, on one of Wheels's boards now and then and else on the one asked for. */
 export function boardOf(n: number, r: Rand, { board = null, real = false, holds = [], inTurn = false }: Asked): Board {
-  const key = FIGHT_KEYS[n % FIGHT_KEYS.length]!, spec = FIGHTS[key]!;
-  const difficulty = (inTurn ? n : Math.floor(n / FIGHT_KEYS.length)) % 2 === 0 ? "hard" : "regular";
+  const key = STANDS[n % STANDS.length]!, his = HIS.get(key), act = his?.act ?? FIGHTS[key as FightKey]!.act;
+  const difficulty = (inTurn ? n : Math.floor(n / STANDS.length)) % 2 === 0 ? "hard" : "regular";
   const deal = r.odds(0.12) ? r.pick(DEALS) : board, g = deal === null ? game : gameForRun(game, { tuning: deal });
   const next = <T>(xs: readonly T[], k: number): T[] => Array.from({ length: k }, (_, i) => xs[(n * k + i) % xs.length]!);
   const run = real ? runDeck(r) : inTurn ? { deck: ["ollie", "ollie", "ollie", "ollie", ...next(CARD_KEYS, 9)], parts: next(PARTS, 3) } : null;
   const deck = run?.deck ?? [...r.some(CARD_KEYS, 8 + r.upTo(10)), ...(r.odds(0.35) ? r.some(NEW, 2) : []), ...(r.odds(0.4) ? ["ollie", "ollie"] : [])];
-  const gifts = inTurn ? next(BLESSINGS, 2) : r.odds(0.6) ? r.some(BLESSINGS, 1 + r.upTo(4)) : [], open = r.upTo(gifts.length + 1);
-  const state = fightOf(g, fight(key), deck, {
+  // Two gifts an act, and nobody leaves an act owing: at his own fight one of them is his.
+  const some = inTurn ? next(BLESSINGS, 2) : r.odds(0.7) ? r.some(BLESSINGS, 1 + r.upTo(4)) : [], first = his === undefined ? undefined : BLESSINGS.find((id) => blessingDef(id).god === his.god && !some.includes(id)), gifts = first === undefined ? some : [first, ...some];
+  const open = Math.max(his === undefined ? 0 : 1, r.upTo(Math.min(2, gifts.length) + 1)), marked = his === undefined && open > 0 && PLAIN(key) && r.odds(0.7);
+  const opens = fightOf(g, his === undefined ? fight(key as FightKey) : daemonCase(his.god, his.act), deck, {
     seed: 1 + r.upTo(1e6),
     difficulty,
-    act: spec.act,
+    act,
     parts: [...new Set([...holds, ...(run?.parts ?? (r.odds(0.75) ? r.some(PARTS, 1 + r.upTo(6)) : []))])],
     fixed: deck.flatMap((_, i) => (r.odds(0.4) ? [i] : [])),
     hp: r.odds(0.2) ? 8 + r.upTo(25) : r.odds(0.4) ? game.content.economy.maxHp : 60 + r.upTo(40),
@@ -70,12 +81,13 @@ export function boardOf(n: number, r: Rand, { board = null, real = false, holds 
     ...(r.odds(0.5) ? { asks: true as const } : {}),
     debt: (d) => ({
       ...d,
-      blessings: gifts.map((id, i) => ({ id, god: blessingDef(id).god, act: 1 + (i % spec.act), debt: i + 1 })),
-      owed: gifts.slice(0, open).map((id, i) => ({ id: i + 1, god: blessingDef(id).god, blessing: id, act: 1 + (i % spec.act), from: "stash" as const })),
+      blessings: gifts.map((id, i) => ({ id, god: blessingDef(id).god, act: 1 + (i % act), debt: i + 1 })),
+      owed: gifts.slice(0, open).map((id, i) => ({ id: i + 1, god: blessingDef(id).god, blessing: id, act, from: "stash" as const, road: NO_ROAD })),
       letGo: gifts.slice(open).map((_, i) => open + i + 1),
       nextId: gifts.length + 1,
     }),
   });
+  const state = his !== undefined || marked ? asHis(g, opens) : opens;
   if (r.odds(0.4)) state.run.hp = state.run.maxHp = 400;
   if (deal !== null) state.run = { ...state.run, tuning: deal };
   return { name: `${key} ${difficulty}${deal === null ? "" : ` ${deal}`}`, g, state };
@@ -91,6 +103,7 @@ export const worn = (g: Game, s: GameState, share: number): GameState =>
 export const goesOn = (g: Game, s: GameState, n: number): GameState => {
   const key = FIGHT_KEYS[(n * 7 + 3) % FIGHT_KEYS.length]!, on = cloneState(s);
   on.run.hp = Math.max(on.run.hp, 40);
+  on.run.act = FIGHTS[key]!.act;
   return nextFight(g, on, fight(key));
 };
 

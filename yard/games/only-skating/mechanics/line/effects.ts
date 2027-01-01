@@ -236,7 +236,7 @@ export const COUNTS: Readonly<Record<CountKey, CountRow>> = {
   ridden: { said: "for each ride on this line", scale: "rides on this line", usual: 1.2, terms: ["ride"], read: (at) => ridesOf(at.s) },
   grindBlock: { said: "the Block of your grind tricks", noun: true, scale: "Block of the grind tricks in the line", usual: 6, terms: ["grind", "block"], read: (at) => grindBlockOf(at.es, at.s) },
   blessings: { said: "for each blessing you hold", scale: "blessings held", usual: 1, terms: ["blessing"], read: (at) => blessingsCounted(at.es) },
-  debtsLetGo: { said: "for each debt let go this run", scale: "debts let go this run", usual: 1, terms: ["debt"], read: (at) => debtsLetGo(at.es) },
+  debtsLetGo: { said: "for each debt you're rid of this run", scale: "debts you're rid of this run", usual: 1, terms: ["debt"], read: (at) => debtsLetGo(at.es) },
   // Primo's price. It goes on over a landing in the middle of the turn, which empties the bar: a line that lands by itself (Hair Trigger) would be paid for with the same three health for ever.
   otherFlipsTurn: { said: "for each other flip this turn", scale: "other flips this turn", usual: 1.5, terms: ["flip"], read: (at) => Math.max(0, (at.s.flipsThisTurn ?? 0) - (at.bar.flip - at.was.bar.flip)) },
   // A clause's: everything there is, the card's own print too.
@@ -370,11 +370,16 @@ export function jams(es: EncSim, s: LineState): void {
   partDid(es, "jammed_scoreboard", up);
 }
 
+/** The trick the long hand has taken out of the line (marks.ts), or null. */
+const inHisHand = (s: LineState): LineCard | null => s.watched?.hand?.card ?? null;
+
 /** Adds points to a card's own place in the line; a Style's go to the last trick in it. A stale trick takes none. */
 export function addPoints(es: EncSim, s: LineState, mine: LineCard | null, n: number): void {
   const to = mine ?? [...s.cards].reverse().find((c) => !c.plain) ?? null;
   if (to?.stale === true || to?.share === 0) return;
   if (to !== null) to.points += n;
+  // One the long hand has is not in the line, and what its words add to it goes along with it (marks.ts).
+  if (to !== null && to === inHisHand(s)) return;
   if (to?.plain === true) to.into = (to.into ?? 0) + n;
   s.trickPoints += n;
   jams(es, s);
@@ -416,7 +421,7 @@ const nextTurn = (c: Clause): string => ((c.next === true || !NOW.has(c.on)) && 
 
 /** Puts symbols on the bar that no trick's print puts there: each hand trick gives its Grip, and the spot and her parts their Block, as ever. True where there were any. */
 function putMore(at: At, add: BarRead): boolean {
-  for (const k of KINDS) at.s.bar[k] += add[k];
+  if (at.mine === null || at.mine !== inHisHand(at.s)) for (const k of KINDS) at.s.bar[k] += add[k];
   if (at.mine !== null && barSize(add) > 0) {
     at.mine.also ??= emptyBar();
     for (const k of KINDS) at.mine.also[k] += add[k];
@@ -1291,7 +1296,9 @@ function happen(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Mom
 
 /** A card's own `play` clauses happen, its print on the bar: its last place in the line, or none for a card that joins no line. */
 export function firePlay(es: EncSim, s: LineState, by: CardUid, aim: EnemyUid | null = null, now = true): void {
-  run(es, s, by, [...s.cards].reverse().find((c) => c.uid === (by as number)) ?? null, "play", { aim, now });
+  // The turn's first is in the long hand from the moment it was laid: in the line it may lie from an earlier turn.
+  const hand = s.watched?.hand ?? null, his = hand?.card.uid === (by as number) ? hand : null;
+  run(es, s, by, s.cards.slice(his?.at ?? 0).findLast((c) => c.uid === (by as number)) ?? his?.card ?? null, "play", { aim, now });
 }
 
 /** A moment comes for the line's own cards, and for nobody else: no part and no Style hears it (a lap is no ride of hers). */

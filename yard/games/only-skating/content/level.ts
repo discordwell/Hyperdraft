@@ -1,5 +1,5 @@
 // Each act's level. The acts' foes are written at one small scale (act1.ts, act2.ts, act3.ts); here each one's health and
-// every hit are raised by its act and by who it is, as `actPackOf` makes the act. The Bailiffs (gods.ts) and the Last
+// every hit are raised by its act and by who it is, as `actPackOf` makes the act. The gods' daemons (gods.ts) and the Last
 // Park's foes (park.ts) keep their own numbers.
 //
 // A foe's words keep its numbers true: a move that grows each round (a trait says "hits 4 more each time") grows by its
@@ -44,7 +44,7 @@ const rankOf = (def: EnemyDef): Rank => (def.role === "boss" || def.role === "el
 
 /**
  * Regular's share of a foe's health in every act, and of his hits by the act; Hard has them whole (core `hardBaseHp`,
- * `hardEffect`, `hardSays`). The Bailiffs are the same on both, and the Last Park's foes have numbers of their own for each
+ * `hardEffect`, `hardSays`). The gods' daemons have a share of their own (`DebtTuning.regular`), and the Last Park's foes have numbers of their own for each
  * (park-level.ts).
  *
  * From Act 2 on everybody hits as on Hard (2026-12-25; the owner, of another of our games: "Ordinary hallway fights should

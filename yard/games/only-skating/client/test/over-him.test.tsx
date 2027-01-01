@@ -9,18 +9,22 @@ import { rand } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { CARD_KEYS, FIGHTS, FIGHT_KEYS, STARTER, fight } from "../../content/keys.ts";
 import { LINE_EV } from "../../mechanics/types.ts";
-import { edit, endTurn, fightOf, flat, lineIn } from "../../test/helpers/fight.ts";
+import { debtIn, edit, endTurn, fightOf, flat, lineIn } from "../../test/helpers/fight.ts";
 import { lineFor, spotFight, tricksFor, unhurt } from "../../test/helpers/spots.ts";
+import { keysOf, stepped } from "../../test/helpers/stops.ts";
 import { OverHim, overSays } from "../does.tsx";
+import { DEBTS } from "../doors.ts";
 import { engine } from "../engine.tsx";
 import { endsOn, overHead } from "../fight.tsx";
 import type { SkateObs } from "../shape.tsx";
 import { END, FIG, mechOf } from "../shape.tsx";
-import { bailiffGod, encounterOf, foePlate } from "../table.tsx";
+import { daemonGod, encounterOf, foePlate } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 import { FORMS, boxAt, markup, storeAt } from "./page.tsx";
 
 type At = { readonly ride: boolean; readonly foe: number | null };
+/** On into the stop a door has left open. */
+const into = (door: string): GameState => ((s) => stepped(s, keysOf(s).find((k) => k.startsWith("travel:"))!))(DEBTS[door]!(1));
 const REST: At = { ride: false, foe: null }, STORE = storeAt(null), DESK = boxAt("desk");
 
 /** What stands over him while she points there, as markup, and in a phone's words. */
@@ -70,42 +74,30 @@ it("every sign over a foe answers in words, in every fight, and stands while he 
   expect([...wrong].slice(0, 20)).toEqual([]);
 });
 
-// Regression (2026-12-24, two runs lost at the Last Park in turn 2 to one blow of a god's Bailiff, 58 and 35): one who waits had
-// his struck splash alone over him, and what he would hit for, doubled for each turn he waits, stood nowhere on the page.
-it("what each who waits will hit for stands beside his struck splash, and that is what comes when she only rides on", () => {
-  const gods = ["spin", "flip", "hands"] as const;
-  for (const [f, act] of [["a4-park", 3], ["a1-sacks", 1], ["a3-boss", 3]] as const) {
-    let s = fightOf(game, fight(f), STARTER, { act, hp: 900, difficulty: "hard", debt: (r) => ({ ...r, owed: gods.map((god, i) => ({ id: i + 1, god, blessing: null, act: 1, from: "foe" as const })), nextId: 4 }) });
-    /** Whose blow comes on which turn, and how hard. */
-    const came: string[] = [], said: { readonly turn: number; readonly uid: number; readonly n: number }[] = [], all = (): string[] => said.filter((x) => x.turn <= gods.length).map((x) => `${x.turn} ${x.uid} ${x.n}`);
-    for (let turn = 1; turn <= gods.length; turn++) {
-      const o = engine.observe(s) as SkateObs, ride = o.turn!.ends.find((e) => e.key === END.ride)!;
-      for (const { uid } of said.filter((x) => x.turn === turn)) came.push(`${turn} ${uid} ${ride.bill.blows.find((b) => b.uid === uid)?.n ?? 0}`);
-      for (const e of encounterOf(o)!.enemies) {
-        const { html, says } = over(o, e, REST), n = /data-blow-does="grows" data-blow-does-n="(\d+)"/.exec(html)?.[1];
-        if (html.includes('data-blow="') || n === undefined) continue;
-        expect(says, f).toMatch(new RegExp(`Next turn (it|he) hits for ${n}\\.`));
-        if (says.includes("Next turn he")) said.push({ turn: turn + 1, uid: e.uid as number, n: Number(n) });
-      }
-      s = endTurn(game, s).state;
-    }
-    expect(said.length, f).toBeGreaterThan(1);
-    expect(came, f).toEqual(all());
+// Regression (2026-12-24, two runs lost at the Last Park in turn 2 to one blow of somebody who had waited, 58 and 35): one who waits had
+// his struck splash alone over him, and what he would hit for stood nowhere on the page.
+it("what one who waits beside a boss will hit for stands beside his struck splash, and that is what comes when she only rides on", () => {
+  for (const act of [1, 2, 3] as const) {
+    let s = edit(game, unhurt(into(`gate-${act}-spin`)), (es) => void (lineIn(game, es.state).spot.trick = null));
+    const { uid, from } = debtIn(game, s).standing[0]!;
+    for (let turn = 1; turn < from - 1; turn++) s = unhurt(endTurn(game, s).state);
+    const o = engine.observe(s) as SkateObs, { html, says } = over(o, encounterOf(o)!.enemies.find((e) => (e.uid as number) === uid)!, REST), n = /data-blow-does="grows" data-blow-does-n="(\d+)"/.exec(html)?.[1];
+    expect(says, `act ${act}`).toMatch(new RegExp(`Next turn (it|he) hits for ${n}\\.`));
+    const next = engine.observe(unhurt(endTurn(game, s).state)) as SkateObs;
+    expect(next.turn!.ends.find((e) => e.key === END.ride)!.bill.blows.find((b) => b.uid === uid)?.n, `act ${act}`).toBe(Number(n));
   }
 });
 
-// Regression (played by thumb, 2026-12-28): the Scab's Bailiff, whom a room of Act 3 has of its own, "collects your debt to the Scab", and
+// Regression (played by thumb, 2026-12-28): one of the gods' own, whom a room of Act 3 has for itself, "collects your debt to the Scab", and
 // she owed nobody.
-it("a daemon says that he is here for a debt of hers where he came for one, and nowhere else", () => {
-  const says = (f: (typeof FIGHT_KEYS)[number], owes: boolean): readonly boolean[] => {
-    const s = fightOf(game, fight(f), STARTER, { act: 3, hp: 900, ...(owes ? { debt: (r) => ({ ...r, owed: [{ id: 1, god: "grind" as const, blessing: null, act: 1, from: "foe" as const }], nextId: 2 }) } : {}) });
+it("one of the gods' daemons says that he collects a debt of hers where he came for one, and nowhere else", () => {
+  const says = (s: GameState): readonly boolean[] => {
     const o = engine.observe(s) as SkateObs, enc = encounterOf(o)!;
-    return enc.enemies.filter((e) => bailiffGod(e.enemy as string) !== null).flatMap((e) => [false, true].map((phone) => foePlate(e, enc, null, mechOf(o), o.gods, [], phone).statuses.some((c) => c.tip.includes("Here for what you owe"))));
+    return enc.enemies.filter((e) => daemonGod(e.enemy as string) !== null).flatMap((e) => [false, true].map((phone) => ((p) => [p.tip ?? "", ...p.statuses.map((c) => c.tip)].some((x) => x.includes("come for what you owe")))(foePlate(e, enc, null, mechOf(o), o.gods, [], phone))));
   };
-  const rooms = FIGHT_KEYS.map((f) => says(f, false));
-  expect(rooms.flat().length).toBeGreaterThan(0);
-  expect(rooms.flat()).not.toContain(true);
-  expect(says("a1-sacks", true)).toEqual([true, true]);
+  const rooms = FIGHT_KEYS.flatMap((f) => says(fightOf(game, fight(f), STARTER, { act: 3, hp: 900 })));
+  expect([rooms.length > 0, rooms.includes(true)]).toEqual([true, false]);
+  expect(says(into("gate-1-grind"))).toEqual([true, true]);
 });
 
 // Regression (2026-12-24, played): his sign followed RIDE ON alone, and the 40 on it came off the Wagon's Block first, which

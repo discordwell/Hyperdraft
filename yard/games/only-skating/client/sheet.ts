@@ -240,7 +240,7 @@ ${PLAIN}[${FILLS}] { filter: none; }
 button[data-selected="true"]:focus-visible { outline: 3px solid var(--focus); }
 `;
 
-/** The plate of a Bailiff who has been paid goes as he does (fallen.tsx `PLATE_GOES`). */
+/** The plate of a daemon who has been paid goes as he does (fallen.tsx `PLATE_GOES`). */
 const leaves = `
 @keyframes skate-plate-goes { to { opacity: 0; } }
 `;

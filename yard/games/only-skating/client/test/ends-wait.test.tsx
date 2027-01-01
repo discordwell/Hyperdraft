@@ -42,7 +42,7 @@ function plays(s: GameState): GameState | undefined {
   return done?.ok === true ? done.state : undefined;
 }
 /** The fight on Hard, she with a debt and more health than any turn takes. */
-const opens = (key: string): GameState => unhurt(fightOf(game, fight(key), [...STARTER, ...STARTER], { difficulty: "hard", act: FIGHTS[key]!.act, debt: (d) => ({ ...d, owed: [{ id: 1, god: "flip", blessing: "edge", act: 1, from: "stash" }] }) }));
+const opens = (key: string): GameState => unhurt(fightOf(game, fight(key), [...STARTER, ...STARTER], { difficulty: "hard", act: FIGHTS[key]!.act, debt: (d) => ({ ...d, owed: [{ id: 1, god: "flip", blessing: "edge", act: 1, from: "stash", road: { his: null, marks: [] } }] }) }));
 
 it("shows every loss of hers as a blow with its number, and no number of nothing, on every place", () => {
   const out: string[] = [];
@@ -84,7 +84,7 @@ it("turns the page once whoever fell last lies there, on every place, at Normal 
 it("turns the page once she lies there, on every place, at Normal and at Fast, and takes nothing before that for the end", () => {
   for (const place of FIGHT_KEYS) for (const [speed, factor] of SPEEDS) {
     let s = edit(game, opens(place), (es) => void (es.run.hp = 1));
-    for (let i = 0; i < 6 && inFight(s); i++) {
+    for (let i = 0; i < 20 && inFight(s); i++) {
       const { state, laid } = ends(tricksFor(s, [[1, "spin"], [1, "flip"]]), endsOf(s).find((k) => k === "endTurn:ride") ?? endsOf(s)[0]!, speed);
       const over = laid.flatMap((c) => { const e = endingIn({ ...c, replay: 1 }); return e === null ? [] : [{ how: e.how, at: c.at }]; }), cut = laid.filter((c) => has(c, "cut"));
       s = state;

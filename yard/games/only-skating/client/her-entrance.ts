@@ -4,5 +4,5 @@
 export const WORN = "worn", FROM = "from", /** Scuff lies there, and the run is over. */ BOWS = "bows";
 /** Of Velvet, whose one arm of hers reaches over to Scuff: how far off and how high up the middle of her is, in Velvet's heights. */
 export const OFF = "off", UP = "up";
-/** She comes out of Velvet by a move of her own, and how long that takes, ms at Normal; the fight goes on after so much of it. */
-export const COMES_OUT = { pose: "comes_out", ms: 1300, waits: 0.5 } as const;
+/** She comes out of Velvet by a move of her own, and how long that takes, ms at Normal. Nothing is said and nothing lies over her until she is up on her toe where she means to stand. */
+export const COMES_OUT = { pose: "comes_out", ms: 1120 } as const;

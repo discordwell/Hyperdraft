@@ -267,7 +267,7 @@ export function Claim(props: { readonly says: Says }) {
 export function claimsOf(end: End): readonly Says[] {
   const on = [end.key as string];
   return [
-    ...end.took.filter((t) => t.hp > 0 && !t.falls).map((t): Says => ({ what: "hits", of: valueField.hp(FIG.foe(t.uid)), n: t.hp, on })),
+    ...end.took.filter((t) => t.hp > 0 && !t.falls && t.goes !== true).map((t): Says => ({ what: "hits", of: valueField.hp(FIG.foe(t.uid)), n: t.hp, on })),
     ...(end.after === null || end.after.takes === 0 ? [] : [{ what: "costs", of: valueField.hp(FIG.hero), n: end.after.takes, on } satisfies Says]),
     ...(end.after === null || end.after.coin === 0 ? [] : [{ what: "costs", of: VALUE.gold, n: end.after.coin, on } satisfies Says]),
   ];

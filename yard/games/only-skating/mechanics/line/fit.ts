@@ -66,7 +66,7 @@ export function cardFit(card: string, tier: number, held: Held): Fit | null {
 }
 /** What a card that counts her blessings, or the debts she has let go, would add as she stands. Regression (played by thumb, 2026-12-28): Count Your Blessings in a shop said nowhere how many she has. */
 function countsOf(reader: Reader | undefined, at: 0 | 1, held: Held): Fit["now"] {
-  const of = reader?.count === "blessings" ? { n: held.blessings.length, what: "blessings" } : reader?.count === "debtsLetGo" ? { n: held.letGo, what: "debts let go" } : null;
+  const of = reader?.count === "blessings" ? { n: held.blessings.length, what: "blessings" } : reader?.count === "debtsLetGo" ? { n: held.letGo, what: "debts you're rid of" } : null;
   if (reader === undefined || of === null || reader.pays !== "points") return null;
   const adds = of.n * reader.per[at];
   return { mark: "trick", shown: `+${adds}`, says: `You have ${of.n === 0 ? "no" : of.n} ${of.n === 1 ? of.what.replace(/s\b/, "") : of.what}: ${adds === 0 ? "it would add nothing" : `${adds} more to the line`}.` };

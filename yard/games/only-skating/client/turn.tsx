@@ -17,7 +17,6 @@ import type { ActionKey, CardFace } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { part } from "../content/keys.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
-import { askWords, asked } from "../mechanics/feats.ts";
 import { debtRunOf, lineRunOf } from "../mechanics/state.ts";
 import type { BlessingId, DebtRun, Kind, LandPrice, Landing, LineState, ThingPrice, Towed } from "../mechanics/types.ts";
 import { emptyBar } from "../mechanics/types.ts";
@@ -29,7 +28,7 @@ import { closes } from "../mechanics/line/in-place.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { End, FightMech, Gods, GodsOf, LineTurn, Seized, TookBy, TurnOf, Took, UpgradesOf } from "./shape.tsx";
-import { ART, mechOf, planHides, readEnd } from "./shape.tsx";
+import { ART, MARK_NAME, mechOf, planHides, readEnd } from "./shape.tsx";
 import { look } from "./art.tsx";
 import { blowSays, carries, madeOf, reachesNext } from "./playback.ts";
 import { Counted, blowsOf, withEnergy, withFall, withGrip } from "./bill.ts";
@@ -69,7 +68,7 @@ type Read = {
   wipeOut: boolean;
   held: number;
   /** What the line has just said is coming for her: her next loss is it. */
-  comes: "closes" | "falls" | "hangs" | null;
+  comes: "closes" | "falls" | "hangs" | "mark" | null;
   /** Who has just stepped in: a hit on her before anything else happens is his, as he comes (mechanics/line/spots.ts `spotCame`). */
   came: number | null;
   /** The cards the end itself puts on top of her draw pile. */
@@ -114,7 +113,7 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
         if (e.delta > 0) r.bill.add({ why: "mends", n: e.delta });
         else if (e.delta < 0) {
           // What a hit takes is counted as it lands (`hit`).
-          if (e.cause !== "damage") r.bill.add(r.comes === "falls" || r.comes === "closes" ? { why: r.comes, n: -e.delta, through: true } : { why: e.by?.src === "module" && e.by.id === LINE ? "place" : "asks", n: -e.delta, through: true, ...(e.by === undefined ? {} : askerOf(e.by)) });
+          if (e.cause !== "damage") r.bill.add(r.comes === "falls" || r.comes === "closes" || r.comes === "mark" ? { why: r.comes, n: -e.delta, through: true } : { why: e.by?.src === "module" && e.by.id === LINE ? "place" : "asks", n: -e.delta, through: true, ...(e.by === undefined ? {} : askerOf(e.by)) });
           r.comes = null;
         }
         if (!r.theirs && e.delta < 0 && e.by !== undefined && e.by.src !== "enemy") r.price -= e.delta;
@@ -211,6 +210,7 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
         r.comes = e.n > 0 ? "falls" : null;
       }
       else if (e.ev === LINE_EV.rode || e.ev === LINE_EV.closedIn) r.comes = e.n > 0 ? "closes" : null;
+      else if (e.ev === LINE_EV.mark) r.comes = "mark";
       else if (e.ev === LINE_EV.held) r.held = e.n;
       else if (e.ev === LINE_EV.heldLanded) {
         r.held = 0;
@@ -343,7 +343,10 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   const fell = withFall(withGrip(bill, spends), end.t === "ride" && r.wipeOut && !hidden && !r.won && (line?.ride.less ?? 0) > 0);
   const learns = end.t !== "ride" || hidden ? [] : (line?.ride.better ?? []).map(({ uid, n }): BillPart => ({ why: "learns", n, ...asker(g, state, { src: "card", card: uid as CardUid, attack: false }) }));
   const beside = (end.t === "ride" ? line?.ride : (land ?? thing))?.beside;
-  const hook = land?.hook === true ? land.costs : undefined, parts = [...fell.parts, ...learns].map((p): BillPart => (p.why === "closes" && closer !== undefined ? { ...p, by: closer } : hook === undefined || p.why !== "strikes" ? p : { ...p, says: hook }));
+  // What the mark over this fight makes of it: its blow is in the step, and the rest of what it does takes no health.
+  const hung = r.won ? undefined : by?.mark, god = line?.mark?.god, marked = hung === undefined || god === undefined ? {} : { mark: god, name: MARK_NAME[god], says: hung.says };
+  const marks = hung === undefined || god === undefined || hung.n > 0 ? [] : [{ why: "mark", n: 0, through: true, ...marked, ...(god === "hands" ? { gives: end.t === "ride" ? "twice" as const : "kept" as const } : {}) } satisfies BillPart];
+  const hook = land?.hook === true ? land.costs : undefined, parts = [...fell.parts, ...learns, ...marks].map((p): BillPart => p.why === "mark" ? { ...p, ...marked } :  (p.why === "closes" && closer !== undefined ? { ...p, by: closer } : hook === undefined || p.why !== "strikes" ? p : { ...p, says: hook }));
   return {
     key: l.key as string as ActionKey,
     kind: end.t,
@@ -374,6 +377,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     ...betterBy(land ?? thing),
     ...(r.won || (land ?? thing)?.pile === undefined ? {} : { pile: (land ?? thing)!.pile! }),
     ...(r.won || land?.besides === undefined ? {} : { besides: land.besides }),
+    ...(r.won || land?.own === undefined ? {} : { his: land.own }),
     ...(did !== undefined && did.later === undefined && row?.alone === true ? { alone: true as const } : {}),
     ...((land ?? thing)?.landing.door === undefined ? {} : { door: (land ?? thing)!.landing.door! }),
     ...(by?.signs === undefined || hidden ? {} : { signs: by.signs }),
@@ -437,7 +441,7 @@ const PER_ACT = 2;
 /**
  * The run's gods between fights, in the shape a fight's `DebtView` has (synthesis 2.7): eight places, two an act, each
  * holding the blessing taken in that act in the order taken; a place left empty goes dark once its act is over. No
- * Bailiff stands between fights.
+ * daemon stands between fights.
  */
 export function godsOfRun(g: Game, act: number, r: DebtRun | null): Gods {
   const blessings = r?.blessings ?? [];
@@ -448,9 +452,7 @@ export function godsOfRun(g: Game, act: number, r: DebtRun | null): Gods {
       return { act: a, blessing: b === undefined ? null : { id: b.id, name: blessingDef(b.id).name, god: b.god }, dark: b === undefined && act > a };
     });
   });
-  const seen = r?.seen ?? [];
-  const ways = new Map(asked({ bar: emptyBar(), act, debts: r?.owed ?? [], seen, seenRule: true }).map((a) => [a.debt, a] as const));
-  return { places, owed: (r?.owed ?? []).map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, stands: null, asks: askWords(d.god, act, seen), ways: ways.get(d.id)?.ways ?? [], shut: ways.get(d.id)?.shut ?? null })), letGo: r?.letGo.length ?? 0, seen: [...(r?.seen ?? [])], waits: [], line: null };
+  return { places, owed: (r?.owed ?? []).map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, stands: null, waits: false, asks: "", ways: [] })), letGo: r?.letGo.length ?? 0, here: null, daemons: [], line: null };
 }
 
 /** The run's gods of a state and its observation: the fight's own view while a fight stands (a card or a foe may change them), the run's otherwise. */

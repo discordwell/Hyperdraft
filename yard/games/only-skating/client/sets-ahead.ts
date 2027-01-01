@@ -6,6 +6,9 @@ import { useEffect } from "react";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { game } from "../content/index.ts";
+import { DAEMONS, SIZES } from "../mechanics/debt/daemons.ts";
+import type { StoodAt } from "./daemons-seen.ts";
+import { ART } from "./shape.tsx";
 import { fetchAhead } from "./skin/site.tsx";
 import type { SpotId } from "./spots.ts";
 import { spotOfFight } from "./spots.ts";
@@ -34,8 +37,13 @@ function spotsAhead(stops: readonly Stop[], open: Open, act: number): readonly S
   return [...new Set(ids.filter((id) => id !== null))];
 }
 
+/** Who of the gods' own stands at those stops: everybody of his fight at his own, and at the act's boss the one who waits beside him. */
+function daemonsAhead(open: Open, act: number, his: StoodAt): readonly string[] {
+  return [...new Set(Object.keys(open).flatMap((id) => (his[id] ?? []).flatMap((x) => (x.comer === null ? [] : x.is === "him" ? SIZES.slice(0, act).map((size) => DAEMONS[x.god][size]) : [x.comer.key]))))].map((k) => ART.foe(k));
+}
+
 /** Fetches them, behind whatever the page still waits for. */
-export function useSetsAhead(stops: readonly Stop[], open: Open, act: number): void {
-  const ids = spotsAhead(stops, open, act).join(",");
-  useEffect(() => fetchAhead(ids === "" ? [] : (ids.split(",") as SpotId[])), [ids]);
+export function useSetsAhead(stops: readonly Stop[], open: Open, act: number, his: StoodAt = {}): void {
+  const ids = spotsAhead(stops, open, act).join(","), who = daemonsAhead(open, act, his).join(",");
+  useEffect(() => fetchAhead(ids === "" ? [] : (ids.split(",") as SpotId[]), who === "" ? [] : who.split(",")), [ids, who]);
 }

@@ -12,7 +12,7 @@
 
 import type { Amount, AmountNow, CardDef, CardFace, CardOpTextAt, CardUid, Effect, EncSim, EnemyUid, Game, PlayedTo } from "../../../../packages/core/src/index.ts";
 import { addBlock, defOf, emitMech, faceOf, loseForRun, pushEffect, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
-import { bailiffsCalled, blessingWorks } from "../state.ts";
+import { daemonsCalled, blessingWorks } from "../state.ts";
 import type { ActKey, Bar, CardLine, Clause, Do, Idle, Kind, LineState, LineView, Reader, Share } from "../types.ts";
 import { CARD_ACTS, LINE, LINE_EV, barSize } from "../types.ts";
 import { NO_SKIN, ONE_A_TURN, RIDE_FIRST, SKIN_COSTS, countsTimes, gotBetter, isPony, isSkin, mustRide, saysNo, skinned, trickDone } from "./boards.ts";
@@ -26,9 +26,11 @@ import { WAITED, costsNothing, eats, lineStarts, playedOnce, waited } from "./co
 import { answerFirst, crowdCount, ofTheCall } from "./crowd.ts";
 import { cardLineOf, heavyPoints, isPlain, pointsAt } from "./data.ts";
 import { hushedNow, trickAgainst, trickTooMany } from "./habits.ts";
+import { handTakes } from "./marks.ts";
 import { partDid } from "./parts.ts";
 import { lapEnds, lapRides } from "./ride.ts";
 import { KIND_WORD, medalSaid } from "./say.ts";
+import { notesTrick } from "./watched.ts";
 import { spotDrawn, spotJoined, spotMinds, spotNumbers, spotPlayed, spotSkips, spotStops } from "./spots.ts";
 import { playCounts, shareNext, shareNow, worn, wornBar, wornOps, wornStep } from "./stale.ts";
 import { playOnCopy } from "./tried.ts";
@@ -166,6 +168,8 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, x: Share, now =
   if (trick) trickTooMany(es, s);
   if (trick) spotJoined(es, s, now);
   if (es.enc.outcome !== null) return;
+  if (trick) notesTrick(es, s, add);
+  if (trick && now) handTakes(es, s, uid as number);
   if (trick && s.tricksThisTurn % THIRD === 0) fire(es, s, "third", { now });
   if (trick && s.tricksThisTurn === 1) fire(es, s, "first", { now });
 }
@@ -347,11 +351,11 @@ function idle(es: EncSim, s: LineState, card: CardUid, face: CardFace): string |
 /** The most foes the stage has room for: past it, nobody else walks in on a card's word. */
 const STAGE_HOLDS = 6;
 
-/** Why a card cannot be played now: a trick of the kind roped off, a Bailiff called to a full stage, or a card that would do nothing at all. */
+/** Why a card cannot be played now: a trick of the kind roped off, one of the gods' called to a full stage, or a card that would do nothing at all. */
 export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, face: CardFace): string | null {
   const first = answerFirst(es, s);
   if (first !== null) return first;
-  const called = bailiffsCalled(face);
+  const called = daemonsCalled(face);
   if (called > 0 && es.enc.enemies.length + called > STAGE_HOLDS) return `There is no room for ${numberWord(called)} more.`;
   const at = dataOf(es, card);
   if (at === null) return es.run.deck[card] === undefined || defOf(es.game, es.run, card).type === "habit" ? null : idle(es, s, card, face);

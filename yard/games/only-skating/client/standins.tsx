@@ -37,11 +37,11 @@ const pictureSvg = (w: number, h: number, body: string): string => `<svg xmlns="
 /** Who is called by a name and is no foe of a fight. */
 const BY_NAME: ReadonlySet<string> = new Set(["player", "mentor", "villain"]);
 
-/** The figure an art key names (`hero`, `player`, `player~<gods>`, `enemy/<id>`, `person/<id>`, `char/<id>`), or null. */
+/** The figure an art key names (`hero`, `player`, `player~<gods>`, `enemy/<id>`, `person/<id>`, `char/<id>`, and how many of him stand there as one foe, `~<n>`), or null. */
 export function figureId(art: string): string | null {
   // Scuff's keys: `hero`, `player`, and `player~<gods>` with the gods whose blessings she holds (shape.tsx `heroArt`).
   if (art === "hero" || /^(?:hero|player)~/.test(art)) return "player";
-  const m = /^(?:enemy|person|char)\/([a-z0-9_]+)$/.exec(art);
+  const m = /^(?:enemy|person|char)\/([a-z0-9_]+?)(?:~\d)?$/.exec(art);
   if (m !== null) return m[1]!;
   return BY_NAME.has(art) || art in game.content.enemies ? art : null;
 }

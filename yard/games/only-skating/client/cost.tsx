@@ -17,7 +17,7 @@ import type { Comes, Seen, SeenPart } from "./costs.ts";
 import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
 import { thingGlyph } from "./place-marks.ts";
-import { godGlyph } from "./shape.tsx";
+import { godGlyph, markGlyph } from "./shape.tsx";
 import { COSTS } from "./skin/palette.ts";
 import { FoeSign } from "./stop-figure.tsx";
 import { STARS } from "./skin/splash.ts";
@@ -177,14 +177,14 @@ export function Shield(props: { readonly h: number; readonly says: string; /** B
 }
 
 /** What each cause is shown by, where that is a sign: they close in, she falls off, a Grip is spent, what hung over her comes down, something hits back at once, somebody steps in. */
-const SIGN: { readonly [K in BillPart["why"]]?: string } = { hits: "hit", closes: "closing", falls: "wipeout", grip: "grip", hangs: "held", strikes: "hit", enters: "arrive", asks: "relic", line: "line", energy: "energy" };
-export const PART_TITLE: { readonly [K in BillPart["why"]]: string } = { blow: "Hit", hits: "Hit", closes: "Closing in", falls: "You wipe out", grip: "A Grip", hangs: "What hangs over you", place: "This place", strikes: "Hits back", enters: "Who steps in", asks: "It asks", mends: "Health back", block: "Block", bares: "Block gone", line: "Off your line", tows: "On your rope", learns: "Better for good", energy: "Energy next turn" };
+const SIGN: { readonly [K in BillPart["why"]]?: string } = { hits: "hit", closes: "closing", falls: "wipeout", grip: "grip", hangs: "held", strikes: "hit", enters: "arrive", asks: "relic", line: "line", energy: "energy", mark: "mark-spin" };
+export const PART_TITLE: { readonly [K in BillPart["why"]]: string } = { blow: "Hit", hits: "Hit", closes: "Closing in", falls: "You wipe out", grip: "A Grip", hangs: "What hangs over you", mark: "The mark", place: "This place", strikes: "Hits back", enters: "Who steps in", asks: "It asks", mends: "Health back", block: "Block", bares: "Block gone", line: "Off your line", tows: "On your rope", learns: "Better for good", energy: "Energy next turn" };
 /** What stands under a part's sign where the signs have their names (named.tsx): short, for there is little room. */
-export const PART_NAME: { readonly [K in BillPart["why"]]: string } = { blow: "Hit", hits: "Hit", closes: "Closing in", falls: "Wipe-out", grip: "Grip", hangs: "Hanging", place: "The place", strikes: "Hits back", enters: "Steps in", asks: "It asks", mends: "Health", block: "Block", bares: "Block", line: "The line", tows: "Tow Rope", learns: "For good", energy: "Next turn" };
+export const PART_NAME: { readonly [K in BillPart["why"]]: string } = { blow: "Hit", hits: "Hit", closes: "Closing in", falls: "Wipe-out", grip: "Grip", hangs: "Hanging", mark: "The mark", place: "The place", strikes: "Hits back", enters: "Steps in", asks: "It asks", mends: "Health", block: "Block", bares: "Block", line: "The line", tows: "Tow Rope", learns: "For good", energy: "Next turn" };
 /** A part of a bill in words, for whoever hears the page. */
 const partSaid = (p: SeenPart): string => `${p.part.name ?? PART_TITLE[p.part.why]}${bare(p) ? "" : ` ${figureOf(p.n)}`}`;
-/** A fall that takes no health. */
-const bare = (p: SeenPart): boolean => p.part.why === "falls" && p.n === 0;
+/** A fall, or a mark, that takes no health. */
+const bare = (p: SeenPart): boolean => (p.part.why === "falls" || p.part.why === "mark") && p.n === 0;
 
 /** How much nearer its figure stands to a bolt that is alone, of how large it is: a bolt is narrow in its place. */
 export const BOLT = 0.14;
@@ -200,12 +200,14 @@ export function PartSign(props: { readonly part: SeenPart; readonly h: number; r
   if (why === "grip") return <span {...attrs} style={box}><Glyph name="grip" style={look} />−{says}</span>;
   if (why === "line") return <span {...attrs} style={box}><Glyph name="line" style={look} /><span style={p.would ? WOULD_LINE : undefined}>−{says}</span></span>;
   if (why === "tows") return <span {...attrs} style={box}><FoeSign foe={p.part.head ?? ""} size={g} by={u} /><span style={p.would ? WOULD_LINE : undefined}>−{says}</span></span>;
+  // The long hand gives the trick back twice, or keeps the card: a number of hers either way, and none of her health.
+  if (why === "mark" && p.part.gives !== undefined) return <span {...attrs} style={{ ...box, ...(p.part.gives === "twice" ? { color: COSTS.hers } : {}) }}><Glyph name={markGlyph("hands")} style={{ ...look, color: COSTS.gods }} />{p.part.gives === "twice" ? "×2" : <Glyph name="kept" style={look} />}</span>;
   // In bone, as on LAND: what somebody does, and not yet what she loses by it.
-  if (why === "blow" || p.part.says !== undefined) return <span {...attrs} style={box}><Glyph name={thing === null || why === "strikes" ? "hit" : thingGlyph(thing)} style={look} />{props.all !== true && <span style={p.would ? WOULD_LINE : undefined}>{says}</span>}</span>;
+  if (why === "blow" || (p.part.says !== undefined && why !== "mark")) return <span {...attrs} style={box}><Glyph name={thing === null || why === "strikes" ? "hit" : thingGlyph(thing)} style={look} />{props.all !== true && <span style={p.would ? WOULD_LINE : undefined}>{says}</span>}</span>;
   if (why === "learns") return <span {...attrs} style={{ ...box, color: COSTS.hers }}>{art !== undefined && <span style={{ ...look, borderRadius: "50%", overflow: "hidden" }}><Art artKey={art} w={Math.round(g)} h={Math.round(g)} fit="cover" /></span>}+{says}</span>;
   // The clock is her next turn, as on a card: the bolt alone was read as what this end asks of her energy.
   if (why === "energy") return <span {...attrs} style={box}>{props.bolt !== true && <Glyph name="turns" style={look} />}<Glyph name="energy" style={props.bolt === true ? { ...look, marginRight: u(-h * BOLT) } : look} /><span style={p.would ? WOULD_LINE : undefined}>{says}</span></span>;
-  const { god } = p.part, sign = god !== undefined ? godGlyph(god) : why === "place" ? (thing === null ? "land" : thingGlyph(thing)) : p.part.foe === true ? "fee" : SIGN[why]!;
+  const god = p.part.god ?? p.part.mark, sign = p.part.mark !== undefined ? markGlyph(p.part.mark) : god !== undefined ? godGlyph(god) : why === "place" ? (thing === null ? "land" : thingGlyph(thing)) : p.part.foe === true ? "fee" : SIGN[why]!;
   return (
     <span {...attrs} style={box}>
       {why === "asks" && art !== undefined ? (
@@ -233,6 +235,7 @@ export const energyWide = (h: number, figures: number, bolt = false): number => 
 /** How wide it is drawn, in the same px. */
 export const partWide = (p: SeenPart, h: number, all = false): number => {
   const stays = p.stays === undefined ? 0 : h * (0.09 + 0.3 * p.stays.length);
+  if (p.part.gives !== undefined) return h * 1.7;
   if (all || bare(p)) return h * 0.82 + stays;
   const n = figureOf(p.n).length;
   switch (p.part.why) {

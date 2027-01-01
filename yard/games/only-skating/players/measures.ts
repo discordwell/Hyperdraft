@@ -111,10 +111,10 @@ export type Parties = {
 export const CHANGES_AT = 0.2;
 export const BARELY_AT = 0.1;
 
-/** The Bailiffs' party, as the content keys it (ask T7-story-ids may rename it; this follows). */
-export const BAILIFFS: string = FOES.bailiff_spin.party;
+/** The daemons' party, as the content keys it (ask T7-story-ids may rename it; this follows). */
+export const DAEMONS: string = FOES.skinner.party;
 
-/** The party a turn is met against: its fight's, and the Bailiffs' where a Bailiff of hers stood. */
+/** The party a turn is met against: its fight's, and the daemons' where a daemon of hers stood. */
 export function parties(fights: readonly FightRecord[]): Parties | null {
   const read = new Map<string, { k: number; n: number }>();
   const add = (party: string, differs: boolean) => {
@@ -128,7 +128,7 @@ export function parties(fights: readonly FightRecord[]): Parties | null {
       if (t.neutral === null) continue;
       const differs = t.neutral !== t.end;
       add(f.party, differs);
-      if (t.bailiff && f.party !== BAILIFFS) add(BAILIFFS, differs);
+      if (t.daemon && f.party !== DAEMONS) add(DAEMONS, differs);
     }
   if (read.size === 0) return null;
   const byParty = Object.fromEntries([...read.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([p, x]) => [p, shareOf(x.k, x.n)]));
@@ -142,10 +142,10 @@ export type Readings = {
   readonly letGo: { readonly runs: Share; readonly firstAct: Readonly<Record<Acts | "never", number>>; readonly perRun: number | null; readonly seven20sPerRun: number | null };
   /** 2: runs that took a blessing, and the wins of those against runs that never did. */
   readonly power: { readonly took: Share; readonly wonTook: Share; readonly wonNever: Share };
-  /** 3: what a debt costs when it lands (Bailiffs at a boss and outside one, the health their hits took) against what the power gave (health a plain fight with a blessing held, and with none). */
+  /** 3: what a debt costs when it lands (daemons at a boss and outside one, the health their hits took) against what the power gave (health a plain fight with a blessing held, and with none). */
   readonly debtCost: {
-    readonly bailiffs: { readonly atBoss: number; readonly outside: number };
-    readonly hpPerBailiff: number | null;
+    readonly daemons: { readonly atBoss: number; readonly outside: number };
+    readonly hpPerDaemon: number | null;
     readonly plainHealth: { readonly held: number | null; readonly none: number | null };
   };
   /** 4: the cruise (LN296): runs whose first let-go is in Act 1, their wins and their plain fights' health by act, against the rest. */
@@ -165,7 +165,7 @@ export function readings(runs: readonly RunRecord[]): Readings {
   for (const r of runs) firstAct[String(firstLetGo(r) ?? "never") as Acts | "never"] += 1;
   const took = runs.filter((r) => taken(r).length > 0);
   const never = runs.filter((r) => taken(r).length === 0);
-  const bailiffs = sum(fights.map((f) => f.bailiffs));
+  const daemons = sum(fights.map((f) => f.daemons));
   const plain = fights.filter(isPlain);
   const act1 = runs.filter((r) => firstLetGo(r) === 1);
   const rest = runs.filter((r) => firstLetGo(r) !== 1);
@@ -179,8 +179,8 @@ export function readings(runs: readonly RunRecord[]): Readings {
     },
     power: { took: shareOf(took.length, runs.length), wonTook: wins(took), wonNever: wins(never) },
     debtCost: {
-      bailiffs: { atBoss: sum(fights.filter(isBoss).map((f) => f.bailiffs)), outside: sum(fights.filter((f) => !isBoss(f)).map((f) => f.bailiffs)) },
-      hpPerBailiff: bailiffs === 0 ? null : r2(sum(fights.map((f) => f.bailiffHp)) / bailiffs),
+      daemons: { atBoss: sum(fights.filter(isBoss).map((f) => f.daemons)), outside: sum(fights.filter((f) => !isBoss(f)).map((f) => f.daemons)) },
+      hpPerDaemon: daemons === 0 ? null : r2(sum(fights.map((f) => f.daemonHp)) / daemons),
       plainHealth: { held: mean(plain.filter((f) => f.blessings > 0).map(healthLost)), none: mean(plain.filter((f) => f.blessings === 0).map(healthLost)) },
     },
     cruise: { act1: { won: wins(act1), plain: plainByAct(act1) }, rest: { won: wins(rest), plain: plainByAct(rest) } },
@@ -237,7 +237,7 @@ export type Rows = {
   /** LN573: each blessing taken, by id. */
   readonly byBlessing: Readonly<Record<string, number>>;
   /** Q2: each god's debts: opened, let go by a feat, owed at the run's end. */
-  readonly debtsByGod: Readonly<Record<Kind, { readonly opened: number; readonly letGo: number; readonly owed: number }>>;
+  readonly debtsByGod: Readonly<Record<Kind, { readonly opened: number; readonly letGo: number; readonly beaten: number; readonly owed: number }>>;
   /** LN647. */
   readonly featDamage: ReturnType<typeof featDamage>;
   /** LN350, LN655: how turn ends fall; rides each god trick covered, wipe-outs, Grip spent and held hits never paid, a run. */
@@ -284,7 +284,7 @@ export function rows(runs: readonly RunRecord[], c: MeasureCtx): Rows {
     byBlessing: Object.fromEntries(Object.entries(byBlessing).sort(([a], [b]) => a.localeCompare(b))),
     debtsByGod: byKind((k) => {
       const of = debts.filter((d) => d.god === k);
-      return { opened: of.length, letGo: of.filter((d) => d.end === "letGo").length, owed: of.filter((d) => d.end === "owed").length };
+      return { opened: of.length, letGo: of.filter((d) => d.end === "letGo").length, beaten: of.filter((d) => d.end === "beaten").length, owed: of.filter((d) => d.end === "owed").length };
     }),
     featDamage: featDamage(runs, c.featOn),
     turns: {
@@ -328,7 +328,7 @@ export function placed(fights: readonly FightRecord[]) {
 
 /**
  * Fork bargain: the six questions of the gods' deal (synthesis 3).
- * 1. A debt bites before the boss: Bailiffs and the health their hits took outside a boss, a run; the staller's runs
+ * 1. A debt bites before the boss: daemons and the health their hits took outside a boss, a run; the staller's runs
  *    against the reference's, paired by seed.
  * 2. Each god's debts, opened and let go by a feat.
  * 3. The power with no debt (each blessing's debt dropped as it is taken) and with it, each against never.
@@ -342,8 +342,8 @@ export function bargain(r: Records, c: MeasureCtx) {
   const never = tagged(r, "offer-never");
   const forcedTags = [...new Set(r.runs.map((x) => x.tag).filter((t) => t.startsWith("forced:")))].sort();
   const outside = (xs: readonly RunRecord[]) => ({
-    bailiffs: mean(xs.map((x) => sum(x.fights.filter((f) => !isBoss(f)).map((f) => f.bailiffs)))),
-    health: mean(xs.map((x) => sum(x.fights.filter((f) => !isBoss(f)).map((f) => f.bailiffHp)))),
+    daemons: mean(xs.map((x) => sum(x.fights.filter((f) => !isBoss(f)).map((f) => f.daemons)))),
+    health: mean(xs.map((x) => sum(x.fights.filter((f) => !isBoss(f)).map((f) => f.daemonHp)))),
   });
   const rowsOf = rows(base, c);
   return {

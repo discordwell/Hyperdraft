@@ -11,8 +11,9 @@
 //   her first trick of each turn coming, and it scores nothing (the Lapse's habit; docs/yard/only-skating/cast.md, 4).
 // - The Oathless hand her *Sign Here* through the debt's `sign`, and every hit of theirs is 3 harder for each debt she
 //   owes through the hit word `oath` (2.12; types.ts `HitFlag`).
-// - *The Bailiffs* (a3-early) are three gods' (content/gods.ts), each in his god's coin. They have come about no debt of
-//   hers. Each has the health the debt's numbers give a room's own (content/act1.ts `caseDefOf`), and the debt his hook, doubling each turn he stands (mechanics/debt/bailiff.ts `firstHitOf`),
+// - *Loose Specimens* (a3-early) are the Collector's own: he had one small daemon of each god behind glass, and the glass is
+//   broken. They stand on their bases and wear labels (the owner: his exhibits have bases), have come about no debt of hers, and do
+//   nothing of what the gods' own do: each has the health and the blow of a small one of the act (content/act1.ts `caseDefOf`, mechanics/line/daemons.ts),
 //   and what felling one pays is the place's to say (mechanics/line/spots3.ts).
 // - The Collector (the Scab's buyer, 2.12) is a fight about his floor, which the simulation has not: his numbers and
 //   what a mark does are mechanics/line/spots-bosses.ts's.
@@ -22,11 +23,11 @@ import type { Later, Orders } from "./act1.ts";
 import { actPackOf } from "./act1.ts";
 import type { Foe } from "./act2.ts";
 import { block, castName, foeDefOf, hit, move, onDebt, onLine, summon } from "./act2.ts";
-import { BAILIFF_OF } from "./gods.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
 import { foe } from "./keys.ts";
 import { LEVEL, REGULAR, STEPS_IN } from "./level.ts";
 import { DEEP } from "../mechanics/line/deep-pool.ts";
+import { OATH_PER } from "../mechanics/line/foes.ts";
 import { COLLECTION, LORD } from "../mechanics/line/spots-bosses.ts";
 
 /** Act 3's foes, the first six at the simulation's numbers but where the header says. */
@@ -79,7 +80,7 @@ export const FOES3: readonly Foe[] = [
   // of a turn here is the hand he stands before (line/spots-hard.ts), so he has no trick of his own beside it.
   {
     key: "oathless", name: "Oathless Knight", hp: 60, data: { party: "turncoats" },
-    traits: [{ id: "sworn", name: "Sworn to Collect", says: "His hits are 3 more for each debt you owe." }],
+    traits: [{ id: "sworn", name: "Sworn to Collect", says: `His hits are ${OATH_PER} more for each debt you owe.` }],
     cycle: [move("Offer the Pen", null, [onDebt("sign")]), move("Great Swing", "club", [hit(18, { flags: ["oath"] })]), move("Backswing", "club", [hit(14, { flags: ["oath"] })])],
   },
   // The floor is his fight (mechanics/line/spots-bosses.ts, where his health is as well). What he does in it: he has a man
@@ -120,14 +121,14 @@ export const ROOMS3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a3-hook": ["deep_attendant", "framer"],
   // A Spear who has seen her first trick coming, behind the two who hold the door to the stamps: on the turn both are shut only he can hurt her.
   "a3-blind": ["mummer", "mummer", "seer"],
-  // A hit that doubles each turn he stands, and one that doubles on a riding line: no turn to spare, and none to ride.
-  "a3-next": ["mummer", BAILIFF_OF.grind],
+  // Two in line, and one blow for each who stands there.
+  "a3-next": ["mummer", "mummer"],
   // Two Magnets, two tricks taken: she can land on one.
   "a3-bids": ["framer", "framer"],
   // No Gunner here: his gun counts her tricks too, and one count a fight is enough (line/spots-hard.ts).
   "a3-private": ["mummer", "framer"],
-  // sim `bailiffs`: three gods' Bailiffs, so the fight shows each one's coin (the header).
-  "a3-early": [BAILIFF_OF.grind, BAILIFF_OF.hands, BAILIFF_OF.flip],
+  // Three gods' small ones out of their cases (the header).
+  "a3-early": ["weeper", "two_for_one", "heel"],
   "a3-rewrite": ["mummer", "mummer"],
   // sim `long_way`, `stairs_of_old`, `lord`.
   "a3-lost": ["deep_trooper", "deep_trooper", "deep_trooper"],
@@ -157,7 +158,7 @@ const WAVES3: Readonly<Record<string, NonEmpty<NonEmpty<FoeKey>>>> = {
   "a3-next": [["mummer"], ["mummer"]],
   "a3-bids": [["framer"], ["framer"]],
   // About the one kind the first three leave her.
-  "a3-early": [[BAILIFF_OF.spin]],
+  "a3-early": [["skinner"]],
   "a3-rewrite": [["critic"], ["critic"]],
   "a3-lost": [["deep_trooper", "deep_trooper"], ["deep_trooper", "deep_trooper"]],
   "a3-famous": [["deep_attendant"], ["seer"]],
@@ -216,7 +217,7 @@ const ORDERS3: Orders = {
   "a3-blind": [[], [], "late"],
 };
 
-/** Act 3, as the story's act card names it. Its midpoint is *The Bailiffs*, the plain fight nearest the act's middle row. */
+/** Act 3, as the story's act card names it. Its midpoint is *Loose Specimens*, the plain fight nearest the act's middle row. */
 export function act3(): ActPack {
   return actPackOf(3, "The Deep End", FOES3.map(foeDefOf), ROOMS3, "a3-early", { ...comeIn(WAVES3), ...LATER3 }, ORDERS3);
 }

@@ -23,7 +23,7 @@ const LOOKS: Readonly<Record<string, string>> = {
   marked: "skateboard tipped up, falling", heckled: "two diamonds, one crossed out red", shorthanded: "three cards and a minus", framed: "magnet with a skateboard on it", fee: "bill and a coin, receipt",
   collect: "shield and a minus", "no-guard": "shield with a red slash", cleared: "map pin and a minus", sand: "heap of sand, pile", sign: "pencil, pen writing", letter: "closed envelope", first: "number one",
   // what stands on somebody
-  dues: "purple cracked ring", lantern: "lantern with a purple flame", oath: "two links, chain", yanked: "broken sword", interest: "percent sign", up_late: "beetle, round belly half full", seen: "open eye",
+  lantern: "lantern with a purple flame", oath: "two links, chain", yanked: "broken sword", interest: "percent sign", up_late: "beetle, round belly half full", seen: "open eye",
   fat: "drops, water, oil", gets_up: "kneeling man, arrow up", unreached: "man behind a brick wall",
   // hers
   grip: "skater, arms out, balancing", guard: "white shield", energy: "lightning bolt, flash", health: "green heart", gold: "two coins", debt: "torn note, IOU", closing: "man and arrow, left",

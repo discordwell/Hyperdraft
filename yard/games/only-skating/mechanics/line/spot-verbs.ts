@@ -6,7 +6,7 @@ import { addEnemy, arrivalOrigin, caseDef, dealHit, defeatEnemies, emitMech, ene
 import type { PartKey } from "../../content/keys.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe, part } from "../../content/keys.ts";
-import { bailiffsOf, bailiffsStanding, debtsOwed } from "../state.ts";
+import { daemonsOf, daemonsStanding, debtsOwed } from "../state.ts";
 import type { ActMark, ActMarks, BarRead, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotFigure, SpotMark, SpotMoved, SpotNet, SpotNow, SpotPay, SpotSign } from "../types.ts";
 import { LINE, LINE_EV, barSize } from "../types.ts";
 import { loseHealth } from "./effects.ts";
@@ -87,8 +87,6 @@ export type SpotRow = {
   readonly beside?: true;
   /** What he then does goes by his place among them, so his sign says no hit of his. */
   readonly byPlace?: true;
-  /** What the rule leaves alone of whoever stands here and is none of theirs (`theirs`: a debt's Bailiff), in one short sentence on his own sign. A row without it has a rule that holds for him too, or names whom it is about. */
-  readonly passes?: string;
   readonly name: string;
   readonly thing: string;
   /**
@@ -149,7 +147,7 @@ export type SpotRow = {
   readonly stills?: readonly FoeKey[];
   /** What his sign says then, where the place's sentence leaves it out. */
   readonly stillSays?: string;
-  /** `wins`: the landing leaves nobody, a Bailiff counted who stands until the gods have let go the debt it pays. */
+  /** `wins`: the landing leaves nobody, one counted who stands until his god has let go the debt it pays. */
   readonly ended?: (at: SpotAt, end: SpotEnd, wins: boolean) => void;
   /** What it answers is done then: `does` said it on the button, as `later`. */
   readonly turnEnds?: (at: SpotAt) => SpotDid | null | void;
@@ -244,9 +242,9 @@ type Paying = {
   readonly gives?: (es: EncSim, s: LineState) => void;
 };
 
-/** What somebody pays who came for what she owes: so many of her oldest debts go with him, each with its Bailiff (`goes`), and `coin` for each she hasn't got. */
+/** What somebody pays who came for what she owes: so many of her oldest debts go with him, each with whoever came for it (`goes`), and `coin` for each she hasn't got. */
 export function paysDebts(es: EncSim, n: number, coin: number): { readonly debts: number; readonly pays: readonly SpotPay[]; readonly goes: readonly number[] } {
-  const oldest = debtsOwed(es).slice(0, n).map((d) => d.id), debts = oldest.length, goes = bailiffsOf(es, oldest);
+  const oldest = debtsOwed(es).slice(0, n).map((d) => d.id), debts = oldest.length, goes = daemonsOf(es, oldest);
   const gone: readonly SpotPay[] = debts === 0 ? [] : [{ pays: "here", says: debts === 1 ? "your oldest debt let go" : `your ${numberWord(debts)} oldest debts let go` }];
   return { debts, pays: n === debts ? gone : [...gone, { pays: "coin", n: (n - debts) * coin }], goes };
 }
@@ -424,21 +422,18 @@ export const justIn = (es: EncSim, uid: number): boolean => enemyByUid(es, uid a
 
 // ---- who is there -------------------------------------------------------------------------------------------------------
 
-/** The spot's own people standing, by uid, left to right: a Bailiff who has come for a debt is none of theirs. */
+/** The spot's own people standing, by uid, left to right: one of the gods' who came for a debt, or was called, is none of theirs. */
 export function theirs(es: EncSim): number[] {
-  const debts = new Set(bailiffsStanding(es).map((b) => b.uid));
+  const debts = new Set(daemonsStanding(es).map((x) => x.uid));
   return es.enc.enemies.filter((e) => e.hp > 0 && !debts.has(e.uid as number)).map((e) => e.uid as number);
 }
-
-/** What stands on one the place's rule passes over: the page has him stand clear of the others for it, with the place's thing struck out over him (client/table.tsx). */
-export const NO_PART = "no_part";
 
 /** Whether an end of the turn leaves one of them down: a landing fells him, and he does not get up again (everybody does once under Encore). */
 export const leavesDown = (end: SpotEnd, uid: number): boolean => end.t !== "ride" && end.landing.fells.includes(uid) && !end.landing.up.includes(uid);
 /** Those of them left standing by an end of the turn, left to right. */
 export const leftUp = (es: EncSim, end: SpotEnd): number[] => theirs(es).filter((uid) => !leavesDown(end, uid));
 
-/** Whether an end of the turn leaves nobody standing at all, a Bailiff no more than one of them. */
+/** Whether an end of the turn leaves nobody standing at all, one of the gods' no more than one of them. */
 export const nobodyUp = (es: EncSim, end: SpotEnd): boolean => es.enc.enemies.every((e) => e.hp <= 0 || leavesDown(end, e.uid));
 
 /** Those of them of one kind, left to right. */
@@ -450,7 +445,7 @@ export function onlyCome(es: EncSim, n: number): void {
   else for (const w of es.enc.waves) if (w.came === 0) w.brings = Array.from({ length: n }, (_, i) => i);
 }
 
-/** How many lots are still to come, and whether a landing leaves nobody up before them, a debt's Bailiff counted. */
+/** How many lots are still to come, and whether a landing leaves nobody up before them, one of the gods' counted. */
 export const lotsLeft = (es: EncSim): number => es.enc.waves.filter((w) => w.came === 0).length;
 /**
  * Whether nobody is to come after these. Whoever a landing keeps out is called off before its blow, or the room it clears would let them in; to the
@@ -499,8 +494,8 @@ export function pastShut(es: EncSim, landing: Landing | null): EncSim {
   return past;
 }
 
-/** The fight is over there and then: whoever was coming doesn't, and everybody left walks off. */
-export function walkOff(es: EncSim): void {
+/** The fight is over there and then: whoever was coming doesn't, and everybody left walks off, but those who `stay`. */
+export function walkOff(es: EncSim, stay: readonly number[] = []): void {
   callOff(es);
-  defeatEnemies(es, es.enc.enemies.map((e) => e.uid), "fled");
+  defeatEnemies(es, es.enc.enemies.map((e) => e.uid).filter((uid) => !stay.includes(uid)), "fled");
 }

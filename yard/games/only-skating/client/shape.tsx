@@ -33,6 +33,8 @@ import type { Action, CardFaceView, EndTurnPlan, GameEvent, GameState, HubView, 
 import type { ActionKey, CardFace, DesignBox, FigureId, Form, Legal, Point, Rect, Send, ShellState, StageScene, View as PageView } from "../../../packages/shell/src/game.ts";
 import type { Lit } from "./stopped.tsx";
 import type { PartPop } from "./pops.tsx";
+import type { GiftPrice } from "../mechanics/debt/price.ts";
+import type { HisStop } from "../mechanics/debt/road.ts";
 import type { ActMarks, BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, Landing, LineView, RunTally, SpotArrival, SpotMark, SpotPay, SpotShape, SpotSign } from "../mechanics/types.ts";
 import type { Held } from "../mechanics/line/parts.ts";
 import { BLESSINGS, KINDS, parsePayload } from "../mechanics/types.ts";
@@ -108,6 +110,8 @@ export type TookBy = "place" | "debt";
  * of it (`LineView.lands`, `LineView.ride`: promises 3 and 4), which the line's tests hold to the same step.
  */
 export type End = {
+  /** What the gods' daemons make of a landing, in a sentence or two (`LandPrice.own`). */
+  readonly his?: string;
   readonly key: ActionKey;
   readonly kind: EndKind;
   /** The foe a landing or a skate names; null for a ride, and for a landing on the spot's thing. */
@@ -230,7 +234,10 @@ export type Seized = { readonly by: number; readonly card: string };
 export type Trace = { readonly who: "worms" | "lost" | "inspector" | "bedtime" | "quiet"; readonly card?: CardFaceView };
 
 /** The pack's observation, untouched, with the turn priced, the run's gods and the seized tricks beside it, what a part offered reads of her run, and who has turned up again. */
-export type SkateObs = Observation & { readonly turn: LineTurn | null; readonly gods: Gods; readonly seized: readonly Seized[]; readonly held: Held; /** What the act's places have left her with, for its map (mechanics/line/spots.ts `leftAt`). */ readonly marks?: ActMarks; readonly trace?: Trace; /** The kind of trick Wheels says No. to in the next fight, on that board. */ readonly barred?: Kind; /** On a won run's last page: the tricks the run counted. */ readonly tally?: RunTally; /** What the run has written down of itself (diary.ts); absent before its first step. */ readonly diary?: Diary };
+export type SkateObs = Observation & { readonly turn: LineTurn | null; readonly gods: Gods; readonly seized: readonly Seized[]; readonly held: Held; /** What each blessing of the offer that stands here costs (mechanics/debt/price.ts), by its id. */ readonly gifts?: Gifts; /** What each stop ahead is to the debts she owes (mechanics/debt/road.ts `hisStops`), by its id. */ readonly his?: His; /** What the act's places have left her with, for its map (mechanics/line/spots.ts `leftAt`). */ readonly marks?: ActMarks; readonly trace?: Trace; /** The kind of trick Wheels says No. to in the next fight, on that board. */ readonly barred?: Kind; /** On a won run's last page: the tricks the run counted. */ readonly tally?: RunTally; /** What the run has written down of itself (diary.ts); absent before its first step. */ readonly diary?: Diary };
+
+export type Gifts = Readonly<Partial<Record<BlessingId, GiftPrice>>>;
+export type His = Readonly<Record<string, readonly HisStop[]>>;
 
 /** The line and the debt as a fight's observation holds them (`screen.mech`); null off a fight. */
 export type FightMech = { readonly line: LineView; readonly debt: DebtView };
@@ -239,10 +246,10 @@ export type FightMech = { readonly line: LineView; readonly debt: DebtView };
 
 /**
  * A moment of the gods said over the stage while a step replays (slice.tsx `onCue`): a feat letting a debt go (the
- * owner's line, LN264), a Bailiff come in for a debt; and the last fight's two turns, Velvet held up at 1 and Her Highness come out of her, which
+ * owner's line, LN264), a daemon come in for a debt; and the last fight's two turns, Velvet held up at 1 and Her Highness come out of her, which
  * stand until her next action (slice.tsx `onSettle`). `n` is the event's own (a debt's id).
  */
-export type Said = { readonly ev: "letGo" | "bailiff" | "hangs" | "receiver" | "takesAll" | "enough"; readonly n: number; /** The rule's own words for it; of a debt let go, what its god says. */ readonly told?: string; /** And which god says it. */ readonly who?: string; /** The Bailiff of a debt let go, who is on his way out while it is said. */ readonly foe?: number };
+export type Said = { readonly ev: "letGo" | "daemon" | "hangs" | "receiver" | "takesAll" | "enough"; readonly n: number; /** The rule's own words for it; of a debt let go, what its god says. */ readonly told?: string; /** And which god says it. */ readonly who?: string; /** Whoever came for a debt let go, who is on his way out while it is said. */ readonly foe?: number };
 
 /** She has gone round (`LINE_EV.round`): which round of her turn it is, whether it is the fight's first, and when, on which replay's clock. */
 export type Rounded = { readonly n: number; readonly first: boolean; readonly replay: number; readonly at: number };
@@ -250,6 +257,8 @@ export type Rounded = { readonly n: number; readonly first: boolean; readonly re
 /** A landing played back over the stage while its step replays (slice.tsx `onCue`; sum.tsx): the foe it was landed on, when it began on which replay's clock, and a card's own landing in the middle of a turn, which no button priced. */
 export type Landed = { readonly foe: number | null; readonly replay: number; readonly at: number; readonly own?: Landing; /** On the place's own thing, and not on them. */ readonly thing?: true };
 
+/** What hangs over this fight has just done (slice.tsx `onCue`; mark-hangs.tsx): the axe or the whip strikes, the hand takes her trick, gives it back or keeps it, the flies get somebody up (`n`: whom). When, on which replay's clock. */
+export type MarkDone = { readonly does: "strikes" | "takes" | "gives" | "keeps" | "raises"; readonly n: number; readonly replay: number; readonly at: number };
 /** A foe felled that gets back up, or is kept down, as it happens (slice.tsx `onCue`; `fallen.tsx`): `up`: the health he rises with, null for one kept down; `ms`: how long he takes for it, where he does it on legs of his own; and when, on which replay's clock. */
 export type Fallen = { readonly uid: number; readonly up: number | null; readonly replay: number; readonly at: number };
 
@@ -314,7 +323,7 @@ export type BossIn = Pick<Landed, "replay" | "at"> & { readonly there: number };
 /** Who may step in in the step replayed (`who`, foes' ids), whether they have, and who is next after it. */
 export type NextComes = { readonly who: readonly string[]; readonly came: boolean; readonly then: NextLine };
 
-export type Local = { readonly aim: number | null; /** The card played in the last step, by its action's key; none for any other step. */ readonly play?: string | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; /** A boss comes in, in the step replayed: when that began, and how long after it his name comes. */ readonly comes?: BossIn | null; /** The fight ends in the step replayed, as his last blow or hers lands: what she plays with leaves the page. */ readonly ends?: Ends | null; readonly fallen?: Fallen | null; /** The spot's trick, done in the step replayed. */ readonly paid?: Paid | null; /** The round she closed last (No Brakes, brakes.tsx): the step that did it is the last one. */ /** She had gone round in this fight before the step. */ readonly went?: boolean; readonly round?: Rounded | null; /** A card taken off her next hand, in the step replayed. */ readonly draws?: Draws | null; /** Whether a foe has set out for her in the step replayed, his boot as she rides by included. */ readonly theirs?: boolean; /** The step replayed lets in whoever is next. */ readonly next?: NextComes | null; readonly lifted?: Lifted | null; readonly taken?: Taken | null; readonly wiped?: Wiped; /** The points of her line their hits have taken so far (Crumple Zone), in the step replayed. */ readonly crumpled?: readonly number[]; readonly framed?: Framed; readonly seam?: readonly SeamPicture[] | null; /** The ending a frame asks for (`Msg`); a run's own is written down (diary.ts). */ readonly ending?: EndingKey | null; readonly fired?: Lit | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; /** The place's trick can't be done any more, from the moment that was so in the step replayed. */ readonly struck?: boolean };
+export type Local = { readonly aim: number | null; /** The card played in the last step, by its action's key; none for any other step. */ readonly play?: string | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; /** A boss comes in, in the step replayed: when that began, and how long after it his name comes. */ readonly comes?: BossIn | null; /** The fight ends in the step replayed, as his last blow or hers lands: what she plays with leaves the page. */ readonly ends?: Ends | null; readonly fallen?: Fallen | null; /** The spot's trick, done in the step replayed. */ readonly paid?: Paid | null; /** The round she closed last (No Brakes, brakes.tsx): the step that did it is the last one. */ /** She had gone round in this fight before the step. */ readonly went?: boolean; /** What hangs over this fight has just done. */ readonly hung?: MarkDone | null; /** Who of several who are one foe has been sent home in the step replayed, by uid, once for each. */ readonly sent?: readonly number[]; readonly round?: Rounded | null; /** A card taken off her next hand, in the step replayed. */ readonly draws?: Draws | null; /** Whether a foe has set out for her in the step replayed, his boot as she rides by included. */ readonly theirs?: boolean; /** The step replayed lets in whoever is next. */ readonly next?: NextComes | null; readonly lifted?: Lifted | null; readonly taken?: Taken | null; readonly wiped?: Wiped; /** The points of her line their hits have taken so far (Crumple Zone), in the step replayed. */ readonly crumpled?: readonly number[]; readonly framed?: Framed; readonly seam?: readonly SeamPicture[] | null; /** The ending a frame asks for (`Msg`); a run's own is written down (diary.ts). */ readonly ending?: EndingKey | null; readonly fired?: Lit | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; /** The place's trick can't be done any more, from the moment that was so in the step replayed. */ readonly struck?: boolean };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
@@ -344,6 +353,8 @@ export type Model = {
   readonly paid?: Paid | null;
   readonly round?: Rounded | null;
   readonly struck?: boolean;
+  readonly hung?: MarkDone | null;
+  readonly sent?: readonly number[];
   readonly lifted?: Lifted | null;
   readonly taken?: Taken | null;
   readonly draws?: Draws | null;
@@ -414,7 +425,7 @@ export function offerOf(o: Observation | null): readonly HubView[] {
 
 // ---- the stage's figures, the page's zones, drops, controls and numbers -----------------------------------------------
 
-/** Figure ids: one per figure, stable while it stands (LN331). A Bailiff who comes in mid-fight has the uid the pack gives him. */
+/** Figure ids: one per figure, stable while it stands (LN331). A daemon who comes in mid-fight has the uid the pack gives him. */
 export const FIG = {
   hero: "hero" as FigureId,
   /** She on a run's last page (stood.ts), where she comes in there anew. */
@@ -652,9 +663,9 @@ export const VALUE = {
 
 /**
  * The glyphs the client draws (glyphs.tsx gives every one, in the packet's line; no part draws a name not here). The
- * shell's plates draw a status by its id, so the pack's status ids are here (content/keys.ts `STATUS`: `dues`; line/foes.ts
+ * shell's plates draw a status by its id, so the pack's status ids are here (line/foes.ts
  * `FOE_STATUS`: `lantern`, `oath`, `cue`, `yanked`, `interest`), and her marks (`grabbed`, `roped`, `whistled`, `marked`, `heckled`, `shorthanded`), a trick of hers that sticks to him (`framed`). Each kind of trick has one symbol everywhere it is shown (LN617): on a
- * card, on the bar, on a spot, on its god's blessings and its Bailiff (`god-<kind>`, the kind's symbol cut as the gods'
+ * card, on the bar, on a spot, on its god's blessings and its daemon (`god-<kind>`, the kind's symbol cut as the gods'
  * crack).
  */
 export const GLYPHS = [
@@ -663,11 +674,11 @@ export const GLYPHS = [
   // the line: the four kinds, one more of any other kind (a Hat Trick's), a card of none, Grip, the closing-in hit, what Dead Hang holds, decay, a wipe-out, an Ultimate
   "line", "trick", "spin", "grind", "hands", "flip", "otherkind", "plain", "times", "grip", "closing", "held", "decay", "wipeout", "ultimate", "land", "landed", "inhand", "ride", "skate", "sand", "seized", "crowd",
   // the gods: a debt is a crack, a blessing its god's mark
-  "debt", "god-spin", "god-grind", "god-hands", "god-flip",
+  "debt", "god-spin", "god-grind", "god-hands", "god-flip", "mark-spin", "mark-grind", "mark-hands", "mark-flip", "horned",
   // what a hit that grows by itself will be the next time
   "grows",
   // statuses on a foe, and her marks
-  "dues", "lantern", "oath", "yanked", "interest", "grabbed", "roped", "whistled", "marked", "heckled", "shorthanded", "framed",
+  "lantern", "oath", "yanked", "interest", "grabbed", "roped", "whistled", "marked", "heckled", "shorthanded", "framed",
   // whom no landing reaches as he stands, and a card of hers that somebody has until he falls
   "unreached", "kept",
   // who is held to his weakest hit (You're Doing Great)
@@ -703,8 +714,12 @@ export type GlyphName = (typeof GLYPHS)[number];
 /** A kind as its glyph (every `Kind` is a glyph name). */
 export const kindGlyph = (k: Kind | null): GlyphName => (k === null ? "plain" : k);
 
-/** A god's mark, by its kind: its blessings and its Bailiff wear it (LN624). */
+/** A god's mark, by its kind: its blessings and its daemon wear it (LN624). */
 export const godGlyph = (k: Kind): GlyphName => `god-${k}`;
+/** What a god hangs over a fight that is his daemon's, by its kind. */
+export const markGlyph = (k: Kind): GlyphName => `mark-${k}`;
+/** What that is called. */
+export const MARK_NAME: Readonly<Record<Kind, string>> = { spin: "The axe", grind: "The flies", flip: "The whip", hands: "The long hand" };
 
 /**
  * A party's face (packet section 5: each fight on the map is its party's face in an inked ring over its spot's shape),
@@ -723,10 +738,10 @@ export { partyOfMark } from "../mechanics/line/stops.ts";
  * `art.style`). Exactly one frame carries each tag.
  *   fight  the cold open on the Holy Stair: three troopers of the Levy, a line of three tricks open, a landing marked
  *   hard   the Unbending Captain on the stair (LN281: the knights at full size)
- *   boss   the Pay Wagon with a Bailiff standing for a debt, an Ultimate on the bar to land
+ *   boss   the Pay Wagon with a daemon standing for a debt, an Ultimate on the bar to land
  *   run    Act 1's zine page, three rows walked
  *   home   the stash under the rail: the three first parts, one of which she takes (LN545, LN551)
- *   last   the Last Park (T7 r5; LN613, LN620, LN621): Velvet hanging at 1, Bailiffs on the rails for the debts Scuff
+ *   last   the Last Park (T7 r5; LN613, LN620, LN621): Velvet hanging at 1, daemons on the rails for the debts Scuff
  *          owes, and Skate with her beside the kicktail where the run has earned it
  *   offer  the gods' offer at a Rest (T7 r5; LN577, LN614): two blessings held out, each under its god's mark and name,
  *          the Rest's own choices apart and Walk on plainly a way past (LN597)
@@ -750,7 +765,7 @@ export type PagesBetween = Readonly<Record<"run" | "reward" | "rest" | "fence" |
 /**
  * The game's terms by id (yard/games/only-skating/wiki/terms.ts `terms`, handed to the shell as `words.terms`; LN496,
  * LN606). A rule word in any sentence the shell draws is marked by the registry; a thing on the page that has a meaning
- * and no sentence (a kind on the bar, Grip, the counter, a feat, a god's mark, a debt's crack, a Bailiff's sign) anchors
+ * and no sentence (a kind on the bar, Grip, the counter, a feat, a god's mark, a debt's crack, a daemon's sign) anchors
  * its term by this id, so a hover opens the term's popout and a click its wiki page. Each id is a term of terms.ts.
  */
 export const TERM = {
@@ -772,7 +787,7 @@ export const TERM = {
   eightByFour: "eight-by-four",
   debt: "debt",
   blessing: "blessing",
-  bailiff: "bailiff",
+  daemon: "daemon",
   skate: "skate-with-her",
   crowd: "the-crowd",
   spot: "spot",
@@ -783,7 +798,6 @@ export const TERM = {
   act: "act",
   drawPile: "draw-pile",
   discardPile: "discard-pile",
-  dues: "dues",
 } as const;
 
 /**
@@ -851,7 +865,7 @@ export type FightLayout = {
   readonly kerb: { readonly y: number; readonly iron: number; readonly stone: number; /** How far along the page one of its stones ends: hers and the first of theirs, and then each two of theirs. */ readonly joints: readonly number[] };
   /** Scuff: her feet, idle height, and her half of the kerb's stone. */
   readonly hero: { readonly feet: Point; readonly height: number; readonly plate: Rect };
-  /** Each foe in board order: its feet, height, its part of the stone, its intent's anchor and its landing mark's; `ends`: his intent ends at its room's right, before his head; `starts`: it starts at its room's left, behind his head; `asks`: what his debt asks stands over his intent (a Bailiff). */
+  /** Each foe in board order: its feet, height, its part of the stone, its intent's anchor and its landing mark's; `ends`: his intent ends at its room's right, before his head; `starts`: it starts at its room's left, behind his head; `asks`: what his debt asks stands over his intent (a daemon). */
   readonly foes: readonly { readonly uid: number; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point & { readonly ends?: true; readonly starts?: true }; readonly land: Point; readonly asks?: true; /** On a phone: his head, as wide as he is there. */ readonly head?: Rect; /** He has a number of his own at either side of his head (hammers.ts): a blow's stands under them. */ readonly holds?: true; }[];
   /** Her line, its foot where all that stands on the stone has it: on her stone, or on the iron's free end over her health where theirs begins too near to her (kerb-line.tsx). */
   readonly line: Rect & { readonly on: "stone" | "lip" };
@@ -866,10 +880,10 @@ export type FightLayout = {
  */
 export type LayoutOf = (box: DesignBox, foes: readonly LaidFoe[], place?: FightPlace, /** How much of a desk's top, before the signs at the corner, no foe's intent stands in: who is next in has it. */ kept?: number) => FightLayout;
 /** A foe as a layout stands it; `chips`: how many stand on its plate, which a phone's is made wide enough for; `apart`: he stands well clear of the one before him (table.tsx `roomOf`); `asks`: he asks a debt back, which stands over his signs. */
-export type LaidFoe = { readonly uid: number; readonly enemy: string; readonly chips?: number; readonly apart?: true; readonly asks?: true; /** How high he holds his head, of his drawing's height, where he doesn't stand upright (stands.ts). */ readonly head?: number; /** The figure he is drawn as, where he is one of two alike and has a body of his own. */ readonly drawn?: string };
+export type LaidFoe = { readonly uid: number; readonly enemy: string; /** So many of him stand there side by side and are one foe (the Weepers). */ readonly many?: number; readonly chips?: number; readonly apart?: true; readonly asks?: true; /** How high he holds his head, of his drawing's height, where he doesn't stand upright (stands.ts). */ readonly head?: number; /** The figure he is drawn as, where he is one of two alike and has a body of his own. */ readonly drawn?: string };
 
 /** The gods' offer on a page (offer.tsx): the acts legal now, each its own control in its own place, Walk on apart. */
-export type OfferProps = { readonly offer: readonly HubView[]; readonly gods: Gods; readonly act: number; /** The tricks of each kind her deck holds. */ readonly deck: Readonly<Record<Kind, number>>; readonly held: Held };
+export type OfferProps = { readonly offer: readonly HubView[]; readonly gods: Gods; readonly act: number; /** The tricks of each kind her deck holds. */ readonly deck: Readonly<Record<Kind, number>>; readonly held: Held; readonly gifts: Gifts; /** Who ends this act, by key; null where nobody says yet. */ readonly boss: string | null };
 
 /** The look's readings the fight and the stage draw with (art.tsx `look`). */
 export type Look = {

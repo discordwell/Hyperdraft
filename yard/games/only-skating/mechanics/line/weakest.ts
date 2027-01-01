@@ -6,6 +6,7 @@
 import type { ActionId, EncSim, EnemyUid, FoeAttack, FoeTrait, SizedAttack } from "../../../../packages/core/src/index.ts";
 import { actionDef, blowsOf, effectiveAction, enemyByUid, enemyDef, opsIn, showMove } from "../../../../packages/core/src/index.ts";
 import type { LineState } from "../types.ts";
+import { daemonBlow } from "./daemons.ts";
 import { spotAttack, spotShows } from "./spots.ts";
 import { worn } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
@@ -73,9 +74,9 @@ function shareOf(es: EncSim, s: LineState, uid: number): number {
   return steps[Math.min(s.tired?.[uid] ?? 0, steps.length - 1)]!;
 }
 
-/** His attack as it lands now: as the place has it, and as stale as it is. With nothing left of it he hits her still, for nothing. */
+/** His attack as it lands now: one of the gods' own as his deed has it, anybody's as the place has it, and as stale as it is. With nothing left of it he hits her still, for nothing. */
 export function foeAttack(es: EncSim, s: LineState, uid: EnemyUid, as: FoeAttack): SizedAttack | null {
-  const here = spotAttack(es, s, uid, as), share = shareOf(es, s, uid as number);
+  const his = daemonBlow(es, s, uid, as), here = spotAttack(es, s, uid, his === null ? as : { ...as, ...his }) ?? his, share = shareOf(es, s, uid as number);
   if (share === 1) return here;
   const hit = here ?? as;
   return { ...hit, amount: worn(hit.amount, share) };
