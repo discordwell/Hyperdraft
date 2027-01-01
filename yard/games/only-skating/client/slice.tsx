@@ -88,10 +88,10 @@ export function seamFromContent(from: number): readonly SeamPicture[] | null {
 }
 
 /** The gods' moments said over the stage (fight.tsx `saidLines`), by the debt's own event (types.ts `DEBT_EV`). */
-const SAID: Readonly<Record<string, Said["ev"]>> = { [DEBT_EV.letGo]: "letGo", [DEBT_EV.daemon]: "daemon" };
+const SAID: Readonly<Record<string, Said["ev"]>> = { [DEBT_EV.letGo]: "letGo", [DEBT_EV.beaten]: "beaten", [DEBT_EV.daemon]: "daemon" };
 /** The turns of a fight, by the line's event: the last one's, and any fight's when they have had enough. Each changes what the fight asks of her, so its lines stay to be read until she acts. */
 const SAID_TO_READ: Readonly<Record<string, Said["ev"]>> = { [LINE_EV.velvet]: "hangs", [LINE_EV.receiver]: "receiver", [LINE_EV.takesAll]: "takesAll", [LINE_EV.enough]: "enough" };
-const toRead = (said: Said | null): boolean => said !== null && (said.ev === "letGo" || Object.values(SAID_TO_READ).includes(said.ev));
+const toRead = (said: Said | null): boolean => said !== null && (said.ev === "letGo" || said.ev === "beaten" || Object.values(SAID_TO_READ).includes(said.ev));
 
 /**
  * What a cue says over the stage (T7 r1 p1 fixer, 2026-12-15; the lookers' found 1, 2 and 7): a moment of the gods

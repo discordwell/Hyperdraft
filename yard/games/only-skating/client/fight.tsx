@@ -151,7 +151,7 @@ type Props = ViewProps<Shape>;
  */
 export const OWN_LAYER = { willChange: "transform" } as const;
 /** How large the signs of a debt's price are over the head of the daemon who came for it, and beside her. */
-const ASKS_PX = { over: 20, beside: 17 } as const;
+const ASKS_PX = { over: 24, beside: 20 } as const;
 /** How high the row of them beside her is: what is told of a sign the first time stands over it. */
 const OWES_HIGH = 40;
 
@@ -174,7 +174,7 @@ function pricesWorn(over: readonly OverOne[], mech: Pick<FightMech, "debt"> | nu
   return pricesOver(
     over.flatMap((s) => { const debt = debtOn(mech, s.uid); return debt === null ? [] : [{ uid: s.uid, x: s.x, top: s.foot - s.high, size: asksSize(debt, ASKS_PX.over) }]; }),
     [...signs, ...heads, placeSignRect(place, l.u), top],
-    { to: box.size.w - 8, rows: 2, gap: 4 },
+    { to: [box.size.w - 8, top.x - 6], rows: 2, gap: 4 },
   );
 }
 /** From where to where on the stage's floor nobody stands: from her to the first of them. */
@@ -747,6 +747,8 @@ export function saidLines(said: Said, mech: FightMech | null): readonly Line_[] 
   switch (said.ev) {
     case "letGo":
       return [{ by: said.who ?? GODS, text: said.told ?? OWNER_LINE }];
+    case "beaten":
+      return said.told === undefined ? [] : [{ by: null, text: said.told }];
     case "daemon":
       return [{ by: null, text: said.told ?? "A god's daemon comes for what you owe." }];
     case "hangs":
@@ -1114,7 +1116,7 @@ export function Fight(props: Props) {
   const opens = fresh && trick !== null ? openEnd(mech!.line, box, l).end : undefined, comes = mech === null ? null : withWaiting(m.next ?? mech.line, mech.debt, o.run.act, newcomers(enc, v));
   const nextIn = nextAt(box, l.foes, comes, opens);
   const signs = foes.map((e): OverOne => { const uid = e.uid as number, is = [does.get(uid)!, costs.blows.get(uid), stops.has(uid), BLOW_H, deed] as const; return { uid, x: rows.get(uid)!, foot: placeOf(l, uid).intent.y, wide: overWide(...is) * l.u, high: overHigh(...is) * l.u }; });
-  const prices = pricesWorn(signs, mech, l, place, nextIn, box);
+  const prices = pricesWorn(signs, mech, l, place, comes === null || comes.next.length === 0 ? { ...nextIn, room: 0 } : nextIn, box);
   const besideHer = roomBeside(l, box);
   const placeSaid = usePlaceAsked() || fresh;
   const under = inPlayRect(l, box, false, mech === null ? 0 : placeSaid && trick !== null ? markFoot(mech.line, box, saidOn(trick, box, l).foot, fresh) : signFoot(mech.line, box)), hung = hangsHere(trick);
@@ -1188,7 +1190,7 @@ export function Fight(props: Props) {
                 {mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} />}
                 <OverHim figure={plate.figure} uid={uid} intent={does.get(uid)!} over={costs.blows.get(uid)} stops={stops.has(uid)} h={BLOW_H} deed={deed} />
                 <PaysHere traits={e.traits} />
-                {prices.has(uid) && <Asks debt={debtOn(mech, uid)!} then={asksThen(would?.then.debts, uid)} px={ASKS_PX.over} style={overHis(prices.get(uid)!)} />}
+                {prices.has(uid) && <Asks debt={debtOn(mech, uid)!} then={asksThen(would?.then.debts, debtOn(mech, uid)!)} px={ASKS_PX.over} style={overHis(prices.get(uid)!)} />}
               </span>
             )}
             <FoePlate leaves={walksOff(m.said, uid)} fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} left={lefts.get(uid) ?? null} plate={aimed} name={whoHeIs(e, cooks)} rect={f.plate} k={l.u} aimed={k !== null} clear actionKey={k ?? presses?.key ?? null} style={taking !== null ? { ...OWN_LAYER, ...takesPlate(taking) } : OWN_LAYER} />
