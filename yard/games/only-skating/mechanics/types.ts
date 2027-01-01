@@ -904,6 +904,8 @@ export type DebtState = {
   standing: DaemonOn[];
   waiting: number[];
   said: number[];
+  /** The fight's own dice, the same in every copy of it. Regression (dealt, 2027-01-01): a card looked at had Told You So step in with the boards of the copy's. Absent in a fight saved before. */
+  dice?: number;
 };
 
 /** Who goes home by a landing's feats, by uid (in the last fight, by debt), and the name of the feat that does it: of one who is several bodies, once for each that goes. */
