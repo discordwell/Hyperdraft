@@ -255,10 +255,12 @@ export function stopCosts(game: Game, r: DebtRun, run: RunState): ReadonlyMap<St
   const his = hisStops(run, r);
   if (his.size === 0) return new Map();
   const t = debtTuning(game), mu = linePerTurn(game, run);
-  return new Map([...his].map(([id, all]) => [id, all.reduce<StopCost>((c, x) => {
+  // To a tenth: the page's own sums differ from a server's in the last places, and the map is to be the same in both.
+  const tenth = (c: StopCost): StopCost => ({ more: Math.round(c.more * 10) / 10, last: Math.round(c.last * 10) / 10 });
+  return new Map([...his].map(([id, all]) => [id, tenth(all.reduce<StopCost>((c, x) => {
     const met = metAt(t, { god: x.god, act: Number(run.act) }, mu);
     return x.is === "mark" ? { ...c, more: c.more + met.mark } : x.is === "gate" ? { ...c, more: c.more + met.gate } : { more: c.more + met.road, last: c.last + met.gate };
-  }, { more: 0, last: 0 })] as const));
+  }, { more: 0, last: 0 }))] as const));
 }
 
 /** A debt with the stops she has walked past taken off it, and his fight where she is in it: what of it is still to come. */
