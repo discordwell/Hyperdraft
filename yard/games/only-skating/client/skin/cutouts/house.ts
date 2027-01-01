@@ -83,7 +83,8 @@ export function house(far: { readonly z: number; readonly middle: number; readon
         if (now.leaps > before.leaps || now.over > before.over) { claps = tensAt = time; const upTo = now.over ? THROWN.length : Math.min(THROWN.length, now.leaps*PER_LEAP); thrown.forEach((x, i) => { if (i >= lie && i < upTo) x.at0 = time+.1+(i-lie)*FALLS.apart; }); lie = Math.max(lie, upTo); }
         if (now.out > before.out) claps = time;
       }
-      if (now.leaps < before.leaps) { lie = now.leaps*PER_LEAP; tensAt = -9; }
+      // Taken back, or another fight: what had been thrown by then is not there any more.
+      if (now.leaps < before.leaps || now.over < before.over) { lie = now.leaps*PER_LEAP; tensAt = -9; }
       seen = true; before = now;
       const clapping = now.over > 0 && !still ? 1 : Math.max(0, Math.min(1, (time-claps)*5)*(1-soft((time-claps-CLAPS+.5)/.5)));
       const at = asked.get(HOUSE_SAYS.out)?.where, her = at?.x ?? .65;
