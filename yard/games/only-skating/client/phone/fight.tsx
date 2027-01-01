@@ -503,7 +503,7 @@ export function PhoneFight(props: Props) {
   const hangsTo = Math.max(TOP.foot, fresh && trick !== null ? markFoot(mech?.line ?? null, box, saidOn(trick, box, l).foot, true) : 0);
   return (
     <div ref={underStory} data-region="fight" {...(still ? {} : { "data-ends": "own" })}
-      {...{ [TIP_STANDS]: `foot ${overIron(l)}` }} {...(m.landed == null ? {} : { "data-lands": "" })} {...(m.theirs === true ? { "data-theirs": "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", ...unit(l.u), ...wouldPace(still) }} onClick={pressBeside(aim, send)}>
+      {...{ [TIP_STANDS]: `foot ${overIron(l)}` }} {...(m.landed == null && m.lineOff !== true ? {} : { "data-lands": "" })} {...(m.theirs === true ? { "data-theirs": "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", ...unit(l.u), ...wouldPace(still) }} onClick={pressBeside(aim, send)}>
       <Foretold.Provider value={said}>
       <style>{WOULD_FRAMES}</style>
       {mech !== null && Object.keys(mech.line.worn).length > 0 && <style>{SCUFFED}</style>}
