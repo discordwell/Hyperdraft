@@ -4,12 +4,13 @@
 // The pictures of a fight are a part behind it: its place with everybody who fights there. The page fetches those of the
 // first fights with the stage (first.ts) and of the fights the map offers (sets-ahead.ts), so they are here before the fight
 // is; where they are not (a run gone on with, a slow line), the page before stays, then the page says that the fight is on
-// its way, for `LONGEST` at the most: then it stands with whoever is here, and the others come up as their pictures do.
+// its way, for `LONGEST` at the most from the press on: then it stands with whoever is here, and the others come up as their pictures do.
 
-import { useCallback, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { Later, Now } from "../../../../packages/shell/src/app/later.ts";
 import { behind, later } from "../../../../packages/shell/src/app/later.ts";
 import { Moving } from "../../../../packages/shell/src/app/waiting.ts";
+import { LONGEST_MS } from "../../../../packages/shell/src/app/whole.ts";
 import { ownStage, unavailable } from "../../../../packages/shell/src/cinema/available.ts";
 import { laterPicture, laterTheatre } from "../../../../packages/shell/src/cinema/later.tsx";
 import type { StageProps } from "../../../../packages/shell/src/game.ts";
@@ -67,19 +68,24 @@ function lacks(id: SpotId | null, keys: readonly string[]): readonly Later<unkno
   return [setOf(id), ...(CITY.now().it?.peopleHere(keys) === true ? [] : [peopleOf(keys)])].filter((it) => !settled(it));
 }
 
-/** So long after the press a fight waits for its pictures, ms. Regression (130 KB a second, 2026-12-31): it waited for all of them, and nobody saw one within a minute. */
-const LONGEST = 6000;
-const WAITS = new Map<string, Later<unknown>>();
-/** That wait, once for a fight and whoever stands in it, from when it was asked for first; nothing where all is here. */
+/**
+ * So long after the press a fight waits for its pictures, ms, and then it stands with whoever is here: a little less than the
+ * page before it stands (the shell's app/whole.ts), so that no page with nothing on it comes between the two, for which that one
+ * would stay five seconds more. Regression (130 KB a second, 2026-12-31): it waited for all of them, half a minute.
+ */
+const LONGEST = LONGEST_MS - 100;
+/** When a fight at a spot was gone to, till it stands there; and that wait. */
+const gone = new Map<SpotId | null, number>();
 function waitFor(id: SpotId | null, keys: readonly string[]): readonly Later<unknown>[] {
-  const waits = lacks(id, keys);
-  if (waits.length === 0) return [];
-  const name = `${id} ${[...new Set(keys)].sort().join(" ")}`;
+  const waits = lacks(id, keys), from = gone.get(id) ?? performance.now(), left = from + LONGEST - performance.now();
+  gone.set(id, from);
+  if (waits.length === 0 || left <= 0) return [];
   // What will not come is known at once (`Standing`).
-  const it = WAITS.get(name) ?? later<unknown>(() => Promise.race([Promise.all(waits.map((w) => w.want())), new Promise((r) => setTimeout(r, LONGEST))]).then(() => true), []);
-  WAITS.set(name, it);
-  return settled(it) ? [] : [it];
+  return [later<unknown>(() => Promise.race([Promise.all(waits.map((w) => w.want())), new Promise((r) => setTimeout(r, left))]).then(() => true), [])];
 }
+
+/** Whether a fight at a spot has been waited for as long as one is: then nothing else holds it up either. */
+export const waitedLong = (id: SpotId | null): boolean => performance.now() - (gone.get(id) ?? Infinity) >= LONGEST;
 
 /** What the fight she stands in still lacks, while one does. */
 let standing: readonly Later<unknown>[] = [];
@@ -116,6 +122,7 @@ const STAGE: Later<City> = {
 /** What a fight at this spot is still waiting for, these standing in it (their art keys, hers among them), while it is on its way; null once it can stand there, or where it will not come. */
 export function fightNeeds(spot: SpotId | null, keys: readonly string[]): Promise<unknown> | null {
   if (!ownStage()) return null;
+  if (!gone.has(spot)) gone.set(spot, performance.now());
   // Who is in it is waited for behind the stage too: else what comes after them, her cards and the kerb, has the line before them.
   if (!settled(CITY)) return STAGE.want().then(() => fightNeeds(spot, keys));
   if (CITY.now().it === null) return null;
@@ -149,6 +156,7 @@ function Standing(props: StageProps) {
   const here = useSyncExternalStore(subscribe, () => waits.every(settled), () => waits.every(settled));
   // The page is told before it is drawn, and says the fight is loading where something is not here (the shell's App.tsx).
   useLayoutEffect(() => standIn(waits), [waits]);
+  useEffect(() => void (here && gone.delete(spotOfPlate(backdrop))), [here, backdrop]);
   if (!here) return <Coming {...props} />;
   // What will not come is drawn by the page itself, everybody in his place as he is cut out for the map.
   return all.some((it) => it.now().lost) ? <StageInPage {...props} /> : <Here {...props} />;

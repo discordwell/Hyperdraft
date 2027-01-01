@@ -5,7 +5,7 @@ import { game } from '../../../content/index.ts';
 import { treadOf, walkIn } from '../../people.ts';
 import { KINDS, heroGodsOf, onGolden } from '../../shape.tsx';
 import { SPOTS, type SpotId } from '../../spots.ts';
-import { comesBy, fetchPainted, fetchPrints, inPrint, isHere, printsReady } from '../painted.ts';
+import { comesBy, fetchBehind, fetchPainted, fetchPrints, fetchWhole, inPrint, isHere, printsReady } from '../painted.ts';
 import { deepPlace } from './deep.ts';
 import { file, inHand, printsOf } from './files.ts';
 import { hungPlace } from './hung.ts';
@@ -36,7 +36,8 @@ const PRINTED = ['scuff', 'board', 'receiver', 'place.last-park-far', 'place.las
 
 /** Her sheet and her board's, with the board she has: the wooden one or the golden. */
 const hers = (golden: boolean): readonly string[] => ['scuff', 'board'].map((name) => (golden ? inHand('gold', name) : null) ?? file(name));
-export const fetchHer = async (golden: boolean): Promise<void> => void (await Promise.all(hers(golden).map(fetchPainted)));
+/** For the title, where she is large: whole. */
+export const fetchHer = async (golden: boolean): Promise<void> => void (await Promise.all(hers(golden).map(fetchWhole)));
 /** What the gods whose blessings she holds have made of her, each a picture over hers. */
 const marksOn = (key: string) => (heroGodsOf(key) ?? []).flatMap((god) => (MARKS[god] === undefined ? [] : [{ god, url: file(`scuff-${god}`), sheet: MARKS[god] }]));
 /** All the pictures somebody is drawn by, by his art key: she with her blessings, and with the golden board to hold up; a foe by his sheet. */
@@ -59,9 +60,9 @@ export function paintsOf(id: PlaceId | null): Paints {
   const second = new Map<string, number>(), here = new Set<string>();
   let pair: ReturnType<typeof pairOf> | null = null;
   return {
-    fetch: async () => { await oneByOne([...hers(false), ...(pictures ?? [])]);
+    fetch: async () => { await oneByOne([...(pictures ?? []), ...hers(false)]);
       // Those who stand there as a fight begins are asked for by it (`fetchPeople`); everybody else in his turn, and nobody waits for him.
-      void oneByOne(people.map((foe) => file(as(foe)!.sheet))).catch(() => undefined);
+      fetchBehind([...new Set(people.map((foe) => file(as(foe)!.sheet)))]);
       if (id === 'last-park') await fetchPrints(printsOf(PRINTED));
       // Nobody waits for the one who may walk in later.
       if (people.includes(SIGNS_HER)) void fetchPeople(Object.values(BAILIFF_OF)).catch(() => undefined); },

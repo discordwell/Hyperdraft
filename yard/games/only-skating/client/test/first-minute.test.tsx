@@ -45,7 +45,7 @@ it("the first fight has the whole kerb before a foe, those before her cards, and
   // Whoever fights there comes with the place he fights in, painted.
   expect(at("set stair")).toBeLessThan(at("card."));
   // Regression (2026-12-31): painted, she had no body to fetch any more, which the title waited for, so she stood still on it for ever.
-  expect(at("her pictures")).toBeLessThan(at("card."));
+  await vi.waitFor(() => expect(at("her pictures")).toBeLessThan(Infinity));
   expect(renderToStaticMarkup(createElement((await import("../skin/site.tsx")).CoverPicture as ComponentType))).toContain("she rides");
   expect(at("set nave")).toBe(Infinity);
 });

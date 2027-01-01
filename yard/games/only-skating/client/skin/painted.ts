@@ -2,21 +2,39 @@
 // comes later is seen on its pane from then on.
 
 import * as T from 'three';
+import { quiet } from '../../../../packages/shell/src/art/coming.ts';
+import { slowLine } from '../../../../packages/shell/src/art/line.ts';
+import { leanOf } from './cutouts/files.ts';
 
 const held = new Map<string, { value: T.Texture | null }>();
 /** A painting for a material of one's own: nothing until it is here, and it from then on. */
 export const painted = (url: string): T.IUniform<T.Texture | null> => held.get(url) ?? held.set(url, { value: null }).get(url)!;
 
-const coming = new Map<string, Promise<void>>();
+const coming = new Map<string, Promise<void>>(), lean = new Set<string>();
+async function load(url: string, from = url): Promise<void> {
+  const t = await new T.TextureLoader().loadAsync(from), had = painted(url).value;
+  t.anisotropy = 4; painted(url).value = t; had?.dispose();
+}
+/** What nobody waits for comes one after another, each once nothing the page draws is on its way. */
+let rest: Promise<unknown> = Promise.resolve();
+const behind = (fetch: () => Promise<void>): void => void (rest = rest.then(() => quiet()).then(fetch).catch(() => undefined));
+export const fetchBehind = (urls: readonly string[]): void => urls.forEach((url) => behind(() => fetchPainted(url)));
+/** All of it, where a small copy of it is here. */
+export async function fetchWhole(url: string): Promise<void> {
+  await fetchPainted(url);
+  if (lean.delete(url)) await load(url);
+}
 /**
- * Fetches a painting, once however many ask for it, and is done when it is here: whoever is not here stands in no fight. One that
+ * Fetches a painting, once however many ask for it, and is done when it is here; on a slow line a small copy of it, whose place
+ * the whole one takes later (130 KB a second, 2026-12-31: her sheet alone was fourteen seconds). Whoever is not here stands in no fight. One that
  * does not come throws, and is asked for again by the part that needs it (site.tsx). Regression (the public page, 2026-12-31):
  * after five seconds it counted as here, and the Collector's fight was photographed without him and his men.
  */
 export async function fetchPainted(url: string): Promise<void> {
   // Where nothing is drawn (the tests) no picture comes.
   if (painted(url).value !== null || typeof createImageBitmap !== 'function') return;
-  const comes = coming.get(url) ?? new T.TextureLoader().loadAsync(url).then((t) => { t.anisotropy = 4; painted(url).value = t; }).finally(() => coming.delete(url));
+  const small = slowLine() ? leanOf(url) : null;
+  const comes = coming.get(url) ?? (small === null ? load(url) : load(url, small).then(() => { lean.add(url); behind(() => fetchWhole(url)); })).finally(() => coming.delete(url));
   coming.set(url, comes);
   await comes;
 }
@@ -37,7 +55,7 @@ let printed = false;
 export async function fetchPrints(all: readonly (readonly [url: string, print: string])[]): Promise<void> {
   if (typeof createImageBitmap !== 'function') return;
   await Promise.all(all.map(async ([url, print]) => {
-    await fetchPainted(url); await fetchPainted(print);
+    await fetchWhole(url); await fetchPainted(print);
     const own = painted(url).value, other = painted(print).value;
     if (own !== null && other !== null && !prints.has(url)) prints.set(url, { own, print: other });
   }));
