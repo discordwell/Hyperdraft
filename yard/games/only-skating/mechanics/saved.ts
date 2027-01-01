@@ -80,9 +80,18 @@ function oneBar(game: Game, state: GameState): GameState {
   return out;
 }
 
+/** A fight saved while two Bailiffs still sat on the Last Park's rails (until 1 January 2027): they are gone, and whoever else stood there stands there. */
+function railsEmpty(state: GameState): GameState {
+  const sat = (e: { readonly enemy: string }): boolean => e.enemy === "rails_bailiff";
+  if (state.screen.screen !== "encounter" || !state.screen.enc.enemies.some(sat)) return state;
+  const out = cloneState(state);
+  if (out.screen.screen === "encounter") out.screen.enc.enemies = out.screen.enc.enemies.filter((e) => !sat(e));
+  return out;
+}
+
 /** The saved state as this build keeps it: its worms' meals, and its fight's own state whole, or as it was where the fight cannot be started here (core refuses that one). */
 export function wholeSave(game: Game, saved: GameState): GameState {
-  const state = oneBar(game, wormsNow(game, saved));
+  const state = oneBar(game, wormsNow(game, railsEmpty(saved)));
   if (state.screen.screen !== "encounter" || state.screen.enc.mech === undefined) return state;
   const out = cloneState(state);
   if (out.screen.screen !== "encounter") return state;

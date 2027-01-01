@@ -353,6 +353,8 @@ function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEve
   // What goes over where it stands is down by now, and was heard (`poseAsks`).
   if (b.weight === "boss" && at.level !== "off" && goesOver(foeAt(at, b.who))) return [];
   const worn = wornBy(foeAt(at, b.who) ?? "").lies;
+  // She makes no noise as she dies. The house does.
+  if (foeAt(at, b.who) === "receiver") return [{ sound: "house.stands", dip: GONE, ...(at.level === "off" ? {} : { after: 260 }) }];
   if (b.weight === "boss") return [{ sound: "boss.falls", dip: last ? GONE : 16 }, ...(worn === undefined || at.level === "off" ? [] : [{ sound: worn, after: lies(LAST_OF[worn]) } satisfies Ask])];
   const shuts: readonly Ask[] = worn === undefined ? [] : [{ sound: worn, after: lies(BODY.worn) }];
   return [last ? { sound: "foe.last", after: lies(BODY.last), dip: GONE } : { sound: `foe.falls.${Math.min(3, SIZE[b.weight])}`, after: lies(BODY.falls) }, ...shuts];
@@ -442,7 +444,7 @@ function eventAsks(cue: EventCue, at: At, beats: readonly Beat[]): readonly Ask[
   const e = cue.event, fight = at.view.encounter !== null && at.view.encounter !== undefined, won = cue.within.some((b) => b.block === "encounterEnd");
   switch (e.e) {
     case "mech": {
-      const own = crowdSound(e) ?? debtSound(e);
+      const own = crowdSound(e) ?? debtSound(e, (at.obs ?? at.before)?.gods.owed ?? []);
       if (own !== null) return [{ sound: own }];
       if (e.by === LINE && e.ev === LINE_EV.rode) return closeIn(cue, beats);
       // A round: the first of a fight is told by the wheel alone, and then she comes past.

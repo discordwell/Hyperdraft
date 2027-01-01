@@ -103,7 +103,9 @@ export function saidAt(d: Pick<Delivered<GameEvent>, "cue" | "beats">, said: Sai
   const c = d.cue;
   if (c.t === "event" && c.event.e === "mech" && c.event.by === DEBT) {
     const ev = SAID[c.event.ev], foe = c.event.about?.foe;
-    if (ev !== undefined) return { ev, n: c.event.n, ...(ev === "letGo" && foe !== undefined ? { foe: foe as number } : {}) };
+    // The god's own words stand between the quotes of what the rules say of it (mechanics/debt/said.ts).
+    const [, who, says] = (ev === "letGo" ? /^(The \w+) .*“(.+)”/.exec(c.event.told ?? "") : null) ?? [];
+    if (ev !== undefined) return { ev, n: c.event.n, ...(who === undefined || says === undefined ? {} : { told: says, who }), ...(ev === "letGo" && foe !== undefined ? { foe: foe as number } : {}) };
   }
   if (c.t === "event" && c.event.e === "mech" && c.event.by === LINE) {
     const ev = SAID_TO_READ[c.event.ev];
@@ -254,9 +256,9 @@ function seamRead(raw: unknown): readonly SeamPicture[] | null {
 }
 
 /** The ordinal a line's note gives the picture it opens ("the fourth picture: ..."), or null. */
-const ORDINAL: Readonly<Record<string, number>> = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8 };
+const ORDINAL: Readonly<Record<string, number>> = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9 };
 const pictureNo = (when: string | undefined): number | null => {
-  const m = /\b(first|second|third|fourth|fifth|sixth|seventh|eighth) picture\b/i.exec(when ?? "");
+  const m = /\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth) picture\b/i.exec(when ?? "");
   return m === null ? null : (ORDINAL[m[1]!.toLowerCase()] ?? null);
 };
 

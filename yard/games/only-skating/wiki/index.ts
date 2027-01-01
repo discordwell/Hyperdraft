@@ -20,9 +20,10 @@ import type { CardId, CaseId, EnemyId, Game } from "../../../packages/core/src/i
 import { andList, enemyMaxHp } from "../../../packages/core/src/index.ts";
 import { CREDITS } from "../client/credits.ts";
 import { signRows, thingGlyph } from "../client/place-marks.ts";
-import { LIES_ON, card, fight, foe as foeId } from "../content/keys.ts";
+import { LIES_ON, card, fight, foe as foeId, looksLike } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { godOf, roomSize } from "../mechanics/debt/bailiff.ts";
+import { DAEMON } from "../mechanics/debt/manner.ts";
 import { cardLineOf, caseLineOf } from "../mechanics/line/data.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
 import { CLOCK, HAMMERS } from "../mechanics/line/spots-bosses.ts";
@@ -40,7 +41,7 @@ function itsBailiffs(caseId: string, game: Game): readonly OwnPart[] {
   const gods = (def?.enemies ?? []).flatMap((e) => godOf(game.content.enemies[e.enemy]) ?? []);
   if (def === undefined || gods.length === 0) return [];
   const { hp, hit } = roomSize(game, def.act, gods[0]!);
-  return [{ title: gods.length === 1 ? "Its Bailiff" : "Its Bailiffs", lines: [`${gods.length === 1 ? "He" : "Each of them"} stands at ${hp} health here, whoever you owe. He waits out turn 1, then hits for ${hit}, and twice as hard every turn after.`] }];
+  return [{ title: gods.length === 1 ? "Its daemon" : "Its daemons", lines: [`${gods.length === 1 ? "He" : "Each of them"} stands at ${hp} health here, whoever you owe. He waits out turn 1, then hits for ${hit}, and twice as hard every turn after.`] }];
 }
 
 /** The place's sign as the fight's page and the map show it (client/place-marks.ts): its thing with the number that counts, then each picture beside it. */
@@ -74,7 +75,7 @@ export function caseParts(caseId: string, game: Game): readonly OwnPart[] {
   const its = [...itsBailiffs(caseId, game), ...itsSigns(caseId, game)];
   if (plain === null || hard === null) return its;
   const { passes } = rowOf(key!)!;
-  return [...its, { title: "The spot", signs: signOf(key!), lines: [plain.says, plain.rule, ...(plain.pays === "" ? [] : [paysSaid(plain.pays)]), ...(hard.rule === plain.rule || hard.rule === "" ? [] : [`On Hard: ${hard.rule}`]), ...(hard.tag === null ? [] : [`${hard.rule === "" ? "On Hard, in its place" : "And on Hard"}: ${hard.tag}`]), ...(passes === undefined ? [] : [`A Bailiff who comes for a debt is not one of them. ${passes}`])] }];
+  return [...its, { title: "The spot", signs: signOf(key!), lines: [plain.says, plain.rule, ...(plain.pays === "" ? [] : [paysSaid(plain.pays)]), ...(hard.rule === plain.rule || hard.rule === "" ? [] : [`On Hard: ${hard.rule}`]), ...(hard.tag === null ? [] : [`${hard.rule === "" ? "On Hard, in its place" : "And on Hard"}: ${hard.tag}`]), ...(passes === undefined ? [] : [`A daemon who comes for a debt is not one of them. ${passes}`])] }];
 }
 
 /** The health of a god's Bailiff, which the debt sets (mechanics/debt/bailiff.ts): in a fight that has him in its room, and where he comes for a debt. */
@@ -109,7 +110,7 @@ function enemyParts(foe: string): readonly OwnPart[] {
   }
   if (signs.some((id) => id === foe)) return [{ title: "Where it stands", lines: [`${game.content.enemies[foeId("old_no")]!.name} puts it up in his fight, at the end of the undercity.`] }];
   const god = godOf(game.content.enemies[foe as EnemyId]);
-  return god === null ? [] : [{ title: "When he comes for a debt", lines: bailiffByAct(god) }];
+  return god === null ? [] : [{ title: `When ${DAEMON[god].he} comes for a debt`, lines: bailiffByAct(god) }];
 }
 
 /** The two cards that bring down the first foes of a hard fight or a boss, so that the check meets whoever comes in after them. */
@@ -123,8 +124,8 @@ function cardType(id: string): string {
   return (cardLineOf(game, def)?.kind ?? null) === null ? "Plain card" : "Trick";
 }
 
-/** Whose figure a foe is drawn with, where it is another's by name (art/painted/lay.py): every Bailiff's, and Velvet's by the story's name for her. */
-const figure = (foe: string): string => (foe.includes("bailiff") ? "bailiff" : foe === "velvet" ? "villain" : foe);
+/** Whose figure a foe is drawn with, where it is another's by name (art/painted/lay.py), and Velvet's by the story's name for her. */
+const figure = (foe: string): string => (foe === "velvet" ? "villain" : looksLike(foe));
 const PICTURES: Readonly<Record<string, string>> = {
   ...Object.fromEntries(Object.keys(game.content.enemies).map((id) => [`char/${id}/idle`, `foe/${figure(id)}`])),
   ...Object.fromEntries(Object.values(game.content.cases).map((c) => [c.place.plate, `place/${c.id.replaceAll("_", "-")}`])),

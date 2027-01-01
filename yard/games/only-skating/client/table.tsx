@@ -46,6 +46,7 @@ import { ONCE_DONE } from "../mechanics/line/effects.ts";
 import { growsSaid, readySaid } from "../mechanics/line/grows.ts";
 import { longSays, risesSaid } from "../mechanics/line/habits.ts";
 import { turnSaid } from "../mechanics/debt/bailiff.ts";
+import { DAEMON } from "../mechanics/debt/manner.ts";
 import { HITS_BACK, POT } from "../mechanics/line/spots-bosses.ts";
 import { barLine } from "./bill-words.ts";
 import type { Left, Over } from "./costs.ts";
@@ -62,6 +63,8 @@ import { art, look } from "./art.tsx";
 import { type SmallCard, faceTitle, smallCard } from "./card-plus.tsx";
 import { HELD, withOf, moveMood } from "./blows.ts";
 import { DARK, litBy } from "./boss-comes.ts";
+import { canDance } from "./her-line.tsx";
+import { FROM, WORN } from "./her-entrance.ts";
 import { hangsInAir } from "./people.ts";
 import { HITS, MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
 import type { MarkOn } from "./marks.tsx";
@@ -151,7 +154,7 @@ export function lineLies(joint: number, u: number): FightLayout["line"] {
 
 // ---- the foes as the story draws them ---------------------------------------------------------------------------------
 
-/** A foe's kind (content/keys.ts `FOES`), a boss by the pack's own role too (the Last Park's Velvet and the Receiver). */
+/** A foe's kind (content/keys.ts `FOES`), a boss by the pack's own role too (the Last Park's Velvet and Her Highness). */
 export const kindOfFoe = (enemy: string): string | null => {
   const role = (game.content.enemies as Readonly<Record<string, { readonly role?: string }>>)[enemy]?.role;
   return role === "boss" ? "boss" : ((FOES as Readonly<Record<string, { readonly kind: string }>>)[enemy]?.kind ?? null);
@@ -161,7 +164,7 @@ export const kindOfFoe = (enemy: string): string | null => {
  * Scuff's drawn height, as a share of the stage's height, and each figure's in Scuffs: the composed screens' sizes
  * (packet-vigil.md section 4: Scuff 0.279 of the stage, a trooper 0.358, an Unbending Sentry 0.615, a Greedygut 0.586,
  * a Bailiff 0.526, an Attendant 0.483, the Collector 0.494:
- * Velvet 1.14, the Receiver 1.95, the Pay Wagon 1.92). A party the look has not built (a plain stand-in) stands by its
+ * Velvet 1.14, Her Highness 1.95, the Pay Wagon 1.92). A party the look has not built (a plain stand-in) stands by its
  * glance in the bible: a nun, an officer or a priest a head over her, a huntsman or a seer taller, the Teeming a heap.
  */
 const SCUFF_SHARE = 0.279;
@@ -198,7 +201,11 @@ const FOE_SCALE: Readonly<Record<string, number>> = {
   // Whichever people he is one of: the one in the Collector's glass case is as large as those at the front.
   brute: inScuffs(1.6),
   velvet: inScuffs(1.2),
-  receiver: inScuffs(2.1),
+  receiver: 2.2,
+  skinner: inScuffs(1.15),
+  weeper: inScuffs(1.1),
+  heel: inScuffs(1.1),
+  two_for_one: inScuffs(1),
   swarm_mother: inScuffs(0.95),
   shrine_walker: inScuffs(2.0),
   marshal: inScuffs(1.22),
@@ -547,7 +554,7 @@ export const overFrom = (l: FightLayout, f: FightLayout["foes"][number], place: 
 
 /**
  * How far to the right, for a row whose top is at `top`: up to the signs at the page's corner, where it stands as high as they
- * do. Regression (2026-12-24, somebody's whole evening): `overFrom` had no other side, and five signs over the Receiver's head
+ * do. Regression (2026-12-24, somebody's whole evening): `overFrom` had no other side, and five signs over Her Highness's head
  * ran on under the deck's picture.
  */
 export const overTo = (top: number, box: DesignBox): number => { const { x, foot } = cornerSizes(box.size.w, false); return top < foot ? x - GAP : box.size.w - GAP; };
@@ -865,8 +872,11 @@ function ringOn({ hero, foes }: Pick<FightLayout, "hero" | "foes">): Readonly<Re
   return { ringFar: Math.max(1.6, (last - hero.feet.x) / hero.height), ringDown: Math.max(0, (low - hero.feet.y) / hero.height), ringBold: Math.min(2, Math.max(1, 100 / hero.height)), ringStands: hero.feet.x };
 }
 
+/** How far to the left of Her Highness's place Velvet hangs, in Her Highness's heights: that is where she comes from. */
+const fromVelvet = (f: FightLayout["foes"][number], velvet: EnemyView | undefined, l: FightLayout): number => (velvet === undefined ? 0 : (f.feet.x - placeOf(l, velvet.uid as number).feet.x) / f.height);
+
 /**
- * Velvet on her board where the Receiver stood, from the moment it goes down for good: she fades in there as it falls.
+ * Velvet on her board where Her Highness stood, from the moment it goes down for good: she fades in there as it falls.
  * Regression (a reader new to it, 2026-12-28): "You set Velvet free." stood over an empty park.
  */
 function freed({ obs, view: v }: Presented, enc: EncounterView, there: FightLayout, local: (p: Point) => Point): readonly StageFigure[] {
@@ -904,7 +914,7 @@ export const sceneOf: SceneOf = (m, box) => {
         const f = placeOf(there, e.uid as number);
         const figure = look.figureArt(drawnAs(e)), coming = onHisWay(e, m);
         const held = heldNow(e, m.view), ready = held ? HELD : (m.view?.encounter?.turn ?? 0) > enc.turn ? undefined : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
-        const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(!held && (m.view?.encounter?.turn ?? 0) <= enc.turn && showsMove(e, enc) ? { [moveMood(e.intent!.name)]: 1 } : {}), ...(e.enemy === "bedtime" ? { late: turnsWaited(now?.statuses ?? e.statuses) } : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
+        const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(e.enemy === foe("receiver") ? { [WORN]: block, [FROM]: fromVelvet(f, foes.find((x) => x.enemy === foe("velvet")), there) } : {}), ...(!held && (m.view?.encounter?.turn ?? 0) <= enc.turn && showsMove(e, enc) ? { [moveMood(e.intent!.name)]: 1 } : {}), ...(e.enemy === "bedtime" ? { late: turnsWaited(now?.statuses ?? e.statuses) } : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
         return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(held ? { staysReady: true as const } : {}), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...(waits.includes(e) ? { value: litBy(e.enemy as string)!.dark } : coming ? { value: ON_HIS_WAY.value } : {}) };
       }),
       ...freed(m, enc, there, local),
@@ -1159,6 +1169,12 @@ export function statusChips(s: Statuses): StatusChip[] {
   });
 }
 
+/** What Her Highness's line has made her hits harder by has her line before it; with nothing on that yet it is all her Block's, and she stands on that. */
+const dances = (c: StatusChip, mech: FightMech | null): MarkOn => {
+  const line = c.glyph === "interest" && canDance() ? (mech?.line.herLine ?? null) : null;
+  return line === null ? c : line.length === 0 ? { ...c, glyph: thingGlyph("receiver") } : { ...c, dance: line };
+};
+
 /** A foe's name as the fight shows it, by uid. */
 const nameIn = (enc: EncounterView, uid: number): string => enc.enemies.find((e) => (e.uid as number) === uid)?.name ?? "one of them";
 
@@ -1219,10 +1235,10 @@ function phoneDues(chips: StatusChip[], god: Kind | null, owed: boolean): Status
 }
 
 /**
- * Whose debt a Bailiff collects, said under his god's mark: "The Carver. He collects for the Carver." said nothing
+ * Whose debt a daemon collects, said under the god's mark: "The Carver. He collects for the Carver." said nothing
  * (T7 r5 p1, first-timer 18; the cold read: "nobody says it this way").
  */
-export const collectsFor = (god: Kind, owed: boolean): string => (owed ? `This Bailiff collects your debt to ${godName(god)}.` : `This Bailiff is ${godName(god)}'s, and no debt of yours brought him.`);
+export const collectsFor = (god: Kind, owed: boolean): string => (owed ? `Here for what you owe ${godName(god)}.` : `One of ${godName(god)}'s, and no debt of yours brought ${DAEMON[god].he === "she" ? "her" : "him"}.`);
 /** Whether he came for a debt of hers. Regression (played by thumb, 2026-12-28): the Bailiff a room of Act 3 has of its own "collects your debt to the Scab", and she owed nobody. */
 const forDebt = (mech: FightMech | null, uid: number): boolean => mech?.debt.owed.some((d) => d.stands === uid) ?? false;
 
@@ -1620,7 +1636,7 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
     maxHp: e.maxHp,
     block: p?.block ?? e.block,
     owner: "enemy",
-    statuses: phoneDues([...statusChips(p?.statuses ?? e.statuses), ...holdsChips(e, seized, mech, phone)], phone ? god : null, forDebt(mech, e.uid as number)),
+    statuses: phoneDues([...statusChips(p?.statuses ?? e.statuses).map((c) => dances(c, mech)), ...holdsChips(e, seized, mech, phone)], phone ? god : null, forDebt(mech, e.uid as number)),
     intent,
     tip: `Health ${hp} of ${e.maxHp}.${barLine(left)}${next}${due === undefined ? "" : ` To pay him: ${due.asks.charAt(0).toLowerCase()}${due.asks.slice(1)}`}${traits === "" ? "" : ` ${traits}`}`,
     page: foePage(e.enemy as string),

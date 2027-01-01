@@ -58,10 +58,9 @@ const ATTENDANT =
 const LORD =
   "Lord Alabaster, the collector: a very tall, very thin old man who stoops, his skin as white and smooth as porcelain, bald, with a long narrow face and tired pale eyes, in a wide pleated white ruff and a long white coat; the end of a pale blue satin train lies over one arm, and in the other hand he holds a long thin rod with a small carved white hand at its tip; fastidious and calm. No crown, no eyeglass, no weapon and no symbol";
 
-// T7 r5 (the look unit, 2026-12-20; LN613, LN620): Act 4's last fight, which the slice draws. The Receiver is Velvet's
-// shadow stood up (packet-vigil.md section 5): its words are the packet's, so a paint-over of its render holds them.
+// Act 4's last boss, whom the gods keep in Velvet (bible `holder`).
 const RECEIVER =
-  "A tall flat-black shadow in the shape of a thin woman, Velvet's own shadow stood up off the floor: her narrow shoulders drawn out tall and wrong, her own short cropped head with a pair of short curved horns like a bailiff's, a long coat fitted at the waist and open from it to mid-calf over two legs that run down into the pool of shadow it stood up from. Two small violet points for eyes and one thin violet edge down one side; no skin, no hooves, no tail, no tall horns curving up and in, no robe to the floor, no staff and no high collar. One long hooked blade held low and forward with its point toward the foe; the other hand empty. It is read by its silhouette: a woman's tall shadow with short horns and one low hooked blade";
+  "A ballerina of hell, twice as tall as a man and as strong as any giant: a champion's shoulders, powerful arms and legs, all of it a dancer's. She balances on the very tip of one black satin toe, clear air under it. A high-necked black velvet bodice, black tights, a stiff tutu of small black wings in layers. Two curved horns bend together into a tiara over a sharp black bob. A woman of thirty-five, dark lips, radiantly happy";
 
 export const art: GameArt = {
   world: WORLD,
@@ -161,17 +160,17 @@ export const art: GameArt = {
       },
     },
     receiver: {
-      name: "The Receiver",
-      kind: "the Receiver, the thing the dark gods put in Velvet, a woman's shadow stood up",
-      noun: "shadow",
+      name: "Her Highness",
+      kind: "Her Highness, the ballerina of hell whom the dark gods keep in Velvet",
+      noun: "ballerina",
       look: RECEIVER,
       from: "idle",
       act: 4,
       height: 2.5,
       poses: {
-        idle: `standing tall and still over its pool of shadow, the hooked blade held low and forward; ${LEFT}`,
-        attack: `the contact frame of a cut toward screen-left: the hooked blade swept forward and up at full reach, its coat opening; ${LEFT}`,
-        hit: `struck from screen-left: bent back toward screen-right like smoke in a draught, the blade flung wide; ${LEFT}`,
+        idle: `on the tip of one toe, the other foot at her knee, both arms in a perfect round over her head; ${LEFT}`,
+        attack: `in the air in a huge flying split toward screen-left, legs stretched level, arms wide; ${LEFT}`,
+        hit: `a whirling turn on one toe, tutu and wings flung out flat all round her, arms crossed over her chest; ${LEFT}`,
       },
     },
     attendant: {

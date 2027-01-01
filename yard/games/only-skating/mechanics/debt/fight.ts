@@ -32,7 +32,8 @@ import { blessingNumbers } from "./blessings.ts";
 import { foeLabel } from "../line/payload.ts";
 import { partDid } from "../line/parts.ts";
 import { part } from "../../content/keys.ts";
-import { OWNER_LINE } from "./observe.ts";
+import { DAEMON } from "./manner.ts";
+import { saidAsItWent } from "./said.ts";
 import { debtTuning } from "./tuning.ts";
 import { numberWord } from "../line/say.ts";
 
@@ -128,7 +129,7 @@ export function debtTurnEnd(es: EncSim, s: DebtState, end: TurnEnd): void {
   if (next !== undefined && es.enc.outcome === null && es.enc.enemies.some((e) => e.hp > 0)) bringBailiff(es, s, next);
 }
 
-/** The debts whose Bailiffs have still to come to this fight, oldest first: none once the Receiver is out, who comes for them all (line/park.ts). */
+/** The debts whose Bailiffs have still to come to this fight, oldest first: none once Her Highness is out, who comes for them all (line/park.ts). */
 function waiting(es: EncSim, s: DebtState): readonly Debt[] {
   return lineOf(es)?.receiver === true ? [] : s.owed.filter((d) => !s.out.includes(d.id) && !s.standing.some((b) => b.debt === d.id));
 }
@@ -150,10 +151,10 @@ export function letGo(es: EncSim, s: DebtState, id: number, feat: string): void 
   s.owed = s.owed.filter((d) => d.id !== id);
   if (!s.letGo.includes(id)) s.letGo.push(id);
   const his = s.standing.find((b) => b.debt === id);
-  // 2026-12-13, LN264: the owner's line, built as given, said once for each debt a feat lets go (promise 23).
+  // What its god says to it, once (promise 23): the owner's line to the first of a run (said.ts).
   if (!s.said.includes(id)) {
     s.said.push(id);
-    emitMech(es, DEBT, DEBT_EV.letGo, id, () => `${capital(gods[debt.god].name)} lets the debt go for ${feat}. “${OWNER_LINE}”`, his === undefined ? undefined : { foe: his.uid as EnemyUid });
+    emitMech(es, DEBT, DEBT_EV.letGo, id, () => `${capital(gods[debt.god].name)} lets the debt go for ${feat}. “${saidAsItWent(s, id, Number(es.run.seed))}”`, his === undefined ? undefined : { foe: his.uid as EnemyUid });
   }
   if (his !== undefined) sendOff(es, s, his.uid as EnemyUid);
 }
@@ -213,7 +214,7 @@ export const debtCardOp: {
   },
   text(ev, n) {
     if (ev !== CALL) return `speak to the gods (${ev})`;
-    return typeof n !== "number" || n === 1 ? `${gods[SIGNED_GOD].name}'s Bailiff walks in for this fight` : `${numberWord(n)} of ${gods[SIGNED_GOD].name.replace(/^The /, "the ")}'s Bailiffs walk in for this fight`;
+    return typeof n !== "number" || n === 1 ? `${bailiffName(SIGNED_GOD)} walks in for this fight` : `${numberWord(n)} ${DAEMON[SIGNED_GOD].many} walk in for this fight`;
   },
 };
 

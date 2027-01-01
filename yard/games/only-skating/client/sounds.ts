@@ -1,5 +1,5 @@
-// The sounds with voices in them, the golden hand's two, the Last Park's crowd and a Bailiff gone over to her, each drawn in
-// the page beside what it belongs to; and the moments that ask for them, for a Bailiff's knock and for Wheels' boards. Every
+// The sounds with voices in them, the golden hand's two, the Last Park's crowd and its applause for Her Highness, each drawn in
+// the page beside what it belongs to; and the moments that ask for them, for whoever comes for a debt and for Wheels' boards. Every
 // other sound is audio/patches.ts's.
 
 import type { AudioSound, EventOf, PageKind, SoundAsk } from "../../../packages/shell/src/game.ts";
@@ -8,6 +8,9 @@ import { game } from "../content/index.ts";
 import type { Greeting } from "../mechanics/line/hand.ts";
 import { handAt } from "../mechanics/line/hand.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
+import type { SkateSound } from "../audio/patches.ts";
+import { SIGNED_GOD } from "../mechanics/debt/bailiff.ts";
+import type { Kind } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, LINE, LINE_EV } from "../mechanics/types.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { trickFor } from "./skin/plays.ts";
@@ -205,17 +208,71 @@ function crowdNoise(loud: number, roar: boolean): AudioSound {
 const CROWD_LEVELS = Array.from({ length: LOUDEST }, (_, i) => i + 1);
 const CROWD_SOUNDS: Readonly<Record<string, AudioSound>> = Object.fromEntries(CROWD_LEVELS.flatMap((n) => [[`crowd.cheer.${n}`, crowdNoise(n, false)], [`crowd.roar.${n}`, crowdNoise(n, true)]]));
 
-/** The crowd's sound for an event of the last fight, louder with each trick of the kind she called; null for any other. Her answer itself gets a shout from half of them. */
+/**
+ * The same people for Her Highness: a full house that knows how one claps, and nobody whistles. Hands, hundreds of them, each its own
+ * size, swelling to `loud` and dying away over `seconds`; `gasps`, one breath drawn by everybody before the first of them; `sobs`, somebody
+ * who can't help it.
+ */
+function applause(seconds: number, loud: number, more: { readonly gasps?: true; readonly sobs?: true } = {}): AudioSound {
+  const from = more.gasps === true ? 0.42 : 0.03, end = from + seconds;
+  return {
+    bus: "effects",
+    variants: 1,
+    ms: Math.round(end * 1000),
+    level: -Math.round((1 - loud) * 12) - 7,
+    draw(ctx) {
+      const out = ctx.destination;
+      if (more.gasps === true) {
+        const breath = noise(ctx, 0.5), draws = filter(ctx, shaped(ctx, out, [[0, 0], [0.24, 0.5], [0.3, 0], [0.5, 0]]), "bandpass", 900, 1.4);
+        draws.frequency.setValueAtTime(700, 0);
+        draws.frequency.linearRampToValueAtTime(1900, 0.28);
+        breath.connect(draws);
+        breath.start(0);
+      }
+      const hall = shaped(ctx, out, [[0, 0], [from, 0], [from + 0.16, 2.2], [from + seconds * 0.55, 1.8], [end - 0.03, 0], [end, 0]]);
+      // Under the single hands all the others, who are too many to be told apart.
+      const rain = noise(ctx, end);
+      rain.playbackRate.value = 0.9;
+      rain.connect(filter(ctx, shaped(ctx, hall, [[0, 0.16], [end, 0.16]]), "bandpass", 1500, 0.7));
+      rain.start(0);
+      const hands = Math.round(58 * seconds * (0.6 + 0.4 * loud));
+      for (let i = 0; i < hands; i++) {
+        const when = from + ((i * 0.6180339) % 1) * (seconds - 0.08), big = Math.abs(Math.sin(i * 12.9898)), hit = noise(ctx, 0.05);
+        hit.connect(filter(ctx, shaped(ctx, hall, [[0, 0], [when, 0], [when + 0.0015, 0.22 + 0.34 * big], [when + 0.018 + 0.02 * big, 0.03], [when + 0.046, 0], [end, 0]]), "bandpass", 2300 - 1400 * big, 1.5));
+        hit.start(when);
+      }
+      if (more.sobs === true) {
+        for (let i = 0; i < 3; i++) {
+          const when = from + 0.35 + i * 0.3, o = ctx.createOscillator(), long = 0.2;
+          if (when + long > end) break;
+          o.type = "sawtooth";
+          o.frequency.setValueAtTime(330 - i * 22, when);
+          o.frequency.linearRampToValueAtTime(262 - i * 20, when + long);
+          o.connect(filter(ctx, shaped(ctx, hall, [[0, 0], [when, 0], [when + 0.03, 0.11], [when + long - 0.04, 0.05], [when + long, 0], [end, 0]]), "bandpass", 850, 3));
+          o.start(when);
+          o.stop(when + long);
+        }
+      }
+    },
+  };
+}
+/** As she comes out of Velvet; after each great leap of hers (her-house.tsx asks for it); and as she dies. */
+const HER_SOUNDS: Readonly<Record<string, AudioSound>> = { "house.rises": applause(2.2, 0.9, { gasps: true }), "house.applauds": applause(1.9, 0.7), "house.stands": applause(3.6, 1, { sobs: true }) };
+
+/** The crowd's sound for an event of the last fight, louder with each trick of the kind she called; null for any other. Her answer itself gets a shout from half of them, and Her Highness's coming has all of them on their feet. */
 export function crowdSound(e: EventOf<Shape>): string | null {
   if (e.e !== "mech" || e.by !== LINE) return null;
   const at = (n: number): number => Math.min(LOUDEST, Math.max(1, n));
-  return e.ev === LINE_EV.called ? "crowd.roar.3" : e.ev === LINE_EV.cheered ? `crowd.cheer.${at(e.n)}` : e.ev === LINE_EV.roared ? `crowd.roar.${at(e.n)}` : null;
+  return e.ev === LINE_EV.receiver ? "house.rises" : e.ev === LINE_EV.called ? "crowd.roar.3" : e.ev === LINE_EV.cheered ? `crowd.cheer.${at(e.n)}` : e.ev === LINE_EV.roared ? `crowd.roar.${at(e.n)}` : null;
 }
 
-/** The sound of a Bailiff come for her; null for any other event. */
-export function debtSound(e: EventOf<Shape>): string | null {
-  if (e.e !== "mech" || e.by !== DEBT) return null;
-  return e.ev === DEBT_EV.bailiff ? "bailiff.knocks" : null;
+/** How each god's daemon is heard as he comes for what she owes. */
+const COMES: Readonly<Record<Kind, SkateSound>> = { spin: "daemon.skinner", grind: "daemon.weeper", flip: "daemon.heel", hands: "daemon.two_for_one" };
+/** The sound of somebody come for her; null for any other event. `owed`: her debts, by which it is known whose he is. */
+export function debtSound(e: EventOf<Shape>, owed: readonly { readonly id: number; readonly god: Kind }[]): string | null {
+  if (e.e !== "mech" || e.by !== DEBT || e.ev !== DEBT_EV.bailiff) return null;
+  // One who comes for no debt of hers is the Catch's (Sign Here).
+  return COMES[owed.find((d) => d.id === e.n)?.god ?? SIGNED_GOD];
 }
 
 /** The sound of a run dropping in on one of her boards from the pages a run is started on, or null: a saved one taken up again, from the title, has dropped in before. */
@@ -229,4 +286,4 @@ export function offeredSound(from: string | null, to: string | null, o: SkateObs
 }
 
 /** All that are drawn here. */
-export const OWN_SOUNDS: Readonly<Record<string, AudioSound>> = { ...HAND_SOUNDS, ...CROWD_SOUNDS };
+export const OWN_SOUNDS: Readonly<Record<string, AudioSound>> = { ...HAND_SOUNDS, ...CROWD_SOUNDS, ...HER_SOUNDS };

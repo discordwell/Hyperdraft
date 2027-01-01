@@ -3,6 +3,7 @@
 // Regressions, all played by thumb or seen on film, 2026-12-24.
 
 import type { ComponentProps } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { newRun, seed } from "../../../../packages/core/src/index.ts";
@@ -15,10 +16,12 @@ import { game } from "../../content/index.ts";
 import { FIGHT_KEYS, STARTER } from "../../content/keys.ts";
 import { edit } from "../../test/helpers/fight.ts";
 import { lineFor, spotFight } from "../../test/helpers/spots.ts";
+import { LET_OFF_LINES } from "../../mechanics/debt/said.ts";
 import { story } from "../../bible/story.ts";
 import { ON_PHONE, besideStop, signWide, zineGeometry } from "../grid.tsx";
 import { HAND_PLACE } from "../hand-on.ts";
 import { landWide } from "../land.tsx";
+import { LetOff } from "../let-off.tsx";
 import { position } from "../lesson.ts";
 import { openingLines, overSpeaker, saidBy, saidLines } from "../fight.tsx";
 import { cornerSizes } from "../margins.ts";
@@ -118,6 +121,12 @@ it("words that are open on a phone leave free what they are weighed against: eve
   }
 });
 
+// A line goes out of a can whose letters are drawn one by one, and a letter it has not got would stop the page.
+it("the can has every letter of whatever the gods may say", () => {
+  const sky = { x: 0, y: 0, w: 1280, h: 400 } as const;
+  for (const told of LET_OFF_LINES) expect(renderToStaticMarkup(<LetOff said={{ ev: "letGo", n: 1, told }} on="desk" stage={sky} wide={1280} top={0.1} />), told).toContain("data-let-off");
+});
+
 // Whoever says something on a page of the story is in its picture. Regression (somebody new to it, 2026-12-27): Wheels spoke on
 // two pages of Act 3 she is not on, and the reader looked for her among those who are.
 it("nobody speaks on a page of the story who is not in its picture", () => {
@@ -136,8 +145,8 @@ it("nobody speaks on a page of the story who is not in its picture", () => {
 });
 
 // What one says stands whole on the page, however tall he is, and lies on nobody's signs. Regression (seen on a page of the last
-// fight, 2026-12-28): the Receiver's head is near the page's top, and the words that say who it is were cut off there.
-it("what the Receiver says as it comes stands whole on the page, clear of its signs and Velvet's", () => {
+// fight, 2026-12-28): Her Highness's head is near the page's top, and the words that say who it is were cut off there.
+it("what Her Highness says as it comes stands whole on the page, clear of its signs and Velvet's", () => {
   const box = { size: { w: 1500, h: 811 }, form: "desk" } as Parameters<typeof overSpeaker>[3], lines = saidLines({ ev: "receiver", n: 0 }, null);
   const velvet = { x: 575, wide: 216 }, its = { x: 1110, wide: 204 };
   const over = overSpeaker(lines, { x: its.x, foot: 88, from: 20, signs: [velvet, its] }, 1, box)!;

@@ -19,15 +19,16 @@ import { LINE, LINE_EV } from "../../mechanics/types.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
 import { art } from "../art.tsx";
 import { bestOf, runSaid } from "../counted.ts";
+import { DEATHS, deathKey } from "../deaths.ts";
 import { NEW_DIARY, diaryAfter, endingOf } from "../diary.ts";
 import { Keeps } from "../end.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { NextUp } from "../next-up.tsx";
+import { nextPictures } from "../next.ts";
 import { overNeeds, overPictures, pictureStands, toldAs } from "../over.tsx";
 import { offerOf, readHub } from "../shape.tsx";
 import { seamFromContent } from "../slice.tsx";
-import { laidEnd, roomTo } from "../stood.ts";
 import { FORMS, boxAt, elements, frame, live, markup, opened, scripted, storeAt } from "./page.tsx";
 
 const desk = boxAt("desk"), hardRun = (n: number, profile = NEW_PROFILE): GameState => newRun(game, { seed: seed(n), difficulty: "hard", profile });
@@ -35,9 +36,9 @@ const desk = boxAt("desk"), hardRun = (n: number, profile = NEW_PROFILE): GameSt
 it("the biggest landing is the line landed at a turn's end, and stays through a smaller one", () => {
   type Step = Parameters<typeof bestOf>[0];
   const lands = [{ foe: 1, landing: { deals: 420, fells: [] } }, { foe: 2, landing: { deals: 90, fells: [2] } }], foe = (uid: number, name: string, hp: number, maxHp: number) => ({ uid, name, hp, maxHp, enemy: name, intent: null });
-  const step = (key: string): Step => ({ key, shown: [], before: { screen: { view: "encounter", case: { id: "a4_park" }, enemies: [foe(1, "The Receiver", 700, 1300), foe(2, "Bailiff 1", 20, 20)], mech: { line: { lands }, debt: {} } } }, after: { screen: { view: "encounter" } } }) as unknown as Step;
+  const step = (key: string): Step => ({ key, shown: [], before: { screen: { view: "encounter", case: { id: "a4_park" }, enemies: [foe(1, "Her Highness", 700, 1300), foe(2, "Bailiff 1", 20, 20)], mech: { line: { lands }, debt: {} } } }, after: { screen: { view: "encounter" } } }) as unknown as Step;
   const one = bestOf(step("endTurn:land:1"), null);
-  expect(one).toEqual({ deals: 420, on: "The Receiver", of: 1300 });
+  expect(one).toEqual({ deals: 420, on: "Her Highness", of: 1300 });
   for (const key of ["endTurn:land:2", "endTurn:ride"]) expect(bestOf(step(key), one), key).toEqual(one);
 });
 
@@ -45,7 +46,7 @@ it("the biggest landing is the line landed at a turn's end, and stays through a 
 it.each(FORMS)("a lost run is told its biggest landing in every act, and nothing of it where she never landed (%s)", (form) => {
   const lost = frame("ending-lost"), says = (act: number, best: object | null): string => markup(storeAt({ ...lost, run: { ...lost.run, act }, diary: { ...NEW_DIARY, best } } as unknown as GameState), boxAt(form));
   for (const act of [1, 2, 3, 4]) {
-    expect(says(act, { deals: 41_865, on: "The Receiver", of: 9000 }).replace(/<style.*?<\/style>/gs, "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " "), `act ${act}`).toMatch(/You lost .*Your biggest landing: 41,865 on the Receiver/);
+    expect(says(act, { deals: 41_865, on: "Her Highness", of: 9000 }).replace(/<style.*?<\/style>/gs, "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " "), `act ${act}`).toMatch(/You lost .*Your biggest landing: 41,865 on Her Highness/);
     expect(says(act, null)).not.toContain("biggest-landing");
   }
 });
@@ -76,18 +77,36 @@ it("what beat her is whoever's blow took her last health, however much a bigger 
   expect(beat.map((x, i) => (x === "The foes closing in" ? told[i] === undefined : told[i]?.startsWith(x!) === true))).toEqual(beat.map(() => true));
 });
 
-// Regression (2026-12-27): the words began at the page's left edge, and her biggest landing lay over her.
-it.each(FORMS)("where he is across the place from her as a run is lost, the last page's words stand between them (%s)", (form) => {
+// Regression (2026-12-27): the words began at the page's left edge, and her biggest landing lay over her. Since 2026-12-31 the painting of how she died lies there.
+it.each(FORMS)("the words of a lost run stand clear of the painting of how she died (%s)", (form) => {
   const s = structuredClone(fightOf(game, fight("a1-clock"), ["kickflip", "kickflip", "ollie", "ollie", "ollie"]));
   s.run.hp = 1;
   const page = storeAt(s), box = boxAt(form);
   page.press("endTurn:ride");
   page.settleNow();
-  const at = laidEnd(page.getSnapshot().model, "lost", box), on = (x: number): number => ((x - at.part.x) * box.size.w) / at.part.w;
-  const words = elements(markup(page, box)).find((e) => e.tag === "h1")!.up!, px = (what: string): number => Number(new RegExp(`(?:^|;)${what}:([\\d.]+)px`).exec(words.attrs["style"]!)![1]);
-  expect(at.beside).toBe(true);
-  expect(px("left")).toBeGreaterThan(on(at.her.feet.x + 0.05 * at.her.height));
-  expect(px("left") + px("width")).toBeLessThan(on(2 * at.him!.feet.x - roomTo(at.him!)));
+  const all = elements(markup(page, box)), px = (style: string, what: string): number => Number(new RegExp(`(?:^|;)${what}:([\\d.]+)px`).exec(style)![1]);
+  const print = all.find((e) => e.attrs["role"] === "img")!.up!.attrs["style"]!, words = all.find((e) => e.tag === "h1")!.up!.attrs["style"]!;
+  expect(print).toContain("rotate(");
+  expect(px(print, "left") + px(print, "width")).toBeLessThan(px(words, "left"));
+});
+
+// Regression (the public page on a slow line, 1 January 2027): she lay there for four seconds while her last page's pictures came.
+it.each(FORMS)("what the last page of a lost run shows is on its way while she may still lose (%s)", (form) => {
+  const s = structuredClone(fightOf(game, fight("a1-clock"), ["kickflip", "kickflip", "ollie", "ollie", "ollie"]));
+  s.run.hp = 1;
+  const page = storeAt(s), soon = nextPictures(engine.observe(s)).slice(0, 8);
+  // The place is the stage's, which stands from the fight on.
+  const shows = (): readonly string[] => [...new Set([...markup(page, boxAt(form)).matchAll(/ src="([^"]+)"/g)].map((m) => m[1]!))].filter((url) => !url.includes("/bg.")), before = shows();
+  page.press("endTurn:ride");
+  page.settleNow();
+  const fresh = shows().filter((url) => !before.includes(url));
+  expect(fresh.length).toBeGreaterThan(1);
+  expect(fresh.filter((url) => !soon.includes(url))).toEqual([]);
+});
+
+// Whoever can fell her has his painting, but for those the gods send, who are still to be drawn: where a file is missing the page says nothing of it, and is the old one.
+it("every painting of how she dies is there", () => {
+  expect(DEATHS.filter((d) => art.picture(deathKey(d)) === null)).toEqual([]);
 });
 
 it("a run won at the Last Park ends on the secret page where the line skated with Velvet, else on Down at Last, and is told it each time; a scene of the road is told once in a browser", () => {

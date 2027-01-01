@@ -7,10 +7,10 @@ import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { gods, parties, story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, foe } from "../content/keys.ts";
-import { debtTell } from "../mechanics/debt/observe.ts";
+import { letOffLine } from "../mechanics/debt/said.ts";
 import { spotKeys, spotSays } from "../mechanics/line/spots.ts";
 import { partyOf } from "../mechanics/line/stops.ts";
-import { DEBT, DEBT_EV } from "../mechanics/types.ts";
+import { KINDS } from "../mechanics/types.ts";
 import { hints } from "../wiki/hints.ts";
 
 const pack = game.content;
@@ -20,9 +20,10 @@ it("the game's one sentence is the owner's, to the letter", () => {
   expect(readManifest("only-skating").hook).toBe("In the grim darkness of the far future, there is only skating");
 });
 
-// LN264, the owner, 2026-12-13: what the gods say as a debt goes, exactly, in his lower case.
-it("the gods let a debt go with the owner's line, to the letter", () => {
-  expect(debtTell({ by: DEBT, ev: DEBT_EV.letGo, n: 1 }, wordsOf(game))).toContain("yeah, consequences are for other people.");
+// LN264, the owner, 2026-12-13: what the gods say as a debt goes, exactly, in his lower case: the first of every run, since there are others (2026-12-31).
+it("the gods let the first debt of a run go with the owner's line, to the letter", () => {
+  for (const god of KINDS) for (const roll of [0, 7, 123_456]) expect(letOffLine(god, 1, roll)).toBe("yeah, consequences are for other people.");
+  expect(new Set([2, 3, 5, 6].map((n) => letOffLine("hands", n, 7))).size).toBe(4);
 });
 
 // The house's own: the one sentence jokes about another game, and nothing else here is that game's.

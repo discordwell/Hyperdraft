@@ -10,6 +10,7 @@ import { gods } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { wayOf } from "../content/keys.ts";
 import { MAP } from "../content/map.ts";
+import { DAEMON } from "../mechanics/debt/manner.ts";
 import { debtPrice, moreEach } from "../mechanics/debt/price.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { askWords } from "../mechanics/feats.ts";
@@ -37,14 +38,14 @@ export function bailiffHealth(): string {
 /** A god's Bailiff in the acts before the last, for his own page: what he has and how hard he first hits. */
 export const bailiffByAct = (kind: Kind): string[] => ACTS.filter((a) => a !== LAST).map((act) => {
   const { hp, hit } = debtPrice(game, kind, act, 0, []).bailiff;
-  return `Act ${act}: ${hp} health, and his first hit is ${hit}.`;
+  return `Act ${act}: ${hp} health, and ${DAEMON[kind].his} first hit is ${hit}.`;
 });
 
 /** Who comes for a debt in an act: his health, his first hit, and how many can stand there as the fight starts. */
 function bailiff(act: ActNo): string {
   const { hp, hit } = debtPrice(game, "grind", act, 0, []).bailiff;
   const door = d.bailiff.door[act - 1]!;
-  return `In Act ${act} a Bailiff has ${hp} health and hits for ${hit}. ${door === 1 ? "One stands there" : `Up to ${numberWord(door)} stand there`} as the fight starts.`;
+  return `In Act ${act} a daemon has ${hp} health and hits for ${hit}. ${door === 1 ? "One stands there" : `Up to ${numberWord(door)} stand there`} as the fight starts.`;
 }
 
 /** What a god takes for a debt, act by act, the acts that ask the same together; the last act's only where an open one asks it too. */
@@ -85,12 +86,12 @@ export const runParts: readonly OwnPart[] = [
   {
     title: "What a debt costs",
     lines: [
-      "Only a blessing puts you in debt: you owe the god who gives it. Until you pay, that god's Bailiff comes to every fight.",
+      "Only a blessing puts you in debt: you owe the god who gives it. Until you pay, one of that god's daemons comes to every fight.",
       ...ACTS.filter((a) => a !== LAST).map(bailiff),
       `He hits ${d.bailiff.times === 2 ? "twice" : `${numberWord(d.bailiff.times)} times`} as hard each turn. For each blessing you already had when you took his, he hits for ${moreEach(d)}. Knock him out and he is back in the next fight.`,
     ],
   },
-  { title: "What pays a debt", lines: ["Land what the god asks in one line. It counts whether his Bailiff is standing there or not.", ...KINDS.map(pays)] },
+  { title: "What pays a debt", lines: ["Land what the god asks in one line. It counts whether his daemon is standing there or not.", ...KINDS.map(pays)] },
   { title: "A boss's part on the road", lines: finds() },
   ...ACTS.flatMap((act): OwnPart[] => {
     const names = bosses(act);

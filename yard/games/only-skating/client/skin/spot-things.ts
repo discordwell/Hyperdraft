@@ -145,8 +145,8 @@ export const THINGS = {
   /** A pool's wall going down in steps, and the way she goes. */
   deep: F("M1.500 3h7.500v5h5v5h5v5h3.500v3.800H1.500Z") + P("M19 2.200v6.600M16 6.200l3 3 3-3", 2),
   // ---- the Last Park ----
-  /** The Receiver's hook, and her Block on it. */
-  receiver: O(11.500, 3.600, 2.200, 2) + P("M11.500 6v8.300a4.800 4.800 0 0 1-9.600 0V12", 3) + P("M1.900 11.500l3 2.600", 2) + F("M14.200 7.200h8.600v6.300q0 4.900-4.300 7.300q-4.300-2.400-4.300-7.300Z"),
+  /** Her Highness on the tip of one toe, on a slab of Scuff's Block. */
+  receiver: P("M8.700 6.800Q6.300 4 8.600 1.900Q10 .9 11.300 1.500M15.300 6.800Q17.700 4 15.400 1.900Q14 .9 12.700 1.500", 1.500) + D(12, 5.200, 1.900) + F("M9.600 7.300h4.800l-.9 3.700h-3ZM3.800 11.300q8.200-1.900 16.400 0l-1 2.300q-7.200-1-14.400 0Z") + F("M11 13h2.100l-.3 5.600h-1.200ZM12.800 13l4.500 2.500-4.300 1.900-.1-1.400 1.600-.6-2-1.100Z") + F("M2 19.200h20v4.200H2Z"),
 } as const;
 export type SpotThing = keyof typeof THINGS;
 /** What a thing is called whose key is the name of what stood there before it. */

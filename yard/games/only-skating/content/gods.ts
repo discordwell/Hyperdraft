@@ -16,9 +16,9 @@
 // rest of his hit, by act, by the blessings she held and doubling each turn he stands, on him as `dues` (types.ts
 // `STATUS`), over this face. The pack adds `bailiffDefs()` to its enemies.
 
-import type { EnemyDef } from "../../../packages/core/src/index.ts";
+import type { EnemyDef, HowDone } from "../../../packages/core/src/index.ts";
 import { gods } from "../bible/story.ts";
-import { MANNER } from "../mechanics/debt/manner.ts";
+import { DAEMON, MANNER } from "../mechanics/debt/manner.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import type { Kind } from "../mechanics/types.ts";
 import { KINDS, dueFlag } from "../mechanics/types.ts";
@@ -28,16 +28,18 @@ import type { FoeKey } from "./keys.ts";
 /** Each god's Bailiff, by the god's kind (content/keys.ts). */
 export const BAILIFF_OF: Readonly<Record<Kind, FoeKey>> = { spin: "bailiff_spin", grind: "bailiff_grind", hands: "bailiff_hands", flip: "bailiff_flip" };
 
-/** What a Bailiff's hit does while he stands (`debt/bailiff.ts` `sizeHits`), as his trait says it from his first turn; null: the rails', who are no god's and stand in the Last Park alone. */
-export const doubles = (k: Kind | null): string => {
-  const [, early, late] = DEBT_TUNING.bailiff.most;
-  return k === null ? `His hook doubles each turn he stands, up to ${late}.` : `His hook doubles each turn he stands, up to ${early}, and ${late} from Act 3 on.`;
-};
-
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** A god's Bailiff's name, by the god's (story `gods`): "The Carver's Bailiff". */
-export const bailiffName = (k: Kind): string => `${cap(gods[k].name)}'s Bailiff`;
+/** What his hit does while he stands (`debt/bailiff.ts` `sizeHits`), as his trait says it from his first turn. */
+export const doubles = (k: Kind): string => {
+  const [, early, late] = DEBT_TUNING.bailiff.most;
+  return `${cap(DAEMON[k].his)} hit doubles each turn ${DAEMON[k].he} stands, up to ${early}, and ${late} from Act 3 on.`;
+};
+
+/** The name of whom a god sends. */
+export const bailiffName = (k: Kind): string => DAEMON[k].one;
+/** His one move, and what it is done with (client/blows.ts): a level slash, a blade let fall, a claw that shuts, and all hands at once. */
+const STRIKES: Readonly<Record<Kind, readonly [name: string, how: HowDone]>> = { spin: ["Long Slash", "knife"], grind: ["Heavy Sigh", "hatchet"], flip: ["Pinch", "bite"], hands: ["Handout", "fist"] };
 
 /** His hook at his face: Act 1's first hit (synthesis 3), the Carver's half again (2.8's cut). */
 export const faceHit = (k: Kind): number => Math.round(DEBT_TUNING.bailiff.hit[0] * (k === "spin" ? DEBT_TUNING.manners.cut : 1));
@@ -50,7 +52,7 @@ export function bailiffDefs(): readonly EnemyDef[] {
       {
         name: bailiffName(k),
         hp: DEBT_TUNING.bailiff.hp[0],
-        cycle: [move("Hook", "hook", hit(faceHit(k), dueFlag(k)))],
+        cycle: [move(...STRIKES[k], hit(faceHit(k), dueFlag(k)))],
         traits: [{ id: `collects_${k}`, name: cap(gods[k].name), says: `${MANNER[k]} ${doubles(k)}` }],
       },
       { debt: { god: k } },

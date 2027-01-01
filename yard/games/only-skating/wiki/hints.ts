@@ -55,7 +55,7 @@ export const hints: Hints = {
     "You think the bar stays as it is when you ride. It loses one symbol of each kind, and only the points all stay. Each flip on the bar saves one symbol, so have flips up before you ride with a big bar.",
     "You clear the room with no Block left. From Act 2 on many of those who come next hit you as they step in. The sign of who is next in shows the hit, so land with that much Block. On Hard, where it says “at 1 left”, they come while one still stands.",
     "You play the same card again and again in one line. The second time it counts half, then a quarter, then nothing. Another card counts whole, even one of the same name.",
-    "You knock a Bailiff out and think the debt is paid. He is back in the next fight. Land what his god asks for, on anybody, and he is gone for good.",
+    "You knock a daemon out and think the debt is paid. He is back in the next fight. Land what his god asks for, on anybody, and he is gone for good.",
     "You take a card because it is strong. Take the one that goes with the tricks you already have, because those work together in one landing.",
   ],
   helps: {
@@ -109,9 +109,8 @@ export const hints: Hints = {
     bailiff_spin: "He waits out his first turn, so use it: pay the debt or fell him.",
     bailiff_grind: "Don't try to sit behind Block. Pay him or fell him.",
     bailiff_hands: "Block his hit whole if you mean to ride, or have a Grip to spare.",
-    bailiff_flip: "Block his hit whole before you ride, or land.",
-    rails_bailiff: "These two have little health. Land on the first of them and not on Velvet: what is left over goes on through both and into her, but nothing goes on past her.",
+    bailiff_flip: "Block her hit whole before you ride, or land.",
     velvet: "A small landing is enough, because she stops at 1 health however hard you land. Then land on her again soon.",
-    receiver: "With the struck-out shield over it, land, because your Block does nothing for you if you ride. Ride in the turns between. Riding through one of its blows is worth it only when the next landing is the last, and only with a Grip and the health for it. Count its hit and play Block for that and no more, because it takes what you have left and hits harder for it. Pay your debts before you let it out.",
+    receiver: "When she shows the Grand Jeté, land, because your Block does nothing for you if you ride. Ride in the turns between. Riding through one of her leaps is worth it only when the next landing is the last, and only with a Grip and the health for it. Count her hit and play Block for that and no more, because she takes what you have left and kicks harder for it. Pay your debts before you let her out.",
   },
 };

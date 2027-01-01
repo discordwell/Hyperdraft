@@ -11,7 +11,7 @@ import type { Way } from "../feats.ts";
 import { askWords, wayWords, waysToPay } from "../feats.ts";
 import type { DebtTuning, Kind, Seen } from "../types.ts";
 import { bailiffFor } from "./bailiff.ts";
-import { MANNER } from "./manner.ts";
+import { DAEMON, MANNER } from "./manner.ts";
 import { debtTuning } from "./tuning.ts";
 
 /** A debt's price in the act it is taken in. */
@@ -58,19 +58,19 @@ export const moreEach = (t: DebtTuning): string => (t.bailiff.perBlessing === 1 
  */
 export function hisWords({ god, bailiff, each }: Pick<DebtPrice, "god" | "bailiff" | "each">): string {
   const is = [...(god === "spin" ? ["half as hard again as another god's"] : []), ...(each === null ? [] : [`${each} for each blessing you have`])];
-  return `His hit ${is.length === 0 ? "" : `is ${is.join(", ")}, and `}doubles every turn, up to ${bailiff.most}.${god === "spin" ? "" : ` ${MANNER[god]}`}`;
+  return `${DAEMON[god].his === "her" ? "Her" : "His"} hit ${is.length === 0 ? "" : `is ${is.join(", ")}, and `}doubles every turn, up to ${bailiff.most}.${god === "spin" ? "" : ` ${MANNER[god]}`}`;
 }
 
 /** What he wants and has if she still owes him in the next act, as a sentence; "" in the last. */
-export const laterWords = ({ act, later }: Pick<DebtPrice, "act" | "later">): string =>
-  later === null ? "" : `If you still owe him ${act + 1 === PUMP_ACT ? "in the last fight" : `in Act ${act + 1}`}, he ${later.asks === null ? "" : `wants ${later.asks}, and he `}has ${later.hp} health.`;
+export const laterWords = ({ god, act, later }: Pick<DebtPrice, "god" | "act" | "later">): string =>
+  later === null ? "" : `If you still owe ${gods[god].name} ${act + 1 === PUMP_ACT ? "in the last fight" : `in Act ${act + 1}`}, ${later.asks === null ? "" : `he wants ${later.asks}, and `}a ${DAEMON[god].one} has ${later.hp} health.`;
 
 /** That a blessing paid in health is paid. */
-export const PAID_NOW = "No Bailiff comes for it.";
+export const PAID_NOW = "No daemon comes for it.";
 /** What a blessing costs, as words. */
 export const giftWords = (p: GiftPrice): string => ("hp" in p ? `${p.hp} health, now. ${PAID_NOW}` : priceWords(p));
 
 /** A debt's price as words: what pays it, who comes until then, whose he is, in what manner, and what it comes to in the next act. */
 export function priceWords(p: DebtPrice): string {
-  return `${p.asks} Until you pay, ${gods[p.god].name}'s Bailiff is in every fight: ${p.bailiff.hp} health, a hit of ${p.bailiff.hit}. ${[hisWords(p), laterWords(p)].filter((x) => x !== "").join(" ")}`;
+  return `${p.asks} Until you pay, a ${DAEMON[p.god].one} is in every fight: ${p.bailiff.hp} health, a hit of ${p.bailiff.hit}. ${[hisWords(p), laterWords(p)].filter((x) => x !== "").join(" ")}`;
 }

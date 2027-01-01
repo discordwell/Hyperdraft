@@ -1,5 +1,6 @@
 // Everybody who fights is a painted figure, she and her foes (who.ts), and every fight stands in a painting (places.ts).
 
+import type { Cast } from '../../../../../packages/shell/src/cinema/scene.tsx';
 import { BAILIFF_OF } from '../../../content/gods.ts';
 import { game } from '../../../content/index.ts';
 import { treadOf, walkIn } from '../../people.ts';
@@ -9,6 +10,7 @@ import { RAIL_PICTURE } from '../marks.ts';
 import { comesBy, fetchBehind, fetchPainted, fetchPrints, fetchWhole, inPrint, isHere, printsReady } from '../painted.ts';
 import { deepPlace } from './deep.ts';
 import { file, inHand, printsOf } from './files.ts';
+import { highness, withArm } from './highness.ts';
 import { hungPlace } from './hung.ts';
 import { paintedFoe } from './foes.ts';
 import { pairOf } from './pair.ts';
@@ -17,6 +19,7 @@ import { picturesOf, placeOf, type PlaceId } from './places.ts';
 import { poolPlace } from './pool.ts';
 import { paintedScuff } from './scuff.ts';
 import { MARKS, SHEETS } from './sheets.ts';
+import { SPECIMENS, onBase } from './specimens.ts';
 import { paintedAs, sheetOf, type Person } from './who.ts';
 
 type Stands = { readonly enemy: string } | string;
@@ -33,7 +36,7 @@ const COMES_UP: Readonly<Partial<Record<SpotId, readonly string[]>>> = { no: ['n
 type Own = { readonly pictures: readonly string[]; world(): ReturnType<typeof placeOf>; readonly who?: Readonly<Record<string, Person>>; cart?: NonNullable<Paints['cart']> };
 
 /** What is on the stage as the last enemy of the game falls. */
-const PRINTED = ['scuff', 'board', RAIL_PICTURE, 'receiver', 'place.last-park-far', 'place.last-park-ground', ...KINDS.map((k) => `scuff-${k}`)];
+const PRINTED = ['scuff', 'board', RAIL_PICTURE, 'receiver', 'house', 'her-things', 'place.last-park-far', 'place.last-park-ground', ...KINDS.map((k) => `scuff-${k}`)];
 
 /** Her sheet and her board's, with the board she has, the wooden one or the golden; and the rail she grinds. */
 const hers = (golden: boolean): readonly string[] => [...['scuff', 'board'].map((name) => (golden ? inHand('gold', name) : null) ?? file(name)), file(RAIL_PICTURE)];
@@ -56,7 +59,7 @@ export const peopleHere = (keys: readonly string[]): boolean => keys.flatMap(pic
 /** How a spot's fight is painted, or the Last Park's; and where there is no fight (null: the title), how she is. */
 export function paintsOf(id: PlaceId | null): Paints {
   const own: Own | null = id === 'pool' ? poolPlace : id === 'hung' ? hungPlace : id === 'deep' ? deepPlace : null, pictures = own?.pictures ?? (id === null ? null : picturesOf(id));
-  const as = (foe: string): Person | null => own?.who?.[foe] ?? paintedAs(foe), people = id === null ? [] : id === 'last-park' ? ['velvet', 'receiver', 'rails_bailiff'] : [...peopleIn(id), ...(COMES_UP[id] ?? [])].filter((foe) => as(foe) !== null);
+  const as = (foe: string): Person | null => own?.who?.[foe] ?? paintedAs(foe), people = id === null ? [] : id === 'last-park' ? ['velvet', 'receiver'] : [...peopleIn(id), ...(COMES_UP[id] ?? [])].filter((foe) => as(foe) !== null);
   /** How many of each stand there: no two of them move as one. */
   const second = new Map<string, number>(), here = new Set<string>();
   let pair: ReturnType<typeof pairOf> | null = null;
@@ -75,7 +78,8 @@ export function paintsOf(id: PlaceId | null): Paints {
       const n = second.get(who.sheet) ?? 0, url = file(who.sheet), sheet = sheetOf(who.sheet)!;
       second.set(who.sheet, n+1);
       if (!who.pair && !who.acts.rooted && treadOf(name) !== null) { here.add(name); walkIn(here); }
-      return { ...(who.pair ? (pair ??= pairOf(url, sheet))(key) : paintedFoe(key, url, sheet, who.acts, n)), ...comesBy([url]) };
+      const cast = (c: Cast): Cast => (id === SPECIMENS ? onBase(c) : c);
+      return { ...(who.pair ? (pair ??= pairOf(url, sheet))(key) : who.alone ? highness(key, url, sheet) : name === 'velvet' ? withArm(paintedFoe(key, url, sheet, who.acts, n)) : cast(paintedFoe(key, url, sheet, who.acts, n))), ...comesBy([url]) };
     },
     ...(own?.cart ? { cart: own.cart } : {}),
     her: (key) => {

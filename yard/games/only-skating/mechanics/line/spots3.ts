@@ -31,7 +31,7 @@ const actsOn = (s: LineState): number => (tricksOf(s).length <= ACTS && eachItsO
 
 /**
  * The blows of the plain rooms, by what each is for: of whoever steps in at Three Locks for each trick she landed, of each
- * who comes through his glass at Still Charging, of the Spear as she lands before him, and of the Bailiff who has come about
+ * who comes through his glass at Still Charging, of the Spear as she lands before him, and of the one who has come about
  * spins for each that let him in. Block meets every one of them, and they are the same on both settings, as all their hits
  * are from Act 2 on (content/level.ts `REGULAR`). What goes by the line she landed stops at `most`: a great line is hers to
  * land, and one of 27 tricks brought the door down on her for 216 (2027-01-01, a test player with No Brakes).
@@ -441,9 +441,9 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     },
   },
   "a3-early": {
-    says: "Play none of a Bailiff's kind of trick in a turn, and he does nothing.",
-    rule: `All fight. One has come about grinds, one about hand tricks, one about flips, and one to come about spins: he hits you for ${BLOWS.spin} for each spin on the line that let him in, up to ${BLOWS.most}. In a turn in which you play no trick of his kind, a Bailiff does nothing. In one in which you do, felling him is no help: his hook lands as he goes. If a landing fells him in such a turn your oldest debt goes with him, or he leaves ${NOTHING_FOR_HIM} coin if you owe nothing.`,
-    more: "Play one, and his hook lands though you fell him. Fell him in a turn without one, and he takes your oldest debt with him.",
+    says: "Play none of a daemon's kind of trick in a turn, and he does nothing.",
+    rule: `All fight. One has come about grinds, one about hand tricks, one about flips, and one to come about spins: he hits you for ${BLOWS.spin} for each spin on the line that let him in, up to ${BLOWS.most}. In a turn in which you play no trick of his kind, he does nothing. In one in which you do, felling him is no help: his hit lands as he goes. If a landing fells him in such a turn your oldest debt goes with him, or he leaves ${NOTHING_FOR_HIM} coin if you owe nothing.`,
+    more: "Play one, and his hit lands though you fell him. Fell him in a turn without one, and he takes your oldest debt with him.",
     passes: "He's here for your debt, and hits you whatever you play.",
     name: "Nothing for him",
     thing: "shapes",
@@ -455,7 +455,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     // Whoever has had his trick gets his hook in, though he falls to the same turn's landing.
     landCosts: (at, landing) => {
       const n = theirs(at.es).filter((uid) => landing.fells.includes(uid) && gaveHim(at, uid)).reduce((sum, uid) => sum + (wouldHit(at.es, uid as EnemyUid) ?? 0), 0);
-      return n === 0 ? null : { n, hit: true, hook: true, says: `You gave them their trick: the hook lands all the same, for ${n}.` };
+      return n === 0 ? null : { n, hit: true, hook: true, says: `You gave them their trick: the hit lands all the same, for ${n}.` };
     },
     // The first three leave her the spins; he has come about those.
     swings: ({ s }) => {
@@ -483,7 +483,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     did: ({ es, now }, _, did) => {
       now.n += did.n;
       const debt = debtOf(es);
-      for (const owed of debt === null ? [] : debtsOwed(es).slice(0, did.n).map((d) => d.id)) letGo(es, debt!, owed, "a Bailiff with nothing to collect");
+      for (const owed of debt === null ? [] : debtsOwed(es).slice(0, did.n).map((d) => d.id)) letGo(es, debt!, owed, "a daemon with nothing to collect");
     },
     stands: (at, uid) => {
       const k = theirs(at.es).includes(uid) ? cameFor(at.es, uid) : null;

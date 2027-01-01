@@ -32,6 +32,7 @@ import type { PartKey } from "../content/keys.ts";
 import { STASH } from "../content/map.ts";
 import { PART_ROWS, partKey } from "../mechanics/line/parts.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
+import { DAEMON } from "../mechanics/debt/manner.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { Feat } from "../mechanics/feats.ts";
 import { featsOf, featsOn } from "../mechanics/feats.ts";
@@ -290,7 +291,7 @@ export function termsFor(g: Game): GameTerms {
     const bare = gods[k].name.replace(/^the /i, "");
     const blessings = blessingsByGod(k);
     // Its page: what it is, with its blessings, and its Bailiff's manner after the sentence that says whose hits these are.
-    const named = only("debt.manners").flatMap((id) => sentencesOf(rules.get(id)!).filter((s, i) => i === 0 || new RegExp(`\\b${bare}\\b`).test(s)));
+    const named = only("debt.manners").flatMap((id) => sentencesOf(rules.get(id)!).filter((s, i) => i === 0 || new RegExp(`\\b(${bare}|${DAEMON[k].one})\\b`).test(s)));
     const short = `${capitalize(gods[k].is)}. ${capitalize(KIND_WORD[k].many)} are ${gods[k].name}'s${blessings.length > 0 ? `, and so are the blessings ${list(blessings)}` : ""}.`;
     return { id: IDS.god[k], name, kind: "term", forms: [gods[k].name], short, rules: only("debt.blessings", "debt.manners"), page: [short, `At an offer you see ${gods[k].shape}. Take its gift and it shows on you: ${gods[k].change}.`.replace(/\bher\b/g, "your").replace(/\bshe\b/g, "you"), named.join(" ")], glyph: `god-${k}` };
   });
@@ -510,16 +511,16 @@ export function termsFor(g: Game): GameTerms {
       name: "Debt",
       kind: "term",
       forms: ["debt", "debts"],
-      short: "A blessing's price: a Bailiff in every fight. Land the gods' feat and he goes.",
+      short: "A blessing's price: a daemon in every fight. Land the gods' feat and it goes.",
       rules: only("debt.debt", "debt.bailiff", "debt.pay", "debt.feat", "debt.seen"),
       glyph: "debt",
     },
     {
       id: "bailiff",
-      name: "Bailiff",
+      name: "Daemon",
       kind: "term",
-      forms: ["Bailiff", "Bailiffs"],
-      short: "He comes for a debt in every fight. Land the gods' feat and he's gone.",
+      forms: ["daemon", "daemons"],
+      short: "A god sends one to every fight while you owe him. Land the gods' feat and it's gone.",
       rules: only("debt.bailiff", "debt.pay", "debt.manners"),
     },
     {
@@ -560,7 +561,7 @@ export function termsFor(g: Game): GameTerms {
     { id: "coin", name: "Coin", kind: "term", forms: ["coin"], short: "Fights pay it and shops take it. Some hits take it too.", rules: [], page: ["Fights pay it, and a shop takes it for cards, parts and taking a card out of your deck.", "A hit that loots you takes your health and as much coin again. Only what gets past your Block counts."] },
     { id: "draw-pile", name: "Draw pile", kind: "term", forms: ["draw pile"], short: "Cards still to draw. When it runs out your discard pile is shuffled in.", rules: [], page: ["The cards still to draw this fight.", "When it runs out, your discard pile is shuffled in."] },
     { id: "discard-pile", name: "Discard pile", kind: "term", forms: ["discard pile"], short: "Played cards go here, and your hand each turn. Then back to your draw pile.", rules: [], page: ["Played cards go here, and your hand at the end of each turn.", "It is shuffled into the draw pile when that runs out."] },
-    { id: "dues", name: "Dues", kind: "term", forms: ["Dues"], short: "What a Bailiff collects: his hit doubles each turn he stands. Land the feat the gods ask to pay him off.", rules: only("debt.bailiff", "debt.pay", "debt.manners") },
+    { id: "dues", name: "Dues", kind: "term", forms: ["Dues"], short: "What a daemon collects: his hit doubles each turn he stands. Land the feat the gods ask to pay him off.", rules: only("debt.bailiff", "debt.pay", "debt.manners") },
     { id: "fight", name: bibleWord("page/key/fight", "Fight"), kind: "term", forms: [bibleWord("page/key/fight", "Fight")], short: "A stop on the map. Win it for coin and a choice of cards.", rules: [], page: ["A stop on the map with a fight.", `It pays ${coinOf("normal")} coin and shows you ${numberWord(eco.offerSize)} cards. Take one, or leave them all.`, "The first fight of a run gives you a choice of board parts too."] },
     { id: "hard-fight", name: bibleWord("page/key/hard-fight", "Hard fight"), kind: "term", forms: [bibleWord("page/key/hard-fight", "Hard fight")], short: "A harder fight, drawn bigger on the map. It pays more coin, a choice of board parts, and a choice of cards.", rules: [], page: ["A harder fight, drawn bigger on the map.", `That is ${coinOf("elite")} coin, one of ${numberWord(eco.eliteRelicOffer)} board parts, and one of ${numberWord(eco.offerSize)} cards if you want it. Rare cards come up more often here.`] },
     { id: "stash", name: bibleWord("page/key/stash", "Stash"), kind: "term", forms: [bibleWord("page/key/stash", "Stash")], short: "A stop on the map with a choice hidden in it: a rare card, coin, or work on your deck.", rules: [], page: [`It shows ${numberWord(STASH.shows)} of these, and you take one: ${list(STASH.of.map(stashThing)).replace(/ and (?=[^,]*$)/, " or ")}.`] },

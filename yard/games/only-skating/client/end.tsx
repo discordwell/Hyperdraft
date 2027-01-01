@@ -20,14 +20,18 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { AgainButton, OtherButton, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { DealOffer, DealWall, useDress } from "../../../packages/shell/src/ui/Deals.tsx";
 import { useLargest } from "../../../packages/shell/src/ui/largest.ts";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useOwnUndo } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { story } from "../bible/story.ts";
+import { ALBUM, Album, useDied } from "./album.tsx";
 import type { Best, Left } from "./counted.ts";
 import { heldWords, whoseBlow } from "./counted.ts";
+import { Death, WORDS_COME } from "./death.tsx";
+import { DEATHS, deathOf, deathSays, paintedDeath } from "./deaths.ts";
 import { useNextRun } from "./first.ts";
 import type { Owned } from "./her-board.tsx";
 import { BOARD_HIGH, HerBoard } from "./her-board.tsx";
@@ -49,7 +53,9 @@ import { WheelsStands, useWheelsMood } from "./wheels-stands.tsx";
 
 const P: CSSProperties = { margin: 0, textWrap: "balance" };
 const BRASS = "var(--game-brass, var(--hot))";
-/** "The Receiver" inside a sentence. */
+/** How many of the ways to die there have been, on the white edge of the print: a press opens the wall of them. */
+const ON_EDGE: CSSProperties = { font: "inherit", fontWeight: 700, color: "inherit", background: "none", border: 0, height: "100%", padding: "0 0.7em", textDecoration: "underline", textUnderlineOffset: "0.2em", cursor: "pointer" };
+/** "The Great No" inside a sentence. */
 const inside = (name: string): string => name.replace(/^The /, "the ");
 
 /** What the page's words are laid out by: where they stand, in shares of the page across, and how large its title is, px of a page 1728 by 934 and of a phone's 390 high. `beside`: between them, where she lies across the place from him. Regression (2026-12-27): they began at the left edge, over her, and over his face where he had come to her all the same. */
@@ -68,7 +74,7 @@ export function EndingPage(props: ViewProps<Shape>) {
   usePaceVars();
   // UNDO stands on the kerb of a run just lost, and nowhere on this page else.
   useOwnUndo();
-  const words = useRef<HTMLDivElement>(null), store = useStore();
+  const words = useRef<HTMLDivElement>(null), store = useStore(), [laid, setLaid] = useState(false), cameSo = useRef<boolean | null>(null), [album, setAlbum] = useState(false), died = useDied(o === null || pictureStands(m) ? null : deathOf(o)), ways = useTip({ title: ALBUM, line: "See them all." });
   if (o?.screen.view !== "over") return null;
   const as = endingAs(o), at = laidEnd(m, as, box);
   if (pictureStands(m)) {
@@ -79,14 +85,21 @@ export function EndingPage(props: ViewProps<Shape>) {
       </div>
     );
   }
+  // Where there is a painting of how she died, the words stand beside that and not beside the two of them.
+  const death = deathOf(o), painting = paintedDeath(o), painted = painting !== null, beside = at.beside && !painted;
+  // As it was when the page came: the fight's end is forgotten while the painting is still on its way.
+  if (painted) cameSo.current ??= m.ends != null && !store.clock.frozen() && levelOf(m.shell.settings.motion) !== "off";
+  const comes = cameSo.current === true;
   return (
     <div data-region={as === "deals" && offers ? "won-page" : "ending-page"} data-ended={as} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <Ground at={at} as={as} box={box} now={m.ends != null} words={words} />
-      <Words as={at.beside ? "beside" : as} box={box} at={words} past={at.beside ? pastHer(at) : 0} waits={m.ends != null && at.last !== null && at.him !== null && !at.beside && store.stageApi?.drawn !== undefined}>
-        {as === "lost" ? <Lost as={at.beside ? "beside" : "lost"} o={o} best={m.best ?? null} left={m.left ?? null} hindsight={m.hindsight ?? null} /> : offers ? <Offered o={o} best={m.best ?? null} send={send} box={box} /> : <Won o={o} best={m.best ?? null} />}
+      {painting !== null && <Death picture={painting} box={box} comes={comes} onThere={() => setLaid(true)} says={(death === null ? null : deathSays(death)) ?? "How she died."} edge={<UiButton control="album" tip={ways} label={`${ALBUM}: ${died.length} of ${DEATHS.length}`} onClick={(e) => (e.stopPropagation(), setAlbum(true))} style={ON_EDGE}>{Math.max(1, died.length)} of {DEATHS.length}</UiButton>} />}
+      <Words as={beside ? "beside" : as} box={box} at={words} past={beside ? pastHer(at) : 0} waits={!painted && m.ends != null && at.last !== null && at.him !== null && !at.beside && store.stageApi?.drawn !== undefined} {...(comes && !laid ? { after: WORDS_COME } : {})}>
+        {as === "lost" ? <Lost as={beside ? "beside" : "lost"} o={o} best={m.best ?? null} left={m.left ?? null} hindsight={m.hindsight ?? null} says={death === null || !painted ? null : deathSays(death)} /> : offers ? <Offered o={o} best={m.best ?? null} send={send} box={box} /> : <Won o={o} best={m.best ?? null} />}
       </Words>
       <Foot o={o} as={as} offers={offers} box={box} send={send} />
       {!footLay(box, true).keeps && <Keeps on="top" box={box} />}
+      {album && <Album box={box} died={died} now={death} onShut={() => setAlbum(false)} />}
     </div>
   );
 }
@@ -169,12 +182,13 @@ function Dark(props: { readonly at: Laid; readonly box: DesignBox; readonly now:
 
 // ---- its words ---------------------------------------------------------------------------------------------------------------
 
-function Words(props: { readonly as: keyof typeof WORDS; readonly box: DesignBox; readonly at: RefObject<HTMLDivElement | null>; /** They begin no further left than this, a share of the page across. */ readonly past: number; /** Until whoever walks before them is past them (`Dark`). */ readonly waits: boolean; readonly children: ReactNode }) {
+function Words(props: { readonly as: keyof typeof WORDS; readonly box: DesignBox; readonly at: RefObject<HTMLDivElement | null>; /** They begin no further left than this, a share of the page across. */ readonly past: number; /** Until whoever walks before them is past them (`Dark`). */ readonly waits: boolean; /** Or until so many ms from now, as the painting leaves their place (death.tsx). */ readonly after?: number; readonly children: ReactNode }) {
   const { w, h } = props.box.size, phone = props.box.form === "phone", { to } = WORDS[props.as], from = Math.max(WORDS[props.as].from, props.past), deals = props.as === "deals", [waits] = useState(props.waits);
   useLargest(props.at);
   const top = deals ? (phone ? 4 : 40) : underCorner(w, phone), foot = kerbH(props.box) + (phone ? 6 : 22);
   return (
-    <div ref={props.at} className="col" style={{ position: "absolute", left: Math.round(w * from), width: Math.round(w * (to - from)), top, bottom: foot, height: h - top - foot, boxSizing: "border-box", justifyContent: phone && props.as === "beside" ? "flex-start" : "center", alignItems: deals ? "stretch" : "flex-start", gap: phone ? (deals ? 6 : props.as === "won" ? 12 : 8) : deals ? 14 : 20, fontSize: asText(phone ? 17 : 28), lineHeight: 1.25, textShadow: "0 1px 8px rgb(4 5 12 / .9)", ...(waits ? { opacity: 0, transition: `opacity ${PACE.short}ms` } : {}) }}>
+    <div ref={props.at} className="col" style={{ position: "absolute", left: Math.round(w * from), width: Math.round(w * (to - from)), top, bottom: foot, height: h - top - foot, boxSizing: "border-box", justifyContent: phone && props.as === "beside" ? "flex-start" : "center", alignItems: deals ? "stretch" : "flex-start", gap: phone ? (deals ? 6 : props.as === "won" ? 12 : 8) : deals ? 14 : 20, fontSize: asText(phone ? 17 : 28), lineHeight: 1.25, textShadow: "0 1px 8px rgb(4 5 12 / .9)", ...(waits ? { opacity: 0, transition: `opacity ${PACE.short}ms` } : {}), ...(props.after === undefined ? {} : { animation: `words-come ${PACE.short}ms linear ${props.after}ms backwards` }) }}>
+      {props.after !== undefined && <style>{"@keyframes words-come{from{opacity:0}}"}</style>}
       {props.children}
     </div>
   );
@@ -208,12 +222,13 @@ export function lossLine(act: number): { readonly by: string; readonly text: str
 }
 
 /** What is said of a lost run: what the run itself proves of how it would have held, and where it proves nothing how close a boss was. */
-function Lost(props: { readonly as: "lost" | "beside"; readonly o: SkateObs; readonly best: Best | null; readonly left: Left | null; readonly hindsight: string | null }) {
+function Lost(props: { readonly as: "lost" | "beside"; readonly o: SkateObs; readonly best: Best | null; readonly left: Left | null; readonly hindsight: string | null; /** What the painting beside it says. */ readonly says: string | null }) {
   const { best } = props, said = lossLine(props.o.run.act), phone = useForm() === "phone", landed = best !== null && best.deals > 0;
   return (
     <>
       {/* What is large is what she did; a run with no landing in it has only its title. */}
       <Title as={props.as} {...(landed ? { px: phone ? 50 : 104 } : {})}>You lost</Title>
+      {props.says !== null && <p data-region="death-says" data-words="story" style={{ ...P, fontStyle: "italic" }}>{props.says}</p>}
       <BeatYou />
       {said !== null && (
         <div data-loss-act={props.o.run.act}>

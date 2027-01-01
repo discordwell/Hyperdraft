@@ -179,7 +179,7 @@ export type CardLine = {
 /**
  * A foe's word to the line, the operation `{ op: "mech", id: "line", ev, n }` in its intent (`line/foes.ts` `enemyOp`):
  * - `polish` (the Attendants): a riding line loses its last trick;
- * - `pocket` (the Receiver): a riding line loses a trick, the last the crowd did not call while it holds one (`line/crowd.ts`);
+ * - `pocket` (Her Highness): a riding line loses a trick, the last the crowd did not call while it holds one (`line/crowd.ts`);
  * - `rope` (the Attendants): no grinds on her next turn;
  * - `grab` (the Greedyguts): no riding while that foe stands, and she lands on him;
  * - `whistle` (the Provosts): no riding on her next turn;
@@ -192,8 +192,8 @@ export type CardLine = {
  * - `heckle` (whoever steps in at The Stairs of Old): on her next turn a trick of the same kind as the one before it scores nothing;
  * - `frame` (the Magnet): the best trick of a riding line scores only when she lands on him, while he stands;
  * - `aim` (the Huntsman): the move is lost when she takes `n` or more of his health in the turn before it;
- * - `collect` (the Receiver, and its arm out of Velvet; the Magnet): the Block she has left goes on that foe, who wears it;
- * - `strip` (the Receiver): if she rides, the same before it hits and not only after;
+ * - `collect` (Her Highness, and its arm out of Velvet; the Magnet): the Block she has left goes on that foe, who wears it;
+ * - `strip` (Her Highness): if she rides, the same before it hits and not only after;
  * - `lift` (the Licensed, the Gunner): `n` of the cards her next turn would draw, never the last of them.
  */
 export type LineFoeEv = "polish" | "pocket" | "rope" | "grab" | "whistle" | "fee" | "sand" | "eat" | "seize" | "penance" | "mark" | "heckle" | "frame" | "aim" | "collect" | "strip" | "lift";
@@ -224,7 +224,7 @@ export const HIT_FLAGS: readonly HitFlag[] = ["cue", "loot", "lantern", "oath", 
  * fight's or a boss's second part, and the deck and the line that answer it.
  */
 export type FoeLine = { readonly party: PartyId; readonly role?: "boss" | "velvet" | "receiver" | "rails"; readonly habit?: FoeHabit; readonly getsUp?: true; readonly takes?: FoeTakes; /** His moves after the first, by id, where they hit harder than it (content/level.ts `later`). */ readonly later?: readonly string[] };
-/** The Receiver's, on each setting: the most it does to her in one turn, by the turns it has been out of her (`line/park.ts` `turnsTop`), and the Block it comes out in for each debt she has not paid (content/park-level.ts has the numbers). */
+/** Her Highness's, on each setting: the most it does to her in one turn, by the turns it has been out of her (`line/park.ts` `turnsTop`), and the Block it comes out in for each debt she has not paid (content/park-level.ts has the numbers). */
 export type FoeTakes = Readonly<Record<"regular" | "hard", { readonly turn: { readonly first: number; readonly more: number }; readonly owed: number }>>;
 
 /**
@@ -241,7 +241,7 @@ export type FoeTakes = Readonly<Record<"regular" | "hard", { readonly turn: { re
  *   have to climb;
  * - `long` (the Gunner): each trick past her `n`th of a turn hits her for `hits`, so a deck that never stops drawing is asked
  *   when it will;
- * - `interest` (the Receiver): its hits are `n` more every turn, from its arm's first out of Velvet at 1 (`line/park.ts`).
+ * - `interest` (Her Highness): its hits are `n` more every turn, from its arm's first out of Velvet at 1 (`line/park.ts`).
  *
  * `hard`: its number on Hard, where that is another.
  */
@@ -533,13 +533,13 @@ export type LineState = {
   biggest?: number;
   /** The kind she told the Last Park's crowd she came for (`crowd.ts`), or null: before she has, and in every other fight. */
   called: Kind | null;
-  /** The Receiver has stood up (promise 31). */
+  /** Her Highness has stood up (promise 31). */
   receiver: boolean;
-  /** Her turns begun with the Receiver at her, in Velvet at 1 or out of her: what its hits grow by (`park.ts`). */
+  /** Her turns begun with Her Highness at her, in Velvet at 1 or out of her: what its hits grow by (`park.ts`). */
   reached: number;
-  /** The Receiver came out as her last turn ended: as this one starts it takes the Block she keeps. */
+  /** Her Highness came out as her last turn ended: as this one starts it takes the Block she keeps. */
   cameOut: boolean;
-  /** The turn the Receiver came out of her on (`FoeTakes.turn` counts from it). */
+  /** The turn Her Highness came out of her on (`FoeTakes.turn` counts from it). */
   outOn?: number;
   /** She has landed the 8x4 in this fight (`payload.ts` `skateFor` reads it: half of what earns the secret ending). */
   doubled: boolean;
@@ -752,7 +752,7 @@ export const LINE_EV = {
   ultimate: "ultimate",
   /** They close in as she rides, or after her lap; n: the closing-in hit dealt (0 when held). */
   rode: "rode",
-  /** The Receiver takes all her Block before it hits in her next turn, if she rides; n: 1. */
+  /** Her Highness takes all her Block before it hits in her next turn, if she rides; n: 1. */
   takesAll: "takesAll",
   /** They have had enough: from this turn on they close in even when she lands. */
   enough: "enough",
@@ -780,7 +780,7 @@ export const LINE_EV = {
   wipedOut: "wipedOut",
   /** Decay; n: the symbols it took; about.own: which (`Decayed`). */
   decayed: "decayed",
-  /** Velvet stopped at 1; then the Receiver stood up (n: his uid). */
+  /** Velvet stopped at 1; then Her Highness stood up (n: his uid). */
   velvet: "velvet",
   receiver: "receiver",
   /** She skated with Velvet: the secret ending. */
@@ -909,7 +909,7 @@ export type EndPrice = {
   /** The debts that a line landing as they hit her lets go, and which they are, a sentence of `words`, as a landing's own (`LandPrice`). */
   readonly letsGo: number;
   readonly gone?: string;
-  /** The Block she would have left that the Receiver, or its arm, takes. */
+  /** The Block she would have left that Her Highness, or its arm, takes. */
   readonly collected: number;
   /** Who takes it and how much each: of two who would, the first leaves the second none. */
   readonly collectors?: readonly { readonly foe: number; readonly n: number }[];
@@ -927,8 +927,8 @@ export type EndPrice = {
   readonly better?: readonly { readonly uid: number; readonly n: number }[];
 };
 
-/** A landing on one foe with its words (2.3, promise 3): "17 × 1.5 = 25. The Kick lets one go." `brings`: it reaches Velvet at 1, whoever it is on, and the Receiver comes out of her. `goesOn`: her turn goes on after it. */
-export type LandPrice = { readonly payload: string; readonly foe: number; readonly words: string; /** It leaves one of them, and whoever is next steps in beside him: the sentence of `words` that says so. */ readonly beside?: string; /** What the place asks for it, a sentence of `words`; `hook`: it is the blow of somebody it fells, and her Block meets it. */ readonly costs?: string; readonly hook?: true; /** What whoever it lets in does, where that has a picture of its own. */ readonly lets?: Pick<SpotArrival, "says"> & { readonly mark: SpotMark }; /** What whoever it lets in does to her, whether or not that has a picture of its own. */ readonly arrives?: SpotArrival; /** The Block she would have left that the Receiver takes after it, its next move's hits then, and all the Block on it then (`by`: its uid). */ readonly collected?: number; readonly nextBlow?: Blow; readonly wears?: { readonly by: number; readonly n: number }; /** What stands over some of those it leaves, as this landing would have it (`EndPrice.signs`). */ readonly signs?: readonly SpotSign[]; readonly landing: Landing; readonly letsGo: number; /** Which debts those are, a sentence of `words`. */ readonly gone?: string; readonly brings: boolean; /** What comes with that, a sentence of `words`: who goes, and the Block it wears for her debts. */ readonly comesOut?: string; readonly goesOn: boolean; /** What else comes of it as one it fells gets back up, a sentence of `words`. */ readonly besides?: string; /** The tricks in it, where it is the longest line of the run and the golden hand comes for it. */ readonly longest?: number; /** The trick the Notched Deck gives points by it, for good, a sentence of `words`. */ readonly notches?: { readonly of: number; readonly says: string }; /** The tricks it makes better for good by a card of the line (High Five), by uid, and the sentence of it. */ readonly fixes?: { readonly of: readonly number[]; readonly says: string }; /** What becomes of the cards, a sentence of `words`: one of them puts the line back on her draw pile (From the Top). */ readonly pile?: string };
+/** A landing on one foe with its words (2.3, promise 3): "17 × 1.5 = 25. The Kick lets one go." `brings`: it reaches Velvet at 1, whoever it is on, and Her Highness comes out of her. `goesOn`: her turn goes on after it. */
+export type LandPrice = { readonly payload: string; readonly foe: number; readonly words: string; /** It leaves one of them, and whoever is next steps in beside him: the sentence of `words` that says so. */ readonly beside?: string; /** What the place asks for it, a sentence of `words`; `hook`: it is the blow of somebody it fells, and her Block meets it. */ readonly costs?: string; readonly hook?: true; /** What whoever it lets in does, where that has a picture of its own. */ readonly lets?: Pick<SpotArrival, "says"> & { readonly mark: SpotMark }; /** What whoever it lets in does to her, whether or not that has a picture of its own. */ readonly arrives?: SpotArrival; /** The Block she would have left that Her Highness takes after it, its next move's hits then, and all the Block on it then (`by`: its uid). */ readonly collected?: number; readonly nextBlow?: Blow; readonly wears?: { readonly by: number; readonly n: number }; /** What stands over some of those it leaves, as this landing would have it (`EndPrice.signs`). */ readonly signs?: readonly SpotSign[]; readonly landing: Landing; readonly letsGo: number; /** Which debts those are, a sentence of `words`. */ readonly gone?: string; readonly brings: boolean; /** What comes with that, a sentence of `words`: who goes, and the Block it wears for her debts. */ readonly comesOut?: string; readonly goesOn: boolean; /** What else comes of it as one it fells gets back up, a sentence of `words`. */ readonly besides?: string; /** The tricks in it, where it is the longest line of the run and the golden hand comes for it. */ readonly longest?: number; /** The trick the Notched Deck gives points by it, for good, a sentence of `words`. */ readonly notches?: { readonly of: number; readonly says: string }; /** The tricks it makes better for good by a card of the line (High Five), by uid, and the sentence of it. */ readonly fixes?: { readonly of: readonly number[]; readonly says: string }; /** What becomes of the cards, a sentence of `words`: one of them puts the line back on her draw pile (From the Top). */ readonly pile?: string };
 /** A landing on the thing in the row that is no foe: what it does, and what of it each of them gets. */
 export type ThingPrice = Omit<LandPrice, "foe" | "brings" | "comesOut"> & { readonly name: string; readonly each: number };
 
@@ -1068,6 +1068,8 @@ export type LineView = {
   readonly tricksThisTurn: number;
   /** The Last Park's crowd; null in any other fight. */
   readonly crowd: CrowdView | null;
+  /** The last boss's own line (`line/park.ts` `herLine`): her moves on it, the oldest first, by their names; null till she or her arm is at Scuff, and in any other fight. */
+  readonly herLine: readonly string[] | null;
   /** The board Wheels lent her; null on her own. */
   readonly board: BoardView | null;
   /** The Wood Chipper; null for a run without one. */

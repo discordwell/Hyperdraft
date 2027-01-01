@@ -14,7 +14,7 @@ import type { Kind, Towed } from "../mechanics/types.ts";
  * her on, what Dead Hang held comes down, the place's price, a hit back at once by the place or by the man she lands on, the hit of one who steps in as he comes, what
  * a card or a part of hers asks, health she gets back, Block that only comes with the end itself, and Block it costs her first;
  * the points of her line that go before her health does (Crumple Zone); a card that is better for good by it (One of These
- * Days); a hit that whoever hangs on her Tow Rope takes for her; the least the Receiver asks of her as her next turn starts; and the energy that turn begins with, where that is less than she has every turn. `hits`: the blow of one who has
+ * Days); a hit that whoever hangs on her Tow Rope takes for her; the least Her Highness asks of her as her next turn starts; and the energy that turn begins with, where that is less than she has every turn. `hits`: the blow of one who has
  * another over him, on LAND alone (costs.ts); in a bill it is one of its `blows`. `blow`: so is this, the one that riding
  * brings where every LAND has the number of the one that comes after it, on RIDE ON alone.
  */

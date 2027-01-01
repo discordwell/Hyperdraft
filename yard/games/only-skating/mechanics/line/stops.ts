@@ -10,6 +10,7 @@ import { parties } from "../../bible/story.ts";
 import { BESIDE2 } from "../../content/act2.ts";
 import { FIGHTS, FIGHT_KEYS, FOES, fight, wayOf } from "../../content/keys.ts";
 import { PARTS } from "../../content/parts.ts";
+import { DAEMON } from "../debt/manner.ts";
 import type { ActMarks, CaseLine, Kind, LineRun } from "../types.ts";
 import { LINE } from "../types.ts";
 import { shareOf } from "./effects.ts";
@@ -179,7 +180,7 @@ export function whoThere(g: Game, s: Marked, reads: StopReads): { readonly said:
   const whose = party === null ? null : whoFights(g, party, s, reads.cooks === true, key === null ? "" : (spotSays(key, reads.hard)?.says ?? ""));
   const one = named !== null && (whose === null || bare(whose).endsWith(bare(named))), whom = one && (whose === null || bare(whose) === bare(named)) ? named : whose;
   // Regression (played by thumb, 2026-12-28): the Scab's Bailiff stood at a stop of Act 3, and was taken for one come for a debt long paid.
-  const his = whom !== null && /'s Bailiff$/.test(whom) ? " That Bailiff is there whether you owe or not." : "";
+  const daemon = whom === null ? undefined : Object.values(DAEMON).find((d) => whom.endsWith(` ${d.one}`)), his = daemon === undefined ? "" : ` The ${daemon.one} is there whether you owe or not.`;
   return { said: whom === null ? null : `${whom}${spot === null ? "" : `, ${AT_PLACE[key ?? ""] ?? AT_SPOT[spot]}`}.${his}`, one };
 }
 

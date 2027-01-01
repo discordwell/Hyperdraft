@@ -19,6 +19,7 @@ import type { BailiffOn, BarRead, Debt, DebtState, FoeDebt, Kind } from "../type
 import { DEBT, DEBT_EV, KINDS } from "../types.ts";
 import { part } from "../../content/keys.ts";
 import { lineTuning } from "../line/tuning.ts";
+import { DAEMON } from "./manner.ts";
 import { debtTuning } from "./tuning.ts";
 
 /**
@@ -26,7 +27,7 @@ import { debtTuning } from "./tuning.ts";
  * The intent shows his hit with it. The pack states it in its status table (`debtCheck` asks for it).
  */
 export const DUES = "dues";
-export const DUES_STATUS: StatusDef = { id: DUES, behaviour: "hitBonus", ticks: "never", name: "Dues", note: "Dues: what he collects. His hit is harder by this, and doubles each turn he stands." };
+export const DUES_STATUS: StatusDef = { id: DUES, behaviour: "hitBonus", ticks: "never", name: "Dues", note: "Dues: what they collect. The hit is harder by this, and doubles each turn." };
 
 /** The god a foe's definition collects for (`mech.debt.god`), or null for a foe that is no god's Bailiff. */
 export function godOf(def: EnemyDef | undefined): Kind | null {
@@ -100,8 +101,8 @@ export function walkInSize(es: EncSim, s: DebtState): { readonly hp: number; rea
 /** The least first hit a god's Bailiff is sized to, in any act, with no blessing held before his (`debtCheck` holds his face under it). */
 export const leastHit = (game: Game, god: Kind): number => Math.min(...[1, 2, 3, 4].map((act) => firstHit(game, act, 0, god)));
 
-/** A god's Bailiff as the board names him: "the Carver's Bailiff". */
-export const bailiffName = (god: Kind): string => `${gods[god].name}'s Bailiff`;
+/** One whom a god sends, as a sentence names him: "a Skinner". */
+export const bailiffName = (god: Kind): string => `a ${DAEMON[god].one}`;
 
 /** The turn a foe came in, from its origin (`t3p/...`); 0 for one the case placed or one that came before the first turn. */
 function cameIn(e: EnemyState): number {
@@ -192,7 +193,7 @@ export function waitsFor(es: EncSim, e: EnemyState): number {
 }
 
 /** What is said of one who waits: the turn he hits on. */
-export const turnSaid = (turn: number): string => `Bailiffs take turns. His is turn ${turn}.`;
+export const turnSaid = (turn: number): string => `The daemons take turns. This one's is turn ${turn}.`;
 
 /** A Bailiff who stands by while another has his turn: he could hit by now, and has not just come in. */
 export function standsBy(es: EncSim, e: EnemyState): boolean {
