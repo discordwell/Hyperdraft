@@ -18,11 +18,13 @@ import { linesOf, placeEnd, placeFoot, saidOn, signX, useFirstPress, usePlaceAsk
 import { u, unitOf } from "./unit.ts";
 
 const at = (x: string, y: number): CSSProperties => ({ position: "absolute", left: x, top: y, zIndex: "var(--z-live)" });
+/** Right of her head, which on a phone reaches up to where the second of the two rules is said. */
+const besideHead = (l: Parameters<typeof saidOn>[2], k: number): number => (l.hero.feet.x + l.hero.height * 0.36) / k + 6;
 /** `fresh`: nothing has been done in this fight. `price`: what stands on the place's sign of a landing's cost. */
 export function MarkSign(props: { readonly line: LineView; readonly box: DesignBox; readonly l: Parameters<typeof saidOn>[2]; readonly price: Seen | null; readonly fresh: boolean }) {
   const { line, box, l } = props, m = line.mark, p = box.form === "phone", z = markSize(box), k = unitOf(box), still = levelOf(useSnap().shell.settings.motion) === "off";
   const first = useFirstPress(props.fresh && m !== null), asked = usePlaceAsked(), trick = line.spot.trick, rule = (first || asked) && trick !== null ? saidOn(trick, box, l) : null, said = first;
-  const foot = rule?.foot ?? placeFoot(line, box), from = said ? (rule?.beside ?? signX(box)) : p ? placeEnd(line, props.price, box) + z.gap : signX(box);
+  const foot = rule?.foot ?? placeFoot(line, box), from = said ? (rule?.beside ?? (p ? besideHead(l, k) : signX(box))) : p ? placeEnd(line, props.price, box) + z.gap : signX(box);
   const tip = useTip({ title: m === null ? "" : MARK_NAME[m.god], line: m === null ? "" : `${m.says}${nowOf(m)}` });
   if (m === null) return null;
   const by = goesBy(m), top = said || !p ? foot + z.gap * k : SIDE.y * k, thing = said ? z.said.thing : z.thing;

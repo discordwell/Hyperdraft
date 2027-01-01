@@ -35,19 +35,28 @@ function useDoes(hung: MarkDone | null, does: MarkDone["does"], frames: () => Ke
   return el;
 }
 
+/** How large it hangs: as she is high, and where she is small by the stage. */
+const largeOf = (l: At["l"]): number => Math.max(l.hero.height, l.stage.h * 0.4);
 function Axe({ mark, l, hung }: At) {
-  const tall = l.hero.height, w = tall * 0.62, h = tall * 1.15, x = l.hero.feet.x + tall * 0.34, top = l.stage.y - h * (mark.fell === true ? 0.52 : mark.due ? 0.2 : 0.34);
-  const falls = l.hero.feet.y - tall * 0.62 - (top + h);
-  const el = useDoes(hung, "strikes", () => [{ transform: "none" }, { transform: `translate(0, ${-0.1 * tall}px) rotate(3deg)`, offset: 0.24, easing: "cubic-bezier(.6,0,1,1)" }, { transform: `translate(${-0.3 * tall}px, ${falls}px) rotate(-7deg)`, offset: MARK_COMES.spin / (MARK_COMES.spin + MARK_COMES.after) }, { transform: `translate(${-0.3 * tall}px, ${falls}px) rotate(-5deg)`, offset: 0.62 }, { transform: "none" }], MARK_COMES.spin + MARK_COMES.after);
+  const large = largeOf(l), w = large * 0.56, h = large * 1.05, her = l.hero.feet.y - l.hero.height, x = l.hero.feet.x + l.hero.height * 0.3;
+  // Its edge, over her head: low while it is due, and drawn up again once somebody has fallen.
+  const edge = her - l.hero.height * (mark.fell === true ? 0.5 : mark.due ? 0.08 : 0.2), falls = l.hero.feet.y - l.hero.height * 0.45 - edge, aside = l.hero.height * 0.26;
+  const el = useDoes(hung, "strikes", () => [{ transform: "none" }, { transform: `translate(0, ${-0.12 * large}px) rotate(3deg)`, offset: 0.24, easing: "cubic-bezier(.6,0,1,1)" }, { transform: `translate(${-aside}px, ${falls}px) rotate(-7deg)`, offset: MARK_COMES.spin / (MARK_COMES.spin + MARK_COMES.after) }, { transform: `translate(${-aside}px, ${falls}px) rotate(-5deg)`, offset: 0.62 }, { transform: "none" }], MARK_COMES.spin + MARK_COMES.after);
   return (
-    <span data-hangs-over="spin" style={{ ...over(x, top), transition: "top 420ms cubic-bezier(.3,.7,.3,1)" }}>
-      <span ref={el} style={{ position: "absolute", left: -w / 2, top: 0 }}><span style={{ display: "block", transformOrigin: "50% -60%", animation: `only-skating-sways ${mark.due ? 2.6 : 4.2}s ease-in-out infinite alternate`, ["--sway" as string]: mark.due ? "2.6deg" : "1deg" }}><Seen of="spin" name="mark_axe" w={w} h={h} /></span></span>
+    <span data-hangs-over="spin" style={{ ...over(x, edge), transition: "top 420ms cubic-bezier(.3,.7,.3,1)" }}>
+      <span ref={el} style={{ position: "absolute", left: -w / 2, bottom: 0 }}>
+        <span style={{ display: "block", transformOrigin: "50% -60%", animation: `only-skating-sways ${mark.due ? 2.6 : 4.2}s ease-in-out infinite alternate`, ["--sway" as string]: mark.due ? "2.6deg" : "1deg" }}>
+          {/* Its chain goes on up out of the stage. */}
+          <span style={{ position: "absolute", left: "50%", bottom: "96%", width: Math.max(2, large * 0.022), height: 400, marginLeft: -large * 0.011, background: "repeating-linear-gradient(#0b0c10 0 5px, #3a3d45 5px 7px)" }} />
+          <Seen of="spin" name="mark_axe" w={w} h={h} />
+        </span>
+      </span>
     </span>
   );
 }
 
 function Whip({ mark, l, hung }: At) {
-  const first = Math.min(...l.foes.map((f) => f.feet.x - f.height * 0.3)), x = (l.hero.feet.x + l.hero.height * 0.4 + first) / 2, size = Math.min(l.hero.height * 0.95, (first - l.hero.feet.x) * 0.5), y = l.stage.y + l.hero.height * 0.16;
+  const first = Math.min(...l.foes.map((f) => f.feet.x - f.height * 0.3)), x = (l.hero.feet.x + l.hero.height * 0.4 + first) / 2, size = Math.min(largeOf(l) * 0.9, (first - l.hero.feet.x) * 0.5), y = l.stage.y + l.stage.h * 0.1;
   const ms = MARK_COMES.flip + MARK_COMES.after, hit = MARK_COMES.flip / ms, coil = useDoes(hung, "strikes", () => [{ opacity: 1, transform: "none" }, { opacity: 1, transform: "rotate(14deg) scale(1.08)", offset: hit * 0.8 }, { opacity: 0, offset: hit * 0.82 }, { opacity: 0, offset: 0.7 }, { opacity: 1, transform: "none" }], ms);
   const crack = useDoes(hung, "strikes", () => [{ opacity: 0 }, { opacity: 0, transform: "scaleX(.3)", offset: hit * 0.8 }, { opacity: 1, transform: "scaleX(.9)", offset: hit * 0.84 }, { opacity: 1, transform: "none", offset: hit }, { opacity: 1, offset: 0.62 }, { opacity: 0, offset: 0.7 }, { opacity: 0 }], ms);
   const reach = x + size * 0.3 - l.hero.feet.x;
