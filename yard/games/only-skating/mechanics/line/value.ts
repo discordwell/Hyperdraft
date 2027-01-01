@@ -125,7 +125,7 @@ const standing = (es: EncSim): number => es.enc.enemies.filter((e) => e.hp > 0).
 /** Her Highness's health while it is still in Velvet, and the Block it comes out in for what she owes: she stops at 1, so the fight has all of it to go. */
 function inVelvet(es: EncSim): number {
   const id = velvetOf(es) === null ? null : receiverOf(es.game);
-  return id === null || es.enc.enemies.some((e) => e.enemy === id) ? 0 : enemyMaxHp(es.game, es.run, enemyDef(es.game.content, id)) + owedBlock(es, debtsOwed(es).length);
+  return id === null || es.enc.enemies.some((e) => e.enemy === id) ? 0 : enemyMaxHp(es.game, es.run, enemyDef(es.game.content, id)) + owedBlock(es, debtsOwed(es));
 }
 
 /** The foes of the rooms still to come, by the health each comes in with. */

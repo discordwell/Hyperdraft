@@ -16,7 +16,7 @@ export type StoodAt = Readonly<Record<string, readonly Stood[]>>;
 /** What the stops of her map are to the debts she owes. */
 export function stoodAt(o: Pick<SkateObs, "his" | "run" | "gods">): StoodAt {
   const t = debtTuning(game), hard = o.run.difficulty === "hard", act = Number(o.run.act);
-  return Object.fromEntries(Object.entries(o.his ?? {}).map(([id, all]) => [id, all.map((x): Stood => ({ ...x, comer: x.is === "mark" ? null : comerAt(t, x.god, act, x.is === "him" ? "road" : "gate", hard), gift: o.gods.owed.find((d) => d.id === x.debt)?.blessing ?? null }))]));
+  return Object.fromEntries(Object.entries(o.his ?? {}).map(([id, all]) => [id, all.map((x): Stood => ({ ...x, comer: x.is === "mark" ? null : comerAt(t, x.god, act, x.is === "him" ? "road" : "gate", hard, x.held), gift: o.gods.owed.find((d) => d.id === x.debt)?.blessing ?? null }))]));
 }
 
 /** What a gift would put on the map, by stop; `boss`: the act's last. */

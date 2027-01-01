@@ -26,6 +26,8 @@
 //
 // `--rider`: she rides on until a landing wins the fight, as a person with a long ride in mind does and this player never.
 //
+// `--deep`: the player thinks as long as in rows.ts, ten times `LIGHT`: for what makes a turn long, as more cards and more energy do.
+//
 // She comes to every fight whole, with `HEALTH`, so that what an arm saves is never cut off by her death.
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
@@ -349,7 +351,7 @@ type Job = { readonly do: "keep"; readonly player: string; readonly seed: number
 if (!isMainThread && (workerData as { readonly pairs?: string } | null)?.pairs !== undefined) {
   compareRiskWrites(false);
   const dir = (workerData as { readonly pairs: string }).pairs;
-  const careful = playerOf("careful", LIGHT);
+  const careful = playerOf("careful", (workerData as { readonly deep: boolean }).deep ? [] : LIGHT);
   let kept: Kept[] | null = null;
   parentPort!.on("message", (j: Job) => {
     if (j.do === "keep") return parentPort!.postMessage(keep(j.player, j.seed));
@@ -407,7 +409,7 @@ if (!isMainThread && (workerData as { readonly pairs?: string } | null)?.pairs !
   let done = 0;
   await Promise.all(
     Array.from({ length: Math.min(Number(arg("--workers") ?? 3), jobs.length) }, () => new Promise<void>((end, fail) => {
-      const w = new Worker(new URL(import.meta.url), { workerData: { pairs: dir } });
+      const w = new Worker(new URL(import.meta.url), { workerData: { pairs: dir, deep: process.argv.includes("--deep") } });
       const next = (): void => {
         const j = Date.now() > until ? undefined : jobs.shift();
         if (j === undefined) void w.terminate().then(() => end());

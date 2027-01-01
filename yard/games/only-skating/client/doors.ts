@@ -158,7 +158,7 @@ function atDebt(door: DebtDoor, act: ActNo, owed: readonly Kind[], of: number): 
     for (const god of owed) {
       const id = BLESSINGS.find((b) => blessingDef(b).god === god && !debts.blessings.some((x) => x.id === b));
       if (id === undefined) break;
-      debts.owed.push({ id: debts.nextId, god, blessing: id, act, from: "stash", road: layRoad(game, run.map, debts.owed) });
+      debts.owed.push({ id: debts.nextId, god, blessing: id, act, from: "stash", road: layRoad(game, run.map, debts.owed), held: debts.blessings.length });
       debts.blessings.push({ id, god, act, debt: debts.nextId++ });
     }
     if (debts.owed.length < owed.length) continue;

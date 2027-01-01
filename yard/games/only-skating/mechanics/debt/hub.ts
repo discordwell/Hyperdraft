@@ -216,7 +216,7 @@ function listed(game: Game, run: RunState, r: DebtRun | null, at?: HubAt): Liste
 /** Takes a blessing: hers and working from now, and its debt opened, with its stops laid on the map. Regrowth's most health comes with it. */
 function take(sim: Sim, r: DebtRun, o: Offer, id: BlessingId): DebtRun {
   const { game } = sim, { run } = sim.state, act = Number(run.act), { god } = blessingDef(id, debtTuning(game));
-  const debt: Debt = { id: r.nextId, god, blessing: id, act, from: o.place.at, road: giftPrice(game, run, god).road };
+  const debt: Debt = { id: r.nextId, god, blessing: id, act, from: o.place.at, road: giftPrice(game, run, god).road, held: r.blessings.length };
   if (id === "regrowth") raiseMostHealth(sim, debtTuning(game).blessings.regrowth?.["maxHp"] ?? 0);
   emitMech(sim, DEBT, DEBT_EV.taken, r.owed.length + 1);
   const after: DebtRun = { ...r, blessings: [...r.blessings, { id, god, act, debt: r.nextId }], owed: [...r.owed, debt], nextId: r.nextId + 1, offer: { ...o, taken: [...o.taken, id] } };

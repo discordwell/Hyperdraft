@@ -853,8 +853,8 @@ export type DebtFrom = "stash" | "rest" | "pump" | "card" | "foe";
 /** The stops of the act's map that are a debt's, by id, laid as the gift is taken (`debt/road.ts`): the one where its god's daemon stands himself, null where he has none, and those under his mark, in the order of the rows. */
 export type Road = { readonly his: string | null; readonly marks: readonly string[] };
 
-/** One debt, a crack in her board, oldest first. `id` counts from 1 in the run; its god is its blessing's; `act` the act it is owed in, for nobody leaves an act owing. */
-export type Debt = { readonly id: number; readonly god: Kind; readonly blessing: BlessingId | null; readonly act: number; readonly from: DebtFrom; readonly road: Road };
+/** One debt, a crack in her board, oldest first. `id` counts from 1 in the run; its god is its blessing's; `act` the act it is owed in, for nobody leaves an act owing. `held`: how many blessings she held as she took its own, paid for or not: each makes who comes for it bigger (`DebtTuning.perHeld`). Absent: none, and in a run saved before 2027-01-02. */
+export type Debt = { readonly id: number; readonly god: Kind; readonly blessing: BlessingId | null; readonly act: number; readonly from: DebtFrom; readonly road: Road; readonly held?: number };
 
 /** The three ranks of a god's daemons: the small one who comes in numbers, the middle one, the great one. */
 export type Size = "small" | "middle" | "great";
@@ -884,7 +884,7 @@ export type DebtRun = {
  * A daemon on the board: his uid, his god and his rank, and the debt he came for (0: somebody called him). `from`: the first turn he does anything. `bodies`: how
  * many of them he is (the Weepers hold one another up, and are one foe with one bar). `down`: he has gone, and the landing that felled him is still to be heard. `roll`: what Told You So's boards come out of, drawn as he comes: a copy of the fight has other dice.
  */
-export type DaemonOn = { readonly uid: number; readonly debt: number; readonly god: Kind; readonly size: Size; readonly from: number; /** The first turn his trick counts: he has had a turn by then (`DebtTuning.looks`). Absent: from the start, in a fight saved before 2027-01-01's evening. */ readonly looks?: number; bodies: number; down?: true; readonly roll?: number };
+export type DaemonOn = { readonly uid: number; readonly debt: number; readonly god: Kind; readonly size: Size; readonly from: number; /** The first turn his trick counts: he has had a turn by then (`DebtTuning.looks`). Absent: from the start, in a fight saved before 2027-01-01's evening. */ readonly looks?: number; /** How many times his health and his blows are what his kind's are, by what she held (`Debt.held`). Absent: once. */ readonly times?: number; bodies: number; down?: true; readonly roll?: number };
 
 /** What the stop a fight is fought at is to a debt (`debt/road.ts` `hereOf`): his own, one under his mark, or the act's boss with him beside. */
 export type HereHis = { readonly is: "him" | "mark" | "gate"; readonly debt: number; readonly god: Kind };
@@ -1381,6 +1381,8 @@ export type DebtTuning = {
   readonly daemons: Readonly<Record<string, DaemonNumbers>>;
   /** The blow of a mark, by its god: 0 where it has none. */
   readonly marks: Readonly<Record<Kind, PerAct>>;
+  /** What each blessing she holds already adds to the next daemon's health and blows, as a share of them: his own, not those of his people who come first. */
+  readonly perHeld: number;
   /** His trick counts so many turns after the first he does anything in: 1, and he gets one turn. */
   readonly looks: number;
   /** How many times over a fight under a mark pays its coin. */

@@ -67,12 +67,14 @@ export function daemonOf(def: EnemyDef | undefined): FoeDebt | null {
 /** A key's own numbers; a half has those of the one it climbed out of. */
 export const numbersOf = (t: DebtTuning, key: string): DaemonNumbers => t.daemons[key === HALF ? "two_for_one" : key]!;
 /** One of a daemon's numbers in an act, as the setting has it: Regular has its share of all health, and of the blows of Act 1. */
-export const numberAt = (t: DebtTuning, n: PerAct | undefined, act: number, hard: boolean, is: "health" | "blow"): number => {
-  const whole = n?.[at(act)] ?? 0;
-  return hard ? whole : is === "health" ? Math.round(whole * t.regular.hp) : at(act) === 0 ? Math.round(whole * t.regular.hit) : whole;
+export const numberAt = (t: DebtTuning, n: PerAct | undefined, act: number, hard: boolean, is: "health" | "blow", times = 1): number => {
+  const whole = (n?.[at(act)] ?? 0) * times;
+  return Math.round(hard ? whole : is === "health" ? whole * t.regular.hp : at(act) === 0 ? whole * t.regular.hit : whole);
 };
+/** How many times his own numbers he is who comes for a blessing taken with so many held. */
+export const timesAt = (t: DebtTuning, held: number | undefined): number => 1 + t.perHeld * (held ?? 0);
 /** His health, for one body of him. */
-export const healthAt = (t: DebtTuning, key: string, act: number, where: Where, hard: boolean): number => numberAt(t, key === HALF ? numbersOf(t, key).half : numbersOf(t, key)[where], act, hard, "health");
+export const healthAt = (t: DebtTuning, key: string, act: number, where: Where, hard: boolean, times = 1): number => numberAt(t, key === HALF ? numbersOf(t, key).half : numbersOf(t, key)[where], act, hard, "health", times);
 /** How many of a small one come at once. */
 export const manyAt = (t: DebtTuning, key: string, act: number): number => Math.max(1, numbersOf(t, key).n?.[at(act)] ?? 1);
 /** The Weepers are one foe with one bar, however many of them hold one another up. */
@@ -97,8 +99,8 @@ export const DOES: Readonly<Record<DaemonKey, string>> = {
   told_you_so: "His boards say what he has seen you do, this turn and the next two: LAND or RIDE, never three times the same. Do it, and the staff hits you. Do the other, and he can't believe it.",
 };
 /** His blow in a sentence, at the numbers of the act and the setting. */
-export function blowWords(t: DebtTuning, key: DaemonKey, act: number, hard: boolean): string {
-  const n = numbersOf(t, key), blow = (x: PerAct | undefined): number => numberAt(t, x, act, hard, "blow"), size = (x: PerAct | undefined): number => numberAt(t, x, act, hard, "health"), hit = blow(key === HALF ? n.halfHit : n.hit);
+export function blowWords(t: DebtTuning, key: DaemonKey, act: number, hard: boolean, times = 1): string {
+  const n = numbersOf(t, key), blow = (x: PerAct | undefined): number => numberAt(t, x, act, hard, "blow", times), size = (x: PerAct | undefined): number => numberAt(t, x, act, hard, "health", times), hit = blow(key === HALF ? n.halfHit : n.hit);
   const past = "Block doesn't stop it.";
   switch (key) {
     case "skinner": return `A swing hits you for ${hit}.`;
@@ -121,11 +123,11 @@ export const him = (key: DaemonKey, several: boolean): string => (several ? "one
 
 /** One lot of his fight: who comes, how many bodies, and what he hits for as he steps in. */
 export type DaemonLot = { readonly key: DaemonKey; readonly n: number; readonly stepsIn: number };
-/** Who comes to his own fight in an act, one lot after another: his people first, and he last. */
-export function lotsOf(t: DebtTuning, god: Kind, act: number, hard: boolean): readonly DaemonLot[] {
-  return SIZES.slice(0, at(act) + 1).map((size) => {
+/** Who comes to his own fight in an act, one lot after another: his people first, and he last, who alone is `times` himself. */
+export function lotsOf(t: DebtTuning, god: Kind, act: number, hard: boolean, times = 1): readonly DaemonLot[] {
+  return SIZES.slice(0, at(act) + 1).map((size, i) => {
     const key = DAEMONS[god][size];
-    return { key, n: size === "small" ? manyAt(t, key, act) : 1, stepsIn: numberAt(t, numbersOf(t, key).stepsIn, act, hard, "blow") };
+    return { key, n: size === "small" ? manyAt(t, key, act) : 1, stepsIn: numberAt(t, numbersOf(t, key).stepsIn, act, hard, "blow", i === at(act) ? times : 1) };
   });
 }
 
@@ -140,12 +142,16 @@ const hardIn = (es: EncSim): boolean => es.run.difficulty === "hard";
 /** The turn from which whoever is there from the start, or has come in during this one, does anything; a turn more under Loophole. */
 const firstTurn = (es: EncSim, turn: number): number => turn + (blessingWorks(es, "loophole") ? (debtTuning(es.game).blessings.loophole?.["daemons"] ?? 0) : 0);
 
+/** How big whoever stands for a debt is: by what she held as she took it, and in his own fight he alone, not his people. */
+const timesHere = (es: EncSim, s: DebtState, debt: number, size: Size): number =>
+  s.here?.is === "him" && size !== sizeAt(es.run.act, "road") ? 1 : timesAt(debtTuning(es.game), s.owed.find((d) => d.id === debt)?.held);
+
 /** Writes a foe on the board down as one of the gods', for a debt (0: for none). */
 function stands(es: EncSim, s: DebtState, uid: EnemyUid, debt: number, from: number): void {
   const e = enemyByUid(es, uid), his = e === null ? null : daemonOf(es.game.content.enemies[e.enemy]);
   if (e === null || his === null) return;
-  const key = e.enemy as string;
-  s.standing.push({ uid: uid as number, debt, god: his.god, size: his.size, from: firstTurn(es, from), looks: firstTurn(es, from) + debtTuning(es.game).looks, bodies: ONE_BAR.has(key) ? manyAt(debtTuning(es.game), key, es.run.act) : 1, ...(key === DAEMONS.hands.great ? { roll: (Math.imul(s.dice ?? Number(es.run.seed), 31) + 977 * debt) | 0 } : {}) });
+  const key = e.enemy as string, times = timesHere(es, s, debt, his.size);
+  s.standing.push({ uid: uid as number, debt, god: his.god, size: his.size, ...(times === 1 ? {} : { times }), from: firstTurn(es, from), looks: firstTurn(es, from) + debtTuning(es.game).looks, bodies: ONE_BAR.has(key) ? manyAt(debtTuning(es.game), key, es.run.act) : 1, ...(key === DAEMONS.hands.great ? { roll: (Math.imul(s.dice ?? Number(es.run.seed), 31) + 977 * debt) | 0 } : {}) });
 }
 
 /** Puts one of them on the board: he sits out the turn he comes in, as anybody does. */
@@ -155,7 +161,7 @@ function bring(es: EncSim, s: DebtState, key: DaemonKey, debt: number, hp: numbe
   const on = s.standing.find((x) => x.uid === (uid as number));
   // Nobody strikes on a fight's first turn who is there as it opens.
   if (on === undefined) stands(es, s, uid, debt, Math.max(2, es.enc.turn + 1));
-  else s.standing[s.standing.indexOf(on)] = { ...on, debt };
+  else s.standing[s.standing.indexOf(on)] = { ...on, debt, ...((times) => (times === 1 ? {} : { times }))(timesHere(es, s, debt, on.size)) };
   return uid;
 }
 
@@ -178,7 +184,7 @@ const isExhibit = (es: EncSim): boolean => (es.enc.caseId as string) === "a3_ear
 export function bringNext(es: EncSim, s: DebtState): void {
   const id = s.waiting.shift(), debt = s.owed.find((d) => d.id === id);
   if (debt === undefined) return;
-  const key = daemonAt(debt.god, es.run.act, "gate"), uid = bring(es, s, key, debt.id, healthAt(debtTuning(es.game), key, es.run.act, "gate", hardIn(es)));
+  const key = daemonAt(debt.god, es.run.act, "gate"), uid = bring(es, s, key, debt.id, healthAt(debtTuning(es.game), key, es.run.act, "gate", hardIn(es), timesAt(debtTuning(es.game), debt.held)));
   emitMech(es, DEBT, DEBT_EV.daemon, debt.id, () => `${NAMES[key].one} comes for what you owe.`, { foe: uid });
 }
 
@@ -193,7 +199,7 @@ export function callIn(es: EncSim, s: DebtState): void {
 
 /** Two halves climb out of a Two-for-One who has been felled, where he stood. */
 export function comesApart(es: EncSim, s: DebtState, was: DaemonOn, place: number): void {
-  for (let k = 0; k < HALVES; k++) bring(es, s, HALF, was.debt, healthAt(debtTuning(es.game), HALF, es.run.act, "road", hardIn(es)), place + k);
+  for (let k = 0; k < HALVES; k++) bring(es, s, HALF, was.debt, healthAt(debtTuning(es.game), HALF, es.run.act, "road", hardIn(es), was.times), place + k);
 }
 export const HALVES = 2;
 

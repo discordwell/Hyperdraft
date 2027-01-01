@@ -9,7 +9,7 @@
 
 import type { EncSim, EnemyUid, FoeAttack, FoeTrait, SizedAttack } from "../../../../packages/core/src/index.ts";
 import { emitMech, enemyByUid } from "../../../../packages/core/src/index.ts";
-import { DAEMONS, HALF, HALVES, NAMES, daemonAt, daemonOf, healthAt, nameIn, numberAt, numbersOf } from "../debt/daemons.ts";
+import { DAEMONS, HALF, HALVES, NAMES, daemonAt, daemonOf, healthAt, nameIn, numberAt, numbersOf, timesAt } from "../debt/daemons.ts";
 import type { DaemonKey } from "../debt/daemons.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import { daemonBy, daemonsStanding, debtOf } from "../state.ts";
@@ -27,8 +27,8 @@ function hisOf(es: EncSim, uid: number): His | null {
 }
 
 /** One of his numbers in this act, on this setting: a blow, or one that goes by how much she deals, which Regular has as it has his health. */
-const blow = (es: EncSim, n: PerAct | undefined): number => numberAt(debtTuning(es.game), n, es.run.act, es.run.difficulty === "hard", "blow");
-const size = (es: EncSim, n: PerAct | undefined): number => numberAt(debtTuning(es.game), n, es.run.act, es.run.difficulty === "hard", "health");
+const blow = (es: EncSim, n: PerAct | undefined, on: DaemonOn | null): number => numberAt(debtTuning(es.game), n, es.run.act, es.run.difficulty === "hard", "blow", on?.times);
+const size = (es: EncSim, n: PerAct | undefined, on: DaemonOn | null): number => numberAt(debtTuning(es.game), n, es.run.act, es.run.difficulty === "hard", "health", on?.times);
 const numbers = (es: EncSim, key: DaemonKey): DaemonNumbers => numbersOf(debtTuning(es.game), key);
 
 /** Whether she has landed this turn, however the turn ends. */
@@ -50,7 +50,7 @@ const firstOf = (es: EncSim, key: DaemonKey): number | undefined => daemonsStand
 // ---- Hill Bomb: the longer she leaves him alone, the harder he comes ------------------------------------------------------
 
 /** What Hill Bomb hits for after so many turns of hers without a landing on him: twice as much for each, up to his most. */
-const doubled = (es: EncSim, left: number): number => ((n) => Math.min(blow(es, n.most), blow(es, n.hit) * 2 ** Math.min(left, 30)))(numbers(es, "hill_bomb"));
+const doubled = (es: EncSim, left: number, on: DaemonOn): number => ((n) => Math.min(blow(es, n.most, on), blow(es, n.hit, on) * 2 ** Math.min(left, 30)))(numbers(es, "hill_bomb"));
 /** As her turn starts: the turns running each of them has been left alone. */
 export function leftAlone(es: EncSim, s: LineState): Readonly<Record<string, number>> {
   const { left } = watchedOf(s), turn = es.enc.turn - 1;
@@ -64,7 +64,7 @@ export function onBelly(es: EncSim, s: LineState, uid: number, n: number): { rea
   const his = hisOf(es, uid);
   if (his?.key !== "old_bellyful" || his.on === null) return null;
   const has = watchedOf(s).belly[uid] ?? 0;
-  return n < size(es, numbers(es, his.key).under) ? { deals: 0, belly: has + n } : { deals: n + has, belly: 0 };
+  return n < size(es, numbers(es, his.key).under, his.on) ? { deals: 0, belly: has + n } : { deals: n + has, belly: 0 };
 }
 /** The landing has come down on him: it lies in his belly, or what lay there is out. */
 export function swallows(es: EncSim, s: LineState, uid: number, n: number): void {
@@ -99,7 +99,7 @@ const boardsNow = (es: EncSim, on: DaemonOn): readonly Ended[] => boardsTo(on.ro
 /** Whether the axe is what comes this turn: the first of his two moves (content/gods.ts), and the whip after it, by turns. */
 const axeNow = (es: EncSim, uid: number): boolean => (enemyByUid(es, uid as EnemyUid)?.intent?.action as string | undefined) === "butchers_bill_0";
 /** What the landings on him this turn have knocked off the axe. */
-const knocked = (es: EncSim, s: LineState, uid: number): number => ((n) => blow(es, n.less) * Math.floor((watchedOf(s).landed[uid] ?? 0) / Math.max(1, size(es, n.per))))(numbers(es, "butchers_bill"));
+const knocked = (es: EncSim, s: LineState, { uid, ...on }: DaemonOn): number => ((n) => blow(es, n.less, { uid, ...on }) * Math.floor((watchedOf(s).landed[uid] ?? 0) / Math.max(1, size(es, n.per, { uid, ...on }))))(numbers(es, "butchers_bill"));
 
 // ---- his blow ------------------------------------------------------------------------------------------------------------
 
@@ -108,8 +108,8 @@ type Blows = { readonly each: number; readonly times: number; readonly past?: tr
 const KINDS_ALL = 4;
 function blowsOf(es: EncSim, s: LineState, uid: number, { key, on }: His): Blows {
   const n = numbers(es, key);
-  if (key === HALF) return { each: blow(es, n.halfHit), times: 1 };
-  const each = blow(es, n.hit);
+  if (key === HALF) return { each: blow(es, n.halfHit, on), times: 1 };
+  const each = blow(es, n.hit, on);
   // One of the Collector's has his blow and no deed.
   if (on === null) return { each, times: 1 };
   switch (key) {
@@ -120,7 +120,7 @@ function blowsOf(es: EncSim, s: LineState, uid: number, { key, on }: His): Blows
     case "heel":
       return { each, times: upNow(es, on) ? 1 : 0 };
     case "hill_bomb":
-      return { each: doubled(es, s.landedOn.includes(uid) ? 0 : (watchedOf(s).left[uid] ?? 0)), times: 1 };
+      return { each: doubled(es, s.landedOn.includes(uid) ? 0 : (watchedOf(s).left[uid] ?? 0), on), times: 1 };
     case "good_boy":
       return { each, times: s.landedOn.includes(uid) ? 1 : 0, past: true };
     case "seen_it":
@@ -130,7 +130,7 @@ function blowsOf(es: EncSim, s: LineState, uid: number, { key, on }: His): Blows
       return { each: worth * each, times: worth > 0 ? 1 : 0, past: true };
     }
     case "butchers_bill":
-      return { each: axeNow(es, uid) ? Math.max(0, each - knocked(es, s, uid)) : blow(es, n.whip), times: 1 };
+      return { each: axeNow(es, uid) ? Math.max(0, each - knocked(es, s, on)) : blow(es, n.whip, on), times: 1 };
     case "too_much":
       return { each, times: Math.max(0, KINDS_ALL - turnOf(es, s).kinds.length) };
     case "told_you_so": {
@@ -168,9 +168,9 @@ export function deedsNow(es: EncSim, s: LineState): readonly DeedView[] {
         case "heel": return { up: upNow(es, on) };
         case "hill_bomb": return { left: w.left[uid] ?? 0 };
         case "seen_it": return { seen: w.before, fresh: newKind(s) };
-        case "fine_print": return { card: lastTrick(s)?.uid ?? null, times: blow(es, n.hit) };
-        case "butchers_bill": return axeNow(es, uid) ? { axe: true, off: knocked(es, s, uid) } : { axe: false };
-        case "old_bellyful": return { under: size(es, n.under), belly: w.belly[uid] ?? 0 };
+        case "fine_print": return { card: lastTrick(s)?.uid ?? null, times: blow(es, n.hit, on) };
+        case "butchers_bill": return axeNow(es, uid) ? { axe: true, off: knocked(es, s, on) } : { axe: false };
+        case "old_bellyful": return { under: size(es, n.under, on), belly: w.belly[uid] ?? 0 };
         case "too_much": return { held: t.kinds };
         case "told_you_so": return { boards: boardsNow(es, on) };
         default: return {};
@@ -202,6 +202,6 @@ export function daemonsToCome(es: EncSim): number {
   const debt = debtOf(es);
   if (debt === null) return 0;
   const t = debtTuning(es.game), hard = es.run.difficulty === "hard", act = Number(es.run.act);
-  const gate = debt.waiting.reduce((n, id) => n + ((d) => (d === undefined ? 0 : healthAt(t, daemonAt(d.god, act, "gate"), act, "gate", hard)))(debt.owed.find((x) => x.id === id)), 0);
-  return gate + HALVES * healthAt(t, HALF, act, "road", hard) * daemonsStanding(es).filter((x) => hisOf(es, x.uid)?.key === DAEMONS.hands.small).length;
+  const gate = debt.waiting.reduce((n, id) => n + ((d) => (d === undefined ? 0 : healthAt(t, daemonAt(d.god, act, "gate"), act, "gate", hard, timesAt(t, d.held))))(debt.owed.find((x) => x.id === id)), 0);
+  return gate + daemonsStanding(es).reduce((n, x) => n + (hisOf(es, x.uid)?.key === DAEMONS.hands.small ? HALVES * healthAt(t, HALF, act, "road", hard, x.times) : 0), 0);
 }

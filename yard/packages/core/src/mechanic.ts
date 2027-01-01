@@ -8,7 +8,7 @@
 // `riskWrote`'s comparison of the defining module's JSON before and after.
 
 import type { Action } from "./actions.ts";
-import type { CardDef, CardFace, CaseTier, RelicDef } from "./content.ts";
+import type { CaseDef, CardDef, CardFace, CaseTier, RelicDef } from "./content.ts";
 import { dealRule, mayGain } from "./content.ts";
 import type { Amount, EconomyField, Effect } from "./ops.ts";
 import type { UnitRef } from "./events.ts";
@@ -644,6 +644,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      * what the place does. Out of the stop as the map shows it, so what the map hides stays hidden. Absent, or null: nothing.
      */
     readonly atStop?: (game: Game, r: R, run: RunState, map: MapView, stop: MapStopView) => string | null;
+    /**
+     * The fight as this run meets it: its case, or one with other numbers for those who stand in it or are still to come. Asked as it
+     * starts and whenever somebody is read or let in (run/difficulty.ts `effectiveCase`, run/jobs.ts `caseHere`), so what it gives goes by
+     * the run alone and is the same each time. Only-skating's daemons, bigger with every gift held. Absent: the case.
+     */
+    readonly meets?: (game: Game, r: R, run: RunState, kase: CaseDef) => CaseDef;
     /**
      * What the stops still ahead cost beyond what their kinds do, by stop, for the sim's players to weigh a route by
      * (run/map.ts `MapStopView.costs`): only-skating's fights that are a debt's. Absent: nothing.
@@ -2714,6 +2720,10 @@ export function carriedOf(game: Game, run: RunState, es?: EncSim): string[] {
 /** What each module's run state holds that does something all through the run (`run.holds`), defining first. */
 export const heldOf = (game: Game, run: RunState, es?: EncSim): readonly HeldThing[] =>
   modulesOf(game).flatMap((m) => m.run?.holds?.(game, mechRunState(run, m), es === undefined ? undefined : { es, s: mechState(es, m) }) ?? []);
+
+/** A case as this run meets it (`run.meets`). */
+export const caseMet = (game: Game, run: RunState, kase: CaseDef): CaseDef =>
+  modulesOf(game).reduce((k, m) => (m.run?.meets === undefined || run.mech?.[m.id] === undefined ? k : m.run.meets(game, run.mech[m.id] as never, run, k)), kase);
 
 /** What the modules say of each stop still ahead on the act's map (`run.atStop`), by its id. */
 export const stopsTold = (game: Game, run: RunState, map: MapView): ReadonlyMap<string, string> =>

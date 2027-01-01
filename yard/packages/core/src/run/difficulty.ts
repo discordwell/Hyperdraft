@@ -12,6 +12,7 @@ import type { Bps } from "../math.ts";
 import { idiv, mulBps, mulBpsCeil } from "../math.ts";
 import { adjusted, economyValue } from "./economy.ts";
 import { dealRule } from "../content.ts";
+import { caseMet } from "../mechanic.ts";
 import { isAbout, laterFirst, nobodyComes } from "./worn.ts";
 
 /** The symbol way of a step, if it has one (rule 37 allows at most one). */
@@ -100,7 +101,7 @@ export function onDifficulty(def: CaseDef, difficulty: Difficulty): CaseDef {
  * papers say (readOut), all adding up. "Largest" ties go to the earliest step.
  */
 export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured: boolean): CaseDef {
-  const plain = onDifficulty(caseDef(game.content, caseId), run.difficulty);
+  const plain = onDifficulty(caseMet(game, run, caseDef(game.content, caseId)), run.difficulty);
   const own = caseSteps(plain).some((s) => asked(game, s, run.difficulty) !== s);
   const { optional } = plain;
   // A bonus on the side with a number of its own for Hard asks the one that counts, as a step does.
