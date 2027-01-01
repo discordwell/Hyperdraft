@@ -160,8 +160,12 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
 - **The park is there** because the lord had one place he never showed anybody.
 - **Velvet asks her in** because the gods have said she may come down if she brings Scuff.
 - **The pump room** is behind the pool, and is the last place with a door that shuts.
-- **Velvet cannot be beaten by falling**, since she cannot fall: what holds her up has to come out, and that is the Receiver.
-- **Two Bailiffs sit on the rails** for what Velvet owes; the rest are for Scuff.
+- **Velvet cannot be beaten by falling**, since she cannot fall: whoever holds her up has to come out, and that is Her Highness.
+- **Her Highness** is the same wish come true. Velvet asked never to fall, and hangs there ashamed of it. This one has never once touched
+  the ground, and has never been happier. The gods keep her in Velvet because that is the one place nobody can drop her.
+- **Everybody is there for her,** the whole rim of the park: they have all known for years who is in Velvet. They chased Scuff because they
+  were told to. They came tonight because of Her Highness, and it is a pity only that somebody is skating on the stage.
+- **The gods hold up tens** because they have seen everything, and this is the only thing they have ever given a ten.
 - **It is won** when Velvet's wheels touch the ground, or when Scuff has done so much that the gods let Velvet keep the air for nothing.
 - **It is lost, anywhere,** when she can no longer stand up on the board: whoever was there has what they wanted, and the road starts again
   at the zine, because the page is still open on it.

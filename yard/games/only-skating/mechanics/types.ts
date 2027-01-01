@@ -1068,6 +1068,8 @@ export type LineView = {
   readonly tricksThisTurn: number;
   /** The Last Park's crowd; null in any other fight. */
   readonly crowd: CrowdView | null;
+  /** The last boss's own line (`line/park.ts` `herLine`): her moves on it, the oldest first, by their names; null till she or her arm is at Scuff, and in any other fight. */
+  readonly herLine: readonly string[] | null;
   /** The board Wheels lent her; null on her own. */
   readonly board: BoardView | null;
   /** The Wood Chipper; null for a run without one. */

@@ -36,7 +36,7 @@ import { FOE_EV, aloneOf } from "./foes.ts";
 import { getsUpWith, longSays, managementNow, seenShare, shrugsOff, spitHits, spitsBack } from "./habits.ts";
 import { timesOf } from "./bar.ts";
 import { counted, foursOf, landingOf, landingUntold, isVelvet, standsAt, timesNow, timesWas } from "./landing.ts";
-import { atHer, velvetOf, takesAllIn } from "./park.ts";
+import { atHer, herLine, velvetOf, takesAllIn } from "./park.ts";
 import { asItEnds, asItRides, hatCoin, heldTo, landRefusal, landable, landsFree, landsOnThing, notched, rideRefusal, skateFor, thingInReach, unreached } from "./payload.ts";
 import { comesToMuch, lotNames, nextSaid, takesBlock } from "./arrives.ts";
 import { figure as large, partsSaid } from "./multiplier.ts";
@@ -732,6 +732,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     flipsThisTurn: s.flipsThisTurn ?? 0,
     tricksThisTurn: s.tricksThisTurn,
     crowd: crowdView(es, s),
+    herLine: herLine(es, s),
     board: boardView(es, s),
     chipper: chipperView(es, s),
     lands: open && landRefusal(es, s) === null ? landable(es, s).map((foe) => landPrice(es, s, foe as EnemyUid as number)) : [],

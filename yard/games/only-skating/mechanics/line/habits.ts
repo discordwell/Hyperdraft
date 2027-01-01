@@ -42,7 +42,7 @@ export function habitTrait(h: FoeHabit): TraitDef {
     case "long":
       return { id: "long", name: `Holds ${capitalize(numberWord(h.n))}`, says: `Each trick past your ${NTH[h.n] ?? `${h.n}th`} in a turn hits you for ${h.hits ?? 0}.` };
     case "interest": {
-      const says = (n: number): string => `Every move she makes stays on her line, and each one makes her hit ${n} harder. She never lands it.`;
+      const says = (n: number): string => `Every turn one more move stays on her line, and each of them makes her hit ${n} harder. She never lands it.`;
       return { id: "interest", name: "Never Lands", says: says(h.n), ...(h.hard === undefined || h.hard === h.n ? {} : { hardSays: says(h.hard) }) };
     }
   }

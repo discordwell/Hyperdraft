@@ -59,6 +59,18 @@ export function growsBy(es: EncSim): number {
 /** What its move has grown by, `reached` turns in. */
 const interest = (es: EncSim, s: LineState): number => growsBy(es) * Math.max(0, s.reached - 1);
 
+/**
+ * The moves on her own line, oldest first, by their names: one for each time her hits have gone up (`interest`). The turn she
+ * comes out in she makes none, so from then on they are all she has made, her arm's among them.
+ */
+export function herLine(es: EncSim, s: LineState): readonly string[] | null {
+  const who = atHer(es), id = receiverOf(es.game), velvet = Object.values(es.game.content.enemies).find((d) => foeLineOf(es.game, d.id)?.role === "velvet");
+  if (who === undefined || id === null || velvet === undefined || s.reached === 0) return null;
+  const { pattern } = enemyDef(es.game.content, id), order = pattern.then.kind === "cycle" ? pattern.then.order : [], named = (a: ActionId): string => pattern.actions.find((x) => x.id === a)!.name;
+  const all = s.reached - 1, own = s.receiver ? Math.min(all, Math.max(0, es.enc.turn - (s.outOn ?? es.enc.turn) - 1)) : 0, arm = velvet.pattern.actions.find((a) => collects(a.effect))?.name ?? "";
+  return [...Array.from({ length: all - own }, () => arm), ...Array.from({ length: own }, (_, i) => named(order[i % order.length]!))];
+}
+
 /** The hits of the move it shows: how many, and what they come to together before anything makes them harder. */
 function hitsShown(es: EncSim, who: EnemyState): { readonly n: number; readonly sum: number } {
   const ops = who.intent === null ? [] : opsIn(actionDef(enemyDef(es.game.content, who.enemy).pattern, who.intent.action, es.run.difficulty).effect);
@@ -85,6 +97,9 @@ function harder(es: EncSim, s: LineState, who: EnemyState): number {
   return Math.max(0, Math.min(room, Math.floor((interest(es, s) + Math.floor(who.block / WORN_PER_HARDER)) / hits.n)));
 }
 
+/** Whether a move takes the Block Scuff has left. */
+const collects = (effect: Parameters<typeof opsIn>[0]): boolean => opsIn(effect).some((o) => o.op === "mech" && o.id === LINE && o.ev === "collect");
+
 /** Her turn has ended: with Velvet held up, every move she would make from now on is the arm's (the one of her moves that collects). */
 export function armOut(es: EncSim): void {
   const v = heldUp(es);
@@ -92,7 +107,7 @@ export function armOut(es: EncSim): void {
   const actor = { actor: "enemy", enemy: v.enemy } as const;
   if (es.enc.swaps.some((x) => x.actor.actor === "enemy" && x.actor.enemy === v.enemy)) return;
   const { actions } = enemyDef(es.game.content, v.enemy).pattern;
-  const arm = actions.find((a) => opsIn(a.effect).some((o) => o.op === "mech" && o.id === LINE && o.ev === "collect"));
+  const arm = actions.find((a) => collects(a.effect));
   if (arm !== undefined) for (const a of actions) if (a !== arm) es.enc.swaps.push({ actor, from: a.id, to: arm.id });
 }
 
