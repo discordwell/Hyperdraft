@@ -3,6 +3,7 @@
 // says how each move looks. A sheet that is not laid yet (art/painted/lay.py) leaves him as he was: a row may be here before
 // its pictures are.
 
+import { HELD } from '../../blows.ts';
 import type { Acts } from './foes.ts';
 import { SHEETS, type Sheet } from './sheets.ts';
 
@@ -10,7 +11,7 @@ import { SHEETS, type Sheet } from './sheets.ts';
 export const STEEL = [1.13, 1.11, 1.08] as const;
 
 /** `pair`: two of them are one picture (pair.ts), and none of the rest is asked of them. */
-export type Person = { readonly sheet: string; readonly acts: Acts; readonly pair?: true };
+export type Person = { readonly sheet: string; readonly acts: Acts; readonly pair?: true; /** She moves as nobody else does (highness.ts), and none of the rest is asked of her. */ readonly alone?: true };
 /** What a move looks like: as he shows it, and as it lands. One pose is both. */
 type Looks = Readonly<Record<string, readonly [shown: string, lands: string] | string>>;
 
@@ -84,8 +85,9 @@ const WHO: Readonly<Record<string, Person>> = {
   lord: LORD, lord_collection: LORD, lord_deep: LORD,
   // ---- whoever is owed, and the last ----
   bailiff_spin: bailiff('bailiff_spin'), bailiff_grind: bailiff('bailiff_grind'), bailiff_hands: bailiff('bailiff_hands'), bailiff_flip: bailiff('bailiff_flip'),
-  velvet: person('velvet', { 'Make an Offer': 'stands', Shove: BLOW, 'One Arm': 'hangs' }, { boss: true, shadow: [.44, .01, 1.12] }),
-  receiver: person('receiver', { Arabesque: 'second', Pirouette: BLOW, 'Grand Jeté': 'takes' }, { boss: true, last: true }),
+  // At 1 she hangs there, and somebody else's arm comes out of her collar (highness.ts `withArm`).
+  velvet: person('velvet', { 'Make an Offer': 'stands', Shove: BLOW, 'One Arm': 'hangs' }, { boss: true, shadow: [.44, .01, 1.12], shows: { [HELD]: 'hangs' }, blows: { any: { drawn: 'draws', lands: 'lands' }, [HELD]: { drawn: 'hangs', lands: 'hangs' } } }),
+  receiver: { ...person('receiver'), alone: true },
 };
 
 export const sheetOf = (name: string): Sheet | null => (SHEETS as Readonly<Record<string, Sheet>>)[name] ?? null;

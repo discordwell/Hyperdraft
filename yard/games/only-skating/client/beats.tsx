@@ -54,6 +54,7 @@ import { FALL, HAULS_MS, SAND_CART } from "./hung-at.ts";
 import { DIPS, TIPS } from "./tips.ts";
 import type { Lit } from "./boss-comes.ts";
 import { COMES_LIT, STRIKES_LIT, litBy } from "./boss-comes.ts";
+import { COMES_OUT } from "./her-entrance.ts";
 import { HELD, LETS_GO, falls, flightOf, hurts, joltOf, liftsOf, pullsHer, sentBy, shakesHer, withOf } from "./blows.ts";
 import { DIPPED, HAULS, PAST } from "../mechanics/line/spots-bosses.ts";
 import { CASTS, SIGNS } from "../mechanics/line/spots-hard.ts";
@@ -529,6 +530,8 @@ function comesIn(e: Of<"arrived">, cue: EventCue, at: At): readonly Beat[] {
   // He has stood there since the place opened: he is told of as he is lit.
   const lit = waitsInDark(at);
   if (lit?.uid === (e.enemy as number)) return [{ beat: "arrive", who: lit.who, from: "right", drops: lit.drops, by: { pose: COMES_LIT, ms: BOSS_LIT.ms } }, BOSS_LIT];
+  // She comes out of Velvet, who hangs there, and not from the street.
+  if (foeLineOf(playedBy(at.before ?? at.obs), e.def)?.role === "receiver") return [{ beat: "arrive", who: FIG.foe(e.enemy), from: "right", by: COMES_OUT }];
   // A sign has no turn of its own to be told after it, so it swings up as it comes in, and rings.
   if (isSign(e.def as string)) return [{ beat: "pose", who: FIG.foe(e.enemy), pose: RISE, as: "move", ms: SIGN_UP.ms }, { beat: "sound", sound: "foe.block", rate: 0.7, after: 300 }, { beat: "hold", ms: SIGN_UP.seen }];
   if (isTangle(e.def as string)) return [{ beat: "hold", ms: UP_AFTER }];
@@ -1185,7 +1188,7 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       const enemy = foesIn(at.before ?? at.obs).find((x) => x.uid === front)?.enemy as string, held = heldUp(boots, at);
       // With nobody but the one who hangs there, what has hold of her reaches out for it.
       // One who stands on what never leaves its place has only his voice that far: his trumpet's blast goes over.
-      const does = held ? ({ with: HELD, sends: "cord" } as const) : hasTrumpet(enemy) ? ({ with: BOOT, sends: "blare" } as const) : ({ with: BOOT } as const);
+      const does = held ? ({ with: HELD } as const) : hasTrumpet(enemy) ? ({ with: BOOT, sends: "blare" } as const) : ({ with: BOOT } as const);
       // With nothing moving he stands with his boot out for as long as its number stands.
       if (at.level === "off") return [hold(HOLD.ride, at.level), { beat: "attack", who: FIG.foe(front), at: [HERO], hits: 1, swing: held || staysPut(enemy) ? "sweep" : "blow", weight: "small", ...does }];
       if (isSign(enemy)) return whips(front, at);

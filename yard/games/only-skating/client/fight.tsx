@@ -76,6 +76,7 @@ import { useStrips } from "./under.ts";
 import { u, unit } from "./unit.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import { BossName, bossName } from "./boss-name.tsx";
+import { HerHouse, isOver } from "./her-house.tsx";
 import { ParkDark } from "./park-dark.tsx";
 import { CrowdAsk, CrowdSign } from "./crowd.tsx";
 import { OwesMark, PartPops, popsAt } from "./pops.tsx";
@@ -1112,6 +1113,7 @@ export function Fight(props: Props) {
       {mech !== null && Object.keys(mech.line.worn).length > 0 && <style>{SCUFFED}</style>}
       {/* The stage takes a card dropped on no one: a play with no target. Lit while such a card is held (LN503). */}
       {crowd !== null && <ParkDark foes={enc.enemies} rect={l.stage} />}
+      {crowd !== null && <HerHouse n={crowd.n} foes={enc.enemies} line={mech!.line.herLine} draws={m.draws ?? null} over={isOver(enc.enemies, foes, encounterOf(m.obs) === null)} l={l} />}
       <div data-drop={DROP.stage} aria-hidden="true" {...(stageLit ? { "data-drop-lit": "true" } : {})} style={{ ...at(l.stage), pointerEvents: "none" }} />
       <HerLight on={onHer !== null} hero={l.hero} />
       {/* A card that goes neither into her line nor among her Styles is for herself. */}

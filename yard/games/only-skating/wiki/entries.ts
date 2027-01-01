@@ -104,7 +104,7 @@ const PLAIN: OwnEntries["plain"] = {
   oath: "He hits harder for every debt you owe.",
   cue: "His hit is doubled, because you didn't land.",
   "up-late": "It hits harder for each turn you waited. Hit it, and that is over.",
-  interest: "Every move she makes stays on her line, and she hits harder for each.",
+  interest: "Every turn one more move stays on her line, and she hits harder for each.",
   yanked: "Its hits do half until your next turn.",
   dues: "How hard he will hit you. It is twice as much every turn he stands there.",
   blessing: "A gift from the dark gods. It is strong, it works at once, and it is not free.",

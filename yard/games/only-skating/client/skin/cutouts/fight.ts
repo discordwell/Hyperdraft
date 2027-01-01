@@ -9,6 +9,7 @@ import { RAIL_PICTURE } from '../marks.ts';
 import { comesBy, fetchBehind, fetchPainted, fetchPrints, fetchWhole, inPrint, isHere, printsReady } from '../painted.ts';
 import { deepPlace } from './deep.ts';
 import { file, inHand, printsOf } from './files.ts';
+import { highness, withArm } from './highness.ts';
 import { hungPlace } from './hung.ts';
 import { paintedFoe } from './foes.ts';
 import { pairOf } from './pair.ts';
@@ -33,7 +34,7 @@ const COMES_UP: Readonly<Partial<Record<SpotId, readonly string[]>>> = { no: ['n
 type Own = { readonly pictures: readonly string[]; world(): ReturnType<typeof placeOf>; readonly who?: Readonly<Record<string, Person>>; cart?: NonNullable<Paints['cart']> };
 
 /** What is on the stage as the last enemy of the game falls. */
-const PRINTED = ['scuff', 'board', RAIL_PICTURE, 'receiver', 'place.last-park-far', 'place.last-park-ground', ...KINDS.map((k) => `scuff-${k}`)];
+const PRINTED = ['scuff', 'board', RAIL_PICTURE, 'receiver', 'house', 'her-things', 'place.last-park-far', 'place.last-park-ground', ...KINDS.map((k) => `scuff-${k}`)];
 
 /** Her sheet and her board's, with the board she has, the wooden one or the golden; and the rail she grinds. */
 const hers = (golden: boolean): readonly string[] => [...['scuff', 'board'].map((name) => (golden ? inHand('gold', name) : null) ?? file(name)), file(RAIL_PICTURE)];
@@ -75,7 +76,7 @@ export function paintsOf(id: PlaceId | null): Paints {
       const n = second.get(who.sheet) ?? 0, url = file(who.sheet), sheet = sheetOf(who.sheet)!;
       second.set(who.sheet, n+1);
       if (!who.pair && !who.acts.rooted && treadOf(name) !== null) { here.add(name); walkIn(here); }
-      return { ...(who.pair ? (pair ??= pairOf(url, sheet))(key) : paintedFoe(key, url, sheet, who.acts, n)), ...comesBy([url]) };
+      return { ...(who.pair ? (pair ??= pairOf(url, sheet))(key) : who.alone ? highness(key, url, sheet) : name === 'velvet' ? withArm(paintedFoe(key, url, sheet, who.acts, n)) : paintedFoe(key, url, sheet, who.acts, n)), ...comesBy([url]) };
     },
     ...(own?.cart ? { cart: own.cart } : {}),
     her: (key) => {

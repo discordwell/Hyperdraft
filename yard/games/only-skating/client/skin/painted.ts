@@ -67,6 +67,9 @@ export function inPrint(on: boolean): void {
   for (const [url, both] of prints) painted(url).value = on ? both.print : both.own;
 }
 
+/** Whether they are just now: what stands far off is not in the shade there. */
+export const isPrinted = (): boolean => printed;
+
 /** Next to nothing to see, that has each of them drawn once as the stage is built: the first frame in the other hand does not wait for them. */
 export function printsReady(): T.Object3D {
   const all = new T.Group();
