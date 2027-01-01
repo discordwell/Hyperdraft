@@ -86,8 +86,12 @@ what comes if she rides on now, and each LAND says what comes after it.
 
 Past her Block goes what she could have kept off altogether, and nothing else of theirs does.
 
-Told You So's boards come out of a roll drawn as he comes (`DaemonOn.roll`), not out of the run's seed: the copies that price an end of the turn
-have a seed of their own.
+Told You So's boards come out of a roll drawn as he comes (`DaemonOn.roll`), from the fight's own dice (`DebtState.dice`) and not from the run's seed: the copies
+that price a card or an end of the turn have a seed of their own.
+
+**The trick that sends him home** (`feats.ts`): a small one goes for four of his kind in one line, or one of it and two other kinds; the middle one for four of his
+kind and one of each other; the great one for four of every kind. Each gets one turn first (`looks`), in which no trick counts. LAND says so when the
+line has what he wants and he doesn't go yet. Whoever has fallen earlier in the turn is not sent home as well.
 
 ## 5. The numbers, and how they are counted
 
