@@ -465,7 +465,6 @@ Nightmare Flip is a trick's own name and stays, and so do Night Wheels and Long 
 - The Crushers, the Gunners and the Magnets were built again with him: his doors, his guns, and whatever fetches the iron home.
 - The Forewarned have come ahead of her, to stand where her road ends.
 - The Shop sells to soldiers, brutes and Bailiffs alike, and nobody robs a plague flag.
-- No Brakes lies in the cellar of Load-Bearing with everything else he bought off the Levy and never unpacked.
 - A Rest: there is one evening, and she sees to herself or to the board. Between acts she is whole again because she has got clear and had a rest.
 - A Crusher and a Bailiff (Single File): he has come for what the lord owes the Scab.
 - An Attendant and a Spear (The Stairs of Old): the one wants her off the stairs and the other wants her to turn back, so for once they agree.

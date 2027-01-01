@@ -94,8 +94,10 @@ export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
   unbending_plate: { name: "Unbending Plate", rarity: "rare", from: { fight: "a1-orders" } },
   bolt_cutters: { name: "Bolt Cutters", rarity: "uncommon", run: { anyStop: 1 } },
   all_nighter: { name: "Double Shift", rarity: "uncommon", run: { noRest: 1, studyUpgrades: LINE_TUNING.parts.allNighter } },
-  // The board it is off was taken in the middle of a line (round.md): in the pile the Wood Chipper stands on.
-  no_brakes: { name: "No Brakes", rarity: "rare", from: { fight: ["a2-road", "a3-private"], too: true } },
+  // The board it is off was taken in the middle of a line (round.md): in the pile the Wood Chipper stands on, and nowhere else for sure.
+  // From 29 to 31 December 2026 it lay at Load-Bearing in Act 3 too, on the table of every run that came there: the strongest player
+  // had it in 30 of 39 runs on Hard, and won 19 of those 30 and 2 of the other nine.
+  no_brakes: { name: "No Brakes", rarity: "rare", from: { fight: "a2-road", too: true } },
   can_of_worms: { name: "Can of Worms", rarity: "boss", from: "road" },
   finders_keepers: { name: "Finders Keepers", rarity: "boss", from: "road" },
   stamp_of_approval: { name: "Clutch", rarity: "boss", from: "road" },
