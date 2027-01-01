@@ -56,6 +56,7 @@ import type { Lit } from "./boss-comes.ts";
 import { COMES_LIT, STRIKES_LIT, litBy } from "./boss-comes.ts";
 import { COMES_OUT } from "./her-entrance.ts";
 import { HELD, LETS_GO, falls, flightOf, hurts, joltOf, liftsOf, pullsHer, sentBy, shakesHer, withOf } from "./blows.ts";
+import { HE_STRIKES } from "../mechanics/line/spot-verbs.ts";
 import { DIPPED, HAULS, PAST } from "../mechanics/line/spots-bosses.ts";
 import { CASTS, SIGNS } from "../mechanics/line/spots-hard.ts";
 import { MARK_COMES } from "./mark-hangs.tsx";
@@ -474,6 +475,11 @@ function movedBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     const who = FIG.foe(e.about.foe as number);
     return [{ beat: "turn", who }, { beat: "attack", who, at: [HERO], hits: 1, swing: "shot", weight: weightOf(who, at), with: "flame", flies: DIPS.over }];
   }
+  // He has said that she will be hurt, and sees to it as she lands.
+  if (thing === HE_STRIKES && e.about?.foe !== undefined && at.level !== "off") {
+    const who = FIG.foe(e.about.foe as number);
+    return [{ beat: "turn", who }, { beat: "attack", who, at: [HERO], hits: 1, swing: "blow", weight: weightOf(who, at) }];
+  }
   // The Crawlers she left up eat of the steps, all at once: that is what they do in place of a bite at her.
   if (thing === undefined && keyAt(at) === "a2-rubble") {
     const up = (at.view.encounter?.enemies ?? []).filter((x) => x.hp > 0).map((x) => x.uid as number), eat = foesIn(at.before ?? at.obs).filter((x) => x.enemy === "crawler" && up.includes(x.uid as number));
@@ -544,18 +550,23 @@ function comesIn(e: Of<"arrived">, cue: EventCue, at: At): readonly Beat[] {
 }
 /**
  * The hits a wave has for her as it steps in (core `WaveDef.onIn`), one for each kind of them, and who of them is seen to
- * strike each: the last of its kind to come. Regression (seen on film, 2026-12-23): her health fell by 8 with no blow, while
+ * strike each: the last of its kind to come, or where the place has each hit her as he comes (`swings`), each his own. Regression (seen on film, 2026-12-23): her health fell by 8 with no blow, while
  * the next Greedygut stood where the one before him lay.
  */
 function swingIn(list: readonly (GameEvent | Block<GameEvent>)[]): { readonly by: readonly number[]; readonly hits: readonly Of<"hit">[] } {
-  const last = new Map<string, number>(), hits: Of<"hit">[] = [];
+  const last = new Map<string, number>(), by: number[] = [], hits: Of<"hit">[] = [];
   for (const x of list.slice(list.findLastIndex((y) => !isBlock(y) && y.e === "waveIn") + 1 || list.length)) {
     if (isBlock(x)) break;
-    if (x.e === "arrived" && hits.length === 0) last.set(x.def as string, x.enemy);
-    else if (isHerHit(x)) hits.push(x);
-    else if (x.e !== "intent" && x.e !== "hp" && x.e !== "block") break;
+    if (x.e === "arrived") last.set(x.def as string, x.enemy);
+    else if (isHerHit(x)) {
+      const [kind, uid] = [...last][0] ?? [];
+      if (kind === undefined) break;
+      last.delete(kind);
+      by.push(uid!);
+      hits.push(x);
+    } else if (x.e !== "intent" && x.e !== "hp" && x.e !== "block" && x.e !== "mech") break;
   }
-  return { by: [...last.values()].slice(0, hits.length), hits };
+  return { by, hits };
 }
 /** Whether the next of them walk in after this blow of hers, and she strikes nobody before they do. */
 function nextWalksIn(cue: EventCue): boolean {

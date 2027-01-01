@@ -28,7 +28,8 @@ nothing to a strong deck and the end of a middling one. These ask something of e
    four, one behind the other. On Hard seven rooms of Act 2 have a third, of one man (`THIRD2`).
 2. *Whoever steps in swings as he comes.* A landing clears a room, and whoever comes next sits their turn out, so without this
    a deck that clears a room a turn meets no blow at all. NEXT IN says the hit from the first turn, and her Block meets it.
-   On Hard it is only a tap in Acts 2 and 3 (3 or 4), since what asks something there is the next rule. But in the seven rooms of
+   In Act 3 it is a blow in earnest ([below](#act-3-without-the-small-losses)). On Hard it is only a tap in Act 2 (3 or 4), since what asks
+   something there is the next rule. But in the seven rooms of
    Act 2 with a third lot whoever is next steps in as soon as only one of them is left, and hits for 15 (`BESIDE2`): so a turn
    that fells one of two has its price too, and she chooses to fell both, to keep the Block, or to hurt both and fell none
    ([hard-round-2.md](hard-round-2.md)).
@@ -46,10 +47,9 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 7. *A trick again is worth less* (below).
 8. *Each last fight by its own rule* ([bosses.md](bosses.md)): men who are paid in plates, pots that hang between her and
    Suet, a floor that has to be marked three times over, and a Receiver that wears the Block she has left and hits harder for it.
-9. *A price for what she plays, in five plain rooms of Act 3, on Hard.* A strong deck clears those a turn at a time, so nothing
-   that stands there ever gets to ask it anything. One kind of trick costs nothing there, and the first trick of any other
-   kind 3 health, each turn (`PRICE`). The tag is on the map, so she chooses the room as well as the cards
-   ([hard-round-3.md](hard-round-3.md#1-the-price-tag)).
+9. *A price for what she plays, in one plain room of Act 3, on Hard.* At Attendants one kind of trick costs nothing, and the
+   first trick of any other kind 3 health, each turn (`PRICE`). The tag is on the map, and the other road of that fork has
+   none ([hard-round-3.md](hard-round-3.md#1-the-price-tag)). Until 1 January 2027 it hung in five rooms.
 10. *What an act took from her stays on her, on Hard.* Its end gives back nine tenths of the health she has lost going into
    Act 2, half into Act 3 and a quarter before the Last Park, and the map says so at the act's last stop
    ([why](hard-round-2.md#2-what-an-acts-end-gives-back)).
@@ -58,7 +58,7 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 
 | | Act 1 | Act 2 | Act 3 |
 |---|---|---|---|
-| ordinary | 1.4, 1.1 | 4, 1.7, 4 from his second move on, and 0.68 as he steps in | 6.2, 1.5, 5 from his second move on, and 0.45 as he steps in |
+| ordinary | 1.4, 1.1 | 4, 1.7, 4 from his second move on, and 0.68 as he steps in | 6.2, 1.5, 5 from his second move on, and 4.5 as he steps in |
 | hard | 1.68, 1.43 | 5, 1.9 | 4.8, 1.75 |
 | last | 1.68, 1.65 | 5, 1.6 | 9.5, 2.4 |
 
@@ -150,6 +150,67 @@ more step could be).
 where a person's habits pay 6.2 and 9.8 on Hard. Most of it goes past her Block, for what a place asks and for what her own gifts
 cost, so 0.7 of the hits for 0.5 was hardly felt (7.7 to 8.6 over 92 pairs), nor were the places' prices as on Hard (7.1 to 7.6 over 65).
 
+## Act 3 without the small losses
+
+The owner, 31 December 2026: "I find some of the chip damage in Act 3 to be a bit tiresome, though it'll need to be balanced around." And the next
+day: "okay, so we can have it occasionally but it's annoying so we should have it be limited".
+
+**Where her health went until then.** Every loss of an act is written down with what took it and whether Block could have met it
+(`players/blows.ts`). On Hard a plain fight of Act 3 took 10 to 13 health, nine tenths of it past her Block, and more than half of it
+in losses of 1 to 3, three a fight. The men who stand there took one part in fourteen: whoever clears a room a turn never meets their blows, and
+the rest went into Block. It was the places: the price tag in five rooms (9 to 14 a fight), 3 for each landing at Bad News and at Play Dead, 6 on the
+Stairs, 2 for each trick over six or short of it at the Plaza, 4 for a turn's third trick, 2 for each Bailiff's kind, 1 for each man or for two tricks as
+somebody stepped in. All of it was small, came every turn, and no Block helped. On Regular it was the same in smaller coins.
+
+**The rule since.** Small health every turn is what one plain room and one of the three last fights of the act are about, and nothing else: Attendants,
+which hangs its price on the map and has another road beside it, and the Collector's floor, where each trick leaves a mark. A plain room that hurts her besides
+does it with one real blow, whose number NEXT IN, the sign or LAND has a turn ahead, and Block meets it. The Ditch's flood (14), two felled at once in Single
+File (8), and the heads at Load-Bearing (8 each, or coin, or a card) stay past her Block: each is once, and large, and has a way round it.
+
+| | Until 31 December | Now |
+|---|---|---|
+| Attendants | the price tag | the same |
+| Three Locks | the tag, and 1 for two tricks as somebody steps in | he slams the door back at her: 8 for each trick she landed, up to 48 |
+| The Plaza | 2 for each trick over six or short of it | the Attendant who steps in hits for 27, and ropes off her best kind |
+| More Attendants | nothing | 27 from each who steps in |
+| The Forewarned | 4 for a turn's third trick | the third trick still scores nothing without a fourth; the last Spear hits for 41 as he steps in |
+| The Proving Ground | the tag | 32 from each Gunner who steps in, and the cards he shoots out of her hand |
+| One for the Wall | the tag | 27 from the first who steps in and 32 from the next, and her best trick on the wall |
+| Bad News | 3 for each landing | the Spear hits her for 24 at each landing that leaves him up |
+| Poles Apart | a tap | 41 from each who steps in, and then he takes what Block is left |
+| The Bailiffs | 2 for the first trick of each one's kind | only his hook; the fourth hits for 12 for each spin that let him in, up to 48 |
+| Play Dead | 3 for a landing with Grip left | 32 from each Gunner who steps in, and a card for two tricks alike |
+| Still Charging | the tag, and 1 for each who steps in | 24 from each who comes through the glass, two at a time |
+| The Stairs of Old | 6 for each landing until her best | a hit of 30 for the same |
+| The Oathless | fists of 4, the second through Block | fists of 16, three at the most, one blow of all of them, and Block meets it |
+
+**Counted** from the same doors of the act, the same shuffles, before and now: the strongest test player and one who knows only the genre, and `careful` on more of them
+(health a fight; `own`, with the debts she came with; `none`, owing nobody).
+
+| | acts | through | plain | hard | the last | small losses an act |
+|---|---|---|---|---|---|---|
+| the strongest, Hard, none | 22 | 18, 19 | 11.8, 7.8 | 13.6, 14.8 | 19.8, 22.1 | 11.7, 3.4 |
+| the strongest, Hard, own | 21 | 12, 17 | 13.3, 9.4 | 15.1, 15.9 | 19.8, 22.7 | 12.1, 3.6 |
+| knows the genre, Hard, none | 21 | 16, 17 | 10.5, 8.5 | 12.2, 9.7 | 18.9, 19.6 | 12.2, 3.4 |
+| knows the genre, Hard, own | 20 | 15, 16 | 11.7, 8.8 | 11.5, 11.8 | 19.7, 23.6 | 12.7, 3.4 |
+| `careful`, Hard, none | 124 | 80, 88 | 12.0, 9.2 | 14.4, 15.3 | 20.8, 22.5 | 11.9, 3.4 |
+| `careful`, Hard, own | 118 | 70, 84 | 13.1, 9.6 | 15.2, 17.7 | 23.4, 22.2 | 11.8, 3.4 |
+| the strongest, Regular, none | 20 | 19, 17 | 5.6, 6.1 | 8.3, 7.4 | 16.9, 16.6 | 9.1, 3.4 |
+| knows the genre, Regular, none | 26 | 25, 25 | 5.1, 6.2 | 10.1, 6.9 | 11.7, 12.0 | 7.9, 2.4 |
+
+Of 326 acts on Hard 241 are come through where it was 211, so the act is about nine in a hundred easier, most of that with debts owed; her health as she leaves it is the same. Hard fights and the last one cost what they did or a
+little more, and a plain one what was wanted of it (5 to 10) where it cost 12. Three in ten cost next to nothing, where it was one in ten, and one in eight more than 20, as before. What decides is whether she has Block for the turn she clears a room on: fought in every room from the act's door, a deck that ends its
+turns with next to none pays 24 where it paid 13, and one with 46 or more 11 where it paid 13 (that count is from before those blows that go by her own line had an end).
+An act has 3 small losses in place of 12, half of them the tag's. Nearly half of all runs go through Attendants, a third meet the Collector on his floor, and three in ten meet neither.
+
+*The same look elsewhere.* In Act 2 a plain fight has one or two small losses, half of the health goes past Block, and two rooms charge 5 for a landing (Scouts and The Licensed). In the Last Park nothing small is
+the place's: seven tenths of what it takes is the Receiver's own blow.
+
+*The numbers to turn:* `STEPS_IN[3]` (of his first hit), `BLOWS` and the stairs' `steps` (`mechanics/line/spots3.ts`), `FIST` (`spots-hard.ts`). If the act is to be as hard again as it was, the first of them goes up. What goes by her own line has an end, 48, or the
+biggest landing of a run is what kills her (a line of 27 tricks brought the door down on her for 216). Tried: a blow from both who step in at
+the Forewarned (3 of 25 decks fell there), 12 for each trick at Three Locks (70 in one blow for a line of six), and fists of 12 (5 to 8 health, where a hard fight
+should cost 10).
+
 ## Act 1, room by room
 
 A stranger on Hard, 23 December 2026: "most fights ended with my first or second landing, so I hardly saw what the foes do."
@@ -194,7 +255,7 @@ taken at random 10, cards chosen with care 11. So what she took hardly mattered.
 it, and the ordinary fights of Act 3 showed why. They have three rooms, and no landing does better than a room a turn. A turn that
 cleared one cost any deck 1 to 2 health, for whoever stepped in. A turn that didn't cost 0.9. To be slow was free.
 
-Now it is the other way round. Whoever steps in only taps her (`STEPS_IN`, 1.3 of his first hit before, 0.3 now). A man's first
+Since then it is the other way round. Whoever stepped in only tapped her from that day to 1 January 2027 (`STEPS_IN`, 1.3 of his first hit before, 0.3 then; now it is a blow again, [above](#act-3-without-the-small-losses)). A man's first
 move hits as it did, so her first turn is what it was, and every move after it is at `later`, 5 where it
 was 1.5: a Mummer's Slapstick 45 on Hard, an Attendant's Sweep 45, a Framer's Hang It Up 65. It stands over him for the turn she has to
 answer it. Whoever comes later opens on a hard one: he does nothing the turn he steps in, so she has hers to fell him, and if she
@@ -239,7 +300,8 @@ same hits and the same orders (`ORDERS2`), without the third lot ([Regular](#reg
 
 ## In Act 3 whoever steps in does his own trick
 
-(The tables here and in the next part were counted before the hits moved, on 24 December.)
+(The tables here and in the next part were counted before the hits moved, on 24 December. What a room asks in health has changed since:
+[Act 3 without the small losses](#act-3-without-the-small-losses).)
 
 Act 3's ordinary rooms were a walk for a strong deck. It clears a room a turn, and whoever steps in sits that turn out,
 so in most rooms hardly a foe lived to do what it is there for. More health or harder hits would have ended the middling

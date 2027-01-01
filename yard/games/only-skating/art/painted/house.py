@@ -23,6 +23,7 @@ WHO = {
     "knight": ("knight", 2.2, "stands", "draws"), "wright": ("wright", 1.44, "stands", "second"), "many": ("many", 1.8, "stands", "second"), "brute": ("brute", 2.05, "stands", "draws"),
     "huntsman": ("huntsman", 1.56, "stands", "draws"), "fighter": ("prizefighter", 2.3, "stands", "draws"), "cook": ("cook", 2.5, "stands", "draws"), "plates": ("mummer", 1.8, "stands", "lands"),
     "guard": ("attendant", 2.18, "stands", "draws"), "unpaid": ("unpaid", 1.35, "stands", "hit"),
+    "skinner": ("skinner", 1.47, "stands", "draws"), "weeper": ("weeper", 1.41, "stands", "draws"), "heel": ("heel", 1.41, "stands", "draws"), "two_for_one": ("two_for_one", 1.28, "stands", "draws"),
 }
 #: What does not stand on its foot: the point of it that stays where it is, in shares of its cut (an arm by where it comes out).
 FEET = {"arm_up": (.9, .93), "arm_out": (.94, .5)}
@@ -74,6 +75,7 @@ def packed(all_, name, unit, most=1024, q=88, prints=False):
 def main(raw):
     people = []
     for key, (sheet, high, *two) in WHO.items():
+        if not (OUT / f"{sheet}.webp").exists(): continue
         unit, at = poses_of(sheet); page = Image.open(OUT / f"{sheet}.webp").convert("RGBA"); k = high * UNIT / unit
         for pose, q in zip(("looks", "up"), two):
             x, y, w, h, fx, fy, *_ = at[q]; im = page.crop((int(x), int(y), int(x + w), int(y + h)))
