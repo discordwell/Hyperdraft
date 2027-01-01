@@ -123,7 +123,7 @@ export const nextFrom = (box: DesignBox): number => cornerSizes(box.size.w, fals
 /**
  * Where it stands along a desk's top: how far off the page's right edge, and what it may take from there, both in the page's
  * own px. Before the signs at the page's corner; left of a foe whose signs stand as high there (2026-12-23: it lay over a
- * Bailiff's, and over what his debt asks). `from`: where the place's sentence ends while it stands.
+ * daemon's, and over what his debt asks). `from`: where the place's sentence ends while it stands.
  */
 export function nextAt(box: DesignBox, foes: FightLayout["foes"], next: NextLine | null, from: number = marginOf(box.size.w, false)): { readonly right: number; readonly room: number } {
   const wide = box.size.w, k = unitOf(box), has = nextRoom(box);

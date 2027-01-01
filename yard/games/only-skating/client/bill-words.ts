@@ -140,7 +140,7 @@ export function afterLine(end: Pick<End, "after"> & Partial<Pick<End, "bill" | "
   const costs = [
     ...(ends ? ["end your turn"] : []),
     ...(a.takes > 0 ? [`take ${a.takes}${theirs ? ` ${STEPS_IN}` : inAll ? "" : ownPart(end)}`] : end.gains !== undefined ? [`get ${end.gains} health back`] : []),
-    // "Lose", not "spend": a Bailiff's hook takes a Grip too, where she spends none (T7 r6, first-timer 14).
+    // "Lose", not "spend": a daemon's hook takes a Grip too, where she spends none (T7 r6, first-timer 14).
     ...(a.grip > 0 ? [`lose ${a.grip === 1 ? "a Grip" : `${a.grip} Grip`}`] : []),
     ...(a.wipeOut ? ["wipe out"] : []),
     ...(a.coin > 0 ? [`lose ${a.coin} coin`] : []),

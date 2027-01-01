@@ -164,7 +164,7 @@ export const kindOfFoe = (enemy: string): string | null => {
 /**
  * Scuff's drawn height, as a share of the stage's height, and each figure's in Scuffs: the composed screens' sizes
  * (packet-vigil.md section 4: Scuff 0.279 of the stage, a trooper 0.358, an Unbending Sentry 0.615, a Greedygut 0.586,
- * a Bailiff 0.526, an Attendant 0.483, the Collector 0.494:
+ * a daemon 0.526, an Attendant 0.483, the Collector 0.494:
  * Velvet 1.14, Her Highness 1.95, the Pay Wagon 1.92). A party the look has not built (a plain stand-in) stands by its
  * glance in the bible: a nun, an officer or a priest a head over her, a huntsman or a seer taller, the Teeming a heap.
  */

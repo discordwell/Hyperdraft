@@ -440,7 +440,7 @@ const PER_ACT = 2;
 /**
  * The run's gods between fights, in the shape a fight's `DebtView` has (synthesis 2.7): eight places, two an act, each
  * holding the blessing taken in that act in the order taken; a place left empty goes dark once its act is over. No
- * Bailiff stands between fights.
+ * daemon stands between fights.
  */
 export function godsOfRun(g: Game, act: number, r: DebtRun | null): Gods {
   const blessings = r?.blessings ?? [];

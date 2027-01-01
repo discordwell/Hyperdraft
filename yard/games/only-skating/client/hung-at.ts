@@ -24,7 +24,7 @@ export const besideHim = (l: { readonly foes: readonly unknown[] }): boolean => 
  * pool, always: at the foot of what she rides on, where it fell. So all four are between her and him, smaller. A desk has the
  * height for two rows of them, a phone for one, in the pool as far back as the signs at their feet leave free. Regression (2026-12-24, a
  * first-time player): the stairs hung and stood right behind him, on a phone from the first turn to the last, and the ramp
- * lay behind the Bailiffs. And (filmed, 2026-12-25): with nobody beside him the ramp fell on her and came to lie at his feet.
+ * lay behind the daemons. And (filmed, 2026-12-25): with nobody beside him the ramp fell on her and came to lie at his feet.
  */
 const ASIDES = {
   desk: { size: 0.72, hangs: [{ x: 0.3, y: 0.33 }, { x: 0.352, y: 0.13 }, { x: 0.404, y: 0.33 }, { x: 0.456, y: 0.13 }], stands: [0.315, 0.367, 0.42, 0.472], floors: [FLOOR, FLOOR - 0.09, FLOOR, FLOOR - 0.09] },

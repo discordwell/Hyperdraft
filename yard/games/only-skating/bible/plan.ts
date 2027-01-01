@@ -90,7 +90,7 @@ export const plan: Plan = {
     // 11.3: bargain (bible/forks.json); T5 r7 closed god-tricks on `lead` and spin-on on `tricks`, and the signature line is gone.
     forks: 1,
     // The cards a run can be dealt (the near copies no offer deals, line/cards.ts `OUT`, are not among them); the parts;
-    // the foes of four acts and the Bailiffs; the story's page of fights, its three bosses and the Last Park.
+    // the foes of four acts and the daemons; the story's page of fights, its three bosses and the Last Park.
     cards: Object.values(POOL).filter((c) => c.rarity !== "special").length,
     relics: PART_KEYS.length,
     enemies: FOE_KEYS.length,

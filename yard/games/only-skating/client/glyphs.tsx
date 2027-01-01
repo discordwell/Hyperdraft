@@ -8,8 +8,8 @@
 // - Each kind of trick is its one symbol in its one ink (flip a board going over in pale blue, spin an arrow going round in pale
 //   gold, grind a rail on two posts in amber, Hands an open hand in pale olive), wherever it is shown, and a skate spot's
 //   shape is drawn as the symbol of the kind it helps (the pack's `SHAPE_KIND`; LN616, LN617, LN638).
-// - Each god's mark is its kind's symbol cut as the gods' crack, black at heart and edged in violet (LN624); a debt and a
-//   Bailiff's Dues wear the crack. No other glyph wears the gods' violet.
+// - Each god's mark is its kind's symbol cut as the gods' crack, black at heart and edged in violet (LN624), and a debt
+//   wears the crack. No other glyph wears the gods' violet.
 // - Scuff's own (her health, the map's pen) are her verdigris; every other glyph is the current colour alone, so the page
 //   says whose it is.
 // Inks come from the skin (the colour lint).
@@ -56,7 +56,6 @@ const god = (k: Kind): string => `<g transform="translate(12 12) scale(0.76)">${
 /** A fly from above, its head at `turn` degrees. */
 const fly = (x: number, y: number, turn: number, k: number): string => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${k})">${cut("M0-9.600a2.700 2.700 0 0 1 2.500 3.700C3.300-5 3.600-3.400 3.600-1.400c0 5-1.300 9.600-3.600 9.600s-3.600-4.600-3.600-9.600c0-2 .3-3.600 1.100-4.500A2.700 2.700 0 0 1 0-9.600Z") + cut("M-4.400-3.800L-8.600 5.600c-.7 2.400 1.800 3.600 3.300 2L-3.600 4.400C-4.400 1.800-4.700-1-4.400-3.800ZM4.400-3.800L8.600 5.600c.7 2.400-1.800 3.600-3.300 2L3.600 4.400C4.400 1.800 4.700-1 4.400-3.800Z")}</g>`;
 
-/** The gods' crack through a dark ring: a Bailiff's Dues (the look's chip). */
 
 /** A skate spot's shape, drawn as the symbol of the kind it helps (the pack's `SHAPE_KIND`; LN617, LN638). */
 const spot = (shape: SpotShape, title: string): G => ({ svg: kind(SHAPE_KIND[shape]), title });

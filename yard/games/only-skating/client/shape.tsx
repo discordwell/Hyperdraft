@@ -422,7 +422,7 @@ export function offerOf(o: Observation | null): readonly HubView[] {
 
 // ---- the stage's figures, the page's zones, drops, controls and numbers -----------------------------------------------
 
-/** Figure ids: one per figure, stable while it stands (LN331). A Bailiff who comes in mid-fight has the uid the pack gives him. */
+/** Figure ids: one per figure, stable while it stands (LN331). A daemon who comes in mid-fight has the uid the pack gives him. */
 export const FIG = {
   hero: "hero" as FigureId,
   /** She on a run's last page (stood.ts), where she comes in there anew. */
@@ -662,7 +662,7 @@ export const VALUE = {
  * The glyphs the client draws (glyphs.tsx gives every one, in the packet's line; no part draws a name not here). The
  * shell's plates draw a status by its id, so the pack's status ids are here (line/foes.ts
  * `FOE_STATUS`: `lantern`, `oath`, `cue`, `yanked`, `interest`), and her marks (`grabbed`, `roped`, `whistled`, `marked`, `heckled`, `shorthanded`), a trick of hers that sticks to him (`framed`). Each kind of trick has one symbol everywhere it is shown (LN617): on a
- * card, on the bar, on a spot, on its god's blessings and its Bailiff (`god-<kind>`, the kind's symbol cut as the gods'
+ * card, on the bar, on a spot, on its god's blessings and its daemon (`god-<kind>`, the kind's symbol cut as the gods'
  * crack).
  */
 export const GLYPHS = [
@@ -711,7 +711,7 @@ export type GlyphName = (typeof GLYPHS)[number];
 /** A kind as its glyph (every `Kind` is a glyph name). */
 export const kindGlyph = (k: Kind | null): GlyphName => (k === null ? "plain" : k);
 
-/** A god's mark, by its kind: its blessings and its Bailiff wear it (LN624). */
+/** A god's mark, by its kind: its blessings and its daemon wear it (LN624). */
 export const godGlyph = (k: Kind): GlyphName => `god-${k}`;
 /** What a god hangs over a fight that is his daemon's, by its kind. */
 export const markGlyph = (k: Kind): GlyphName => `mark-${k}`;
@@ -735,10 +735,10 @@ export { partyOfMark } from "../mechanics/line/stops.ts";
  * `art.style`). Exactly one frame carries each tag.
  *   fight  the cold open on the Holy Stair: three troopers of the Levy, a line of three tricks open, a landing marked
  *   hard   the Unbending Captain on the stair (LN281: the knights at full size)
- *   boss   the Pay Wagon with a Bailiff standing for a debt, an Ultimate on the bar to land
+ *   boss   the Pay Wagon with a daemon standing for a debt, an Ultimate on the bar to land
  *   run    Act 1's zine page, three rows walked
  *   home   the stash under the rail: the three first parts, one of which she takes (LN545, LN551)
- *   last   the Last Park (T7 r5; LN613, LN620, LN621): Velvet hanging at 1, Bailiffs on the rails for the debts Scuff
+ *   last   the Last Park (T7 r5; LN613, LN620, LN621): Velvet hanging at 1, daemons on the rails for the debts Scuff
  *          owes, and Skate with her beside the kicktail where the run has earned it
  *   offer  the gods' offer at a Rest (T7 r5; LN577, LN614): two blessings held out, each under its god's mark and name,
  *          the Rest's own choices apart and Walk on plainly a way past (LN597)
@@ -762,7 +762,7 @@ export type PagesBetween = Readonly<Record<"run" | "reward" | "rest" | "fence" |
 /**
  * The game's terms by id (yard/games/only-skating/wiki/terms.ts `terms`, handed to the shell as `words.terms`; LN496,
  * LN606). A rule word in any sentence the shell draws is marked by the registry; a thing on the page that has a meaning
- * and no sentence (a kind on the bar, Grip, the counter, a feat, a god's mark, a debt's crack, a Bailiff's sign) anchors
+ * and no sentence (a kind on the bar, Grip, the counter, a feat, a god's mark, a debt's crack, a daemon's sign) anchors
  * its term by this id, so a hover opens the term's popout and a click its wiki page. Each id is a term of terms.ts.
  */
 export const TERM = {
@@ -862,7 +862,7 @@ export type FightLayout = {
   readonly kerb: { readonly y: number; readonly iron: number; readonly stone: number; /** How far along the page one of its stones ends: hers and the first of theirs, and then each two of theirs. */ readonly joints: readonly number[] };
   /** Scuff: her feet, idle height, and her half of the kerb's stone. */
   readonly hero: { readonly feet: Point; readonly height: number; readonly plate: Rect };
-  /** Each foe in board order: its feet, height, its part of the stone, its intent's anchor and its landing mark's; `ends`: his intent ends at its room's right, before his head; `starts`: it starts at its room's left, behind his head; `asks`: what his debt asks stands over his intent (a Bailiff). */
+  /** Each foe in board order: its feet, height, its part of the stone, its intent's anchor and its landing mark's; `ends`: his intent ends at its room's right, before his head; `starts`: it starts at its room's left, behind his head; `asks`: what his debt asks stands over his intent (a daemon). */
   readonly foes: readonly { readonly uid: number; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point & { readonly ends?: true; readonly starts?: true }; readonly land: Point; readonly asks?: true; /** On a phone: his head, as wide as he is there. */ readonly head?: Rect; /** He has a number of his own at either side of his head (hammers.ts): a blow's stands under them. */ readonly holds?: true; }[];
   /** Her line, its foot where all that stands on the stone has it: on her stone, or on the iron's free end over her health where theirs begins too near to her (kerb-line.tsx). */
   readonly line: Rect & { readonly on: "stone" | "lip" };

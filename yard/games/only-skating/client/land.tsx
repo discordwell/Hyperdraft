@@ -125,7 +125,7 @@ export const holdsOf = (ends: readonly End[], costs: Pick<Costs, "strips" | "pri
  * was in no strip's width, so that it lay on the price before it and the last went off the page.
  * Regression (2026-12-24, two who had beaten the Prizefighter): RIDE ON showed the energy that falls had taken and LAND had no
  * room for it, so riding alone seemed to cost it. The plaster gives way to that and to the flag: a splash says health.
- * Regression (2026-12-24, somebody new, five fights with the Two Brothers): on a phone, and with two Bailiffs beside them, no
+ * Regression (2026-12-24, somebody new, five fights with the Two Brothers): on a phone, and with two daemons beside them, no
  * LAND had the blow that would come back for it, and that is all there is to choose by. The plaster gives way to that too.
  * Regression (2026-12-25, the same page with less health): she lay there in the plaster's place, which had given way, and each
  * of the first three prices lay under the next man's LAND: -73 read as -7.
@@ -229,7 +229,7 @@ const asksOf = (e: End): SpotMark | undefined => (e.trick?.mark !== undefined &&
 const ASKS: ReadonlySet<SpotMark["does"]> = new Set(["coin", "short", "takes"]);
 
 /**
- * A blow that comes back for this landing by the place's own rule (the Bailiffs' hook) stands there as the number of a whole
+ * A blow that comes back for this landing by the place's own rule (the daemons' hook) stands there as the number of a whole
  * fight does, where the landing has none: over their heads is no hit, since they fall, and LAND alone knows of it
  * (2026-12-25, pictures read by somebody new: only the splash's own tip said what 10 of the 12 was).
  */

@@ -150,7 +150,7 @@ type Props = ViewProps<Shape>;
  * 2026-12-15).
  */
 export const OWN_LAYER = { willChange: "transform" } as const;
-/** How large the signs of a debt's price are over the head of the Bailiff who came for it, and beside her. */
+/** How large the signs of a debt's price are over the head of the daemon who came for it, and beside her. */
 const ASKS_PX = { over: 20, beside: 17 } as const;
 /** How high the row of them beside her is: what is told of a sign the first time stands over it. */
 const OWES_HIGH = 40;
@@ -162,7 +162,7 @@ const AIM_RING = 72;
 /** What stands over one of them, as it is drawn: its middle and its foot, how wide and how high. */
 export type OverOne = { readonly uid: number; readonly x: number; readonly foot: number; readonly wide: number; readonly high: number };
 /**
- * Where the Bailiffs wear what their debts ask, over what they will do: on nobody's head and nothing over another, and under
+ * Where the daemons wear what their debts ask, over what they will do: on nobody's head and nothing over another, and under
  * nothing that stands along the page's top, the place's sign, who is next in and the signs at its corner. The others' is beside
  * her (asks.tsx `Owes`).
  */
@@ -469,7 +469,7 @@ function LandAt(props: { readonly actionKey: ActionKey; readonly name: string; r
 /**
  * A figure on the stage as a thing with a meaning (LN496): over the figure, from its head to its feet, its plate's words
  * on a hover and its page on a click (a foe's `e:<id>`, her health's). The 3D stage draws figures the page cannot
- * point at: hovering or clicking a Sister, the Bailiff or Scuff did nothing, and only the plates answered (T7 r5 p1,
+ * point at: hovering or clicking a Sister, the daemon or Scuff did nothing, and only the plates answered (T7 r5 p1,
  * first-timer 2, looker-rules 1). It stands under the plates, the intents and the landing marks, and takes no drop: a
  * drop is read by place (ui/drag.ts). While a card held can be played on the foe, `AimAt` stands there instead.
  */

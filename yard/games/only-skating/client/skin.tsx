@@ -9,7 +9,7 @@
 // - The interface is dark iron and slate, its letters bone, its trim dull brass; panels are flat.
 // - Rose is the war's light alone: a hit, a landing's ring, the rim on a figure. Nobody wears it.
 // - Scuff's is verdigris (her plate, her health, what she is about to touch, her pen on the map).
-// - The gods' is violet on black, theirs alone (a debt, a blessing, a Bailiff's Dues, each god's mark).
+// - The gods' is violet on black, theirs alone (a debt, a blessing, each god's mark).
 // - Each kind of trick has one pale ink, the same wherever the kind is shown (LN617): flip pale blue, spin pale gold,
 //   grind amber, Hands pale olive. No kind wears the gods' violet or Scuff's verdigris.
 // - No ink is red, and the warm inks are small: the grind's amber, the Grip plate, the dull brass trim and the bone of
