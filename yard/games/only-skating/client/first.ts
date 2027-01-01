@@ -41,10 +41,10 @@ const FIRST = Object.entries(FIGHTS).filter(([, f]) => f.act === 1 && (f.first |
 const FIGHT: Waited = { name: "the fight", at: FIRST.flatMap(atFight) };
 const TUTORIAL: Waited = { name: "the tutorial", at: spotsOf(LESSON_FIGHTS).map((spot, i) => ({ spot, people: i === 0 ? LESSON_FOES.map(drawnAs) : [] })) };
 /** The one a run that has begun does open on, while its story is told; null before. */
-function begun(): Waited | null {
+function begun(): (Waited & { /** The heads of her foes, and the hand she is dealt. */ readonly dealt: readonly (string | null)[] }) | null {
   const at = told()?.getSnapshot(), obs = at?.shell.screen === "game" && at.model != null ? pageObs(at.model as Model) : null, enc = obs === null ? null : encounterOf(obs);
   const spot = enc === null ? undefined : SPOT_IDS.find((id) => id === placeIn(enc, obs!.run.act));
-  return enc === null || spot === undefined ? null : { name: "her fight", at: [{ spot, people: enc.enemies.map((e) => drawnAs(e.enemy as string)) }] };
+  return enc === null || spot === undefined ? null : { name: "her fight", at: [{ spot, people: enc.enemies.map((e) => drawnAs(e.enemy as string)) }], dealt: [...headsOf([...new Set(enc.enemies.map((e) => String(e.enemy)))]), ...picturesOf(enc.hand)] };
 }
 
 const missing = (list: readonly (string | null)[]): readonly string[] => list.filter((url): url is string => url !== null && !hasCome(url));
@@ -65,7 +65,7 @@ function firstMinute(): readonly Errand[] {
   const errandsOf = (of: Waited): readonly Errand[] => of.at.map(({ spot, people }) => ({ name: `${of.name} at ${spot}`, go: () => wantSets([spot]).then(() => wantPeople(people)) }));
   const hers: Errand = { name: "her on the title", go: wantHer }, dealt: Errand = { name: "her cards", go: () => ahead(cards) }, print: Errand = { name: "the map", go: () => ahead(map) };
   const stone: Errand = { name: "the kerb", go: () => ahead(kerb) };
-  if (now !== null && told()?.inTutorial() === null) return [...errandsOf(now), stone, dealt, print, ...(slow || sparing() ? [] : [hers])];
+  if (now !== null && told()?.inTutorial() === null) return [...errandsOf(now), stone, { name: "her hand", go: () => ahead(now.dealt) }, dealt, print, ...(slow || sparing() ? [] : [hers])];
   const [first, then] = lessonFirst() ? [TUTORIAL, FIGHT] : [FIGHT, TUTORIAL];
   return [print, stone, ...(slow ? [] : [hers]), ...errandsOf(first), ...(first === FIGHT ? [dealt] : []), ...(sparing() ? [] : [...errandsOf(then), dealt]), ...(slow ? [hers] : [])];
 }
