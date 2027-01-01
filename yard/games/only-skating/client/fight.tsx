@@ -69,7 +69,7 @@ import { bailSays } from "./bill-words.ts";
 import { blowsOn, costsOf, leftsOf, struckBy } from "./costs.ts";
 import type { OverHead } from "./does.tsx";
 import { OverHim, overHigh, overWide, rowsApart } from "./does.tsx";
-import { hangsOn } from "./deeds.tsx";
+import { hangsOn } from "./his-deed.tsx";
 import { Pile, Undo, Wheel } from "./grip.tsx";
 import { Asked, LandComes, LandMark, NoLanding, SKATE_H, SkateMark, holdsOf, landLook } from "./land.tsx";
 import { Board, RideOn } from "./tail.tsx";

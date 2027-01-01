@@ -14,8 +14,8 @@ import { UNREAD_GLYPH, UNREAD_TIP } from "../../../packages/shell/src/ui/plate/I
 import { BlowSplash, Deed, DeedSign, PALE, Plaster, Splash, WOULD_LINE, deedWide, figureOf, seenStar, u } from "./cost.tsx";
 import type { Over, Seen } from "./costs.ts";
 import { HITS, IF_SHE_RIDES } from "./foe-signs.ts";
-import type { Hangs } from "./deeds.tsx";
-import { HangsOn, InOne, hangsWide } from "./deeds.tsx";
+import type { Hangs } from "./his-deed.tsx";
+import { HangsOn, InOne, hangsWide } from "./his-deed.tsx";
 import { Named, useNamed } from "./named.tsx";
 
 /** What one of them will do, and what the blow of one of the gods' hangs on. */
