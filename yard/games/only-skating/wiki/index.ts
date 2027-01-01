@@ -78,16 +78,14 @@ export function caseParts(caseId: string, game: Game): readonly OwnPart[] {
   const [plain, hard] = key === undefined ? [null, null] : [spotSays(key, false), spotSays(key, true)];
   const its = [...hisLots(caseId), ...itsSigns(caseId, game)];
   if (plain === null || hard === null) return its;
-  const { passes } = rowOf(key!)!;
-  return [...its, { title: "The spot", signs: signOf(key!), lines: [plain.says, plain.rule, ...(plain.pays === "" ? [] : [paysSaid(plain.pays)]), ...(hard.rule === plain.rule || hard.rule === "" ? [] : [`On Hard: ${hard.rule}`]), ...(hard.tag === null ? [] : [`${hard.rule === "" ? "On Hard, in its place" : "And on Hard"}: ${hard.tag}`]), ...(passes === undefined ? [] : [`A daemon beside them for a debt is not one of them. ${passes}`])] }];
+  return [...its, { title: "The spot", signs: signOf(key!), lines: [plain.says, plain.rule, ...(plain.pays === "" ? [] : [paysSaid(plain.pays)]), ...(hard.rule === plain.rule || hard.rule === "" ? [] : [`On Hard: ${hard.rule}`]), ...(hard.tag === null ? [] : [`${hard.rule === "" ? "On Hard, in its place" : "And on Hard"}: ${hard.tag}`])] }];
 }
 
-/** The health of one of the gods' daemons, which the debt sets by the act and by where he stands (mechanics/debt/daemons.ts): from the least to the most. */
+/** The health of one of the gods' daemons on his own page, which the debt sets by the act and by where he stands (mechanics/debt/daemons.ts): from the least to the most. A fight of his has each with his own. */
 function health(foe: string, caseId: string | null): string | null {
   const his = daemonOf(game.content.enemies[foe as EnemyId]);
-  if (his === null) return null;
-  const act = /^daemon_(\d)/.exec(caseId ?? "")?.[1];
-  const all = (act !== undefined ? [healthAt(tuned, foe, Number(act), "road", false)] : [1, 2, 3].flatMap((a) => (["road", "gate"] as const).map((at) => healthAt(tuned, foe, a, at, false)))).filter((n) => n > 0);
+  if (his === null || caseId !== null) return null;
+  const all = [1, 2, 3].flatMap((a) => (["road", "gate"] as const).map((at) => healthAt(tuned, foe, a, at, false))).filter((n) => n > 0);
   return all.length === 0 ? null : Math.min(...all) === Math.max(...all) ? String(all[0]) : `${Math.min(...all)} to ${Math.max(...all)}`;
 }
 

@@ -15,7 +15,7 @@ import { wayOf } from "../content/keys.ts";
 import { MAP } from "../content/map.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import type { DaemonKey } from "../mechanics/debt/daemons.ts";
-import { DAEMONS, DOES, HALF, NAMES, SIZES } from "../mechanics/debt/daemons.ts";
+import { DAEMONS, DOES as DEEDS, HALF, NAMES, SIZES } from "../mechanics/debt/daemons.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { askWords } from "../mechanics/feats.ts";
 import { caseLineOf, cardLineOf, foeLineOf, symbolsAt } from "../mechanics/line/data.ts";
@@ -169,8 +169,8 @@ const godName = (k: Kind): string => gods[k].name;
 const MET = { small: "You meet them in Act 1, and before the bigger ones later.", middle: "He stands on the road in Act 2, and in Act 3 before the great one. In Act 1 he is the one beside the boss.", great: "He stands on the road in Act 3, and beside the boss in Acts 2 and 3." } as const;
 /** What each of the gods' own does, and where he is met. */
 const GODS_OWN: Readonly<Record<string, string>> = {
-  ...Object.fromEntries(KINDS.flatMap((k) => SIZES.map((size): [DaemonKey, string] => ((key) => [key, `${capital(godName(k))} sends ${size === "small" ? "them" : "him"} for a debt. ${DOES[key]} ${MET[size]}`])(DAEMONS[k][size])))),
-  [HALF]: `${DOES[HALF]} They were one pink Two-for-One before you felled him.`,
+  ...Object.fromEntries(KINDS.flatMap((k) => SIZES.map((size): [DaemonKey, string] => ((key) => [key, `${capital(godName(k))} sends ${size === "small" ? "them" : "him"} for a debt. ${DEEDS[key]} ${MET[size]}`])(DAEMONS[k][size])))),
+  [HALF]: `${DEEDS[HALF]} They were one pink Two-for-One before you felled him.`,
 };
 /** What makes a foe another than the rest, where its own first rule does not say it; of a boss and of whoever a fight turns on, how he wants to be fought. */
 const RULES: Readonly<Record<string, string>> = {
