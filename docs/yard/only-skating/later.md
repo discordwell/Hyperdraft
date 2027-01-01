@@ -20,6 +20,8 @@ The rest, one line each:
 - An opened gods' row or shop ware keeps its place, dimmed, as on the hammock's page.
 - With a Bailiff come into a full fight some healths stand beside the man's middle; on a phone, in the Bailiffs' own room, who
   comes next touches the place's ring.
+- Two boss parts are worth nothing to the test player, Cargo Shorts and Double Set: -2.6 (±5.7) and -3.3 (±4.6) health at a boss, -0.7 and -1.9 in other fights, where Thin
+  Soles saves 17.6 and 8.7 (1 January 2027, [daemons.md](daemons.md), 5). He may play them badly; nobody has looked.
 - The test player lands a turn too late when the line is already enough and landing costs health, so some fights are counted
   longer than they are.
 - Pictures that look alike: Five-O, Handrail, Salad Grind and No Pads; Cover Shot, Photo Incentive, Hold My Drink and Show Off.
