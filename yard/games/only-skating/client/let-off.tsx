@@ -4,6 +4,7 @@
 
 import type { CSSProperties } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Img } from "../../../packages/shell/src/ui/Img.tsx";
 import { OWNER_LINE } from "../mechanics/debt/said.ts";
 import { PACE } from "./pace.ts";
@@ -38,20 +39,45 @@ const FRAMES = `@keyframes skate-let-off { from { clip-path: ${SHUT} } to { clip
 @keyframes skate-let-off-goes { to { opacity: 0 } }
 @keyframes skate-said-then { from { opacity: 0 } }`;
 
-const sprays = (said: Said | null | undefined): said is Said => said?.ev === "letGo";
+const sprays = (said: Said | null | undefined): said is Said => said?.ev === "letGo" || said?.ev === "beaten";
 /** From its start to when it begins to go. */
 const until = (on: On): number => SKY.comes + SKY.stands[on];
 /** How long the replay keeps the next debt's daemon out for it: he brings a line of his own, which takes its place. */
 export const LET_OFF_MS = until("desk");
 
-/** The words over the sky of `stage`, `top` of its height down. */
+/** How large it is said in plain words, in shares of the page's width; and never smaller than this. */
+const PLAIN = { f: 0.021, least: 17 } as const;
+/** What it means: on the sky too, in the hand of the page. Regression (a stranger's first debt, 2027-01-01): "nobody told me in so many words that it was settled." */
+function Plain(props: { readonly text: string; readonly wide: number; readonly top: number; readonly style: CSSProperties }) {
+  const f = Math.max(PLAIN.least, Math.round(props.wide * PLAIN.f));
+  return (
+    <span data-debt-gone="" className="display" style={{ position: "absolute", left: 0, width: props.wide, top: props.top, display: "flex", justifyContent: "center", alignItems: "center", gap: Math.round(f * 0.4), whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 3px var(--ink)", fontSize: f, lineHeight: 1, pointerEvents: "none", zIndex: "var(--z-live)", ...props.style }}>
+      <span style={{ display: "inline-flex", color: PALETTE.violet }}>
+        <Glyph name="debt" size={Math.round(f * 1.15)} />
+      </span>
+      {props.text}
+    </span>
+  );
+}
+
+/** The words over the sky of `stage`, `top` of its height down: what the god says to a debt he lets go, and in plain words that it is gone; of one who was beaten, that alone. */
 export function LetOff(props: { readonly said: Said | null | undefined; readonly on: On; readonly stage: Rect; readonly wide: number; readonly top: number }) {
-  if (!sprays(props.said)) return null;
-  const line = lineOn(props.said.told ?? OWNER_LINE), k = (props.wide * 0.86) / SPRAYED.w, scale = Math.min((props.wide * 0.86) / line.w, k * LARGER), w = Math.round(line.w * scale), h = Math.round(SPRAYED.h * scale);
+  const { said } = props;
+  if (!sprays(said)) return null;
+  const comes: CSSProperties = { animation: `skate-let-off ${paced(SKY.comes)} linear both, skate-let-off-goes ${paced(SKY.goes)} linear ${paced(until(props.on))} forwards` }, y = props.stage.y + props.stage.h * props.top;
+  if (said.ev === "beaten")
+    return (
+      <>
+        <style>{FRAMES}</style>
+        {said.told !== undefined && <Plain key={said.n} text={said.told} wide={props.wide} top={Math.round(y + 20)} style={comes} />}
+      </>
+    );
+  const line = lineOn(said.told ?? OWNER_LINE), k = (props.wide * 0.86) / SPRAYED.w, scale = Math.min((props.wide * 0.86) / line.w, k * LARGER), w = Math.round(line.w * scale), h = Math.round(SPRAYED.h * scale);
   return (
     <>
       <style>{FRAMES}</style>
-      <Img key={props.said.n} data-let-off="" src={line.src} style={{ position: "absolute", left: Math.round((props.wide - w) / 2), top: Math.round(props.stage.y + props.stage.h * props.top), width: w, height: h, maxWidth: "none", transform: "rotate(-1.6deg)", pointerEvents: "none", zIndex: "var(--z-live)", animation: `skate-let-off ${paced(SKY.comes)} linear both, skate-let-off-goes ${paced(SKY.goes)} linear ${paced(until(props.on))} forwards` }} />
+      <Img key={said.n} data-let-off="" src={line.src} style={{ position: "absolute", left: Math.round((props.wide - w) / 2), top: Math.round(y), width: w, height: h, maxWidth: "none", transform: "rotate(-1.6deg)", pointerEvents: "none", zIndex: "var(--z-live)", ...comes }} />
+      {said.who !== undefined && <Plain key={`plain:${said.n}`} text={`You owe ${said.who.replace(/^The /, "the ")} nothing any more.`} wide={props.wide} top={Math.round(y + h)} style={comes} />}
     </>
   );
 }

@@ -61,7 +61,7 @@ it("nobody is missing: a stage says that it is on its way until all of them are 
   await after(() => comes("player"));
   await vi.waitFor(() => expect(stands()).toEqual(["painted"]));
   // One who walks in later comes as his picture does (cutouts/fight.ts), and nobody goes for it.
-  await after(() => enters("enemy/bailiff_spin"));
+  await after(() => enters("enemy/skinner"));
   expect([stands(), built]).toEqual([["painted"], ["player"]]);
 });
 

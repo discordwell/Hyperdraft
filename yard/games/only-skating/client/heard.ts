@@ -453,7 +453,7 @@ function eventAsks(cue: EventCue, at: At, beats: readonly Beat[]): readonly Ask[
         return [...(breath === 0 ? [] : [{ sound: "wheel.on", rate: 0.8, gain: -3 } satisfies Ask, ...hushed(0, breath)]), { sound: "wheel.round", after: breath, rate: Math.min(1.8, (ROUNDS.ms[0] / roundMs(e, first)) ** 0.7), dip: 6 }];
       }
       if (e.by === LINE && (e.ev === LINE_EV.decayed || e.ev === FOE_EV.polished)) return [{ sound: "line.fall" }];
-      return e.by === DEBT && e.ev === DEBT_EV.letGo ? [{ sound: "debt.goes", dip: 8 }] : [];
+      return e.by === DEBT && (e.ev === DEBT_EV.letGo || e.ev === DEBT_EV.beaten) ? [{ sound: "debt.goes", dip: 8 }] : [];
     }
     case "shuffled":
       return e.from === "discard" ? [{ sound: "cards.shuffle" }] : [];
