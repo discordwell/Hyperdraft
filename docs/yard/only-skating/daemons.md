@@ -120,6 +120,17 @@ catch for Frenzy, More and Up the Sleeve was built and thrown away for that: an 
 The test players weigh a stop by what the debt says of it (`weigh.ts` `stopCosts`, core `run.costs`): what his fight or his mark costs there, and what beating him
 spares them at the boss.
 
+Two sizes were counted in whole runs on Hard, the same starts, by the careful player and the one who only knows the genre (before blows past her Block were taken out of it):
+
+| A blessing held adds | as she likes | every one | none | his blow ended |
+|---|---|---|---|---|
+| nothing | 14 of 39 | 13 of 39 | 3 of 39 | 5 of 51 lost runs |
+| a quarter | 9 of 39 | 8 of 39 | 3 of 39 | 8 of 61 |
+| a half | 8 of 40 | 1 of 40 | 3 of 39 | 17 of 71 |
+
+A half makes taking every one the trap it was meant to be, and shuts the good ending with it, which asks for all eight: the eighth one's daemon would be four and a half times
+himself. So it is a quarter. `perHeld` is the one number to turn.
+
 ### What he costs (1 January 2027)
 
 Health more than the same fight without him, for a first blessing; a fight lost is all the health she began it with. On Hard the decks held two blessings in Act 1 and four or more
