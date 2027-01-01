@@ -224,7 +224,7 @@ it("he gets one turn before his trick counts, and LAND says so: the same line la
 });
 
 // Regression (counted, 2027-01-01): the next came as the room was cleared, so she left two of his people there with 2 and 3 health and built up her
-// line behind her Block: half of his fights in Act 2 went on past nine turns.
+// line behind her Block: nearly half of his fights in Act 2 went on past nine turns.
 it("in his own fight the next steps in as every second turn ends, whoever still stands: so nobody sits his people out, and the button says it", () => {
   for (const act of [2, 3] as const) for (const god of KINDS) {
     let s = withHealth(into(DEBTS[`him-${act}-${god}`]!(1)), 90_000);

@@ -130,7 +130,7 @@ const EVERY = 2;
 /**
  * The turn whose end lets in whoever is next, this one or one to come, where it goes by the turn: in his own fight, on both settings; null anywhere else. Regression
  * (counted, 2027-01-01): they came as the room was cleared, so she left two of his people there with 2 and 3 health, who did her no harm, and built up
- * her line for nine turns: half of his fights in Act 2 went on past nine.
+ * her line for nine turns: nearly half of his fights in Act 2 went on past nine.
  */
 export const nextOnTurn = (es: EncSim): number | null => (debtOf(es)?.here?.is !== "him" ? null : Math.ceil(Math.max(1, es.enc.turn) / EVERY) * EVERY);
 /** So many come at once, as a sentence goes on: "the next steps in", "the next two step in". */
