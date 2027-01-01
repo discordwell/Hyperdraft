@@ -782,6 +782,8 @@ export const LINE_EV = {
   sends: "sends",
   /** They closed in after a landing; n: the hit. */
   closedIn: "closedIn",
+  /** A landing has gone into Old Bellyful, all of it (`line/daemons.ts`); n: so much; about.foe: him. */
+  swallowed: "swallowed",
   /** A god's mark has done what it does (`line/marks.ts`): the axe or the whip comes down, n: the health it takes past her Block; about.own: whose. */
   mark: "mark",
   /** The long hand takes the turn's first trick, gives it back twice as she rides on, or keeps it as she lands; n: its uid. */

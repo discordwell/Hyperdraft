@@ -8,12 +8,13 @@
 // One who stands there for no debt and no card (the Collector's own, content/act3.ts) has his blow and no deed.
 
 import type { EncSim, EnemyUid, FoeAttack, FoeTrait, SizedAttack } from "../../../../packages/core/src/index.ts";
-import { enemyByUid } from "../../../../packages/core/src/index.ts";
-import { DAEMONS, HALF, HALVES, NAMES, daemonAt, daemonOf, healthAt, numberAt, numbersOf } from "../debt/daemons.ts";
+import { emitMech, enemyByUid } from "../../../../packages/core/src/index.ts";
+import { DAEMONS, HALF, HALVES, NAMES, daemonAt, daemonOf, healthAt, nameIn, numberAt, numbersOf } from "../debt/daemons.ts";
 import type { DaemonKey } from "../debt/daemons.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import { daemonBy, daemonsStanding, debtOf } from "../state.ts";
 import type { DaemonNumbers, DaemonOn, DeedView, Ended, LineState, PerAct, Watched } from "../types.ts";
+import { LINE, LINE_EV } from "../types.ts";
 import { lastTrick } from "./effects.ts";
 import { oneWay } from "./payload.ts";
 import { asSheRides, keeps, newKind, watchedOf } from "./watched.ts";
@@ -68,7 +69,9 @@ export function onBelly(es: EncSim, s: LineState, uid: number, n: number): { rea
 /** The landing has come down on him: it lies in his belly, or what lay there is out. */
 export function swallows(es: EncSim, s: LineState, uid: number, n: number): void {
   const on = onBelly(es, s, uid, n);
-  if (on !== null) keeps(s, { belly: { ...watchedOf(s).belly, [uid]: on.belly } });
+  if (on === null) return;
+  keeps(s, { belly: { ...watchedOf(s).belly, [uid]: on.belly } });
+  if (on.deals === 0 && n > 0) emitMech(es, LINE, LINE_EV.swallowed, n, () => `${nameIn(es, uid)} swallows it.`, { foe: uid as EnemyUid });
 }
 
 // ---- Told You So: what he has seen her do ------------------------------------------------------------------------------------

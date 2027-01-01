@@ -69,7 +69,7 @@ import { bailSays } from "./bill-words.ts";
 import { blowsOn, costsOf, leftsOf, struckBy } from "./costs.ts";
 import type { OverHead } from "./does.tsx";
 import { OverHim, overHigh, overWide, rowsApart } from "./does.tsx";
-import { asideOf, hangsOn } from "./his-deed.tsx";
+import { WholeMeals, asideOf, hangsOn } from "./his-deed.tsx";
 import { Pile, Undo, Wheel } from "./grip.tsx";
 import { Asked, LandComes, LandMark, NoLanding, SKATE_H, SkateMark, holdsOf, landLook } from "./land.tsx";
 import { Board, RideOn } from "./tail.tsx";
@@ -1137,6 +1137,7 @@ export function Fight(props: Props) {
       <Foretold.Provider value={said}>
       <style>{WOULD_FRAMES}</style>
       {mech !== null && Object.keys(mech.line.worn).length > 0 && <style>{SCUFFED}</style>}
+      {mech !== null && <WholeMeals line={mech.line} />}
       {/* The stage takes a card dropped on no one: a play with no target. Lit while such a card is held (LN503). */}
       {crowd !== null && <ParkDark foes={enc.enemies} rect={l.stage} />}
       {crowd !== null && <HerHouse n={crowd.n} foes={enc.enemies} line={mech!.line.herLine} draws={m.draws ?? null} over={isOver(enc.enemies, foes, encounterOf(m.obs) === null)} l={l} />}

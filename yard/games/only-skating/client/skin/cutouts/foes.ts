@@ -8,7 +8,7 @@ import { OVER_HIM, cracks } from './cracks.ts';
 import { BOSS_GOES } from '../plays.ts';
 import { SIDE_BY_SIDE } from '../../side-by-side.ts';
 import { inPrint } from '../painted.ts';
-import { BOOT, DIE, LEAVES, RISE, STRIKES, STRIKES_AT, isBelow } from '../below/names.ts';
+import { BOOT, DIE, GULPS, LEAVES, RISE, STRIKES, STRIKES_AT, isBelow } from '../below/names.ts';
 import { treadOf } from '../../people.ts';
 import { heardNow } from '../../touches.ts';
 import { moveMood } from '../../blows.ts';
@@ -187,6 +187,7 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
     // The move he showed last is the one he makes: as he sets out for it nothing is shown any more.
     move = moves.find(([key]) => told?.mood?.[key] === 1)?.[1] ?? move;
     if (act?.name === DIE) { over = true; down(act.at*ENDS.of, ENDS.knees, ENDS.lies, time); return; }
+    if (act?.name === GULPS) { const u = act.at; show(u < .62 ? 'second' : acts.stands, time, u < .62 ? { over: -.05*Math.sin(Math.min(1, u/.2)*Math.PI/2) } : { high: 1-.08*Math.sin(Math.min(1, (u-.62)/.3)*Math.PI), wide: 1+.1*Math.sin(Math.min(1, (u-.62)/.3)*Math.PI) }); return; }
     if (act?.name === LEAVES) { homeward(act.at, time); return; }
     if (act?.name === RISE) {
       // Up out of what lies there; or, where nothing did, out of the ground, and a little over.
@@ -293,7 +294,7 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
     // One who goes nowhere has no steps to be told of, and is told of his blow all the same.
     ...(acts.rooted ? { manned: true as const } : {}),
     footing: { low: GROUND, feet: [[-half, half]] },
-    plays: (name: string) => name === LEAVES ? 'goes' as const : boss ? name === 'defeat' : below ? name === DIE || name === RISE || name === STRIKES : name === RISE && climbs,
+    plays: (name: string) => name === LEAVES ? 'goes' as const : name === GULPS ? true : boss ? name === 'defeat' : below ? name === DIE || name === RISE || name === STRIKES : name === RISE && climbs,
     falls: { knocks: [{ at: FALLS.knees, hard: .4 }, { at: FALLS.lies-20, hard: 1 }] },
     lies: () => 0,
     ...(acts.spare === undefined ? {} : { rises: NEXT.ms }),

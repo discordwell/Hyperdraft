@@ -61,7 +61,7 @@ import { DIPPED, HAULS, PAST } from "../mechanics/line/spots-bosses.ts";
 import { CASTS, SIGNS } from "../mechanics/line/spots-hard.ts";
 import { HALF } from "../mechanics/debt/daemons.ts";
 import { MARK_COMES } from "./mark-hangs.tsx";
-import { BOOT, DIE, GONG, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
+import { BOOT, DIE, GONG, GULPS, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
 import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, TURNS_OVER, fallsBy, guards, goesRound, inLine, isFall, leavesBy, slam, trickFor } from "./skin/plays.ts";
 import type { Downed } from "./skin/tricks.ts";
 import { LET_OFF_MS } from "./let-off.tsx";
@@ -98,6 +98,8 @@ export const HOLD = {
   place: 420,
   /** Something of the place comes to somebody (a bell, the tram): until it is on him, and what it does to him is seen after. */
   comes: 560,
+  /** Old Bellyful swallows a landing. */
+  gulps: 760,
   /** The Wood Chipper chews on what it was fed. */
   chews: 620,
   /** One of the gods' comes in for a debt: until he stands (the last of his way in), and a breath more. What is said of it stands while her cards come (slice.tsx `saidAt`). */
@@ -778,6 +780,9 @@ const metAtOne = (entries: readonly (GameEvent | Block<GameEvent>)[], at: At): n
 function landingBeats(entries: readonly (GameEvent | Block<GameEvent>)[], landed: Mech, at: At): readonly Beat[] {
   const hits = entries.filter((x): x is Of<"hit"> & { readonly target: Extract<UnitRef, { readonly unit: "enemy" }> } => !isBlock(x) && isFoeHit(x)).map((e) => FIG.foe(e.target.uid)), met = metAtOne(entries, at);
   if (met !== null) hits.push(FIG.foe(met));
+  // What goes into his belly is no hit, and she rides at him all the same.
+  const meal = entries.find((x) => !isBlock(x) && isMech(x, LINE, LINE_EV.swallowed));
+  if (meal !== undefined) hits.push(FIG.foe(Number((meal as Mech).about?.foe)));
   // From the last of them she rides home, further off him where she spun on her way there.
   const blowIn = (pose: string): readonly Beat[] => (hits.length === 0 ? [] : [{ beat: "attack", who: HERO, at: [...new Set(hits)], hits: hits.length, swing: "blow", weight: HERO_WEIGHT, ...(endsWith(entries, at) ? { past: true } : { rides: leavesBy(trickFor(pose)) }) }]);
   const landing = cardLanding(landed)?.landing ?? landingOn(at.before, landedOn(entries));
@@ -1228,6 +1233,11 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       return e.about?.relic === "wood_chipper" ? [hold(HOLD.chews, at.level)] : [];
     case LINE_EV.enough:
       return [stamp(HERO, "closing"), hold(HOLD.closing, at.level)];
+    // Old Bellyful opens for it, and it is gone.
+    case LINE_EV.swallowed: {
+      const him = FIG.foe(Number(e.about?.foe));
+      return [{ force: 0.3, jolt: 0, beat: "hit", who: him, amount: e.n, blocked: true, by: null }, { beat: "pose", who: him, pose: GULPS, as: "move", ms: HOLD.gulps }, { beat: "sound", sound: "foe.step.wet", rate: 0.5, gain: 5, after: 160 }, hold(HOLD.gulps, at.level)];
+    }
     // What a god has hung over this fight comes down on her (mark-hangs.tsx): the number stands at her as it is there (the `hp` after it).
     case LINE_EV.mark: {
       const axe = mechOf(at.before ?? at.obs)?.line.mark?.god === "spin";
