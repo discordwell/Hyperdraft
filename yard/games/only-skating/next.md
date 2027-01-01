@@ -3,7 +3,7 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/only-skating/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 1 January 2027, 06:50 UTC.
+Last changed: 1 January 2027, 10:45 UTC.
 
 ## Where it stands
 
@@ -16,6 +16,9 @@ Last changed: 1 January 2027, 06:50 UTC.
   the first time and her hair goes white, the two skate the whole park, the zine's last page, and The Collector with one of his kind on the gallery: "Call it a living exhibit."
 - **What a rule did on 31 December:** the Great No nails up a sign a turn against what she did most, five at the most, never hits her himself and never gets up; the Gunner no longer minds two tricks alike; a Forewarned Spear makes her first trick of each turn score nothing, and
   nobody hides his move. What a sign hits for (`content/act1.ts` `sign`, 8 on Hard and 4 on Regular) is the number to turn. From 48 doors of the careful player on Hard he costs 13.7 health in 2.9 turns, where he cost 16.1 in 3.2.
+- **Act 3 has its small losses in one plain room and one boss only** since 1 January 2027 (the owner: "we can have it occasionally but it's annoying so we should have it be limited"): the price tag at Attendants,
+  and the marks on the Collector's floor. What the other rooms took in threes and sixes past her Block is one blow she sees a turn ahead and can block. Why, room by room, with the counts:
+  [level.md](../../../docs/yard/only-skating/level.md#act-3-without-the-small-losses). What is weak there: the Bailiffs' room, where doing nothing of their kinds for five turns is the plan, and the daemons come next.
 - **Nobody follows her into the dome** ([cast.md](../../../docs/yard/only-skating/cast.md), 3, *What gets loose*): the Levy want her bag in Act 1 and nowhere else, orcs are Act 2's enemies and nothing else, and Act 3 has The Collector's own and what got loose out of his cases.
 - **What a trick throws off is painted too** since 31 December, evening (`client/skin/marks.ts`): the rail under a grind is a picture (`art/painted/rail.py`), and sparks, the strokes of a spin and a flip and the dust are laid on like
   paint, darker at their edges, so that they are seen on the white wall of the pool as on a night. Nothing there is added light any more: on the title its tails were black on the wall.
@@ -90,6 +93,7 @@ From `yard/`, after `pnpm install`:
 |---|---|
 | Can it be played through at all | `node harness/bin/yard.ts playable --game only-skating --out FILE` |
 | Is what the page foretells what happens | `client/test/truth.test.tsx`, whose head says how more fights are dealt, at one place, with one part, or one of them told event by event |
+| Where her health goes in an act, blow by blow, and whether Block could have met it | `node games/only-skating/players/blows.ts --gather --act 3 --player ahead --runs 30 --out games/only-skating/doors.jsonl`, then `--play` of that file (its head says the rest) |
 | Its page | `pnpm client:build --game only-skating`, then `packages/shell/dist/only-skating` |
 | Its tests | the page: `node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts`; the rules: `... run --project game --project game-isolated --tags-filter '!sweep' games/only-skating/test`. What each is for: [tests.md](../../../docs/yard/only-skating/tests.md) |
 | Whole runs, a newcomer who knows such games | `node packages/sim/bin/play-build.ts --game only-skating --tree --player genre --from 0 --runs 20 --out FILE.jsonl` (Hard; with `--regular` Regular) |
@@ -114,7 +118,8 @@ On a machine without a graphics card add `?sharp=0.4` to the page's address: the
 - **By the tenth run nearly everything has been seen** (111 runs in six series, each dealt by the profile the last one left): of about 15 fights one or two are new, of some 55 cards on offer two or three; bosses, blessings,
   foes and parts are as good as all met after nine runs. No stop is an event with a story and a choice. In more than half of all runs one meets Brother Many, the Huntsman, The Great No. That is where the next large thing lies.
 - **A lost run tells late:** on Regular 22 of 34 lost runs came to their last fight with half their health or more.
-- **A big number ends a fight before its rule is asked.** Strong decks clear a room a turn. What helped was a price before the landing (a kind of trick, a place in the room), seen on the map, and not a rule that waits for turn 3.
+- **A big number ends a fight before its rule is asked.** Strong decks clear a room a turn. A rule that waits for turn 3 does nothing. A price for every landing or kind of trick
+  does, but in health it is small, comes every turn and nothing stops it, which the owner found tiresome. What does as well is a real blow from whoever steps in, with its number there from the first turn.
 - **One good landing decides more than ten good picks:** cards chosen well earned the test players little over cards at random until the first offer showed what a deck can be about.
 - **Whoever plays by program lands too late** when the line is already enough and landing costs health, so some fights are counted longer than they are.
 - **The player of `pnpm yard count` does not get to know this game:** after 4,800 fights it wins no more than before. A line is one long thought, and it thinks one turn. Use the players above.
