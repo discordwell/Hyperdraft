@@ -10,7 +10,7 @@ import type { SkateObs } from "./shape.tsx";
 export type Death =
   | "conscripts" | "officers" | "nuns" | "priests" | "knights" | "keepers" | "undercity" | "brutes" | "swarm" | "debtors" | "privateers" | "hunter" | "troupe" | "preserved" | "turncoats" | "seers"
   | "pay_wagon" | "town_clock" | "giant" | "cook" | "prizefighter" | "brother" | "lord" | "lord_deep" | "velvet" | "own_doing"
-  | "skinner" | "hill_bomb" | "butchers_bill" | "weeper" | "good_boy" | "old_bellyful" | "heel" | "seen_it" | "too_much" | "two_for_one" | "fine_print" | "told_you_so" | "receiver";
+  | "skinner" | "hill_bomb" | "butchers_bill" | "weeper" | "good_boy" | "old_bellyful" | "heel" | "seen_it" | "too_much" | "two_for_one" | "fine_print" | "told_you_so" | "her_highness";
 
 const BY: Readonly<Record<FoeKey, Death>> = {
   trooper: "conscripts", unpaid: "conscripts", sergeant: "conscripts", front_trooper: "conscripts", provost: "officers", marshal: "officers", sister: "nuns", wright: "priests", shrine_walker: "priests",
@@ -19,7 +19,7 @@ const BY: Readonly<Record<FoeKey, Death>> = {
   brute: "brutes", crawler: "swarm", swarm_mother: "swarm", bought: "debtors", privateer: "privateers", huntsman: "hunter", mummer: "troupe", critic: "troupe", seer: "seers", deep_trooper: "preserved", deep_brute: "preserved", oathless: "turncoats",
   pay_wagon: "pay_wagon", town_clock: "town_clock", giant: "giant", cook: "cook", prizefighter: "prizefighter", brother: "brother", lord: "lord", lord_collection: "lord", lord_deep: "lord_deep",
   skinner: "skinner", hill_bomb: "hill_bomb", butchers_bill: "butchers_bill", weeper: "weeper", good_boy: "good_boy", old_bellyful: "old_bellyful", heel: "heel", seen_it: "seen_it", too_much: "too_much",
-  two_for_one: "two_for_one", two_for_one_half: "two_for_one", fine_print: "fine_print", told_you_so: "told_you_so", velvet: "velvet", receiver: "receiver",
+  two_for_one: "two_for_one", two_for_one_half: "two_for_one", fine_print: "fine_print", told_you_so: "told_you_so", velvet: "velvet", receiver: "her_highness",
 };
 
 /** All that are painted, each once. */
