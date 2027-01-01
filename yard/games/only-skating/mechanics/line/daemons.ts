@@ -9,7 +9,7 @@
 
 import type { EncSim, EnemyUid, FoeAttack, FoeTrait, SizedAttack } from "../../../../packages/core/src/index.ts";
 import { enemyByUid } from "../../../../packages/core/src/index.ts";
-import { DAEMONS, HALF, HALVES, daemonAt, daemonOf, healthAt, numberAt, numbersOf } from "../debt/daemons.ts";
+import { DAEMONS, HALF, HALVES, NAMES, daemonAt, daemonOf, healthAt, numberAt, numbersOf } from "../debt/daemons.ts";
 import type { DaemonKey } from "../debt/daemons.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import { daemonBy, daemonsStanding, debtOf } from "../state.ts";
@@ -183,6 +183,16 @@ export function deedsNow(es: EncSim, s: LineState): readonly DeedView[] {
 export const comesApartNow = (es: EncSim, fells: readonly number[]): boolean => fells.some((uid) => ((h) => h?.key === DAEMONS.hands.small && h.on !== null)(hisOf(es, uid)));
 /** Whether a landing that fells these, and sends these home, still leaves one of the gods' to come, without the room's own lots: halves, or the next debt's daemon beside a boss. */
 export const moreOfHis = (es: EncSim, fells: readonly number[]): boolean => (debtOf(es)?.waiting.length ?? 0) > 0 || comesApartNow(es, fells);
+
+/** Who of the gods' comes at once as these are felled and those sent home (`went`), each in a sentence: the halves, and beside a boss the next debt's daemon. */
+export function comesThen(es: EncSim, fells: readonly number[], went: ReadonlySet<number>): readonly string[] {
+  const debt = debtOf(es), falls = fells.filter((uid) => !went.has(uid)), apart = falls.filter((uid) => comesApartNow(es, [uid])).length;
+  const gone = daemonsStanding(es).some((x) => x.debt > 0 && (went.has(x.uid) || falls.includes(x.uid))), next = debt?.owed.find((d) => d.id === debt.waiting[0]);
+  return [
+    ...(apart === 0 ? [] : [apart === 1 ? "Two halves climb out of him." : "Two halves climb out of each of them."]),
+    ...(!gone || next === undefined ? [] : [`${NAMES[daemonAt(next.god, es.run.act, "gate")].one} steps in.`]),
+  ];
+}
 
 /** The health of those of them who are still to come: owed from the first turn, so having one come costs the test player nothing. */
 export function daemonsToCome(es: EncSim): number {

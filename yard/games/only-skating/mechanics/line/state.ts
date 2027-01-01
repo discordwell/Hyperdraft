@@ -4,7 +4,7 @@ import type { CardUid, EncSim, Nested } from "../../../../packages/core/src/inde
 import { caseDef, stopAt } from "../../../../packages/core/src/index.ts";
 import { godOfFight } from "../debt/daemons.ts";
 import { part } from "../../content/keys.ts";
-import type { Bar, CaseLine, LineRun, LineState, Remembered } from "../types.ts";
+import type { Bar, CaseLine, LineCard, LineRun, LineState, Remembered } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
 import { refusedNext, tallyAfter } from "./boards.ts";
 import { NO_COMPANY, lineStarts, noCompany } from "./company.ts";
@@ -114,6 +114,8 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
 const list = <T>(v: readonly T[]): T[] => v?.slice();
 const one = <T extends object>(v: T): T => v && { ...v };
 
+const cardOf = (x: LineCard): LineCard => (x.also === undefined ? { ...x, put: { ...x.put } } : { ...x, put: { ...x.put }, also: { ...x.also } });
+
 /**
  * A copy of the line that shares nothing with it that changes (core `Mechanic.copy`): what nests in it, by name. What is only
  * ever given anew (its type is read-only) is shared. `Plain` is why a list added to `LineState` and not to this does not
@@ -123,7 +125,7 @@ export function copyLine(s: LineState): LineState {
   type Plain = Omit<LineState, Nested<LineState>>;
   const c: LineState = {
     ...(s as Plain),
-    cards: s.cards.map((x) => (x.also === undefined ? { ...x, put: { ...x.put } } : { ...x, put: { ...x.put }, also: { ...x.also } })),
+    cards: s.cards.map(cardOf),
     bar: one(s.bar), printed: one(s.printed), did: one(s.did), landedWith: s.landedWith && one(s.landedWith), deathGrip: one(s.deathGrip),
     spot: { ...s.spot, trick: s.spot.trick && { ...s.spot.trick, on: list(s.spot.trick.on) } }, next: { ...s.next, back: list(s.next.back) },
     lifted: list(s.lifted), landedOn: list(s.landedOn), mostTaken: list(s.mostTaken), gotUp: list(s.gotUp), keptDown: list(s.keptDown), biggestOn: list(s.biggestOn), flinch: list(s.flinch), seized: list(s.seized), aimers: list(s.aimers),
@@ -131,6 +133,8 @@ export function copyLine(s: LineState): LineState {
   };
   if (s.arrivals !== undefined) c.arrivals = s.arrivals.slice();
   if (s.owes !== undefined) c.owes = s.owes.slice();
+  // What the long hand has is a card of the line, and its own words still add to it.
+  if (s.watched?.hand != null) c.watched = { ...s.watched, hand: { ...s.watched.hand, card: cardOf(s.watched.hand.card) } };
   return c;
 }
 

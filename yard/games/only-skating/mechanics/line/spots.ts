@@ -31,7 +31,7 @@ import { SPOTS4 } from "./spots4.ts";
 import { HARD_SPOTS } from "./spots-hard.ts";
 import { BOSS_SPOTS } from "./spots-bosses.ts";
 import type { Falls, Rises, Says, SpotAt, SpotBlow, SpotEnd, SpotHeard, SpotMoment, SpotRow } from "./spot-verbs.ts";
-import { LICENCE_TRAIT, TIP_PARTS, callOff, gateOf, greatest, heHitsHer, holdsMark, homeTrait, isHard, keepingOut, kindOf, lost, marksIn, moved, pastShut, payOf, placeCostsHer, placeHits, placeHitsHer, saysLost, showing, stepped, theirs, useMark, waits, walkOff } from "./spot-verbs.ts";
+import { HE_STRIKES, LICENCE_TRAIT, TIP_PARTS, callOff, gateOf, greatest, heHitsHer, holdsMark, homeTrait, isHard, keepingOut, kindOf, lost, marksIn, moved, pastShut, payOf, placeCostsHer, placeHits, placeHitsHer, saysLost, showing, stepped, theirs, useMark, waits, walkOff } from "./spot-verbs.ts";
 
 /** A fight's row by its key ("a2-gap"), or null for one with no trick. */
 export const rowOf = (key: string): SpotRow | null => SPOTS1[key] ?? SPOTS2[key] ?? SPOTS3[key] ?? SPOTS4[key] ?? HARD_SPOTS[key] ?? BOSS_SPOTS[key] ?? null;
@@ -99,15 +99,21 @@ function leavesNobody(es: EncSim, s: LineState, landing: Landing): boolean {
   return (over ? his : es.enc.enemies.map((e) => e.uid as number)).every(down);
 }
 
+/** Whether a landing beats the boss here, though the fight goes on with one of the gods' beside him: the boss's rule is over with him, and does nothing to her any more. */
+const beatsHim = (es: EncSim, s: LineState, l: Landing): boolean => ((bosses) => bosses.length > 0 && bosses.every((uid) => l.fells.includes(uid) && !l.up.includes(uid)))(bossesHere(es, s));
+
 /** The health a landing costs her at the place, or null: nothing where it wins the fight, nor once Bail Money has caught her this turn (`LineState.bailed`). */
 export function landCosts(es: EncSim, s: LineState, landing: Landing): SpotBlow | null {
   const at = here(pastShut(es, landing), s);
-  const blow = s.bailed || leavesNobody(es, s, landing) ? null : (at?.row.landCosts?.(at, landing) ?? null);
+  const blow = s.bailed || leavesNobody(es, s, landing) || beatsHim(es, s, landing) ? null : (at?.row.landCosts?.(at, landing) ?? null);
   return blow === null || blow.n <= 0 ? null : blow;
 }
 /** The place takes it. */
 export const landCost = (es: EncSim, s: LineState, cost: SpotBlow | null): void => {
-  if (cost?.hit === true) placeHitsHer(es, cost.n);
+  if (cost?.by !== undefined) {
+    moved(es, cost.n, 1, () => cost.says, cost.by, HE_STRIKES);
+    heHitsHer(es, cost.by, cost.n);
+  } else if (cost?.hit === true) placeHitsHer(es, cost.n);
   else if (cost !== null) placeCostsHer({ es, s }, cost.n);
 };
 
@@ -179,6 +185,7 @@ export function would(es: EncSim, s: LineState, end: SpotEnd): SpotDid | null {
 
 /** A landing with what it would do at the spot on it; one that keeps the next ones away ends the fight by clearing the room. */
 export function withTrick(es: EncSim, s: LineState, foe: number | null, l: Landing, clears: boolean): Landing {
+  if (!l.endsFight && beatsHim(es, s, l)) return l;
   // One who goes home for the trick is nobody left to fight: the row is asked of the landing as the one that wins.
   const landing = !l.endsFight && openAt(es, s) !== null && leavesNobody(es, s, l) ? { ...l, endsFight: true } : l;
   const trick = would(es, s, foe === null ? { t: "thing", landing } : { t: "land", foe, landing });
@@ -576,7 +583,7 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
     ...(open && row.net !== undefined ? { net: row.net(at) } : {}),
     chalked: open ? (row.chalked?.(at) ?? []) : [],
     who: open ? (row.who?.(at) ?? []) : [],
-    sign: priced(row, isHard(es), at, open ? row.sign(isHard(es), at) : { marks: still === null ? [] : row.sign(isHard(es), at).marks.filter((m) => m.does === "costs") }),
+    sign: priced(row, isHard(es), at, open ? row.sign(isHard(es), at) : { marks: still === null ? [] : row.sign(isHard(es), at).marks.filter((m) => m.does === "costs" || m.does === "hits") }),
   };
 }
 

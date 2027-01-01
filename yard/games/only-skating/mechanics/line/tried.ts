@@ -86,8 +86,9 @@ export function triedNow(es: EncSim, was: LineState, uid: CardUid, goes: number,
     copy = answered(copy, log);
   });
   // Each time as it lies in the line once all of it is done; a card that has landed the line by then lay behind what was in it.
-  const s = lineOf(copy), mine = (all: LineState | null): readonly LineCard[] => (all?.cards ?? []).filter((c) => c.uid === (uid as number));
-  const then = mine(s).slice(mine(was).length), stays = then.length === told.laid.length, laid = told.laid.map((x, i) => ({ own: x.own, card: stays ? then[i]! : x.card }));
+  const s = lineOf(copy), his = s?.watched?.hand != null && was.watched?.hand == null ? [s.watched.hand.card] : [], mine = (all: LineState | null): readonly LineCard[] => (all?.cards ?? []).filter((c) => c.uid === (uid as number));
+  // The turn's first is in the long hand, with all it brings (marks.ts).
+  const then = [...his.filter((c) => c.uid === (uid as number)), ...mine(s).slice(mine(was).length)], stays = then.length === told.laid.length, laid = told.laid.map((x, i) => ({ own: x.own, card: stays ? then[i]! : x.card }));
   const at = stays ? copy : es, line = stays ? s! : { ...was, cards: [...was.cards, ...laid.map((x) => x.card)] }, place = spotCounts(at, line, null);
   const over = (c: LineCard): number => (c.stale === true || !counts(c) ? 0 : c.plain ? 1 : place(c));
   const odd = laid.find(({ card }) => !card.plain && place(card) !== 1);

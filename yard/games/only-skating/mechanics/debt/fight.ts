@@ -19,7 +19,7 @@
 import type { ActionCardDef, Amount, CardFace, CardUid, EncSim, EnemyUid, FallenFoe, Game, HitAnswer, IncomingHit, MechEvent, MechFault, TurnEnd } from "../../../../packages/core/src/index.ts";
 import { addBlock, cardId, createCard, emitMech, gainPlace, opsIn, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
-import { blessingWorks, debtRunOf } from "../state.ts";
+import { blessingWorks, debtRunOf, goesHomeNow } from "../state.ts";
 import type { BlessingId, DebtState, Sends } from "../types.ts";
 import { DEBT, DEBT_EV, DEBT_FOE_EVS, KINDS, LINE, LINE_EV } from "../types.ts";
 import { foe } from "../../content/keys.ts";
@@ -172,7 +172,8 @@ export function debtGone(es: EncSim, s: DebtState, uid: EnemyUid, fallen: Fallen
   // Up again at once, by the line's own rule (Encore): he has not gone.
   if (his === undefined || es.enc.outcome !== null || es.enc.enemies.some((e) => e.uid === uid)) return;
   his.down = true;
-  if (fallen.was.enemy === foe(DAEMONS.hands.small) && !fallen.left) {
+  // One whom the landing's trick sends home goes in one piece, whatever its blow does to him.
+  if (fallen.was.enemy === foe(DAEMONS.hands.small) && !fallen.left && !goesHomeNow(es, uid as number)) {
     const at = es.enc.enemies.findIndex((e) => fallen.behind.includes(e.uid));
     comesApart(es, s, his, at < 0 ? es.enc.enemies.length : at);
   }

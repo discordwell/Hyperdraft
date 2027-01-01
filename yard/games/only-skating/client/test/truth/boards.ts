@@ -103,6 +103,7 @@ export const worn = (g: Game, s: GameState, share: number): GameState =>
 export const goesOn = (g: Game, s: GameState, n: number): GameState => {
   const key = FIGHT_KEYS[(n * 7 + 3) % FIGHT_KEYS.length]!, on = cloneState(s);
   on.run.hp = Math.max(on.run.hp, 40);
+  on.run.act = FIGHTS[key]!.act;
   return nextFight(g, on, fight(key));
 };
 

@@ -1,7 +1,8 @@
-// The price tags in plain rooms of Act 3, on Hard (docs/yard/only-skating/hard-round-3.md): the kind of trick a room is made for costs
-// nothing there, and every other kind has its price, which she pays with the first of it each turn. The tag hangs all fight,
-// whatever becomes of what the place's own row asks. A row says which kind is its own (`SpotRow.priced`); the price, the words,
-// what is paid for this turn and what a card of hers would pay are all from here.
+// The price tag in a plain room of Act 3, on Hard (docs/yard/only-skating/hard-round-3.md): Attendants has it, and no other since
+// 2027-01-01 (the owner, of small losses of health: "we can have it occasionally but it's annoying so we should have it be limited").
+// The kind of trick a room is made for costs nothing there, and every other kind has its price, which she pays with the first
+// of it each turn. The tag hangs all fight, whatever becomes of what the place's own row asks. A row says which kind is its own
+// (`SpotRow.priced`); the price, the words, what is paid for this turn and what a card of hers would pay are all from here.
 
 import type { EncSim } from "../../../../packages/core/src/index.ts";
 import { andList, capitalize } from "../../../../packages/core/src/index.ts";

@@ -177,9 +177,9 @@ const swingsIn = (foes: NonEmpty<FoeKey>, share: number, steps: number): readonl
     return first === undefined ? [] : [{ op: "attack", amount: { base: 0, per: Math.round(first.hit * LEVEL[3].plain.hit * steps * share), of: { count: "enemiesNamed", enemy: foe(k) } }, times: 1 }];
   });
 /** The rooms whose place says itself what stepping in costs her (`swings`, line/spots3.ts): nobody swings as he steps into them. */
-const PLACE_SAYS: ReadonlySet<string> = new Set(["a3-first-brooms", "a3-first-play", "a3-ledges", "a3-seen", "a3-masks", "a3-ditch", "a3-next", "a3-rewrite", "a3-lost"]);
-/** The rooms whose place has a price for every landing or for a trick of the turn: only whoever comes last swings as he steps into them. */
-const PLACE_PRICES: ReadonlySet<string> = new Set(["a3-review", "a3-famous"]);
+const PLACE_SAYS: ReadonlySet<string> = new Set(["a3-first-brooms", "a3-first-play", "a3-ditch", "a3-blind", "a3-next", "a3-lost", "a3-famous"]);
+/** The room of those who hit hardest as they step in: only whoever comes last does. With both of them 3 of 25 decks fell there (2027-01-01). */
+const LAST_ALONE: ReadonlySet<string> = new Set(["a3-masks"]);
 
 /** The worst each of them does, by the move's name. */
 const WORST: Readonly<Partial<Record<FoeKey, string>>> = { oathless: "Great Swing", critic: "Two Rounds", mummer: "Slam", framer: "Drop the Load", deep_attendant: "Sweep", seer: "Turn Back", deep_trooper: "Bayonet", deep_brute: "Finish the Swing" };
@@ -188,7 +188,7 @@ const AT_THEIR_WORST: Readonly<Partial<Record<FoeKey, ActionId>>> = Object.fromE
   FOES3.flatMap((f) => (WORST[f.key] === undefined ? [] : [[f.key, foeDefOf(f).pattern.actions.find((a) => a.name === WORST[f.key])!.id]])),
 );
 const comeIn = (rooms: typeof WAVES3): Readonly<Record<string, readonly Later[]>> =>
-  Object.fromEntries(Object.entries(rooms).map(([k, waves]) => [k, waves.map((foes, i) => ({ foes, opensOn: AT_THEIR_WORST, ...(PLACE_SAYS.has(k) || (PLACE_PRICES.has(k) && i === 0) ? {} : { onIn: { regular: swingsIn(foes, REGULAR.hit[3], STEPS_IN[3]), hard: swingsIn(foes, 1, STEPS_IN[3]) } }) }))]));
+  Object.fromEntries(Object.entries(rooms).map(([k, waves]) => [k, waves.map((foes, i) => ({ foes, opensOn: AT_THEIR_WORST, ...(PLACE_SAYS.has(k) || (LAST_ALONE.has(k) && i === 0) ? {} : { onIn: { regular: swingsIn(foes, REGULAR.hit[3], STEPS_IN[3]), hard: swingsIn(foes, 1, STEPS_IN[3]) } }) }))]));
 
 /** So much of their first hit, for those who step into a hard fight's rooms: more of them come, and the place asks for its own beside them. */
 const glancing = (foes: NonEmpty<FoeKey>, share: number): NonNullable<Later["onIn"]> => ({ regular: swingsIn(foes, REGULAR.hit[3], share), hard: swingsIn(foes, 1, share) });

@@ -15,9 +15,14 @@ import { pane } from './pane.ts';
 export const HOUSE_SAYS = { turned: 'house turned', out: 'house out', leaps: 'house leaps', over: 'house over' } as const;
 
 /** Somebody on the rim: who, where his feet are in the far painting (px of 1200 by 800), and what he has with him, where from his feet it is, in Scuffs, and how large. */
-type Fan = { readonly who: string; readonly at: readonly [number, number]; readonly has?: { readonly cut: string; readonly at: readonly [number, number]; readonly size: number; /** To his eyes and away again. */ readonly weeps?: true } };
+type Fan = { readonly who: string; readonly at: readonly [number, number]; /** How much smaller he is for standing further off. */ readonly far?: number; readonly has?: { readonly cut: string; readonly at: readonly [number, number]; readonly size: number; /** To his eyes and away again. */ readonly weeps?: true } };
 /** From left to right; the first of them stand between Scuff and Her Highness, and they are who turns. */
-const FANS: readonly Fan[] = [
+const ALL: readonly Fan[] = [
+  // The gods' own four, on the rise behind.
+  { who: 'weeper', at: [574, 303], far: .88, has: { cut: 'weeps', at: [-.1, .9], size: .2, weeps: true } },
+  { who: 'heel', at: [598, 292], far: .88 },
+  { who: 'two_for_one', at: [624, 275], far: .88, has: { cut: 'rose', at: [-.5, 1.1], size: .5 } },
+  { who: 'skinner', at: [650, 260], far: .88 },
   { who: 'provost', at: [306, 345], has: { cut: 'weeps', at: [-.2, 1.12], size: .2, weeps: true } },
   { who: 'many', at: [338, 322] },
   { who: 'trooper', at: [374, 311], has: { cut: 'waves', at: [-.45, 1.3], size: .42 } },
@@ -32,8 +37,12 @@ const FANS: readonly Fan[] = [
   { who: 'cook', at: [1122, 228], has: { cut: 'rose', at: [-.7, 1.3], size: .7 } },
   { who: 'guard', at: [1168, 302] },
 ];
+/** Whoever of them is painted. */
+const FANS = ALL.filter((f) => `${f.who}_looks` in HOUSE.cuts);
+/** Who claps two plates, and who has more hands for it than anybody. */
+const CLAPS_HARD: ReadonlySet<string> = new Set(['plates', 'two_for_one']);
 /** One of them after the other, as a whisper goes along a row. */
-const TURNS: readonly number[] = [3, 5, 2, 6, 1, 7, 4, 0];
+const TURNS: readonly number[] = ['sergeant', 'sister', 'trooper', 'brute', 'many', 'huntsman', 'plates', 'two_for_one', 'provost', 'heel'].map((who) => FANS.findIndex((f) => f.who === who)).filter((i) => i >= 0);
 const PICTURE = { wide: 1200, high: 800 } as const, SCUFF = 32;
 /** Out of each god's sign, in the same px: spins, grinds, hands, flips; and how far over to the left. Grinds' hangs behind her, so its hand comes out slanting at her side. */
 const TENS: readonly { readonly cut: string; readonly at: readonly [number, number]; readonly turn: number; /** Once she is down and Velvet stands there. */ readonly after?: number }[] = [
@@ -89,7 +98,7 @@ export function house(far: { readonly z: number; readonly middle: number; readon
       const clapping = now.over > 0 && !still ? 1 : Math.max(0, Math.min(1, (time-claps)*5)*(1-soft((time-claps-CLAPS+.5)/.5)));
       const at = asked.get(HOUSE_SAYS.out)?.where, her = at?.x ?? .65;
       fans.forEach((f, i) => {
-        const { fan, p } = f, [x, y, px] = on(fan.at), looksAtScuff = TURNS.slice(0, turned).includes(i), share = x/(wide*(5-far.z))+.5;
+        const { fan, p } = f, [x, y, px1] = on(fan.at), px = px1*(fan.far ?? 1), looksAtScuff = TURNS.slice(0, turned).includes(i), share = x/(wide*(5-far.z))+.5;
         if (looksAtScuff !== f.was) { f.was = looksAtScuff; f.turned = time; }
         // The painted ones look to the left.
         const to = looksAtScuff || (now.out ? her : .38) < share ? 1 : -1;
@@ -97,7 +106,7 @@ export function house(far: { readonly z: number; readonly middle: number; readon
         // Whoever looks at Scuff comes out of the dusk for it, and into focus.
         f.seen = still ? +looksAtScuff : f.seen+(+looksAtScuff-f.seen)*.12;
         const light = isPrinted() ? 1 : .74+.34*f.seen; p.uniforms.soft.value = (fan.at[0] < 620 ? 1.1 : .7)*(1-f.seen); p.uniforms.tone.value.set(light, light*.985, light*.97);
-        const own = i*1.7, glad = Math.max(clapping, looksAtScuff && time-f.turned < .7 ? 1 : 0), up = glad > .3 && (fan.who === 'plates' ? Math.sin(time*19+own) > 0 : Math.sin(time*4.3+own) > -.35) || (fan.who === 'plates' && now.out > 0 && Math.sin(time*2.4) > .93);
+        const own = i*1.7, glad = Math.max(clapping, looksAtScuff && time-f.turned < .7 ? 1 : 0), up = glad > .3 && (CLAPS_HARD.has(fan.who) ? Math.sin(time*19+own) > 0 : Math.sin(time*4.3+own) > -.35) || (fan.who === 'plates' && now.out > 0 && Math.sin(time*2.4) > .93);
         const hop = glad*Math.abs(Math.sin(time*(5.6+(i%3)*.7)+own))*.2, sways = .022*Math.sin(time*1.15+own);
         p.uniforms.time.value = time;
         f.at.position.set(x, y+hop*SCUFF*px, far.z); f.at.scale.setScalar(SCUFF*px*(1+.12*f.seen));
