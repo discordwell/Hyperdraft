@@ -14,7 +14,12 @@ import { UNREAD_GLYPH, UNREAD_TIP } from "../../../packages/shell/src/ui/plate/I
 import { BlowSplash, Deed, DeedSign, PALE, Plaster, Splash, WOULD_LINE, deedWide, figureOf, seenStar, u } from "./cost.tsx";
 import type { Over, Seen } from "./costs.ts";
 import { HITS, IF_SHE_RIDES } from "./foe-signs.ts";
+import type { Hangs } from "./deeds.tsx";
+import { HangsOn, InOne, hangsWide } from "./deeds.tsx";
 import { Named, useNamed } from "./named.tsx";
+
+/** What one of them will do, and what the blow of one of the gods' hangs on. */
+export type OverHead = Intent & { readonly hangs?: Hangs };
 
 /** A hit more for every trick she played: it is in the splash's number, and its sign stands beside that. */
 const PENANCE = "penance";
@@ -139,13 +144,13 @@ const between = (h: number): number => (h > 50 ? 8 : 5);
  * desk): a small deed was reckoned narrower than it is and the turns somebody waits not at all, so a blow lay on the last sign
  * of the one before him.
  */
-export function overWide(i: Intent | null, over: Over | undefined, stops: boolean, h: number, deed: number): number {
+export function overWide(i: OverHead | null, over: Over | undefined, stops: boolean, h: number, deed: number): number {
   if (i === null) return 0;
   const { spares, blow, about, does } = drawnOf(i, over, stops), n = blow?.n === 0 ? 1 : figureOf(blow?.n ?? null).length;
   const signs = [...about.map((b) => deedWide(deed, 1, b.says.length + (b.less === true ? 1 : 0))), ...does.map((c) => deedWide(deed, IF_SHE_RIDES.has(c.glyph) ? 2 : 1, said(c).length))];
   const off = turnsOff(spares) > 1 ? TURNS_OFF.gap + deedWide(h * TURNS_OFF.of, 0, String(turnsOff(spares)).length) : 0;
   const was = blow?.was === undefined ? 0 : deedWide(h * WAS_OF, 0, wasSays(blow.was).length) + between(h);
-  return was + (i.unread || blow !== undefined || spares !== undefined ? (h * (n > 2 ? 100 : n > 1 ? 86 : 78)) / 68 : -between(h)) + off + signs.reduce((w, x) => w + between(h) + x, 0);
+  return was + (i.unread || blow !== undefined || spares !== undefined ? (h * (n > 2 ? 100 : n > 1 ? 86 : 78)) / 68 : -between(h)) + off + signs.reduce((w, x) => w + between(h) + x, 0) + hangsWide(i.hangs, deed, between(h));
 }
 
 /** How high it is, in the same px: his splash, or the signs of one who has none. */
@@ -171,13 +176,13 @@ export function rowsApart(rows: readonly Row[], to: number, gap: number): Readon
 }
 
 /** All of it over a foe, `h` px high its splash. Nothing for one who does nothing. `stops`: riding takes the turn of one who doesn't hit her. `whole`: all of it is one thing to touch, and that thing's words. */
-export function OverHim(props: { readonly figure: FigureId; readonly uid: number; readonly intent: Intent | null; readonly over: Over | undefined; readonly stops: boolean; readonly h: number; readonly deed: number; readonly whole?: object; readonly style?: CSSProperties }) {
+export function OverHim(props: { readonly figure: FigureId; readonly uid: number; readonly intent: OverHead | null; readonly over: Over | undefined; readonly stops: boolean; readonly h: number; readonly deed: number; readonly whole?: object; readonly style?: CSSProperties }) {
   const { intent: i, uid, h, deed, whole } = props;
   // Its figure first: what he will do never stands over an empty spot (the shell's ui/presence.ts).
   const arrived = useAlong(props.figure);
   if (i === null) return null;
   const { hit, spares, blow, about, does } = drawnOf(i, props.over, props.stops), sign = props.over?.sign;
-  if (!i.unread && blow === undefined && spares === undefined && does.length === 0) return null;
+  if (!i.unread && blow === undefined && spares === undefined && does.length === 0 && i.hangs === undefined) return null;
   return (
     <div role="group" data-intent-of={props.figure} aria-label={i.unread ? UNREAD_TIP.title : "Intent"} {...whole} style={{ display: "flex", alignItems: "center", gap: u(between(h)), ...props.style, ...arrivedStyle(arrived) }}>
       <Whole.Provider value={whole !== undefined}>
@@ -186,6 +191,7 @@ export function OverHim(props: { readonly figure: FigureId; readonly uid: number
       {does.map((c, k) => (
         <Does key={k} chip={c} h={deed} lit={sign !== undefined && sign.is.does === c.glyph && !sign.pale && !sign.would} />
       ))}
+      {i.hangs !== undefined && <InOne.Provider value={whole !== undefined}><HangsOn hangs={i.hangs} h={deed} /></InOne.Provider>}
       </Whole.Provider>
     </div>
   );

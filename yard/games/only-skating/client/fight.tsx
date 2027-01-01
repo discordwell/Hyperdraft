@@ -67,7 +67,9 @@ import { Chipper, REFUSES, feedOf, mealOf } from "./chipper.tsx";
 import { BoardSign, noLanding } from "./board-sign.tsx";
 import { bailSays } from "./bill-words.ts";
 import { blowsOn, costsOf, leftsOf, struckBy } from "./costs.ts";
+import type { OverHead } from "./does.tsx";
 import { OverHim, overHigh, overWide, rowsApart } from "./does.tsx";
+import { hangsOn } from "./deeds.tsx";
 import { Pile, Undo, Wheel } from "./grip.tsx";
 import { Asked, LandComes, LandMark, NoLanding, SKATE_H, SkateMark, holdsOf, landLook } from "./land.tsx";
 import { Board, RideOn } from "./tail.tsx";
@@ -111,7 +113,7 @@ import { CarriedSays, TakesRing, landingMatters, marksOf, placeMatters, sizeOver
 import { deedGlyph, pileShuts, shutsNext, stampNext } from "./shut-out.tsx";
 import { countingLess, pinnedOf, scoringNothing } from "./signs.tsx";
 import { godName } from "./gods.ts";
-import { Asks, Owes, asksSize, asksThen, debtOn, overHis, pricesOver } from "./asks.tsx";
+import { Asks, Owes, asksSize, asksThen, debtOn, overHis, owesBeside, pricesOver } from "./asks.tsx";
 import { knowsPlaying } from "./played.ts";
 import { Foretold, UNSURE, WOULD_FRAMES, wouldPace } from "./num.tsx";
 import { endsOnTheCook } from "./stop-figure.tsx";
@@ -146,6 +148,8 @@ type Props = ViewProps<Shape>;
 export const OWN_LAYER = { willChange: "transform" } as const;
 /** How large the signs of a debt's price are over the head of the Bailiff who came for it, and beside her. */
 const ASKS_PX = { over: 20, beside: 17 } as const;
+/** How high the row of them beside her is: what is told of a sign the first time stands over it. */
+const OWES_HIGH = 40;
 
 /** What the crowd wants and what her board does stand on the iron after the line, and the most each is wide there. */
 
@@ -901,7 +905,11 @@ type ThenOverHim = Partial<Pick<EnemyView, "intent" | "traits">>;
  * that leaves it. Regression (2026-12-24, somebody new to the Gatehouse Clock): a card held up had LAND and RIDE ON at -10 and the
  * sign over the clock at -9.
  */
-export function overHead(e: EnemyView, enc: EncounterView, ends: Pick<ReturnType<typeof endsOn>, "costs" | "lost" | "moves">): Intent | null {
+export function overHead(e: EnemyView, enc: EncounterView, ends: Pick<ReturnType<typeof endsOn>, "costs" | "lost" | "moves">, mech: FightMech | null, then: Numbers["deeds"] | undefined): OverHead | null {
+  const is = meansTo(e, enc, ends), hangs = is === null || is.unread || mech === null || ends.lost.has(e.uid as number) ? null : hangsOn(mech.line.daemons, e.uid as number, then);
+  return hangs === null ? is : { ...is!, hangs };
+}
+function meansTo(e: EnemyView, enc: EncounterView, ends: Pick<ReturnType<typeof endsOn>, "costs" | "lost" | "moves">): Intent | null {
   const uid = e.uid as number, then = ends.moves.get(uid), over = ends.costs.blows.get(uid);
   if (ends.lost.has(uid)) return { chips: [stilledBy(e, enc, true) ?? LOST_CHIP], unread: false };
   const now = intentOf(e, enc, over);
@@ -980,7 +988,7 @@ export function Fight(props: Props) {
   const hits = lineHeld ? [] : willHit(l, box.size.w, 1, pointed);
   const look = landLook(l, { phone: false, w: box.size.w, to: box.size.w - tailW(box) }, holdsOf([...lands.values()], costs, would), text);
   // What each will do, over his head: nobody's over another's, nor under the place's sign.
-  const deed = look.size === "wide" ? 42 : 34, does = new Map(foes.map((e) => [e.uid as number, overHead(e, enc, { costs, lost, moves })]));
+  const deed = look.size === "wide" ? 42 : 34, does = new Map(foes.map((e) => [e.uid as number, overHead(e, enc, { costs, lost, moves }, mech, would?.then.deeds)]));
   const rows = rowsApart(foes.map((e) => ({ f: placeOf(l, e.uid as number), uid: e.uid as number })).map(({ f, uid }) => ({ uid, x: f.intent.x, foot: f.intent.y, wide: overWide(does.get(uid)!, costs.blows.get(uid), stops.has(uid), BLOW_H, deed) * l.u, high: BLOW_H * l.u, from: overFrom(l, f, place), to: overTo(f.intent.y - BLOW_H * l.u, box) })), box.size.w - 8, 8 * l.u);
   const landsAt = (f: FightLayout["foes"][number]) => ({ x: Math.round(f.plate.x + f.plate.w / 2), y: Math.round(LINES.land * l.u) });
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
@@ -1307,7 +1315,7 @@ export function Fight(props: Props) {
       {/* The newest turn's: the control is what is legal now. Drawn from the page's turn while a landing replays, it stood
           disabled with no reason on the screen (screen.pending-choice, 110 faults; the fixer, 2026-12-15). */}
       <Asked onAsk={setAsksRide}>
-        <RideOn form="desk" floor={{ x: besideHer.from, w: besideHer.to - besideHer.from, foot: l.kerb.y - 8 * l.u }} turn={m.obs?.turn ?? null} name={name} price={m.obs?.turn?.sticker == null ? undefined : costs.prices.get(m.obs.turn.sticker)} parts={costs.tail} thing={thing} block={enc.block} open={(mech?.line.cards.length ?? 0) > 0} noGrip={mech?.line.grip === 0 && mech.line.marks.grabbedBy === null} offSign={offSign(mech?.line ?? null, false)} choosing={choice === null ? null : { says: choiceWords(choice), left: choice.remaining, done }} asked={asksFirst(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} playing={theirs || (enc.pending !== null && choice === null) || (store.lesson() !== null && !legal.has(m.obs?.turn?.sticker ?? ""))} hp={m.obs?.run.hp ?? null} />
+        <RideOn form="desk" floor={{ x: besideHer.from, w: besideHer.to - besideHer.from, foot: l.kerb.y - 8 * l.u - (mech !== null && owesBeside(mech.debt, (uid) => rows.has(uid) && !prices.has(uid)).length > 0 ? OWES_HIGH * l.u : 0) }} turn={m.obs?.turn ?? null} name={name} price={m.obs?.turn?.sticker == null ? undefined : costs.prices.get(m.obs.turn.sticker)} parts={costs.tail} thing={thing} block={enc.block} open={(mech?.line.cards.length ?? 0) > 0} noGrip={mech?.line.grip === 0 && mech.line.marks.grabbedBy === null} offSign={offSign(mech?.line ?? null, false)} choosing={choice === null ? null : { says: choiceWords(choice), left: choice.remaining, done }} asked={asksFirst(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} playing={theirs || (enc.pending !== null && choice === null) || (store.lesson() !== null && !legal.has(m.obs?.turn?.sticker ?? ""))} hp={m.obs?.run.hp ?? null} />
       </Asked>
       {mech !== null && <LineHeld line={mech.line} cards={() => laidChips(mech.line, o, [], null)} l={l} wide={box.size.w} strong={over !== null && mark(over)?.strong === true} />}
       <DragLayer

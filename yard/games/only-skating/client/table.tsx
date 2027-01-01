@@ -913,6 +913,23 @@ function drivenOut(enc: EncounterView, l: FightLayout): { readonly scenery?: Rea
  * What the stage stands now (shape.tsx `SceneOf`): Scuff and each foe the presented view still shows, where the layout
  * puts them, on the place's plate; Scuff drawn with the changes of the gods whose blessings she holds (`heroArt`).
  */
+/**
+ * How the deed of one of the gods' daemons stands on his body (skin/cutouts/who.ts): Hill Bomb further back for every turn she has left him
+ * alone, the axe over Butcher's Bill's head or at his hip, Good Boy on his back once her line would fell him, Old Bellyful open once it
+ * would reach what he has in there, and Too Much enchanted with a trick of every kind in it.
+ */
+function deedMood(o: NonNullable<ReturnType<typeof pageObs>>, e: EnemyView): Readonly<Record<string, number>> {
+  const uid = e.uid as number, d = mechOf(o)?.line.daemons.find((x) => x.uid === uid), land = o.turn?.ends.find((x) => x.foe === uid && x.key.startsWith("endTurn:land")), on = land?.took.find((t) => t.uid === uid);
+  if (d === undefined) return {};
+  return {
+    ...((d.left ?? 0) > 0 ? { back: Math.min(3, d.left!) } : {}),
+    ...(d.axe === true ? { axe: 1 } : {}),
+    ...(d.key === "good_boy" && on !== undefined && (on.goes === true || (on.falls && on.up === undefined)) ? { rolls: 1 } : {}),
+    ...(d.under !== undefined && (land?.deals ?? 0) >= d.under ? { open: 1 } : {}),
+    ...((d.held?.length ?? 0) >= KINDS.length ? { spellbound: 1 } : {}),
+  };
+}
+
 export const sceneOf: SceneOf = (m, box) => {
   const o = pageObs(m);
   const enc = laidFoes(m);
@@ -938,7 +955,7 @@ export const sceneOf: SceneOf = (m, box) => {
         const f = placeOf(there, e.uid as number);
         const many = manyOf(e, enc), figure = `${look.figureArt(drawnAs(e))}${many > 1 ? `~${many}` : ""}`, coming = onHisWay(e, m);
         const held = heldNow(e, m.view), ready = held ? HELD : (m.view?.encounter?.turn ?? 0) > enc.turn ? undefined : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
-        const his = { ...(has(e, "in_the_air") ? { air: 1 } : {}), ...(many > 1 ? { bodies: bodiesNow(e, m) } : {}), ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(!held && (m.view?.encounter?.turn ?? 0) <= enc.turn && showsMove(e, enc) ? { [moveMood(e.intent!.name)]: 1 } : {}), ...(e.enemy === "bedtime" ? { late: turnsWaited(now?.statuses ?? e.statuses) } : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
+        const his = { ...(has(e, "in_the_air") ? { air: 1 } : {}), ...deedMood(o, e), ...(many > 1 ? { bodies: bodiesNow(e, m) } : {}), ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(!held && (m.view?.encounter?.turn ?? 0) <= enc.turn && showsMove(e, enc) ? { [moveMood(e.intent!.name)]: 1 } : {}), ...(e.enemy === "bedtime" ? { late: turnsWaited(now?.statuses ?? e.statuses) } : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
         return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(held ? { staysReady: true as const } : {}), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...(waits.includes(e) ? { value: litBy(e.enemy as string)!.dark } : coming ? { value: ON_HIS_WAY.value } : {}) };
       }),
       ...freed(m, enc, there, local),
