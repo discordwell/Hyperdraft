@@ -639,6 +639,13 @@ export const story: Bible = {
     { path: "death/own_doing", text: "Nobody touched her.", story: true },
     { path: "death/weeper", text: "One more verse!", story: true },
     { path: "death/two_for_one", text: "Two for the price of one.", story: true },
+    { path: "death/butchers_bill", text: "Nice and straight.", story: true },
+    { path: "death/old_bellyful", text: "There, there.", story: true },
+    { path: "death/too_much", text: "Do you have it in plum?", story: true },
+    { path: "death/told_you_so", text: "Exactly as drawn.", story: true },
+    { path: "death/seen_it", text: "Seen better.", story: true },
+    { path: "death/fine_print", text: "It did say so, right at the bottom.", story: true },
+    { path: "death/good_boy", text: "He only wanted to say hello.", story: true },
     { path: "death/her_highness", text: "It was beautiful, though. Everybody cried.", story: true },
     // 2026-12-19, LN611 and LN621: the owner's names for the feats, kept as he gave them. The screen's words, T3's rules.
     { path: "feat/four-of-a-kind", text: "Ultimate", story: false },
