@@ -19,10 +19,10 @@ type Fan = { readonly who: string; readonly at: readonly [number, number]; /** H
 /** From left to right; the first of them stand between Scuff and Her Highness, and they are who turns. */
 const ALL: readonly Fan[] = [
   // The gods' own four, on the rise behind.
-  { who: 'weeper', at: [574, 303], far: .88, has: { cut: 'weeps', at: [-.1, .9], size: .2, weeps: true } },
-  { who: 'heel', at: [598, 292], far: .88 },
-  { who: 'two_for_one', at: [624, 275], far: .88, has: { cut: 'rose', at: [-.5, 1.1], size: .5 } },
-  { who: 'skinner', at: [650, 260], far: .88 },
+  { who: 'weeper', at: [574, 314], far: .88, has: { cut: 'weeps', at: [-.1, .9], size: .2, weeps: true } },
+  { who: 'heel', at: [598, 305], far: .88 },
+  { who: 'two_for_one', at: [624, 290], far: .88, has: { cut: 'rose', at: [-.5, 1.1], size: .5 } },
+  { who: 'skinner', at: [650, 274], far: .88 },
   { who: 'provost', at: [306, 345], has: { cut: 'weeps', at: [-.2, 1.12], size: .2, weeps: true } },
   { who: 'many', at: [338, 322] },
   { who: 'trooper', at: [374, 311], has: { cut: 'waves', at: [-.45, 1.3], size: .42 } },
@@ -46,10 +46,10 @@ const TURNS: readonly number[] = ['sergeant', 'sister', 'trooper', 'brute', 'man
 const PICTURE = { wide: 1200, high: 800 } as const, SCUFF = 32;
 /** Out of each god's sign, in the same px: spins, grinds, hands, flips; and how far over to the left. Grinds' hangs behind her, so its hand comes out slanting at her side. */
 const TENS: readonly { readonly cut: string; readonly at: readonly [number, number]; readonly turn: number; /** Once she is down and Velvet stands there. */ readonly after?: number }[] = [
-  { cut: 'ten_spin', at: [396, 352], turn: -.06 }, { cut: 'ten_grind', at: [728, 292], turn: .78, after: -.5 }, { cut: 'ten_hands', at: [952, 362], turn: -.09 }, { cut: 'ten_flip', at: [1126, 268], turn: .07 },
+  { cut: 'ten_spin', at: [396, 366], turn: -.06 }, { cut: 'ten_grind', at: [742, 304], turn: .86, after: -.5 }, { cut: 'ten_hands', at: [952, 362], turn: -.09 }, { cut: 'ten_flip', at: [1126, 268], turn: .07 },
 ];
 /** How long they applaud, s, and when a hand is up and gone again after her leap. */
-const CLAPS = 2.3, HOLDS = { after: .16, apart: .09, up: .26, until: 1.75, down: .3, high: 122 } as const;
+const CLAPS = 2.3, HOLDS = { after: .16, apart: .09, up: .26, until: 1.75, down: .3, high: 158 } as const;
 /** What is thrown, and how far from her feet it comes to lie, in shares of the stage's height; the first wreath nearest. */
 const THROWN: readonly { readonly cut: string; readonly lies?: string; readonly at: number; readonly size: number }[] = [
   { cut: 'wreath', lies: 'wreath_lies', at: -.34, size: .15 }, { cut: 'rose', at: .3, size: .1 }, { cut: 'wreath', lies: 'wreath_lies', at: .47, size: .14 }, { cut: 'bouquet', at: -.5, size: .13 },
@@ -73,7 +73,7 @@ export function house(far: { readonly z: number; readonly middle: number; readon
     return { p, at };
   };
   const fans = FANS.map((fan, i) => ({ fan, ...own(.3+i*.01, people, HOUSE, far.z, .74), thing: fan.has === undefined ? null : own(.305+i*.01, things, HER_THINGS, far.z, .86), faces: 1, was: false, turned: -9, seen: 0 }));
-  const tens = TENS.map((t, i) => ({ t, ...own(.6+i*.01, things, HER_THINGS, far.z, .96) }));
+  const tens = TENS.map((t, i) => ({ t, ...own(.6+i*.01, things, HER_THINGS, far.z, 1.08) }));
   const thrown = THROWN.map((t, i) => ({ t, ...own(8+i*.1, things, HER_THINGS, 2.2, .9), at0: Number.NaN }));
   let wide = 2.56, before = { leaps: 0, out: 0, over: 0 }, seen = false, claps = -9, tensAt = -9, lie = 0;
   const said = (name: string): number => { const a = asked.get(name); return a === undefined ? 0 : 'at' in a ? a.at : a.to; };
