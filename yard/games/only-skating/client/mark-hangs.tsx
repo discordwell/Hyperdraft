@@ -18,7 +18,7 @@ export const MARK_COMES = { spin: 420, flip: 300, after: 620 } as const;
 /** A picture of it, or its sign in ink until that is painted. */
 function Seen(props: { readonly of: MarkView["god"]; readonly name: string; readonly w: number; readonly h: number; readonly flip?: boolean }) {
   const store = useStore(), ground = useThing(props.name), there = store.game.art.picture(`thing/${props.name}`) !== null;
-  return there ? <span style={{ display: "block", width: props.w, height: props.h, background: `${ground} 50% 50% / contain no-repeat` }} /> : <Glyph name={markGlyph(props.of)} style={{ width: Math.min(props.w, props.h), height: Math.min(props.w, props.h), color: "#0b0c10", filter: "drop-shadow(0 0 1px #cfc8b4) drop-shadow(0 0 1px #cfc8b4)" }} />;
+  return there ? <span style={{ display: "block", width: props.w, height: props.h, background: `${ground} 50% 50% / contain no-repeat`, filter: "drop-shadow(0 2px 2px rgba(0,0,0,.6))" }} /> : <Glyph name={markGlyph(props.of)} style={{ width: Math.min(props.w, props.h), height: Math.min(props.w, props.h), color: "#0b0c10", filter: "drop-shadow(0 0 1px #cfc8b4) drop-shadow(0 0 1px #cfc8b4)" }} />;
 }
 
 type At = { readonly mark: MarkView; readonly l: Pick<FightLayout, "hero" | "foes" | "stage" | "u" | "line" | "kerb">; /** What it has just done in the step that plays, and when. */ readonly hung: MarkDone | null };
@@ -56,14 +56,17 @@ function Axe({ mark, l, hung }: At) {
 }
 
 function Whip({ mark, l, hung }: At) {
-  const first = Math.min(...l.foes.map((f) => f.feet.x - f.height * 0.3)), x = (l.hero.feet.x + l.hero.height * 0.4 + first) / 2, size = Math.min(largeOf(l) * 0.9, (first - l.hero.feet.x) * 0.5), y = l.stage.y + l.stage.h * 0.1;
+  const first = Math.min(...l.foes.map((f) => f.feet.x - f.height * 0.3)), x = (l.hero.feet.x + l.hero.height * 0.4 + first) / 2, size = Math.min(largeOf(l) * 1.25, (first - l.hero.feet.x) * 0.62), y = l.stage.y + l.stage.h * 0.1;
   const ms = MARK_COMES.flip + MARK_COMES.after, hit = MARK_COMES.flip / ms, coil = useDoes(hung, "strikes", () => [{ opacity: 1, transform: "none" }, { opacity: 1, transform: "rotate(14deg) scale(1.08)", offset: hit * 0.8 }, { opacity: 0, offset: hit * 0.82 }, { opacity: 0, offset: 0.7 }, { opacity: 1, transform: "none" }], ms);
   const crack = useDoes(hung, "strikes", () => [{ opacity: 0 }, { opacity: 0, transform: "scaleX(.3)", offset: hit * 0.8 }, { opacity: 1, transform: "scaleX(.9)", offset: hit * 0.84 }, { opacity: 1, transform: "none", offset: hit }, { opacity: 1, offset: 0.62 }, { opacity: 0, offset: 0.7 }, { opacity: 0 }], ms);
-  const reach = x + size * 0.3 - l.hero.feet.x;
+  // Cracked, it goes from where its handle hangs down to her body.
+  const handle = { x: x + size * 0.42, y: y + size * 0.2 }, to = { x: l.hero.feet.x + l.hero.height * 0.08, y: l.hero.feet.y - l.hero.height * 0.6 }, reach = Math.hypot(handle.x - to.x, to.y - handle.y), falls = (Math.atan2(to.y - handle.y, handle.x - to.x) * 180) / Math.PI;
   return (
     <span data-hangs-over="flip" style={over(x, y)}>
       <span ref={coil} style={{ position: "absolute", left: -size / 2, top: 0, transformOrigin: "60% 20%" }}><span style={{ display: "block", transformOrigin: "60% 20%", animation: `only-skating-sways ${mark.due ? 1.1 : 3.8}s ease-in-out infinite alternate`, ["--sway" as string]: mark.due ? "4deg" : "2deg" }}><Seen of="flip" name="mark_whip" w={size} h={size} /></span></span>
-      <span ref={crack} style={{ position: "absolute", right: -size * 0.3, top: size * 0.16, opacity: 0, transformOrigin: "100% 50%" }}><Seen of="flip" name="mark_whip_out" w={reach} h={reach * 0.34} /></span>
+      <span style={{ position: "absolute", left: handle.x - x, top: handle.y - y, rotate: `${-falls}deg` }}>
+        <span ref={crack} style={{ position: "absolute", right: 0, top: -reach * 0.07, opacity: 0, transformOrigin: "100% 50%" }}><Seen of="flip" name="mark_whip_out" w={reach} h={reach * 0.14} /></span>
+      </span>
     </span>
   );
 }

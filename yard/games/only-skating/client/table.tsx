@@ -905,7 +905,7 @@ function freed({ obs, view: v }: Presented, enc: EncounterView, there: FightLayo
 }
 
 /** How many of those who are one foe are still there. */
-const bodiesNow = (e: EnemyView, m: Parameters<SceneOf>[0]): number => mechOf(m.obs ?? m.shown)?.debt.daemons.find((d) => d.uid === (e.uid as number))?.bodies ?? 1;
+const bodiesNow = (e: EnemyView, m: Parameters<SceneOf>[0]): number => Math.max(1, (mechOf(m.shown ?? m.obs)?.debt.daemons.find((d) => d.uid === (e.uid as number))?.bodies ?? 1) - (m.sent ?? []).filter((uid) => uid === (e.uid as number)).length);
 
 /** Whoever was to be at a daemon's stop lies about on its ground (skin/cutouts/driven-out.ts): who, how high one of them would stand, and where the floor is, in shares of the stage. */
 function drivenOut(enc: EncounterView, l: FightLayout): { readonly scenery?: Readonly<Record<string, string | number>> } {

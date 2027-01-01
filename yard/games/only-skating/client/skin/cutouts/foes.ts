@@ -69,7 +69,7 @@ const NEXT = { ms: 1250, from: 1.5, aside: [.42, -.5] } as const;
 /** How long the last blow stays a graphic, ms from the hit: he is on his knees at 700 and lies at 1100 (../plays.ts `BOSS_GOES`). */
 const GRAPHIC = 1300, STILL = 600;
 /** How long one of several who are one foe takes to walk off who is sent home, s. */
-const GOES_HOME = 1.5;
+const GOES_HOME = 1;
 /** One who is let go or sent home: he turns on his heel in so much of it, and is so far off to the right by its end, in his heights, by so many steps. */
 const HOMEWARD = { turns: .14, far: 4.4, steps: 7 } as const;
 /** How long a crack shakes him, s. */
@@ -129,16 +129,17 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
     if (many > 1) beside(pose, how, time);
   }
   /** Those beside him, each a little smaller and a breath behind; whoever has been sent home walks off to the right as the others stay. */
-  let bodies = many;
+  let bodies = many, away = false;
   function beside(pose: string, how: Held, time: number): void {
     him.mesh.position.x += -(many-1)/2*SIDE_BY_SIDE;
     mates.forEach((m, i) => {
       if (i+1 >= bodies && m.left < 0) m.left = time > 0 ? time : 0; else if (i+1 < bodies) m.left = -1;
       const gone = m.left < 0 ? 0 : time > 0 ? (time-m.left)/GOES_HOME : 1, off = gone > 0 && acts.goes !== undefined && m.one.has(acts.goes);
-      m.one.mesh.visible = gone < 1; m.one.uniforms.time.value = time; m.one.uniforms.dark.value = him.uniforms.dark.value; m.one.uniforms.grounded.value = him.uniforms.grounded.value;
+      // The others set out for her meanwhile, and he is none of them: what they carry along of him by then is out of the picture.
+      m.one.mesh.visible = gone < 1 && !(gone > .55 && away); m.one.uniforms.time.value = time; m.one.uniforms.dark.value = him.uniforms.dark.value; m.one.uniforms.grounded.value = him.uniforms.grounded.value;
       if (!m.one.mesh.visible) return;
       m.one.show(off ? acts.goes! : pose, off ? { over: .03*Math.abs(Math.sin(gone*18)) } : { ...how, over: (how.over ?? 0)+(time > 0 ? .012*Math.sin(time*1.3+i*2) : 0), high: (how.high ?? 1)*(1-.035*(i+1)), wide: (how.wide ?? 1)*(1-.035*(i+1)) });
-      m.one.mesh.position.x += m.at+gone*gone*2.6;
+      m.one.mesh.position.x += m.at+3.4*gone**1.4;
     });
   }
   function down(ms: number, knees: number, lies: number, time: number): void {
@@ -177,7 +178,7 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
   }
   const inner: Cast['animate'] = (time, attack, hit, act, told) => {
     if (acts.shadow !== undefined && time > 0) wall ??= shades(acts.shadow);
-    if (many > 1) bodies = Math.round(told?.mood?.['bodies'] ?? many);
+    if (many > 1) { bodies = Math.round(told?.mood?.['bodies'] ?? bodies); away = told?.swing != null || told?.steps != null; }
     const swing = told?.swing, steps = told?.steps, felled = told?.felled ?? null;
     if (acts.last) {
       // On a stage that stands still he lies as soon as he is hit: one cut to the graphic, and one back as the next picture is drawn after `STILL`.

@@ -243,7 +243,8 @@ export const LEAST_HERO = 1 / 14;
 /** The least the tallest of a fight's foes is, up to three of them, with who stands on him. */
 const LEAST_FOE = 1 / 7;
 /** Whose face is the fight: as large as the page has room for up to so much of its height, and what he does beside him, so far from his middle in shares of his height. */
-const FACES: Readonly<Record<string, { readonly high: number; readonly side: number }>> = { town_clock: { high: 0.32, side: 0.3 }, giant: { high: 0.27, side: 0.3 }, prizefighter: { high: 0.32, side: 0.3 }, receiver: { high: 0.42, side: 0.34 }, velvet: { high: 0.36, side: 0.3 } };
+const FACES: Readonly<Record<string, { readonly high: number; readonly side: number }>> = { town_clock: { high: 0.32, side: 0.3 }, giant: { high: 0.27, side: 0.3 }, prizefighter: { high: 0.32, side: 0.3 }, receiver: { high: 0.42, side: 0.34 }, velvet: { high: 0.36, side: 0.3 },
+  butchers_bill: { high: 0.3, side: 0.34 }, old_bellyful: { high: 0.3, side: 0.34 }, too_much: { high: 0.32, side: 0.3 }, told_you_so: { high: 0.32, side: 0.3 } };
 /** Who of them stands there alone; and how far over it Velvet's wheels are, a share of the stage's height (the owner, 31 December 2026: "remember that Velvet can't touch the ground!"). Her Highness is painted so. */
 const OVER_THE_FLOOR: ReadonlySet<string> = new Set(["velvet", "receiver"]), VELVET_OVER = 0.06;
 /** The last boss of the game stands among daemons twice her weight: on a phone, where all of them are small, larger than the largest of them by so much. */
