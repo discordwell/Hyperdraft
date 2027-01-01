@@ -58,7 +58,7 @@ export function highness(key: string, url: string, sheet: Sheet): Cast {
   let high = .32, flown = false;
   const meets = (told: Told | null | undefined): number => { const s = told?.swing; if (s?.tall === undefined) return high; const [, , , tall, , fy, tip] = cutOf('draws'); return high = Math.max(0, (s.rises ?? 0)+s.tall*.46-(fy-tip*tall)/sheet.unit); };
   /** A pose nobody has painted yet is the one nearest to it. */
-  const posed = (pose: string): string => (her.has(pose) ? pose : pose === 'kneels' || pose === 'lies' ? (her.has('hit') ? 'hit' : 'stands') : 'stands');
+  const posed = (pose: string): string => (her.has(pose) ? pose : 'stands');
   const show = (pose: string, held: Held = {}): void => her.show(posed(pose), held);
   /** Round on her toe: what is painted is her from the front of a turn, and she is seen from each side in it. */
   const spins = (turns: number, held: Held = {}): void => { const c = Math.cos(turns*Math.PI*2); show('hit', { ...held, wide: (held.high ?? 1)*(.24+.76*Math.abs(c)), flip: c < 0 }); };
@@ -111,7 +111,9 @@ export function highness(key: string, url: string, sheet: Sheet): Cast {
     if (ends || felled || over) {
       over = ends || over;
       const ms = ends ? act.at*BOSS_GOES.ms : over ? 9999 : felled!.ms;
-      if (ms < SWAN.sinks) spins(ms/170, { high: 1+.05*soft(ms/SWAN.sinks) });
+      // Until that is painted she goes over all of a piece, arms up.
+      if (!her.has('lies') && ms >= SWAN.sinks) { show('stands', { turn: -1.44*soft((ms-SWAN.sinks)/(SWAN.lies-SWAN.sinks))**2, about: [.1, .03] }); up.position.y = AIR; }
+      else if (ms < SWAN.sinks) spins(ms/170, { high: 1+.05*soft(ms/SWAN.sinks) });
       // Her arms go as a swan's wings do, slower each time, and then she has it perfectly still.
       else if (ms < SWAN.lies) { const u = (ms-SWAN.sinks)/(SWAN.lies-SWAN.sinks); show('kneels', { at: [-SWAN.aside*soft(u), 0], gives: .03*Math.sin(u*Math.PI*5)*(1-u), over: .03*Math.sin(u*Math.PI*3)*(1-u) }); up.position.y = AIR+(lifted-AIR)*(1-soft(u*2)); }
       else { show('lies', { at: [-SWAN.aside, 0] }); up.position.y = AIR; }
