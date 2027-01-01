@@ -1345,18 +1345,21 @@
     }
    },
    {
+    "size": 1.01,
     "poses": {
      "lands": "a high kick forward from one toe, the other leg shot out straight like a battering ram, arms still graceful, still smiling.",
      "second": "a deep perfect curtsey, one leg far behind her, both arms spread like wings, head bowed, smiling."
     }
    },
    {
+    "size": 1.08,
     "poses": {
      "takes": "an arabesque: on one toe she leans far forward to the left, one leg stretched high behind her, one arm reaching out as far as it goes, the fingers just closing on something small.",
      "hit": "a whirling turn on one toe, tutu and wings flung out flat all round her, one foot at her knee, arms crossed over her chest."
     }
    },
    {
+    "size": 1.05,
     "poses": {
      "kneels": "the dying swan: she has sunk down over one stretched leg, folded forward over it, both arms crossed at the wrists before her, head on her arms.",
      "lies": "she lies quite still on her side in the same perfect line, as if laid there, tutu like a fan, eyes shut, smiling."
@@ -1528,6 +1531,7 @@
     }
    },
    {
+    "size": 1.05,
     "poses": {
      "hit": "he is hit and thrown back, one hoof in the air, a knee pad flying off his belt.",
      "lies": "he lies flat on his back, hooves up, the sword standing upright in the ground beside him.",
@@ -1595,6 +1599,7 @@
     }
    },
    {
+    "size": 1.03,
     "poses": {
      "hit": "he is hit in the belly and folds over it, flies scattering, mildly surprised.",
      "lies": "he sits on the ground with his legs apart, slumped forward, done for, still with his tired grin.",
@@ -1662,6 +1667,7 @@
     }
    },
    {
+    "size": 1.08,
     "poses": {
      "hit": "she is hit in the middle of a turn and bends back like a bow, one arm over her eyes as on a stage.",
      "lies": "she lies as a ballerina dies, folded forward over one stretched leg, the claw open beside her.",
@@ -1730,6 +1736,7 @@
     }
    },
    {
+    "size": 1.18,
     "poses": {
      "hit": "he is hit and begins to tear down the middle from top to bottom, bright blue inside, arms in all directions.",
      "lies": "only his skin is left: an empty pink sack on the ground, turned inside out and blue within, its hands still holding out a key and a coin.",

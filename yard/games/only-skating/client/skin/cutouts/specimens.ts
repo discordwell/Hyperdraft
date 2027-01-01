@@ -10,8 +10,8 @@ import { pane } from './pane.ts';
 
 /** The place they stand in (../../spots.ts). */
 export const SPECIMENS = 'empty';
-/** How wide a base is and how high, in the heights of whoever stands on it. */
-const BASE = { wide: .62, high: .085 } as const, LABEL = { wide: .2, high: .05 } as const;
+/** How wide a base is and how high the sand on it lies, in the heights of whoever stands on it; and his label. */
+const BASE = { wide: .66, sand: .062 } as const, LABEL = { wide: .15, high: .07 } as const;
 /** What is left of their case, where across the stage it lies and how wide each piece is, in heights of the stage. */
 const SHARDS: readonly (readonly [across: number, wide: number, turn: number])[] = [[.47, .13, .1], [.63, .09, 2.9], [.82, .15, -.2], [.94, .1, 3.3]];
 
@@ -25,9 +25,10 @@ export function onBase(cast: Cast): Cast {
   const stands = cast.root.children[0];
   if (stands === undefined || specimenPictures().length === 0) return cast;
   const base = thing('base', -.4), label = thing('label', -.3);
-  base.show('base', { ...fits('base', BASE.wide, BASE.high), at: [0, -BASE.high] });
-  label.show('label', { ...fits('label', LABEL.wide, LABEL.high), at: [0, -BASE.high*.86] });
-  label.mesh.position.z = .001; stands.add(base.mesh, label.mesh); stands.position.y += BASE.high*stands.scale.y;
+  const [, , w, h] = CASE_THINGS.cuts.base;
+  base.show('base', { ...fits('base', BASE.wide, BASE.wide*h/w), at: [0, -BASE.sand] });
+  label.show('label', { ...fits('label', LABEL.wide, LABEL.high), at: [-.02, -BASE.sand-.006] });
+  label.mesh.position.z = .001; stands.add(base.mesh, label.mesh); stands.position.y += BASE.sand*stands.scale.y;
   return cast;
 }
 

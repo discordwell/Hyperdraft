@@ -9,7 +9,9 @@ import type { SkateObs } from "./shape.tsx";
 
 export type Death =
   | "conscripts" | "officers" | "nuns" | "priests" | "knights" | "keepers" | "undercity" | "brutes" | "swarm" | "debtors" | "privateers" | "hunter" | "troupe" | "preserved" | "turncoats" | "seers"
-  | "pay_wagon" | "town_clock" | "giant" | "cook" | "prizefighter" | "brother" | "lord" | "lord_deep" | "velvet" | "own_doing";
+  | "pay_wagon" | "town_clock" | "giant" | "cook" | "prizefighter" | "brother" | "lord" | "lord_deep" | "velvet" | "own_doing"
+  // The gods' daemons (1 January 2027), each kind its own.
+  | "skinner" | "weeper" | "heel" | "two_for_one" | "her_highness";
 
 const BY: Readonly<Record<FoeKey, Death | null>> = {
   trooper: "conscripts", unpaid: "conscripts", sergeant: "conscripts", front_trooper: "conscripts", provost: "officers", marshal: "officers", sister: "nuns", wright: "priests", shrine_walker: "priests",
@@ -17,7 +19,7 @@ const BY: Readonly<Record<FoeKey, Death | null>> = {
   many: "undercity", handful: "undercity", bedtime: "undercity", quiet: "undercity", inspector: "undercity", lost: "undercity", old_no: "undercity", no_spin: "undercity", no_grind: "undercity", no_hands: "undercity", no_flip: "undercity",
   brute: "brutes", crawler: "swarm", swarm_mother: "swarm", bought: "debtors", privateer: "privateers", huntsman: "hunter", mummer: "troupe", critic: "troupe", seer: "seers", deep_trooper: "preserved", deep_brute: "preserved", oathless: "turncoats",
   pay_wagon: "pay_wagon", town_clock: "town_clock", giant: "giant", cook: "cook", prizefighter: "prizefighter", brother: "brother", lord: "lord", lord_collection: "lord", lord_deep: "lord_deep",
-  bailiff_spin: null, bailiff_grind: null, bailiff_hands: null, bailiff_flip: null, velvet: "velvet", receiver: null,
+  bailiff_spin: "skinner", bailiff_grind: "weeper", bailiff_hands: "two_for_one", bailiff_flip: "heel", velvet: "velvet", receiver: "her_highness",
 };
 
 /** All there are, each once. */
