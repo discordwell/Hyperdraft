@@ -634,7 +634,7 @@ function godTrickWords(trick: GodTrick | null, holds: number, held: number): str
   if (trick === "deadHang" && held === 0) return "";
   if (trick === "deadHang") return `Your hand tricks hold off the closing-in hit: ${GOD_TRICK_NAME.deadHang}, ${holds <= 0 || holds === held ? `${held} hanging` : `${holds} more hanging, ${held} in all`}.`;
   if (trick === "lastRail") return `Your grinds keep your Block: ${GOD_TRICK_NAME.lastRail}.`;
-  if (trick === "fourUnder") return `Your flips keep the bar: ${GOD_TRICK_NAME.fourUnder}.`;
+  if (trick === "fourUnder") return `Your flips keep every symbol in your line: ${GOD_TRICK_NAME.fourUnder}.`;
   return "";
 }
 
@@ -841,7 +841,7 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
     out.push(`The line: ${v.cards.map((c) => `${c.name} ${c.points}`).join(", ")}${none > 0 ? `, and ${none} without a card` : ""}. ${v.points.tricks} in tricks${plain}.`);
   }
   const bar = barWords(v.bar);
-  out.push(`  The bar: ${bar === "" ? "empty" : bar}.${v.lead === null ? "" : ` ${capitalize(KIND_WORD[v.lead].many)} lead.`}`);
+  out.push(`  Its symbols: ${bar === "" ? "none" : bar}.${v.lead === null ? "" : ` ${capitalize(KIND_WORD[v.lead].many)} lead.`}`);
   if (v.inHand !== null) out.push(`  In your hand, for a landing: ${barWords(v.inHand) || "nothing"}.`);
   if (v.times.parts.length > 0) out.push(`  The multiplier: ×${large(v.times.n)}, made of ${partsSaid(v.times.parts)}.`);
   if (v.grip > 0) out.push(`  Grip: ${v.grip}.`);

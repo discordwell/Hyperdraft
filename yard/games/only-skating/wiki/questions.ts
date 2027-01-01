@@ -302,7 +302,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "keep-the-line",
       q: "Do I lose my line if I don't land?",
-      a: "No. Every card and every point stays up. You lose some symbols off the bar, and the foes hit you harder each turn you wait.",
+      a: "No. Every card and every point stays up. You lose some symbols off your line, and the foes hit you harder each turn you wait.",
       also: ["Do I lose my line if I ride on?", "Do I lose my line when I ride?", "Do I lose my points if I ride on?", "Do I lose my points when I ride?", "Do I lose my line at the end of my turn?", "What happens to my line if I ride on?", "What happens to my line at the end of the turn?", "Does my line reset every turn?"],
     },
     {
@@ -342,9 +342,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "line-next-fight",
       q: "Does my line carry over to the next fight?",
-      a: `No. When the fight is won the line and the bar are gone, and the next one starts with nothing up. With ${PARTS.long_ride_home.name} you keep a bar: if you win after turn 1, the next fight starts with the bar you had when you could first have won.`,
+      a: `No. When the fight is won the line is gone, and the next one starts with nothing up. With ${PARTS.long_ride_home.name} you keep its symbols: if you win after turn 1, the next fight starts with those you had when you could first have won.`,
       also: [
-        "Do I keep my line for the next fight?", "Do I keep my line after a fight?", "Does the line stay after a fight?", "Do I keep my bar for the next fight?", "Does the bar carry over to the next fight?", "What happens to my line when the fight ends?", "What happens to my line at the end of the fight?",
+        "Do I keep my line for the next fight?", "Do I keep my line after a fight?", "Does the line stay after a fight?", "Do I keep my symbols for the next fight?", "Do the symbols carry over to the next fight?", "What happens to my line when the fight ends?", "What happens to my line at the end of the fight?",
         "What happens to my line after the fight?", "What happens to my line when I win?", "What happens to my points when the fight ends?", "Does my line stay for the next fight?",
       ],
     },
@@ -404,8 +404,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "landing-empties",
       q: "What do I lose when I land?",
-      a: "The line and the bar. You keep your Grip and your Styles, and the foes start closing in from the bottom again.",
-      also: ["What happens when I land?", "What happens after I land?", "What happens to the bar when I land?", "What happens to my line when I land?", "Do I lose my line when I land?", "Do I lose my bar when I land?", "Does landing empty the bar?", "What do I keep when I land?"],
+      a: "The line, with its points and its symbols. You keep your Grip and your Styles, and the foes start closing in from the bottom again.",
+      also: ["What happens when I land?", "What happens after I land?", "What happens to the symbols when I land?", "What happens to my line when I land?", "Do I lose my line when I land?", "Do I lose my symbols when I land?", "Does landing empty my line?", "What do I keep when I land?"],
     },
     {
       id: "damage-rounds-down",
@@ -463,7 +463,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "ride-order",
       q: "What happens first when I ride on?",
-      a: "What your cards do on a ride comes first, then the closing-in hit, then each foe's move. As your next turn starts, you spend a Grip or wipe out if a hit got through, and then symbols come off the bar.",
+      a: "What your cards do on a ride comes first, then the closing-in hit, then each foe's move. As your next turn starts, you spend a Grip or wipe out if a hit got through, and then symbols come off your line.",
       also: ["Does Handrail's Block come before their hits?", "Does Death Grip's Grip come in time to save me?", "If Rot drops a foe does it still hit me?", "When do my symbols come off, before or after they hit?"],
     },
     {
@@ -477,7 +477,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "spin-and-a-flip",
       q: "Is a spin and a flip better than two spins?",
-      a: `Yes. A spin and a flip land at ${times(lands(1, 1, 2))}, two spins at ${times(lands(2, 0, 1))}: a second kind on the bar adds more than a second spin.`,
+      a: `Yes. A spin and a flip land at ${times(lands(1, 1, 2))}, two spins at ${times(lands(2, 0, 1))}: a second kind in your line adds more than a second spin.`,
       also: ["Does a second kind give more than a second spin?", "Why did my flip raise the multiplier more than my spin?", "Do flips multiply too?", "Do grinds raise the multiplier?", "Does a second kind of trick add to the multiplier?"],
     },
     {
@@ -569,19 +569,19 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
     {
       id: "grip-and-decay",
-      q: "Do I lose Grip when the bar decays?",
-      a: "No. The symbols come off the bar, and the Grip they gave you stays.",
-      also: ["Does Grip decay?", "Does decay take my Grip?", "Do I lose Grip when I lose a hand trick?", "Do I lose my Grip when hands come off the bar?"],
+      q: "Do I lose Grip when my line decays?",
+      a: "No. The symbols come off your line, and the Grip they gave you stays.",
+      also: ["Does Grip decay?", "Does decay take my Grip?", "Do I lose Grip when I lose a hand trick?", "Do I lose my Grip when hands come off my line?"],
     },
     {
       id: "where-grip-comes-from",
       q: "How do I get Grip?",
-      a: `Play hand tricks. Each one that goes on the bar gives 1 Grip, so your ${card("nose_grab")} is good for one ride.`,
+      a: `Play hand tricks. Each one that goes in your line gives 1 Grip, so your ${card("nose_grab")} is good for one ride.`,
       also: ["How do I get more Grip?", "Where do I get Grip?", "Where does Grip come from?", "What gives Grip?", "What gives me Grip?", "How do I gain Grip?", "I have no Grip, how do I get some?"],
     },
     {
       id: "grip-for-put-hands",
-      q: "Do I get a Grip for a hand trick another card puts on the bar?",
+      q: "Do I get a Grip for a hand trick another card puts in my line?",
       a: `Yes. Every hand trick a card puts up gives you one: ${card("kitchen_sink")}'s gives one, and ${card("everything_at_once")} gives one for each hand trick it adds.`,
       also: ["Does Kitchen Sink give me a Grip?", "Does All at Once give me Grip for the doubled hand tricks?", "Does Crowd Surf give me Grip?", "Do hand tricks I didn't play give Grip?"],
     },
@@ -707,16 +707,16 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
     {
       id: "paid-and-the-bar-stays",
-      q: `Do I still get ${card("powerslide")}'s Block if ${card("no_comply")} keeps the bar?`,
-      a: `Yes. You get its ${says("powerslide", "block")} Block for each symbol, and they all stay up. ${card("push")} and ${card("bank_it")} pay out and leave the bar alone as well.`,
-      also: ["Does No Comply stop Powerslide emptying the bar?", "Can I use Push twice with No Comply?", "Does All In keep my bar with No Comply in the line?", "What does “nothing leaves the bar” stop?"],
+      q: `Do I still get ${card("powerslide")}'s Block if ${card("no_comply")} keeps my symbols?`,
+      a: `Yes. You get its ${says("powerslide", "block")} Block for each symbol, and they all stay up. ${card("push")} and ${card("bank_it")} pay out and leave your symbols alone as well.`,
+      also: ["Does No Comply stop Powerslide taking my symbols?", "Can I use Push twice with No Comply?", "Does All In keep my symbols with No Comply in the line?", "What does “your line loses no symbol” stop?"],
     },
   ],
   "t:spin": [
     {
       id: "two-spins-one-card",
       q: "Do two spins from one card count twice?",
-      a: `Yes. What counts is how many are on the bar, not where they came from. One spin makes a landing ${times(lands(1))}, two make it ${times(lands(2))}.`,
+      a: `Yes. What counts is how many are in your line, not where they came from. One spin makes a landing ${times(lands(1))}, two make it ${times(lands(2))}.`,
       also: ["Does a card with two spins count twice?", "Do two spins on one card count as two?", "Do two spins on a card both count?", "If a card has two spins do they both multiply?", "If a card has two spins do both count?", "Does a 360 count as two spins?", "Does every spin count?", "Do both spins count?", "Do spins from one card count twice?", "Do spins add up?", "Do spins stack?"],
     },
     {
@@ -747,47 +747,47 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:decay": [
     {
       id: "symbols-came-off",
-      q: "Why did symbols come off my bar?",
-      a: "Because you rode on. After every ride the bar loses one spin, one grind and one hand trick, if they're on it. Each flip you have up saves one of them, and is spent. Your points stay.",
+      q: "Why did symbols come off my line?",
+      a: "Because you rode on. After every ride your line loses one spin, one grind and one hand trick, if they're in it. Each flip you have up saves one of them, and is spent. Your points stay.",
       also: [
-        "Why did my symbols go?", "Why did my symbols disappear?", "Why did my tricks disappear?", "Why did I lose symbols?", "Why did I lose my spins?", "Why did I lose a spin?", "Why did my spins go away?", "Why did my bar go down?", "Why is my bar smaller?", "Why did my bar shrink?", "Why did my multiplier go down?", "Why did my damage go down?",
+        "Why did my symbols go?", "Why did my symbols disappear?", "Why did my tricks disappear?", "Why did I lose symbols?", "Why did I lose my spins?", "Why did I lose a spin?", "Why did my spins go away?", "Why did my line get smaller?", "Why are there fewer symbols?", "Why did my line shrink?", "Why did my multiplier go down?", "Why did my damage go down?",
         "Where did my symbols go?", "Where did my spins go?", "Why do I lose symbols every turn?",
-        "My spins are gone after riding", "My spins are gone", "My symbols are gone", "Where did my tricks go?", "Why are my spins gone?", "Why are my symbols gone after riding?", "Why are my symbols gone?", "Why did I lose symbols after riding?", "Why did my spins go after I rode on?", "I rode on and lost my spins", "Why did my bar empty?", "What happens to the bar when I ride?",
+        "My spins are gone after riding", "My spins are gone", "My symbols are gone", "Where did my tricks go?", "Why are my spins gone?", "Why are my symbols gone after riding?", "Why are my symbols gone?", "Why did I lose symbols after riding?", "Why did my spins go after I rode on?", "I rode on and lost my spins", "Where have my symbols gone?", "What happens to the symbols when I ride?",
       ],
     },
     {
       id: "keep-symbols",
-      q: "How do I keep my symbols on the bar?",
-      a: `With flips. Each flip on the bar saves one symbol after a ride and is spent. Ride with ${numberWord(t.seven20)} flips, more than any other kind, and nothing comes off at all.`,
+      q: "How do I keep my symbols in my line?",
+      a: `With flips. Each flip in your line saves one symbol after a ride and is spent. Ride with ${numberWord(t.seven20)} flips, more than any other kind, and nothing comes off at all.`,
       also: [
-        "How do I keep symbols?", "How do I keep my spins?", "How do I stop decay?", "How do I stop the bar decaying?", "How do I stop the decay?", "How do I stop losing symbols?", "How do I save symbols?", "How do I protect my bar?", "How do I protect my line?", "Are flips good?", "Are flips any good?", "What good are flips?", "What are flips good for?",
+        "How do I keep symbols?", "How do I keep my spins?", "How do I stop decay?", "How do I stop my line decaying?", "How do I stop the decay?", "How do I stop losing symbols?", "How do I save symbols?", "How do I protect my symbols?", "How do I protect my line?", "Are flips good?", "Are flips any good?", "What good are flips?", "What are flips good for?",
         "Why would I play flips?", "Why play flips?", "Is flip useful?", "Are flips worth it?",
       ],
     },
     {
       id: "only-flips-on-the-bar",
-      q: "I only have flips on the bar. Do I lose one when I ride?",
+      q: "I only have flips in my line. Do I lose one when I ride?",
       a: "No. A flip only goes when it saves another symbol, and with nothing but flips up there's nothing to save.",
-      also: ["Does a flip save itself?", "Do flips fall off the bar?", "Are my flips used up if there is nothing to save?", "Do flips decay?", "Do I lose flips when I ride?"],
+      also: ["Does a flip save itself?", "Do flips fall off my line?", "Are my flips used up if there is nothing to save?", "Do flips decay?", "Do I lose flips when I ride?"],
     },
     {
       id: "decay-with-everything-blocked",
       q: "Do I lose symbols even if I block everything?",
       a: "Yes. They go because you rode on, whether anybody hit you or not. Flips save them, Block and Grip don't.",
-      also: ["Nothing hit me, why is a spin gone?", "Do I lose symbols if I don't get hit?", "I blocked it all and still lost a spin", "Does the bar decay when I block?"],
+      also: ["Nothing hit me, why is a spin gone?", "Do I lose symbols if I don't get hit?", "I blocked it all and still lost a spin", "Does my line decay when I block?"],
     },
   ],
   "t:god-trick": [
     {
       id: "do-a-god-trick",
       q: "How do I do a god trick?",
-      a: `Get ${numberWord(t.seven20)} of one kind on the bar, more than of any other, and ride on. Grinds keep your Block, hand tricks hold off the closing-in hit, flips keep your bar. With spins you land instead, and that's a ${GOD_TRICK_NAME.seven20}.`,
+      a: `Get ${numberWord(t.seven20)} of one kind in your line, more than of any other, and ride on. Grinds keep your Block, hand tricks hold off the closing-in hit, flips keep your symbols. With spins you land instead, and that's a ${GOD_TRICK_NAME.seven20}.`,
       also: ["How do I get a god trick?", "How do I do god tricks?", "How do I do a 720?", "How do I get a 720?", "How do I do Last Rail?", "How do I do Dead Hang?", "How do I do Four Under?", "How do I do an Ultimate?", "How do I get an Ultimate?", "When do I get a god trick?"],
     },
     {
       id: "halo-three-spins",
       q: `With ${PARTS.grip_tape_halo.name}, are ${numberWord(t.seven20 - t.parts.halo)} spins a ${GOD_TRICK_NAME.seven20}?`,
-      a: `Yes. Each kind you have up counts as one more, in a landing, on a ride and for a card that counts the bar. So ${numberWord(t.seven20 - t.parts.halo)} spins hit at ${times(lands(t.seven20))} and pay a debt, as ${numberWord(t.seven20)} do.`,
+      a: `Yes. Each kind you have up counts as one more, in a landing, on a ride and for a card that counts symbols. So ${numberWord(t.seven20 - t.parts.halo)} spins hit at ${times(lands(t.seven20))} and pay a debt, as ${numberWord(t.seven20)} do.`,
       also: ["Does Grip Tape Halo help me pay a debt?", "Does Grip Tape Halo count for an Ultimate?", "Does Grip Tape Halo work on a ride?", "Does Grip Tape Halo count for Carve?"],
     },
   ],
@@ -820,14 +820,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
     {
       id: "own-symbol",
-      q: "Does a card count the symbol it puts on the bar itself?",
-      a: `Yes. Its own symbol goes up first, so ${card("roast_beef")} on an empty bar gives you ${1 + says("roast_beef", "grip")} Grip: one for its hand trick and one for counting it. Only a card that says “other”, like ${card("carve")}, leaves its own out.`,
+      q: "Does a card count the symbol it puts in my line itself?",
+      a: `Yes. Its own symbol goes up first, so ${card("roast_beef")} in an empty line gives you ${1 + says("roast_beef", "grip")} Grip: one for its hand trick and one for counting it. Only a card that says “other”, like ${card("carve")}, leaves its own out.`,
       also: ["Does Roast Beef count its own hand trick?", "Does Where Am I? count its own spin?", "Does Flip Out count itself?", "What does “each other spin” mean?"],
     },
     {
       id: "repeat-counts-anew",
       q: `If I ${card("double_take")} ${card("carve")}, does it count my spins again?`,
-      a: `Yes. It counts the bar as it is by then, with the first ${card("carve")}'s own spin on it. With one spin up, ${card("carve")} adds ${reads("carve", 1)} and then ${reads("carve", 2)}.`,
+      a: `Yes. It counts your line as it is by then, with the first ${card("carve")}'s own spin in it. With one spin up, ${card("carve")} adds ${reads("carve", 1)} and then ${reads("carve", 2)}.`,
       also: ["Does Double Take copy the bonus points on a card?", "Does a repeated Showboat count the flips again?", "Does Double Take use the points the card had or work them out new?"],
     },
     {
@@ -870,7 +870,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
     {
       id: "half-of-one-symbol",
-      q: "Does a card that counts half still put its symbol on the bar?",
+      q: "Does a card that counts half still put its symbol in my line?",
       a: "Yes. Half of one is rounded up, so the second time it still puts up its symbol and draws its card. The third time, at a quarter, it does neither.",
       also: ["Do I still get the spin from a half card?", "Does a stale card still draw a card?", "What is half of one symbol?", "Does a half card still give a Grip?", "Does a stale card still count as a trick?"],
     },
@@ -947,7 +947,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "is-boneless-a-trick",
       q: `Is ${card("boneless")} a trick?`,
-      a: `No, not until you fix it. It has no symbol, and its ${points("boneless")} damage isn't multiplied. Fixed, it puts a hand trick on the bar and its ${points("boneless")} go to the line.`,
+      a: `No, not until you fix it. It has no symbol, and its ${points("boneless")} damage isn't multiplied. Fixed, it puts a hand trick in your line and its ${points("boneless")} go to the line.`,
       also: [`Why does ${card("boneless")} not give a symbol?`, `Is ${card("boneless")} multiplied?`, `Does ${card("boneless")} count as a hand trick?`],
     },
   ],
@@ -1024,9 +1024,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "c:powerslide": [
     {
       id: "points-when-the-bar-is-emptied",
-      q: "Do I lose my points when I empty the bar?",
+      q: "Do I lose my points when I lose every symbol?",
       a: "No. The cards and their points stay in your line. Only the multiplier is gone, until you put new symbols up.",
-      also: [`Does ${card("powerslide")} throw my line away?`, `What is left of my line after ${card("powerslide")}?`, "Is the bar the same as the line?", `Does ${card("bank_it")} empty my line?`, `Do I lose my line with ${card("powerslide")}?`, "What happens when I empty the bar?"],
+      also: [`Does ${card("powerslide")} throw my line away?`, `What is left of my line after ${card("powerslide")}?`, "Are the symbols the same as the line?", `Does ${card("bank_it")} empty my line?`, `Do I lose my line with ${card("powerslide")}?`, "What happens when I lose every symbol?"],
     },
   ],
   "c:handrail": [
@@ -1049,7 +1049,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "lap-and-ride",
       q: `Is ${card("lap_of_honour")} the same as riding on?`,
-      a: `No. Your cards that say Ride do what they do, they close in on you once, and the next closing-in hit is twice as big, as after a ride. But it's still your turn: you can play more cards, land, or ride on as well. Nothing comes off the bar, no Grip is spent, and nobody takes his turn.`,
+      a: `No. Your cards that say Ride do what they do, they close in on you once, and the next closing-in hit is twice as big, as after a ride. But it's still your turn: you can play more cards, land, or ride on as well. Nothing comes off your line, no Grip is spent, and nobody takes his turn.`,
       also: ["Can I land after Lap of Honour?", "Does Lap of Honour cost me a turn?", "How often do they close in for two laps?"],
     },
   ],
@@ -1073,7 +1073,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "carve-later-spins",
       q: `Does ${card("carve")} go up if I play more spins after it?`,
-      a: `No. It counts the spins on the bar as you play it, and its points stay at that. The spins after it still multiply it when you land.`,
+      a: `No. It counts the spins in your line as you play it, and its points stay at that. The spins after it still multiply it when you land.`,
       also: ["When does Carve count my spins?", "Does Showboat count flips I play later?", "Should Carve go first or last?", "Why didn't Darkslide get bigger?"],
     },
   ],
@@ -1081,7 +1081,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hands-with-grip",
       q: "What is “a hand trick you have a Grip for”?",
-      a: `The card counts your hand tricks on the bar, but no more of them than the Grip you had as you played it. With two hand tricks and one Grip, ${card("hold_tight")} counts one and adds ${reads("hold_tight", 1)}.`,
+      a: `The card counts your hand tricks in your line, but no more of them than the Grip you had as you played it. With two hand tricks and one Grip, ${card("hold_tight")} counts one and adds ${reads("hold_tight", 1)}.`,
       also: ["How does Hold Tight count?", "Why did Hold Tight only give 5?", "Does Late Grab count Grip or hand tricks?", "I spent my Grip, does Hold Tight still count the hands?"],
     },
   ],
@@ -1215,7 +1215,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "kick-out-pays",
       q: `Can ${card("kick_out")} pay a debt?`,
-      a: "Yes. A landing in their turn pays like any other. If what the god asks is on the bar as you're hit, @@",
+      a: "Yes. A landing in their turn pays like any other. If what the god asks is in your line as you're hit, @@",
       also: ["Does a landing in their turn pay a debt?", "Do the gods see what Kick Out lands?", "Does Kick Out count for a feat?"],
     },
   ],
@@ -1239,7 +1239,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "landing-loses-no-symbol",
       q: `Does landing count as losing symbols for ${card("shrapnel")}?`,
-      a: `No. The bar is empty after a landing, but that sets off nothing. What a ride takes off counts, a spent flip too, and so does a bar that a card empties.`,
+      a: `No. Your line is empty after a landing, but that sets off nothing. What a ride takes off counts, a spent flip too, and so do the symbols a card takes.`,
       also: ["Does Shrapnel go off when I land?", "Do I draw from Easy Come when I land?", "What sets off Shrapnel?"],
     },
   ],
@@ -1325,7 +1325,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "got-up-again",
       q: "Why did he get up again?",
-      a: `It says ${getsUpTrait.name} on him: he does it once, with half his health, if you fell him with fewer than ${numberWord(KEEPS_DOWN)} kinds of trick on the bar. A few get up for reasons of their own, and it says so on them too.`,
+      a: `It says ${getsUpTrait.name} on him: he does it once, with half his health, if you fell him with fewer than ${numberWord(KEEPS_DOWN)} kinds of trick in your line. A few get up for reasons of their own, and it says so on them too.`,
       also: [
         "He got up again: why?", "He got up again?", "He got back up, why?", "Why did he get back up?", "Why did he get up?", "Why did he come back?", "Why did he come back to life?", "Why did the boss get up again?", "Why did the boss get back up?", "Why did the boss come back?", "Why did the boss come back to life?", "Why didn't he die?", "Why did he not die?", "Why is he still alive?",
         "Why did it get up again?", "Why did she get back up?", "Why did the foe get back up?", "Why did the enemy come back to life?", "The boss came back to life?", "The huntsman came back to life", "The huntsman got back up?", "The cook got back up?", "Why did the huntsman get back up?", "Why did the cook get back up?", "Why did Suet get back up?", "Why did the huntsman come back?", "Why did the cook come back to life?", "What does Gets Back Up mean?",
@@ -1335,7 +1335,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "keep-him-down",
       q: "How do I keep him down?",
-      a: `Have ${numberWord(KEEPS_DOWN)} kinds of trick on the bar when you land the blow that fells him. Then he stays down for good. It doesn't work on the few who get up more than once.`,
+      a: `Have ${numberWord(KEEPS_DOWN)} kinds of trick in your line when you land the blow that fells him. Then he stays down for good. It doesn't work on the few who get up more than once.`,
       also: [
         "How do I keep him from getting up?", "How do I keep him from getting back up?", "How do I stop him getting up?", "How do I stop him getting back up?", "How do I stop him from getting back up?", "How do I stop the boss getting back up?", "How do I stop it getting back up?", "How do I kill him for good?", "How do I finish him?", "How do I finish him off?", "How do I put him down for good?",
         "How do I keep the boss down?", "How do I keep a foe down?", "How do I keep the huntsman down?", "How do I keep the cook down?", "How do I beat someone who gets back up?", "What keeps him down?",
@@ -1787,8 +1787,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hand-only-lands",
       q: `Does the hand ${PARTS.hand_me_downs.name} counts give me Grip or Block too?`,
-      a: `No. The tricks in your hand count as you land, and for nothing else. They give no Grip and no Block, and none of them stays on the bar when you ride on.`,
-      also: [`Why does my multiplier drop when I ride on with ${PARTS.hand_me_downs.name}?`, "Do the symbols in my hand go on the bar?", "Are the pale symbols beside my line on the bar?", "What are the pale symbols beside my line?"],
+      a: `No. The tricks in your hand count as you land, and for nothing else. They give no Grip and no Block, and none of them stays in your line when you ride on.`,
+      also: [`Why does my multiplier drop when I ride on with ${PARTS.hand_me_downs.name}?`, "Do the symbols in my hand go in my line?", "Are the pale symbols beside my line in my line?", "What are the pale symbols beside my line?"],
     },
   ],
   "r:magazine_shin_guards": [

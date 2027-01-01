@@ -73,7 +73,7 @@ function clearingCosts(at: SpotAt): string {
   return short === 0 ? forEach(`${each.coin} coin`) : `The landing that clears this room costs you ${coin} coin and ${health} health.`;
 }
 /** And under it what the three prices beside the slab go by. */
-const BY_KIND = "It goes by the kind your bar has most of, and two level cost health. Coin you can't pay costs health instead, and the landing that wins is free.";
+const BY_KIND = "It goes by the kind your line has most of, and two level cost health. Coin you can't pay costs health instead, and the landing that wins is free.";
 /**
  * The three prices of Load-Bearing as they hang beside the slab, each for one she fells: the health for two kinds level
  * too. Regression (2026-12-24, somebody new): the sign had only what her line would pay with, so the other two were found out by paying.
@@ -300,8 +300,8 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
   // The statue their order swore on, as big as a bus. It let go of its sword before they let go of their oath; what she does
   // on the sword it wants back.
   "a3-oath": {
-    says: (h) => `Every five tricks on your bar hit you for ${fist(h)} as your turn ends, up to ${FISTS * fist(h)}.`,
-    rule: (h) => `The place does this by itself, all fight. The stone hand shuts a finger for each trick on your bar, and every five make a fist. As your turn ends, landed or ridden, the fists come down on you together, for ${fist(h)} each, ${numberWord(FISTS)} of them at the most, and Block stops them. A landing that wins the fight comes before them. Four knights come, one after another. The second hits you as he steps in. The third steps in behind his sword, and no landing reaches him until he has struck. The last takes the Block you have left, and wears it.`,
+    says: (h) => `Every five tricks in your line hit you for ${fist(h)} as your turn ends, up to ${FISTS * fist(h)}.`,
+    rule: (h) => `The place does this by itself, all fight. The stone hand shuts a finger for each trick in your line, and every five make a fist. As your turn ends, landed or ridden, the fists come down on you together, for ${fist(h)} each, ${numberWord(FISTS)} of them at the most, and Block stops them. A landing that wins the fight comes before them. Four knights come, one after another. The second hits you as he steps in. The third steps in behind his sword, and no landing reaches him until he has struck. The last takes the Block you have left, and wears it.`,
     more: "Each five are a fist, and it comes down whether you land or ride. Block stops it, and a landing that wins comes before it.",
     name: "The fists",
     thing: "hand",
@@ -348,7 +348,7 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
   // holds; a block comes down on her for each where all of them fall at once, and when the last fall she is out of the door.
   "a3-private": {
     says: (h) => `The landing that clears a room costs you ${head(h).health} health for each one it fells.`,
-    rule: (h) => `The place does this by itself, all fight. A landing that leaves nobody up costs you something for each one it fells, and what it costs goes by the kind your bar has most of. Spins, grinds, or two kinds level: ${head(h).health} health each, which Block doesn't stop. Hand tricks: ${head(h).coin} coin each as far as your coin goes, and ${head(h).health} health for each one you can't pay in full. Flips: for each one you draw one card fewer next turn, but never less than one. Those who step in take the coin and the cards. Fell one now and the other next turn, and you pay for one. A landing that leaves somebody up costs nothing. Nor does the one that wins the fight.`,
+    rule: (h) => `The place does this by itself, all fight. A landing that leaves nobody up costs you something for each one it fells, and what it costs goes by the kind your line has most of. Spins, grinds, or two kinds level: ${head(h).health} health each, which Block doesn't stop. Hand tricks: ${head(h).coin} coin each as far as your coin goes, and ${head(h).health} health for each one you can't pay in full. Flips: for each one you draw one card fewer next turn, but never less than one. Those who step in take the coin and the cards. Fell one now and the other next turn, and you pay for one. A landing that leaves somebody up costs nothing. Nor does the one that wins the fight.`,
     more: BY_KIND,
     now: (at) => ({ says: clearingCosts(at), rule: BY_KIND }),
     name: "The ceiling",
@@ -368,10 +368,10 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
       const { health, coin, short } = priceOf(at, n), each = head(isHard(es)).coin;
       // On the button that asks for it, the picture of it stands under what it deals.
       const mark = n === 0 ? {} : { mark: inMarks(priceOf(at, n))[0]! };
-      if (kind === "flip") return { ...cuts(n, "Most of your bar is flips: you draw one card fewer next turn for each one that landing fells."), ...mark, paid: true };
+      if (kind === "flip") return { ...cuts(n, "Most of your line is flips: you draw one card fewer next turn for each one that landing fells."), ...mark, paid: true };
       if (kind !== "hands" || (n > 0 && coin === 0)) return null;
       const owes = short === 0 ? "" : `, and you lose ${health} health for ${cantPay(short)}`;
-      return { does: "fee", n: coin, ...mark, paid: true, asks: `Most of your bar is hand tricks: they take ${each} coin for each one that landing fells${owes}.`, says: n === 0 ? "" : short === 0 ? `It clears the room: they take ${coin} coin as they step in.` : `They take ${coin} coin as they step in.` };
+      return { does: "fee", n: coin, ...mark, paid: true, asks: `Most of your line is hand tricks: they take ${each} coin for each one that landing fells${owes}.`, says: n === 0 ? "" : short === 0 ? `It clears the room: they take ${coin} coin as they step in.` : `They take ${coin} coin as they step in.` };
     },
     // The slab sags while this line would clear the room.
     at: (at) => (paidFor(at.es, landsNow(at.es, at.s)) > 0 ? 1 : 0),

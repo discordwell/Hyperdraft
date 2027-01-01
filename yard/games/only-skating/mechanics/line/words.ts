@@ -209,20 +209,20 @@ function spinWords(t: LineTuning, spot: boolean): string {
 /** The additions (LN665, LN666): "Each symbol on the bar adds 0.25 to the multiplier, on top of spin's. Two kinds on the bar add 0.5 more. Three kinds add 1. All four add 2." */
 function mixWords(t: LineTuning): string {
   const k = t.adds.kinds;
-  return `Each symbol on the bar adds ${figure(t.adds.perTrick)} to the multiplier, on top of spin's. Two kinds on the bar add ${figure(k[2])} more. Three kinds add ${figure(k[3])}. All four add ${figure(k[4])}.`;
+  return `Each symbol in your line adds ${figure(t.adds.perTrick)} to the multiplier, on top of spin's. Two kinds in your line add ${figure(k[2])} more. Three kinds add ${figure(k[3])}. All four add ${figure(k[4])}.`;
 }
 
 /** The riding god tricks' rules (fork god-tricks closed on `lead` at T5 r7). */
 function godTrickRules(): MechRule[] {
   const n = GOD_TRICK_NAME;
   return [
-    { id: "line.lead", text: "A kind leads the bar with four symbols or more, and more than any other kind. A ride gets the god trick of the kind that leads, and no other." },
+    { id: "line.lead", text: "A kind leads your line with four symbols or more, and more than any other kind. A ride gets the god trick of the kind that leads, and no other." },
     { id: "line.last-rail", text: `${n.lastRail}: ride with grinds leading. Your Block lasts another turn.` },
     {
       id: "line.dead-hang",
       text: `${n.deadHang}: ride with hand tricks leading. The closing-in hit hangs over you, not taken, and keeps doubling. All that is hanging lands on you when you ride without hand tricks leading, when you land with a foe still standing, and when it is more than your health. A landing that wins the fight pays none of it.`,
     },
-    { id: "line.four-under", text: `${n.fourUnder}: ride with flips leading. Nothing comes off the bar that turn.` },
+    { id: "line.four-under", text: `${n.fourUnder}: ride with flips leading. Nothing comes off your line that turn.` },
   ];
 }
 
@@ -230,13 +230,13 @@ function godTrickRules(): MechRule[] {
 export function rulesAt(t: LineTuning): readonly MechRule[] {
   const kinds = andList(KINDS.map((k) => KIND_WORD[k].many));
   return [
-    { id: "line.trick", text: `Playing a card deals nothing yet. A trick adds its points to the line and puts its symbols on the bar: ${kinds}. A card with no symbol is plain. It adds damage.` },
+    { id: "line.trick", text: `Playing a card deals nothing yet. A trick adds its points to the line and puts its symbols in your line: ${kinds}. A card with no symbol is plain. It adds damage.` },
     { id: "line.words", text: `What a card says after "Ride:" happens each time you ride with it in the line. What it says after "Land:" happens when you land it. What it says after "In the line:" holds for as long as it is in the line.` },
     { id: "line.style", text: `A ${STYLE} is not a trick and joins no line. It stays in play until the fight ends, and does what it says each time.` },
     { id: "line.end", text: "You end your turn by landing the line on a foe or by riding on. With nothing in the line, or only what stayed there from a landing, you can only ride on." },
     {
       id: "line.landing",
-      text: `A landing hits the foe you pick for the line's points times the multiplier. The damage of plain cards goes on after that, and is not multiplied. What fells a foe carries on to the next foe on its right, then round from the left, through each one's Block. Then the line and the bar are empty.`,
+      text: `A landing hits the foe you pick for the line's points times the multiplier. The damage of plain cards goes on after that, and is not multiplied. What fells a foe carries on to the next foe on its right, then round from the left, through each one's Block. Then your line is empty.`,
     },
     { id: "line.spin", text: `Spin multiplies a landing: ${spinWords(t, false)}` },
     { id: "line.mix", text: mixWords(t) },
@@ -245,27 +245,27 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
       id: "line.stale",
       text: `The same card played again in one line, or in one turn, is stale: it counts ${stepsSaid(t)}. That goes for all it does: its points, its symbols, its Block, the cards it draws and the energy it gives. Halves round up. Another card of the same name is another card. Land the line and end the turn, and everything is fresh. A trick that happens again counts as it did the first time, and is no staler for it.`,
     },
-    { id: "line.ultimate", text: `Four of one kind on the bar is that kind's Ultimate. Spin's is the ${GOD_TRICK_NAME.seven20}.` },
+    { id: "line.ultimate", text: `Four of one kind in your line is that kind's Ultimate. Spin's is the ${GOD_TRICK_NAME.seven20}.` },
     {
       id: "line.closing",
       text: `Every turn you end without landing, they close in with one more hit, the closing-in hit: ${closingWords(t)}, ${t.closing.times === 2 ? "doubling" : `times ${figure(t.closing.times)}`} each turn. Only a landing sets it back. They don't while all of them have only just come in. Your Block stops it. From turn ${t.closing.enough} of a fight they've had enough: they close in even when you land, and Block doesn't stop it.`,
     },
     {
       id: "line.grip",
-      text: `Each hand trick you put on the bar gives 1 Grip. While your line rides, a turn of theirs that takes your health spends 1 Grip, and one Grip covers the whole turn. Grip lasts all fight.`,
+      text: `Each hand trick you put in your line gives 1 Grip. While your line rides, a turn of theirs that takes your health spends 1 Grip, and one Grip covers the whole turn. Grip lasts all fight.`,
     },
     { id: "line.wipe-out", text: `With no Grip to spend, you wipe out: you lose ${t.wipeOut.hp} more health and have ${numberWord(t.wipeOut.energy)} energy less next turn. You keep the line.` },
     {
       id: "line.decay",
-      text: "After a turn you ride, the bar loses a spin, a grind and a hand trick, if it has them. Each flip on it goes in place of one of those. Points never decay.",
+      text: "After a turn you ride, your line loses a spin, a grind and a hand trick, if it has them. Each flip in it goes in place of one of those. Points never decay.",
     },
     ...godTrickRules(),
     { id: "line.spot", text: "Every fight is at a spot. Some spots have a trick of their own. It is said large as the fight opens. After that it stands in the top left corner as a sign, small pictures with their numbers. Point at the sign or hold it, and it is said again with what each picture means. A button that would do the trick shows it. Every other spot favours one kind or two, shown by their symbols, and each kind it favours gets its bonus there." },
     { id: "line.spot-spin", text: `At a spin spot, spin multiplies more: ${spinWords(t, true)}` },
-    { id: "line.spot-grind", text: `At a grind spot, gain ${t.spot.grindBlock} Block for each grind you put on the bar.` },
+    { id: "line.spot-grind", text: `At a grind spot, gain ${t.spot.grindBlock} Block for each grind you put in your line.` },
     { id: "line.spot-flip", text: `At a flip spot, each flip saves ${numberWord(t.spot.flipSaves)} more symbol${t.spot.flipSaves === 1 ? "" : "s"} from decay.` },
     { id: "line.spot-hands", text: `At a Hands spot, each Grip you hold takes ${t.spot.handsOff} off the closing-in hit.` },
-    { id: "line.ultimate-bonus", text: `At a spot with the Ultimate bonus, the second trick of a kind you play in a turn puts ${numberWord(t.spot.ultimateExtra)} more symbol of that kind on the bar.` },
+    { id: "line.ultimate-bonus", text: `At a spot with the Ultimate bonus, the second trick of a kind you play in a turn puts ${numberWord(t.spot.ultimateExtra)} more symbol of that kind in your line.` },
     { id: "line.marks", text: `Grabbed: you can land on no foe but the one who has you. To ride on you tear loose of it, for ${t.tearLoose.grip} Grip. Without that much you wipe out. Roped: one kind of trick is roped off, and you cannot play it next turn. Whistled: you cannot ride next turn. Sand takes from your next landing. Off Balance: your next landing is a fifth smaller. Seen Before: next turn a trick of the same kind as the one before it scores nothing. Shorthanded: next turn you draw 1 card fewer for each one a foe has taken, but never none. Stuck to Him: your best trick scores only when you land on the foe it sticks to.` },
     { id: "line.hidden", text: "Every foe's next move shows before you end your turn." },
     { id: "line.crowd", text: `In the last fight a crowd asks what you came to do, before your first card. From then on each trick of the kind you call adds to the line's multiplier: +${figure(crowdAdds(t, 1))} for the first, +${figure(crowdAdds(t, 2) - crowdAdds(t, 1))} for the second, +${figure(crowdAdds(t, 3) - crowdAdds(t, 2))} for the third, and on up with no limit. Your turn doesn't end before you answer. There, an arm can reach for a line that rides and take a trick off it, one of the other kinds while you have one.` },

@@ -1471,6 +1471,7 @@
     }
    },
    {
+    "size": 1.07,
     "poses": {
      "lies": "the beast lies on its side, its four iron wheels in the air, the rider pinned under its neck.",
      "goes": "turned round to the RIGHT the beast rolls off, the rider sits backwards in the saddle and glares at us."
@@ -1497,6 +1498,7 @@
     }
    },
    {
+    "size": 1.1,
     "poses": {
      "hit": "he is hit: his head thrown back with a roar, the axe knocked aside out of its path, one wing crumpled.",
      "lies": "he has gone down like a wall: flat on his face, wings spread over him like a torn tent, one fist still on the axe."
@@ -1542,6 +1544,7 @@
     }
    },
    {
+    "size": 1.08,
     "poses": {
      "hit": "he is hit and is squashed flat like a cushion, tongue out, slime flying off him.",
      "lies": "he lies burst and flat as an empty sack, tongue on the ground, the tail still up."

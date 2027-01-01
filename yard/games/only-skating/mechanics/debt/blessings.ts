@@ -40,7 +40,7 @@ const SPECS: Readonly<Record<BlessingId, Spec>> = {
   overgrowth: { name: "Overgrowth", god: "grind", by: "debt", says: (n) => `Your Block stays between turns. Start every fight with ${n["block"]} Block.` },
   regrowth: { name: "Regrowth", god: "grind", by: "debt", says: (n) => `Raise your most health by ${n["maxHp"]}. Heal ${n["heal"]} after every fight.` },
   more: { name: "More", god: "flip", by: "debt", says: (n) => `Draw ${cards(n["cards"]!)} every turn.` },
-  again: { name: "Again", god: "flip", by: "line", says: () => "Your first trick each turn puts its symbols on the bar twice." },
+  again: { name: "Again", god: "flip", by: "line", says: () => "Your first trick each turn puts its symbols in your line twice." },
   afterglow: { name: "Afterglow", god: "flip", by: "line", names: "flip", says: (n) => `When you ride on, each flip saves ${n["saves"]} more symbol of your line. ${n["energy"]} more energy on turn 1 and after a ride.` },
   foresight: { name: "On Guard", god: "hands", by: "line", says: (n) => `Start every turn with ${n["grip"]} Grip. End it with ${n["block"]} Block for each Grip you have.` },
   loophole: { name: "Loophole", god: "hands", by: "line", says: (n) => `They start closing in ${n["late"]} turns late. Daemons do nothing for ${n["daemons"] === 1 ? "one more turn" : `${n["daemons"]} more turns`}.` },

@@ -129,7 +129,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   bell_metal_bearings: {
     suits: mostHeld,
     wants: 0.4,
-    says: (p) => `The second trick of a kind you play in a turn puts ${p.bellMetal === 1 ? "one more symbol" : `${numberWord(p.bellMetal)} more symbols`} of that kind on the bar.`,
+    says: (p) => `The second trick of a kind you play in a turn puts ${p.bellMetal === 1 ? "one more symbol" : `${numberWord(p.bellMetal)} more symbols`} of that kind in your line.`,
     did: (n) => some(n, "symbol"),
     // LN663: on about two turns in five, a symbol of the kinds' mean worth, landed in a landing's share of them.
     worth: (w, p) => w.turns * 0.4 * p.bellMetal * (KINDS.reduce((n, k) => n + w.symbol(k), 0) / KINDS.length) * (w.landings / w.turns),
@@ -138,7 +138,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   folded_deck: {
     suits: (c) => rides(c.card),
-    says: (p) => `When you ride on, nothing comes off the bar, and what you have most of gets one more. When you land, ${numberWord(p.foldStays)} of it stays.`,
+    says: (p) => `When you ride on, nothing comes off your line, and what you have most of gets one more. When you land, ${numberWord(p.foldStays)} of it stays.`,
     did: () => "One more",
     worth: (w, p) => w.rides * 2.5 * w.symbol("spin") + (w.landings - 1) * p.foldStays * w.symbol("spin"),
     makes: ["bar"],
@@ -158,7 +158,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   organ_trucks: {
     names: "grind",
     suits: putsNow("grind"),
-    says: (p) => `Gain ${p.organTrucks} Block for each grind you put on the bar.`,
+    says: (p) => `Gain ${p.organTrucks} Block for each grind you put in your line.`,
     did: blockUp,
     worth: (w, p) => w.grindsPlayed * p.organTrucks * w.block,
     makes: ["block"],
@@ -204,7 +204,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   brass_kicktail: {
     names: "spin",
     suits: putsNow("spin"),
-    says: (p) => `Gain ${p.brassKicktail} Block for each spin you put on the bar.`,
+    says: (p) => `Gain ${p.brassKicktail} Block for each spin you put in your line.`,
     did: blockUp,
     worth: (w, p) => w.spinsPlayed * p.brassKicktail * w.block,
     makes: ["block"],
@@ -330,8 +330,8 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   long_ride_home: {
     // For who mixes, and for who rides: what she began a fight with is only hers for the next if she rides on with it till her line can win.
     suits: (c) => mixes(c.card) || rides(c.card),
-    says: () => "Win after turn 1 and you start the next fight with that bar. If you could have won sooner, with the bar you had then.",
-    did: (n) => `${n} on the bar`,
+    says: () => "Win after turn 1 and you start the next fight with the symbols of that line. If you could have won sooner, with those you had then.",
+    did: (n) => `${n} in your line`,
     worth: (w) => 4 * w.symbol("spin"),
     reads: ["bar"],
   },
@@ -405,7 +405,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   grip_tape_halo: {
     suits: (c) => mixes(c.card),
-    says: (p) => `Each kind on the bar counts as ${p.halo === 1 ? "one" : numberWord(p.halo)} more than you have.`,
+    says: (p) => `Each kind in your line counts as ${p.halo === 1 ? "one" : numberWord(p.halo)} more than you have.`,
     did: (n) => some(n, "symbol"),
     // On a bar of two kinds, two more tricks and half the time one more spin.
     worth: (w, p) => w.landings * w.line * 0.75 * p.halo * w.foe,
@@ -541,7 +541,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     // A fight that starts with three kinds on the bar never lands two.
     suits: (c, h) => h.startKinds <= 2 && h.kinds.slice(0, 2).some((k) => isOf(k)(c.card)),
     wants: 0.8,
-    says: (p, t) => `A bar of exactly two kinds adds ${figure(t.adds.kinds[2] + p.twoTone)} to the multiplier, not ${figure(t.adds.kinds[2])}.`,
+    says: (p, t) => `A line with exactly two kinds adds ${figure(t.adds.kinds[2] + p.twoTone)} to the multiplier, not ${figure(t.adds.kinds[2])}.`,
     did: (n) => `+${figure(n)} to the multiplier`,
     worth: (w, p) => 0.5 * w.landings * w.line * p.twoTone * w.foe,
     reads: ["bar", "land"],
@@ -593,8 +593,8 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   can_of_worms: {
     suits: (c) => c.card.rarity === "starter",
     // The owner, 2026-12-23: "also really strong because by the end it was pretty much giving me the emperor's own trick just for feeding it consistently."
-    says: (p) => `It eats the first card you play each fight, for good. Every line starts with its last ${numberWord(p.wormMeals)} meals on the bar.`,
-    did: (n) => `${n} on the bar`,
+    says: (p) => `It eats the first card you play each fight, for good. Every line starts with the symbols of its last ${numberWord(p.wormMeals)} meals.`,
+    did: (n) => `${n} in your line`,
     // Its meals on every landing, a trick and a half in each; the cards they were are what it costs.
     worth: (w, p) => 1.5 * p.wormMeals * w.landings * w.symbol("grind") - 2 * w.card,
     makes: ["bar"],
