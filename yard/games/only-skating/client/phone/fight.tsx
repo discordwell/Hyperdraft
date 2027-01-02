@@ -17,7 +17,8 @@
 // so in the bar's middle, never over the hand, and the tail is DONE while it waits (L100).
 
 import { HeldNote, heldSays } from "../held-note.tsx";
-import { RideSum, fightId, floorBeside, sumStands, useFirstFights } from "../ride-sum.tsx";
+import { fightId, useFirstFights } from "../first-fights.ts";
+import { RideSum, floorBeside, sumStands } from "../ride-sum.tsx";
 import { cardLabel } from "../../../../packages/core/src/index.ts";
 import type { FoeTrait } from "../../../../packages/core/src/index.ts";
 import type { CSSProperties, ReactNode } from "react";
@@ -106,7 +107,7 @@ import { FightEnds } from "../last.tsx";
 import { usePaceVars } from "../pace.ts";
 import { useStrips } from "../under.ts";
 import type { HandCard } from "../table.tsx";
-import { IN_PLAY_H, asTheyStand, encounterOf, faceOf, foePlate, heroPlate, hitsBackFor, inPlayRect, laidFoes, layoutFor, placeOf, overFallen, presentedHand, risesAgain, standing, stylesRows, whoHeIs } from "../table.tsx";
+import { IN_PLAY_H, asTheyStand, encounterOf, faceOf, foePlate, heroPlate, hitsBackFor, inPlayRect, laidFoes, layoutFor, placeOf, overFallen, presentedHand, risesAgain, upBy, standing, stylesRows, whoHeIs } from "../table.tsx";
 import { LETTER } from "../closer.tsx";
 import { CutPlus, faceTitle } from "../card-plus.tsx";
 import { cornerSizes } from "../margins.ts";
@@ -538,7 +539,7 @@ export function PhoneFight(props: Props) {
         const end = lands.get(uid);
         // Nothing of hers held or up: a tap anywhere on him lands on him, as one on the strip does.
         const presses = end !== undefined && legal.has(end.key) && !theirs && heldUid === null && peeked === null && !lineHeld ? end : null;
-        const plate = foePlate(e, enc, v, mech, o.gods, o.seized, true, costs.blows.get(uid), lefts.get(uid) ?? null, hitsBackFor(o.turn, uid, presses));
+        const plate = foePlate(e, enc, v, upBy(mech, mechOf(m.obs), m.fallen ?? null), o.gods, o.seized, true, costs.blows.get(uid), lefts.get(uid) ?? null, hitsBackFor(o.turn, uid, presses));
         const dropRect = foeDropRect(f);
         const k = aimKeys.find((x) => x.target === uid)?.key ?? null;
         const taking = mark(DROP.foe(uid));
@@ -556,7 +557,7 @@ export function PhoneFight(props: Props) {
             {hammersOf(f, e.enemy as string).map((r) => <span key={r.x} data-tip-clear="" aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />)}
             {k === null && presses === null && <FigureAnchor name={whoHeIs(e, cooks)} line={plate.tip ?? ""} page={plate.page} rect={figureRect(f.feet, f.height, l.kerb.y)} figure={plate.figure} />}
             {k !== null && <AimAt card={aimName} foe={name(uid)} actionKey={k} rect={dropRect} body={figureRect(f.feet, f.height, l.kerb.y)} />}
-            {presses !== null && <LandAt actionKey={presses.key} name={whoHeIs(e, cooks)} line={plate.tip ?? ""} rect={{ ...dropRect, h: strip.y - dropRect.y }} body={figureRect(f.feet, f.height, l.kerb.y)} />}
+            {presses !== null && <LandAt actionKey={presses.key} name={whoHeIs(e, cooks)} line={plate.tip ?? ""} rect={{ ...dropRect, h: strip.y + landHigh(look) * l.u - dropRect.y }} body={figureRect(f.feet, f.height, l.kerb.y)} />}
             {taking !== null && <TakesRing place={DROP.foe(uid)} at={f.feet} wide={AIM_RING} takes={taking} phone />}
             {/* What he meant to do is over on the frame that fells him, or pays him. */}
             {plate.hp > 0 && !walksOff(m.said, uid) && <FoeIntent figure={plate.figure} uid={uid} intent={does.get(uid)!.intent} over={costs.blows.get(uid)} stops={stops.has(uid)} out={goesOut(m.draws, uid)} name={whoHeIs(e, cooks)} at={{ x: rows.get(uid)!, y: does.get(uid)!.foot }} k={l.u} h={does.get(uid)!.h} deed={does.get(uid)!.deed} traits={e.traits} owes={mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} phone={{ over: owesOver(does.get(uid)!, asking.get(uid)) }} />} asks={owed !== null && asking.has(uid) && <Asks debt={owed} then={asksThen(would?.then.debts, owed)} px={ASKS_PX.over} style={overHis(asking.get(uid)!)} />} />}

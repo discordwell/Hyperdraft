@@ -40,6 +40,7 @@ import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
 import { COSTS } from "./skin/palette.ts";
 import { type Chalk, type Where, asked, chalk, play, run, strike } from "./spot-play.ts";
 import { signMeans } from "./spot-sign.tsx";
+import { CHALKED_ON } from "./skin/cutouts/chalked-on.ts";
 import { signOf, spotOfFight } from "./spots.ts";
 import type { Takes } from "./takes.tsx";
 import { TakesRing } from "./takes.tsx";
@@ -136,6 +137,15 @@ export function thingAt(l: Pick<FightLayout, "stage" | "hero" | "foes">, key: st
   }
   const first = l.foes.reduce((x, f) => Math.min(x, f.feet.x), l.stage.x + l.stage.w);
   return { at: { x: Math.round((l.hero.feet.x + first) / 2), y: Math.round(l.hero.feet.y) }, own: false };
+}
+
+/**
+ * Where the ring is chalked on it, or null in a place with none. Regression (a stranger's run, 2027-01-01): in 24 fights the picture had its ring in another place than the
+ * page, and it said nothing when pointed at.
+ */
+export function ringAt(l: Pick<FightLayout, "stage">, key: string): Point | null {
+  const id = spotOfFight(key), on = id === null ? undefined : CHALKED_ON[id];
+  return on === undefined ? null : { x: Math.round(l.stage.x + on[0] * l.stage.w), y: Math.round(l.stage.y + on[1] * l.stage.h) };
 }
 
 /** The Block the boss of this place has as the page shows it, or null where the place has none (spots-bosses.ts `boss`). */
@@ -357,7 +367,7 @@ function ChalkedNumbers(props: { readonly under: readonly Rect[]; readonly trick
 export function SpotThing(props: { /** The thing and her line as the ride she points at would leave them. */ readonly next?: ThingStands | null; /** The numbers that lie on them while a landing is pointed at. */ readonly under: readonly Rect[]; readonly line: LineView; readonly paid: Paid | null; readonly turn: LineTurn | null; readonly l: Pick<FightLayout, "stage" | "hero" | "foes" | "kerb" | "u">; readonly legal: ReadonlySet<string>; readonly name: (uid: number) => string; readonly hp: number | null; readonly block: number; readonly live: boolean; /** A card that goes anywhere on the stage is up: a press here plays it, as one on a foe's landing does (fight.tsx `StageTake`). */ readonly taken: boolean; /** Her line is held, and can go on the thing (takes.tsx). */ readonly takes?: Takes | null; /** What landing on it comes to. */ readonly price: Priced | undefined; /** What it costs her that stands nowhere else on the page (costs.ts `Costs.strips`). */ readonly parts: readonly SeenPart[]; /** Told when that landing is pointed at. */ readonly onAsk: (on: boolean) => void; readonly phone?: boolean; /** With the card looked at: whether an end would do it, and what the landing on the thing comes to. */ readonly then?: { readonly spot: Numbers["spot"]; readonly end: EndNumbers | null | undefined; /** What the line would come to. */ readonly total: Numbers["line"]["total"] } | undefined }) {
   const trick = props.line.spot.trick, text = useTextFactor(), next = props.next ?? null;
   if (trick === null) return null;
-  const { at: to, own } = thingAt(props.l, trick.key);
+  const to = thingAt(props.l, trick.key).at, ring = ringAt(props.l, trick.key);
   const p = props.phone === true ? stripAt(props.l, to, props.line) : to;
   const end = props.turn?.ends.find((e) => e.kind === "thing");
   if (end !== undefined && props.price !== undefined && props.line.thing !== null && props.live && props.legal.has(end.key)) {
@@ -383,7 +393,7 @@ export function SpotThing(props: { /** The thing and her line as the ride she po
   return (
     <>
       {lacks !== null && <Lacks wants={wants!} lacks={lacks} would={will !== made} at={to} phone={props.phone === true} />}
-      {own && <RingSays trick={trick} lacks={lacks === null ? null : Math.max(0, wants! - made)} at={to} r={Math.max(props.phone === true ? FINGER : 0, Math.round((props.l.stage.h * RING_R) / 1000))} />}
+      {ring !== null && <RingSays trick={trick} lacks={lacks === null ? null : Math.max(0, wants! - made)} at={ring} r={Math.max(props.phone === true ? FINGER : 0, Math.round((props.l.stage.h * RING_R) / 1000))} />}
       <ChalkedNumbers under={props.under} trick={trick} paid={props.paid} l={props.l} lit={props.live && rowOf(trick.key)?.asksAfter !== true && wakes(props.turn, trick, props.then?.spot)} does={props.then?.spot == null ? trickIn(props.turn) : props.then.spot.n} phone={props.phone === true} />
     </>
   );

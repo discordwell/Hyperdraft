@@ -16,7 +16,8 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { Blessings, DebtCount, blessingsByGod, useBarStands } from "./bar.tsx";
-import { BehindItem } from "./grid.tsx";
+import { LAST_STOP } from "../../../packages/core/src/index.ts";
+import { BehindItem, readsOf } from "./grid.tsx";
 import { Price, deedWide } from "./cost.tsx";
 import { KerbSign, KerbStone, Plasters, STENCIL, kerbH, kerbOf } from "./kerb.tsx";
 import { marginOf } from "./margins.ts";
@@ -157,9 +158,9 @@ export const STANDS = {
 /** Its feet on that line. */
 const stood = (x: number, foot: number): CSSProperties => ({ position: "absolute", left: x, bottom: foot, display: "flex", alignItems: "flex-end" });
 /** Her health: the number, and its plasters up to where the field ends whatever the number is; `healed`: what a rest or the way between acts gave back, beside them until the next step, so it is seen (on a phone, which has no room there, over them). */
-function Health(props: { readonly hp: number; readonly max: number; readonly healed: number | undefined; readonly k: number }) {
-  const { hp, max, k, healed } = props, phone = useForm() === "phone", at = STANDS[phone ? "phone" : "desk"], z = at.hp, page = useDesignBox();
-  const tip = useTip({ title: `Health ${hp}`, line: `${hp} of ${max}. At 0 the run is over.` });
+function Health(props: { readonly hp: number; readonly max: number; readonly healed: number | undefined; /** What the way into the next act will give back (`dueBack`). */ readonly due: number; readonly k: number }) {
+  const { hp, max, k, healed, due } = props, phone = useForm() === "phone", at = STANDS[phone ? "phone" : "desk"], z = at.hp, page = useDesignBox();
+  const tip = useTip({ title: `Health ${hp}`, line: `${hp} of ${max}. At 0 the run is over.` }), coming = useTip({ title: `${due} health back`, line: "You get it as you go on into the next act." });
   // As wide as her most, so that nothing moves as it changes.
   const wide = String(Math.max(hp, max)).length * 0.4 * z.f;
   return (
@@ -168,6 +169,11 @@ function Health(props: { readonly hp: number; readonly max: number; readonly hea
         <span data-value-of={valueField.hp(FIG.hero)} style={{ ...STENCIL, ...FOOT, fontSize: z.f * k, minWidth: wide * k, boxSizing: "content-box" }}>{hp}</span>
         <Plasters hp={hp} max={max} wide={(z.to - z.x - wide - z.gap) * k} h={z.plaster * k} />
       </span>
+      {healed === undefined && due > 0 && (
+        <span {...coming} data-region="due-back" role="img" aria-label={`${due} health back as the next act begins`} style={{ ...(phone ? stood((z.x + wide + z.gap) * k, page === null ? 0 : kerbH(page)) : stood((z.to + z.gap / 2) * k, at.foot * k)), ...unit(k), zIndex: 1 }}>
+          <Price comes={{ gains: due }} h={z.plaster * 0.6} f={z.plaster * 0.5} />
+        </span>
+      )}
       {healed !== undefined && (
         <span data-region="rested" role="img" aria-label={`${healed} health back`} style={{ ...(phone ? stood((z.x + wide + z.gap) * k, page === null ? 0 : kerbH(page)) : stood((z.to + z.gap / 2) * k, at.foot * k)), ...unit(k), zIndex: 1 }}>
           <Price comes={{ gains: healed }} h={z.plaster * 0.6} f={z.plaster * 0.5} />
@@ -177,6 +183,14 @@ function Health(props: { readonly hp: number; readonly max: number; readonly hea
   );
 }
 
+/**
+ * What she gets back of the health she has lost as the next act begins, on the pages between the boss she has beaten and that: 0 on any other.
+ * Regression (a stranger's run, 2027-01-01): 53 stood there for three pages after the Two Brothers, and then it was 70.
+ */
+export function dueBack(o: SkateObs): number {
+  const { map, hp, maxHp } = o.run, last = map?.stops.find((s) => s.kind === LAST_STOP);
+  return o.screen.view === "encounter" || last === undefined || last.id !== map?.at ? 0 : Math.floor((maxHp - hp) * (readsOf(o).back ?? 0));
+}
 /** The room her parts keep where they are only their number. */
 const COUNT_W = 64;
 /** Where her `n` parts begin, where they `end` and what room they have, and how her marks of the gods stand before them: `high`, and one count for all (`few`) where a mark a god leaves the parts none. */
@@ -202,7 +216,7 @@ export function KerbBar(props: ViewProps<Shape>) {
     <div data-region="kerb" style={{ position: "absolute", left: 0, top: size.h - h, width: size.w, height: h, zIndex: 1 }}>
       <KerbStone {...kerb} />
       <KerbRow o={o} style={{ left: 0, top: 0, width: size.w, height: h, alignItems: "flex-end", gap: at.parts.clear * k, padding: `0 ${size.w - (n === 0 ? end : from)}px ${at.foot * k}px ${at.gods * k}px` }}>
-        <Health hp={m.view?.hp ?? o.run.hp} max={o.run.maxHp} healed={m.rest?.heal} k={k} />
+        <Health hp={m.view?.hp ?? o.run.hp} max={o.run.maxHp} healed={m.rest?.heal} due={dueBack(o)} k={k} />
         <span data-tip-clear="others" style={{ ...stood(at.coins.x * k, at.foot * k) }}><Owns {...props} o={o} s={s} gods={false} stands /></span>
         <Owed o={o} s={s} h={high} few={few} />
         <BehindItem o={o} />

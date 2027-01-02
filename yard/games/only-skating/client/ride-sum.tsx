@@ -5,47 +5,13 @@
 // Regression (a stranger's first hour, 2027-01-01): "4+4 is 8, where do the other 6 come from?", asked in the lesson and answered in the second fight.
 
 import type { CSSProperties } from "react";
-import { useEffect, useState } from "react";
-import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { PART_NAME, partWide } from "./cost.tsx";
 import type { SeenPart } from "./costs.ts";
 import { Named, useNamed } from "./named.tsx";
-import { stateOf } from "./engine.tsx";
-import type { FightLayout, SkateObs } from "./shape.tsx";
+import type { FightLayout } from "./shape.tsx";
 import type { Floor } from "./sign-told.tsx";
 import { PartTold } from "./told.tsx";
 import { u } from "./unit.ts";
-
-const KEY = "yard.only-skating.sum-seen";
-/** In so many fights it stands there by itself, on this browser. */
-const FIRST = 5;
-let seen: readonly string[] | null = null;
-function fights(): readonly string[] {
-  if (seen !== null) return seen;
-  try {
-    const x: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    return (seen = Array.isArray(x) ? x.filter((s) => typeof s === "string") : []);
-  } catch {
-    return [];
-  }
-}
-/** A fight by its run and its stop. */
-export const fightId = (o: SkateObs | null): string => (o === null ? "" : `${stateOf(o)?.run.seed ?? 0}:${o.run.act}:${o.run.map?.at ?? ""}`);
-/** Whether fight `id` is one of a player's first, or of the lesson. */
-export function useFirstFights(id: string): boolean {
-  const lesson = useStore().lesson() !== null, [all] = useState(fights), first = lesson || all.includes(id) || all.length < FIRST;
-  useEffect(() => {
-    const now = fights();
-    if (lesson || !first || now.includes(id)) return;
-    seen = [...now, id];
-    try {
-      localStorage.setItem(KEY, JSON.stringify(seen));
-    } catch {
-      // No storage: it stands there in every fight.
-    }
-  }, [id, lesson, first]);
-  return first;
-}
 
 const SIZE = { desk: { h: 44, name: 15, off: 8 }, phone: { h: 23, name: 10, off: 3 } } as const;
 type Form = keyof typeof SIZE;

@@ -18,7 +18,8 @@
 // the presented view holds it, and a number not dealt yet is blank, never 0.
 
 import { HeldNote, heldSays } from "./held-note.tsx";
-import { RideSum, fightId, floorBeside, sumStands, useFirstFights } from "./ride-sum.tsx";
+import { fightId, useFirstFights } from "./first-fights.ts";
+import { RideSum, floorBeside, sumStands } from "./ride-sum.tsx";
 import type { CSSProperties, MouseEvent, ReactNode, Ref } from "react";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -141,7 +142,7 @@ import { Written } from "./written.tsx";
 import { FightEnds } from "./last.tsx";
 import { usePaceVars } from "./pace.ts";
 import type { HandCard } from "./table.tsx";
-import { IN_PLAY_H, asTheyStand, LINES, LOST_CHIP, SLOT_MOST, encounterOf, faceOf, foePlate, handRoom, handRules, handScale, heroPlate, hitsBackFor, inPlayRect, intentOf, laidFoes, layoutFor, overFallen, overFrom, overTo, pilesAt, placeIn, placeOf, placeSignRect, presentedHand, redrawn, risesAgain, saidRect, saidUnder, standing, stilledBy, stylesFoot, takesHealth, whoHeIs } from "./table.tsx";
+import { IN_PLAY_H, asTheyStand, LINES, LOST_CHIP, SLOT_MOST, encounterOf, faceOf, foePlate, handRoom, handRules, handScale, heroPlate, hitsBackFor, inPlayRect, intentOf, laidFoes, layoutFor, overFallen, overFrom, overTo, pilesAt, placeIn, placeOf, placeSignRect, presentedHand, redrawn, risesAgain, upBy, saidRect, saidUnder, standing, stilledBy, stylesFoot, takesHealth, whoHeIs } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -1177,7 +1178,7 @@ export function Fight(props: Props) {
         const end = lands.get(uid);
         // Nothing of hers held: a press anywhere on him lands on him, as one on the strip does.
         const presses = end !== undefined && legal.has(end.key) && !theirs && heldUid === null && !lineHeld ? end : null;
-        const plate = foePlate(e, enc, v, mech, o.gods, o.seized, false, costs.blows.get(uid), lefts.get(uid) ?? null, hitsBackFor(o.turn, uid, presses));
+        const plate = foePlate(e, enc, v, upBy(mech, mechOf(m.obs), m.fallen ?? null), o.gods, o.seized, false, costs.blows.get(uid), lefts.get(uid) ?? null, hitsBackFor(o.turn, uid, presses));
         const dropRect = foeDropRect(f);
         // A card picked up marks every foe it can be played on, and each one's tooltip says the press plays it there
         // (T7 r1 p1 fixer, 2026-12-15; the screen looker's found 2: the targets were drawn as at rest); a card dragged

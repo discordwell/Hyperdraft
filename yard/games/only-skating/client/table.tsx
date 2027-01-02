@@ -1280,6 +1280,9 @@ export function daemonGod(enemy: string): Kind | null {
 export const collectsFor = (god: Kind, owed: boolean): string => (owed ? `He has come for what you owe ${godName(god)}.` : `He is ${godName(god)}'s, and no debt of yours brought him.`);
 const forDebt = (mech: FightMech | null, uid: number): boolean => mech?.debt.daemons.some((d) => d.uid === uid && d.debt > 0) ?? false;
 
+/** The fight with how often each gets back up as it is once one of them has: the page's own says it as it was before, till all of her landing has been played. Regression (a stranger's run, 2027-01-01): the Collector's last body stood there with "1 Gets Back Up". */
+export const upBy = (mech: FightMech | null, newest: FightMech | null, fallen: Fallen | null): FightMech | null =>
+  mech === null || newest === null || fallen === null || fallen.up === null ? mech : { ...mech, line: { ...mech.line, management: { ...mech.line.management, getsUp: [...mech.line.management.getsUp.filter((x) => x.uid !== fallen.uid), ...newest.line.management.getsUp.filter((x) => x.uid === fallen.uid)] } } };
 /** Whether foe `uid` has a second part to come, so its empty bar is not its end. */
 export const risesAgain = (mech: FightMech | null, uid: number): boolean => mech?.line.management.getsUp.some((x) => x.uid === uid) ?? false;
 

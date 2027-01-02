@@ -29,7 +29,7 @@ import { game } from "../content/index.ts";
 import { looksLike } from "../content/keys.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import type { Comer, GiftPrice } from "../mechanics/debt/price.ts";
-import { PUMP_ACT, giftWords, heldSaid } from "../mechanics/debt/price.ts";
+import { PUMP_ACT, giftWords, heldSaid, lastSays } from "../mechanics/debt/price.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { Way } from "../mechanics/feats.ts";
 import { nearestTo, wayWords } from "../mechanics/feats.ts";
@@ -59,7 +59,7 @@ import { foePage } from "./table.tsx";
 
 /** The deal, on the gods' name: what a gift is, and when somebody comes for it; in the last act who collects there. */
 const DEAL_RULE = "What you take works at once, for good. For three stops nobody comes for it. Then his daemon is on the road, and beside the act's boss if you go round him. Beat him, and you're quits.";
-const PUMP_RULE = "What you take works at once, for good. Somebody collects in the last fight.";
+const PUMP_RULE = "What you take works at once, for good. Nobody else comes for it: the last boss has more Block.";
 const dealRule = (act: number): string => (act >= PUMP_ACT ? PUMP_RULE : DEAL_RULE);
 
 /** Said on the gods' name while more blessings are shown than she has places for: the one she leaves goes as she takes the other. */
@@ -281,8 +281,7 @@ function PriceClose(props: Parameters<typeof Comers>[0]) {
 /** The price as a closer look holds it: who stands on the road and who at the act's end if she goes round him, side by side. */
 function Comers(props: { readonly price: GiftPrice; readonly deck: OfferProps["deck"]; readonly near: Gods["near"] }) {
   const phone = useForm() === "phone", { price } = props;
-  const held = heldSaid(price.held);
-  if (price.gate === null) return <p data-words="rules" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.35 }}>In the last fight somebody collects for it, and has {price.block} more Block.{held === null ? "" : ` ${held}`}</p>;
+  if (price.gate === null) return <p data-words="rules" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.35 }}>{lastSays(price)}</p>;
   // In the last act the same one comes on the road and at its end: he is told once, with both his healths.
   if (price.him !== null && price.him.key === price.gate.key && !price.bossNext) return <span data-price-close="" style={{ display: "flex", justifyContent: "center" }}><ComerClose at="On the road" who={price.him} later={price.gate} god={price.god} deck={props.deck} near={props.near} phone={phone} tight={price.held > 0} /></span>;
   const two = price.him === null ? [{ at: price.bossNext ? "He is next, beside the boss" : "Beside the act's boss", who: price.gate }] : [{ at: "On the road", who: price.him }, { at: `If you go round ${price.him.n > 1 ? "them" : "him"}`, who: price.gate }];
