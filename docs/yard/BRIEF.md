@@ -7256,3 +7256,30 @@ And when told that the game's one song came out of a free collection, and was Ha
 - **Most of a teaser is the game being played.** It is seen before it is posted anywhere.
 - **Only Skating gets a soundtrack made for it:** skater alt mixed with war metal, one piece for each act.
 - **No game plays another game's song.** "Passenger" was Harrow's second act before it was Only Skating's only song, and "Drunken Saloon" is Harrow's and Last Train's. Decided by the coordinator from the remark above: each game has its own.
+
+More on the music, the same evening, once the songs were being made:
+
+> okay sounds good! [...] I think instrumental works best for videogame music
+
+> we can have a couple of songs per biome!
+
+> honestly, upbeat skate punk is fine!
+
+> maybe we have like a couple of choral/metal! Maybe like 2 upbeat 1 grimdark per biome! It does take a while to play through, even though it's a roguelike, and the more music the better
+
+> in general
+
+- **Game music has no sung words.** Of the film, too: "Music without lyrics is better for the video IMO".
+- **Each act of Only Skating has two upbeat songs and a grim one,** in another order each run. More music is wanted in the other games as well.
+
+### 5.273 Nobody hits her for clearing a room, and nobody waits for her (Only Skating, 2027-01-01)
+
+> I thought you checked for instances of unavoidable damage but act 3 is still a slog. Enemies come in and deal a fuckton of damage when they come in, so I basically have to have a lot of block up at all time. It's like you just accepted that the player is going to be dealing board-clearing damage and settled for whacking them over the head if they don't tank up
+
+> the great no is now too easy
+
+> we need to not have enemies that do fucking nothing when you don't
+
+- **Whoever comes in does nothing to her that turn,** in any fight, on either setting. He shows what he will do, and she has her whole turn to answer it.
+- **An enemy acts by himself.** One who only answers what she does is not enough for a fight: the Great No had no hit of his own.
+- **Decided by the coordinator from that:** felling somebody is always good for her and never what gets her hit; a fight is not kept hard by a tax on a strong line; a hit that is only met by Block counts as unavoidable, however early it is shown.
