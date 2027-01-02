@@ -54,7 +54,7 @@ import { BossName, bossName, laidName } from "../boss-name.tsx";
 import { HerHouse, isOver } from "../her-house.tsx";
 import { ParkDark } from "../park-dark.tsx";
 import { CrowdAsk, CrowdSign } from "../crowd.tsx";
-import { asksWhom, cardSeen, hisChip, newcomers, lessOff, goesRound, saidAsHeStands, choiceWords, endsOn, stillStopped, nothingDone, ruleFirst, overHead, FEED_LINE, OWN_LAYER, OnceOff, OverStage, StageTake, pressBeside, choiceSays, costSays, freePlay, laidChips, landedOn, noted, playAt, playsOf, cardGoes, cardMeets, lineGoes, styleOf, saidBy, saidLines, boardLine, openingLines, getsNext, rideLeaves, wholeLine } from "../fight.tsx";
+import { asksWhom, cardSeen, hisChip, newcomers, lessOff, goesRound, saidAsHeStands, choiceWords, endsOn, stillStopped, nothingDone, ruleFirst, overHead, FEED_LINE, OWN_LAYER, OnceOff, OverStage, StageTake, pressBeside, useBodies, choiceSays, costSays, freePlay, laidChips, landedOn, noted, playAt, playsOf, cardGoes, cardMeets, lineGoes, styleOf, saidBy, saidLines, boardLine, openingLines, getsNext, rideLeaves, wholeLine } from "../fight.tsx";
 import { OwesMark, PartPops, popsAt } from "../pops.tsx";
 import { chalkedRects, clearOfChalk } from "../chalked.ts";
 import { GOES_UP, ON_HEAD, STRIP_ON_HEAD, hopped, onItsHead } from "../on-head.ts";
@@ -509,12 +509,12 @@ export function PhoneFight(props: Props) {
   const falls = kerbFalls(l.kerb, box);
   const counted = { landed: m.landed ?? null, obs: o, dial: dialIn(l, enc.enemies), at: { x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * (looseEnd(trick, l.stage) > 0 ? 0.3 : 0.66) }, on: (uid: number) => chestIn(l, uid), thing: trick === null ? null : thingAt(l, trick.key).at, wide: box.size.w, until: Math.min(box.size.w, ...l.foes.map((f) => f.feet.x - f.height * 0.5)), unit: PHONE_UNIT };
   // Her lesson may ask for it to be read with a line up.
-  const fresh = mech !== null && (nothingDone(enc, mech.line, held) || toRead);
+  const bodies = useBodies(act), fresh = mech !== null && (nothingDone(enc, mech.line, held) || toRead);
   // How far down the place's sign reaches: its rule is on it, in two lines, until she has done something.
   const hangsTo = Math.max(TOP.foot, fresh && trick !== null ? markFoot(mech?.line ?? null, box, saidOn(trick, box, l).foot, true) : 0);
   return (
     <div ref={underStory} data-region="fight" {...(still ? {} : { "data-ends": "own" })}
-      {...{ [TIP_STANDS]: `foot ${overIron(l)}` }} {...(m.landed == null && m.lineOff !== true ? {} : { "data-lands": "" })} {...(m.theirs === true ? { "data-theirs": "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", ...unit(l.u), ...boardStands(box, l.bandTop), ...wouldPace(still) }} onClick={pressBeside(aim, send)}>
+      {...{ [TIP_STANDS]: `foot ${overIron(l)}` }} {...(m.landed == null && m.lineOff !== true ? {} : { "data-lands": "" })} {...(m.theirs === true ? { "data-theirs": "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", ...unit(l.u), ...boardStands(box, l.bandTop), ...wouldPace(still) }} onPointerDownCapture={bodies.onPointerDownCapture} onClick={(e) => void (bodies.takes(e) || pressBeside(aim, send)(e))}>
       <Foretold.Provider value={said}>
       <style>{WOULD_FRAMES}</style>
       {mech !== null && Object.keys(mech.line.worn).length > 0 && <style>{SCUFFED}</style>}
