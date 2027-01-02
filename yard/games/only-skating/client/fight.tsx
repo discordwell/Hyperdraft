@@ -84,7 +84,7 @@ import { BossName, bossName } from "./boss-name.tsx";
 import { HerHouse, isOver } from "./her-house.tsx";
 import { ParkDark } from "./park-dark.tsx";
 import { CrowdAsk, CrowdSign } from "./crowd.tsx";
-import { OwesMark, PartPops, popsAt } from "./pops.tsx";
+import { OWES_BESIDE, OwesMark, PartPops, popsAt } from "./pops.tsx";
 import { cannot } from "./stickers.ts";
 import { Stopped } from "./stopped.tsx";
 import { markGlyph } from "./place-marks.ts";
@@ -108,7 +108,7 @@ import { HisName, himself } from "./his-name.tsx";
 import { FallenWords, FoePlate, shortOf, walksOff } from "./fallen.tsx";
 import { FightKerb } from "./kerb-fight.tsx";
 import { kerbFalls } from "./kerb.tsx";
-import { BlowMarks, FourLit, LandingCount, WillHit, chestIn, willHit } from "./sum.tsx";
+import { BlowMarks, FourLit, LandingCount, MakesRoom, WillHit, chestIn, willHit } from "./sum.tsx";
 import { KIND_NAME, asksFirst, landingAt, landings, offSign, outOf, skateEnd, speaksOfGrip } from "./line.tsx";
 import { cornerSizes } from "./margins.ts";
 import { NEXT_FOOT, NextIn, letsIn, nextAs, nextAt, nextFrom, withWaiting } from "./next-in.tsx";
@@ -1124,6 +1124,8 @@ export function Fight(props: Props) {
   const opens = fresh && trick !== null ? openEnd(mech!.line, box, l).end : undefined, comes = mech === null ? null : withWaiting(m.next ?? mech.line, mech.debt, o.run.act, newcomers(enc, v));
   const nextIn = nextAt(box, l.foes, comes, opens);
   const signs = foes.map((e): OverOne => { const uid = e.uid as number, is = [does.get(uid)!, costs.blows.get(uid), stops.has(uid), BLOW_H, deed] as const; return { uid, x: rows.get(uid)!, foot: placeOf(l, uid).intent.y, wide: overWide(...is) * l.u, high: overHigh(...is) * l.u }; });
+  // Where two rows stand closer than that it stands on all of them (film, 2027-01-02: four foes, and what three of them owed her lay on the numbers before).
+  const inRow = [...signs].sort((a, b) => a.x - b.x), owesAbove = inRow.some((s, i) => i > 0 && s.x - s.wide / 2 - (inRow[i - 1]!.x + inRow[i - 1]!.wide / 2) < OWES_BESIDE.wide + OWES_BESIDE.gap);
   const prices = pricesWorn(signs, mech, l, place, comes === null || comes.next.length === 0 ? { ...nextIn, room: 0 } : nextIn, box);
   const besideHer = roomBeside(l, box);
   const debts = mech === null ? null : debtsLie(mech.debt, l, box);
@@ -1202,7 +1204,7 @@ export function Fight(props: Props) {
             {/* What he meant to do is over on the frame that fells him, or pays him. */}
             {plate.hp > 0 && !walksOff(m.said, uid) && (
               <span data-goes="out" {...BESIDE_HIM} data-tip-clear="others" style={{ position: "absolute", left: rows.get(uid)!, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...goesOut(m.draws, uid) }}>
-                {mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} />}
+                {mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} above={owesAbove} />}
                 <OverHim figure={plate.figure} uid={uid} intent={does.get(uid)!} over={costs.blows.get(uid)} stops={stops.has(uid)} h={BLOW_H} deed={deed} />
                 <PaysHere traits={e.traits} />
                 {prices.has(uid) && <Asks debt={debtOn(mech, uid)!} then={asksThen(would?.then.debts, debtOn(mech, uid)!)} px={ASKS_PX.over} style={overHis(prices.get(uid)!)} />}
@@ -1229,7 +1231,7 @@ export function Fight(props: Props) {
       <div data-goes="all-out" style={{ display: "contents" }}>
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} live={liveThings(trick, enc.enemies, v?.encounter?.enemies, pointed)} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} next={rides === null ? null : thingNext(o)} paid={m.paid ?? null} turn={o.turn} under={hits.map((x) => x.rect)} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then, total: would.then.line.total }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} block={enc.block} price={costs.prices.get(END.thing)} parts={costs.strips.get(END.thing) ?? []} onAsk={setAsksThing} live={!theirs} taken={takes !== null} takes={mark(DROP.thing)} />}
-      {trick !== null && <Hung trick={trick} then={would?.then.spot} l={l} paid={m.paid ?? null} named={(m.comes ?? null) !== null} hard={o.run.difficulty === "hard"} />}
+      {trick !== null && <MakesRoom whole landed={counted.landed} obs={counted.obs}><Hung trick={trick} then={would?.then.spot} l={l} paid={m.paid ?? null} named={(m.comes ?? null) !== null} hard={o.run.difficulty === "hard"} /></MakesRoom>}
       {mech !== null && dealt && <NextIn line={nextAs(comes!, pointed)} out={staysOut(o, would, asked)} comes={letsIn(pointed)} room={nextIn.room / l.u} at={{ right: nextIn.right }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} />}
       {chipper !== null && dealt && <Asked onAsk={setAsksFeed}><Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} mark={mark(DROP.chipper)} picked={dragged === null && aim !== null ? aimName : null} over={feeding} meal={mealOf(held.hand, heldUid)} /></Asked>}
@@ -1250,7 +1252,7 @@ export function Fight(props: Props) {
       <FallenWords sends={enc.enemies.some((e) => (e.uid as number) === m.fallen?.uid && looksLike(e.enemy as string) === "lord")} fallen={m.fallen ?? null} short={shortOf(trick)} at={overFallen(l, m.fallen ?? null)} size={34} wide={box.size.w} />
       <div data-goes="all-out" style={{ display: "contents" }}>
       <Stopped fired={m.fired ?? null} faces={held.inPlay} />
-      {(held.inPlay.length > 0 || styleHeld !== null) && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone={false} zone={ZONE.inPlay} style={{ ...at(styles), ...(hung ? { justifyContent: "flex-end" } : {}) }} {...styleLies(styleHeld, onHer)} />}
+      {(held.inPlay.length > 0 || styleHeld !== null) && <MakesRoom whole landed={counted.landed} obs={counted.obs}><InPlay faces={held.inPlay} fired={m.fired ?? null} phone={false} zone={ZONE.inPlay} style={{ ...at(styles), ...(hung ? { justifyContent: "flex-end" } : {}) }} {...styleLies(styleHeld, onHer)} /></MakesRoom>}
       <LetOff said={m.said} on="desk" stage={l.stage} wide={box.size.w} top={0.115} />
       <NoBrakes round={m.round} stage={l.stage} wide={0.6} top={0.14} />
       {m.said != null && (
