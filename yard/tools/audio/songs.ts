@@ -21,8 +21,8 @@ import { PAD, RATE, type SongCut, type SongCuts } from "../../packages/shell/src
 
 /** How loud each is over its whole length, LUFS, as the shell's other tracks are (skin.ts `musicLufs`), and its true peak, dBTP. */
 const LOUD = { lufs: -18, peak: -2 } as const;
-/** The first piece, which the page waits for, and every other at the most, s. */
-const FIRST = 9, PIECE = 20;
+/** About how long the first piece is, which the page waits for, and every other at the most, s: on a slow line each comes while the one before it is heard. */
+const FIRST = 6, PIECE = 12;
 /** Up to where it may go on from, s from its start; how much of its end it may lose, s, where its take does not say; and the stretch that is laid beside another, before the place and after it, s: of what strikes, and of its chords, which are slower. */
 const BACK = { to: 48 } as const, LOSES = 50, BESIDE = { before: 1.5, after: 4.5 } as const, CHORDS = { before: 2, after: 7 } as const;
 /** What a difference of its chords weighs beside one of what strikes, and a second of its end that is never heard. */
@@ -173,7 +173,7 @@ function strongest(h: Float32Array, from: number, to: number): number {
 }
 
 /** How far from where a piece would end at even lengths it may, s; what of the song is laid beside what comes after it there, s; and how near the most unlike of these places another counts as well. */
-const NEAR = 5, NEWS = 2.5, AS_NEW = 0.85;
+const NEAR = 3.5, NEWS = 2.5, AS_NEW = 0.85;
 /** Where something begins near `at`, frames: what follows is unlike what was before, and it is the strongest stroke about there. */
 function beginsNear(h: Float32Array): (at: number) => number {
   const n = h.length / BANDS, begins = strokes(h), sum = new Float64Array((n + 1) * BANDS), span = NEWS * FRAMES;

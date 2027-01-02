@@ -28,7 +28,7 @@ const OVER = 0.012;
 /** How fast it comes in where nothing was before it, s. */
 const IN = 0.03;
 /** The next piece is asked for so long before it is heard, s; and how often the page looks, ms. */
-const AHEAD = 7, LOOKS_MS = 400;
+const AHEAD = 10, LOOKS_MS = 400;
 /** How long after a file that broke off it is asked for again, ms. */
 const AGAIN_MS = [1000, 4000, 15_000] as const;
 
@@ -38,7 +38,8 @@ const wait = (ms: number): Promise<void> => new Promise((on) => setTimeout(on, m
 
 /** One part of a file by itself; null where the server gives no parts. */
 async function alone(url: string, [at, long]: Part, signal: AbortSignal): Promise<ArrayBuffer | null> {
-  const r = await fetch(url, { priority: "low", signal, headers: { range: `bytes=${at}-${at + long - 1}` } } as RequestInit);
+  // It is small, and heard in a moment: not behind the pictures, as the whole is.
+  const r = await fetch(url, { signal, headers: { range: `bytes=${at}-${at + long - 1}` } });
   if (r.status === 206) return r.arrayBuffer();
   void r.body?.cancel();
   return null;

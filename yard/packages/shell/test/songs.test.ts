@@ -94,12 +94,11 @@ it("a song makes way once the next is here: no silence on a slow line and never 
   const sounds: string[] = [];
   for (let t = 0; t < 40; t++) await p.goes(0.1), sounds.push(p.now().join(" and "));
   expect([...new Set(sounds)].filter((x) => x !== "")).toEqual(["line", "fight"]);
-  const was = p.heard.filter((h) => h.song === "line" && h.from < p.heard.find((x) => x.song === "fight")!.from).at(-1)!;
+  const fight = p.heard.find((h) => h.song === "fight")!, was = p.heard.filter((h) => h.song === "line" && h.from < fight.from).at(-1)!;
   p.turns("line");
   await p.goes(4);
   expect(p.now()).toEqual(["line"]);
-  expect(p.heard.at(-1)!.piece).not.toBe(0);
-  expect(p.heard.at(-1)!.piece).toBe(was.piece % 3 + 1);
+  expect(p.heard.find((h) => h.song === "line" && h.from > fight.from)!.piece).toBe((was.piece % 3) + 1);
 });
 
 // The same visit: for 27 s, while the pictures of the story came, there was no music.
