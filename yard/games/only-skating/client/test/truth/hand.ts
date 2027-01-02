@@ -26,7 +26,7 @@ export function done(s: GameState): GameState {
 }
 export type Named = { readonly card: string; /** On its name's strip. */ readonly own: number; readonly raised: string | undefined; /** All it says it brings, or null where its words count something that is no points. */ readonly says: number | null; readonly brings: number; readonly text: string; readonly note: string | undefined };
 /** What a card says it does to all else she has as it is played, read off its narrow face and its plates: `null` where it has no figure for it. */
-export type Says = { readonly name: string; readonly text: string; readonly block: number; readonly draw: number; readonly energy: number; readonly health: number | null; readonly coin: number | null; readonly grip: number | null };
+export type Says = { readonly name: string; readonly text: string; readonly cost: number; readonly block: number; readonly draw: number; readonly energy: number; readonly health: number | null; readonly coin: number | null; readonly grip: number | null };
 export function saysOf(o: SkateObs, uid: number): Says | null {
   const h = encounterOf(o)?.hand.find((c) => (c.uid as number) === uid), mech = mechOf(o);
   if (h === undefined) return null;
@@ -37,7 +37,7 @@ export function saysOf(o: SkateObs, uid: number): Says | null {
   const plate = (of: string): number | null => takes.reduce<number | null>((n, t) => (t.of !== of ? n : t.n === null || n === null ? null : n + t.n), 0);
   // The health on its stamp (a sign's hit, the net, energy she is short of) comes on top of what its words take.
   const health = plate("health"), worth = stamp?.coin === undefined && stamp?.says?.startsWith("\u2212") === true ? Number(stamp.says.slice(1)) : 0;
-  return { name: `${h.card}${h.tier > 0 ? "+" : ""}`, text: h.text, block: mark("guard"), draw: mark("draw"), energy: mark("energy"), health: health === null || stamp?.coin !== undefined ? null : health + worth, coin: stamp?.coin ?? plate("coin"), grip: plate("grip") };
+  return { name: `${h.card}${h.tier > 0 ? "+" : ""}`, text: h.text, cost: Number(face.cost ?? 0), block: mark("guard"), draw: mark("draw"), energy: mark("energy"), health: health === null || stamp?.coin !== undefined ? null : health + worth, coin: stamp?.coin ?? plate("coin"), grip: plate("grip") };
 }
 /** Every card of the hand, or the one asked for, that can be played and joins the line: what it says, and what it brings. */
 export function named(s: GameState, only: number | null = null, o: SkateObs = client.engine.observe(s)): Named[] {

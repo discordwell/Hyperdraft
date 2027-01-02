@@ -12,21 +12,22 @@
 // floor, and nothing carries past her, at her floor or above it: the line brings no foe in. Her Highness comes out when
 // she is hit at 1 (`payload.ts` reads `landedOn`).
 
-import type { CardUid, EffectSource, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
-import { computeHit, dealHit, defOf, emitMech, enemyByUid, hitFactors, statusTableOf } from "../../../../packages/core/src/index.ts";
-import { blessingsCounted, blessingWorks, daemonsStanding } from "../state.ts";
+import type { CardUid, EffectSource, EncSim, EnemyUid, EventLog } from "../../../../packages/core/src/index.ts";
+import { cloneState, computeHit, dealHit, defOf, emitMech, encSim, enemyByUid, hitFactors, statusTableOf } from "../../../../packages/core/src/index.ts";
+import { blessingsCounted, blessingWorks, daemonsStanding, lineOf } from "../state.ts";
 import type { Bar, BarRead, BlessingId, Kind, Landing, LandingItem, LineCard, LineState, LineTuning, TallyStep, TimesPart } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, emptyBar, kindsOn } from "../types.ts";
 import { barLands, blessingSize, holds, ridesOf, spotPays, timesOf, timesParts } from "./bar.ts";
 import { encoreTimes } from "./boards.ts";
 import { moreOfHis, onBelly, swallows } from "./daemons.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
-import { GODS, keepers, loseHealth, plainCounts, spinsCounted, timesMore } from "./effects.ts";
+import { GODS, keepers, listens, loseHealth, plainCounts, spinsCounted, timesMore } from "./effects.ts";
 import { partNow } from "./fit.ts";
 import { stopsAt, getsUpWith, keepsDown, landedOnHabit, seenShare, shrugsOff } from "./habits.ts";
 import { fliesAbout, fliesRaise } from "./marks.ts";
 import { notesAimed, notesLanded } from "./watched.ts";
 import { partDid } from "./parts.ts";
+import { aimed } from "./payload.ts";
 import type { ThingNow } from "./spots.ts";
 import { beforeBlow, bossesHere, spotAdds, spotCounts, spotMultiplies, spotOut, spotRestSkips, withTrick } from "./spots.ts";
 import { shareWord } from "./say.ts";
@@ -420,18 +421,36 @@ export function standsAt(es: EncSim, s: LineState, uid: EnemyUid, deals: number)
   return Math.max(floor, e.hp - through);
 }
 
+/** Blood In's health, the price of a landing: paid as she lands and before the hits. One that ends the fight pays it too (T5 r7 finding 5; core `loseHp` takes nothing once the fight has an outcome). */
+function paysBlood(es: EncSim, s: LineState): void {
+  if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1), GODS);
+}
+/**
+ * The fight as the hits of a landing find it, and whom that price has felled by then: for a loss Knee Pads give Block, and for Block Gravel Rash
+ * hits them. It is the fight itself where nothing she has out answers Block. Regressions (dealt, 2027-01-02): LAND left somebody standing whom
+ * the landing felled, and where the price felled the one she aimed at it was to fell the next one too, and hit nobody.
+ */
+function onceBled(es: EncSim, s: LineState): { readonly es: EncSim; readonly s: LineState; readonly fell: readonly EnemyUid[] } {
+  if (!blessingWorks(es, "bloodIn") || !listens(es, s, "blockGained")) return { es, s, fell: [] };
+  const fell: EnemyUid[] = [], log: EventLog = { enabled: true, emit: (e) => void (e.e === "defeated" && fell.push(e.enemy as EnemyUid)), open() {}, close() {}, take: () => [] };
+  const at = encSim({ game: es.game, state: cloneState(es.state), log }), line = Object.assign(lineOf(at)!, structuredClone(s));
+  paysBlood(at, line);
+  return { es: at, s: line, fell };
+}
+
 /** The foes a landing of `deals` on `at` fells, in order, and which of them get back up (with no `at`, each of them gets the whole of it and nothing carries on, and where a thing tips (`falls`) it comes down on whoever stood behind it too, and what is over goes on into the one of them it says); what it takes off the foes in all, the health one would have got back up with among it; whether it clears the room for good, and whether that ends the fight (no wave is left to come). Reads, never writes. */
-function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, falls: Falls | null = null): { readonly fells: EnemyUid[]; readonly up: readonly EnemyUid[]; readonly flies: readonly number[]; readonly takes: number; readonly hurts: Readonly<Record<number, number>>; readonly clears: boolean } {
-  const fells: EnemyUid[] = [];
-  const up: EnemyUid[] = [];
+function reckon(now: EncSim, line: LineState, aim: EnemyUid | null, deals: number, falls: Falls | null = null): { readonly fells: EnemyUid[]; readonly up: readonly EnemyUid[]; readonly flies: readonly number[]; readonly takes: number; readonly hurts: Readonly<Record<number, number>>; readonly clears: boolean } {
+  const { es, s, fell } = onceBled(now, line), at = aim === null ? null : (aimed(es, s, aim) ?? aim);
+  const fells: EnemyUid[] = [...fell];
+  let up: EnemyUid[] = fell.filter((uid) => enemyByUid(es, uid) !== null);
   const hurts: Record<number, number> = {};
   // With a boss down his people go home, and the fight is over unless one of the gods' stands there: then those two finish it, and what is left of the landing goes on into him.
-  const bosses = bossesHere(es, s), his = daemonsStanding(es).map((x) => x.uid), down = (uid: number): boolean => fells.includes(uid as EnemyUid) && !up.includes(uid as EnemyUid);
+  const bosses = bossesHere(now, line), his = daemonsStanding(now).map((x) => x.uid), down = (uid: number): boolean => fells.includes(uid as EnemyUid) && !up.includes(uid as EnemyUid);
   const beaten = (): boolean => bosses.length > 0 && bosses.every(down), over = (): boolean => beaten() && his.every(down);
   let left = deals;
   let takes = 0;
   for (const uid of at === null ? under(es, s, falls !== null) : carryOrder(es, s, at)) {
-    if (left <= 0) break;
+    if (left <= 0 || es.enc.outcome !== null) break;
     if (beaten() && !his.includes(uid)) continue;
     const r = onFoe(es, s, uid, left + restOn(falls, uid));
     const e = enemyByUid(es, uid)!;
@@ -439,7 +458,8 @@ function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, fa
     takes += off;
     if (!r.fells) hurts[uid] = off;
     if (r.fells) {
-      fells.push(uid);
+      if (!fells.includes(uid)) fells.push(uid);
+      up = up.filter((x) => x !== uid);
       // One of them who is up again by then stands as he did.
       const back = getsUpWith(es, s, e, fells.filter((x) => !up.includes(x)));
       if (back > 0 && !keepsDown(es, s, e)) up.push(uid);
@@ -452,7 +472,7 @@ function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, fa
     if (isVelvet(es, uid)) break;
   }
   const flies = fliesRaise(es, fells, up);
-  const clears = flies.length === 0 && !moreOfHis(es, fells) && (over() || (es.enc.enemies.length > 0 && fells.length === es.enc.enemies.length && up.length === 0));
+  const clears = flies.length === 0 && !moreOfHis(es, fells) && (es.enc.outcome === "victory" || over() || (now.enc.enemies.length > 0 && fells.length === now.enc.enemies.length && up.length === 0));
   return { fells, up: flies.length > 0 ? fells : up, flies, takes, hurts, clears };
 }
 
@@ -504,13 +524,12 @@ export function deal(es: EncSim, s: LineState, foe: number): Landing {
   const l = landingUntold(es, s, foe);
   beforeBlow(es, s, l);
   shutOut(es, l, foe as EnemyUid);
-  // Blood In's health is its price, paid as she lands and before the hits: a landing that ends the fight pays it too
-  // (T5 r7 finding 5; core `loseHp` takes nothing once the fight has an outcome).
-  if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1), GODS);
+  paysBlood(es, s);
   let left = l.deals;
   s.keeps = keepsDown(es, s);
-  notesAimed(es, s, foe);
-  for (const uid of carryOrder(es, s, foe as EnemyUid)) {
+  const on = aimed(es, s, foe as EnemyUid) ?? (foe as EnemyUid);
+  notesAimed(es, s, on);
+  for (const uid of carryOrder(es, s, on)) {
     if (left <= 0 || es.enc.outcome !== null) break;
     if (enemyByUid(es, uid) === null) continue;
     const velvet = isVelvet(es, uid);
@@ -525,7 +544,7 @@ export function dealThing(es: EncSim, s: LineState, on: ThingNow): Landing {
   const l = landingUntold(es, s, null, on);
   if (on.all === undefined) beforeBlow(es, s, l);
   shutOut(es, l);
-  if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1), GODS);
+  paysBlood(es, s);
   s.keeps = keepsDown(es, s);
   // Who it reaches is settled as it falls: the thing may have been what stood in front of somebody.
   const row = under(es, s, on.all !== undefined);
@@ -599,7 +618,7 @@ export function dealAll(es: EncSim, s: LineState): Landing {
   const each = onEach(es, s), { door } = landingOnAll(es, s);
   beforeBlow(es, s, each[0]!.landing);
   if (door !== undefined) shutOut(es, { ...each[0]!.landing, door });
-  if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1), GODS);
+  paysBlood(es, s);
   const fells: EnemyUid[] = [];
   for (const { uid, landing } of each) {
     if (es.enc.outcome !== null) break;

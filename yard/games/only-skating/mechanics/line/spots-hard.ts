@@ -116,11 +116,13 @@ const signsUp = ({ es }: Pick<SpotAt, "es">): number => KINDS.reduce((n, k) => n
 const mostOf = (bar: Bar): Kind => KINDS.reduce((a, b) => (bar[b] > bar[a] ? b : a));
 /** The kind his next sign is against: the one she did most by `played`, and after a turn without a trick the one her deck has most of. */
 const nextSign = (at: Pick<SpotAt, "es" | "s">, played: Bar): Kind => mostOf(barSize(played) > 0 ? played : deckTricks(at.es, at.s));
+/** What the line's event says he did as he nails one up. */
+const NAILED = "sign";
 /** He nails one up in the row before him, beside one against the same kind where that stands already; with the row full he waits. */
 function nailsUp(at: SpotAt, played: Bar): void {
   const { es } = at, him = greatNo(at), kind = nextSign(at, played);
   if (him === null || signsUp(at) >= ROW_HOLDS) return;
-  moved(es, KINDS.indexOf(kind), 1, () => `The Great No nails up a sign: no ${KIND_WORD[kind].many}.`, him, "sign");
+  moved(es, KINDS.indexOf(kind), 1, () => `The Great No nails up a sign: no ${KIND_WORD[kind].many}.`, him, NAILED);
   const same = es.enc.enemies.findLastIndex((e) => e.enemy === foe(SIGNS[kind]));
   stepsIn(es, SIGNS[kind], same >= 0 ? same + 1 : es.enc.enemies.findIndex((e) => (e.uid as number) === him));
 }
@@ -145,6 +147,12 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
     turnEnds: ({ s, now }) => void (now.on = KINDS.map((k) => s.printed[k])),
     turnStarts: (at) => {
       if (at.es.enc.turn > 1) nailsUp(at, Object.fromEntries(KINDS.map((k, i) => [k, at.now.on[i] ?? 0])) as Bar);
+    },
+    // What stands over his head goes by the tricks she has done so far. Regression (dealt, 2027-01-02): Ghost Ride did a spin again as she rode, and
+    // where "Next: No Hand Tricks" had stood a No Spins went up: a ride that makes it another sign says so.
+    rideMakes: (at, heard) => {
+      const up = heard.find((h) => h.thing === NAILED);
+      return up === undefined || KINDS[up.n] === nextSign(at, at.s.printed) ? null : `His next sign then says no ${KIND_WORD[KINDS[up.n]!].many}.`;
     },
     // Over his head is the sign that comes next, and it changes with each trick she does.
     stands: (at, uid) => {

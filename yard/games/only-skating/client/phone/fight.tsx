@@ -106,7 +106,7 @@ import { FightEnds } from "../last.tsx";
 import { usePaceVars } from "../pace.ts";
 import { useStrips } from "../under.ts";
 import type { HandCard } from "../table.tsx";
-import { IN_PLAY_H, asTheyStand, encounterOf, faceOf, foePlate, heroPlate, hitsBackFor, inPlayRect, laidFoes, layoutFor, placeOf, overFallen, presentedHand, risesAgain, upBy, standing, stylesRows, whoHeIs } from "../table.tsx";
+import { IN_PLAY_H, asTheyStand, encounterOf, faceOf, foePlate, heroPlate, hitsBackFor, inPlayRect, laidFoes, layoutFor, placeOf, overFallen, presentedHand, redrawn, risesAgain, upBy, standing, stylesRows, whoHeIs } from "../table.tsx";
 import { LETTER } from "../closer.tsx";
 import { CutPlus, faceTitle } from "../card-plus.tsx";
 import { cornerSizes } from "../margins.ts";
@@ -475,8 +475,8 @@ export function PhoneFight(props: Props) {
   };
   /** What a card of hers shows, in the hand and carried alike: its coin (would.ts `coinOf`) and its numbers as they are now. */
   const shows = (h: (typeof held.hand)[number]) => {
-    const stamp = stampOf(h, mech, holdsPart(o, "locals_only")), cost = coinOf(h, mech?.line, would, h.uid === looksAt);
-    return { stamp, drawn: withIdle(stamped(faceOf(cost === h.cost ? h : { ...h, cost }, h.uid, herOf(o, mech)), stamp, againOf(h, mech)), mech) };
+    const stamp = stampOf(h, mech, holdsPart(o, "locals_only")), face = faceOf(h, h.uid, herOf(o, mech)), cost = coinOf(h, o, would, h.uid === looksAt);
+    return { stamp, drawn: withIdle(stamped(cost === face.cost ? face : redrawn(face, { ...face, cost }), stamp, againOf(h, mech)), mech) };
   };
   const styleHeld = styleOf(held.hand, onHer === null ? null : heldUid);
   const card = phoneCard(box);

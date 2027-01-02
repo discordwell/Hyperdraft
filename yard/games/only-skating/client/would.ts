@@ -23,7 +23,7 @@ import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
 import type { DeedView, LineView, SpotFigure, SpotSign, SpotTrickView, TimesPart } from "../mechanics/types.ts";
 import { barCounted } from "../mechanics/line/bar.ts";
-import { cardLineOf } from "../mechanics/line/data.ts";
+import { PRINTED, cardLineOf, costShown } from "../mechanics/line/data.ts";
 import { foursOf, timesNow } from "../mechanics/line/landing.ts";
 import { lineOf } from "../mechanics/state.ts";
 import { LINE, LINE_EV, leadOf } from "../mechanics/types.ts";
@@ -35,6 +35,7 @@ import type { End, Kind, Model, SkateObs, TookBy } from "./shape.tsx";
 import { DROP, KINDS, mechOf, pageObs } from "./shape.tsx";
 import { askingIn } from "./asks.tsx";
 import { trickIn, wouldDo } from "./spot-board.tsx";
+import type { HandCard } from "./table.tsx";
 
 export type Maybe<T> = T | typeof UNSURE;
 
@@ -140,7 +141,7 @@ export function numbersOf(o: SkateObs): Numbers | null {
     energy: o.screen.energy,
     block: o.screen.block,
     draw: o.screen.window.length + o.screen.unseenCount,
-    costs: Object.fromEntries(o.screen.hand.map((c) => [c.uid, fullCost(c, v)])),
+    costs: Object.fromEntries(o.screen.hand.map((c) => [c.uid, fullCost(c, o)])),
     line: { his: v.mark?.has ?? null, ...sumOf(v), ...tallyOf(v), parts: v.times.parts, was: v.times.was, bar: { ...v.bar }, inHand: v.inHand === null ? null : { ...v.inHand }, stars: starsOf(v.stars), lead: v.lead, grip: v.grip, tricks: v.tricksThisTurn, held: v.held, closing: v.closing.next, sand: v.marks.sand, cards: v.cards },
     debts: Object.fromEntries(askingIn(mech.debt).map((a) => [a.id, a.ways])),
     deeds: Object.fromEntries(v.daemons.map((d) => [d.uid, d])),
@@ -372,7 +373,7 @@ function keptOf(s: GameState, log: readonly LogEntry[]): ReadonlySet<number> {
   read(log);
   return new Set([...handOf(s)].filter((uid) => !left.has(uid)));
 }
-/** The fight with the cards she has drawn changed for those of `k` most symbols that she might have: whatever nobody has seen, and what is spent, which may have been dealt again. */
+/** The fight with the cards she has drawn changed for those of `k` most symbols that she might have: whatever nobody has seen, what a Scry of this card has shown, and what is spent, which may have been dealt again. */
 function drawnMost(s: GameState, had: ReadonlySet<number>, k: Kind): GameState {
   const copy = cloneState(s);
   if (copy.screen.screen !== "encounter") return s;
@@ -381,8 +382,8 @@ function drawnMost(s: GameState, had: ReadonlySet<number>, k: Kind): GameState {
     const c = copy.run.deck[uid], d = c === undefined ? null : cardLineOf(game, defOf(game, copy.run, uid));
     return d === null ? 0 : (d.symbols[c!.tier > 0 ? 1 : 0][k] ?? 0);
   };
-  const pool = [...piles.hand.map((h) => h.uid).filter((uid) => !had.has(uid as number)), ...piles.unseen, ...piles.discard].sort((a, b) => puts(b) - puts(a)), drawn = pool.slice(0, n);
-  Object.assign(piles, { hand: [...kept, ...drawn.map((uid) => ({ uid, paired: false }))], unseen: piles.unseen.filter((uid) => !drawn.includes(uid)), discard: piles.discard.filter((uid) => !drawn.includes(uid)) });
+  const pool = [...piles.hand.map((h) => h.uid).filter((uid) => !had.has(uid as number)), ...piles.unseen, ...piles.window, ...piles.discard].sort((a, b) => puts(b) - puts(a)), drawn = pool.slice(0, n);
+  Object.assign(piles, { hand: [...kept, ...drawn.map((uid) => ({ uid, paired: false }))], unseen: piles.unseen.filter((uid) => !drawn.includes(uid)), window: piles.window.filter((uid) => !drawn.includes(uid)), discard: piles.discard.filter((uid) => !drawn.includes(uid)) });
   return copy;
 }
 /** The cards of a fight's hand, by uid. */
@@ -694,9 +695,12 @@ export function healthOfAll(ways: readonly (Numbers | null | undefined)[]): N | 
 /** Whether the card changes no number of the page, not even her energy; that it leaves the hand is no number. */
 export const doesNothing = (w: Would): boolean => JSON.stringify({ ...w.now, costs: null }) === JSON.stringify({ ...w.then, costs: null });
 
-type Costs = { readonly uid: number; readonly cost: number | null };
+type Costs = Pick<HandCard, "uid" | "card" | "tier" | "cost">;
+/** So much, or all the energy she holds where that is what playing it spends (data.ts `costShown`). */
+const spends = (h: Costs, o: SkateObs, cost: number | null): number | null =>
+  costShown(game.content.cards[h.card as keyof typeof game.content.cards], h.tier, cost, { ...PRINTED, ...(o.screen.view === "encounter" ? { energy: o.screen.energy } : {}), brings: mechOf(o)?.line.brings ?? {} }, h.uid);
 /** What a card of her hand costs whichever of the turn it is: what is off the first one alone is off none of them here. It hangs at the wheel (fight.tsx `OnceOff`). */
-export const fullCost = (h: Costs, line: Pick<LineView, "once"> | null | undefined): number | null => line?.once.full[String(h.uid)] ?? h.cost;
+const fullCost = (h: Costs, o: SkateObs): number | null => spends(h, o, mechOf(o)?.line.once.full[String(h.uid)] ?? h.cost);
 
 /**
  * The number on the coin of a card in her hand. The one that is up says what its play takes now. The others say what they cost
@@ -704,10 +708,10 @@ export const fullCost = (h: Costs, line: Pick<LineView, "once"> | null | undefin
  * Regression (two cold readers, 2026-12-25): under Up the Sleeve three cards that cost 1 each said 0, and were read as free all
  * three. A coin that said 1 on the first of them, played for nothing, was wondered at the day before: so the one that is up says 0.
  */
-export function coinOf(h: Costs, line: Pick<LineView, "once"> | null | undefined, w: Would | null, up: boolean): number | null {
-  if (up) return h.cost;
+export function coinOf(h: Costs, o: SkateObs, w: Would | null, up: boolean): number | null {
+  if (up) return spends(h, o, h.cost);
   const then = w?.then.costs[h.uid];
-  return typeof then === "number" ? then : fullCost(h, line);
+  return typeof then === "number" ? then : fullCost(h, o);
 }
 
 /** What this end would come to once the card is played, whether it is there now or not; null where there is none then, or nothing of it can be known. */

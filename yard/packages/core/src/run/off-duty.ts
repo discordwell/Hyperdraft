@@ -170,14 +170,16 @@ export function studyAction(sim: Sim, action: Action): void {
   if (state.screen.left === 0 || upgradable(game, state.run).length === 0) endDay(sim);
 }
 
+/** The copies that come along as this card is raised a tier, each below that one: where a relic takes them (`Economy` "fixCopies"), else none. */
+export const copiesRaised = (game: Game, run: RunState, card: CardInstance): readonly CardInstance[] =>
+  economyValue(game, run, "fixCopies") > 0 ? deckCards(run).filter((c) => c.uid !== card.uid && c.card === card.card && c.tier <= card.tier) : [];
+
 /** Raises a card in the deck one tier, as Study does and a module's act between fights may (X4b): a new instance, and its event. */
 export function raiseTier(sim: Sim, uid: CardUid): void {
   const run = sim.state.run;
   const card = cardOf(run, uid);
   const tier = card.tier + 1;
-  // A relic that takes every copy along (`Economy` "fixCopies"): each below the tier comes up to it.
-  const copies = economyValue(sim.game, run, "fixCopies") > 0 ? deckCards(run).filter((c) => c.uid !== uid && c.card === card.card && c.tier < tier) : [];
-  for (const c of [card, ...copies]) {
+  for (const c of [card, ...copiesRaised(sim.game, run, card)]) {
     run.deck[c.uid] = { ...c, tier };
     sim.log.emit({ e: "cardUpgraded", card: c.uid });
   }

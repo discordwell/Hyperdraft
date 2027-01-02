@@ -33,7 +33,7 @@ const SILENT: EventLog = { enabled: false, emit() {}, open() {}, close() {}, tak
 
 type At = "own" | "foes" | "start";
 type Ev = { readonly e: GameEvent; readonly at: At; /** Whose act it came in, by uid; null outside of one. */ readonly act: number | null };
-type Did = { readonly g: Game; readonly to: GameState; readonly evs: readonly Ev[] };
+type Did = { readonly g: Game; readonly to: GameState; /** The fight as it then stands; null once it is over, though the next one may be what stands in `to`. */ readonly now: ReturnType<typeof encOf>; readonly evs: readonly Ev[] };
 
 /** The step's events in order, each with the part of the turn it came in and whose act that was. */
 function eventsOf(g: Game, before: GameState, log: readonly LogEntry[]): readonly Ev[] {
@@ -80,7 +80,8 @@ function does(g: Game, s: GameState, key: string): Did {
   if (l === null) throw new Error(`${key} is not legal`);
   const r = step(g, s, l.action, { events: true });
   if (!r.ok) throw new Error(`${key} was refused: ${r.rejected.reason}`);
-  return { g, to: r.state, evs: eventsOf(g, s, r.events as unknown as readonly LogEntry[]) };
+  const evs = eventsOf(g, s, r.events as unknown as readonly LogEntry[]);
+  return { g, to: r.state, now: evs.some((x) => x.e.e === "encounterEnded") ? null : encOf(r.state), evs };
 }
 
 const line = (d: Did, ev: string, at?: At): readonly (Extract<GameEvent, { e: "mech" }> & { readonly at: At })[] => d.evs.flatMap((x) => (x.e.e === "mech" && x.e.by === LINE && x.e.ev === ev && (at === undefined || x.at === at) ? [{ ...x.e, at: x.at }] : []));
@@ -144,7 +145,7 @@ function healthAfterOwn(s: GameState, d: Did): Map<number, number> {
 
 /** The page's reading of an end (`End`) against the fight as that end leaves it. */
 function endAdds({ g, s, o, out }: Look, e: End, d: Did): void {
-  const was = encOf(s)!, now = encOf(d.to), k = e.kind;
+  const was = encOf(s)!, now = d.now, k = e.kind;
   const lost = s.run.hp - d.to.run.hp, dead = d.evs.some((x) => x.e.e === "hp" && x.e.unit.unit === "player" && x.e.after <= 0);
   const won = d.evs.some((x) => x.e.e === "encounterEnded" && x.e.result === "victory");
   // One that wins by what a hidden move sets off (Kick Out) doesn't say so.
@@ -202,7 +203,7 @@ function towed(where: string, x: string, m: RegExpExecArray, d: Did, out: Out): 
 
 /** What a landing says: its price and every sentence of its words. */
 function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: Did): void {
-  const l: Landing = p.landing, foe = "foe" in p ? p.foe : null, was = encOf(s)!, now = encOf(d.to);
+  const l: Landing = p.landing, foe = "foe" in p ? p.foe : null, was = encOf(s)!, now = d.now;
   const names = o.screen.view === "encounter" ? o.screen.enemies.map((x) => x.name) : [];
   const won = d.evs.some((x) => x.e.e === "encounterEnded" && x.e.result === "victory"), dead = d.evs.some((x) => x.e.e === "hp" && x.e.unit.unit === "player" && x.e.after <= 0);
   const own = d.evs.filter((x) => x.at === "own"), hp = healthAfterOwn(s, d);
@@ -318,7 +319,7 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
       if (Number(m[1]) > 0 && hits.length > 0 && !hits.some((n, i) => n === Number(m![1]) || sum(hits.slice(0, i + 1)) === Number(m![1])) && !was.enemies.some((f) => f.hp + f.block < Number(m![1]))) out("land/pots", `"${x}", and it was ${hits}`);
     } else if ("notches" in p && x === p.notches?.says) {
       const of = p.notches.of;
-      if (!won && !dead && !gained(g, s, d.to).some((y) => y.uid === of && x.includes(` ${y.n} more points`)) && encOf(d.to)?.turn === 1) out("land/notches", `"${x}", and ${JSON.stringify(gained(g, s, d.to))}`);
+      if (!won && !dead && !gained(g, s, d.to).some((y) => y.uid === of && x.includes(` ${y.n} more points`)) && d.now?.turn === 1) out("land/notches", `"${x}", and ${JSON.stringify(gained(g, s, d.to))}`);
     } else if (x === p.fixes?.says) {
       const given = (y: GameState): readonly number[] => Object.values(y.run.deck).filter((c) => c.tier > 0).map((c) => c.uid as number);
       // The Notched Deck's own points go on the last trick beside it, and the part says those.
@@ -373,7 +374,7 @@ function gained(g: Game, was: GameState, now: GameState): readonly { readonly ui
 /** What Her Highness takes of her Block, what it wears then, and what it shows for that. */
 const TAKES_BLOCK = /^(?:It takes|They take) (?:the|all) (\d+) (?:Block you have left|of your Block before it hits)(?:(?:,| and) wears (\d+) then)?(?:(?:,| and) hits you(?: (.+?))? for (\d+) next turn)?\.$/;
 function collects(kind: string, x: string, m: RegExpExecArray, d: Did, out: Out): void {
-  const n = sum(line(d, FOE_EV.collected).map((y) => y.n)), now = encOf(d.to);
+  const n = sum(line(d, FOE_EV.collected).map((y) => y.n)), now = d.now;
   if (d.to.run.hp <= 0 || now === null || now.outcome !== null) return;
   if (n !== Number(m[1])) out(`${kind}/collects`, `"${x}", and it took ${n}`);
   // As her turn starts, or as he takes it: what a Style of hers knocks off him as her next turn starts was on him all the same.
@@ -416,7 +417,7 @@ const decaysBy = (p: EndPrice): number => sum(Object.values(p.decay));
 function rideSays({ g, s, out, o, line: v }: Look, e: End, p: EndPrice, d: Did): void {
   const dead = d.evs.some((x) => x.e.e === "hp" && x.e.unit.unit === "player" && x.e.after <= 0), won = d.evs.some((x) => x.e.e === "encounterEnded" && x.e.result === "victory");
   const names = o.screen.view === "encounter" ? o.screen.enemies.map((x) => x.name) : [];
-  const now = encOf(d.to), after = now === null ? null : (mechOf(engine.observe(d.to))?.line ?? null);
+  const now = d.now, after = now === null ? null : (mechOf(engine.observe(d.to))?.line ?? null);
   const hidden = e.after === null, lost = s.run.hp - d.to.run.hp;
   if (dead) return;
   // What Decay takes is named by the line's words and by the button's, on every ride, with a move hidden too.
@@ -545,7 +546,7 @@ function pageAdds({ s, o, out }: Look, did: ReadonlyMap<string, Did>): void {
 
 /** What the sign of the place says is to come, against the turn that this end leads to. */
 function signComes({ s, o, line: v, out }: Look, e: End, d: Did): void {
-  const was = encOf(s)!, now = encOf(d.to), sign = v.spot.trick?.sign, after = now === null || now.outcome !== null || now.turn === was.turn || d.to.run.hp <= 0 ? null : mechOf(engine.observe(d.to))?.line.spot.trick?.sign;
+  const was = encOf(s)!, now = d.now, sign = v.spot.trick?.sign, after = now === null || now.outcome !== null || now.turn === was.turn || d.to.run.hp <= 0 ? null : mechOf(engine.observe(d.to))?.line.spot.trick?.sign;
   if (sign === undefined || after == null) return;
   // The tricks that would stay in her hand as she stands, and their price: a ride that puts none in it, and takes none out, keeps and costs as many.
   const kept = e.kind === "ride" ? line(d, LINE_EV.spotMoved).find((x) => x.at === "own" && e.trick?.mark?.does === "stays") : undefined;
@@ -557,11 +558,12 @@ function signComes({ s, o, line: v, out }: Look, e: End, d: Did): void {
   }
   const all = was.enemies.every((f) => now!.enemies.some((x) => x.uid === f.uid)), has = (x: string) => sign.marks.find((m) => m.does === x);
   const nets = has("nets"), grows = has("grows");
-  // Over The Great No's head is the sign he nails up next; where that says his row is full, he does it only once one of them is down.
+  // Over The Great No's head is the sign he nails up next, or this end says that it makes that another; where that says his row is full, he does it only once one of them is down.
   const over = (o.screen.view === "encounter" ? o.screen.enemies : []).flatMap((f) => (f.traits ?? []).flatMap((t) => /^(next|waits)_(no_\w+)$/.exec(t.id)?.slice(1) ?? [])), isSign = (f: { readonly enemy: unknown }): boolean => /^no_/.test(String(f.enemy));
   if (over.length > 0 && now!.enemies.some((f) => String(f.enemy) === "old_no")) {
     const up = now!.enemies.filter((f) => isSign(f) && !was.enemies.some((x) => x.uid === f.uid)).map((f) => String(f.enemy)), waits = over[0] === "waits" && was.enemies.filter(isSign).every((f) => now!.enemies.some((x) => x.uid === f.uid));
-    if (up.join() !== (waits ? "" : over[1])) out("sign/nails", `says ${over.join(" ")}, and up went ${up.join() || "nothing"}`);
+    const other = /His next sign then says no (?:(spin)|(grind)|(hand trick)|(flip))s\./.exec(e.words)?.slice(1).findIndex((x) => x !== undefined) ?? -1, next = other < 0 ? over[1] : ["no_spin", "no_grind", "no_hands", "no_flip"][other];
+    if (up.join() !== (waits ? "" : next)) out("sign/nails", `says ${over[0]} ${next}, and up went ${up.join() || "nothing"}`);
   }
   if (nets !== undefined && all && after.kind !== nets.kind) out("sign/nets", `says ${nets.kind}, and his net goes over ${after.kind ?? "nothing"}`);
   if (grows !== undefined && e.kind === "ride" && after.n !== `${grows.n}+`) out("sign/grows", `says ${grows.n}, and it is ${after.n}`);
@@ -569,7 +571,7 @@ function signComes({ s, o, line: v, out }: Look, e: End, d: Did): void {
 
 /** Who comes in once the room is cleared, by the page: who they are, what they hit for as they come and on their first turn. */
 function nextComes({ s, line: v, out }: Look, e: End, d: Did): void {
-  const at = d.evs.findIndex((x) => x.e.e === "waveIn"), was = encOf(s)!, now = encOf(d.to);
+  const at = d.evs.findIndex((x) => x.e.e === "waveIn"), was = encOf(s)!, now = d.now;
   if (at < 0 || now === null || now.outcome !== null || d.to.run.hp <= 0) return;
   const old = new Set(was.enemies.map((e) => e.uid as number));
   const came = d.evs.slice(at + 1).flatMap(({ e }) => (e.e === "arrived" && !old.has(e.enemy) && e.was === undefined ? [e] : []));
@@ -648,7 +650,7 @@ function givesNow({ s: before, o, out }: Look, uid: number, d: Did): void {
   const fired = own(LINE_EV.fired), goes = mechOf(o)?.line.brings[String(uid)]?.goes ?? 1;
   // One that asks her something has the rest of its times once it is answered.
   // (One that is back in hand each time says that as well, for 1.)
-  const sums = fired.length > 1 ? [sum(fired), sum(fired) - goes, ...fired] : encOf(d.to)?.pending != null ? fired.map((n) => n * goes) : fired, points = own(LINE_EV.trick), habits = o.screen.view === "encounter" ? o.screen.habits : [];
+  const sums = fired.length > 1 ? [sum(fired), sum(fired) - goes, ...fired] : d.now?.pending != null ? fired.map((n) => n * goes) : fired, points = own(LINE_EV.trick), habits = o.screen.view === "encounter" ? o.screen.habits : [];
   for (const m of (c?.text ?? "").matchAll(/([^.]*)\((\d+) now\)([^.]*)/g)) {
     // What it gives for as long as it lies there is in the line's own numbers; so is Block that No Pads makes points of.
     if (/In the line/.test(m[1]!) || (/Block/.test(m[1]!) && habits.some((h) => h.name.startsWith("No Pads")))) continue;
@@ -656,7 +658,7 @@ function givesNow({ s: before, o, out }: Look, uid: number, d: Did): void {
     const n = Number(m[2]), says = (c!.text.match(/\d*\.?\d+/g) ?? []).map(Number).filter((k) => k > 0), each = [1, n, ...says.map((k) => n / k)];
     const besides = new Set([0, 1, ...says.flatMap((k) => each.map((j) => k * j)), n]), blocks = d.evs.flatMap((x) => (x.at === "own" && x.e.e === "block" && x.e.delta > 0 ? [x.e.delta] : []));
     // One that lies in the line for nothing takes none of the points it is told to have.
-    const lies = encOf(d.to) === null ? undefined : mechOf(engine.observe(d.to))?.line.cards.filter((x) => x.uid === uid), own0 = lies?.some((x) => x.points === 0) === true;
+    const lies = d.now === null ? undefined : mechOf(engine.observe(d.to))?.line.cards.filter((x) => x.uid === uid), own0 = lies?.some((x) => x.points === 0) === true;
     // Of a card that goes off several times, one of them for nothing, the others' lie there.
     const lie = sum((lies ?? []).map((x) => x.points)) - sum(points);
     // Points are told as often as the place counts them, and where its clause gives Block besides, by what lies in the line (`hand/points`).
@@ -672,7 +674,7 @@ function givesNow({ s: before, o, out }: Look, uid: number, d: Did): void {
 
 /** What a card says it takes and gives as it is played, against all that then came: never a price too low, and what it gives to the figure. */
 function doesAll({ s, o, out }: Look, uid: number, d: Did): void {
-  const says = saysOf(o, uid), was = encOf(s)!, is = encOf(d.to);
+  const says = saysOf(o, uid), was = encOf(s)!, is = d.now;
   // One that lands the line itself has the landing's own numbers, which the ends of the turn say.
   if (says === null || line(d, LINE_EV.landed).length > 0 || is === null) return;
   const hers = d.evs.flatMap((x) => (x.at === "own" ? [x.e] : []));
@@ -690,9 +692,9 @@ function doesAll({ s, o, out }: Look, uid: number, d: Did): void {
   // "(? now)": it goes by a move of theirs that is hidden.
   if (is.pending === null && !style && !pads && !Number.isNaN(says.block) && block !== says.block) tell("block", says.block, block);
   if (is.pending === null && !style && drawn !== says.draw) tell("draw", says.draw, drawn);
-  const h = o.screen.view === "encounter" ? o.screen.hand.find((c) => (c.uid as number) === uid) : undefined, energy = is.player.energy - was.player.energy + Number(h?.cost ?? 0);
-  // Short of energy she pays the rest in health; and spending all of it is a cost, not a gift.
-  if (is.pending === null && !style && h?.health === undefined && !/all your energy/.test(says.text) && energy !== says.energy) tell("energy", says.energy, energy);
+  const h = o.screen.view === "encounter" ? o.screen.hand.find((c) => (c.uid as number) === uid) : undefined, energy = is.player.energy - was.player.energy + says.cost;
+  // Short of energy she pays the rest in health.
+  if (is.pending === null && !style && h?.health === undefined && energy !== says.energy) tell("energy", says.energy, energy);
 }
 
 /** All a card of the hand says of itself, against what then came of playing it. */
@@ -718,7 +720,7 @@ export function cardHolds(l: Look, key: string, answer: (n: number) => number): 
   // The kinds that shine for it have their four or lead a ride once it is played, or have landed with it.
   const landed = new Set(line(d, LINE_EV.ultimate).map((y) => KINDS[y.n])), is = mechOf(engine.observe(to))?.line;
   // (A card that asks something lands it once it has its answer.)
-  if ((encOf(d.to)?.pending ?? null) === null) for (const k of then.leaps) if (!landed.has(k) && is?.stars.includes(k) !== true && is?.lead !== k) l.out("held/leaps", `${name}: ${k} is said to come to its four, and the bar is ${JSON.stringify(is?.bar)}`);
+  if ((d.now?.pending ?? null) === null) for (const k of then.leaps) if (!landed.has(k) && is?.stars.includes(k) !== true && is?.lead !== k) l.out("held/leaps", `${name}: ${k} is said to come to its four, and the bar is ${JSON.stringify(is?.bar)}`);
   const { leaps, keeps, ...numbers } = then;
   // A trick lights up for going back on her draw pile only where a landing would not put it there without this card.
   const sooner = new Set(Object.values(numbersOf(l.o)?.ends ?? {}).flatMap((e) => (typeof e === "object" ? Object.keys(e.back) : [])));

@@ -576,19 +576,22 @@ function stampBesides(h: Pick<HandCard, "card" | "tier" | "uid">, mech: FightMec
   const kind = d === null ? null : isPlain(d, h.tier) ? (locals ? (mech.line.spot.kinds[0] ?? null) : null) : kindAt(d, h.tier);
   // Done so often that no symbol of it is left, it is no trick to a sign, to the room or to the place; only No. still refuses it (cardop.ts `join`).
   const bare = mech.line.brings[String(h.uid)]?.bare === true;
+  // All that hits her for playing it, however many tricks it is (`mechanics/line/tried.ts`): a sign, a pot that boils over, those who close in.
+  const hit = brought?.now?.hits ?? 0;
+  // Regression (dealt, 2027-01-02): a trick that No. refuses was the eighth card, the pot boiled over for 12, and its stamp said only that it scores nothing.
+  const struck = (x: Stamp): Stamp => (hit === 0 ? x : { glyph: "hit", says: `\u2212${hit}`, takes: hit, line: `${x.line} Play it and you are hit for ${hit}.`, nothing: true, ...(x.out === true ? { out: true } : {}) });
   if (d !== null && (kind !== null || !isPlain(d, h.tier))) {
     const { roped, ropedOff = "grind" } = mech.line.marks;
     if (roped && (kind === ropedOff || (d.symbols[h.tier > 0 ? 1 : 0]?.[ropedOff] ?? 0) > 0)) return { glyph: `no-${ropedOff}`, says: null, line: `${KIND_NAME[ropedOff].title}s are roped off this turn.`, barred: true };
     // A trick No. refuses is none to a sign, to the hush or to whoever counts them (cardop.ts `join`).
-    if (mech.line.board?.on === "no" && kind !== null && kind === mech.line.board.refused) return { glyph: `no-${kind}`, says: NOTHING, line: `This fight takes no ${KIND_NAME[kind].many}: they score nothing.`, out: true };
+    if (mech.line.board?.on === "no" && kind !== null && kind === mech.line.board.refused) return struck({ glyph: `no-${kind}`, says: NOTHING, line: `This fight takes no ${KIND_NAME[kind].many}: they score nothing.`, out: true });
     // Every sign up against a kind the card puts on the bar: a trick of two kinds is both of them to a sign.
     const put = symbolsAt(d, h.tier), against = KINDS.filter((k) => (k === kind || put[k] > 0) && m.bans.some((b) => b.kind === k));
-    // What all of it hits her for, however many tricks it is (`mechanics/line/tried.ts`).
-    const net = mech.line.brings[String(h.uid)]?.netted, priced = mech.line.brings[String(h.uid)]?.priced, hit = mech.line.brings[String(h.uid)]?.now?.hits ?? 0;
+    const net = mech.line.brings[String(h.uid)]?.netted, priced = mech.line.brings[String(h.uid)]?.priced, too = hit === 0 ? "" : `, and you are hit for ${hit}`;
     const hits: Stamp | null = bare ? null
-      : net !== undefined ? { glyph: `net-${net.kind}`, says: `\u2212${net.costs}`, takes: net.costs, line: `His net hangs over ${KIND_NAME[net.kind].many} this turn: play it and you lose ${net.costs} health.` }
+      : net !== undefined ? { glyph: `net-${net.kind}`, says: `\u2212${net.costs + hit}`, takes: net.costs + hit, line: `His net hangs over ${KIND_NAME[net.kind].many} this turn: play it and you lose ${net.costs} health${too}.` }
       // One sum for all its kinds: a card of two pays for both, and once for each however often it goes off.
-      : priced !== undefined ? { glyph: "health", says: `\u2212${priced.costs}`, takes: priced.costs, ...(priced.fatal ? { fatal: true } : {}), line: `Your first ${priced.kinds.map((k) => KIND_NAME[k].one).join(" and your first ")} this turn: play it and you lose ${priced.costs} health${priced.fatal ? ", all you have" : ""}.` }
+      : priced !== undefined ? { glyph: "health", says: `\u2212${priced.costs + hit}`, takes: priced.costs + hit, ...(priced.fatal ? { fatal: true } : {}), line: `Your first ${priced.kinds.map((k) => KIND_NAME[k].one).join(" and your first ")} this turn: play it and you lose ${priced.costs} health${priced.fatal ? ", all you have" : ""}${too}.` }
       : hit === 0 ? null
       : against.length > 0 ? { glyph: `no-${against[0]!}`, says: `\u2212${hit}`, takes: hit, line: `${against.length === 1 ? "A sign here says" : "Signs here say"} no ${against.map((k) => KIND_NAME[k].many).join(" and no ")}: play it and you are hit for ${hit}.` }
       : m.long !== null ? { glyph: "penance", says: `\u2212${hit}`, takes: hit, line: `Each trick more this turn hits you for ${m.long.hits}${hit === m.long.hits ? "." : `: play it and you are hit for ${hit}.`}` } : null;
@@ -598,11 +601,10 @@ function stampBesides(h: Pick<HandCard, "card" | "tier" | "uid">, mech: FightMec
       : stale !== null && kind === stale ? { glyph: mech.line.marks.heckled ? "heckled" : `no-${kind}`, says: NOTHING, line: mech.line.marks.heckled ? `Your last trick was a ${KIND_NAME[kind].one} too: right after it this one scores nothing.` : `Your next ${KIND_NAME[kind].one} scores nothing here.`, out: true } : null;
     if (hits !== null && nothing !== null) return { ...hits, line: `${hits.line} ${nothing.line}`, nothing: true, ...(nothing.out === true ? { out: true } : {}) };
     if (hits !== null) return oftenToo(hits);
-    if (nothing !== null) return nothing;
+    if (nothing !== null) return struck(nothing);
   }
-  const now = brought, blow = now?.now?.hits ?? 0;
-  // Whatever else hits her for playing it: a pot that boils over, those who close in.
-  if (blow > 0) return oftenToo({ glyph: "hit", says: `\u2212${blow}`, takes: blow, line: `Play it and you are hit for ${blow}.`, ...(now!.times === 0 ? { nothing: true } : {}) });
+  const now = brought;
+  if (hit > 0) return oftenToo({ glyph: "hit", says: `\u2212${hit}`, takes: hit, line: `Play it and you are hit for ${hit}.`, ...(now!.times === 0 ? { nothing: true } : {}) });
   if (now?.times === 0) return { glyph: "no-trick", says: NOTHING, line: now.from ?? "" };
   const falls = d === null || bare ? null : dropsStamp(mech.line.spot.trick, isPlain(d, h.tier) && kind !== null ? { [kind]: 1 } : (d.symbols[h.tier > 0 ? 1 : 0] ?? {}));
   if (falls !== null) return oftenToo(falls);
@@ -1126,8 +1128,8 @@ export function Fight(props: Props) {
    * What a card of hers shows, in the hand and carried alike: its coin (would.ts `coinOf`) and its numbers as they are now.
    */
   const shows = (h: HandCard) => {
-    const stamp = stampOf(h, mech, holdsPart(o, "locals_only")), cost = coinOf(h, mech?.line, would, h.uid === looksAt);
-    return { stamp, drawn: withIdle(stamped(faceOf(cost === h.cost ? h : { ...h, cost }, h.uid, herOf(o, mech)), stamp, againOf(h, mech)), mech) };
+    const stamp = stampOf(h, mech, holdsPart(o, "locals_only")), face = faceOf(h, h.uid, herOf(o, mech)), cost = coinOf(h, o, would, h.uid === looksAt);
+    return { stamp, drawn: withIdle(stamped(cost === face.cost ? face : redrawn(face, { ...face, cost }), stamp, againOf(h, mech)), mech) };
   };
   const styleHeld = styleOf(held.hand, onHer === null ? null : heldUid);
   const gets = getsNext(o, held.hand, heldUid, looked, m.shell.replayKind === "own");
