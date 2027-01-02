@@ -49,7 +49,8 @@ export function songOfPage(songs: Songs): SongOfPage {
   const looks = songAhead(() => { const song = silent || sparing() || (sung() && heard !== songHere()) ? null : next(); return song === null ? null : songs[song]!.files; }, () => ahead.done());
   const all = songsBed(songs, {
     begins: () => (plays = songHere()), from: (song) => (song === BOSS ? "strong" : "on"), next: () => null, onTurn: (told) => void (turns = told),
-    waits: () => Promise.race([quiet(), new Promise((on) => setTimeout(on, 12_000))]), silent: () => silent, began: () => { heard = plays; void looks(); },
+    // Heard at once, piece by piece; the whole of its file comes after the pictures, one of which may never come.
+    rest: () => Promise.race([ahead.done().then(() => quiet()), new Promise((on) => setTimeout(on, 120_000))]), silent: () => silent, began: () => { heard = plays; void looks(); },
   }) as Live;
 
   const live: Live["live"] = (ctx, to, at) => {

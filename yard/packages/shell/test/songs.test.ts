@@ -30,10 +30,10 @@ const song = (name: string): Songs[string] => ({ files: { webm: name, m4a: name 
 type Heard = { readonly song: string; readonly piece: number; readonly from: number; readonly out: object; to: number };
 
 /** A page with two songs, whose files come when `comes` says. */
-async function page(asks: Partial<Asks>) {
+async function page(asks: Partial<Asks>, gives = 206) {
   vi.resetModules();
   const { songsBed } = await import("../src/audio/songs.ts");
-  const heard: Heard[] = [], ctx = { currentTime: 0 } as { currentTime: number }, faded = new Map<object, number>(), lines = new Map<string, () => void>(), wholes: number[] = [];
+  const heard: Heard[] = [], ctx = { currentTime: 0 } as { currentTime: number }, faded = new Map<object, number>(), lines = new Map<string, () => void>(), wholes: number[] = [], parts: number[] = [];
   const gain = () => {
     const node: { gain: unknown; into: object | null; connect(n: object): object; disconnect(): void } = {
       into: null,
@@ -63,7 +63,8 @@ async function page(asks: Partial<Asks>) {
   const file = (url: string): string => [0, 1, 2, 3].map((i) => `${url.padEnd(8)} ${i}`).join("");
   vi.stubGlobal("fetch", async (url: string, { headers = {} }: { readonly headers?: { readonly range?: string } } = {}) => {
     const [, from = "0", to = ""] = /^bytes=(\d+)-(\d*)$/.exec(headers.range ?? "") ?? [];
-    if (to !== "") return new Response(file(url).slice(Number(from), Number(to) + 1), { status: 206 });
+    if (to !== "") parts.push(Number(from) / 10);
+    if (to !== "") return new Response(file(url).slice(Number(from), Number(to) + 1), { status: gives });
     wholes.push(Number(from));
     return new Promise((on) => lines.set(url, () => on(new Response(file(url).slice(Number(from)), { status: from === "0" ? 200 : 206 }))));
   });
@@ -76,7 +77,7 @@ async function page(asks: Partial<Asks>) {
   bed.live(ctx as unknown as BaseAudioContext, {} as AudioNode, 0);
   /** What sounds now: each song once, whatever pieces of it do. */
   const now = (): readonly string[] => [...new Set(heard.filter((h) => h.from <= ctx.currentTime && h.to > ctx.currentTime).map((h) => h.song))];
-  return { goes, now, heard, wholes, comes: (url: string) => lines.get(url)?.(), asks: (url: string) => lines.has(url), turns: (to: string, how = {}) => ((wants = to), turn?.(how)) };
+  return { goes, now, heard, wholes, parts, comes: (url: string) => lines.get(url)?.(), asks: (url: string) => lines.has(url), turns: (to: string, how = {}) => ((wants = to), turn?.(how)) };
 }
 
 beforeEach(() => void vi.useFakeTimers());
@@ -108,7 +109,8 @@ it("while pictures have the line a song sounds piece by piece, and its file come
   let pictures = (): void => undefined;
   const p = await page({ rest: () => new Promise<void>((on) => (pictures = on)) });
   await p.goes(5);
-  expect([p.now(), p.asks("line")]).toEqual([["line"], false]);
+  // One after another, each as it is due: the pictures have the rest of the line.
+  expect([p.now(), p.asks("line"), p.parts]).toEqual([["line"], false, [0, 1]]);
   pictures();
   await p.goes(1);
   const [from] = p.wholes, here = p.heard.length;
@@ -117,6 +119,15 @@ it("while pictures have the line a song sounds piece by piece, and its file come
   await p.goes(30);
   expect(p.now()).toEqual(["line"]);
   expect(p.heard.slice(0, 4).map((h) => h.piece)).toEqual([0, 1, 2, 3]);
+});
+
+// Make Them Work!'s own test, 2 January 2027: behind a server that gives no parts of a file the song waited for the last picture.
+it("where no piece comes by itself the whole file is asked for at once", async () => {
+  const p = await page({ rest: () => new Promise<void>(() => undefined) }, 200);
+  await p.goes(1);
+  p.comes("line");
+  await p.goes(1);
+  expect(p.now()).toEqual(["line"]);
 });
 
 // The owner, 2027-01-02: with the sound off nothing of it is to be fetched.
