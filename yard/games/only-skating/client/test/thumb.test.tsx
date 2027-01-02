@@ -11,7 +11,10 @@ import type { Shape } from "../shape.tsx";
 import { SHEET } from "../sheet.ts";
 import { ahead, bringsNow } from "../would.ts";
 import type { Form } from "./page.tsx";
-import { FORMS, live, stands, storeAt } from "./page.tsx";
+import { FORMS, boxAt, live, stands, storeAt } from "./page.tsx";
+import { spotFight } from "../../test/helpers/spots.ts";
+import { phoneCard } from "../phone/table.ts";
+import { encounterOf, layoutFor } from "../table.tsx";
 
 afterEach(() => setInputKind("mouse"));
 
@@ -99,4 +102,14 @@ it.each([["mouse", "desk"], ["keys", "desk"], ["mouse", "phone"]] as const)("a t
   await over(780);
   expect(await says(on, store)).not.toEqual(after);
   expect(after).toEqual(await fresh(store, form));
+});
+
+// Regression (Facebook's browser on an iPhone, held upright, 2027-01-02): of a page 660 by 393 a fifth lay empty under her cards, since the fight hung on the page's width.
+it("a fight on a phone fills its page whatever that is high for its width, her cards at its foot and the stage with all that is left", () => {
+  const enc = encounterOf(storeAt(spotFight("a1-first-boots")).obs())!;
+  for (const size of [[844, 390], [660, 393], [640, 356], [750, 340], [667, 331]] as const) {
+    const box = boxAt("phone", size), l = layoutFor(box, enc), foot = l.hand.y + phoneCard(box).h;
+    expect(box.size.h - foot, String(size)).toBeGreaterThan(0);
+    expect(box.size.h - foot, String(size)).toBeLessThan(10);
+  }
 });

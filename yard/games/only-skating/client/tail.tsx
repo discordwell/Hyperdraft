@@ -24,7 +24,7 @@ import { CONTROL } from "./shape.tsx";
 import { type Floor, SignTold } from "./sign-told.tsx";
 import { figure } from "./sum.tsx";
 import { PartTold, PriceTold } from "./told.tsx";
-import { u } from "./unit.ts";
+import { boardAt, u } from "./unit.ts";
 import type { Keeps } from "./would.ts";
 
 type Form = "desk" | "phone";
@@ -36,8 +36,8 @@ export function Board(props: { readonly form: Form }) {
   const grip = useThing("grip"), ply = useThing("ply"), g = GRIP[props.form];
   return (
     <div aria-hidden="true" data-board="" style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "linear-gradient(#06080c, #10141c 40%, #0c0f15)" }}>
-      <div style={{ position: "absolute", left: 0, right: u(g.right), top: u(g.y), height: u(g.h), background: `linear-gradient(rgba(6,8,12,.6), transparent ${u(20)}), ${grip} 0 0/${u(g.tile)} ${u(g.tile)}, #1c1f26`, boxShadow: `0 ${u(-1)} 0 #7f8990` }} />
-      <div style={{ position: "absolute", left: 0, right: u(g.right), top: u(g.y + g.h), height: u(g.ply), background: `${ply} 0 0/${u((512 * g.ply) / 18)} 100%, #b9a678`, boxShadow: `0 ${u(5)} ${u(8)} ${u(2)} #000` }} />
+      <div style={{ position: "absolute", left: 0, right: u(g.right), top: u(g.y), height: `calc(${u(g.h)} + var(--tall, 0px))`, background: `linear-gradient(rgba(6,8,12,.6), transparent ${u(20)}), ${grip} 0 0/${u(g.tile)} ${u(g.tile)}, #1c1f26`, boxShadow: `0 ${u(-1)} 0 #7f8990` }} />
+      <div style={{ position: "absolute", left: 0, right: u(g.right), top: `calc(${u(g.y + g.h)} + var(--tall, 0px))`, height: u(g.ply), background: `${ply} 0 0/${u((512 * g.ply) / 18)} 100%, #b9a678`, boxShadow: `0 ${u(5)} ${u(8)} ${u(2)} #000` }} />
     </div>
   );
 }
@@ -70,7 +70,7 @@ function partsIn(parts: readonly SeenPart[], z: { readonly w: number; readonly h
   return { rows: [rows[0]!, clearOfRim(rows[1]!)], h: z.h * Math.min(0.8, z.w / Math.max(...rows.map(wide))) };
 }
 
-const centred = (at: { readonly x: number; readonly w: number; readonly y: number }): CSSProperties => ({ position: "absolute", left: u(at.x), width: u(at.w), top: u(at.y), display: "flex", alignItems: "center", justifyContent: "center" });
+const centred = (at: { readonly x: number; readonly w: number; readonly y: number }): CSSProperties => ({ position: "absolute", left: u(at.x), width: u(at.w), top: `calc(${u(at.y)} + var(--tall, 0px) / 2)`, display: "flex", alignItems: "center", justifyContent: "center" });
 
 /** A desk's tail with two rows of parts, each with its name under it: the price a little smaller and higher, and how large the names are. */
 const NAMED = { price: { x: 48, w: 156, y: 84, h: 64, f: 42 }, parts: 149, px: 13 } as const;
@@ -97,7 +97,7 @@ function TailFace(props: { readonly form: Form; readonly word: string; readonly 
   return (
     <>
       <span style={{ ...centred(z.word), fontSize: u(Math.min(z.word.f, z.word.w / (word.length * 0.46))), lineHeight: 1, letterSpacing: "0.02em", textTransform: "uppercase", whiteSpace: "nowrap", textShadow: `0 0 ${u(7)} rgba(241,235,216,.35)`, opacity: cannot ? 0.35 : undefined }}>{word}</span>
-      {props.why !== undefined && <span aria-hidden="true" data-tape="" style={{ position: "absolute", left: u(z.tape.x), right: u(z.tape.right), top: u(z.tape.y), height: u(z.tape.h), rotate: "-5deg", background: `repeating-linear-gradient(90deg, #8f1626 0 ${u(26)}, #e9dfc6 ${u(26)} ${u(52)})`, boxShadow: `0 ${u(3)} ${u(4)} #000` }} />}
+      {props.why !== undefined && <span aria-hidden="true" data-tape="" style={{ position: "absolute", left: u(z.tape.x), right: u(z.tape.right), top: `calc(${u(z.tape.y)} + var(--tall, 0px) / 2)`, height: u(z.tape.h), rotate: "-5deg", background: `repeating-linear-gradient(90deg, #8f1626 0 ${u(26)}, #e9dfc6 ${u(26)} ${u(52)})`, boxShadow: `0 ${u(3)} ${u(4)} #000` }} />}
       {props.why}
       {!cannot && comes !== null && (
         <span style={{ ...centred(price), height: u(price.h) }}>
@@ -126,7 +126,7 @@ function TailFace(props: { readonly form: Form; readonly word: string; readonly 
 
 const useLook = (form: Form): CSSProperties => {
   const tail = useThing("tail"), z = ON[form];
-  return { position: "absolute", right: u(z.right), top: u(z.top), width: u(z.w), height: u(z.h), minWidth: 0, minHeight: 0, padding: 0, border: "none", borderRadius: 0, color: "var(--game-bone)", fontFamily: "var(--font-display)", background: `${tail} 0 0/100% 100% no-repeat`, zIndex: 3 };
+  return { position: "absolute", right: u(z.right), top: boardAt(z.top, 0), width: u(z.w), height: `calc(${u(z.h)} + var(--tall, 0px))`, minWidth: 0, minHeight: 0, padding: 0, border: "none", borderRadius: 0, color: "var(--game-bone)", fontFamily: "var(--font-display)", background: `${tail} 0 0/100% 100% no-repeat`, zIndex: 3 };
 };
 
 type RideOnProps = {
