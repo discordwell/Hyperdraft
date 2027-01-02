@@ -87,8 +87,10 @@ const HERO = FIG.hero;
 export const HOLD = {
   /** The line rides on: its count on the line. */
   ride: 300,
-  /** The line decays, loses a card to a foe, the spot is eaten, a seized trick goes back to her pile. */
+  /** The line loses a card to a foe, the spot is eaten, a seized trick goes back to her pile. */
   line: 300,
+  /** What a ride wears off it, each time she rides: seen as her cards come. */
+  decays: 160,
   /** The spot's trick, done: the thing on the stage moves, and what it pays goes where it goes (spot-board.tsx). */
   trick: 950,
   /** A trick that ends the fight: what it did stays in view a second and a half after it is done; where they walk off for it, so long after the last of them. */
@@ -166,9 +168,10 @@ const ENDS_HER = { force: 0.8, jolt: 14, after: 214, lies: 330, ms: 1250 } as co
  * what he draws back for that), stands beside her at the most for `stands`, and has only to raise his weapon for his own
  * blow (`again`). Where he has no more for her, what follows starts so soon after his boot (`goesOn`), and he goes home under it.
  * One who swings as he steps in lands it so long after he came into the picture (`stepsIn`), as she is home on her place and not still
- * on her way there under his arm, and what follows starts `after` it.
+ * on her way there under his arm, and what follows starts `after` it. Where several strike her one after another, the next of them comes up
+ * so soon after the blow before his (`comesUp`; film, 2027-01-02: a ride past three of them was six seconds).
  */
-export const COMES = { raises: 150, push: 200, boot: 90, again: 90, goesOn: 60, stands: 1600, home: 350, stepsIn: 560, after: 80 } as const;
+export const COMES = { raises: 150, push: 200, boot: 90, again: 90, goesOn: 60, stands: 1600, home: 350, stepsIn: 560, after: 80, comesUp: 0 } as const;
 /** Her board up between her and a blow her Block is there for: it is up when he comes, and down again after his last. */
 const GUARDS = { ms: 1050, more: 290, both: 750 } as const;
 
@@ -572,6 +575,13 @@ function swingIn(list: readonly (GameEvent | Block<GameEvent>)[]): { readonly by
     } else if (x.e !== "intent" && x.e !== "hp" && x.e !== "block" && x.e !== "mech") break;
   }
   return { by, hits };
+}
+/** Whether the last of a foe's blows on her is followed by another foe's. */
+function nextStrikes(cue: EventCue): boolean {
+  const own = cue.within.at(-1), around = cue.within.at(-2);
+  if (own === undefined || around === undefined || placeOf(cue).list.slice(placeOf(cue).i + 1).some((x) => !isBlock(x) && isHeroHit(x))) return false;
+  const after = around.children[around.children.indexOf(own) + 1];
+  return after !== undefined && isBlock(after) && after.children.some((x) => !isBlock(x) && isHeroHit(x));
 }
 /** Whether the next of them walk in after this blow of hers, and she strikes nobody before they do. */
 function nextWalksIn(cue: EventCue): boolean {
@@ -1271,7 +1281,7 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       // What she landed gave besides, on her where a golden hand's coin was.
       return [...(at.level === "off" ? [] : [hold(HOLD.coin, at.level)]), stamp(HERO, "upgrade", e.n)];
     case LINE_EV.decayed:
-      return [hold(HOLD.line, at.level)];
+      return [hold(HOLD.decays, at.level)];
     case LINE_EV.velvet: {
       // Velvet stopped at 1 (LN620): the landing named her.
       const v = e.about?.foe;
@@ -1401,7 +1411,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       }
       // The blow that ends her knocks her off her board for good, and the page stands until she has been seen to lie there.
       if (e.amount + pastWith(cue) > e.absorbed && endsHer(cue, at)) return [...lastOfHer(onHer(e, pastWith(cue)), struckHer(e, cue, at), at), ...goesDownForGood(at, downedBy(e, cue, at))];
-      return [{ ...onHer(e, pastWith(cue)), ...(bootOnly(cue, at) ? { next: COMES.goesOn } : swingIn(placeOf(cue).list).hits.includes(e) ? { next: COMES.after } : {}) } as Beat, ...(isHeroHit(e) ? lootOf(cue, at) : [])];
+      return [{ ...onHer(e, pastWith(cue)), ...(bootOnly(cue, at) ? { next: COMES.goesOn } : swingIn(placeOf(cue).list).hits.includes(e) ? { next: COMES.after } : nextStrikes(cue) ? { next: COMES.comesUp } : {}) } as Beat, ...(isHeroHit(e) ? lootOf(cue, at) : [])];
     case "gold": {
       const { list, i } = placeOf(cue), last = list[i - 1];
       if (last !== undefined && !isBlock(last) && isMech(last, LINE, LINE_EV.hand)) return handPays(e.delta, at);
