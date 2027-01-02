@@ -2377,6 +2377,8 @@ export type BedHand = {
   again(): void;
   /** A sound of the page's own, at no step and no press: what is heard from behind a door on a page left standing. */
   play(a: SoundAsk): void;
+  /** Whether the player has the music on: the sound, and a volume above nothing. A game that fetches its own (audio/songs.ts) fetches none else. */
+  music(): boolean;
 };
 
 /**

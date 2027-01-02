@@ -139,6 +139,7 @@ import { Hung, dropsStamp, hangsHere, looseEnd } from "./hung.tsx";
 import { dialIn } from "./hour.tsx";
 import { Written } from "./written.tsx";
 import { FightEnds } from "./last.tsx";
+import { WinPrint, isWon, lastOf } from "./win-print.tsx";
 import { usePaceVars } from "./pace.ts";
 import type { HandCard } from "./table.tsx";
 import { IN_PLAY_H, asTheyStand, LINES, LOST_CHIP, SLOT_MOST, encounterOf, faceOf, foePlate, handRoom, handRules, handScale, heroPlate, hitsBackFor, inPlayRect, intentOf, laidFoes, layoutFor, overFallen, overFrom, overTo, pilesAt, placeIn, placeOf, placeSignRect, presentedHand, redrawn, risesAgain, upBy, saidRect, saidUnder, standing, stilledBy, stylesFoot, takesHealth, whoHeIs } from "./table.tsx";
@@ -1266,6 +1267,7 @@ export function Fight(props: Props) {
       {counted.thing !== null && <Pours landed={counted.landed} paid={m.paid ?? null} at={counted.thing} />}
       <WayUp landed={counted.landed} obs={counted.obs} />
       <FightEnds ends={m.ends ?? null} layout={asTheyStand(l, m)} falls={falls} />
+      <WinPrint fight={String(enc.case.id)} won={isWon(m)} at={lastOf(foes, l)} />
       <BlowMarks layout={l} wide={box.size.w} landed={counted.landed} obs={o} />
       <WillHit hits={hits} />
       <PayFlight paid={m.paid ?? null} />

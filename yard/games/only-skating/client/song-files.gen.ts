@@ -32,7 +32,7 @@ import rest_1_webm from "../audio/songs/rest-1.webm?url";
 import rest_1_m4a from "../audio/songs/rest-1.m4a?url";
 import boss_1_webm from "../audio/songs/boss-1.webm?url";
 import boss_1_m4a from "../audio/songs/boss-1.m4a?url";
-import type { SongFiles } from "./song.ts";
+import type { SongFiles } from "../../../packages/shell/src/audio/songs.ts";
 import type { SONGS } from "./songs.gen.ts";
 
 export const FILES: Readonly<Record<keyof typeof SONGS, SongFiles>> = {

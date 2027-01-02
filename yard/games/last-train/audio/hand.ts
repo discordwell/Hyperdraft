@@ -321,7 +321,7 @@ export const HAND = {
 export type HandSound = keyof typeof HAND;
 /**
  * On the fight's bus: the start, which is the train's and not the hand's; a picture of the story, which is as wide as the
- * page; and what is said once a stop, over the track as it plays there. (Regression, a film of 2026-12-23: a card won was clipped 19 dB under it, and came to her deck 12 under, unheard.)
+ * page; and what is said once a stop, over the song that plays there. (Regression, a film of 2026-12-23: a card won was clipped 19 dB under it, and came to her deck 12 under, unheard.)
  */
 export const LARGE: ReadonlySet<string> = new Set<HandSound>(["hand.start", "hand.card", "hand.deck", "hand.slide", "hand.home"]);
 /** Which of the shell's two buses each of them plays on. */

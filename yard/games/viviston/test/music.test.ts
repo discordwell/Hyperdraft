@@ -33,7 +33,7 @@ function toBoss(): { readonly was: Observation; readonly is: Observation } {
 // The boss's music began as the run stood in its fight, while the page was still the chart: 3.7 s of it on a slow machine, and then a cut (2026-12-23).
 test("to a boss she comes in silence from the moment the run is there, and nothing ends its music a second time", async () => {
   const end = vi.fn();
-  SOUND.bedHand!({ sink: () => undefined, end, again: () => undefined, play: () => undefined });
+  SOUND.bedHand!({ sink: () => undefined, end, again: () => undefined, play: () => undefined, music: () => true });
   const { was, is } = toBoss();
   const there = { ...is, page: { ...is.page, fight: { rank: "boss", turn: 1, arms: [] } } } as Observation;
   for (const o of [was, there, there]) {

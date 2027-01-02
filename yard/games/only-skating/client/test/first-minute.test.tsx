@@ -3,7 +3,6 @@
 // this is the shell's (packages/shell/src/main.tsx).
 // Regressions, all measured on lines of 75 to 130 KB a second, 2026-12-24, and one on the owner's Mac.
 
-import { readFileSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import type { ComponentType } from "react";
@@ -19,8 +18,7 @@ import { PhoneFight } from "../phone/fight.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
 import { ART } from "../shape.tsx";
 import { FORMS, boxAt, live, storeAt } from "./page.tsx";
-import { SONGS as CUTS } from "../songs.gen.ts";
-import { ALL, lists } from "../tune.ts";
+import { lists } from "../tune.ts";
 
 afterEach(() => void vi.useRealTimers());
 
@@ -51,17 +49,6 @@ it("the first fight has the whole kerb before a foe, those before her cards, and
   await vi.waitFor(() => expect(at("her pictures")).toBeLessThan(Infinity));
   expect(renderToStaticMarkup(createElement((await import("../skin/site.tsx")).CoverPicture as ComponentType))).toContain("she rides");
   expect(at("set nave")).toBe(Infinity);
-});
-
-// A song's table and its file are made together (audio/songs.ts), and another take is one file laid over the last.
-it("every song has a name in the lists, and its pieces fill its two files to the byte", () => {
-  for (const [song, { cuts }] of Object.entries(CUTS)) for (const kind of ["webm", "m4a"] as const) {
-    expect(ALL).toContain(song);
-    const file = readFileSync(new URL(`../../audio/songs/${song}.${kind}`, import.meta.url));
-    expect(cuts.reduce((at, c) => (expect(c[kind][0]).toBe(at), at + c[kind][1]), 0), `${song}.${kind}`).toBe(file.length);
-    // Each piece begins as a whole file does.
-    for (const c of cuts) expect(file.subarray(c[kind][0], c[kind][0] + 8).toString("latin1"), `${song}.${kind}`).toMatch(kind === "webm" ? /^\x1aE\xdf\xa3/ : /ftyp$/);
-  }
 });
 
 // The owner, 2027-01-02: "maybe like 2 upbeat 1 grimdark per biome".

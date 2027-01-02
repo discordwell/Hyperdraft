@@ -400,6 +400,11 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     this.applyVolumes();
   }
 
+  /** Whether the player has the music on (game.ts `BedHand.music`). */
+  hasMusic(): boolean {
+    return this.volume("music") > 0;
+  }
+
   private volume(bus: SoundBus | "music"): number {
     if (!this.settings.sound) return 0;
     return bus === "music" ? this.settings.music : this.settings.effects;
