@@ -18,7 +18,6 @@ import { dealsOf, goldRange, opsIn } from "../../../packages/core/src/index.ts";
 import { healsBetween } from "../../../packages/wiki/src/heals.ts";
 import type { OwnPage, Question } from "../../../packages/wiki/src/registry.ts";
 import { gods, story } from "../bible/story.ts";
-import { BESIDE2 } from "../content/act2.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FoeKey } from "../content/keys.ts";
 import { STARTER, fight, foe, wayOf } from "../content/keys.ts";
@@ -248,8 +247,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "new-ones-hit",
       q: "Do the new ones hit me as soon as they come in?",
-      a: `In Act 1 they do nothing the turn they come in. From Act 2 on many of them hit you once as they step in, and Block stops that hit. On Hard, where NEXT says “at 1 left”, they come as soon as only one still stands, and hit for ${BESIDE2}.`,
-      also: ["I cleared the room and still got hit", "Why did the next one come in while one was still standing?", "Who hit me, they had only just come in?", "Do I need Block when I clear the room?", "Why did I get hit when I beat everybody?", "Do foes who step in attack at once?"],
+      a: "No. Whoever comes in does nothing to you that turn. He shows at once what he will do, and you have a whole turn to answer it. On Hard, where NEXT says “at 1 left”, the next ones come as soon as only one still stands.",
+      also: ["Why did the next one come in while one was still standing?", "When does a new one hit me?", "Do I need Block when I clear the room?", "Do foes who step in attack at once?"],
     },
     {
       id: "in-one-turn",
@@ -1291,7 +1290,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "no-grinds",
       q: "Why can't I play my grinds?",
-      a: "You've been roped. It's this turn only: play something else, and next turn they work again. In one place later on it's whatever kind you land most of.",
+      a: "You've been roped. It's this turn only: play something else, and next turn they work again.",
       also: ["Why can't I play a grind?", "Why can't I grind?", "Why can't I play grinds?", "Why are my grinds greyed out?", "How long am I roped?", "How long does roped last?", "Why can't I play my spins?", "Why can't I play my flips?", "Why can't I play my hand tricks?"],
     },
   ],

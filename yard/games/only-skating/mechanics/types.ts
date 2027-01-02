@@ -1369,7 +1369,7 @@ export type Weigh = {
 export type PerAct = readonly [number, number, number];
 
 /** One daemon's numbers: his health on the road and beside an act's boss, what his blow is, and what he hits for as he steps in. What each of them means is his own (`line/daemons.ts`). */
-export type DaemonNumbers = { readonly road: PerAct; readonly gate: PerAct; readonly hit: PerAct; readonly stepsIn: PerAct } & Readonly<Partial<Record<"n" | "most" | "per" | "less" | "whip" | "under" | "half" | "halfHit", PerAct>>>;
+export type DaemonNumbers = { readonly road: PerAct; readonly gate: PerAct; readonly hit: PerAct } & Readonly<Partial<Record<"n" | "most" | "per" | "less" | "whip" | "under" | "half" | "halfHit", PerAct>>>;
 
 /**
  * The debt's numbers and switches (`debt/tuning.ts`). `offer`: how the measuring players meet the offer (T5's arms through

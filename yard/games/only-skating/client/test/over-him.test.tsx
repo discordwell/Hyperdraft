@@ -139,10 +139,9 @@ it("the sign of each of the Pay Wagon's men her Block stops is lit, for the end 
   expect(Math.min(lit, dark)).toBeGreaterThan(10);
 });
 
-// Regressions: RIDE ON showed the energy falls had taken of her next turn and LAND, whose strip had no room for it, did not, so that
-// riding alone seemed to cost it (2026-12-24, two who had beaten the Prizefighter); and beside that energy there was room for one
-// part more, and it was the 1 of Blood In, not the 15 of whoever steps in, all of which her Block took (played on Hard, 2026-12-25).
-it.each(FORMS)("every LAND has on it the energy falls have taken of her next turn, and whoever steps in before a smaller part (%s)", (form) => {
+// Regression: RIDE ON showed the energy falls had taken of her next turn and LAND, whose strip had no room for it, did not, so that
+// riding alone seemed to cost it (2026-12-24, two who had beaten the Prizefighter).
+it.each(FORMS)("every LAND has on it the energy falls have taken of her next turn (%s)", (form) => {
   for (const key of FIGHT_KEYS) {
     const s = edit(game, lineFor(unhurt(spotFight(key)), 3), (es) => void (lineIn(game, es.state).next.energy = -2)), html = markup(storeAt(s), boxAt(form));
     for (const e of turnOf(s)!.ends.filter((x) => x.kind !== "ride")) {
@@ -150,9 +149,4 @@ it.each(FORMS)("every LAND has on it the energy falls have taken of her next tur
       expect(/data-part="energy" data-part-n="(\d+)"/.exec(strip)?.[1], `${key}, ${e.key}`).toBe(e.bill.parts.find((p) => p.why === "energy")?.n.toString());
     }
   }
-  const enters = edit(game, tricksFor(unhurt(spotFight("a2-debt", { debt: (d) => ({ ...d, blessings: [{ id: "bloodIn", god: "spin", act: 1, debt: 9 }] }) })), [[60, "spin"], [40, "grind"]]), (es) => {
-    lineIn(game, es.state).next.energy = -1;
-    es.enc.player.block = 17;
-  });
-  expect(markup(storeAt(enters), boxAt(form))).toMatch(/data-part="enters" data-part-n="\d+"/);
 });

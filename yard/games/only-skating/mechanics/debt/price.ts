@@ -33,7 +33,7 @@ const COUNTED = (n: number, key: DaemonKey): string => (n > 1 ? `${numberWord(n)
 
 /** Who comes for a god in an act, on the road or at the gate, for a blessing taken with `held` of them. */
 export function comerAt(t: DebtTuning, god: Kind, act: number, where: Where, hard: boolean, held?: number): Comer {
-  const times = timesAt(t, held), key = daemonAt(god, act, where), size = sizeAt(act, where), lots = where === "gate" ? [] : lotsOf(t, god, act, hard, times), his = lots.at(-1);
+  const times = timesAt(t, held), key = daemonAt(god, act, where), size = sizeAt(act, where), lots = where === "gate" ? [] : lotsOf(t, god, act), his = lots.at(-1);
   const n = his?.n ?? 1, each = healthAt(t, key, act, where, hard, times), bar = key === "weeper";
   const people = lots.slice(0, -1).map((x) => COUNTED(x.n, x.key));
   return { key, god, name: n > 1 || bar ? NAMES[key].many : NAMES[key].one, size, where, n, hp: bar ? each * n : each, blow: blowWords(t, key, act, where, hard, times), says: DOES[key], ways: waysHome(god, size), asks: askWords(god, size), people: people.length === 0 ? null : andList(people) };

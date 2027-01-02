@@ -28,31 +28,25 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 1. *Rooms, not health.* A landing reaches only those who stand there, so a fight is as long as its rooms. Every ordinary
    fight of Act 2 has two; of Act 3's fifteen, eleven have three and four have two (`WAVES2`, `WAVES3`). The Oathless are
    four, one behind the other. On Hard seven rooms of Act 2 have a third, of one man (`THIRD2`).
-2. *Whoever steps in swings as he comes.* A landing clears a room, and whoever comes next sits their turn out, so without this
-   a deck that clears a room a turn meets no blow at all. NEXT IN says the hit from the first turn, and her Block meets it.
-   In Act 3 it is a blow in earnest ([below](#act-3-without-the-small-losses)). On Hard it is only a tap in Act 2 (3 or 4), since what asks
-   something there is the next rule. But in the seven rooms of
-   Act 2 with a third lot whoever is next steps in as soon as only one of them is left, and hits for 15 (`BESIDE2`): so a turn
-   that fells one of two has its price too, and she chooses to fell both, to keep the Block, or to hurt both and fell none
-   ([hard-round-2.md](hard-round-2.md)).
-   It is not done twice: where the place itself charges for a landing or for coming in, only the last one swings, or nobody.
-   Nor is it done at the Field Kitchen and the Crater, the two dearest rooms of Act 2 without it.
+2. *Whoever comes in does nothing to her that turn.* He shows at once what he will do, and she has the whole of her next turn to answer it:
+   felling somebody is never what gets her hit. NEXT says who comes and when, and nothing else, since there is nothing else. That is so in
+   every fight of the first three acts, on both settings (`test/arrives.test.ts`). On Hard, in the seven rooms of
+   Act 2 with a third lot, whoever is next steps in as soon as only one of them is left ([hard-round-2.md](hard-round-2.md)).
 3. *Whom she leaves standing hits hard.* In the ordinary fights of Act 3 a man's first move is light, and every one after it
    3.3 times harder. Whoever comes later opens on a hard one: it is over his head as he steps in, and she has a turn to fell him (below).
    In Act 2 the same on Hard, 2.4 times, and whoever comes later begins lightly too. Not in the Field Kitchen and the Crater,
    whose own rules hold her there.
-4. *In Act 3 whoever steps in does his own trick too* (below).
-5. *Cards offered later come fixed*, half of them in Act 2 and all from Act 3 on, a rare never (`upgradedOfferByAct`,
+4. *Cards offered later come fixed*, half of them in Act 2 and all from Act 3 on, a rare never (`upgradedOfferByAct`,
    `content/index.ts`). So a card taken late is worth more than an Ollie she has had fixed.
-6. *Put a card in the line first.* What stayed in the line after a landing doesn't land again by itself (`onlyStayed`,
+5. *Put a card in the line first.* What stayed in the line after a landing doesn't land again by itself (`onlyStayed`,
    `mechanics/line/payload.ts`). She may ride it, or play one card and land it all.
-7. *A trick again is worth less* (below).
-8. *Each last fight by its own rule* ([bosses.md](bosses.md)): men who are paid in plates, pots that hang between her and
+6. *A trick again is worth less* (below).
+7. *Each last fight by its own rule* ([bosses.md](bosses.md)): men who are paid in plates, pots that hang between her and
    Suet, a floor that has to be marked three times over, and a Receiver that wears the Block she has left and hits harder for it.
-9. *A price for what she plays, in one plain room of Act 3, on Hard.* At Attendants one kind of trick costs nothing, and the
+8. *A price for what she plays, in one plain room of Act 3, on Hard.* At Attendants one kind of trick costs nothing, and the
    first trick of any other kind 3 health, each turn (`PRICE`). The tag is on the map, and the other road of that fork has
    none ([hard-round-3.md](hard-round-3.md#1-the-price-tag)). Until 1 January 2027 it hung in five rooms.
-10. *What an act took from her stays on her, on Hard.* Its end gives back nine tenths of the health she has lost going into
+9. *What an act took from her stays on her, on Hard.* Its end gives back nine tenths of the health she has lost going into
    Act 2, half into Act 3 and a quarter before the Last Park, and the map says so at the act's last stop
    ([why](hard-round-2.md#2-what-an-acts-end-gives-back)).
 
@@ -60,7 +54,7 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 
 | | Act 1 | Act 2 | Act 3 |
 |---|---|---|---|
-| ordinary | 1.4, 1.1 | 4, 1.7, 4 from his second move on, and 0.68 as he steps in | 6.2, 1.5, 5 from his second move on, and as he steps in 6.5 (4.5 on Regular) |
+| ordinary | 1.4, 1.1 | 4, 1.7, 4 from his second move on | 6.2, 1.5, 5 from his second move on |
 | hard | 1.68, 1.43 | 5, 1.9 | 4.8, 1.75 |
 | last | 1.68, 1.65 | 5, 1.6 | 9.5, 2.4 |
 
@@ -113,7 +107,7 @@ ordinary one of Act 3 takes a little less than 5. If Hard is to ask more some da
 ## Regular
 
 **25 December 2026: from Act 2 on everybody hits as hard on Regular as on Hard** (`REGULAR.hit`: 0.5 in Act 1 as before, 1 in Acts 2
-and 3). It is every blow of the acts' foes: a man's first move and his later ones, what he hits for as he steps in, and the bosses'
+and 3). It is every blow of the acts' foes: a man's first move and his later ones, and the bosses'
 own (`PUNCH`, `PLANK`, `COLLECTION.own`, `DEEP.blow`). Since the same hits come of them, the rooms of Act 2 begin with the same orders
 on both (`ORDERS2`): no turn of the first three is over 50 with nobody felled (`test/later-moves.test.ts`).
 
@@ -203,15 +197,12 @@ little more, and a plain one what was wanted of it (5 to 10) where it cost 12. T
 turns with next to none pays 24 where it paid 13, and one with 46 or more 11 where it paid 13 (that count is from before those blows that go by her own line had an end).
 An act has 3 small losses in place of 12, half of them the tag's. Nearly half of all runs go through Attendants, a third meet the Collector on his floor, and three in ten meet neither.
 
-*On Hard since 2 January* the blows of 27, 32 and 41 in that table are 39, 45 and 58 ([why](#hard-set-anew)). Those the places say themselves are as they were.
+*What in the right column is done by somebody as he steps in is gone again*: nobody does anything to her on the turn he comes in (What stands, 2).
 
 *The same look elsewhere.* In Act 2 a plain fight has one or two small losses, half of the health goes past Block, and two rooms charge 5 for a landing (Scouts and The Licensed). In the Last Park nothing small is
 the place's: seven tenths of what it takes is the Receiver's own blow.
 
-*The numbers to turn:* `STEPS_IN[3]` (of his first hit), `BLOWS` and the stairs' `steps` (`mechanics/line/spots3.ts`), `FIST` (`spots-hard.ts`). The first of them went up on Hard on 2 January, as far as it goes with every blow under 60. What goes by her own line has an end, 48, or the
-biggest landing of a run is what kills her (a line of 27 tricks brought the door down on her for 216). Tried: a blow from both who step in at
-the Forewarned (3 of 25 decks fell there), 12 for each trick at Three Locks (70 in one blow for a line of six), and fists of 12 (5 to 8 health, where a hard fight
-should cost 10).
+*The numbers to turn:* `FORETOLD` and the stairs' `steps` (`mechanics/line/spots3.ts`), `FIST` (`spots-hard.ts`).
 
 ## Hard, set anew
 
@@ -231,7 +222,7 @@ On Regular the second player won 9 of 23 on 1 January (0, 3 and 7 ended in Acts 
 
 **What was turned,** on Hard alone:
 
-- `STEPS_IN[3]`, the blow of whoever steps in in Act 3: 3 to 4.3 of his first hit. NEXT says it from the first turn and her Block meets it. It is as high as it goes with every such blow under 60.
+- The blow of whoever steps in in Act 3, 3 to 4.3 of his first hit. It is gone since: he does nothing that turn.
 - What Her Highness's hits begin with (`PARK_LEVEL.hard`): the leap 32 to 56, the arabesque 20 to 36, the pirouette 9 to 16 twice.
 
 "Now" is Acts 3 and 4 played again from the 26 and 18 arrivals at Act 3, and the acts before as they were. One run of the strongest is left out of that, a deck that goes round (No Brakes) and takes hours: it won on 1 January and is

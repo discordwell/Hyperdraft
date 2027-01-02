@@ -233,7 +233,7 @@ it("in his own fight the next steps in as every second turn ends, whoever still 
       const left = (x: GameState): number => x.screen.screen === "encounter" ? x.screen.enc.waves.filter((w) => w.came === 0).length : 0, before = left(s), says = viewOf(unhurt(s)).ride.words;
       const after = endTurn(game, unhurt(s), "ride").state;
       if (left(after) < before) came.push(turn);
-      expect(/the next steps? in and hits? you for/i.test(says), `act ${act}, ${god}, turn ${turn}: ${says}`).toBe(left(after) < before);
+      expect(/the next steps? in\b/i.test(says), `act ${act}, ${god}, turn ${turn}: ${says}`).toBe(left(after) < before);
       s = after;
     }
     expect(came, `act ${act}, ${god}`).toEqual(act === 2 ? [2] : [2, 4]);

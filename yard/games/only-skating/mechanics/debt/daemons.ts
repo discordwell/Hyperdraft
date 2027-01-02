@@ -130,13 +130,13 @@ export const him = (key: DaemonKey, several: boolean): string => (several ? "one
 
 // ---- his own fight ---------------------------------------------------------------------------------------------------
 
-/** One lot of his fight: who comes, how many bodies, and what he hits for as he steps in. */
-export type DaemonLot = { readonly key: DaemonKey; readonly n: number; readonly stepsIn: number };
-/** Who comes to his own fight in an act, one lot after another: his people first, and he last, who alone is `times` himself. */
-export function lotsOf(t: DebtTuning, god: Kind, act: number, hard: boolean, times = 1): readonly DaemonLot[] {
-  return SIZES.slice(0, at(act) + 1).map((size, i) => {
+/** One lot of his fight: who comes, and how many bodies. */
+export type DaemonLot = { readonly key: DaemonKey; readonly n: number };
+/** Who comes to his own fight in an act, one lot after another: his people first, and he last, who alone is as many times himself as the debt says (`healthAt`). */
+export function lotsOf(t: DebtTuning, god: Kind, act: number): readonly DaemonLot[] {
+  return SIZES.slice(0, at(act) + 1).map((size) => {
     const key = DAEMONS[god][size];
-    return { key, n: size === "small" ? manyAt(t, key, act) : 1, stepsIn: numberAt(t, numbersOf(t, key).stepsIn, act, hard, "blow", i === at(act) ? times : 1) };
+    return { key, n: size === "small" ? manyAt(t, key, act) : 1 };
   });
 }
 
