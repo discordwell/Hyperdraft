@@ -38,7 +38,7 @@ const COMES_DOWN = "fist";
 const nextUp = (es: SpotAt["es"]): number => es.enc.waves.findIndex((w) => w.came === 0);
 
 /** What a block of Load-Bearing's ceiling hits each of them for who is left under it, for each one a landing fells. */
-const SLAB = { hard: 100, regular: 65 } as const;
+const SLAB = { hard: 60, regular: 40 } as const;
 const slab = (hard: boolean): number => (hard ? SLAB.hard : SLAB.regular);
 /** Who is left under the ceiling once an end of the turn is through, and what falls on each of them. */
 function comesDown({ es }: Pick<SpotAt, "es">, end: SpotEnd): { readonly on: readonly number[]; readonly n: number } {
@@ -260,7 +260,7 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
   "a3-oath": {
     beside: "always",
     says: (h) => `Every second turn the stone fist hits you for ${fist(h)}. Five tricks in your line hold it open.`,
-    rule: (h) => `The place does this by itself, all fight. At the end of turns 2, 4, 6 and so on the stone hand closes and comes down on you as a fist, for ${fist(h)}, before they act, and Block stops it. It has five fingers, and each trick in your line holds one of them open, whether you land or ride: with five up it can't close. A landing that wins the fight comes before it. Two knights stand there at a time, four in all.`,
+    rule: (h) => `The place does this by itself, all fight. At the end of turns 2, 4, 6 and so on the stone hand closes and comes down on you as a fist, for ${fist(h)}, before they act, and Block stops it. It has five fingers, and each trick in your line holds one of them open, whether you land or ride: with five up it can't close. A landing that wins the fight comes before it. Two knights stand there at a time, ${h ? "five" : "four"} in all.`,
     more: "It closes at the end of turns 2, 4, 6 and so on, whether you land or ride, before they act. Block stops it.",
     name: "The fist",
     thing: "hand",

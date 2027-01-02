@@ -22,7 +22,7 @@ import { applyDecay, barCounted, blessingSize, cameOff, decayOf, mostOn, rideTri
 import { rideGrows } from "./boards.ts";
 import { setLinePoints } from "./counts.ts";
 import { cardName } from "./card-name.ts";
-import { addPoints, fire, fireLine, flinches, hurtable, jams, loseHealth, lostBlock, onlyAsked, partGrips, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
+import { addPoints, blockHit, fire, fireLine, flinches, hurtable, jams, loseHealth, onlyAsked, partGrips, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
 import { companyOpens, waitsNow } from "./company.ts";
 import { FOE_EV, FOE_STATUS, aloneOf, foeName, foesAtRide, foesAtTurnStart, foesBeforeBlock, offLine, setStacks } from "./foes.ts";
 import { bailsAt, partNow } from "./fit.ts";
@@ -510,7 +510,7 @@ export function lineAfterHit(es: EncSim, s: LineState, hit: LandedOnYou): void {
     return;
   }
   // What the hit takes of her Block is on the line before anything of hers answers it: a trick that lands it then lands that too.
-  lostBlock(es, s, hit.absorbed ?? 0);
+  blockHit(es, s, hit.absorbed ?? 0);
   const before = hpBefore.get(es.enc);
   hpBefore.delete(es.enc);
   const line = crumpled.get(es.enc);

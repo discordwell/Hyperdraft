@@ -21,7 +21,6 @@ import { debtTuning } from "../debt/tuning.ts";
 import type { Debt, FoeHabit, FoeTakes, LineState } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { lineOf } from "../state.ts";
-import { lostBlock } from "./effects.ts";
 import { foeLineOf } from "./data.ts";
 import { FOE_EV, FOE_STATUS, foeName, setStacks } from "./foes.ts";
 import { lineTuning } from "./tuning.ts";
@@ -153,8 +152,6 @@ export function collect(es: EncSim, by: EnemyUid): void {
   if (took <= 0) return;
   addBlock(es, { unit: "enemy", uid: by }, took);
   emitMech(es, LINE, FOE_EV.collected, took, () => `${foeName(es, by)} takes the ${took} Block you have left.`, { foe: by });
-  const s = lineOf(es);
-  if (s !== null) lostBlock(es, s, took);
 }
 
 /** The Block it comes out in for these debts she has not paid, over what its arm wears already: more for each the more blessings she held as she took it (`Debt.held`). */

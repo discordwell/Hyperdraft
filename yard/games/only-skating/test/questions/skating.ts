@@ -682,11 +682,12 @@ export const PROOFS: Proofs = {
   },
   "shins-which-block": {
     says: "fact",
-    shows: "with Magazine Shin Guards twenty Block are twenty points on her line by her next turn, whether hits eat them or they fall off, with a trick in it and without one; what Caveman spends is none",
+    shows: "with Magazine Shin Guards the Block their hits take off her is as many points on her line by her next turn, with a trick in it and without one; what falls off unused is none, and nor is what Caveman spends",
     run: () => {
       const s = marked(edit(game, start({ foes: 3, hand: ["caveman", "ollie"] }), (es) => void es.run.relics.push(relicId("magazine_shin_guards"))), { grip: 9 }), on = (x: GameState): number => lineIn(game, x).trickPoints;
       const quiet = (x: GameState): GameState => edit(game, x, (es) => es.enc.enemies.forEach((e) => void (e.justIn = true)));
-      expect([s, quiet(s)].flatMap((x) => [on(rides(blockIs(x, 20))), on(rides(blockIs(lined(x, 7), 20)))])).toEqual([20, 27, 20, 27]);
+      // They hit for more than five between them; the turn they sit out takes nothing off the two hundred she has.
+      expect([on(rides(blockIs(s, 5))), on(rides(blockIs(lined(s, 7), 5))), on(rides(blockIs(quiet(s), 200))), on(rides(blockIs(lined(quiet(s), 7), 200)))]).toEqual([5, 12, 0, 7]);
       const spent = plays(blockIs(s, 20), ["caveman"]), none = plays(blockIs(edit(game, s, (es) => void es.run.relics.pop()), 20), ["caveman"]);
       expect([read(game, spent).enc.player.block < 20, on(spent)]).toEqual([true, on(none)]);
     },

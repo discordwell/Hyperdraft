@@ -18,7 +18,17 @@ What Hard is meant to be, what makes it so, and what was tried. The numbers live
 On Regular a newcomer reaches Act 2 on a first or second try, and of 100 first runs by somebody who knows such games about
 30 to 40 are won ([Regular](#regular)).
 
-**Now:** played on from the arrivals at Act 3 of forty runs, somebody who knows the genre wins about 12 of 100.
+**Now** (2 January 2027, whole runs; those that a test player thinks about for more than half an hour are left out, one of forty of the one who knows the genre and up to five of twelve of the strongest):
+
+| | won | ended in Act 1 | Act 2 | Act 3 | at the Last Park |
+|---|---|---|---|---|---|
+| Hard, knows the genre | 6 of 40 | 8 | 16 | 5 | 5 |
+| Hard, the strongest | 10 of 21 | 3 | 3 | 2 | 3 |
+| Regular, knows the genre | 16 of 39 | 0 | 10 | 8 | 5 |
+| Regular, the strongest | 6 of 7 | 0 | 1 | 0 | 0 |
+
+So Regular is where it should be, and Hard is for somebody who knows the genre, who falls mostly to the last fights of Acts 1 and 2. For the strongest Hard is kinder than wanted: a fight of Act 3 costs it 6 health, and its decks are finished
+by then ([Open](#open)). What an ordinary fight takes and how long it lasts, Acts 1, 2 and 3: on Hard 3.9 health in 3.0 turns, 6.5 in 3.2, 5.6 in 3.9 from the one who knows the genre; on Regular 0.7 in 2.0, 3.7 in 2.7, 7.6 in 3.9. Act 3's two hard fights have been made a little harder since these runs.
 
 ## What stands
 
@@ -100,11 +110,51 @@ So a turn with one landing in it costs her a jab, a turn without one costs a har
 no Block helps against are one plain room's own, the price tag at Attendants on Hard, and one of the three last fights', the Collector's floor.
 
 **Counted** (the strongest test player and one who knows only the genre, each with twelve decks as they come to the act, every room from the same doors, Hard, nobody owed; `players/blows.ts --rooms`):
-a landing is for about 300 and fells one; a plain fight costs 4 health and 4 turns, half the fights cost nothing and the dearest 49. Two thirds to nine tenths of what is lost is a foe's move that stood over him for the whole of her turn;
-the rest is the price tag and what her own cards and gifts ask. The half of the decks with the least Block (18 to 24 as a turn ends) pay 4 to 6, the half with the most 2 to 3. Played on through the act by the one who knows the genre a plain
-fight costs 5.3 health and 3.8 turns, a hard one 4.9 and 4.6, the last 24 and 3.7.
+a landing is for about 300 and fells one; a plain fight costs 4 health and 4 turns, most of them nothing and the dearest 48. Nine tenths of what is lost is a foe's move that stood over him for the whole of her turn, or the price tag;
+the rest is what her own cards and gifts ask. The five decks that end their turns with the least Block (10 to 18) live by felling and pay 6 a fight (14 at the most), the seven with a wall of it (65 and more) pay 3.
 
 *The numbers to turn:* `LEVEL[3].plain.later` for the hard blows and `hit` for the jabs; then who comes, in `WAVES3`. Health asks nothing of a line that multiplies.
+
+## The least she can lose
+
+What nobody could have helped: each fight opened from decks that runs bring to it (Act 1's ordinary ones from the first ten cards), at full health, on several shuffles, and every way of playing her first two hands
+tried (`players/least.ts`). On a middling hand no fight takes more than an eighth of her health on turn 1 or on turn 2, and on a poor one (three in four are kinder) none more than a fifth:
+what costs more than that she has chosen. Of Act 3 only the Collector himself is among the worst ten. In a share of her most health, the middling hand and the poor one:
+
+| Hard | turn 1 | turn 2 | Regular | turn 1 | turn 2 |
+|---|---|---|---|---|---|
+| The Collector, The Collection | 0, 0 | 7%, 19% | The Flyover | 0, 11% | 0, 0 |
+| Fair Shares | 0, 19% | 0, 0 | Suet the Cook | 0, 2% | 3%, 10% |
+| Boots on the Stair | 0, 1% | 13%, 14% | The Collector, The Collection | 0, 0 | 3%, 9% |
+| Pressed Men | 11%, 13% | 0, 0 | Scouts | 0, 0 | 4%, 7% |
+| Pressed Men Again | 11%, 13% | 0, 0 | The Licensed | 0, 4% | 0, 7% |
+| Scouts | 0, 0 | 7%, 13% | The Huntsman | 3%, 6% | 0, 6% |
+| The Licensed | 0, 6% | 7%, 11% | The Collector, The Deep End | 0, 0 | 3%, 5% |
+| Suet the Cook | 0, 4% | 7%, 11% | The Gatehouse Clock | 0, 0 | 3%, 4% |
+| The Huntsman | 4%, 7% | 6%, 11% | The Collector, his floor | 0, 0 | 2%, 4% |
+| The Flyover | 0, 11% | 0, 0 | The Two Brothers | 0, 0 | 0, 3% |
+
+Of 2,720 openings on each setting 2.6 in 100 on Hard and 1.1 on Regular cost more than a fifth in one of the two turns whatever she does.
+
+Who sets a fight's first moves keeps it so: two hard blows never come down together before her third turn with nobody felled, and whoever no landing reaches yet makes his light move meanwhile (`ORDERS2`, `ORDERS3`; the
+Attendant of Acquired, the second Greedygut before Suet, the third of the Loose Specimens).
+
+## What a line gains by itself
+
+A combo is something she does; a line that grows by hundreds while she plays nothing is a gift. `players/idle.ts` lays a line on turn 1 and rides it four turns with nothing played, for every card, part and gift and every two of them, in
+both orders, with a deck that is shuffled every turn and with a large one, without Block and with 200. What goes up by 90 points or symbols a turn, or doubles what it lands for:
+
+| | a turn, with nothing played | what it costs her |
+|---|---|---|
+| Dead Weight, then Ghost Ride, with 200 Block | 204 points: 35, 239, 443, 647, 851 | a wall of Block that stays, or is made again |
+| Slow Grind | three times itself: 4, 12, 36, 108, 324; all of it three times with the Jammed Scoreboard | the ride |
+| Take the Hit | what hurt her: 73 points, 302 before Ghost Ride, 436 with the Jammed Scoreboard | her health |
+| No Pads with the Knee Pads | 145 points | her Block |
+| Muscle Memory in a deck of which fewer than five cards go round | its symbols twice over, 2.8 times with the Pro Model: 6, 12, 40, 152, 600 | a deck that thin; in one of 20 cards it does next to nothing |
+| Any Second Now, or Seeing Stars | what it lands for, twice over | the hit they close in with, which doubles too |
+
+All of them stand: each is two things found or a price paid, and a ride costs a hit that doubles with each turn she doesn't land. Magazine Shin Guards were the one that paid for nothing: they count Block a hit takes off her, and not
+what falls off unused.
 
 ## The Last Park's hits
 
@@ -201,6 +251,9 @@ on 23 December 2026 can't be set beside a later one.
 
 - The plain Fight on the map is never the right stop on Hard: going to one wherever there is one won 3 of 19 starts where the
   strongest way wins 14. It pays too little.
+- Hard asks too little of the strongest: 10 of 21 where 20 to 30 of 100 are wanted. Its hard fights of Act 3 cost it 1.4 health, for it ends its turns with 50 Block. Harder blows end the others first; what would
+  ask it something is a rule that a wall of Block is no answer to, seen a turn ahead like the rest.
+- On Hard 16 of 40 runs of the one who knows the genre end in Act 2, 14 of them at its last fight, which they come to with 50 health of 70.
 - Finished decks win the Last Park in one to three turns whatever its numbers are, so if it is to ask the strongest more, it takes a rule and not a number ([above](#the-last-parks-hits)).
 
 ## A trick again is worth less

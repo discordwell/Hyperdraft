@@ -11,7 +11,10 @@ import { lineFor, spotFight, standing, tricksFor, unhurt, viewOf } from "./helpe
 /** The last one of a room felled, so that whoever is next steps in; null where that wins. What the place asks for the landing is given back. */
 function clearsRoom(s: GameState): { readonly before: GameState; readonly after: GameState; readonly came: readonly number[] } | null {
   const line = (x: GameState): GameState => tricksFor(x, [[90_000, "spin"]]), reached = viewOf(line(s)).lands[0]?.foe;
-  const before = line(edit(game, s, ({ enc }) => {
+  const before = line(edit(game, s, (es) => {
+    const { enc } = es, { trick } = lineIn(game, es.state).spot;
+    // The stone fist at the Oathless comes down by the turn, whoever has come in: five fingers hold it open.
+    if (trick?.key === "a3-oath") trick.n = 5;
     enc.enemies = enc.enemies.filter((e) => (e.uid as number) === reached).map((e) => Object.assign(e, { hp: 1, block: 0 }));
     enc.piles.discard.push(...enc.piles.hand.splice(0).map((h) => h.uid));
   })), land = viewOf(before).lands[0];

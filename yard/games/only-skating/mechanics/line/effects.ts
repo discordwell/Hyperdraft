@@ -386,10 +386,11 @@ export function addPoints(es: EncSim, s: LineState, mine: LineCard | null, n: nu
 }
 
 /**
- * Magazine Shin Guards: Block she loses and did not spend, whatever took it, is a point each on the line: on the last trick
- * of it that counts, or on the line alone where none does. What goes while the line is landing is the next one's.
+ * Magazine Shin Guards: Block a hit takes off her is a point each on the line: on the last trick
+ * of it that counts, or on the line alone where none does. What goes while the line is landing is the next one's. Regression (somebody's run,
+ * 2027-01-02): what fell off unused as her turn started counted too, so a wall of 200 Block put 200 on the line every turn, for nothing.
  */
-export function lostBlock(es: EncSim, s: LineState, n: number): void {
+export function blockHit(es: EncSim, s: LineState, n: number): void {
   if (n <= 0 || es.enc.outcome !== null || !holds(es, "magazine_shin_guards")) return;
   if (!waitsForNext(es, n)) {
     const last = s.cards.findLast((c) => !c.plain && counts(c));

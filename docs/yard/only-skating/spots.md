@@ -1068,7 +1068,7 @@ They are the Collector's: one small daemon of each god, out of a broken glass ca
 
 - **On the stage:** she rides the last radiator in a room where everything has been taken. Named first: the pale
   `shapes` on the wall where it hung.
-- **The rule:** all fight. Each of them hits her every turn. One can't look away from grinds, one from hand tricks, one from flips, and the one who comes in after them from
+- **The rule:** all fight. They are stiff from their case: one of them hits her on turn 1, two on turn 2 and all of them from turn 3, for 17 each. One can't look away from grinds, one from hand tricks, one from flips, and the one who comes in after them from
   spins, with the sign over him: in a turn in which she plays a trick of his kind he does nothing but watch. Felled in such a turn he leaves 25 coin. What's left
   of a landing on one of them doesn't reach the others.
 - **It asks:** as many kinds a turn as she has, and whom to fell of those she has none for.
@@ -1134,12 +1134,11 @@ twenty tricks is allowed. The numbers are in one place (`mechanics/line/spots-ha
 - **The Oathless.** "Every second turn the stone fist hits you for 32. Five tricks in your line hold it open." At the end of turns 2, 4, 6 and so on the
   stone hand closes and comes down, before they act, and Block stops it (22 on Regular). Each trick in her line holds a finger of it open, landed or ridden: with five
   up it can't close. So what a long line does here is help her. **`FIST` makes it harder.** *On the stage:* `hand` shuts by a finger for each she doesn't hold, `fist` comes down.
-- **Its knights.** Four, two of them there at a time. One offers his pen while the other swings.
-- **Load-Bearing.** "For each one you fell, a block of the ceiling hits each of the others for 100." They hold it up between them, so whoever falls
-  leaves it to the rest. It comes down as the landing ends, before they act, and can fell them too. **`SLAB` is its number** (65 on Regular).
+- **Its knights.** Four, and five on Hard, two of them there at a time. One offers his pen while the other swings.
+- **Load-Bearing.** "For each one you fell, a block of the ceiling hits each of the others for 60." They hold it up between them, so whoever falls
+  leaves it to the rest. It comes down as the landing ends, before they act, and can fell them too. **`SLAB` is its number** (40 on Regular). Who stands there hits as hard as in any ordinary fight of the act.
   *On the stage:* the slab (`cloth`) sags while this line would bring a block of it down.
-- **Who comes.** Four Oathless of 60 health, one behind another, and in Load-Bearing three rooms of two. Whoever comes last begins
-  with the worst he does.
+- **Who comes.** In Load-Bearing a Crusher and a Magnet, then an Attendant, another, a Crusher and a Magnet, one at a time.
 - **Rows, from before the head was paid for** (ten decks of whole runs at the door on Hard, one meeting each, by a player who plays every trick that costs
   nothing; health lost on average): the Oathless 7 for three quick decks, 24 for four careful ones, one of them dead, 40 for
   three small ones, one dead; about 5 turns. The Private View 11, 27 with two dead, and 66 with two dead; about 4 turns, the small ones more.

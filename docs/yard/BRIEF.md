@@ -7283,3 +7283,23 @@ More on the music, the same evening, once the songs were being made:
 - **Whoever comes in does nothing to her that turn,** in any fight, on either setting. He shows what he will do, and she has her whole turn to answer it.
 - **An enemy acts by himself.** One who only answers what she does is not enough for a fight: the Great No had no hit of his own.
 - **Decided by the coordinator from that:** felling somebody is always good for her and never what gets her hit; a fight is not kept hard by a tax on a strong line; a hit that is only met by Block counts as unavoidable, however early it is shown.
+
+### 5.274 The pilot is too large for her ship, and a picture for every won fight (Only Skating, 2027-01-02)
+
+> ugh the "and I never fall" ended up way less cool than I had hoped, probably because you can see a giant velvet face in the window!
+
+> so my point is that velvet looks disproportionately large in the cockpit and therefore it kinda looks dumb
+
+> I'd like you to try using subrouter to drive sr gemini and tell that model how to draw things properly
+
+> it might be better at it!
+
+> okay so remember how I wanted skate graphics for when you win a fight?
+
+> okay I didn't notice them
+
+> were they there?
+
+- **People and machines keep one scale.** A ship is as large as its story says it is, and whoever sits in it is as small as that makes them. A head that fills the window turns a gunship into a toy.
+- **The skate graphic comes at every won fight.** It had been built for the game's very last opponent alone, out of "when you beat the last enemy"; the owner meant the last enemy of each fight.
+- **Decided by the coordinator:** the ship is 45 metres long; its bridge is a band of some forty small panes, as it is seen from inside on the page before; a knight reaches the hub of one of its wheels. Gemini and our own painter each paint the four panels, and the owner picks.
