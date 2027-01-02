@@ -2,7 +2,7 @@
 // waiting page for good, with nothing to press.
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { AGAIN_MS, ANSWER_MS, QUIET_MS, WAITS, watchScript } from "../src/app/lost.ts";
+import { AGAIN_MS, ANSWER_MS, GOES_MS, QUIET_MS, WAITS, setsOut, watchScript } from "../src/app/lost.ts";
 
 const ASKS = "The game did not load. Try again";
 
@@ -79,6 +79,17 @@ it("files that hang are let go, and the page is loaded anew once the server answ
   p.stop.mockImplementation(() => (hangs = false));
   await vi.advanceTimersByTimeAsync(QUIET_MS + ANSWER_MS + AGAIN_MS);
   expect([p.stop.mock.calls.length, p.reload.mock.calls.length]).toEqual([1, 1]);
+});
+
+// Regression (Safari's engine, 2027-01-02): Play sideways, pressed before the script had come, never got there.
+it("a page on its way to another address stops nothing and says nothing, and is lost where it never gets there", async () => {
+  const p = page({ server: () => true });
+  setsOut();
+  p.script("error");
+  await vi.advanceTimersByTimeAsync(GOES_MS - 1);
+  expect([p.stop.mock.calls.length, p.reload.mock.calls.length, p.said()]).toEqual([0, 0, ""]);
+  await vi.advanceTimersByTimeAsync(1 + AGAIN_MS);
+  expect(p.reload).toHaveBeenCalledTimes(1);
 });
 
 it("a weak line, whose files come one by one, is waited for", async () => {
