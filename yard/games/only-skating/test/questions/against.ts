@@ -268,6 +268,14 @@ export const PROOFS: Proofs = {
       expect(wagon(landsOn(shut, "pay_wagon", 30))).toBe(wagon(shut) - 30);
     },
   },
+  "why-it-stopped": {
+    says: "fact",
+    shows: "a huge landing on a Crusher leaves the other Crusher whole; one on an Attendant leaves the Magnet and the other Attendant whole; and one on the Magnet takes the Attendant beside him too",
+    run: () => {
+      const left = (key: string, at: number): readonly number[] => { const s = lined(room(key), HUGE), had = foes(s); const now = enemies(lands(s, at)).map((e) => e.uid as number); return had.flatMap((uid, i) => (now.includes(uid) ? [i] : [])); };
+      expect([left("a3-first-play", 0), left("a3-first-play", 1), left("a3-seen", 0), left("a3-hook", 0), left("a3-hook", 1)]).toEqual([[1], [0], [1], [1], []]);
+    },
+  },
   "next-ones-and-the-rest": {
     says: "no",
     shows: "in every fight with somebody still to come, a landing far past what stands there: whoever has come in has all his health, and in the same room a second foe standing takes what was left over",
@@ -281,7 +289,7 @@ export const PROOFS: Proofs = {
           expect(e.hp, k).toBe(e.maxHp);
         }
       }
-      expect(rooms).toBeGreaterThan(20);
+      expect(rooms).toBeGreaterThan(15);
       const two = start({ foes: 2, health: 10 });
       expect(foeHp(lands(lined(two, 13)))).toEqual([7]);
     },

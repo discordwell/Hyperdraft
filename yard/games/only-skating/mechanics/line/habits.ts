@@ -5,7 +5,7 @@
 
 import type { EncSim, EnemyId, EnemyState, EnemyUid, FallenFoe, Game, TraitDef } from "../../../../packages/core/src/index.ts";
 import { capitalize, caseDef, computeHit, dealHit, emitMech, enemyByUid, enemyDef, enemyMaxHp, hitFactors, raiseFallen, statusTableOf, toExhausted } from "../../../../packages/core/src/index.ts";
-import type { BarRead, FoeHabit, HabitKey, Kind, LineState, ManagementView } from "../types.ts";
+import type { BarRead, FoeHabit, HabitKey, Kind, LineState, ManagementView, Stops } from "../types.ts";
 import { KINDS, LINE, kindsOn } from "../types.ts";
 import { barLands } from "./bar.ts";
 import { encoreUp, isEncore } from "./boards.ts";
@@ -66,6 +66,14 @@ export const risesSaid = (up: ManagementView["getsUp"][number], encore: boolean)
 
 /** What a foe that gets back up says of itself (`FoeLine.getsUp`). */
 export const getsUpTrait: TraitDef = { id: "gets_up", name: "Gets Back Up", says: getsUpSays("half his health") };
+
+/** How a landing stops at one of Act 3's, as he says it of himself (`FoeLine.stops`). */
+export const STOPS: Readonly<Record<Stops, TraitDef>> = {
+  base: { id: "on_base", name: "On His Own Base", says: "What's left of a landing on somebody else doesn't reach him." },
+  rope: { id: "holds_rope", name: "Holds the Rope", says: "A landing goes no further than him." },
+};
+/** How a landing stops at this one, or null where he is like anybody. */
+export const stopsAt = (es: EncSim, uid: EnemyUid): Stops | null => ((e) => (e === null ? null : (foeLineOf(es.game, e.enemy)?.stops ?? null)))(enemyByUid(es, uid));
 
 /** The same said over him as it happens, in as few words: he gets up, or walks in as another (the Collector, who never comes in person), or he is kept down and she learns by what. */
 export const UP_SAYS = { up: getsUpTrait.name, another: "Takes another body", down: `${capitalize(numberWord(KEEPS_DOWN))} kinds: down for good` } as const;

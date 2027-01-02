@@ -595,12 +595,12 @@ export const PROOFS: Proofs = {
         expect([here.run.gold, foeHp(here), deckOf(here)], k).toEqual([gone.run.gold, foeHp(gone), deckOf(gone)]);
       }
       const costly = spotKeys().filter((k) => rowOf(k)!.landCosts !== undefined);
-      expect(costly.length).toBeGreaterThan(5);
+      expect(costly.length).toBeGreaterThan(3);
       expect(costly.filter((k) => FIGHTS[k]!.act === 1)).toEqual([]);
       for (const k of costly) {
-        // By the button, or hung beside what stands there: tags of the place's own, or the room's price tag.
-        const { marks, tags = [], priced } = spotSign(k, true)!.figure;
-        expect([...marks, ...tags.map((t) => t.mark), ...(priced === undefined ? [] : [{ does: "costs" }])].some((m) => m.does === "costs" || m.does === "hits"), k).toBe(true);
+        // By the button, or hung beside what stands there: the room's price tag.
+        const { marks, priced } = spotSign(k, true)!.figure;
+        expect([...marks, ...(priced === undefined ? [] : [{ does: "costs" }])].some((m) => m.does === "costs" || m.does === "hits"), k).toBe(true);
       }
       const s = at("a2-seal", STARTER, { act: 2, keep: true }), [him, other] = ["privateer", "front_trooper"].map((k) => read(game, s).enc.enemies.findIndex((e) => e.enemy === foe(k as FoeKey))) as [number, number];
       // What a landing on the trooper costs by the place alone: with the place's rule, less without it.

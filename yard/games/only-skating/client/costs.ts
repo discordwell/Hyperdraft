@@ -55,7 +55,7 @@ export type Costs = {
 };
 
 /** The order parts are read in: as they come. */
-const ORDER: readonly PartWhy[] = ["blow", "hits", "bares", "block", "place", "mark", "strikes", "enters", "asks", "closes", "falls", "learns", "grip", "hangs", "line", "tows", "mends", "energy"];
+const ORDER: readonly PartWhy[] = ["blow", "hits", "bares", "block", "place", "mark", "strikes", "asks", "closes", "falls", "learns", "grip", "hangs", "line", "tows", "mends", "energy"];
 const inOrder = (a: SeenPart, b: SeenPart): number => ORDER.indexOf(a.part.why) - ORDER.indexOf(b.part.why);
 
 const NO_BILL: Bill = { blows: [], parts: [] };
@@ -199,7 +199,7 @@ export function blowsOn(costs: Costs, turn: LineTurn | null, each: ReadonlyMap<s
  * 2026-12-25): a wipe-out's energy and the 1 of Blood In stood there, and the 15 that ate her Block did not.
  */
 export const byWeight = (parts: readonly SeenPart[]): readonly SeenPart[] => {
-  const weighs = (p: SeenPart): number => (p.pale && p.part.why !== "enters" ? -1 : typeof p.n === "number" ? p.n : 0);
+  const weighs = (p: SeenPart): number => (p.pale ? -1 : typeof p.n === "number" ? p.n : 0);
   return [...parts].sort((a, b) => (weighs(a) === weighs(b) ? 0 : weighs(b) - weighs(a)));
 };
 

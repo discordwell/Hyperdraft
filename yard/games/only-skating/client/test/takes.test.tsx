@@ -154,15 +154,13 @@ it.each([["kickflip", "data-control", CONTROL.feed, [DROP.chipper]], ["ollie", R
   expect(line()).toBe(was);
 });
 
-// Regressions (a stranger's run, 2027-01-01): her second card went with the man who was to leave it, and 1700 of 2502 went nowhere at the Two
-// Brothers, and nothing on the page had said so; and Stomp+ sprang back from the stage without a word of whom it is for.
+// Regressions (a stranger's run, 2027-01-01): 1700 of 2502 went nowhere at the Two Brothers, and nothing on the page had said so; and Stomp+ sprang back from the stage without a word of whom it is for.
 it("says what a landing throws away, and whom Stomp is for", () => {
   const at = (key: string, big: number, hp?: number) => engine.observe(edit(game, tricksFor(unhurt(spotFight(key)), [[big, "flip"], [4, "spin"]]), (es) => es.enc.enemies.forEach((e) => { e.justIn = false; if (hp !== undefined) e.hp = e.maxHp = hp; })) as never) as SkateObs;
   const lost = (o: SkateObs) => o.turn!.ends.filter((e) => e.kind === "land").map((e) => e.lost?.short ?? null), line = (o: SkateObs): number => mechOf(o)!.line.lands[0]!.landing.deals;
-  const both = at("a3-bids", 400), one = at("a3-bids", 20), brothers = at("a2-plank", 800, 780);
-  expect([lost(both), lost(one)]).toEqual([["Card lost", "35 coin lost"], [null, null]]);
+  const brothers = at("a2-plank", 800, 780);
   expect(lost(brothers)).toEqual([`${line(brothers) - 780} lost`, `${line(brothers) - 780} lost`]);
   const stomp = engine.observe(edit(game, plantHand(game, tricksFor(unhurt(spotFight("a3-bids", {}, ["stomp", "ollie"])), [[400, "flip"]]), ["stomp", "ollie"], 3), (es) => es.enc.enemies.forEach((e) => { e.justIn = false; })) as never) as SkateObs;
   const [uid, plain] = ["stomp", "ollie"].map((k) => stomp.run.deck.find((c) => String(c.card) === k)!.uid as number), foes = encounterOf(stomp)!.enemies.map((e) => e.uid as number);
-  expect([heldSays(stomp, uid!, foes, null), heldSays(stomp, uid!, foes, foes[0]!), heldSays(stomp, plain!, [null], null)]).toEqual(["Put it on one of them.", null, null]);
+  expect([heldSays(uid!, foes, null), heldSays(uid!, foes, foes[0]!), heldSays(plain!, [null], null)]).toEqual(["Put it on one of them.", null, null]);
 });

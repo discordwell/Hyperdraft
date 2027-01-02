@@ -17,7 +17,6 @@ import { Num, UNSURE } from "./num.tsx";
 import { CURVE, PACE, pageRate } from "./pace.ts";
 import { PileDoor } from "./pile.tsx";
 import { VALUE } from "./shape.tsx";
-import { PileTag, type PileShuts } from "./shut-out.tsx";
 import { COSTS } from "./skin/palette.ts";
 import { boardAt, u } from "./unit.ts";
 
@@ -90,12 +89,12 @@ const STRIP = `linear-gradient(transparent 61%, ${COSTS.ink} 61% 93%, ${COSTS.sh
 const BACK = `${STRIP}, repeating-linear-gradient(135deg, #3a4757 0 7px, #2a3440 7px 14px)`;
 
 /** A pile of her cards about `x`, in the drawn page's px. `top`: the picture of the one on top, null where they lie on their faces. Pressed it shows its own cards; an empty one is a dent in the grip. */
-export function Pile(props: { readonly form: Form; readonly x: number; readonly of: "draw" | "discard"; readonly top?: SmallCard | null; readonly n: number | null; readonly then?: N | undefined; /** What she looks at puts something on top of it. */ readonly lit?: boolean; /** What whoever steps in next shuts out of it (shut-out.tsx). */ readonly shuts?: PileShuts | null; readonly onOpen: (drawer: string) => void }) {
+export function Pile(props: { readonly form: Form; readonly x: number; readonly of: "draw" | "discard"; readonly top?: SmallCard | null; readonly n: number | null; readonly then?: N | undefined; /** What she looks at puts something on top of it. */ readonly lit?: boolean; readonly onOpen: (drawer: string) => void }) {
   const { n, x } = props, z = AT[props.form].pile, top = props.top ?? null, some = (n ?? 0) > 0, lies = some ? Math.min(3, 1 + Math.floor(n! / 3)) : 0;
   const card: CSSProperties = { position: "absolute", left: u(z.x0), top: u(z.y0), width: u(z.card), height: u(z.high), boxSizing: "border-box", border: `${u(z.edge)} solid ${COSTS.sheet}`, borderRadius: u(z.round), background: COSTS.ink, boxShadow: `0 ${u(2)} ${u(3)} #000`, overflow: "hidden" };
   return (
     <span data-goes="" style={{ position: "absolute", left: u(x - z.w / 2), top: boardAt(z.y, 0), width: u(z.w), height: u(z.h) }}>
-      <PileDoor of={props.of} n={n} says={props.shuts?.says} phone={props.form === "phone"} onOpen={props.onOpen} style={{ position: "relative", display: "block", width: u(z.w), height: u(z.h) }}>
+      <PileDoor of={props.of} n={n} phone={props.form === "phone"} onOpen={props.onOpen} style={{ position: "relative", display: "block", width: u(z.w), height: u(z.h) }}>
         <span data-pile-thick={lies} {...(props.lit === true ? { "data-pile-lit": "" } : {})} style={{ position: "absolute", inset: 0 }}>
           {!some && <span aria-hidden="true" style={{ ...card, borderColor: "transparent", background: "rgba(4,6,9,.42)", backgroundClip: "padding-box", boxShadow: "none" }} />}
           {Array.from({ length: lies }, (_, i) => {
@@ -112,7 +111,6 @@ export function Pile(props: { readonly form: Form; readonly x: number; readonly 
         <span style={{ position: "absolute", left: u(z.x0), width: u(z.card), top: u(z.count), textAlign: "center", fontSize: u(z.f), lineHeight: 1, color: COSTS.bone, opacity: some ? 1 : 0.55 }}>
           {n !== null && <Num now={String(n)} would={written(props.then)} by={{ to: "over", size: 0.62 }} attrs={{ "data-value-of": VALUE[props.of] }} style={{ lineHeight: 1 }} />}
         </span>
-        {props.shuts != null && <PileTag of={props.shuts} f={z.tag} low={props.form === "phone" && props.of === "discard"} />}
       </PileDoor>
     </span>
   );

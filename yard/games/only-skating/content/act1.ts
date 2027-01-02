@@ -241,14 +241,14 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
   inspector: { name: "Limpet", hp: 35, habit: { does: "unimpressed", n: 12 }, cycle: [move("Shove", "club", hit(10)), move("Clamp Down", "fist", block(8), hit(6)), move("Come Down on Her", "club", hit(14))] },
   quiet: { name: "The Lapse", hp: 34, habit: { does: "hush", n: 3 }, cycle: [move("Long Fingers", "fist", hit(7)), move("Lean Over", "fist", hit(10)), move("Close Round Her", "fist", hit(14))] },
   lost: { name: "Picker", hp: 33, habit: { does: "keeps", n: 4 }, cycle: [move("Jab", "knife", hit(9)), move("Rummage", "fist", hits(4, 2)), move("Tear", "club", hit(11))] },
-  // He never hits her: his signs do (`sign`), and when one goes up is his place's (mechanics/line/spots-hard.ts). His
+  // When a sign goes up is his place's, and how often his hammers hit her goes by how many stand (mechanics/line/spots-hard.ts). His
   // fight is the cast's (docs/yard/only-skating/cast.md, 2; the owner, 31 December 2026, BRIEF 5.260: "his whole thing was
   // just putting up no-no skating signs").
   old_no: {
     name: "The Great No",
-    hp: 137,
-    cycle: [move("No.", null)],
-    traits: [{ id: "one_more", name: "One More Every Turn", says: "As each of your turns starts he nails up one more sign, against the kind you did most." }],
+    hp: 240,
+    cycle: [move("No, No, No", "club", hit(5))],
+    traits: [{ id: "one_more", name: "One More Every Turn", says: "As each of your turns starts he nails up one more sign, against the kind you did most. As your turn ends he hits you once, and once more for each that stands." }],
   },
   no_spin: sign("spin"),
   no_grind: sign("grind"),

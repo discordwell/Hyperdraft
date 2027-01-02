@@ -7,7 +7,7 @@ import type { PartKey } from "../../content/keys.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe, part } from "../../content/keys.ts";
 import { daemonsOf, daemonsStanding, debtsOwed } from "../state.ts";
-import type { ActMark, ActMarks, BarRead, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotFigure, SpotMark, SpotMoved, SpotNet, SpotNow, SpotPay, SpotSign } from "../types.ts";
+import type { ActMark, ActMarks, BarRead, Kind, Landing, LineCard, LineState, SpotDid, SpotFigure, SpotMark, SpotMoved, SpotNet, SpotNow, SpotPay, SpotSign } from "../types.ts";
 import { LINE, LINE_EV, barSize } from "../types.ts";
 import { loseHealth } from "./effects.ts";
 import { lineSuits } from "./fit.ts";
@@ -83,8 +83,8 @@ export type SpotRow = {
   readonly more?: Says;
   /** How whoever is next comes in, a sentence under the pointer on his sign, where it isn't as the room is cleared. */
   readonly comes?: string;
-  /** On Hard whoever is next steps in as soon as only one of them is left, beside him (`payload.ts` `stepsInBeside`). */
-  readonly beside?: true;
+  /** Whoever is next steps in as soon as only one of them is left, beside him (`payload.ts` `stepsInBeside`): in the rooms of Act 2 that say so on Hard alone; in Act 3 on both settings, and beside one who has just come in too, so that two stand there as long as anybody is to come. */
+  readonly beside?: "hard" | "always";
   /** What he then does goes by his place among them, so his sign says no hit of his. */
   readonly byPlace?: true;
   readonly name: string;
@@ -195,10 +195,6 @@ export type SpotRow = {
   readonly attack?: (at: SpotAt, uid: number, as: FoeAttack) => SizedAttack | null;
   /** The health a landing costs her at the place, once it is over and before they act, and why; null for nothing. No hit, unless it says so (`hit`): Block does not stop it, so there is always a landing or a trick of the place that does. Asked of landings she may never make, and when the trick is done or gone too. A landing that wins the fight costs nothing. */
   readonly landCosts?: (at: SpotAt, landing: Landing) => SpotBlow | null;
-  /** What each of those who step into the cleared room does to her as he comes, in place of what the act has them do (content/act3.ts `swingsIn`): after this landing, or as the line stands where it is null. */
-  readonly swings?: (at: SpotAt, landing: Landing | null) => SpotBlow | null;
-  /** What each of them does besides, once the others have had their turn: to her hand, her line, her Block or her coin (`arrives.ts`). Asked like `swings`; null for one who only hits. */
-  readonly arrives?: (at: SpotAt, landing: Landing | null) => SpotArrival | null;
   /** Whom what is left of a landing on `on` never goes on into here: it passes him by, and goes on into whoever is next. */
   readonly restSkips?: (at: SpotAt, uid: number, on: number) => boolean;
   /** The kind of trick whose next one scores nothing here, or null. */
@@ -207,8 +203,6 @@ export type SpotRow = {
   readonly drags?: true;
   /** Its sentence and its rule in the fight itself, where they name something only the fight knows (the kind of trick she does most); the map says the row's own, and so does the fight where it is null. */
   readonly now?: (at: SpotAt) => { readonly says: string; readonly rule?: string } | null;
-  /** What of its sentence goes on once the trick can't be done any more: a price it still takes; null once it takes none. */
-  readonly still?: (at: SpotAt) => string | null;
   /** How far along the thing on the stage is as the page rests, 0 to 1, and each other thing of the place that moves with it, by its name; what stands now in a few words; and how much of its pay the turns so far are worth (0 to 1, the test player's). */
   readonly at?: (at: SpotAt) => number;
   readonly things?: (at: SpotAt) => Readonly<Record<string, number>>;

@@ -34,7 +34,7 @@ import { actionId } from "../../../packages/core/src/index.ts";
 import { story } from "../bible/story.ts";
 import type { DebtFoeEv, FoeLine, HitFlag, LineFoeEv } from "../mechanics/types.ts";
 import { CLEAVER, DIP, dipSays } from "../mechanics/line/spots-bosses.ts";
-import { habitTrait, getsUpTrait } from "../mechanics/line/habits.ts";
+import { STOPS, getsUpTrait, habitTrait } from "../mechanics/line/habits.ts";
 import { DEBT, LINE } from "../mechanics/types.ts";
 import type { Later, Orders } from "./act1.ts";
 import { LEVY, ROLE, actPackOf, actsOf } from "./act1.ts";
@@ -132,7 +132,7 @@ export function foeDefOf(f: Foe): EnemyDef {
   const swings = growing === null ? [] : Array.from({ length: SWINGS }, (_, s) => action(growing, `${f.key}_swing_${s + 1}`, s));
   const round = (s: number): ActionId[] => f.cycle.map((m) => (m === growing ? swings[s]! : fixed[distinct.indexOf(m)]!).id);
   const opener = [...(f.first ?? []).map((m) => fixed[distinct.indexOf(m)]!.id), ...(growing === null ? [] : Array.from({ length: SWINGS - 1 }, (_, s) => round(s)).flat())];
-  const traits = [...(f.data.habit === undefined ? [] : [habitTrait(f.data.habit)]), ...(f.data.getsUp === true ? [getsUpTrait] : []), ...(f.traits ?? [])];
+  const traits = [...(f.data.habit === undefined ? [] : [habitTrait(f.data.habit)]), ...(f.data.getsUp === true ? [getsUpTrait] : []), ...(f.data.stops === undefined ? [] : [STOPS[f.data.stops]]), ...(f.traits ?? [])];
   const order = round(growing === null ? 0 : SWINGS - 1) as unknown as NonEmpty<ActionId>;
   const actions = [...fixed, ...swings] as unknown as NonEmpty<ActionDef>;
   return {

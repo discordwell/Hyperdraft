@@ -29,7 +29,7 @@ Neither meets the second round's rule, which stands in Act 2 alone.
 
 **Since 1 January 2027 it hangs at Attendants alone.** The owner, of the small losses of Act 3: "okay, so we can have it occasionally
 but it's annoying so we should have it be limited". What the other four rooms ask in its place, and the counts, are in
-[level.md](level.md#act-3-without-the-small-losses); `TWO_MORE` is gone. The rest of this part is how the tag works, and how it was when it hung in five.
+[level.md](level.md#act-3-two-stand-there-and-a-landing-stops); `TWO_MORE` is gone. The rest of this part is how the tag works, and how it was when it hung in five.
 
 **Where.** Five plain rooms whose own rule pays her and takes nothing.
 

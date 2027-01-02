@@ -35,7 +35,7 @@ import type { Lit } from "./stopped.tsx";
 import type { PartPop } from "./pops.tsx";
 import type { GiftPrice } from "../mechanics/debt/price.ts";
 import type { HisStop } from "../mechanics/debt/road.ts";
-import type { ActMarks, BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, Landing, LineView, RunTally, SpotArrival, SpotMark, SpotPay, SpotShape, SpotSign } from "../mechanics/types.ts";
+import type { ActMarks, BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, Landing, LineView, RunTally, SpotMark, SpotPay, SpotShape, SpotSign } from "../mechanics/types.ts";
 import type { Held } from "../mechanics/line/parts.ts";
 import { BLESSINGS, KINDS, parsePayload } from "../mechanics/types.ts";
 import type { Bill } from "./bill.ts";
@@ -138,8 +138,6 @@ export type End = {
   readonly gone?: string;
   /** A landing that leaves her Block to Her Highness (`by`): how much it takes, and how much is on it then (`LandPrice.collected`). */
   readonly collects?: { readonly by: number; readonly n: number; readonly wears: number };
-  /** A landing that lets in who stands next, where they do something as they come (`LandPrice.arrives`). */
-  readonly arrives?: SpotArrival;
   /** It leaves one of them, and whoever is next steps in beside him, in a sentence (`LandPrice.beside`). */
   readonly beside?: string;
   /** A landing: it reaches Velvet at 1, whoever it is on, and what is in her comes out (`LandPrice.brings`). */
@@ -687,7 +685,7 @@ export const GLYPHS = [
   // whom no landing reaches as he stands, and a card of hers that somebody has until he falls
   "unreached", "kept",
   // who is held to his weakest hit (You're Doing Great)
-  "praised",
+  "praised", "on_base", "holds_rope",
   "shut",
   // the same trick again in one line, and what makes it count for more instead: the wheel of No Brakes
   "stale", "wheel",

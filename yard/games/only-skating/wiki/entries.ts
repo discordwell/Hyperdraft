@@ -176,7 +176,7 @@ const RULES: Readonly<Record<string, string>> = {
   marshal: "His Pistol hits harder each time he fires it. It comes the turn after his Whistle, when you can't ride on.",
   knight_captain: "His Great Hammer hits harder each time he swings it.",
   inspector: `A landing under ${foeLineOf(game, enemyId("inspector"))!.habit!.n} only rocks it.`,
-  old_no: "It eats time, and time flies when you're skating. So it puts up signs. Each turn one more goes up against the kind of trick you did most, and each trick of that kind hits you.",
+  old_no: "It eats time, and time flies when you're skating. So it puts up signs. Each turn one more goes up against the kind of trick you did most, and then it hits you, once more for each that stands.",
   pay_wagon: "You reach it only through its men. Ride on, and it hits you for each trick in your line. When your Block stops all of a man's hit, the Wagon loses health.",
   town_clock: "Each trick you play moves its hand one hour on, and after twelve comes one. The later the hour, the bigger your landing, and the more health you lose as your turn ends. Block doesn't stop that. Land, and the hand drops back to one.",
   giant: "One hammer comes down if you land, the other if you ride on. The one that hits gets heavier and the other lighter. Block stops it.",
@@ -247,7 +247,8 @@ function fightLines(id: string): readonly string[] {
   const its = caseLineOf(game, id as never), own = caseParts(id, game).flatMap((p) => p.lines);
   const key = its?.trick, [rule, hard] = key === undefined ? [undefined, undefined] : [spotSays(key, false)?.rule, spotSays(key, true)?.rule];
   const said = own.flatMap((x) => (x.startsWith("On Hard: ") ? [] : [x === rule && hard ? withHard(x, hard) : x]));
-  if (key !== undefined && rowOf(key)?.beside === true) said.push("On Hard the next ones don't wait until nobody else is standing: they come as soon as only one still stands.");
+  const beside = key === undefined ? undefined : rowOf(key)?.beside;
+  if (beside !== undefined) said.push(beside === "always" ? "Two stand there as long as anybody is still to come: as soon as only one is left, the next steps in beside him." : "On Hard the next ones don't wait until nobody else is standing: they come as soon as only one still stands.");
   if (its === null || !keepsBonus(its.trick)) return said;
   if (its.bare === true) return [...said, "Bare floor. The place does nothing here."];
   return [...said, ...its.kinds.map((k) => sentences(ruleOf.get(`line.spot-${k}`)!)[0]!.replace(/^At an? (.+?) spot, (.)/, (_, kind: string, first: string) => `This is a ${kind === "Hands" ? "hand trick" : kind} spot. ${first.toUpperCase()}`))];

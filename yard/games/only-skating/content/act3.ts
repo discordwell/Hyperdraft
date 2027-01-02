@@ -22,33 +22,36 @@ import type { ActionId, NonEmpty } from "../../../packages/core/src/index.ts";
 import type { Later, Orders } from "./act1.ts";
 import { actPackOf } from "./act1.ts";
 import type { Foe } from "./act2.ts";
-import { block, castName, foeDefOf, hit, move, onDebt, onLine, summon } from "./act2.ts";
+import { castName, foeDefOf, hit, move, onDebt, onLine, summon } from "./act2.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
 import { LEVEL } from "./level.ts";
 import { DEEP } from "../mechanics/line/deep-pool.ts";
 import { OATH_PER } from "../mechanics/line/foes.ts";
 import { COLLECTION, LORD } from "../mechanics/line/spots-bosses.ts";
 
+/** An Attendant's light move, twice in his cycle. */
+const POLISH = move("Polish", "club", [hit(6), onLine("polish", 2)]);
+
 /** Act 3's foes, the first six at the simulation's numbers but where the header says. */
 export const FOES3: readonly Foe[] = [
   // sim `attendant3`: a polish of two tricks, a rope, a hit; two of them stand in half the act's fights, so each is light.
   {
-    key: "deep_attendant", name: "Gallery Attendant", hp: 34, data: { party: "keepers" },
-    cycle: [move("Polish", "club", [hit(6), onLine("polish", 2)]), move("Rope It Off", "club", [hit(7), onLine("rope")]), move("Sweep", "club", [hit(9)])],
+    key: "deep_attendant", name: "Gallery Attendant", hp: 34, data: { party: "keepers", stops: "rope" },
+    cycle: [POLISH, move("Sweep", "club", [hit(9)]), POLISH, move("Rope It Off", "club", [hit(7), onLine("rope")])],
   },
   // sim `mummer`: 34 health (T5 fixer); the cue (7, doubled on a riding line), Block 12, a hit of 9.
   {
-    key: "mummer", name: "Crusher", hp: 34, data: { party: "troupe" },
-    cycle: [move("Stand Open", "club", [hit(7, { flags: ["cue"] })]), move("Shut", null, [block(12)]), move("Slam", "club", [hit(9)])],
+    key: "mummer", name: "Crusher", hp: 34, data: { party: "troupe", stops: "base" },
+    cycle: [move("Stand Open", "club", [hit(7, { flags: ["cue"] })]), move("Slam", "club", [hit(9)])],
   },
   // sim `forewarned`: a hard hit, then a lighter one. Her first trick each turn scores nothing, though its symbols count.
   {
-    key: "seer", name: "Forewarned Spear", hp: 38, data: { party: "seers", habit: { does: "hush", n: 1 } },
+    key: "seer", name: "Forewarned Spear", hp: 38, data: { party: "seers", stops: "base", habit: { does: "hush", n: 1 } },
     cycle: [move("Foreseen", "knife", [hit(9)]), move("Turn Back", "reach", [hit(7)])],
   },
   // sim `trooper3`: 26 health (T5 fixer); 5, then 7, each 1 more for each other trooper standing.
   {
-    key: "deep_trooper", name: "Preserved Trooper", hp: 26, data: { party: "preserved" },
+    key: "deep_trooper", name: "Preserved Trooper", hp: 26, data: { party: "preserved", stops: "base" },
     traits: [{ id: "levy", name: "Shoulder to Shoulder", says: "His hits are 1 more for each other Preserved Trooper standing." }],
     cycle: [move("Charge", "knife", [hit(5, { perOwn: true })]), move("Bayonet", "knife", [hit(7, { perOwn: true })])],
   },
@@ -56,29 +59,29 @@ export const FOES3: readonly Foe[] = [
   // the hardest first blow of the act; then the axe is stuck in the ground, and he has a turn's work to get it out.
   // He has a little more health than the Attendant beside him, so it is he who stands on the map for the Ditch.
   {
-    key: "deep_brute", name: "Preserved Greedygut", hp: 35, data: { party: "preserved" },
+    key: "deep_brute", name: "Preserved Greedygut", hp: 35, data: { party: "preserved", stops: "base" },
     traits: [{ id: "mid_swing", name: "Stopped in Mid-Swing", says: "He finishes that swing first. Then his axe is stuck, and he needs a turn to pull it out." }],
     first: [move("Finish the Swing", "knife", [hit(20)])],
-    cycle: [move("Pull It Out", null, [block(12)]), move("Axe", "knife", [hit(6)])],
+    cycle: [move("Pull It Out", "knife", [hit(4)]), move("Axe", "knife", [hit(6)])],
   },
   // The Gunner shoots a card out of her next hand. Each trick of a turn drops a shell into the next of his gun's six slots,
   // and from the seventh on he fires: counting to six is enough for one man, so he makes nothing else of her tricks
   // (docs/yard/only-skating/cast.md, 3).
   {
-    key: "critic", name: "Gunner", hp: 42, data: { party: "troupe", habit: { does: "long", n: 6, hits: 3 } },
-    cycle: [move("Out of Her Hand", "gun", [hit(7), onLine("lift")]), move("Two Rounds", "gun", [hit(6, { times: 2 })]), move("Behind the Gun", null, [block(10)])],
+    key: "critic", name: "Gunner", hp: 42, data: { party: "troupe", stops: "base", habit: { does: "long", n: 6, hits: 3 } },
+    cycle: [move("Out of Her Hand", "gun", [hit(7), onLine("lift")]), move("Two Rounds", "gun", [hit(4, { times: 2 })])],
   },
   // The Magnet goes after her wall: what Block she has left he wears himself. And after her best trick: he pulls it off
   // a riding line, and it scores only if she lands on him. He may open on either (`ORDERS3`), so they hit alike.
   {
-    key: "framer", name: "Magnet", hp: 44, data: { party: "keepers" },
-    cycle: [move("Strip the Armour", "club", [hit(9), onLine("collect")]), move("Drop the Load", "club", [hit(13)]), move("Pull at the Board", "reach", [hit(9), onLine("frame")])],
+    key: "framer", name: "Magnet", hp: 44, data: { party: "keepers", stops: "base" },
+    cycle: [move("Strip the Armour", "club", [hit(9), onLine("collect")]), move("Drop the Load", "club", [hit(10)]), move("Pull at the Board", "reach", [hit(9), onLine("frame")])],
   },
   // sim `oathless`: the offer (Sign Here into her hand), the great swing of 18, the backswing of 14; every hit 3 more for
   // each debt she owes. He had 110 health there and has 60 here, where four come one behind the other. What asks something
   // of a turn here is the hand he stands before (line/spots-hard.ts), so he has no trick of his own beside it.
   {
-    key: "oathless", name: "Oathless Knight", hp: 60, data: { party: "turncoats" },
+    key: "oathless", name: "Oathless Knight", hp: 60, data: { party: "turncoats", stops: "base" },
     traits: [{ id: "sworn", name: "Sworn to Collect", says: `His hits are ${OATH_PER} more for each debt you owe.` }],
     cycle: [move("Offer the Pen", null, [onDebt("sign")]), move("Great Swing", "club", [hit(18, { flags: ["oath"] })]), move("Backswing", "club", [hit(14, { flags: ["oath"] })])],
   },
@@ -113,7 +116,7 @@ export const ROOMS3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a3-masks": ["seer", "seer"],
   // The one who was minding the case, and the one who was in it.
   "a3-ditch": ["deep_attendant", "deep_brute"],
-  "a3-oath": ["oathless"],
+  "a3-oath": ["oathless", "oathless"],
   // Fights of the page the simulation has not. The Gunner beside a Crusher: count to six, and do not ride on while he stands open.
   "a3-review": ["critic", "mummer"],
   // The Magnet beside an Attendant: one takes the last trick of a riding line, then the other pulls off the best of the rest.
@@ -147,51 +150,53 @@ export const ROOMS3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
 const WAVES3: Readonly<Record<string, NonEmpty<NonEmpty<FoeKey>>>> = {
   "a3-first-brooms": [["deep_attendant"], ["deep_attendant"]],
   "a3-first-play": [["mummer"], ["mummer"]],
-  "a3-ledges": [["deep_attendant"], ["deep_attendant"]],
+  "a3-ledges": [["deep_attendant"], ["mummer"], ["deep_attendant"]],
   "a3-seen": [["deep_attendant"], ["deep_attendant"]],
   "a3-masks": [["seer"], ["seer"]],
-  "a3-ditch": [["deep_brute"]],
+  "a3-ditch": [["deep_attendant"], ["deep_brute"], ["deep_attendant"]],
   "a3-review": [["critic"], ["critic"]],
-  "a3-hook": [["deep_attendant"], ["mummer"]],
-  "a3-blind": [["mummer"]],
+  "a3-hook": [["deep_attendant"], ["mummer"], ["deep_attendant"]],
+  "a3-blind": [["mummer"], ["mummer"]],
   "a3-next": [["mummer"], ["mummer"]],
-  "a3-bids": [["framer"], ["framer"]],
+  "a3-bids": [["framer"], ["mummer"], ["framer"]],
   // About the one kind the first three leave her.
   "a3-early": [["skinner"]],
   "a3-rewrite": [["critic"], ["critic"]],
-  "a3-lost": [["deep_trooper", "deep_trooper"], ["deep_trooper", "deep_trooper"]],
-  "a3-famous": [["deep_attendant"], ["seer"]],
+  "a3-lost": [["deep_trooper", "deep_trooper"]],
+  "a3-famous": [["deep_attendant"], ["seer"], ["deep_attendant"]],
 };
 
-/** The worst each of them does, by the move's name. */
-const WORST: Readonly<Partial<Record<FoeKey, string>>> = { oathless: "Great Swing", critic: "Two Rounds", mummer: "Slam", framer: "Drop the Load", deep_attendant: "Sweep", seer: "Turn Back", deep_trooper: "Bayonet", deep_brute: "Finish the Swing" };
-/** Those moves, the first time each is made: what whoever comes later opens on. He has it over his head as he steps in, and she has the whole turn to fell him. */
-const AT_THEIR_WORST: Readonly<Partial<Record<FoeKey, ActionId>>> = Object.fromEntries(
-  FOES3.flatMap((f) => (WORST[f.key] === undefined ? [] : [[f.key, foeDefOf(f).pattern.actions.find((a) => a.name === WORST[f.key])!.id]])),
-);
-const comeIn = (rooms: typeof WAVES3): Readonly<Record<string, readonly Later[]>> =>
-  Object.fromEntries(Object.entries(rooms).map(([k, waves]) => [k, waves.map((foes) => ({ foes, opensOn: AT_THEIR_WORST }))]));
+const comeIn = (rooms: typeof WAVES3): Readonly<Record<string, readonly Later[]>> => Object.fromEntries(Object.entries(rooms).map(([k, waves]) => [k, waves.map((foes) => ({ foes }))]));
 
-/**
- * Who comes later in the hard fights and to the lord. Health asks nothing of a line that multiplies, so these ask it how
- * often it lands: a landing has only those who stand there. Whoever comes last opens on the worst he does, seen as he
- * comes in, so the turn he is met on is the one that has to answer it.
- */
+/** Who comes later in the hard fights. */
 const LATER3: Readonly<Record<string, readonly Later[]>> = {
-  // Four knights, one behind the other: a cleared room brings the next.
-  "a3-oath": [{ foes: ["oathless"], opensOn: AT_THEIR_WORST }, { foes: ["oathless"], opensOn: AT_THEIR_WORST }, { foes: ["oathless"], opensOn: AT_THEIR_WORST }],
+  // Four knights, two of them there at a time.
+  "a3-oath": [{ foes: ["oathless"] }, { foes: ["oathless"] }],
   // The two who carried it are down, the gallery's own come for her with their blades up, and then the next two carriers.
-  "a3-private": [{ foes: ["deep_attendant", "deep_attendant"] }, { foes: ["mummer", "framer"], opensOn: AT_THEIR_WORST }],
+  "a3-private": [{ foes: ["deep_attendant", "deep_attendant"] }, { foes: ["mummer", "framer"] }],
 };
 
-/** What each of a room does first, where it isn't his own order from its start. */
+/** A foe's moves by their names. */
+const does = (key: FoeKey, ...names: readonly string[]): readonly ActionId[] => {
+  const { actions } = foeDefOf(FOES3.find((f) => f.key === key)!).pattern;
+  return names.map((name) => actions.find((a) => a.name === name)!.id);
+};
+const lightOf = (key: FoeKey): string => FOES3.find((f) => f.key === key)!.cycle[0].name;
+/**
+ * What each of a room does first, where it isn't his own order from its start. A man's first move is light and the one after it is his hard one, so of those who
+ * stand there as it opens the second makes his light one twice, and a third three times: on each of her turns one of them has his arm up, and that is the one to fell.
+ * Whoever steps in later begins with his light one, a turn behind whoever was there.
+ */
+const inTurn = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Orders =>
+  Object.fromEntries(Object.keys(WAVES3).filter((k) => k !== "a3-early").concat("a3-oath", "a3-private").map((k) => [k, rooms[k]!.map((key, i) => does(key, ...Array.from({ length: i }, () => lightOf(key))))]));
 const ORDERS3: Orders = {
+  ...inTurn(ROOMS3),
+  // One offers her the pen while the other swings.
+  "a3-oath": [[], does("oathless", "Backswing")],
   // This room is about what he does with a trick she rides on (line/spots3.ts), so here he looks at that first.
-  "a3-hook": [[], [foeDefOf(FOES3.find((f) => f.key === "framer")!).pattern.actions.find((a) => a.name === "Pull at the Board")!.id]],
-  // The one who was minding the case looks at the broken glass for a turn, so the swing comes down alone.
-  "a3-ditch": ["late", []],
-  // He holds his bandage out to her for a turn. So the two hit together on turn 1, and on turn 2, when both are shut, he strikes alone.
-  "a3-blind": [[], [], "late"],
+  "a3-hook": [[], does("framer", "Pull at the Board", "Strip the Armour")],
+  // The swing he was stopped in comes down first, and the one who was minding the case strikes the turn after.
+  "a3-ditch": [[], []],
 };
 
 /** Act 3, as the story's act card names it. Its midpoint is *Loose Specimens*, the plain fight nearest the act's middle row. */

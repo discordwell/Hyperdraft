@@ -80,7 +80,6 @@ import { MARK_H } from "../marks.tsx";
 import { FightKerb, signsAt } from "../kerb-fight.tsx";
 import { kerbFalls } from "../kerb.tsx";
 import { BlowMarks, FourLit, LandingCount, MakesRoom, WillHit, chestIn, willHit } from "../sum.tsx";
-import { pileShuts, shutsNext, stampNext } from "../shut-out.tsx";
 import { pinnedOf } from "../signs.tsx";
 import { asksFirst, landingAt, landings, offSign, skateEnd } from "../line.tsx";
 import { Foretold, WOULD_FRAMES, wouldPace } from "../num.tsx";
@@ -112,7 +111,7 @@ import { LETTER } from "../closer.tsx";
 import { CutPlus, faceTitle } from "../card-plus.tsx";
 import { cornerSizes } from "../margins.ts";
 import { Line, LineHeld } from "../kerb-line.tsx";
-import { NextIn, letsIn, nextAs, nextWide, withWaiting } from "../next-in.tsx";
+import { NextIn, letsIn, nextWide, withWaiting } from "../next-in.tsx";
 import type { HeldTo } from "../takes.tsx";
 import { CarriedSays, TakesRing, landingMatters, marksOf, placeMatters, sizeOver, styleLies, takesPlate } from "../takes.tsx";
 import { CROWDED, OVER_HEAD, PILES, TOP, besideHer, foesPart, landTop, phoneCard, phoneRow } from "./table.ts";
@@ -474,10 +473,9 @@ export function PhoneFight(props: Props) {
       },
     });
   };
-  const shut = shutsNext(mech?.line, pointed);
   /** What a card of hers shows, in the hand and carried alike: its coin (would.ts `coinOf`) and its numbers as they are now. */
   const shows = (h: (typeof held.hand)[number]) => {
-    const stamp = stampOf(h, mech, holdsPart(o, "locals_only")) ?? stampNext(shut, h.uid), cost = coinOf(h, mech?.line, would, h.uid === looksAt);
+    const stamp = stampOf(h, mech, holdsPart(o, "locals_only")), cost = coinOf(h, mech?.line, would, h.uid === looksAt);
     return { stamp, drawn: withIdle(stamped(faceOf(cost === h.cost ? h : { ...h, cost }, h.uid, herOf(o, mech)), stamp, againOf(h, mech)), mech) };
   };
   const styleHeld = styleOf(held.hand, onHer === null ? null : heldUid);
@@ -502,7 +500,7 @@ export function PhoneFight(props: Props) {
   const plays = theirs || (enc.pending !== null && choice === null) || (store.lesson() !== null && !legal.has(m.obs?.turn?.sticker ?? "")), sticker = m.obs?.turn?.sticker ?? null;
   const sum = sumStands(costs.tail, (firstFight || asksRide) && !plays && choice === null && sticker !== null && m.obs?.screen.view === "encounter");
   const noteFloor = floorBeside({ x: beside.x, w: beside.w, foot: l.kerb.y - 4 - owesThere }, sum, l, "phone");
-  const heldNote = theirs ? null : heldSays(o, heldUid, heldFor.map((x) => x.target), l.foes.find((f) => DROP.foe(f.uid) === over)?.uid ?? null);
+  const heldNote = theirs ? null : heldSays(heldUid, heldFor.map((x) => x.target), l.foes.find((f) => DROP.foe(f.uid) === over)?.uid ?? null);
   // Every name whole, in two rows where one is too narrow for them. Regression (played by thumb, 2026-12-25): of three of them stood "CROW", "VER +" and "SPIN".
   const styles = hangsHere(trick) ? besideSign(mech!.line, costs.place, box, IN_PLAY_H) : inPlayRect(l, box, overPot, 0, [...chalked, ...owes, ...(strip === null ? [] : [strip])], Math.min(2, stylesRows(beside.w, styleHeld === null ? held.inPlay : [...held.inPlay, styleHeld], "phone")));
   const herPlate = heroPlate(o, enc, v, mech), lineThen = would?.then.line ?? rides;
@@ -586,7 +584,7 @@ export function PhoneFight(props: Props) {
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} next={rides === null ? null : thingNext(o)} paid={m.paid ?? null} turn={o.turn} under={hits.map((x) => x.rect)} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then, total: would.then.line.total }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} block={enc.block} price={costs.prices.get(END.thing)} parts={costs.strips.get(END.thing) ?? []} onAsk={setAsksThing} live={!theirs} taken={takes !== null} takes={mark(DROP.thing)} phone />}
       {trick !== null && <MakesRoom whole landed={counted.landed} obs={counted.obs}><Hung trick={trick} then={would?.then.spot} l={l} paid={m.paid ?? null} named={(m.comes ?? null) !== null} hard={o.run.difficulty === "hard"} phone /></MakesRoom>}
       <div style={aside ? { ...ASIDE, opacity: 0 } : ASIDE}>
-        {mech !== null && dealt && <NextIn line={nextAs(withWaiting(m.next ?? mech.line, mech.debt, o.run.act, newcomers(enc, m.view)), pointed)} out={staysOut(o, would, asked)} comes={letsIn(pointed)} phone {...phoneNext({ ...mech.line, ...withWaiting(m.next ?? mech.line, mech.debt, o.run.act, newcomers(enc, m.view)) }, costs.place, box, l, fresh)} />}
+        {mech !== null && dealt && <NextIn line={withWaiting(m.next ?? mech.line, mech.debt, o.run.act, newcomers(enc, m.view))} out={staysOut(o, would, asked)} comes={letsIn(pointed)} phone {...phoneNext({ ...mech.line, ...withWaiting(m.next ?? mech.line, mech.debt, o.run.act, newcomers(enc, m.view)) }, costs.place, box, l, fresh)} />}
       </div>
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} phone />}
       {/* Under what her parts do and what is said, which stand over it. */}
@@ -633,8 +631,8 @@ export function PhoneFight(props: Props) {
       <Wheel form="phone" n={dealt ? (presented?.energy ?? null) : null} of={enc.energyPerTurn + (mech?.line.energyOver ?? 0)} then={would?.then.energy}>
         {mech !== null && dealt && <span style={{ position: "absolute", display: "flex", left: "50%", top: `calc(100% + ${u(3)})`, transform: "translateX(-50%)" }}><OnceOff line={mech.line} phone /></span>}
       </Wheel>
-      <Pile form="phone" x={PILES.draw} of="draw" n={held.draw} then={would?.then.draw} lit={goesBack(o, would, asked).size > 0} shuts={pileShuts(shut, "draw")} onOpen={openPile} />
-      <Pile form="phone" x={box.size.w / l.u - PILES.played} of="discard" top={held.last} n={held.discard} shuts={pileShuts(shut, "discard")} onOpen={openPile} />
+      <Pile form="phone" x={PILES.draw} of="draw" n={held.draw} then={would?.then.draw} lit={goesBack(o, would, asked).size > 0} onOpen={openPile} />
+      <Pile form="phone" x={box.size.w / l.u - PILES.played} of="discard" top={held.last} n={held.discard} onOpen={openPile} />
       <Undo form="phone" right={PILES.undo} />
       <div data-goes="" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
         {/* What a finger went down on is what it presses, though the row has made way since. */}

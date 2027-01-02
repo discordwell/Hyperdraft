@@ -5,7 +5,7 @@
 // trick in it) passes that, and the fight throws later: so what a fight keeps is made whole here, before core reads it.
 
 import type { CardUid, Game, GameState, Json } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, cloneState, createLog, encSim, enemyDef, enemyMaxHp, gameForRun, initEncMech, stopAt } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, caseDef, cloneState, createLog, encSim, enemyDef, enemyMaxHp, gameForRun, initEncMech, stopAt } from "../../../packages/core/src/index.ts";
 import { DAEMONS } from "./debt/daemons.ts";
 import { LAST_GATE, NO_ROAD, dealHis, layRoad } from "./debt/road.ts";
 import { mealsLeft } from "./line/company.ts";
@@ -121,6 +121,9 @@ export function wholeSave(game: Game, saved: GameState): GameState {
   if (state.screen.screen !== "encounter" || state.screen.enc.mech === undefined) return state;
   const out = cloneState(state);
   if (out.screen.screen !== "encounter") return state;
+  // Of a fight that has fewer still to come than it had as it was saved, the last of them don't.
+  const kase = caseDef(game.content, out.screen.enc.caseId);
+  out.screen.enc.waves.splice(kase.waves.length + (state.run.difficulty === "hard" ? (kase.hardWaves?.length ?? 0) : 0));
   try {
     const es = encSim({ game: gameForRun(game, state.run), state: cloneState(state), log: createLog(false) });
     delete es.enc.mech;

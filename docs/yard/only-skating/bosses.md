@@ -807,7 +807,7 @@ for the old fight and not for this one, is most of what looked like a difference
 the arabesque from 14 to 20, the pirouette from 6 to 9 twice, the arm from 14 to 20), her health is the same and it is as short. From 25 doors that player had come to, each fought twice, every arrival that both could finish in five minutes of thinking: 31 of 36 won and
 15 health lost before, 26 of 40 and 22 now, in about four turns both times. With No Brakes 18 of 25 are won, without it 8 of 15. Regular is as it was.
 
-**Once more on 2 January 2027,** what its hits begin with alone: the leap 56, the arabesque 36, the pirouette 16 twice ([level.md](level.md#hard-set-anew)).
+**Once more on 2 January 2027,** what its hits begin with alone: the leap 56, the arabesque 36, the pirouette 16 twice ([level.md](level.md#the-last-parks-hits)).
 
 **By hand,** 31 December, each to its end, with no turn in which there was nothing to decide (at the numbers of that day):
 

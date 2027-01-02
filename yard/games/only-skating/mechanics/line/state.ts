@@ -131,7 +131,6 @@ export function copyLine(s: LineState): LineState {
     lifted: list(s.lifted), landedOn: list(s.landedOn), mostTaken: list(s.mostTaken), gotUp: list(s.gotUp), keptDown: list(s.keptDown), biggestOn: list(s.biggestOn), flinch: list(s.flinch), seized: list(s.seized), aimers: list(s.aimers),
     marks: s.marks, lost: s.lost, chips: s.chips, notches: s.notches, company: s.company,
   };
-  if (s.arrivals !== undefined) c.arrivals = s.arrivals.slice();
   if (s.owes !== undefined) c.owes = s.owes.slice();
   // What the long hand has is a card of the line, and its own words still add to it.
   if (s.watched?.hand != null) c.watched = { ...s.watched, hand: { ...s.watched.hand, card: cardOf(s.watched.hand.card) } };

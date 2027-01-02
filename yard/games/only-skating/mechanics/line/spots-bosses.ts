@@ -140,13 +140,15 @@ const floorSays = (hard: boolean, her: number): string => `Each trick marks his 
 // ---- The Gatehouse Clock ------------------------------------------------------------------------------------------------------
 
 /** The Gatehouse Clock's numbers: where its hand stands as the fight begins, and the turn it strikes from; an hour costs her 1 health, on both settings since 29 December (bosses.md). */
-export const CLOCK = { opens: 1, from: 2 } as const;
+export const CLOCK = { opens: 1, from: 2, idle: 3 } as const;
 /** The hour after this one: past twelve it is one again. */
 export const nextHour = (h: number): number => (h % 12) + 1;
 /** The hour it was so many tricks before this one. */
 const hourAgo = (h: number, tricks: number): number => ((((h - 1 - tricks) % 12) + 12) % 12) + 1;
-/** What it costs her as her turn ends. */
-const strikeOf = ({ es, now }: SpotAt): number => (es.enc.turn < CLOCK.from ? 0 : now.n);
+/** The hour it is as her turn ends: time goes by for somebody who does nothing with it. */
+const endsAt = ({ s, now }: SpotAt): number => (s.tricksThisTurn > 0 ? now.n : Math.min(12, now.n + CLOCK.idle));
+/** What it costs her then. */
+const strikeOf = (at: SpotAt): number => (at.es.enc.turn < CLOCK.from ? 0 : endsAt(at));
 
 // ---- the Giant at the Gate -----------------------------------------------------------------------------------------------
 
@@ -338,8 +340,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     // What the hour brings and what it costs, both: with only the cost said, somebody new played few tricks and landed small (2026-12-24).
     says: "Each trick is an hour. A later one lands bigger but costs more health.",
     ahead: "Each trick moves the clock on an hour. Late hours land bigger, but cost more health each turn, past Block. After twelve it is one again.",
-    rule: `The hand starts at ${numberWord(CLOCK.opens)}. Each trick moves it one hour on, and after twelve comes one; a card that is no trick, like an Ollie, leaves it where it is. The hour is added to your multiplier. From turn ${CLOCK.from} it strikes as your turn ends, whether you land or ride on: you lose as much health as the hour, and Block doesn't stop it. Then, if you landed, the hand drops back to ${numberWord(CLOCK.opens)}; if you rode on, it stays where it is. A landing that fells the clock comes before it strikes.`,
-    more: `From turn ${CLOCK.from} it strikes as your turn ends, land or ride, past Block. If you landed, the hand then drops to ${numberWord(CLOCK.opens)}: a second landing that turn still has the hour.`,
+    rule: `The hand starts at ${numberWord(CLOCK.opens)}. Each trick moves it one hour on, and after twelve comes one; a card that is no trick, like an Ollie, leaves it where it is. In a turn in which you do no trick it goes ${numberWord(CLOCK.idle)} hours on by itself as the turn ends, but not past twelve. The hour is added to your multiplier. From turn ${CLOCK.from} it strikes as your turn ends, whether you land or ride on: you lose as much health as the hour, and Block doesn't stop it. Then, if you landed, the hand drops back to ${numberWord(CLOCK.opens)}; if you rode on, it stays where it is. A landing that fells the clock comes before it strikes.`,
+    more: `From turn ${CLOCK.from} it strikes as your turn ends, past Block, and a turn without a trick is ${numberWord(CLOCK.idle)} hours. If you landed, the hand then drops to ${numberWord(CLOCK.opens)}.`,
     name: "The Hour",
     thing: "hour",
     // The hour alone: what it costs stands over the clock and on both buttons.
@@ -367,6 +369,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     hearsLandings: true,
     turnEnds: (at) => {
       const n = strikeOf(at), tower = kindOf(at.es, "town_clock")[0];
+      if (n > 0) at.now.n = n;
       if (n > 0) {
         moved(at.es, n, 1, () => `The clock strikes: you lose ${n} health.`, tower, "bell");
         placeCostsHer(at, n);
@@ -381,10 +384,10 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     // Over it, and in its own words: the hour as it stands, what that brings and what it costs, and on her first turn what it would cost on her next.
     stands: (at, uid) => {
       if (!kindOf(at.es, "town_clock").includes(uid)) return [];
-      const n = at.now.n, adds = `${capitalize(numberWord(n))} o'clock adds ${n} to your multiplier`;
+      const n = endsAt(at), adds = `${capitalize(numberWord(at.now.n))} o'clock adds ${at.now.n} to your multiplier`, idle = at.now.n === n ? "" : `: a turn without a trick is ${numberWord(CLOCK.idle)} hours`;
       return at.es.enc.turn < CLOCK.from
-        ? [{ id: "strikes_next", name: "Each trick is an hour", says: `${adds}, and from turn ${CLOCK.from} would cost you ${n} health as your turn ends, past Block.`, n }]
-        : [{ id: "strikes_hour", name: "Each trick is an hour", says: `${adds}, and as your turn ends you lose ${n} health, past Block.`, n }];
+        ? [{ id: "strikes_next", name: "Each trick is an hour", says: `${adds}, and from turn ${CLOCK.from} would cost you ${n} health as your turn ends, past Block${idle}.`, n }]
+        : [{ id: "strikes_hour", name: "Each trick is an hour", says: `${adds}, and as your turn ends you lose ${n} health, past Block${idle}.`, n }];
     },
   },
   // The only way out of the city goes between his feet. He has a hammer for whoever stops and one for whoever doesn't.

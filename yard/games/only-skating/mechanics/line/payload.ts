@@ -33,7 +33,7 @@ import { armOut, bringReceiver, heldUp, velvetOf, weigh } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
 import { closeInAnyway, grabber, payHeld, rideOn } from "./ride.ts";
 import { oneOf } from "./say.ts";
-import { bringingIn, nextOnTurn, landCost, landCosts, spotBehind, spotBeside, spotLands, spotNow, spotOut, spotOutSays, spotTakesCoin, spotTraits, spotTurnEnds, targetNow } from "./spots.ts";
+import { bringsDown, nextOnTurn, landCost, landCosts, spotBehind, spotBeside, spotInTwos, spotLands, spotNow, spotOut, spotOutSays, spotTraits, spotTurnEnds, targetNow } from "./spots.ts";
 import type { ThingNow } from "./spots.ts";
 import { freshLine, landingOpens } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
@@ -315,7 +315,6 @@ export function landMidTurn(es: EncSim, s: LineState, aim: EnemyUid | "all" | nu
   const reached = all ? open.length : 1;
   const made = stampOf(es, s);
   landOn(es, s, foe, { all });
-  spotTakesCoin(es, s);
   if (es.enc.outcome === null) weigh(es, s);
   // One that wins the fight ends the turn with it.
   else if (es.enc.outcome === "victory") stamps(es, s, made);
@@ -397,7 +396,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   // A thing that holds so much goes over first, and then what was in it comes down on them.
   const tips = thing?.all !== undefined;
   if (tips) spotLands(spot, { t: "thing", landing: lands });
-  const landing: Landing = bringingIn(es, s, lands, () => underFlies(es, lands.flies, () => (thing !== undefined ? dealThing(es, s, thing) : mid?.all === true ? dealAll(es, s) : deal(es, s, foe))));
+  const landing: Landing = bringsDown(lands, () => underFlies(es, lands.flies, () => (thing !== undefined ? dealThing(es, s, thing) : mid?.all === true ? dealAll(es, s) : deal(es, s, foe))));
   // Each part of hers that counted in the landing is seen to; one that multiplies says the points it brought.
   for (const i of landing.items) if (i.by !== undefined) partDid(es, i.by, i.by === "gods_wheels" ? Math.round(landing.deals * (1 - 1 / i.n)) : i.n);
   // Whoever was landed on owes her nothing more (the Hit List).
@@ -562,15 +561,15 @@ export function asItEnds<Foe extends EnemyUid | null>(es: EncSim, s: LineState, 
 }
 
 /**
- * Act 2's rule on Hard (docs/yard/only-skating/hard-round-2.md): with only one of them left as her turn ends, whoever is next
- * steps in beside him and hits her at once. Not beside one who has only just come in: he is the room she has still to clear.
+ * With only one of them left as her turn ends, whoever is next steps in beside him (`SpotRow.beside`): Act 2's rule on Hard, where it is not done beside one who has
+ * only just come in, for he is the room she has still to clear; and Act 3's, where it is.
  * Whoever stands counts, one of the gods' too. In one of the gods' own fight (daemons.md, 3) the next steps in as every second
  * turn ends, however many stand, but not in the turn in which a cleared room has let somebody in already.
  */
 function stepsInBeside(es: EncSim, s: LineState): void {
   const up = es.enc.enemies.filter((e) => e.hp > 0), next = es.enc.waves.findIndex((w) => w.came === 0), on = nextOnTurn(es);
   if (es.enc.outcome !== null || next === -1 || up.length === 0) return;
-  if (on === null ? up.length !== 1 || up[0]!.justIn === true || !spotBeside(es, s) : on !== es.enc.turn || up.some((e) => e.justIn === true && /^w\d/.test(e.origin))) return;
+  if (on === null ? up.length !== 1 || !spotBeside(es, s) || (up[0]!.justIn === true && !spotInTwos(es, s)) : on !== es.enc.turn || up.some((e) => e.justIn === true && /^w\d/.test(e.origin))) return;
   emitMech(es, LINE, LINE_EV.beside, waveSlots(es, next).length);
   callWave(es);
 }

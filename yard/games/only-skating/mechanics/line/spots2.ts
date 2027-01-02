@@ -225,7 +225,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     note: ({ now }) => (now.n === 0 ? null : `${numberWord(HOLES - now.n)} left`),
   },
   "a2-seal": {
-    beside: true,
+    beside: "hard",
     says: (h) => `Landing costs ${fine(h)} health until you land on a Privateer without felling him.`,
     rule: (h) => `Without a licence each landing here costs you ${fine(h)} health, unless it wins the fight. Land on a Privateer and don't fell him, and you have his, and 15 coin: that landing costs nothing, nor does any after it. For the rest of this act no Privateer charges you for riding.`,
     more: "Then you have his licence and 15 coin, and landing is free from there on. For the rest of this act no Privateer charges you for riding.",
@@ -300,7 +300,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     worth: ({ s }) => (s.ridden === 0 ? 0 : s.ridden === 1 ? 0.2 : 0.8),
   },
   "a2-air": {
-    beside: true,
+    beside: "hard",
     says: "While both stand, land four tricks in a row, each worth more: nobody comes.",
     rule: "Once, while both of them stand: land a line with four tricks running, each worth more points than the one before it. Plain cards don't count. It pays you 25 coin, and the next one stays up there with him.",
     more: "One worth no more points than the last starts the count again. Plain cards between them don't count.",
@@ -319,7 +319,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     worth: ({ s }) => (s.ridden === 0 ? 0 : (0.25 * Math.min(FLOATER, rising(s))) / FLOATER),
   },
   "a2-debt": {
-    beside: true,
+    beside: "hard",
     says: endsOnHis,
     now: (at) => ({ says: lastLot(at) && front(at) !== null ? `Only a landing that ends on his kind of trick hits him. Else ${letter(isHard(at.es))} health.` : endsOnHis(isHard(at.es)) }),
     rule: (h) => `The first of them does a trick each turn, of a kind you have in your hand. Play one like it last, and he does nothing that turn. End your turn on anything else and it costs you ${letter(h)} health, unless it wins the fight. The third time you match him he is out of the fight, and your oldest debt goes with him. If you owe nothing, he leaves ${HE_LEAVES} coin. The one who comes last goes down to nothing else: no landing reaches him but one that ends on his trick.`,
@@ -378,7 +378,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     worth: ({ now }) => now.n / LETTERS / 2,
   },
   "a2-gravy": {
-    beside: true,
+    beside: "hard",
     says: (h) => `Every eighth card you play hits each of them for ${gravy(h)} and you for ${GRAVY.her}.`,
     rule: (h) => `Each eighth card you play here, counted over the turns, boils the pot over at once: ${gravy(h)} to each of them, and ${GRAVY.her} to you, which Block stops.`,
     more: "It counts on from one turn to the next. Block stops what hits you.",
@@ -399,7 +399,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     note: ({ now }) => `${numberWord(now.n)} of ${numberWord(LID)}`,
   },
   "a2-fees": {
-    beside: true,
+    beside: "hard",
     says: "End a turn with your two biggest kinds equal, and no Privateer hits you.",
     rule: "All fight: when your turn ends with your two longest kinds the same length, two or more of each, neither Privateer hits you or charges you that turn. The first time, it pays you 25 coin.",
     more: "Two or more of each, and no Privateer charges you that turn either. The first time pays 25 coin.",
@@ -424,7 +424,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     },
   },
   "a2-larder": {
-    beside: true,
+    beside: "hard",
     says: "While both stand, land tricks all of one kind: he eats and doesn't hit you.",
     rule: "While both of them stand and there are shelves up, four of them: land two tricks or more, all of one kind. Plain cards don't count. A shelf comes down on the one you land on, with 20 coin on it for you, and he does nothing that turn but eat.",
     more: "Two tricks or more; plain cards don't count. A shelf comes down on the one you land on, with 20 coin on it for you.",
@@ -486,7 +486,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     worth: ({ now }) => (now.n / STEPS) * 0.6,
   },
   "a2-trench": {
-    beside: true,
+    beside: "hard",
     says: "Ride on two turns in a row and you get away: the fight is won.",
     rule: "Ride on two turns running with a line up, and the fight is over before they act. Nobody else comes.",
     more: "Have a line up both times. It ends before they act, and nobody else comes.",
