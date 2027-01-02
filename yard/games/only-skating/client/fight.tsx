@@ -20,7 +20,7 @@
 import { HeldNote, heldSays } from "./held-note.tsx";
 import { fightId, useFirstFights } from "./first-fights.ts";
 import { RideSum, floorBeside, sumStands } from "./ride-sum.tsx";
-import type { CSSProperties, MouseEvent, ReactNode, Ref } from "react";
+import type { CSSProperties, MouseEvent, PointerEvent as ReactPointerEvent, ReactNode, Ref } from "react";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { FigureId, ActionKey, Intent, CardFace, Deal, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -274,6 +274,30 @@ const putsBack = (aim: number | null, detail: number, takenBySomething: boolean)
 export const pressBeside = (aim: number | null, send: Props["send"]) => (e: MouseEvent<HTMLDivElement>): void => {
   if (putsBack(aim, e.detail, (e.target as Element).closest(TAKES_A_CLICK) !== null)) send({ kind: "local", msg: { t: "drop" } });
 };
+
+/**
+ * While a line can be landed, a finger on a foe's body lands it on him whatever of his lies over him there: a sign on his body takes the tap for him, and opens its
+ * words by a hold. A button keeps its own. Regression (a visitor's three fights by finger, 2027-01-02): a tap on the middle of a foe opened the words of what he had seized, and nothing landed.
+ */
+export function useBodies(act: (key: ActionKey) => void): { readonly onPointerDownCapture: (e: ReactPointerEvent<HTMLElement>) => void; readonly takes: (e: MouseEvent<HTMLElement>) => boolean } {
+  const lands = useRef<ActionKey | null>(null);
+  return {
+    onPointerDownCapture: (e) => {
+      const fight = e.currentTarget, { clientX: x, clientY: y } = e;
+      const over = e.pointerType === "mouse" ? [] : [...fight.querySelectorAll<HTMLElement>('[data-control="land-at"]')].flatMap((el) => ((r) => (r !== undefined && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom ? [{ key: el.dataset["actionKey"] as ActionKey, off: Math.abs(x - (r.left + r.right) / 2) }] : []))(el.firstElementChild?.getBoundingClientRect()));
+      lands.current = over.sort((a, b) => a.off - b.off)[0]?.key ?? null;
+      fight.toggleAttribute(TAKES_CLICKS, lands.current !== null);
+    },
+    takes: (e) => {
+      const key = lands.current;
+      lands.current = null;
+      e.currentTarget.removeAttribute(TAKES_CLICKS);
+      if (key === null || e.detail === 0 || (e.target as Element).closest("button, [data-action-key]") !== null) return false;
+      act(key);
+      return true;
+    },
+  };
+}
 
 /**
  * The play a card dropped on `target` (a `data-drop`) takes: a card with no target wherever on the stage it is dropped,
@@ -1100,7 +1124,7 @@ export function Fight(props: Props) {
     if (did.t === "pick") pick(h.uid);
     else if (did.t === "show") send({ kind: "local", msg: { t: "aim", card: h.uid } });
   };
-  const teach = teaches(o, enc.turn, mech?.line ?? null);
+  const bodies = useBodies(act), teach = teaches(o, enc.turn, mech?.line ?? null);
   const shut = shutsNext(mech?.line, pointed);
   /**
    * What a card of hers shows, in the hand and carried alike: its coin (would.ts `coinOf`) and its numbers as they are now.
@@ -1154,7 +1178,8 @@ export function Fight(props: Props) {
       {...{ [TIP_STANDS]: `foot ${overIron(l)}` }}
       {...(m.landed == null && m.lineOff !== true ? {} : { "data-lands": "" })} {...(m.theirs === true ? { "data-theirs": "" } : {})}
       style={{ position: "absolute", inset: 0, userSelect: "none", ...unit(l.u), ...wouldPace(still) }}
-      onClick={pressBeside(aim, send)}
+      onPointerDownCapture={bodies.onPointerDownCapture}
+      onClick={(e) => void (bodies.takes(e) || pressBeside(aim, send)(e))}
     >
       <Foretold.Provider value={said}>
       <style>{WOULD_FRAMES}</style>

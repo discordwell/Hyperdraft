@@ -2,10 +2,11 @@
 // the fault (played through by thumb at 844 by 390, 2026-12-24). That the first tap raises and the second takes is
 // second-tap.test.tsx.
 
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, it } from "vitest";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
-import { OverStage } from "../fight.tsx";
+import { OverStage, useBodies } from "../fight.tsx";
 import { position } from "../lesson.ts";
 import type { Shape } from "../shape.tsx";
 import { SHEET } from "../sheet.ts";
@@ -28,6 +29,23 @@ it("a tap on what lies over the stage plays the card that is up, and nothing whi
     await on.click();
   }
   expect(done).toEqual(["play:9"]);
+});
+
+// A tap on the middle of a foe opened the words of a sign that lay over him, and nothing landed (a visitor's three fights by finger, 2027-01-02).
+it("a finger on a foe's body lands the line on him through a sign that lies there, beside him and by the mouse it is the sign's, and a button keeps its own", () => {
+  const done: string[] = [], body = (key: string, left: number) => ({ dataset: { actionKey: key }, firstElementChild: { getBoundingClientRect: () => ({ left, right: left + 40, top: 100, bottom: 180 }) } });
+  let bodies!: ReturnType<typeof useBodies>;
+  const Fight = () => ((bodies = useBodies((key) => void done.push(key))), null);
+  renderToStaticMarkup(<Fight />);
+  const marks = new Set<string>(), fight = { querySelectorAll: () => [body("land:1", 300), body("land:2", 330)], toggleAttribute: (name: string, on: boolean) => void (on ? marks.add(name) : marks.delete(name)), removeAttribute: (name: string) => void marks.delete(name) };
+  const tap = (x: number, y: number, pointerType: string, button = false) => {
+    bodies.onPointerDownCapture({ currentTarget: fight, clientX: x, clientY: y, pointerType } as never);
+    // The sign's words wait for a hold from here on (ui/Tip.tsx `actsOf`).
+    const holds = marks.has("data-takes-clicks");
+    return [holds, bodies.takes({ currentTarget: fight, detail: 1, target: { closest: () => (button ? {} : null) } } as never), marks.size];
+  };
+  expect([tap(310, 140, "touch"), tap(345, 140, "touch"), tap(310, 90, "touch"), tap(310, 140, "mouse"), tap(310, 140, "touch", true)]).toEqual([[true, true, 0], [true, true, 0], [false, false, 0], [false, false, 0], [true, false, 0]]);
+  expect(done).toEqual(["land:1", "land:2"]);
 });
 
 // NEXT and SKIP shared a corner, and the tap after NEXT was SKIP: the whole lesson gone.
