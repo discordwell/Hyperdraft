@@ -5,7 +5,7 @@
 
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { quiet } from "../../../packages/shell/src/art/coming.ts";
-import { sparing } from "../../../packages/shell/src/art/ahead.ts";
+import { ahead, sparing } from "../../../packages/shell/src/art/ahead.ts";
 import { soundsFrom } from "../../../packages/shell/src/audio/shared.ts";
 import { type Songs, songAhead, songsBed } from "../../../packages/shell/src/audio/songs.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
@@ -37,13 +37,15 @@ let hears: Whose | null = null, wants: Whose | null = null;
 /** At a boss's gate the song has stopped, and what is heard at his fight comes in with its strongest bars. */
 let gate = false;
 /**
- * A song is heard at once, piece by piece; the whole of its file comes after the story's pictures, her own and all the page shows, but not
- * for ever: nobody fetches those for somebody who saves data, or goes on with a run. Regression (the live page, 2027-01-02): all of the
- * song waited for them, and on a fast line the title was silent for 12 s after the first press.
+ * A song is heard at once, piece by piece; the whole of its file comes after the story's pictures, her own, those of her first fight and
+ * every other that is on its way, but not for ever: nobody fetches them for somebody who saves data. Regression (the live page, 2027-01-02):
+ * all of the song waited for them, and on a fast line the title was silent for 12 s after the first press; and once a run had begun it waited
+ * for none, and its two megabytes came beside the first fight's.
  */
-const rest = (): Promise<unknown> => Promise.race([picturesHere(), new Promise((on) => setTimeout(on, 60_000))]);
+const rest = (): Promise<unknown> => Promise.race([picturesHere(), new Promise((on) => setTimeout(on, 120_000))]);
 async function picturesHere(): Promise<void> {
-  while (here.act === null && !waitedForHere()) await new Promise((on) => setTimeout(on, 100));
+  while ((here.act === null && !waitedForHere()) || !firstFightHere()) await new Promise((on) => setTimeout(on, 100));
+  await ahead.done();
   await quiet();
 }
 const SONGS: Songs = Object.fromEntries(Object.entries(CUTS).map(([name, cuts]) => [name, { files: FILES[name as keyof typeof CUTS], cuts }]));

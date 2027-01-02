@@ -30,7 +30,7 @@ const song = (name: string): Songs[string] => ({ files: { webm: name, m4a: name 
 type Heard = { readonly song: string; readonly piece: number; readonly from: number; readonly out: object; to: number };
 
 /** A page with two songs, whose files come when `comes` says. */
-async function page(asks: Partial<Asks>) {
+async function page(asks: Partial<Asks>, gives = 206) {
   vi.resetModules();
   const { songsBed } = await import("../src/audio/songs.ts");
   const heard: Heard[] = [], ctx = { currentTime: 0 } as { currentTime: number }, faded = new Map<object, number>(), lines = new Map<string, () => void>(), wholes: number[] = [], parts: number[] = [];
@@ -64,7 +64,7 @@ async function page(asks: Partial<Asks>) {
   vi.stubGlobal("fetch", async (url: string, { headers = {} }: { readonly headers?: { readonly range?: string } } = {}) => {
     const [, from = "0", to = ""] = /^bytes=(\d+)-(\d*)$/.exec(headers.range ?? "") ?? [];
     if (to !== "") parts.push(Number(from) / 10);
-    if (to !== "") return new Response(file(url).slice(Number(from), Number(to) + 1), { status: 206 });
+    if (to !== "") return new Response(file(url).slice(Number(from), Number(to) + 1), { status: gives });
     wholes.push(Number(from));
     return new Promise((on) => lines.set(url, () => on(new Response(file(url).slice(Number(from)), { status: from === "0" ? 200 : 206 }))));
   });
@@ -119,6 +119,15 @@ it("while pictures have the line a song sounds piece by piece, and its file come
   await p.goes(30);
   expect(p.now()).toEqual(["line"]);
   expect(p.heard.slice(0, 4).map((h) => h.piece)).toEqual([0, 1, 2, 3]);
+});
+
+// Make Them Work!'s own test, 2 January 2027: behind a server that gives no parts of a file the song waited for the last picture.
+it("where no piece comes by itself the whole file is asked for at once", async () => {
+  const p = await page({ rest: () => new Promise<void>(() => undefined) }, 200);
+  await p.goes(1);
+  p.comes("line");
+  await p.goes(1);
+  expect(p.now()).toEqual(["line"]);
 });
 
 // The owner, 2027-01-02: with the sound off nothing of it is to be fetched.

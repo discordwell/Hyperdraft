@@ -89,8 +89,12 @@ function comes(url: string, after?: () => Promise<unknown>): Coming {
     if (from === undefined) return take(new Uint8Array(await r.arrayBuffer()));
     for (let got = await from.read(); !got.done; got = await from.read()) take(got.value);
   };
+  /** A part did not come by itself: nothing has the line before the whole any more. */
+  let refused = (): void => undefined;
   const whole = (async () => {
-    await after?.();
+    if (after !== undefined) await Promise.race([after(), new Promise<void>((on) => (refused = on))]);
+    // One that is on its way by itself is not asked for twice.
+    await Promise.all(parts.values());
     begun = true;
     if (no.signal.aborted) return;
     for (const ms of [...AGAIN_MS, null])
@@ -117,6 +121,7 @@ function comes(url: string, after?: () => Promise<unknown>): Coming {
         take(new Uint8Array(x));
         parts.delete(p[0]);
       }
+      if (x === null) refused();
       return x;
     });
     parts.set(p[0], comes);
