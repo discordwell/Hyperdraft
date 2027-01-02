@@ -21,8 +21,8 @@ import { PAD, RATE, type SongCut, type SongCuts } from "../../packages/shell/src
 
 /** How loud each is over its whole length, LUFS, as the shell's other tracks are (skin.ts `musicLufs`), and its true peak, dBTP. */
 const LOUD = { lufs: -18, peak: -2 } as const;
-/** The first piece, which the page waits for, and every other at the most, s. */
-const FIRST = 9, PIECE = 20;
+/** About how long the first piece is, which the page waits for, and every other at the most, s: on a slow line each comes while the one before it is heard. */
+const FIRST = 6, PIECE = 12;
 /** Up to where it may go on from, s from its start; how much of its end it may lose, s, where its take does not say; and the stretch that is laid beside another, before the place and after it, s: of what strikes, and of its chords, which are slower. */
 const BACK = { to: 48 } as const, LOSES = 50, BESIDE = { before: 1.5, after: 4.5 } as const, CHORDS = { before: 2, after: 7 } as const;
 /** What a difference of its chords weighs beside one of what strikes, and a second of its end that is never heard. */
@@ -153,9 +153,16 @@ function exactly(x: Float32Array, from: number, to: number): number {
   }
   return b + best.k - a;
 }
+/** The strongest stroke within half a second of a frame. */
+function strokeAt(h: Float32Array, near: number): number {
+  const begins = strokes(h);
+  let at = near;
+  for (let k = -50; k <= 50; k++) if (begins[near + k]! > begins[at]!) at = near + k;
+  return at;
+}
 /** Where it is at its strongest after something weaker, in the round: a boss comes in with that. */
 function strongest(h: Float32Array, from: number, to: number): number {
-  const n = h.length / BANDS, loud = new Float64Array(n + 1), begins = strokes(h);
+  const n = h.length / BANDS, loud = new Float64Array(n + 1);
   for (let f = 0; f < n; f++) loud[f + 1] = loud[f]! + Array.from({ length: BANDS }, (_, b) => h[f * BANDS + b]!).reduce((a, b) => a + b, 0) / BANDS;
   const mean = (a: number, b: number): number => (loud[b]! - loud[a]!) / (b - a);
   let best = { at: from, s: -Infinity };
@@ -163,13 +170,11 @@ function strongest(h: Float32Array, from: number, to: number): number {
     const s = mean(f, f + 9 * FRAMES) + 0.35 * (mean(f, f + 9 * FRAMES) - mean(Math.max(0, f - 3 * FRAMES), Math.max(1, f)));
     if (s > best.s) best = { at: f, s };
   }
-  let at = best.at;
-  for (let k = -50; k <= 50; k++) if (begins[best.at + k]! > begins[at]!) at = best.at + k;
-  return at;
+  return strokeAt(h, best.at);
 }
 
 /** How far from where a piece would end at even lengths it may, s; what of the song is laid beside what comes after it there, s; and how near the most unlike of these places another counts as well. */
-const NEAR = 5, NEWS = 2.5, AS_NEW = 0.85;
+const NEAR = 3.5, NEWS = 2.5, AS_NEW = 0.85;
 /** Where something begins near `at`, frames: what follows is unlike what was before, and it is the strongest stroke about there. */
 function beginsNear(h: Float32Array): (at: number) => number {
   const n = h.length / BANDS, begins = strokes(h), sum = new Float64Array((n + 1) * BANDS), span = NEWS * FRAMES;
@@ -198,10 +203,10 @@ function pieces(ends: readonly number[], near: (at: number) => number): readonly
 
 const CODEC = { webm: ["-c:a", "libopus", "-b:a", "96k", "-application", "audio", "-f", "webm"], m4a: ["-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", "-f", "ipod"] } as const;
 
-function make(song: string, wav: string, { keeps, lufs = LOUD.lufs, loses = LOSES, round: told }: Take, out: string, tmp: string): SongCuts {
+function make(song: string, wav: string, { keeps, lufs = LOUD.lufs, loses = LOSES, round: told, strong: said }: Take, out: string, tmp: string): SongCuts {
   const { whole, begins } = heard(read(wav).slice(0, keeps === undefined ? undefined : Math.round(keeps * RATE) * 2)), x = thin(whole), h = heardIn(x);
   const { from, to, off } = told === undefined ? round(h, tonesIn(x), loses) : { from: Math.round((told[0] - begins) * FRAMES), to: Math.round((told[1] - begins) * FRAMES), off: null }, lag = exactly(x, from, to) * (RATE / HEARS);
-  const back = Math.round((from * RATE) / FRAMES), end = back + lag, strong = Math.round((strongest(h, from, to) * RATE) / FRAMES);
+  const back = Math.round((from * RATE) / FRAMES), end = back + lag, strong = Math.round(((said === undefined ? strongest(h, from, to) : strokeAt(h, Math.round(said * FRAMES))) * RATE) / FRAMES);
   const last = whole.length / 2, was = measured(whole), dB = Math.min(lufs - was.lufs, LOUD.peak - was.peak), k = 10 ** (dB / 20);
   const all = Float32Array.from(whole, (v) => v * k), ends = pieces([back, strong, end, last], beginsNear(h)), files = { webm: [] as Buffer[], m4a: [] as Buffer[] }, cuts: SongCut[] = [];
   let at = { webm: 0, m4a: 0 };
@@ -227,8 +232,8 @@ function make(song: string, wav: string, { keeps, lufs = LOUD.lufs, loses = LOSE
   return { from: ends.indexOf(back), to: ends.indexOf(end), strong: ends.indexOf(strong), cuts };
 }
 
-/** What of a wav is kept, s from its start; how loud it is made, LUFS; how much of its end it may lose where it goes round alone, s; or from where it goes on and where it leaves off, s in the wav, as somebody has found them (the last 15 ms are found here): where those are not as all have them. */
-export type Take = { readonly keeps?: number; readonly lufs?: number; readonly loses?: number; readonly round?: readonly [from: number, to: number] };
+/** What of a wav is kept, s from its start; how loud it is made, LUFS; how much of its end it may lose where it goes round alone, s; from where it goes on and where it leaves off, s in the wav, as somebody has found them (the last 15 ms are found here); and about where its strongest bars begin, s: where those are not as all have them, or not where they are found. */
+export type Take = { readonly keeps?: number; readonly lufs?: number; readonly loses?: number; readonly round?: readonly [from: number, to: number]; readonly strong?: number };
 
 /** Makes those of the songs of the game in `game` (its folder) that this run names, or that the folder it names has. `all`: every name in its list. */
 export async function makeSongs(game: string, all: readonly string[], takes: Readonly<Record<string, Take>> = {}): Promise<void> {

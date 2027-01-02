@@ -30,8 +30,8 @@ import { FILES } from "./song-files.gen.ts";
 import { SONGS as CUTS } from "./songs.gen.ts";
 import { type Stands, WHOSE, type Whose, lists } from "./tune.ts";
 
-/** The sound or the music is turned off. */
-let silent = false;
+/** The sound or the music is turned off: a page opened so asks for no song either. */
+let silent = (): boolean => false;
 /** Whose song is heard; before the first press none is, and none is fetched. `wants`: whose is wanted now, null at a boss's gate. */
 let hears: Whose | null = null, wants: Whose | null = null;
 /** At a boss's gate the song has stopped, and what is heard at his fight comes in with its strongest bars. */
@@ -45,7 +45,7 @@ async function picturesHere(): Promise<void> {
 const SONGS: Songs = Object.fromEntries(Object.entries(CUTS).map(([name, cuts]) => [name, { files: FILES[name as keyof typeof CUTS], cuts }]));
 const tune = lists({ here: (song) => SONGS[song] !== undefined, chance: Math.random });
 const songs: Readonly<Record<string, AudioBed>> = Object.fromEntries(
-  WHOSE.map((whose) => [`songs.${whose}`, songsBed(SONGS, { begins: () => tune.begins(whose), next: () => tune.next(whose), onTurn: tune.onTurn, from: () => (gate && !(gate = false) ? "strong" : "start"), waits, silent: () => silent, began: () => ((hears = whose), void looksAhead()) })]),
+  WHOSE.map((whose) => [`songs.${whose}`, songsBed(SONGS, { begins: () => tune.begins(whose), next: () => tune.next(whose), onTurn: tune.onTurn, from: () => (gate && !(gate = false) ? "strong" : "start"), waits, silent: () => silent(), began: () => ((hears = whose), void looksAhead()) })]),
 );
 /** From so far on in an act its fights count as hard ones, of its way. */
 const FAR = 0.6;
@@ -65,7 +65,7 @@ function standsAt(o: SkateObs, gates: boolean): typeof stands {
 const looksAhead = songAhead(
   () => {
     // The song of a place she has just come to has the line first, and asks again once it is heard.
-    const song = silent || sparing() || (wants !== null && wants !== hears) ? null : tune.soon(here);
+    const song = silent() || sparing() || (wants !== null && wants !== hears) ? null : tune.soon(here);
     return song === null ? null : SONGS[song]!.files;
   },
   async () => {
@@ -102,7 +102,6 @@ function overTurned(from: string | null, to: string | null, o: SkateObs | null, 
 function changed(from: ModelOf<Shape>, to: ModelOf<Shape>): SoundAsk | null {
   const was = from.shell, is = to.shell;
   goesAt(is.settings.speed);
-  silent = !is.settings.sound || is.settings.music === 0;
   if (is.busy) return null;
   if (was.drawer !== is.drawer) return { sound: "page.turn", ...(is.drawer === null ? { rate: 0.88, gain: -3 } : {}) };
   return is.back === true && from.shown !== to.shown ? TAKEN_BACK : null;
@@ -180,6 +179,7 @@ export const audio: GameAudio<Shape> = {
     return [airOf(at.act, at.part === 1), ...(at.boss ? ["drum.gate"] : whose === null ? [] : [`songs.${whose}`])];
   },
   soon: () => ["drum.gate"],
+  bedHand: (h) => void (silent = () => !h.music()),
   heard: (page, at) => (at.boss || OPEN.includes(page) ? null : RADIO),
   mix: MIX,
   byItself: (play, now) => void onSmall(() => {

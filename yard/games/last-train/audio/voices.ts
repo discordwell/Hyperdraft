@@ -488,13 +488,13 @@ export const GOES = {
     }
     s.grains({ at: 0.05, span: 0.6, count: 16, dur: [0.02, 0.07], freq: [2600, 6200], q: 14, db: [-19, -9], accel: 1.6 });
   }, 2),
-  // The Devil is down: the ground he stood on closes, a bell, and it is quiet.
+  // The Devil is down: the ground he stood on closes, a bell in the key of his song (E minor), and it is quiet.
   "goes.devil": fx(2900, 0, (s) => {
     const p = pressed(s, 1.8);
     push(p, 0, 150, 34, 1.1, 1.2);
     crunch(p, 0, 0.9, 1100, 120, 0.8);
     s.chain(s.noise(0, 1.5), s.filter("bandpass", 1900, 0.8, { to: 180, at: 0, until: 1.4 }), s.swell(0, 0.05, 0.2, 1.2, 0.9));
-    for (const [at, k] of [[0.25, 1], [0.27, 0.5]] as const) s.modal(at, [138.6, 277.6, 331, 415, 556, 831].map((f, i) => ({ f: s.vary(f, 0.003), decay: 2.4 / (1 + 0.3 * i), amp: (0.5 * k) / (1 + 0.5 * i) })));
+    for (const [at, k] of [[0.25, 1], [0.27, 0.5]] as const) s.modal(at, [164.8, 330, 393.5, 493.5, 661, 988].map((f, i) => ({ f: s.vary(f, 0.003), decay: 2.4 / (1 + 0.3 * i), amp: (0.5 * k) / (1 + 0.5 * i) })));
   }, 1),
   // A horse that has nobody on it any more, going.
   "goes.horse": fx(1500, -3, (s) => {

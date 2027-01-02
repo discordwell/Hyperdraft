@@ -112,7 +112,7 @@ export async function makeBeds(t: AudioTable, yard: string, cache: string, run: 
     if (!builtHere(t, b)) failed.set(b.id, `exit ${r.code}: ${r.said.trim().split("\n").slice(-2).join(" ").slice(-300)}`);
     else if (recipe !== null) for (const f of playedAt(b)) put(f.here, f.store);
   };
-  // A game's own piece may be cut from a downloaded one (Last Train's won page), so the downloaded ones are whole first.
+  // A game's own piece may be cut from a downloaded one, so the downloaded ones are whole first.
   for (const turn of [queue.filter(isDownloaded), queue.filter((b) => !isDownloaded(b))])
     await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let b = turn.shift(); b !== undefined; b = turn.shift()) await make(b); }));
   if (recipe !== null) sweep(composed);

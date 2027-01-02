@@ -6,8 +6,7 @@
 // 2026-12-14, LN311 and LN313 (the owner: "The official title and the title that you show can be "Last Train.""): the
 // title the game shows is Last Train, the manifest's; the title page draws it as its logo (title.tsx).
 //
-// No dress: the fight stands on the whole page under a plain bar, so `frame` is not given. Its sound is
-// the shell's nine sounds over one track (audio.ts).
+// No dress: the fight stands on the whole page under a plain bar, so `frame` is not given. Its sound is audio.ts.
 // The stage table's `renderer` slot is art.tsx's, left open for the volumetric Theatre (LN328, LN368): the 2D stage and
 // the painted poses are the fallback the screen checks read.
 
