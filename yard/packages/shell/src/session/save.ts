@@ -9,6 +9,8 @@
 
 import type { Difficulty, Envelope, EnvelopeExpect, GameShape, Namespace, Opened, Settings } from "../game.ts";
 import { DEFAULT_SETTINGS, KEY, openEnvelope, storageKey } from "../game.ts";
+import { FORMS } from "../layout/screens.ts";
+import { fingerCanTouch } from "../theme/touch.ts";
 import type { Past } from "./past.ts";
 import { DIFFICULTIES, pastFromIndex, pastOf } from "./past.ts";
 
@@ -120,11 +122,17 @@ const TEXTS: readonly Settings["text"][] = ["normal", "large", "largest"];
 /** A stored volume: a number from 0 to 1, else the default's. */
 const volumeOf = (v: unknown, d: number): number => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1 ? v : d);
 
+/**
+ * The settings of somebody who has set nothing. On a phone narrower than its box, which draws the page smaller (layout/screens.ts `FORMS.phone`), the words begin one
+ * size larger, so that what was 12 px to read is 12 there too. Regression (Facebook's browser on an iPhone, held upright, 2027-01-02: 660 px wide lying sideways): a part's words stood 10.9 high.
+ */
+export const firstSettings = (): Settings => (fingerCanTouch() && Math.max(innerWidth, innerHeight) < FORMS.phone.narrow.w ? { ...DEFAULT_SETTINGS, text: "large" } : DEFAULT_SETTINGS);
+
 /** Stored settings read field by field: a field that is missing or not one of its values is the default's. */
 export function parseSettings(raw: unknown): Settings {
-  if (typeof raw !== "object" || raw === null) return DEFAULT_SETTINGS;
+  if (typeof raw !== "object" || raw === null) return firstSettings();
   const s = raw as Partial<Record<keyof Settings, unknown>>;
-  const d = DEFAULT_SETTINGS;
+  const d = firstSettings();
   return {
     speed: SPEEDS.find((v) => v === s.speed) ?? d.speed,
     motion: MOTIONS.find((v) => v === s.motion) ?? d.motion,
@@ -139,12 +147,12 @@ export function parseSettings(raw: unknown): Settings {
 }
 
 export function readSettings(store: KeyValueStore | null, ns: Namespace): Settings {
-  if (store === null) return DEFAULT_SETTINGS;
+  if (store === null) return firstSettings();
   try {
     const raw = store.getItem(storageKey(ns, KEY.settings));
-    return raw === null ? DEFAULT_SETTINGS : parseSettings(JSON.parse(raw));
+    return raw === null ? firstSettings() : parseSettings(JSON.parse(raw));
   } catch {
-    return DEFAULT_SETTINGS;
+    return firstSettings();
   }
 }
 

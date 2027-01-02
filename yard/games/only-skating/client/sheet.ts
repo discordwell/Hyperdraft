@@ -372,6 +372,10 @@ ${RIDES}${HELD} { transform: rotate(1deg) translateY(3px); transition-duration: 
 :is([data-land], [data-answer])${HELD} > *, [data-region="fight"]:has([data-control="land-at"]${HELD}) [data-land][data-points] > * { translate: 0 2px; transition-duration: 0s; }
 /* UNDO is a strip of paper; it is grey only where the way back begins. Its small arrow stands clear of its letters and points where the list opens. */
 [data-undo] button { ${UNDO_PAPER} }
+/* It stands small on a phone, and a thumb has more about it than is drawn: the paper is cut behind the button, and not the button itself. */
+[data-form="phone"] [data-undo] button { background: none !important; clip-path: none; isolation: isolate; }
+[data-form="phone"] [data-undo] button::before { content: ""; position: absolute; z-index: -1; inset: 0; ${UNDO_PAPER} }
+[data-form="phone"] [data-undo] button::after { content: ""; position: absolute; inset: -6px -5px; }
 [data-undo] button svg:first-child { width: var(--sign); height: var(--sign); }
 [data-undo] button:disabled { opacity: 0.55; cursor: default; }
 [data-undo] [data-way-arrow] { border-width: calc(var(--sign) * .3) calc(var(--sign) * .21) 0 !important; }
@@ -399,7 +403,8 @@ const SLIP = `
 .tip[data-slip] { --fs-sm: ${read(18)}; background: var(--paper-of), #e9dfc6; background-blend-mode: multiply; color: #171b25; clip-path: polygon(0 1%,.8% 0,99.4% .8%,100% 99%,98.8% 100%,.6% 99.3%); }
 [data-form="phone"] .tip[data-slip] { --fs-sm: ${read(15)}; }
 .tip[data-slip] [data-tip-band] { background: #171b25; color: #f1ebd8; font: 400 ${read(22)}/1 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; padding: calc(var(--u) * 7) calc(var(--u) * 12) calc(var(--u) * 6); }
-.tip[data-slip] [data-tip-band] .display { letter-spacing: inherit; }
+/* A title of two lines: the display letters stand as high as their line, and the page's own line for them is lower (a stranger's run, 2027-01-01: "The Collector: The Collection" printed over itself). */
+.tip[data-slip] [data-tip-band] .display { letter-spacing: inherit; line-height: 1.05; }
 /* A kind of trick has its sign before its name (the owner's sheet, 2026-12-24). */
 ${KINDS.map((k) => `.tip[data-slip][data-tip-open="${named(k)}"] [data-tip-band] .display::before { content: ""; display: inline-block; vertical-align: -0.12em; width: 1em; height: 1em; margin-right: calc(var(--u) * 8); background: url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -15 30 30"><path fill-rule="evenodd" d="${icons[k]}" fill="${PALETTE[k]}"/></svg>`)}") 50% 50% / contain no-repeat; }`).join("\n")}
 .tip[data-slip] [data-tip-band] button { background: none; border: none; color: inherit; }
@@ -413,6 +418,11 @@ ${KINDS.map((k) => `.tip[data-slip][data-tip-open="${named(k)}"] [data-tip-band]
 /* Her line's first words, held by a finger, stand over the kerb beside the foes: what their terms are is said behind MORE. */
 [data-form="phone"] .tip[data-slip][data-tip-open^="Your line"]:has([data-tip-more]) [data-tip-terms] { display: none !important; }
 .tip[data-slip] [data-tip-body] { font: 400 var(--fs-sm)/1.24 var(--font-body); padding: calc(var(--u) * 8) calc(var(--u) * 12) calc(var(--u) * 11); text-wrap: pretty; }
+/* A card held on a phone ends over her health: it is a picture of what it becomes, and the card itself is raised whole in her hand (a stranger's run, 2027-01-01: the box lay on her health and her line). */
+[data-form="phone"] .tip[data-slip][data-pinned]:has([data-upgrades]) [data-tip-body] { padding-block: 3px 4px; }
+[data-form="phone"] .tip[data-slip][data-pinned] [data-upgrades] { margin-top: 0 !important; }
+[data-form="phone"] .tip[data-slip][data-pinned] [data-upgrades] > .small { margin-bottom: 1px !important; }
+[data-form="phone"] .tip[data-slip][data-pinned] [data-upgrades] > :last-child { zoom: .86; }
 .tip[data-slip] .kw:not(.kw-chip, [data-card] *) { font-weight: 400; }
 .tip[data-slip] .kw:not(.kw-chip, .kw-in, [data-card] *) { border-bottom: 1.5px dotted #6b6350; }
 .tip[data-slip] .kw-in:not(.kw-chip) { text-decoration: underline dotted #6b6350 1.5px; }

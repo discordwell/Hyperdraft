@@ -81,7 +81,7 @@ export function WarnStrip(props: { readonly price: GiftPrice; readonly boss: str
   );
 }
 
-/** A gift of the pump room: somebody collects it in the last fight, and it isn't said who. On a desk in two lines: in one the strip's edge cut off its last letter (a stranger's run, 2027-01-01). */
+/** A gift of the pump room: what it costs is more Block on the last boss, and it isn't said who that is. On a desk in two lines: in one the strip's edge cut off its last letter (a stranger's run, 2027-01-01). */
 export function BlockStrip(props: { readonly block: number; readonly z: RoadSize }) {
   const { z } = props, phone = z.wants === 0;
   return (

@@ -68,10 +68,15 @@ export const GROWS = (t: DebtTuning): string => `Each blessing you hold as you t
 /** Why he comes with more than the last one, on the page of a blessing she hasn't taken yet; null for her first. */
 export const heldSaid = (held: number): string | null => (held === 0 ? null : `You hold ${held === 1 ? "a blessing" : `${held} blessings`} already, so whoever comes for this one is stronger.`);
 
+/**
+ * What a gift of the pump room costs, in the one fight that is left. Regression (a stranger's run, 2027-01-01): "In the last fight somebody collects for it, and has 23 more
+ * Block", and was that one more body there, or who is there anyway?
+ */
+export const lastSays = (p: Pick<GiftPrice, "block" | "held">): string => `Nobody else comes for it: the last boss has ${p.block} more Block.${p.held === 0 ? "" : " Each blessing you hold already has made that more."}`;
 /** All of a gift's price in words, for whoever has no picture of the road. */
 export function giftWords(p: GiftPrice): string {
+  if (p.gate === null) return `You owe ${gods[p.god].name}. ${lastSays(p)}`;
   const owes = [`You owe ${gods[p.god].name}.`, heldSaid(p.held) ?? ""].filter((x) => x !== "").join(" ");
-  if (p.gate === null) return `${owes} Somebody collects in the last fight, and wears ${p.block} more Block for it.`;
   const free = p.signs.findIndex((x) => x !== "free"), marks = p.signs.filter((x) => x === "mark").length, at = comerWords(p.gate);
   if (p.bossNext) return `${owes} The boss is next, and so is he. ${at}`;
   const under = marks === 0 ? "" : `${cap(numberWord(marks))} of the fights after that ${marks === 1 ? "has" : "have"} his mark.`;

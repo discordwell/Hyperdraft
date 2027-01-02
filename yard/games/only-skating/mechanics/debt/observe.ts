@@ -9,6 +9,7 @@ import { capitalize } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import { asked, askWords } from "../feats.ts";
 import { barLands, withFirst } from "../line/bar.ts";
+import { owedBlock } from "../line/park.ts";
 import { daemonsStanding, featsInput, godsWatch, lineOf, looksIn } from "../state.ts";
 import type { DaemonView, DebtState, DebtTuning, DebtView, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS, emptyBar } from "../types.ts";
@@ -51,7 +52,7 @@ export function debtObserve(es: EncSim, s: DebtState): Json {
   const up = daemonsStanding(es);
   const view: DebtView = {
     places,
-    owed: s.owed.map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, stands: up.find((x) => x.debt === d.id)?.uid ?? null, waits: s.waiting.includes(d.id), asks: watched ? askWords(d.god, "great") : "", ways: watched ? (asks.get(d.id)?.ways ?? []) : [] })),
+    owed: s.owed.map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, stands: up.find((x) => x.debt === d.id)?.uid ?? null, waits: s.waiting.includes(d.id), asks: watched ? askWords(d.god, "great") : "", ways: watched ? (asks.get(d.id)?.ways ?? []) : [], block: watched ? owedBlock(es, [d]) : 0 })),
     letGo: s.letGo.length,
     here: s.here,
     daemons: up.map((x): DaemonView => ({ uid: x.uid, key: String(es.enc.enemies.find((e) => (e.uid as number) === x.uid)!.enemy), god: x.god, size: x.size, debt: x.debt, bodies: x.bodies, waits: waitsFor(es, x), looks: looksIn(es, x), asks: askWords(x.god, x.size), ways: watched ? [] : (asks.get(x.uid)?.ways ?? []) })),

@@ -1197,8 +1197,8 @@ export type DaemonView = { readonly uid: number; readonly key: string; readonly 
 /** The gods as a screen reads them (`observe`'s `mech.debt`, and the board's carried line). Eight places, two an act. */
 export type DebtView = {
   readonly places: readonly { readonly act: number; readonly blessing: { readonly id: BlessingId; readonly name: string; readonly god: Kind } | null; readonly dark: boolean }[];
-  /** The debts owed, oldest first. `stands`: the uid of whoever came for it, while one of them does; `waits`: he steps in beside this boss once the one before him is gone. `asks`, `ways`: what lets it go in the last fight, where the gods watch from the walls; "" and none anywhere else. */
-  readonly owed: readonly { readonly id: number; readonly god: Kind; readonly blessing: BlessingId | null; readonly stands: number | null; readonly waits: boolean; readonly asks: string; readonly ways: readonly AskWay[] }[];
+  /** The debts owed, oldest first. `stands`: the uid of whoever came for it, while one of them does; `waits`: he steps in beside this boss once the one before him is gone. `asks`, `ways`: what lets it go in the last fight, where the gods watch from the walls; "" and none anywhere else; `block`: what whoever collects there has more for it, 0 anywhere else. */
+  readonly owed: readonly { readonly id: number; readonly god: Kind; readonly blessing: BlessingId | null; readonly stands: number | null; readonly waits: boolean; readonly asks: string; readonly ways: readonly AskWay[]; readonly block: number }[];
   readonly letGo: number;
   /** What this fight is to a debt; null for nobody's, and between fights. */
   readonly here: HereHis | null;

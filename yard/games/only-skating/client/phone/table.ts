@@ -42,7 +42,7 @@ const CARD_W_LEAST = 106;
  * how high the stone over it is, and where on that a foe's health and hers have their foot and the landing on him its top; how far under
  * it her cards begin, and what is left under them.
  */
-const LINES = { floor: 264, stone: 58, stands: 34, hers: 19, land: 28, hand: 2, foot: 7 } as const;
+const LINES = { stone: 58, stands: 34, hers: 19, land: 28, hand: 2, foot: 7 } as const;
 /** Her line on that stone: from here on, so high, and to so far before the joint, which is where a foe's stones begin (the owner's sheet, section 12). */
 const LINE = { from: 166, high: 38, before: 12 } as const, JOINT = 416 / 844;
 /** Along the grip: her cards from here on, past Energy, the draw pile and UNDO, and to here off the page's right edge, before the played ones and the tail. */
@@ -100,8 +100,11 @@ export function phoneCard(box: DesignBox): { readonly w: number; readonly h: num
   return { w: Math.max(CARD_W_LEAST, Math.round((h * SLOT.w) / SLOT.h)), h };
 }
 
-/** Where her board begins under the kerb on a phone box: as high as leaves her cards their height. */
-const floorOf = (box: DesignBox): number => { const k = unitOf(box); return Math.round(Math.min(LINES.floor * k, box.size.h - phoneCard(box).h - (LINES.hand + LINES.foot) * k)); };
+/**
+ * Where her board begins under the kerb on a phone box: as low as leaves her cards their height, and all over it is the stage's. Regression (a phone held upright in another
+ * app's browser, 2027-01-02: 660 by 393, lying sideways): it hung on the page's width, and a fifth of the window lay empty under the cards.
+ */
+const floorOf = (box: DesignBox): number => Math.round(box.size.h - phoneCard(box).h - (LINES.hand + LINES.foot) * unitOf(box));
 /** The kerb's place on a phone box: over it. */
 export function phoneKerb(box: DesignBox): Omit<FightLayout["kerb"], "joints"> {
   const stone = Math.round(LINES.stone * unitOf(box));

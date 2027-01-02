@@ -25,6 +25,7 @@ import { FOE_EV } from "../mechanics/line/foes.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import { foeLineOf } from "../mechanics/line/data.ts";
 import { closes } from "../mechanics/line/in-place.ts";
+import { lostBy } from "./lost.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { End, FightMech, Gods, GodsOf, LineTurn, Seized, TookBy, TurnOf, Took, UpgradesOf } from "./shape.tsx";
@@ -329,6 +330,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   // What it does to a trick still open: lost with this end, or left undone in a fight it wins.
   const open = line?.spot.trick?.state === "open" ? line.spot.trick : null;
   const loses = open !== null && r.trick !== "done" && (r.trick === "lost" || (r.trick === "lostLater" && !hidden) || (r.won && open.pays.length > 0));
+  const lost = land === null ? null : lostBy(land.foe, land.landing, loses ? open : null, rowOf(open?.key ?? "")?.either === true, state.screen.screen === "encounter" ? state.screen.enc.enemies.filter((e) => e.hp > 0 && !land.landing.fells.includes(e.uid)).map((e) => e.uid) : []);
   // A fight that something the landing set off has won asks nothing at the place (line/payload.ts `landOn`).
   const costs = r.won ? ((land ?? thing)?.costs ?? null) : null;
   const block = state.screen.screen === "encounter" ? state.screen.enc.player.block : 0;
@@ -368,6 +370,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     ...(land?.comesOut === undefined ? {} : { comesOut: land.comesOut }),
     wins: r.won,
     ...(loses ? { loses } : {}),
+    ...(lost === null ? {} : { lost }),
     took,
     ...(end.t === "ride" || (land ?? thing) === null ? {} : { over: goesOver(g, state, r.blows, (land ?? thing)!.landing, thing !== null) }),
     ...(r.stops.size === 0 || r.won ? {} : { stops: [...r.stops] }),
@@ -452,7 +455,7 @@ export function godsOfRun(g: Game, act: number, r: DebtRun | null): Gods {
       return { act: a, blessing: b === undefined ? null : { id: b.id, name: blessingDef(b.id).name, god: b.god }, dark: b === undefined && act > a };
     });
   });
-  return { places, owed: (r?.owed ?? []).map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, stands: null, waits: false, asks: "", ways: [] })), letGo: r?.letGo.length ?? 0, here: null, daemons: [], line: null };
+  return { places, owed: (r?.owed ?? []).map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, stands: null, waits: false, asks: "", ways: [], block: 0 })), letGo: r?.letGo.length ?? 0, here: null, daemons: [], line: null };
 }
 
 /** The run's gods of a state and its observation: the fight's own view while a fight stands (a card or a foe may change them), the run's otherwise. */

@@ -134,11 +134,12 @@ const GAP = 12;
 export const COLUMN = { w: 248, tight: 168 } as const;
 /**
  * The stone is hers up to here and theirs from here on, as a share of the width: the same all through a fight, whoever
- * falls or comes in. On a page too narrow for both, five of them stand beside each other first; where a place stands one
- * of them nearer her (the Last Park's first perch), his health is under him there too, `reach` px to her side on a narrow page.
+ * falls or comes in. On a page too narrow for both, five of them stand beside each other first. Where a place stands one of
+ * them nearer her (the Last Park's first perch), his health is where anybody's first is all the same. Regression (a stranger's
+ * last fight, 2027-01-01): under him it left her longest lines a strip over her health, and two thirds of the stone lay empty.
  */
-const THEIRS = { from: 840 / 1728, narrow: FOES_FROM, under: 1190, reach: 62 } as const;
-const theirsFrom = (w: number, u: number, place: FightPlace): number => Math.round(Math.min(w * (w < THEIRS.under ? THEIRS.narrow : THEIRS.from), ...SET[place].perches.map((p) => p.x * w - (w < THEIRS.under ? THEIRS.reach : (COLUMN.w * u) / 2))));
+const THEIRS = { from: 840 / 1728, narrow: FOES_FROM, under: 1190 } as const;
+const theirsFrom = (w: number): number => Math.round(w * (w < THEIRS.under ? THEIRS.narrow : THEIRS.from));
 /** What stands between two stones and the last thing on hers, and the first on theirs. */
 const JOINT = { hers: 18, theirs: 4 } as const;
 /**
@@ -606,7 +607,7 @@ function deskLaid(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, l
   // A foe's health stands on the stone under its feet, inside its own part between its neighbours'. Where a crowd's feet
   // stand closer than that needs, or before their half of the stone, the parts stand apart as little as holds it, and each
   // foe on the floor steps after his own (`stepped`).
-  const theirs = theirsFrom(W, u, place), least = Math.min(COLUMN.tight * u, (to - theirs) / Math.max(1, foes.length));
+  const theirs = theirsFrom(W), least = Math.min(COLUMN.tight * u, (to - theirs) / Math.max(1, foes.length));
   const mids = apart(rowX, least, to - least / 2, theirs + least / 2);
   const covers = foes.map(coversOf);
   const feetX = stepped(rowX, rowX.map((x, i) => (placed.pins.some((p) => p.i === i) ? x : mids[i]!)), heights.map((h, i) => h * covers[i]!.left), heights.map((h, i) => h * covers[i]!.right), widths, W).map((x, i) => (placed.pins.some((p) => p.i === i) ? x : Math.min(x, W - EDGE - heights[i]! * covers[i]!.right)));
@@ -1279,6 +1280,9 @@ export function daemonGod(enemy: string): Kind | null {
 export const collectsFor = (god: Kind, owed: boolean): string => (owed ? `He has come for what you owe ${godName(god)}.` : `He is ${godName(god)}'s, and no debt of yours brought him.`);
 const forDebt = (mech: FightMech | null, uid: number): boolean => mech?.debt.daemons.some((d) => d.uid === uid && d.debt > 0) ?? false;
 
+/** The fight with how often each gets back up as it is once one of them has: the page's own says it as it was before, till all of her landing has been played. Regression (a stranger's run, 2027-01-01): the Collector's last body stood there with "1 Gets Back Up". */
+export const upBy = (mech: FightMech | null, newest: FightMech | null, fallen: Fallen | null): FightMech | null =>
+  mech === null || newest === null || fallen === null || fallen.up === null ? mech : { ...mech, line: { ...mech.line, management: { ...mech.line.management, getsUp: [...mech.line.management.getsUp.filter((x) => x.uid !== fallen.uid), ...newest.line.management.getsUp.filter((x) => x.uid === fallen.uid)] } } };
 /** Whether foe `uid` has a second part to come, so its empty bar is not its end. */
 export const risesAgain = (mech: FightMech | null, uid: number): boolean => mech?.line.management.getsUp.some((x) => x.uid === uid) ?? false;
 

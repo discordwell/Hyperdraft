@@ -14,7 +14,7 @@ const WHEN_OUT = (hard: boolean): string => `After her move she takes the Block 
 
 export const SPOTS4: Readonly<Record<string, SpotRow>> = {
   "a4-park": {
-    says: "Somebody in Velvet takes the Block you have left, and kicks harder by half of it.",
+    says: "Whoever comes out of Velvet takes the Block you have left, and kicks harder by half of it.",
     rule: (hard) => `Land on Velvet at 1 health and somebody comes out of her. ${comesOut(hard)} ${WHEN_OUT(hard)}`,
     now: ({ es, s }) => (s.receiver ? { says: "She stands on the Block you have left, and kicks harder by half of it.", rule: WHEN_OUT(isHard(es)) } : null),
     more: (hard) => `Every second turn she takes all your Block before she hits, if you ride. ${comesOut(hard)}`,

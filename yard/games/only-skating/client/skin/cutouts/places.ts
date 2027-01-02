@@ -3,6 +3,7 @@
 // begins, goes on to both sides as far as the stage does, and a block of it stands under whoever stands higher. A line
 // here says what burns in a picture, where hers ends, and what moves and how.
 
+import { CHALKED_ON } from './chalked-on.ts';
 import * as T from 'three';
 import { chalkOn } from '../chalk.ts';
 import { SET } from '../../shape.tsx';
@@ -49,8 +50,6 @@ type Row = {
   readonly stirs?: Layer['stirs'];
   /** Only what lies under this line of the far picture is near: it moves before the rest as she rides. */
   readonly near?: NonNullable<Layer['under']>;
-  /** Where the chalk is on the thing the place's trick is done to, on the stage, and how large; a place with none of its own there is not chalked. */
-  readonly sign?: readonly [across: number, down: number, size?: number];
   /** Water before the floor, as high as `level` says, and `floods` of it over whoever stands there. */
   readonly water?: { readonly level: string; readonly floods: string };
   /** How far across the stage what she rides ends. */
@@ -63,45 +62,45 @@ type Row = {
 const SHELVES: readonly Thing[] = ([['jars', .115], ['boots', .245], ['cash', .355], ['hams', .455]] as const).map(([cut, down], i) => ({ cut, at: [.13, down], size: .00052, does: 'drops', part: [i/4, (i+1)/4], z: 1.8, back: true }));
 const ROWS: Readonly<Partial<Record<SpotId, Row>>> = {
   // ---- the city: act 1's things lie on two sheets ----
-  stair: { sign: [.47, .66, .5], sheet: 'act1-a', moves: {
+  stair: { sheet: 'act1-a', moves: {
     // Two hats go on down the steps without the men under them.
     helmets: [{ cut: 'helmet', at: [.52, .42], to: [.46, .735], size: .00034, does: 'goes', rolls: -2, late: true, z: 2.4 }, { cut: 'helmet', at: [.55, .38], to: [.6, .74], size: .00034, does: 'goes', rolls: 1.6, late: true, part: [.12, 1], z: 2.5 }],
     pram: [{ cut: 'barrow', at: [.5, .66], to: [.43, .735, 1.25], size: .00052, does: 'goes', z: 2 }] } },
   // Bells stand down the middle of it, and all of them swing.
-  'stair-dawn': { sign: [.68, .62, .36], stirs: [.09, .2, .31, .42].map((v, i) => ({ move: 'bell', at: [.672, v] as const, r: [.022, .05] as const, about: [.672, v-.04] as const, sways: .3+.03*i })) },
+  'stair-dawn': { stirs: [.09, .2, .31, .42].map((v, i) => ({ move: 'bell', at: [.672, v] as const, r: [.022, .05] as const, about: [.672, v-.04] as const, sways: .3+.03*i })) },
   // It comes all the way down on its own.
-  'stair-dusk': { sign: [.52, .34, .4], sheet: 'act1-a', moves: { pram: [{ cut: 'barrow', at: [.52, .36], to: [.47, .735, 3.4], size: .00018, does: 'goes', z: 2.2 }] } },
-  foot: { sign: [.475, .72, .6], stirs: ([.42, .62, .82] as const).map((u, i) => ({ move: 'steps', at: [u, .42], r: [.16, .13], light: 1.75, part: [i/3, (i+1)/3] })) },
-  'foot-night': { sign: [.475, .72, .6], stirs: ([.42, .62, .82] as const).map((u, i) => ({ move: 'flight', at: [u, .42], r: [.16, .13], light: 2, part: [i/3, (i+1)/3] })) },
-  shrine: { sign: [.655, .3, .7], stirs: [{ move: 'wheels', at: [.658, .19], r: [.16, .24], turns: Math.PI }] },
-  'shrine-late': { sign: [.655, .3, .7], stirs: [{ move: 'wheel', at: [.66, .3], r: [.2, .2], light: 1.7 }] },
-  wanted: { sign: [.68, .34, .8], sheet: 'act1-a', moves: { poster: [{ cut: 'poster', at: [.69, .43], size: .00085, does: 'drops', late: true, z: 1.5 }] } },
+  'stair-dusk': { sheet: 'act1-a', moves: { pram: [{ cut: 'barrow', at: [.52, .36], to: [.47, .735, 3.4], size: .00018, does: 'goes', z: 2.2 }] } },
+  foot: { stirs: ([.42, .62, .82] as const).map((u, i) => ({ move: 'steps', at: [u, .42], r: [.16, .13], light: 1.75, part: [i/3, (i+1)/3] })) },
+  'foot-night': { stirs: ([.42, .62, .82] as const).map((u, i) => ({ move: 'flight', at: [u, .42], r: [.16, .13], light: 2, part: [i/3, (i+1)/3] })) },
+  shrine: { stirs: [{ move: 'wheels', at: [.658, .19], r: [.16, .24], turns: Math.PI }] },
+  'shrine-late': { stirs: [{ move: 'wheel', at: [.66, .3], r: [.2, .2], light: 1.7 }] },
+  wanted: { sheet: 'act1-a', moves: { poster: [{ cut: 'poster', at: [.69, .43], size: .00085, does: 'drops', late: true, z: 1.5 }] } },
   // Each of the three hangs over a man of its own, the smallest first.
-  bells: { sign: [.475, .4, .7], sheet: 'act1-a', stirs: [{ move: 'great-bell', at: [.503, .235], r: [.1, .14], about: [.503, .1], sways: .2 }],
+  bells: { sheet: 'act1-a', stirs: [{ move: 'great-bell', at: [.503, .235], r: [.1, .14], about: [.503, .1], sways: .2 }],
     moves: Object.fromEntries(([[.555, .8], [.743, 1], [.912, 1.2]] as const).map(([u, k], i) => [`fall-${i+1}`, [{ cut: 'bell', at: [u, -.02], size: .00062*k, does: 'falls', rings: `bell-${i+1}`, z: 2.3 }]])) },
   // The cloth is torn off and there is a light in every window.
   'square-asleep': { stirs: [[.768, .188], [.85, .182], [.94, .176]].map(([u, v]) => ({ move: 'windows', at: [u!, v!] as const, r: [.02, .046] as const, lit: .62 })) },
-  scales: { sign: [.47, .42, .6], stirs: ([.477, .885] as const).map((u) => ({ move: 'scales', at: [u, .22], r: [.12, .24], about: [.683, .02], sways: .13 })) },
+  scales: { stirs: ([.477, .885] as const).map((u) => ({ move: 'scales', at: [u, .22], r: [.12, .24], about: [.683, .02], sways: .13 })) },
   tram: { stirs: [{ move: 'doors', at: [.7, .3], r: [.05, .035], box: true, lit: .6 }] },
   // Out of the dark, past the stop and through whoever stands on the line.
   'tram-night': { sheet: 'act1-b', moves: { tram: [{ cut: 'tram', at: [1.6, .74], to: [-.7, .74], size: .00078, does: 'passes', z: 3 }] } },
-  nave: { sign: [.66, .3, .8], stirs: [{ move: 'reflection', at: [.7, .19], r: [.18, .2], about: [.7, -.15], sways: .09 }] },
-  'nave-labelled': { sign: [.66, .3, .8], sheet: 'act1-a', moves: { stopper: [{ cut: 'stopper', at: [.3, .6], size: .00016, does: 'falls', late: true, z: 3 }] } },
-  statue: { sign: [.725, .5, .45], sheet: 'act1-a', moves: { statue: [{ cut: 'statue', at: [.74, .735], size: .00095, does: 'topples', z: 1.9 }] } },
+  nave: { stirs: [{ move: 'reflection', at: [.7, .19], r: [.18, .2], about: [.7, -.15], sways: .09 }] },
+  'nave-labelled': { sheet: 'act1-a', moves: { stopper: [{ cut: 'stopper', at: [.3, .6], size: .00016, does: 'falls', late: true, z: 3 }] } },
+  statue: { sheet: 'act1-a', moves: { statue: [{ cut: 'statue', at: [.74, .735], size: .00095, does: 'topples', z: 1.9 }] } },
   bridge: { sheet: 'act1-b', moves: { parapet: [{ cut: 'stones', at: [.36, .66], size: .00042, does: 'drops', late: true, z: 3.1 }] } },
   // ---- under it ----
-  drain: { sign: [.55, .5, .7], sheet: 'under', stirs: [{ move: 'bones', at: [.6, .25], r: [.2, .28], light: 1.6 }], moves: { bones: [{ cut: 'plug', at: [.56, .72], size: .0008, does: 'drops', z: 1.6 }] } },
-  safety: { sign: [.5, .56, .5], sheet: 'under', moves: { rules: [{ cut: 'guests', at: [.5, .735], size: .0007, does: 'hides', z: 1.6 }, { cut: 'dust', at: [.5, .735], size: .0007, does: 'shows', part: [.96, 1], z: 1.6 }] } },
-  reading: { sign: [.47, .4, .6], sheet: 'under', moves: { lamp: [{ cut: 'pillar', at: [.47, .735], size: .0011, does: 'hides', part: [0, .3], z: 1.6 }, { cut: 'cloud', at: [.47, .735], size: .0011, does: 'passes', part: [.05, 1], z: 1.7 }] } },
+  drain: { sheet: 'under', stirs: [{ move: 'bones', at: [.6, .25], r: [.2, .28], light: 1.6 }], moves: { bones: [{ cut: 'plug', at: [.56, .72], size: .0008, does: 'drops', z: 1.6 }] } },
+  safety: { sheet: 'under', moves: { rules: [{ cut: 'guests', at: [.5, .735], size: .0007, does: 'hides', z: 1.6 }, { cut: 'dust', at: [.5, .735], size: .0007, does: 'shows', part: [.96, 1], z: 1.6 }] } },
+  reading: { sheet: 'under', moves: { lamp: [{ cut: 'pillar', at: [.47, .735], size: .0011, does: 'hides', part: [0, .3], z: 1.6 }, { cut: 'cloud', at: [.47, .735], size: .0011, does: 'passes', part: [.05, 1], z: 1.7 }] } },
   no: { ends: .36, fires: [[.066, .345, .022]] },
   // ---- the front ----
   // A trick whose thing is not painted yet has nothing under its name: the chalk is struck through all the same.
-  trench: { sign: [.56, .5, .5], stirs: [{ move: 'daylight', at: [.56, .46], r: [.09, .17], light: 2.4 }] },
+  trench: { stirs: [{ move: 'daylight', at: [.56, .46], r: [.09, .17], light: 2.4 }] },
   'trench-tolls': { sheet: 'act2-a', moves: { poles: [.44, .7].flatMap((u) => [{ cut: 'weight', at: [u, .735] as const, size: .0011, does: 'stays' as const, z: 1.5 }, { cut: 'bar', at: [u, .575] as const, size: .0011, does: 'goes' as const, rolls: -.22, z: 1.6 }]) } },
   // He is dragged along behind her by his hold.
   lander: { sheet: 'act2-c', moves: { furrow: [{ cut: 'furrow', at: [.5, .76], size: .00075, does: 'grows', z: 2.9 }] } },
   // Three holes and three men; the one she stops in caves in.
-  bitten: { sign: [.52, .6, .6], sheet: 'act2-a', moves: { holes: [.5, .68, .86].flatMap((u) => [{ cut: 'hole', at: [u, .75] as const, size: .0011, does: 'hides' as const, each: true as const, z: 1.5 }, { cut: 'fallen', at: [u, .75] as const, size: .0011, does: 'grows' as const, each: true as const, z: 1.5 }]) } },
+  bitten: { sheet: 'act2-a', moves: { holes: [.5, .68, .86].flatMap((u) => [{ cut: 'hole', at: [u, .75] as const, size: .0011, does: 'hides' as const, each: true as const, z: 1.5 }, { cut: 'fallen', at: [u, .75] as const, size: .0011, does: 'grows' as const, each: true as const, z: 1.5 }]) } },
   // What is left of the stair is eaten a step at a time, from the top.
 'bitten-more': { sheet: 'act2-a', moves: { steps: Array.from({ length: 6 }, (_, i) => ({ cut: 'step', at: [.74-.05*i, .36+.065*i] as const, size: .0009, does: 'hides' as const, part: [i/6, (i+1)/6] as const, z: 1.4+i*.01 })) } },
   // It comes down on whoever has given her his licence, and goes up again.
@@ -118,7 +117,7 @@ const ROWS: Readonly<Partial<Record<SpotId, Row>>> = {
   // It has hung over the edge for years.
   flyover: { sheet: 'act2-b', moves: { gap: [], lorry: [{ cut: 'lorry', at: [.875, .468], size: .0005, does: 'drops', z: 1.2 }] } },
   // At the eighth card the fire under it roars, and it boils over.
-  engine: { sign: [.87, .38, .6], stirs: [{ move: 'lid', at: [.823, .3], r: [.07, .09], light: 1.9 }], fires: [[.823, .3, .03]], sheet: 'act2-b',
+  engine: { stirs: [{ move: 'lid', at: [.823, .3], r: [.07, .09], light: 1.9 }], fires: [[.823, .3, .03]], sheet: 'act2-b',
     moves: { lid: [[.78, .5], [.83, .58], [.74, .66]].map(([u, from]) => ({ cut: 'steam', at: [u!, .42] as const, to: [u!+.05, .2, 1.8] as const, size: .0007, does: 'passes' as const, part: [from!, 1] as const, z: 1.4 })) } },
   // The pot goes over to the right and rolls out over them, as many as there is heat for, one after another; or he brings it to her.
   camp: { sheet: 'act2-c', fires: [[.55, .36, .05], [.75, .4, .05], [.4, .33, .03], [.92, .33, .03]], stirs: [{ move: 'heat', at: [.7, .42], r: [.32, .1], light: 1.6 }], moves: {
@@ -126,7 +125,7 @@ const ROWS: Readonly<Partial<Record<SpotId, Row>>> = {
     dips: [{ cut: 'pot', at: [.42, .735], to: [.22, .36], size: .0011, does: 'visits', out: Object.keys(TIPPED), z: 1.6 }, { cut: 'gush', at: [.165, .61], size: .0011, does: 'passes', part: [.26, .62], z: 3.6 }] } },
   // What moves there is in the Brothers' own hands (pair.ts).
   'camp-plank': { moves: { plank: [], plank2: [] } },
-  larder: { sign: [.336, .525, .9], ends: .33, fires: [[.85, .275, .03]], sheet: 'larder', moves: { shelves: SHELVES } },
+  larder: { ends: .33, fires: [[.85, .275, .03]], sheet: 'larder', moves: { shelves: SHELVES } },
   // ---- the museum ----
 // What she keeps in her hand lies under glass from the end of her turn to the start of her next, one board on the other.
   plinths: { sheet: 'act3-a', moves: { case: [{ cut: 'case', at: [.44, -.08], size: .00118, does: 'falls', own: true, z: 2.3 }], kept: Array.from({ length: 6 }, (_, i) => ({ cut: 'board', at: [.44, .7-.066*i] as const, size: .00055, does: 'shows' as const, part: [i/10, (i+1)/10] as const, z: 2.34 })) } },
@@ -220,7 +219,7 @@ export function placeOf(id: PlaceId): ReturnType<typeof paintedPlace> {
     const wall = new T.Mesh(new T.PlaneGeometry(40, 20), new T.MeshBasicMaterial({ colorWrite: false })), chalk = new T.Group();
     // Behind the painting, which is drawn over it and hides nothing of the chalk.
     wall.position.z = (row.near === undefined ? -2.4 : -1.4)-.02; chalk.add(wall); root.add(chalk);
-    const mark = sign === null || row.sign === undefined ? null : chalkOn(chalk, () => ({ x: row.sign![0], y: row.sign![1], size: row.sign![2] ?? .8 }));
+    const on = id === 'last-park' ? undefined : CHALKED_ON[id], mark = sign === null || on === undefined ? null : chalkOn(chalk, () => ({ x: on[0], y: on[1], size: on[2] ?? .8 }));
     // Hers and the floor in one piece, and on to both sides from it.
     const whole = 1/g.wide, own = stone(url, 20), left = stone(url, 19, [0, g.ends*.9*whole]), right = stone(url, 19, [Math.min(.9, (g.toe+30)*whole), .985]);
     const blocks = perches.map(() => { const b = stone(url, 18, [Math.min(.9, (g.toe+30)*whole), .985]); b.block(); return b; });

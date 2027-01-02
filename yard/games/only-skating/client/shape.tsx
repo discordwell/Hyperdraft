@@ -42,6 +42,7 @@ import type { Bill } from "./bill.ts";
 import type { NextLine } from "./next-in.tsx";
 import type { Best, Left, Rounds } from "./counted.ts";
 import type { Diary, Stood } from "./diary.ts";
+import type { Lost } from "./lost.ts";
 import type { PartyId } from "../bible/story.ts";
 import { parties } from "../bible/story.ts";
 import { FIGHTS } from "../content/keys.ts";
@@ -149,6 +150,8 @@ export type End = {
   readonly wins: boolean;
   /** The place's trick is still to be done, and after this end it can't be any more. */
   readonly loses?: true;
+  /** A landing: what it throws away (lost.ts). */
+  readonly lost?: Lost;
   /** What each foe it reaches is down by the step's end (a mend in their turn counted). Empty for a ride with no foe hit. */
   readonly took: readonly Took[];
   /** A landing: each of them it goes over, in that order, and what the blow says on him: the whole of it, then what the ones before him left of it. */

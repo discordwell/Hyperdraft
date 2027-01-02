@@ -110,6 +110,14 @@ export function besideSign(line: LineView, price: Seen | null, box: DesignBox, h
   const { y, h: high } = sizeOf(box), k = unitOf(box), x = Math.ceil(signEnd(line, price, box) * SHORT * k), to = Math.floor(cornerSizes(box.size.w, box.form === "phone").x) - 2 * PHONE.gap;
   return { x, y: Math.round((y + high / 2) * k - h / 2), w: Math.max(0, to - x), h };
 }
+/**
+ * The same, short of the first of what they will do that hangs so high. Regression (a stranger's run, 2027-01-01): Quick Feet lay
+ * over the number the Collector hits for all through his fight, and to point there told of the card.
+ */
+export function endsBefore(row: Rect, signs: readonly { readonly x: number; readonly foot: number; readonly wide: number; readonly high: number }[]): Rect {
+  const to = Math.min(row.x + row.w, ...signs.filter((s) => s.foot - s.high < row.y + row.h && s.foot > row.y).map((s) => Math.floor(s.x - s.wide / 2) - 2 * PHONE.gap));
+  return { ...row, w: Math.max(0, to - row.x) };
+}
 /** How much wider than it is reckoned the sign may come out. */
 const SHORT = 1.15;
 /** What of the place stands on its sign. */
@@ -515,7 +523,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
           {apart && !short && <Strip h={z.h} f={z.n} pad={`0 ${u(favoursPad(z))}`} style={{ marginLeft: u(z.gap) }}>{favours}</Strip>}
           {/* While the rule is said the sign is as large as that, with the thing at its left end, and then it closes round the thing. */}
           {text !== null && thing !== null && (
-            <span ref={whole} aria-hidden={!open} style={{ position: "absolute", left: beside === null ? 0 : u(beside - z.x), top: 0, zIndex: 1, display: "inline-flex", alignItems: "flex-start", pointerEvents: open ? "auto" : "none", rotate: open ? "-0.35deg" : undefined, clipPath: open ? "inset(-24px)" : beside === null ? `inset(0 calc(100% - ${u(z.end[0] + z.end[1] + z.thing)}) ${u(w.h - z.h)} 0)` : "inset(0 100% 0 0)", visibility: open ? "visible" : "hidden", transition: still ? undefined : `clip-path ${FOLD_MS}ms ease-in, visibility 0s linear ${open ? 0 : FOLD_MS}ms` }}>
+            <span ref={whole} aria-hidden={!open} {...(open ? { "data-tip-clear": "" } : {})} style={{ position: "absolute", left: beside === null ? 0 : u(beside - z.x), top: 0, zIndex: 1, display: "inline-flex", alignItems: "flex-start", pointerEvents: open ? "auto" : "none", rotate: open ? "-0.35deg" : undefined, clipPath: open ? "inset(-24px)" : beside === null ? `inset(0 calc(100% - ${u(z.end[0] + z.end[1] + z.thing)}) ${u(w.h - z.h)} 0)` : "inset(0 100% 0 0)", visibility: open ? "visible" : "hidden", transition: still ? undefined : `clip-path ${FOLD_MS}ms ease-in, visibility 0s linear ${open ? 0 : FOLD_MS}ms` }}>
               <Strip h={w.h} f={w.n} torn endPad={`0 ${u(w.end[1])} 0 ${u(w.end[0])}`} pad={`${u(4)} ${u(w.pad[1])} ${u(4)} ${u(w.pad[0])}`} {...(beside === null ? { end: <span aria-hidden="true" style={{ ...inRow(z.near), color: ink }}><Thing {...thing} thingPx={w.thing} px={w.n} again /></span> } : {})}>
                 <span data-sentence={open ? "stands" : "folded"} style={{ fontSize: u(text.px), lineHeight: LEAD, letterSpacing: "0.015em" }}>
                   {text.lines.map((x, i) => (

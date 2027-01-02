@@ -191,7 +191,7 @@ export const landLine = (e: End, name: Names, his: number | null, hp: number | n
   const { collects: c } = e, block = c === undefined ? "" : takesBlockWords(e.brings ? "It" : capitalize(name(c.by)), c);
   const steps = e.beside ?? stepsIn(e, hp);
   const after = withBeside(steps, afterLine(e, hp, e.goesOn !== true && !e.wins && steps === undefined, steps !== undefined)), last = hp !== null && e.after !== null && e.after.takes >= hp;
-  return both(does, answersLine(e), comeLine(e), markLine(e), block, last ? after : andSo(after, comesLine(e)));
+  return both(does, answersLine(e), comeLine(e), e.lost?.says ?? "", markLine(e), block, last ? after : andSo(after, comesLine(e)));
 };
 /** The hit of whoever steps into the room a landing clears, where what it costs her doesn't say it: her Block takes all of it, or more than that hit is in the number. */
 const stepsIn = (e: End, hp: number | null): string | undefined => {

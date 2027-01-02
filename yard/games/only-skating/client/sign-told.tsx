@@ -12,7 +12,7 @@ import type { BillPart } from "./bill.ts";
 import { fallLine, partLine } from "./bill-words.ts";
 import { useLiesOnChalk } from "./chalked.ts";
 import { COSTS } from "./skin/palette.ts";
-import { u } from "./unit.ts";
+import { letters, u } from "./unit.ts";
 
 const KEY = "yard.only-skating.signs-told";
 /** The signs that are told so, the one that costs her most first: one at a time. A fall tells of the energy it takes. */
@@ -48,7 +48,7 @@ function toTell(parts: readonly BillPart[], noGrip: boolean, keeps: boolean, aga
 }
 const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 /** What is said of it: one sentence, or two. */
-const toldLine = (w: Told, parts: readonly BillPart[], keeps: string, goes: string | null, again: string | null): string => (w === "again" ? again! : w === "keeps" ? `Ride on, and they have their turn, but ${goes === null ? "your line stays." : lower(goes)} It hits for ${keeps} next turn, with your next tricks on top.` : w === "falls" ? fallLine(parts) : partLine(parts.find((p) => p.why === w)!));
+const toldLine = (w: Told, parts: readonly BillPart[], keeps: string, goes: string | null, again: string | null): string => (w === "again" ? again! : w === "keeps" ? `Ride on, and ${goes === null ? "your line stays." : lower(goes)} It hits for ${keeps} next turn, and new tricks go on top.` : w === "falls" ? fallLine(parts) : partLine(parts.find((p) => p.why === w)!));
 
 /** So long it has stood there before a press says that it was read, in ms. */
 const READ_MS = 1500;
@@ -76,7 +76,7 @@ export function SignTold(props: { readonly form: "desk" | "phone"; readonly on: 
   useLiesOnChalk("told", el);
   if (now === null) return null;
   return (
-    <span ref={el} data-sign-told={now} role="status" style={{ position: "absolute", left: on.x, top: on.foot, translate: "0 -100%", width: "max-content", maxWidth: `min(${on.w}px, ${u(z.w)})`, boxSizing: "border-box", display: "flex", alignItems: "center", gap: u(z.gap), padding: z.pad.replace(/([\d.]+)px/g, (_, n: string) => u(Number(n))), background: COSTS.sheet, color: COSTS.ink, fontFamily: "var(--font-body)", fontWeight: 600, fontSize: u(z.f), lineHeight: 1.18, textWrap: "pretty", pointerEvents: "none", zIndex: "calc(var(--z-live) + 3)" }}>
+    <span ref={el} data-sign-told={now} role="status" style={{ position: "absolute", left: on.x, top: on.foot, translate: "0 -100%", width: "max-content", maxWidth: `min(${on.w}px, ${u(z.w)})`, boxSizing: "border-box", display: "flex", alignItems: "center", gap: u(z.gap), padding: z.pad.replace(/([\d.]+)px/g, (_, n: string) => u(Number(n))), background: COSTS.sheet, color: COSTS.ink, fontFamily: "var(--font-body)", fontWeight: 600, fontSize: letters(z.f), lineHeight: 1.18, textWrap: "pretty", pointerEvents: "none", zIndex: "calc(var(--z-live) + 3)" }}>
       <span style={{ flex: "none", display: "inline-flex", flexDirection: "column", alignItems: "center", padding: u(3), background: COSTS.ink, color: COSTS.bone, fontFamily: "var(--font-display)", fontSize: u(z.sign * 0.8), lineHeight: 1 }}>
         <Glyph name={SIGN[now]} style={{ width: u(z.sign), height: u(z.sign) }} />
         {now === "falls" && 0}
