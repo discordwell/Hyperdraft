@@ -7240,3 +7240,19 @@ And of the small damage, when told that it was being taken out:
 - **Play now, pay later stays.** After a gift some fights are free, then fights on the map are marked with a hazard one can go round, and a daemon always stands at the act's boss. Whoever is about to take a gift right before that is warned.
 - **Small damage in Act 3** may be met here and there as a place's own trait, and is no longer the rule.
 - **The last two pictures of the good ending** are the two boards: on the golden one BIG E is crossed out and SCUFF written in, and on her old one, which she left with him, SCUFF is crossed out and BIG E stands there in golden letters.
+
+### 5.272 A teaser with the game in it, and a soundtrack of its own (Only Skating, 2027-01-01)
+
+> I'd like a video teaser trailer and some of the best screenshots. Include a mix, with gameplay featured heavily.
+
+And when told that the game's one song came out of a free collection, and was Harrow's too:
+
+> okay I do hope that you didn't copy the Harrow soundtrack
+
+> like maybe I just go into suno and create a "skater alt mixed with warhammer metal" soundtrack
+
+> how about you make it?
+
+- **Most of a teaser is the game being played.** It is seen before it is posted anywhere.
+- **Only Skating gets a soundtrack made for it:** skater alt mixed with war metal, one piece for each act.
+- **No game plays another game's song.** "Passenger" was Harrow's second act before it was Only Skating's only song, and "Drunken Saloon" is Harrow's and Last Train's. Decided by the coordinator from the remark above: each game has its own.
