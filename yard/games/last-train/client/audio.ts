@@ -105,9 +105,9 @@ const tune = songsOf(Math.random);
 /** The song that is heard or about to be, and what has it make way for the page's. */
 let plays: string | null = null, turns: ((how: Turn) => void) | null = null;
 
-/** The longest the page's first song waits for pictures, ms: one may never come. */
-const WAITS_MS = 12_000;
-/** What has the line before it: on a slow one the paintings of the opening, and what the page shows. */
+/** The longest the whole of a song waits for pictures, ms: one may never come. */
+const WAITS_MS = 60_000;
+/** What has the line before the whole of a song: on a slow one the paintings of the opening, and what the page waits for. */
 async function picturesHere(): Promise<void> {
   if (slowLine()) await paintingsHere(INTRO.screens!.flatMap((s) => filesOf(art, s.picture)));
   await quiet();
@@ -119,7 +119,7 @@ const songs = songsBed(SONGS, {
   from: tune.from,
   next: tune.next,
   onTurn: (told) => void (turns = told),
-  waits: async () => void (plays === null && (await Promise.race([picturesHere(), new Promise((on) => setTimeout(on, WAITS_MS))]))),
+  rest: () => Promise.race([picturesHere(), new Promise((on) => setTimeout(on, WAITS_MS))]),
   silent: () => !hasMusic(),
   began: () => void looksAhead(),
 });

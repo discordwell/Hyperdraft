@@ -60,9 +60,14 @@ async function page(asks: Partial<Asks>) {
       return src;
     },
   });
-  vi.stubGlobal("fetch", (url: string) => new Promise((on) => lines.set(url, () => on(new Response([0, 1, 2, 3].map((i) => `${url.padEnd(8)} ${i}`).join(""))))));
+  const file = (url: string): string => [0, 1, 2, 3].map((i) => `${url.padEnd(8)} ${i}`).join("");
+  vi.stubGlobal("fetch", async (url: string, { headers = {} }: { readonly headers?: { readonly range?: string } } = {}) => {
+    const part = /^bytes=(\d+)-(\d+)$/.exec(headers.range ?? "");
+    if (part !== null) return new Response(file(url).slice(Number(part[1]), Number(part[2]) + 1), { status: 206 });
+    return new Promise((on) => lines.set(url, () => on(new Response(file(url)))));
+  });
   let turn: Parameters<Asks["onTurn"]>[0] = null, wants = "line";
-  const bed = songsBed({ line: song("line"), fight: song("fight") }, { begins: () => wants, next: () => null, onTurn: (t) => void (turn = t), waits: async () => undefined, silent: () => false, began: () => undefined, ...asks });
+  const bed = songsBed({ line: song("line"), fight: song("fight") }, { begins: () => wants, next: () => null, onTurn: (t) => void (turn = t), silent: () => false, began: () => undefined, ...asks });
   const goes = async (s: number): Promise<void> => {
     for (let t = 0; t < s * 10; t++) (ctx.currentTime += 0.1), await vi.advanceTimersByTimeAsync(100);
   };
@@ -95,6 +100,17 @@ it("a song makes way once the next is here: no silence on a slow line and never 
   expect(p.now()).toEqual(["line"]);
   expect(p.heard.at(-1)!.piece).not.toBe(0);
   expect(p.heard.at(-1)!.piece).toBe(was.piece % 3 + 1);
+});
+
+// The same visit: for 27 s, while the pictures of the story came, there was no music.
+it("while pictures have the line a song sounds piece by piece, and its whole file is asked for after them", async () => {
+  let pictures = (): void => undefined;
+  const p = await page({ rest: () => new Promise<void>((on) => (pictures = on)) });
+  await p.goes(15);
+  expect([p.now(), p.heard.map((h) => h.piece), p.asks("line")]).toEqual([["line"], [0, 1, 2], false]);
+  pictures();
+  await p.goes(1);
+  expect(p.asks("line")).toBe(true);
 });
 
 // The owner, 2027-01-02: with the sound off nothing of it is to be fetched.

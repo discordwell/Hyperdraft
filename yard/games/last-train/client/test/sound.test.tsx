@@ -92,6 +92,7 @@ it("no two fights after one another have the same song, a run may begin with eit
       others.add((last = song));
     }
     others.add(on("fight", { fight: "boss", boss: "other" }));
+    expect(on("fight", { fight: "after" })).not.toBe(on("fight", { fight: "boss", boss: "other" }));
     expect(others).not.toContain(on("fight", { fight: "last", boss: "devil" }));
     expect([on("ending"), on("ending", { lost: true })]).toEqual([line, null]);
   }

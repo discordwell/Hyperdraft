@@ -28,6 +28,8 @@ export function songsOf(chance: () => number) {
     hears(s: Stands): string | null {
       here = s;
       if (fights() && s.fight !== fight) [fight, turn] = [s.fight, 1 - turn];
+      // The fight after a boss's has the other one.
+      if (s.page === "fight" && s.boss === "other") turn = FIGHTS.indexOf(BOSS);
       return s.lost ? null : wanted();
     },
     /** The song that comes now. One fight that outlasts its song has the other one then. */
