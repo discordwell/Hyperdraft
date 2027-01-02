@@ -8,8 +8,8 @@
 // handler, the hosted run-log service and the reader take them unchanged; a shell game's header names its game by its
 // manifest id and its start by its setup and profile, and names no cold open (the chassis's own word): `coldOpen` is
 // written empty because format 1 asks for it. An action an undo may still take back stays home until an action that
-// cannot be undone settles it (on Regular the one a fight or a stop begins with, session/way.ts), so a line sent is never
-// withdrawn and every chunk is append-only. A run that ended is written whole, and one gone back into after that only
+// cannot be undone settles it (on Regular the one a fight or a stop begins with, session/way.ts) or the page is hidden, so a line sent is never
+// withdrawn and every chunk is append-only. What was sent and is gone back into after that, as a run that ended is, only
 // adds: its next line says after which action it goes on (@yard/protocol RunLogAction.back). The whole recorder is plain
 // JSON, saved with the run. Pure: no DOM, no Node.
 
@@ -252,7 +252,13 @@ export class RunRecord<G extends GameShape> {
 
   /** The last `n` actions were never taken: unlike an undo, nothing after them says that they were. */
   forget(n: number): void {
-    const first = this.s.tentative[this.s.tentative.length - n];
+    const t = this.s.tentative, first = t[t.length - n];
+    if (n > 0 && first === undefined) {
+      // Some of them have been sent, as the page was hidden: those stay written, and the next line says that they were gone back over.
+      const all = standing(this.settled(), this.s.back);
+      this.s = { ...goneTo(noWait(this.s), all.at(t.length - n - 1)?.n ?? 0), tentative: [], undo: [], look: [], lastAt: null };
+      return;
+    }
     if (first === undefined) return;
     this.s = {
       ...goneTo(noWait(this.s), first.line.back),

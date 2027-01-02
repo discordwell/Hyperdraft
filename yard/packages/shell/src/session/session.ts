@@ -903,10 +903,15 @@ export class Session<G extends GameShape> {
     this.save();
   }
 
-  /** The page is being hidden: what is settled goes now, by beacon. */
+  /**
+   * The page is being hidden, and may never come back: all that was played goes now, by beacon, what an undo could still take back too. Regression (a week of
+   * runs on the site, 2026-12-26 to 2027-01-02): on Regular a fight can be undone to its start, so it was sent as the next one began, and of everybody who left in
+   * the first fight the server had one line, that a run was begun.
+   */
   pageHidden(): void {
     if (this.box === null) return;
     if (this.recorder !== null) {
+      if (this.box.sending) this.recorder.settle(0);
       this.sendChunk();
       this.save();
     }

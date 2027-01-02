@@ -311,13 +311,15 @@ export function assembleLines(lines: readonly RunLogLine[]): ReadLog {
     problems.push(`its footer (${footer.summary.result}) is not read`);
     footer = null;
   }
-  if (before < 1) return { log: { header, actions: held, footer }, problems };
+  // Gone back into with no end before: its page was hidden as it stood further on, and sent what was played by then.
+  const backs = footer?.back !== undefined || held.some((a) => a.back !== undefined);
+  if (before < 1 && !backs) return { log: { header, actions: held, footer }, problems };
   const actions = standing(held, footer?.back).map(({ back: _, ...a }, i): RunLogAction => ({ ...a, n: i + 1 }));
   if (footer !== null) {
     const { back: _, ...end } = footer;
     footer = { ...end, n: actions.length };
   }
-  return { log: { header, actions, footer, ends: before }, problems };
+  return { log: { header, actions, footer, ...(before < 1 ? {} : { ends: before }) }, problems };
 }
 
 /** assembleLines for a log that must be whole: any problem throws a RunLogError naming it. */
