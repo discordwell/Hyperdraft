@@ -7,7 +7,6 @@ import { letGo } from "../debt/fight.ts";
 import { debtOf, debtsOwed } from "../state.ts";
 import type { Kind, Landing, LineState, SpotPay } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
-import { takesHold } from "./arrives.ts";
 import { cardLineOf, symbolsAt } from "./data.ts";
 import { barLands } from "./bar.ts";
 import { lastTrick } from "./effects.ts";
@@ -74,7 +73,7 @@ const STEPS = 6;
 /** The Crawlers still up after an end of the turn. */
 const upAfter = (at: SpotAt, end: SpotEnd): number[] => kindOf(at.es, "crawler").filter((uid) => !leavesDown(end, uid));
 
-/** The pages of a Privateer's licence: the next one reads his first as he comes in. */
+/** The pages of a Privateer's licence. */
 const PAGES = 2;
 const reader = ({ es }: SpotAt): number | null => kindOf(es, "privateer")[0] ?? null;
 
@@ -138,9 +137,6 @@ function stopsIn({ es, now }: SpotAt, { hurts, fells, deals, takes }: Landing): 
   return up.length < open ? null : undefined;
 }
 
-/** What each of those who come up out of an open hole bites for as it does. */
-const nip = (hard: boolean): number => (hard ? 7 : 5);
-
 /** The health it costs her, and no Block stops it: a landing without a licence; a page he reads her; a turn that doesn't end on his trick. */
 const fine = (hard: boolean): number => (hard ? 4 : 3);
 const page = (hard: boolean): number => (hard ? 5 : 3);
@@ -176,7 +172,7 @@ function level(es: EncSim, s: LineState): boolean {
 export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   "a2-first-scouts": {
     says: (h) => `Landing costs ${heldAt(h)} health. Ride on: half your line hits him, and he bites you.`,
-    rule: (h) => `A Greedygut has hold of you from the start. While he has, a landing costs you ${heldAt(h)} health, unless it wins the fight. Or ride on: you don't have to tear loose of him, and you keep the line. He takes half of what your line would have landed on him for. As you drag him he bites you for a ${h ? "tenth" : "twentieth"} of the health he loses by it, though it fells him, and Block doesn't stop the bite. If he still stands he does what he shows. The next one has hold of you as he steps in, and does nothing else that turn.`,
+    rule: (h) => `A Greedygut has hold of you from the start. While he has, a landing costs you ${heldAt(h)} health, unless it wins the fight. Or ride on: you don't have to tear loose of him, and you keep the line. He takes half of what your line would have landed on him for. As you drag him he bites you for a ${h ? "tenth" : "twentieth"} of the health he loses by it, though it fells him, and Block doesn't stop the bite. If he still stands he does what he shows. The next one has to grab you first.`,
     more: (h) => `You needn't tear loose of him, and you keep the line. The bite is a ${h ? "tenth" : "twentieth"} of the health he loses and goes past Block, and then he does what he shows.`,
     name: "Drag him",
     thing: "furrow",
@@ -200,12 +196,11 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     },
     landCosts: ({ es, s }) => (grabber(es, s) === null ? null : { n: heldAt(isHard(es)), says: `With him on your jacket: you lose ${heldAt(isHard(es))} health.` }),
     opens: ({ es, s }) => lineEnemyOp.apply(es, s, "grab", 1, theirs(es)[0] as EnemyUid),
-    arrives: takesHold,
   },
   "a2-first-swarm": {
     says: "Your landing shuts the hole it stops at. Shut all three, and you win.",
-    rule: (h) => `There are three holes. The one your landing stops in caves in, and the Crawler in it is gone, whatever it had left: nothing comes up there again. An empty hole stops a landing as well. One big enough to run past all of them shuts none, but the last hole left stops anything. Once those in front are gone, one more comes up out of each hole still open, and bites you for ${nip(h)} as it does. When all three are shut, the fight is over.`,
-    more: (h) => `A landing so big that it runs past all of them shuts none. Once the front ones are down each open hole lets one more out, who bites you for ${nip(h)}.`,
+    rule: `There are three holes. The one your landing stops in caves in, and the Crawler in it is gone, whatever it had left: nothing comes up there again. An empty hole stops a landing as well. One big enough to run past all of them shuts none, but the last hole left stops anything. Once those in front are gone, one more comes up out of each hole still open. When all three are shut, the fight is over.`,
+    more: "A landing so big that it runs past all of them shuts none. Once the front ones are down each open hole lets one more out.",
     name: "A hole caves in",
     thing: "holes",
     sign: (_, at) => figure(HOLES - (at?.now.n ?? 0), [OVER]),
@@ -226,7 +221,6 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     },
     // Nobody is called up where there is no hole left to come out of.
     shows: ({ es, now }, uid, picked) => (picked === MORE_COME && theirs(es).indexOf(uid) >= HOLES - now.n - theirs(es).length ? CHEW : picked),
-    swings: ({ es }) => ({ n: nip(isHard(es)), says: `Each who comes up bites you for ${nip(isHard(es))}.` }),
     at: ({ now }) => now.n / HOLES,
     note: ({ now }) => (now.n === 0 ? null : `${numberWord(HOLES - now.n)} left`),
   },
@@ -246,7 +240,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   },
   "a2-bigger": {
     says: (h) => "He reads two turns, then hits twice a turn. Land on him and he starts over.",
-    rule: (h) => `A Privateer has to read his licence out before he may hit you: two pages, one a turn, and each costs you ${page(h)} health. The next one reads you his first as he comes in. Then he hits twice every turn. Land on him and leave him standing, and he loses his place: no page that turn, and he starts again.`,
+    rule: (h) => `A Privateer has to read his licence out before he may hit you: two pages, one a turn, and each costs you ${page(h)} health. Then he hits twice every turn. Land on him and leave him standing, and he loses his place: no page that turn, and he starts again.`,
     more: (h) => `Each turn he reads costs you ${page(h)} health, but he can't hit you. Your landing has to leave him up: then he reads from the first page again.`,
     name: "He starts again",
     thing: "forms",
@@ -258,7 +252,8 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     place: true,
     opens: (at) => reads(at, PAGES),
     came: (at, uid) => {
-      if (kindOf(at.es, "privateer").includes(uid)) at.now.n = PAGES;
+      // He has all of them before him as her next turn starts.
+      if (kindOf(at.es, "privateer").includes(uid)) at.now.n = PAGES + 1;
     },
     turnStarts: (at) => {
       if (at.es.enc.turn > 1 && reader(at) !== null) reads(at, Math.max(0, at.now.n - 1));
@@ -274,8 +269,6 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     ended: (at, end) => {
       if (end.t === "ride" && readsOn(at)) placeCostsHer(at, page(isHard(at.es)));
     },
-    // The next one reads as he walks in, so the room is never left for nothing.
-    swings: ({ es }) => ({ n: page(isHard(es)), noHit: true, says: `The next one reads you a page as he comes in: you lose ${page(isHard(es))} health.` }),
     attack: (at, uid, as) => (uid === reader(at) && at.now.n === 0 ? { ...as, times: as.times * 2 } : null),
     stands: (at, uid) => (uid !== reader(at) ? [] : at.now.n > 0 ? [{ id: "reading", name: "Reading it out", says: `He hits nobody for ${at.now.n === 1 ? "this turn" : `${numberWord(at.now.n)} turns`}, and each page costs you ${page(isHard(at.es))} health. Land on him and he starts again.`, n: at.now.n }] : [{ id: "read_out", name: "All read out", says: "He hits twice. Land on him and he starts again." }]),
     at: (at) => (reader(at) === null ? 0 : 1 - Math.min(1, at.now.n / PAGES)),

@@ -43,7 +43,7 @@ const tuned = debtTuning(game), capital = (s: string): string => s.charAt(0).toU
 function hisLots(caseId: string): readonly OwnPart[] {
   const god = godOfFight(caseId), act = Number(/^daemon_(\d)/.exec(caseId)?.[1] ?? 0);
   if (god === null) return [];
-  const said = (hard: boolean): readonly string[] => lotsOf(tuned, god, act, hard).map((l) => `${l.n > 1 ? `${numberWord(l.n)} ${NAMES[l.key].many}` : NAMES[l.key].one}: ${healthAt(tuned, l.key, act, "road", hard) * (ONE_BAR.has(l.key) ? l.n : 1)} health${l.n === 1 ? "" : ONE_BAR.has(l.key) ? " in one bar" : " each"}${l.stepsIn > 0 ? `, and ${l.stepsIn} damage as he steps in` : ""}.`);
+  const said = (hard: boolean): readonly string[] => lotsOf(tuned, god, act).map((l) => `${l.n > 1 ? `${numberWord(l.n)} ${NAMES[l.key].many}` : NAMES[l.key].one}: ${healthAt(tuned, l.key, act, "road", hard) * (ONE_BAR.has(l.key) ? l.n : 1)} health${l.n === 1 ? "" : ONE_BAR.has(l.key) ? " in one bar" : " each"}.`);
   const [plain, hard] = [said(false), said(true)];
   return [{ title: "Who comes", lines: [...plain.map((x, i) => (x === hard[i] ? capital(x) : `${capital(x)} On Hard: ${hard[i]}`)), `He has driven out whoever was there. The fight pays what theirs would have paid, and with him down you owe ${gods[god].name} nothing for that gift.`] }];
 }

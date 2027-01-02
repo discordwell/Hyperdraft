@@ -18,14 +18,13 @@
 // - The Collector (the Scab's buyer, 2.12) is a fight about his floor, which the simulation has not: his numbers and
 //   what a mark does are mechanics/line/spots-bosses.ts's.
 
-import type { ActionId, NonEmpty, Op } from "../../../packages/core/src/index.ts";
+import type { ActionId, NonEmpty } from "../../../packages/core/src/index.ts";
 import type { Later, Orders } from "./act1.ts";
 import { actPackOf } from "./act1.ts";
 import type { Foe } from "./act2.ts";
 import { block, castName, foeDefOf, hit, move, onDebt, onLine, summon } from "./act2.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
-import { foe } from "./keys.ts";
-import { LEVEL, REGULAR, STEPS_IN } from "./level.ts";
+import { LEVEL } from "./level.ts";
 import { DEEP } from "../mechanics/line/deep-pool.ts";
 import { OATH_PER } from "../mechanics/line/foes.ts";
 import { COLLECTION, LORD } from "../mechanics/line/spots-bosses.ts";
@@ -164,23 +163,6 @@ const WAVES3: Readonly<Record<string, NonEmpty<NonEmpty<FoeKey>>>> = {
   "a3-famous": [["deep_attendant"], ["seer"]],
 };
 
-/**
- * Whoever steps into a cleared room of Act 3 swings as he comes in: his first hit and `STEPS_IN` of it. He sits their turn out
- * like any foe who has just come in, and she clears a room at one landing: without this, a room cleared each turn is a fight
- * in which nobody ever moves (docs/yard/only-skating/acts.md). The Block she lands with is what meets it, and the sign of who
- * is next in says it from the fight's first turn (`stepsIn`, line/observe.ts). One blow for all of them who do come: a place
- * can keep some away.
- */
-const swingsIn = (foes: NonEmpty<FoeKey>, share: number, steps: number): readonly Op[] =>
-  [...new Set(foes)].flatMap((k): Op[] => {
-    const first = FOES3.find((f) => f.key === k)?.cycle.flatMap((m) => m.does.flatMap((d) => ("hit" in d ? [d] : [])))[0];
-    return first === undefined ? [] : [{ op: "attack", amount: { base: 0, per: Math.round(first.hit * LEVEL[3].plain.hit * steps * share), of: { count: "enemiesNamed", enemy: foe(k) } }, times: 1 }];
-  });
-/** The rooms whose place says itself what stepping in costs her (`swings`, line/spots3.ts): nobody swings as he steps into them. */
-const PLACE_SAYS: ReadonlySet<string> = new Set(["a3-first-brooms", "a3-first-play", "a3-ditch", "a3-blind", "a3-next", "a3-lost", "a3-famous"]);
-/** The room of those who hit hardest as they step in: only whoever comes last does. With both of them 3 of 25 decks fell there (2027-01-01). */
-const LAST_ALONE: ReadonlySet<string> = new Set(["a3-masks"]);
-
 /** The worst each of them does, by the move's name. */
 const WORST: Readonly<Partial<Record<FoeKey, string>>> = { oathless: "Great Swing", critic: "Two Rounds", mummer: "Slam", framer: "Drop the Load", deep_attendant: "Sweep", seer: "Turn Back", deep_trooper: "Bayonet", deep_brute: "Finish the Swing" };
 /** Those moves, the first time each is made: what whoever comes later opens on. He has it over his head as he steps in, and she has the whole turn to fell him. */
@@ -188,10 +170,7 @@ const AT_THEIR_WORST: Readonly<Partial<Record<FoeKey, ActionId>>> = Object.fromE
   FOES3.flatMap((f) => (WORST[f.key] === undefined ? [] : [[f.key, foeDefOf(f).pattern.actions.find((a) => a.name === WORST[f.key])!.id]])),
 );
 const comeIn = (rooms: typeof WAVES3): Readonly<Record<string, readonly Later[]>> =>
-  Object.fromEntries(Object.entries(rooms).map(([k, waves]) => [k, waves.map((foes, i) => ({ foes, opensOn: AT_THEIR_WORST, ...(PLACE_SAYS.has(k) || (LAST_ALONE.has(k) && i === 0) ? {} : { onIn: { regular: swingsIn(foes, REGULAR.hit[3], STEPS_IN[3].regular), hard: swingsIn(foes, 1, STEPS_IN[3].hard) } }) }))]));
-
-/** So much of their first hit, for those who step into a hard fight's rooms: more of them come, and the place asks for its own beside them. */
-const glancing = (foes: NonEmpty<FoeKey>, share: number): NonNullable<Later["onIn"]> => ({ regular: swingsIn(foes, REGULAR.hit[3], share), hard: swingsIn(foes, 1, share) });
+  Object.fromEntries(Object.entries(rooms).map(([k, waves]) => [k, waves.map((foes) => ({ foes, opensOn: AT_THEIR_WORST }))]));
 
 /**
  * Who comes later in the hard fights and to the lord. Health asks nothing of a line that multiplies, so these ask it how
@@ -199,11 +178,9 @@ const glancing = (foes: NonEmpty<FoeKey>, share: number): NonNullable<Later["onI
  * comes in, so the turn he is met on is the one that has to answer it.
  */
 const LATER3: Readonly<Record<string, readonly Later[]>> = {
-  // Four knights, one behind the other: a cleared room brings the next. Each does something else as he steps in: this one
-  // has his sword half round, and what the two after him do is their place's (line/spots-hard.ts).
-  "a3-oath": [{ foes: ["oathless"], opensOn: AT_THEIR_WORST, onIn: glancing(["oathless"], 0.43) }, { foes: ["oathless"], opensOn: AT_THEIR_WORST }, { foes: ["oathless"], opensOn: AT_THEIR_WORST }],
+  // Four knights, one behind the other: a cleared room brings the next.
+  "a3-oath": [{ foes: ["oathless"], opensOn: AT_THEIR_WORST }, { foes: ["oathless"], opensOn: AT_THEIR_WORST }, { foes: ["oathless"], opensOn: AT_THEIR_WORST }],
   // The two who carried it are down, the gallery's own come for her with their blades up, and then the next two carriers.
-  // What clearing a room costs is their place's, and nobody swings as he comes.
   "a3-private": [{ foes: ["deep_attendant", "deep_attendant"] }, { foes: ["mummer", "framer"], opensOn: AT_THEIR_WORST }],
 };
 

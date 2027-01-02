@@ -40,7 +40,6 @@ import type { Later, Orders } from "./act1.ts";
 import { LEVY, ROLE, actPackOf, actsOf } from "./act1.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
 import { FOES, foe } from "./keys.ts";
-import { LEVEL, REGULAR, STEPS_IN } from "./level.ts";
 
 // ---- a foe's moves ----------------------------------------------------------------------------------------------------
 
@@ -281,19 +280,6 @@ const WAVES2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a2-gap": ["front_trooper", "front_trooper"],
 };
 
-/**
- * Who swings as he steps in: `STEPS_IN` of his first hit at the act's level. A turn that clears a room is otherwise a turn nobody
- * moves in, so a deck that fells them as they come pays nothing, and one that is a few points short pays all of it. The
- * Block she lands with meets it, and the sign of who is next in says it from the fight's first turn (as in Act 3, act3.ts).
- * Not where the place says otherwise: a Privateer in More Licences reads his licence out first. Nor in The Field Kitchen
- * and The Crater, whose own rules hold her there for some turns already: a person's habits lost 42 and 36 health in them.
- */
-const SWINGS_IN: ReadonlySet<string> = new Set(["a2-gap", "a2-gravy", "a2-larder", "a2-trench", "a2-air", "a2-seal", "a2-debt", "a2-fees", "a2-rubble"]);
-const swingsIn = (foes: NonEmpty<FoeKey>, level: number): readonly Op[] =>
-  [...new Set(foes)].flatMap((k): Op[] => {
-    const first = FOES2.find((f) => f.key === k)?.cycle.flatMap((m) => m.does.flatMap((d) => ("hit" in d ? [d.hit] : [])))[0];
-    return first === undefined ? [] : [{ op: "attack", amount: { base: 0, per: Math.round(first * level), of: { count: "enemiesNamed", enemy: foe(k) } }, times: 1 }];
-  });
 /** Who comes later where more than one lot does. On the road, a hard fight, each climbs up at the end she has emptied. */
 const LATER2: Readonly<Record<string, readonly Later[]>> = {
   // As many as there are open holes, and twice: whoever runs past them all meets them again (mechanics/line/spots2.ts).
@@ -305,14 +291,8 @@ const LATER2: Readonly<Record<string, readonly Later[]>> = {
  * next steps in beside him, and one more comes than on Regular. Each is of a kind that stands there from the start.
  */
 const THIRD2: Readonly<Record<string, FoeKey>> = { "a2-fees": "privateer", "a2-gravy": "bought", "a2-larder": "brute", "a2-seal": "front_trooper", "a2-debt": "bought", "a2-air": "bought", "a2-trench": "brute" };
-/** What a lot hits her for there as it steps in, once for all who come together. */
-export const BESIDE2 = 15;
 const comeIn = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> =>
-  Object.fromEntries(Object.entries(rooms).map(([k, foes]) => {
-    const third = THIRD2[k], once: readonly Op[] = [{ op: "attack", amount: BESIDE2, times: 1 }];
-    const onIn = { regular: swingsIn(foes, LEVEL[2].plain.hit * REGULAR.hit[2] * STEPS_IN[2]), hard: third === undefined ? swingsIn(foes, LEVEL[2].plain.hit * STEPS_IN[2]) : once };
-    return [k, [{ foes, ...(SWINGS_IN.has(k) ? { onIn } : {}) }, ...(third === undefined ? [] : [{ foes: [third] as const, onHard: true as const, onIn: { regular: [], hard: once } }])]];
-  }));
+  Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes }, ...(THIRD2[k] === undefined ? [] : [{ foes: [THIRD2[k]] as const, onHard: true as const }])]]));
 
 /** He has hold of her, holds his iron plate before him, and then he bites: the bite is told a turn before by the plate. */
 const PLATED = ["Grab", "Plate Up", "Take a Bite"] as const;

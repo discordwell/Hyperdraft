@@ -32,15 +32,6 @@ export const LEVEL: Readonly<Record<1 | 2 | 3, Readonly<Record<Rank, ActLevel>>>
   2: { plain: { hp: 4, hit: 1.7, later: 4 }, elite: { hp: 5, hit: 1.9 }, boss: { hp: 5, hit: 1.6 } },
   3: { plain: { hp: 6.2, hit: 1.5, later: 5 }, elite: { hp: 4.8, hit: 1.75 }, boss: { hp: 9.5, hit: 2.4 } },
 };
-/**
- * What whoever steps into a cleared room of Act 2 or 3 hits for as he does (act2.ts, act3.ts), of his first hit. In Act 2 a
- * tap, for she has just done what a room asks. In Act 3 a blow in earnest, which NEXT IN shows from the fight's first turn and
- * her Block meets: a strong deck clears a room a turn, so nobody who stands there gets to hit it. With a tap there too (0.3,
- * until 2027-01-01) all that cost it health were prices of 1 to 6 past its Block, four a fight (level.md, "Act 3 without the
- * small losses"). On Hard it is higher since 2027-01-02, and as high as it goes
- * with every such blow under 60 (level.md, "Hard, set anew").
- */
-export const STEPS_IN = { 2: 0.4, 3: { regular: 3, hard: 4.3 } } as const;
 const rankOf = (def: EnemyDef): Rank => (def.role === "boss" || def.role === "elite" ? def.role : "plain");
 
 /**

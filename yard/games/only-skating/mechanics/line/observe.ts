@@ -425,10 +425,10 @@ function stepsIn(es: EncSim, wave: number, come: readonly EnemyId[]): number {
   }, 0);
 }
 
-/** What an end of her turn says that leaves one of them (`stepsInBeside`): who is next steps in beside him, and hits her. */
+/** What an end of her turn says that leaves one of them (`stepsInBeside`): who is next steps in beside him. */
 function besideWords(es: EncSim, s: LineState, landing: Landing | null = null): string {
-  const { next, nextSwing } = nextIn(es, s, landing), n = next.reduce((sum, x) => sum + x.n, 0);
-  return `${nextOnTurn(es) === null ? `One is left: ${stepIn(n)}` : capitalize(stepIn(n))} and ${n === 1 ? "hits" : "hit"} you for ${nextSwing}.`;
+  const n = nextIn(es, s, landing).next.reduce((sum, x) => sum + x.n, 0);
+  return `${nextOnTurn(es) === null ? `One is left: ${stepIn(n)}` : capitalize(stepIn(n))}.`;
 }
 
 /** Those of a wave still to come who do come (a place can keep some away, spot-verbs.ts `onlyCome`). */

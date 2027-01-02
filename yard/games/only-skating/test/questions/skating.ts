@@ -580,15 +580,12 @@ export const PROOFS: Proofs = {
   },
   "no-grinds": {
     says: "fact",
-    shows: "roped, a grind cannot be played and a flip can; next turn the grind can; at the ledges of Act 3 a room cleared with spins has her roped off spins",
+    shows: "roped, a grind cannot be played and a flip can; next turn the grind can",
     run: () => {
       const s = marked(start({ hand: ["fifty_fifty", "kickflip"] }), { roped: true });
       const can = (x: GameState, k: string): boolean => legal(x).includes(`play:${inHand(game, x, k)[0]}`);
       expect([can(s, "fifty_fifty"), can(s, "kickflip")]).toEqual([false, true]);
       expect(lineIn(game, plays(rides(s), ["fifty_fifty"])).cards).toHaveLength(1);
-      const ledges = fightOf(game, fight("a3-ledges"), ["ollie", "three_sixty", "fifty_fifty", "ollie", "ollie"], { act: 3, hp: 900 });
-      const spun = plantHand(game, lands(lined(ledges, 1_000_000, { spin: 3 })), ["three_sixty", "fifty_fifty"], 9);
-      expect([can(spun, "three_sixty"), can(spun, "fifty_fifty")]).toEqual([false, true]);
     },
   },
   "what-times-means": {

@@ -91,6 +91,8 @@ The page is public, as `BRIEF.md` is, where every line stands with its context. 
 - A strong card that no test player takes "is a failure of the agent harness". (12-25) A thin deck has a worth too: "if you have an idea of how good each card is and you're drawing your more valuable cards every turn it increases value".
 - "How do you learn to play? How do you develop strategies for these things?" (12-29) What agents did with that, and that nobody was seen to get better: `docs/school/` on the branch `cards/school`.
 - Damage in small coins, every turn: "I find some of the chip damage in Act 3 to be a bit tiresome, though it'll need to be balanced around." And not none: "we can have it occasionally but it's annoying so we should have it be limited". (12-31, Only Skating)
+- A blow for whoever clears a room, met only by Block: "It's like you just accepted that the player is going to be dealing board-clearing damage and settled for whacking them over the head if they don't tank up". (01-01, Only Skating)
+- Enemies that only answer: "we need to not have enemies that do fucking nothing when you don't". (01-01, Only Skating)
 - Power now and the price later is liked where the price is seen coming: "I actually kinda liked the 'play now pay later' though it'll warn you if you're going to take the boon right before!" A few fights are free, then places on the map carry a hazard one can go round. (12-31, Only Skating)
 
 **Played many times**

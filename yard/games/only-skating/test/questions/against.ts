@@ -202,8 +202,8 @@ export const PROOFS: Proofs = {
     },
   },
   "new-ones-hit": {
-    says: "fact",
-    shows: "Brother Many felled brings two in who do nothing that turn and hit on the next; in most fights of Act 2 with somebody still to come, and in some of Act 3's, clearing the room costs health with no Block and none with it",
+    says: "no",
+    shows: "Brother Many felled brings two in who do nothing that turn and hit on the next, and in no fight of the first three acts does clearing the room cost health that the place doesn't ask for the landing (test/arrives.test.ts); on Hard the next one comes beside the last of a room",
     run: () => {
       const robe = lands(lined(room("a1-under-robe"), HUGE));
       expect([enemies(robe).length, hp(robe)]).toEqual([2, 1e9]);
@@ -212,13 +212,8 @@ export const PROOFS: Proofs = {
       const called = rides(rides(rides(room("a1-example"))));
       expect(enemies(called).map((e) => e.enemy)).toEqual([foe("marshal"), foe("trooper")]);
       expect([hitsOn(rides(rides(room("a1-example")))).length, hitsOn(called).length]).toEqual([1, 3]);
-      const hit = (act: number) => FIGHT_KEYS.filter((k) => FIGHTS[k]!.act === act && game.content.cases[fight(k)]!.waves.length > 0).filter((k) => {
-        const [bare, wall] = [0, 9999].map((block) => clears(room(k, { block })));
-        return bare != null && hp(bare) < 1e9 && hp(wall!) === 1e9;
-      });
-      expect(hit(1)).toEqual([]);
-      expect(hit(2).length).toBeGreaterThan(5);
-      expect(hit(3).length).toBeGreaterThan(1);
+      const one = (hard: boolean): number => enemies(rides(only(room("a2-larder", { hard }), (e) => e.origin === "s0"))).length;
+      expect([one(false), one(true)]).toEqual([1, 2]);
     },
   },
   "fight-with-no-name": {

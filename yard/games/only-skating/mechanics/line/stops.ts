@@ -7,7 +7,6 @@ import type { CaseDef, CaseId, Difficulty, Game, MapStopView, MapView, RunState 
 import { LAST_STOP, andList, capitalize } from "../../../../packages/core/src/index.ts";
 import type { PartyId, SpotShape } from "../../bible/story.ts";
 import { parties } from "../../bible/story.ts";
-import { BESIDE2 } from "../../content/act2.ts";
 import { FIGHTS, FIGHT_KEYS, FOES, fight, wayOf } from "../../content/keys.ts";
 import { PARTS } from "../../content/parts.ts";
 import type { ActMarks, CaseLine, Kind, LineRun } from "../types.ts";
@@ -187,7 +186,7 @@ export function placeDoes(g: Game, s: Named, reads: StopReads): readonly string[
   return [
     ...(trick !== null ? [trick.says] : kinds.length === 0 ? [] : [`The spot helps ${kinds.map((k) => KIND_SAID[k]).join(" and ")} tricks: ${kinds.map((k) => `${KIND_SAID[k]} for ${KIND_GIVES[k]}`).join(", ")}.`]),
     // Where on Hard the next ones don't wait for the room to be empty: what no other room does to her is known before she goes in.
-    ...(reads.hard && key !== null && rowOf(key)?.beside === true ? [`With only one left, whoever is next steps in and hits you for ${BESIDE2}.`] : []),
+    ...(reads.hard && key !== null && rowOf(key)?.beside === true ? ["With only one left, whoever is next steps in."] : []),
   ];
 }
 
