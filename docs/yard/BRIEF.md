@@ -7300,6 +7300,8 @@ More on the music, the same evening, once the songs were being made:
 
 > were they there?
 
+> it should be like the whole background redrawn in skate graphic colors, plus the beaten enemy
+
 - **People and machines keep one scale.** A ship is as large as its story says it is, and whoever sits in it is as small as that makes them. A head that fills the window turns a gunship into a toy.
-- **The skate graphic comes at every won fight.** It had been built for the game's very last opponent alone, out of "when you beat the last enemy"; the owner meant the last enemy of each fight.
+- **The skate graphic comes at every won fight.** It had been built for the game's very last opponent alone, out of "when you beat the last enemy"; the owner meant the last enemy of each fight. Each picture is that fight's own place, drawn again whole in a deck graphic's few flat colours, with that fight's own enemy beaten in it.
 - **Decided by the coordinator:** the ship is 45 metres long; its bridge is a band of some forty small panes, as it is seen from inside on the page before; a knight reaches the hub of one of its wheels. Gemini and our own painter each paint the four panels, and the owner picks.

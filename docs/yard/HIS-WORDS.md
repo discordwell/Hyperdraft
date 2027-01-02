@@ -158,6 +158,7 @@ The page is public, as `BRIEF.md` is, where every line stands with its context. 
 - Who comes for whom is of his kind: a collector in a long coat was "a bit out of character" for the gods of slaughter, schemes, rot and excess; "it should look like one of the daemons of their god". (12-31, Only Skating)
 - A figure whose type everybody knows is that type at the first look, with its gear: "space marines need to look more like space marines [...] carrying bolters and power weapons and with some chapter heraldry". (12-31, Only Skating) And what is strange has a cause one could see: "she should be wearing her collar so it's actually plausible that a light source could cast that shadow."
 - One scale for people and machines: "velvet looks disproportionately large in the cockpit and therefore it kinda looks dumb". (01-02, Only Skating)
+- A won fight ends on a skate graphic: "it should be like the whole background redrawn in skate graphic colors, plus the beaten enemy". (01-02, Only Skating)
 - A name goes when it has kept the wrong company: "we're renaming him The Collector; Lord Alabaster got too many dumb mime / circus slop enemies". (12-31, Only Skating)
 
 **The story**
