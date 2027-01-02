@@ -21,8 +21,12 @@ import { PAD, RATE, type SongCut, type SongCuts } from "../../packages/shell/src
 
 /** How loud each is over its whole length, LUFS, as the shell's other tracks are (skin.ts `musicLufs`), and its true peak, dBTP. */
 const LOUD = { lufs: -18, peak: -2 } as const;
-/** About how long the first piece is, which the page waits for, and every other at the most, s: on a slow line each comes while the one before it is heard. */
-const FIRST = 6, PIECE = 12;
+/**
+ * About how long a piece is that is heard while the first pictures of a visit come, and till when that is; and every other at the
+ * most, s: each comes while the one before it is heard. Measured at 1.5 Mbit/s (2027-01-02): with pieces of 9 and 20 s a title's song
+ * held up the first fight's pictures by 14 %.
+ */
+const FIRST = { piece: 6, till: 24 } as const, PIECE = 12;
 /** Up to where it may go on from, s from its start; how much of its end it may lose, s, where its take does not say; and the stretch that is laid beside another, before the place and after it, s: of what strikes, and of its chords, which are slower. */
 const BACK = { to: 48 } as const, LOSES = 50, BESIDE = { before: 1.5, after: 4.5 } as const, CHORDS = { before: 2, after: 7 } as const;
 /** What a difference of its chords weighs beside one of what strikes, and a second of its end that is never heard. */
@@ -174,28 +178,28 @@ function strongest(h: Float32Array, from: number, to: number): number {
 }
 
 /** How far from where a piece would end at even lengths it may, s; what of the song is laid beside what comes after it there, s; and how near the most unlike of these places another counts as well. */
-const NEAR = 3.5, NEWS = 2.5, AS_NEW = 0.85;
+const NEAR = { first: 1.2, piece: 3.5 } as const, NEWS = 2.5, AS_NEW = 0.85;
 /** Where something begins near `at`, frames: what follows is unlike what was before, and it is the strongest stroke about there. */
-function beginsNear(h: Float32Array): (at: number) => number {
+function beginsNear(h: Float32Array): (at: number, within: number) => number {
   const n = h.length / BANDS, begins = strokes(h), sum = new Float64Array((n + 1) * BANDS), span = NEWS * FRAMES;
   for (let f = 0; f < n; f++) for (let b = 0; b < BANDS; b++) sum[(f + 1) * BANDS + b] = sum[f * BANDS + b]! + h[f * BANDS + b]!;
   const news = (f: number): number => Math.sqrt(Array.from({ length: BANDS }, (_, b) => ((sum[(f + span) * BANDS + b]! - 2 * sum[f * BANDS + b]! + sum[(f - span) * BANDS + b]!) / span) ** 2).reduce((x, y) => x + y, 0) / BANDS);
-  return (at) => {
+  return (at, within) => {
     const all: { readonly f: number; readonly news: number }[] = [];
-    for (let f = Math.max(span, Math.round(at - NEAR * FRAMES)); f < Math.min(n - span, at + NEAR * FRAMES); f++) all.push({ f, news: news(f) });
+    for (let f = Math.max(span, Math.round(at - within * FRAMES)); f < Math.min(n - span, at + within * FRAMES); f++) all.push({ f, news: news(f) });
     const most = Math.max(...all.map((x) => x.news));
     return all.filter((x) => x.news >= AS_NEW * most).reduce((best, x) => (begins[x.f]! > begins[best.f]! ? x : best)).f;
   };
 }
 
 /** Its pieces' ends, samples: at each of `ends`, and so often between them that none is much longer than it may be, where something begins (`near`). */
-function pieces(ends: readonly number[], near: (at: number) => number): readonly number[] {
-  const all = [...new Set(ends)].sort((a, b) => a - b), out = [0], snap = (at: number): number => Math.round((near((at * FRAMES) / RATE) * RATE) / FRAMES);
-  for (const [i, end] of all.entries()) {
-    const begin = i === 0 ? 0 : all[i - 1]!, first = begin === 0 && end > FIRST * 1.5 * RATE ? snap(FIRST * RATE) : begin;
-    if (first > begin) out.push(first);
-    const n = Math.max(1, Math.ceil((end - first) / (PIECE * RATE)));
-    for (let k = 1; k < n; k++) out.push(snap(first + ((end - first) * k) / n));
+function pieces(ends: readonly number[], near: (at: number, within: number) => number): readonly number[] {
+  const all = [...new Set(ends)].sort((a, b) => a - b), out = [0], snap = (at: number, within: number): number => Math.round((near((at * FRAMES) / RATE, within) * RATE) / FRAMES);
+  for (const end of all) {
+    // No piece under half of one that is heard first.
+    for (let at = out.at(-1)! + FIRST.piece * RATE; at < FIRST.till * RATE && end - at > (FIRST.piece * RATE) / 2; at = out.at(-1)! + FIRST.piece * RATE) out.push(snap(at, NEAR.first));
+    const begin = out.at(-1)!, n = Math.max(1, Math.ceil((end - begin) / (PIECE * RATE)));
+    for (let k = 1; k < n; k++) out.push(snap(begin + ((end - begin) * k) / n, NEAR.piece));
     out.push(end);
   }
   return out;
