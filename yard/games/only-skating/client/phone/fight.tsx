@@ -103,6 +103,7 @@ import type { Fallen, FightLayout, FightMech, LineView, Shape, SkateObs } from "
 import { DROP, END, ZONE, mechOf, pageObs } from "../shape.tsx";
 import { endsOnTheCook } from "../stop-figure.tsx";
 import { FightEnds } from "../last.tsx";
+import { WinPrint, isWon, lastOf } from "../win-print.tsx";
 import { usePaceVars } from "../pace.ts";
 import { useStrips } from "../under.ts";
 import type { HandCard } from "../table.tsx";
@@ -596,6 +597,7 @@ export function PhoneFight(props: Props) {
       {counted.thing !== null && <Pours landed={counted.landed} paid={m.paid ?? null} at={counted.thing} unit={PHONE_UNIT} />}
       <WayUp landed={counted.landed} obs={counted.obs} />
       <FightEnds ends={m.ends ?? null} layout={asTheyStand(l, m)} falls={falls} />
+      <WinPrint fight={String(enc.case.id)} won={isWon(m)} at={lastOf(foes, l)} />
       <BlowMarks layout={l} wide={box.size.w} unit={PHONE_UNIT} landed={counted.landed} obs={o} />
       <WillHit hits={hits} />
       <PayFlight paid={m.paid ?? null} phone />
