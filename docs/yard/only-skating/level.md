@@ -18,7 +18,17 @@ What Hard is meant to be, what makes it so, and what was tried. The numbers live
 On Regular a newcomer reaches Act 2 on a first or second try, and of 100 first runs by somebody who knows such games about
 30 to 40 are won ([Regular](#regular)).
 
-**Now:** played on from the arrivals at Act 3 of forty runs on Hard, somebody who knows the genre wins 7 of 18, about 17 of 100 runs. The strongest wins 8 of the 12 that were played to their end (five more took too long to count): more than is wanted, and what is missing is missing at the end, where it loses nobody at the Last Park ([Open](#open)).
+**Now** (2 January 2027, whole runs; those that a test player thinks about for more than half an hour are left out, one of forty of the one who knows the genre and up to five of twelve of the strongest):
+
+| | won | ended in Act 1 | Act 2 | Act 3 | at the Last Park |
+|---|---|---|---|---|---|
+| Hard, knows the genre | 6 of 40 | 8 | 16 | 5 | 5 |
+| Hard, the strongest | 10 of 21 | 3 | 3 | 2 | 3 |
+| Regular, knows the genre | 16 of 39 | 0 | 10 | 8 | 5 |
+| Regular, the strongest | 6 of 7 | 0 | 1 | 0 | 0 |
+
+So Regular is where it should be, and Hard is for somebody who knows the genre, who falls mostly to the last fights of Acts 1 and 2. For the strongest Hard is kinder than wanted: a fight of Act 3 costs it 6 health, and its decks are finished
+by then ([Open](#open)). What an ordinary fight takes and how long it lasts, Acts 1, 2 and 3: on Hard 3.9 health in 3.0 turns, 6.5 in 3.2, 5.6 in 3.9 from the one who knows the genre; on Regular 0.7 in 2.0, 3.7 in 2.7, 7.6 in 3.9. Act 3's two hard fights have been made a little harder since these runs.
 
 ## What stands
 
@@ -102,7 +112,6 @@ no Block helps against are one plain room's own, the price tag at Attendants on 
 **Counted** (the strongest test player and one who knows only the genre, each with twelve decks as they come to the act, every room from the same doors, Hard, nobody owed; `players/blows.ts --rooms`):
 a landing is for about 300 and fells one; a plain fight costs 4 health and 4 turns, most of them nothing and the dearest 48. Nine tenths of what is lost is a foe's move that stood over him for the whole of her turn, or the price tag;
 the rest is what her own cards and gifts ask. The five decks that end their turns with the least Block (10 to 18) live by felling and pay 6 a fight (14 at the most), the seven with a wall of it (65 and more) pay 3.
-Played on through the act: a plain fight costs the one who knows the genre 5.0 health in 3.8 turns, a hard one 5.8 in 4.6, the last 26 in 3.7; the strongest 2.4 in 2.9, 2.9 in 3.0 and 15 in 2.9.
 
 *The numbers to turn:* `LEVEL[3].plain.later` for the hard blows and `hit` for the jabs; then who comes, in `WAVES3`. Health asks nothing of a line that multiplies.
 
@@ -242,6 +251,9 @@ on 23 December 2026 can't be set beside a later one.
 
 - The plain Fight on the map is never the right stop on Hard: going to one wherever there is one won 3 of 19 starts where the
   strongest way wins 14. It pays too little.
+- Hard asks too little of the strongest: 10 of 21 where 20 to 30 of 100 are wanted. Its hard fights of Act 3 cost it 1.4 health, for it ends its turns with 50 Block. Harder blows end the others first; what would
+  ask it something is a rule that a wall of Block is no answer to, seen a turn ahead like the rest.
+- On Hard 16 of 40 runs of the one who knows the genre end in Act 2, 14 of them at its last fight, which they come to with 50 health of 70.
 - Finished decks win the Last Park in one to three turns whatever its numbers are, so if it is to ask the strongest more, it takes a rule and not a number ([above](#the-last-parks-hits)).
 
 ## A trick again is worth less
