@@ -48,7 +48,7 @@ function toTell(parts: readonly BillPart[], noGrip: boolean, keeps: boolean, aga
 }
 const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 /** What is said of it: one sentence, or two. */
-const toldLine = (w: Told, parts: readonly BillPart[], keeps: string, goes: string | null, again: string | null): string => (w === "again" ? again! : w === "keeps" ? `Ride on, and they have their turn, but ${goes === null ? "your line stays." : lower(goes)} It hits for ${keeps} next turn, with your next tricks on top.` : w === "falls" ? fallLine(parts) : partLine(parts.find((p) => p.why === w)!));
+const toldLine = (w: Told, parts: readonly BillPart[], keeps: string, goes: string | null, again: string | null): string => (w === "again" ? again! : w === "keeps" ? `Ride on, and ${goes === null ? "your line stays." : lower(goes)} It hits for ${keeps} next turn, and new tricks go on top.` : w === "falls" ? fallLine(parts) : partLine(parts.find((p) => p.why === w)!));
 
 /** So long it has stood there before a press says that it was read, in ms. */
 const READ_MS = 1500;

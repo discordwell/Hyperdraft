@@ -28,7 +28,7 @@ export function sumStands(tail: readonly SeenPart[], stands: boolean): Sum {
 /** Where the first of them has what they close in for: its right end, before his feet. */
 const before = (l: Pick<FightLayout, "foes">): number => Math.min(...l.foes.map((f) => f.feet.x - f.height * 0.2));
 /** A note narrower than this is a column of single words: it waits for a fight with more room. */
-const NOTE_LEAST = { desk: 230, phone: 150 } as const;
+const NOTE_LEAST = { desk: 230, phone: 165 } as const;
 /** What of the floor beside her that leaves for a note, or null where it is too narrow for one. */
 export function floorBeside(floor: Floor, sum: Sum, l: Pick<FightLayout, "foes" | "u">, form: Form): Floor | null {
   const w = sum.closes === undefined ? floor.w : Math.min(floor.w, before(l) - partWide(sum.closes, SIZE[form].h) * l.u - 2 * SIZE[form].off * l.u - floor.x);
