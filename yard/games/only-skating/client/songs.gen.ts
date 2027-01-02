@@ -2,7 +2,7 @@
 
 import type { SongCuts } from "./song.ts";
 
-export const SONGS: Readonly<Record<string, SongCuts>> = {
+export const SONGS = {
   "title-1": {
     from: 2,
     to: 9,
@@ -285,4 +285,4 @@ export const SONGS: Readonly<Record<string, SongCuts>> = {
       { samples: 909188, webm: [1854742, 229637], m4a: [1952906, 233861] },
     ],
   },
-};
+} as const satisfies Readonly<Record<string, SongCuts>>;

@@ -3,7 +3,7 @@
 //   node games/only-skating/audio/songs.ts <folder> [<song> ...]
 //
 // Each `<folder>/<song>.wav` becomes one file in two formats (songs/<song>.webm and .m4a, beside this file: the site's build takes yard/ and the folder of the paintings along and nothing else of art-runs/, and the first sixteen songs went live without a sound, 2027-01-02)
-// and its pieces in client/songs.gen.ts. A further song is its wav, its name in client/tune.ts `SONGS`, and this run with that name;
+// its pieces in client/songs.gen.ts, and its files in client/song-files.gen.ts, by which a build that has one of them not fails. A further song is its wav, its name in client/tune.ts `SONGS`, and this run with that name;
 // another take of one is its wav laid over the last and the same run.
 //
 // A song is heard whole, and goes round where no other follows, without a hole: where it leaves off and where it goes on from are found,
@@ -29,7 +29,7 @@ const WEIGHS = { chords: 1.5, lost: 0.006 } as const;
 /** What a place is listened to by: frames a second, the window, samples at `HEARS`, and bands. */
 const FRAMES = 100, HEARS = 12_000, WINDOW = 512, BANDS = 24, LONG = 4096, TONES = 12;
 
-const OUT = resolve(import.meta.dirname, "songs"), TABLE = resolve(import.meta.dirname, "../client/songs.gen.ts");
+const OUT = resolve(import.meta.dirname, "songs"), TABLE = resolve(import.meta.dirname, "../client/songs.gen.ts"), FILES = resolve(import.meta.dirname, "../client/song-files.gen.ts");
 
 function ffmpeg(args: readonly string[], input?: Buffer): { readonly out: Buffer; readonly said: string } {
   const r = spawnSync("ffmpeg", ["-nostdin", "-hide_banner", "-y", ...args].filter((a) => input === undefined || a !== "-nostdin"), { ...(input === undefined ? {} : { input }), maxBuffer: 1 << 30 });
@@ -220,4 +220,7 @@ try {
   rmSync(tmp, { recursive: true });
 }
 const line = (c: SongCut): string => `      { samples: ${c.samples}, webm: [${c.webm.join(", ")}], m4a: [${c.m4a.join(", ")}] },`;
-writeFileSync(TABLE, `// Written by audio/songs.ts: where each song goes round, where it is strongest, and its pieces. Not by hand.\n\nimport type { SongCuts } from "./song.ts";\n\nexport const SONGS: Readonly<Record<string, SongCuts>> = {\n${ALL.flatMap((s) => (made[s] === undefined ? [] : [`  ${JSON.stringify(s)}: {\n    from: ${made[s].from},\n    to: ${made[s].to},\n    strong: ${made[s].strong},\n    cuts: [\n${made[s].cuts.map(line).join("\n")}\n    ],\n  },`])).join("\n")}\n};\n`);
+const there = ALL.filter((s) => made[s] !== undefined), SAID = "// Written by audio/songs.ts";
+writeFileSync(TABLE, `${SAID}: where each song goes round, where it is strongest, and its pieces. Not by hand.\n\nimport type { SongCuts } from "./song.ts";\n\nexport const SONGS = {\n${there.map((s) => `  ${JSON.stringify(s)}: {\n    from: ${made[s]!.from},\n    to: ${made[s]!.to},\n    strong: ${made[s]!.strong},\n    cuts: [\n${made[s]!.cuts.map(line).join("\n")}\n    ],\n  },`).join("\n")}\n} as const satisfies Readonly<Record<string, SongCuts>>;\n`);
+const named = (s: string, kind: string): string => `${s.replaceAll("-", "_")}_${kind}`;
+writeFileSync(FILES, `${SAID}: the songs' files. Each is imported by its name, so that a build without it fails: the site's was made once with none of them, and the page went on without a word (2027-01-02). Not by hand.\n\n${there.flatMap((s) => ["webm", "m4a"].map((kind) => `import ${named(s, kind)} from "../audio/songs/${s}.${kind}?url";\n`)).join("")}import type { SongFiles } from "./song.ts";\nimport type { SONGS } from "./songs.gen.ts";\n\nexport const FILES: Readonly<Record<keyof typeof SONGS, SongFiles>> = {\n${there.map((s) => `  ${JSON.stringify(s)}: { webm: ${named(s, "webm")}, m4a: ${named(s, "m4a")} },`).join("\n")}\n};\n`);
