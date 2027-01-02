@@ -352,6 +352,10 @@ body:has([data-peek-of]) [data-region="lesson"][data-form="phone"] button { opac
    came down there once more ended the lesson (played by thumb, 2026-12-24). It hangs by the page and not by the box, so nothing may move the box by a transform. */
 [data-region="lesson"] [data-is="skip"] { position: fixed; top: 10px; right: 12px; background: var(--paper); color: var(--on-paper); box-shadow: 2px 3px 6px var(--shadow); }
 [data-region="lesson"][data-form="phone"] [data-is="skip"] { top: 2px; right: 6px; }
+/* On the smallest phones a sign in the corner and a button of the lesson are 36 px high: a thumb has 44 and more, under the one and round the other. */
+[data-form="phone"] ${CORNER} button, [data-region="lesson"][data-form="phone"] button:not([data-is="skip"]) { position: relative; }
+[data-form="phone"] ${CORNER} button::after { content: ""; position: absolute; inset: 0 0 -9px; }
+[data-region="lesson"][data-form="phone"] button::after { content: ""; position: absolute; inset: -6px -4px; }
 [data-region="lesson"][data-form="phone"][data-low][data-waits] { transform: none; left: 0; right: 64px; margin-inline: auto; }
 /* While she lands, the sum at her side (sum.tsx) is the only one: the stone is empty (the owner's sheet, 2026-12-24). It goes out, and
    what the new turn has on the bar is there with the rest of its numbers: fading in, it was not there yet in somebody's look (2026-12-27). */
