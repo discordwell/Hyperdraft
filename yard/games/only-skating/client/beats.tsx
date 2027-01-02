@@ -61,8 +61,8 @@ import { DIPPED, HAULS, PAST } from "../mechanics/line/spots-bosses.ts";
 import { CASTS, SIGNS } from "../mechanics/line/spots-hard.ts";
 import { HALF } from "../mechanics/debt/daemons.ts";
 import { MARK_COMES } from "./mark-hangs.tsx";
-import { BOOT, DIE, GONG, GULPS, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
-import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, TURNS_OVER, fallsBy, guards, goesRound, inLine, isFall, leavesBy, slam, trickFor } from "./skin/plays.ts";
+import { BOOT, DIE, GONG, GULPS, LEAVES, RISE, STRIKES, STRIKES_AT, isBelow, staysPut } from "./skin/below/names.ts";
+import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, fallsBy, guards, goesRound, inLine, isFall, leavesBy, slam, trickFor } from "./skin/plays.ts";
 import type { Downed } from "./skin/tricks.ts";
 import { LET_OFF_MS } from "./let-off.tsx";
 import { ROUNDS, firstRound, roundMs } from "./rounds.ts";
@@ -245,8 +245,6 @@ function bootOf(foes: readonly Stands[], at: At): Stands | undefined {
  * (the blow is seen to land), and how much of it is watched before the replay goes on; a click cuts it short.
  */
 const END = { ms: 1250, after: 140, watched: 1100 } as const;
-/** The Pay Wagon goes over on its side: its two knocks are those of `boss.falls`, 700 and 1100 ms after the blow (skin/cutouts/foes.ts). */
-const WAGON_END = { ms: TURNS_OVER.ms, after: 140, watched: 1360 } as const;
 /** The Great No's hammer on his floor, from the lift of it to when he stands at rest again, and a sign that whips down at her, ms at Normal. A sign swings up as the hammer falls, and what comes next waits only for the first of that. */
 const HAMMER = 900, WHIP = 420;
 const SIGN_UP = { ms: 620, seen: 260 } as const;
@@ -265,11 +263,10 @@ export const PAID = { after: 500, ms: 2000, waits: 250 } as const;
  */
 function endOf(uid: number, cue: EventCue, at: At): readonly Beat[] {
   const of = [...foesIn(at.before), ...foesIn(at.obs)].find((f) => f.uid === uid)?.enemy as string | undefined;
-  if (of === undefined || !endsItself(of) || !fells(uid, cue)) return [];
+  if (of === undefined || !isBelow(of) || !fells(uid, cue)) return [];
   // With nothing moving he is down as the blow lands, and lies as his own end leaves him.
   if (at.level === "off") return [{ beat: "pose", who: FIG.foe(uid as never), pose: DIE, as: "hit", ms: 0, stays: true, lies: true }];
-  const end = isBelow(of) ? END : WAGON_END;
-  return [{ beat: "pose", who: FIG.foe(uid as never), pose: DIE, as: "hit", after: end.after, ms: end.ms, lies: true }, { beat: "hold", ms: end.after + end.watched, press: "ends" }];
+  return [{ beat: "pose", who: FIG.foe(uid as never), pose: DIE, as: "hit", after: END.after, ms: END.ms, lies: true }, { beat: "hold", ms: END.after + END.watched, press: "ends" }];
 }
 
 /**

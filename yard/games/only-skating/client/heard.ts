@@ -27,7 +27,7 @@ import { DEALT_AFTER, HOLDS } from "./turns.ts";
 import { breathOf } from "./playback.ts";
 import { ROUNDS, firstRound, roundMs } from "./rounds.ts";
 import { SLAM_LANDS, isRound, trickFor } from "./skin/plays.ts";
-import { BOOT, DIE, LEAVES, goesOver } from "./skin/below/names.ts";
+import { BOOT, LEAVES } from "./skin/below/names.ts";
 import { crowdSound, debtSound } from "./sounds.ts";
 
 /**
@@ -186,8 +186,6 @@ function poseAsks(poses: readonly BeatOf<"pose">[], at: At, strikes: boolean, fo
   });
   for (const p of poses) {
     if (p.pose.startsWith("line/") || again(p)) continue;
-    // A boss who goes over by himself is heard as he goes (`defeatAsks`).
-    if (p.pose === DIE && goesOver(foeAt(at, p.who))) out.push({ sound: "boss.falls", dip: GONE });
     if (p.pose.startsWith("slam")) {
       // She is up for the breath before it.
       const breath = breathOf(line.length, line.filter(again).length), from = (p.after ?? 0) + breath, wind = (p.ms === undefined ? lands - (p.after ?? 0) : p.ms * SLAM_LANDS) - breath, rise = RISES.find(([, ms]) => ms <= wind * pace + 30) ?? RISES[2];
@@ -350,8 +348,6 @@ function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEve
   // In the blow's own cue he goes over once its stop is done, slower where the replay goes slower; else he falls here and now.
   const slow = beats.findLast((x): x is BeatOf<"pace"> => x.beat === "pace")?.rate ?? 1;
   const lies = (body: number): number => (hit === undefined ? 0 : Math.max(0, Math.round(((hit.after ?? 0) + windowPause(hit.amount, hit.by, hit.force) + GOES_DOWN.fall) / slow - body)));
-  // What goes over where it stands is down by now, and was heard (`poseAsks`).
-  if (b.weight === "boss" && at.level !== "off" && goesOver(foeAt(at, b.who))) return [];
   const worn = wornBy(foeAt(at, b.who) ?? "").lies;
   // She makes no noise as she dies. The house does.
   if (foeAt(at, b.who) === "receiver") return [{ sound: "house.stands", dip: GONE, ...(at.level === "off" ? {} : { after: 260 }) }];

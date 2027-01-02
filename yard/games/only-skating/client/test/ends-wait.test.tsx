@@ -3,7 +3,8 @@
 // so does she.
 // Regressions, all seen on film: she was hurt by nobody, her bar ran down as the clock's hammer went up, and the sand of the
 // Deep End cost her before it fell (2026-12-23, 24); the page came as a Greedygut met the floor, at Fast while the Cook's lid
-// still ran (2026-12-24); it took the place's trick on her last ride for the fight's end (2026-12-23).
+// still ran (2026-12-24); it took the place's trick on her last ride for the fight's end (2026-12-23); the Giant and the
+// Clock, felled, sat and stood on unhurt: they were told a move that no painted boss knows (2027-01-02).
 
 import { expect, it } from "vitest";
 import type { GameEvent, GameState, Observation, View } from "../../../../packages/core/src/index.ts";
@@ -18,8 +19,12 @@ import { heldOf } from "../../mechanics/line/fit.ts";
 import { edit, fightOf, read } from "../../test/helpers/fight.ts";
 import { tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { cues, endingIn } from "../beats.tsx";
+import { ART } from "../shape.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
 import { FIG, KINDS } from "../shape.tsx";
+import { DIE } from "../skin/below/names.ts";
+import { paintedFoe } from "../skin/cutouts/foes.ts";
+import { paintedAs, sheetOf } from "../skin/cutouts/who.ts";
 import { godsOfRun } from "../turn.tsx";
 
 const STATUSES = statusTableOf(game), SPEEDS: readonly (readonly [Speed, factor: number])[] = [["normal", 1], ["fast", 0.5]];
@@ -76,6 +81,10 @@ it("turns the page once whoever fell last lies there, on every place, at Normal 
       expect(cut, `${place}, ${speed}`).toHaveLength(1);
       // He goes over as his health runs out, and is off the board after that.
       for (const c of laid) for (const b of c.beats) if (b.beat === "defeat" && b.how !== "flee" && !falls.has(b.who)) falls.set(b.who, c.at);
+      for (const c of laid) for (const b of c.beats) {
+        const move = b.beat === "pose" && b.pose === DIE ? DIE : b.beat === "defeat" && b.own !== undefined ? "defeat" : null, enemy = "who" in b ? kinds.get(b.who as string) : undefined, body = enemy === undefined ? null : paintedAs(enemy);
+        if (move !== null && body !== null && !body.alone && !body.pair) expect(paintedFoe(ART.foe(enemy!), "", sheetOf(body.sheet)!, body.acts).plays!(move), `${place}: ${enemy!} has a "${move}" of its own`).toBe(true);
+      }
       for (const [who, at] of falls) if (kinds.has(who)) expect(cut[0]!.at - at, `${place}, ${speed}: ${kinds.get(who)!} falls`).toBeGreaterThanOrEqual(GOES_DOWN.fall * factor);
     }
   }
