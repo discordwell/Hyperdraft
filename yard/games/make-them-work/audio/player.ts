@@ -4,6 +4,7 @@ import { hurry } from "./drawn.ts";
 import { type Drawn, NOTHING, Near, drawNoise } from "./live.ts";
 import { LEVELS } from "./levels.ts";
 import { Dawn, type Morning } from "./morning.ts";
+import { sings } from "./now.ts";
 import { NOISES, type NoiseName } from "./noises/index.ts";
 
 /** How many noises stay drawn: this one, and those of the fights he can go to from here. Each is some 18 MB. */
@@ -35,7 +36,7 @@ export class Place {
   goes(badly: number): void { this.badly = badly; this.near?.goes(badly); }
   /** It stops, there is nothing, and then a bird. */
   wins(): void { if (this.won || this.over) return; this.won = true; if (this.near !== null) this.birds(this.near.stops() + NOTHING); }
-  private birds(at: number): void { this.dawn = new Dawn(this.ctx, this.to, this.morning); this.dawn.comes(at); }
+  private birds(at: number): void { sings(at); this.dawn = new Dawn(this.ctx, this.to, this.morning); this.dawn.comes(at); }
   ends(at: number): void { this.over = true; this.near?.ends(at); this.dawn?.ends(at); }
   /** Goes out within so many seconds, and is over. */
   leaves(over = 0.5): void { const t = this.ctx.currentTime; this.to.gain.cancelScheduledValues(t); this.to.gain.setTargetAtTime(0, t, over / 4); this.ends(t + over); }

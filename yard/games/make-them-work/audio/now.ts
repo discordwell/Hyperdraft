@@ -17,7 +17,7 @@ export type Now = {
 };
 export const now: Now = { noise: "mower", city: "dayton", badly: 0.35, far: 0, waits: [] };
 
-type Heard = { goes?(): void; wins?(): void };
+type Heard = { goes?(): void; wins?(): void; sings?(at: number): void };
 const heard = new Set<Heard>();
 /** Something that plays wants to be told; what comes back ends that. */
 export function hears(h: Heard): () => void { heard.add(h); return () => void heard.delete(h); }
@@ -25,6 +25,8 @@ export function hears(h: Heard): () => void { heard.add(h); return () => void he
 export function stands(is: Partial<Now>): void { const was = now.badly; Object.assign(now, is); if (now.badly !== was) for (const h of [...heard]) h.goes?.(); }
 /** The last of them has signed: the noise stops, there is nothing, and then a bird. */
 export function wins(): void { won = true; for (const h of [...heard]) h.wins?.(); }
+/** The first bird after it begins then, on the audio clock, s. */
+export const sings = (at: number): void => { for (const h of [...heard]) h.sings?.(at); };
 /** A fight is won, and what follows it (the stillness, the first bird) is still to be heard, whatever page comes meanwhile. */
 let won = false;
 export const stillWon = (page: string): boolean => { if (page !== "fight" && page !== "reward") won = false; return won; };

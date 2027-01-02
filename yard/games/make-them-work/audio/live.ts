@@ -28,8 +28,8 @@ export function stands(badly: number): { readonly far: number; readonly body: nu
 
 /** After so long with nothing new it begins to go, s; how long it takes, s; how far, dB. */
 export const SETTLES = { after: 14, over: 22, by: -5 } as const;
-/** How near it is for the first moment, 0 to 1. */
-const COMES_IN = 0.62;
+/** How near it is for the first moment, 0 to 1: a little louder than the song that breaks off for it (song.ts), -19 LUFS after -21. Until there were songs, 2 January 2027, it came into birds, and 0.62 (-24) was enough. */
+const COMES_IN = 0.8;
 /** From the end of what stops to the first bird, s. */
 export const NOTHING = 0.9;
 

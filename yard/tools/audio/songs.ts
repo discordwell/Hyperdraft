@@ -47,10 +47,11 @@ function measured(x: Float32Array): { readonly lufs: number; readonly peak: numb
   return { lufs: Number(/I:\s+(-?[\d.]+)/.exec(last)![1]), peak: Number(/Peak:\s+(-?[\d.]+)/.exec(last)![1]) };
 }
 
-/** Without the silence before it and after it. */
-function heard(x: Float32Array): Float32Array {
+/** Without the silence before it and after it; and where that begins in it, s. */
+function heard(x: Float32Array): { readonly whole: Float32Array; readonly begins: number } {
   const long = RATE / 50, n = Math.floor(x.length / 2 / long), loud = Array.from({ length: n }, (_, i) => Math.hypot(...x.subarray(i * long * 2, (i + 1) * long * 2)) / Math.sqrt(long * 2)), most = Math.max(...loud), is = (v: number): boolean => v > most / 250;
-  return x.slice(Math.max(0, loud.findIndex(is) - 1) * long * 2, Math.min(n, loud.findLastIndex(is) + 15) * long * 2);
+  const from = Math.max(0, loud.findIndex(is) - 1) * long;
+  return { whole: x.slice(from * 2, Math.min(n, loud.findLastIndex(is) + 15) * long * 2), begins: from / RATE };
 }
 /** In one channel at `HEARS`. */
 function thin(x: Float32Array): Float32Array {
@@ -197,8 +198,9 @@ function pieces(ends: readonly number[], near: (at: number) => number): readonly
 
 const CODEC = { webm: ["-c:a", "libopus", "-b:a", "96k", "-application", "audio", "-f", "webm"], m4a: ["-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", "-f", "ipod"] } as const;
 
-function make(song: string, wav: string, { keeps, lufs = LOUD.lufs, loses = LOSES }: Take, out: string, tmp: string): SongCuts {
-  const whole = heard(read(wav).slice(0, keeps === undefined ? undefined : Math.round(keeps * RATE) * 2)), x = thin(whole), h = heardIn(x), { from, to, off } = round(h, tonesIn(x), loses), lag = exactly(x, from, to) * (RATE / HEARS);
+function make(song: string, wav: string, { keeps, lufs = LOUD.lufs, loses = LOSES, round: told }: Take, out: string, tmp: string): SongCuts {
+  const { whole, begins } = heard(read(wav).slice(0, keeps === undefined ? undefined : Math.round(keeps * RATE) * 2)), x = thin(whole), h = heardIn(x);
+  const { from, to, off } = told === undefined ? round(h, tonesIn(x), loses) : { from: Math.round((told[0] - begins) * FRAMES), to: Math.round((told[1] - begins) * FRAMES), off: null }, lag = exactly(x, from, to) * (RATE / HEARS);
   const back = Math.round((from * RATE) / FRAMES), end = back + lag, strong = Math.round((strongest(h, from, to) * RATE) / FRAMES);
   const last = whole.length / 2, was = measured(whole), dB = Math.min(lufs - was.lufs, LOUD.peak - was.peak), k = 10 ** (dB / 20);
   const all = Float32Array.from(whole, (v) => v * k), ends = pieces([back, strong, end, last], beginsNear(h)), files = { webm: [] as Buffer[], m4a: [] as Buffer[] }, cuts: SongCut[] = [];
@@ -221,12 +223,12 @@ function make(song: string, wav: string, { keeps, lufs = LOUD.lufs, loses = LOSE
   mkdirSync(out, { recursive: true });
   for (const kind of ["webm", "m4a"] as const) writeFileSync(join(out, `${song}.${kind}`), Buffer.concat(files[kind]));
   const s = (n: number): string => (n / RATE).toFixed(2);
-  console.log(`${song}: ${s(whole.length / 2)} s, alone it goes on from ${s(back)} at ${s(end)} (unlike by ${off.toFixed(3)}), strongest from ${s(strong)}; ${was.lufs} LUFS, ${dB.toFixed(1)} dB; ${cuts.length} pieces, ${(at.webm / 1e6).toFixed(2)} and ${(at.m4a / 1e6).toFixed(2)} MB`);
+  console.log(`${song}: ${s(whole.length / 2)} s, alone it goes on from ${s(back)} at ${s(end)} (${off === null ? "as told" : `unlike by ${off.toFixed(3)}`}), strongest from ${s(strong)}; ${was.lufs} LUFS, ${dB.toFixed(1)} dB; ${cuts.length} pieces, ${(at.webm / 1e6).toFixed(2)} and ${(at.m4a / 1e6).toFixed(2)} MB`);
   return { from: ends.indexOf(back), to: ends.indexOf(end), strong: ends.indexOf(strong), cuts };
 }
 
-/** What of a wav is kept, s from its start; how loud it is made, LUFS; and how much of its end it may lose where it goes round alone, s: where those are not as all have them. */
-export type Take = { readonly keeps?: number; readonly lufs?: number; readonly loses?: number };
+/** What of a wav is kept, s from its start; how loud it is made, LUFS; how much of its end it may lose where it goes round alone, s; or from where it goes on and where it leaves off, s in the wav, as somebody has found them (the last 15 ms are found here): where those are not as all have them. */
+export type Take = { readonly keeps?: number; readonly lufs?: number; readonly loses?: number; readonly round?: readonly [from: number, to: number] };
 
 /** Makes those of the songs of the game in `game` (its folder) that this run names, or that the folder it names has. `all`: every name in its list. */
 export async function makeSongs(game: string, all: readonly string[], takes: Readonly<Record<string, Take>> = {}): Promise<void> {

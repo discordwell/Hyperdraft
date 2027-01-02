@@ -14,6 +14,8 @@ import { type Fight, type Shown, door } from "../fight/door.ts";
 import { lay } from "../fight/pace.ts";
 import type { Ev } from "../fight/rules.ts";
 import type { Model, Shape } from "./engine.ts";
+import { FILES } from "./song-files.gen.ts";
+import { SONGS } from "./songs.gen.ts";
 import { groupAt } from "./town.ts";
 
 /** How full the weeks of all who were to sign are, 0 to 1: theirs who sit with him by now, too. */
@@ -70,7 +72,8 @@ function event(e: EventOf<Shape>): Sound | null {
     default: return null;
   }
 }
-export const audio = gameAudio<Shape>({ read, event });
+const songs = Object.fromEntries(Object.entries(SONGS).map(([name, cuts]) => [name, { files: FILES[name as keyof typeof SONGS], cuts }]));
+export const audio = gameAudio<Shape>({ read, event, songs, hears: ({ shell: { settings } }) => settings.sound && settings.music > 0 });
 
 type Heard = SoundAsk & { readonly sound: Sound };
 /** Of what comes this close together, ms, one is heard, and hours that are handed over as close are one pile. */
