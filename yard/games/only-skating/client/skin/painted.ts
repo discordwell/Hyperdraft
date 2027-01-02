@@ -54,33 +54,3 @@ export function comesBy(urls: readonly string[]): { readonly comes?: Promise<unk
   let told = false;
   return { comes: Promise.all(urls.map(fetchPainted)).catch(() => undefined), stale: () => !told && urls.every(isHere) && (told = true) };
 }
-
-/** Some pictures are here in another hand as well, laid alike: each one's own, and the other. */
-const prints = new Map<string, { readonly own: T.Texture; readonly print: T.Texture }>();
-let printed = false;
-/** Fetches those, by the picture each stands for: that has to be here before. */
-export async function fetchPrints(all: readonly (readonly [url: string, print: string])[]): Promise<void> {
-  if (typeof createImageBitmap !== 'function') return;
-  await Promise.all(all.map(async ([url, print]) => {
-    await fetchWhole(url); await fetchPainted(print);
-    const own = painted(url).value, other = painted(print).value;
-    if (own !== null && other !== null && !prints.has(url)) prints.set(url, { own, print: other });
-  }));
-}
-/** Every picture that has one is seen in its other hand from now on, or in its own again. */
-export function inPrint(on: boolean): void {
-  if (on === printed) return;
-  printed = on;
-  for (const [url, both] of prints) painted(url).value = on ? both.print : both.own;
-}
-
-/** Whether they are just now: what stands far off is not in the shade there. */
-export const isPrinted = (): boolean => printed;
-
-/** Next to nothing to see, that has each of them drawn once as the stage is built: the first frame in the other hand does not wait for them. */
-export function printsReady(): T.Object3D {
-  const all = new T.Group();
-  for (const { print } of prints.values()) { const m = new T.Mesh(new T.PlaneGeometry(.001, .001), new T.MeshBasicMaterial({ map: print, transparent: true, opacity: .01, depthWrite: false })); m.frustumCulled = false; m.position.z = -8; all.add(m); }
-  return all;
-}
-

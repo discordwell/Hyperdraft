@@ -8,7 +8,6 @@ import * as T from 'three';
 import { asked } from '../../spot-play.ts';
 import { file, fileOf } from './files.ts';
 import { HER_THINGS, HOUSE } from './house-cuts.ts';
-import { isPrinted } from '../painted.ts';
 import { pane } from './pane.ts';
 
 /** What the page says of it (../../spot-play.ts `play`): how many of them look at Scuff, whether she is out (and where she stands), how often she has leapt, and whether she is down. */
@@ -105,7 +104,7 @@ export function house(far: { readonly z: number; readonly middle: number; readon
         f.faces = still ? to : f.faces+(to-f.faces)*.24;
         // Whoever looks at Scuff comes out of the dusk for it, and into focus.
         f.seen = still ? +looksAtScuff : f.seen+(+looksAtScuff-f.seen)*.12;
-        const light = isPrinted() ? 1 : .74+.34*f.seen; p.uniforms.soft.value = (fan.at[0] < 620 ? 1.1 : .7)*(1-f.seen); p.uniforms.tone.value.set(light, light*.985, light*.97);
+        const light = .74+.34*f.seen; p.uniforms.soft.value = (fan.at[0] < 620 ? 1.1 : .7)*(1-f.seen); p.uniforms.tone.value.set(light, light*.985, light*.97);
         const own = i*1.7, glad = Math.max(clapping, looksAtScuff && time-f.turned < .7 ? 1 : 0), up = glad > .3 && (CLAPS_HARD.has(fan.who) ? Math.sin(time*19+own) > 0 : Math.sin(time*4.3+own) > -.35) || (fan.who === 'plates' && now.out > 0 && Math.sin(time*2.4) > .93);
         const hop = glad*Math.abs(Math.sin(time*(5.6+(i%3)*.7)+own))*.2, sways = .022*Math.sin(time*1.15+own);
         p.uniforms.time.value = time;

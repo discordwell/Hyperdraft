@@ -22,7 +22,7 @@ import type { EnemyView } from "../../../packages/core/src/index.ts";
 import { FIGHTS } from "../content/keys.ts";
 import type { FightLayout, Model } from "./shape.tsx";
 import { encounterOf } from "./table.tsx";
-import { MIDDLES } from "./win-middles.ts";
+import { SEEN } from "./win-seen.ts";
 
 const PICTURES = import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/wins/*.webp", { query: "?url", import: "default", eager: true });
 /** A fight's picture, by its case or its key; null for one that has none. */
@@ -50,8 +50,17 @@ export function printAt(ms: number, stands: number): { readonly spread: number; 
   return { spread: SPREADS.from + (SPREADS.to - SPREADS.from) * clamp01(ms / SPREADS.ms) ** 2, large: 1 + HITS.by * Math.exp(-ms / HITS.ms), scraped: clamp01(1 - (stands - ms) / SCRAPES) };
 }
 
-/** Draws it so on a page `w` by `h`. `middle`: how far down it that lies which is to be in the middle of the page; `at`: where the blow was; `turn`: a number of its own, so that no two spread and come off alike. */
-function draws(pen: CanvasRenderingContext2D, picture: CanvasImageSource & { readonly width: number; readonly height: number }, w: number, h: number, middle: number, at: Point, turn: number, now: NonNullable<ReturnType<typeof printAt>>): void {
+/**
+ * Lays the picture on a page `w` by `h`, `large` times as large as it is to stand. As wide as the page it is cut above and below, round whoever is beaten and she (`seen`, in
+ * shares of its height). On a page too wide for the two of them it is drawn smaller, and the flat inks at its sides run on to the page's.
+ */
+export function laidOn(picture: { readonly width: number; readonly height: number }, w: number, h: number, [from, to]: readonly [number, number], large = 1): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } {
+  const k = Math.max(h / picture.height, Math.min(w / picture.width, h / ((to - from) * picture.height))) * large, high = picture.height * k;
+  return { x: (w - picture.width * k) / 2, y: -Math.min(high - h, Math.max(0, ((from + to) / 2) * high - h / 2)), w: picture.width * k, h: high };
+}
+
+/** Draws it so on a page `w` by `h`. `seen`: as `laidOn` has it; `at`: where the blow was; `turn`: a number of its own, so that no two spread and come off alike. */
+function draws(pen: CanvasRenderingContext2D, picture: CanvasImageSource & { readonly width: number; readonly height: number }, w: number, h: number, seen: readonly [number, number], at: Point, turn: number, now: NonNullable<ReturnType<typeof printAt>>): void {
   pen.globalAlpha = 1;
   pen.clearRect(0, 0, w, h);
   pen.save();
@@ -64,8 +73,9 @@ function draws(pen: CanvasRenderingContext2D, picture: CanvasImageSource & { rea
   star.closePath();
   const all = now.spread >= SPREADS.to;
   if (!all) pen.clip(star);
-  const k = Math.max(w / picture.width, h / picture.height) * now.large, [pw, ph] = [picture.width * k, picture.height * k];
-  pen.drawImage(picture, (w - pw) / 2, -Math.min(ph - h, Math.max(0, middle * ph - h / 2)), pw, ph);
+  const on = laidOn(picture, w, h, seen, now.large);
+  if (on.x > 0) for (const [edge, x] of [[1, 0], [picture.width - 2, w - on.x - 1]] as const) pen.drawImage(picture, edge, 0, 1, picture.height, x, on.y, on.x + 1, on.h);
+  pen.drawImage(picture, on.x, on.y, on.w, on.h);
   pen.restore();
   if (!all) {
     pen.lineWidth = h * 0.022;
@@ -151,14 +161,14 @@ export function WinPrint({ fight, won: beaten, at }: { readonly fight: string; r
     const el = canvas.current, img = picture.current, pen = won && img !== null ? el?.getContext("2d") : null;
     if (el === null || img === null || pen == null) return;
     const px = fits(el);
-    const from = blow.current ?? { x: el.clientWidth * 0.6, y: el.clientHeight * 0.4 }, struck = { x: from.x * px, y: from.y * px }, middle = MIDDLES[keyOf(fight)] ?? 0.5, turn = (++prints * 0.618) % 1;
+    const from = blow.current ?? { x: el.clientWidth * 0.6, y: el.clientHeight * 0.4 }, struck = { x: from.x * px, y: from.y * px }, seen = SEEN[keyOf(fight)] ?? [0, 1], turn = (++prints * 0.618) % 1;
     const stands = STANDS[FIGHTS[keyOf(fight)]?.tier as keyof typeof STANDS] ?? STANDS.normal, pace = speedFactor[speed] || 1;
     const off = (): void => {
       pen.clearRect(0, 0, el.width, el.height);
       delete el.dataset["on"];
     };
     el.dataset["on"] = "";
-    if (still) return draws(pen, img, el.width, el.height, middle, struck, turn, { spread: SPREADS.to, large: 1, scraped: 0 });
+    if (still) return draws(pen, img, el.width, el.height, seen, struck, turn, { spread: SPREADS.to, large: 1, scraped: 0 });
     let frame = 0, was = performance.now(), ms = 0;
     const draw = (): void => {
       // The picture after the blow takes a slow machine long, and the spreading is seen all the same: until it is over the page no picture of it is left out.
@@ -167,7 +177,7 @@ export function WinPrint({ fight, won: beaten, at }: { readonly fight: string; r
       was = t;
       const now = printAt(ms, stands);
       if (now === null) return off();
-      draws(pen, img, el.width, el.height, middle, struck, turn, now);
+      draws(pen, img, el.width, el.height, seen, struck, turn, now);
       frame = requestAnimationFrame(draw);
     };
     draw();

@@ -4,12 +4,12 @@ import type { Cast } from '../../../../../packages/shell/src/cinema/scene.tsx';
 import { DAEMONS } from '../../../mechanics/debt/daemons.ts';
 import { game } from '../../../content/index.ts';
 import { treadOf, walkIn } from '../../people.ts';
-import { KINDS, heroGodsOf, onGolden } from '../../shape.tsx';
+import { heroGodsOf, onGolden } from '../../shape.tsx';
 import { SPOTS, type SpotId } from '../../spots.ts';
 import { RAIL_PICTURE } from '../marks.ts';
-import { comesBy, fetchBehind, fetchPainted, fetchPrints, fetchWhole, inPrint, isHere, printsReady } from '../painted.ts';
+import { comesBy, fetchBehind, fetchPainted, fetchWhole, isHere } from '../painted.ts';
 import { deepPlace } from './deep.ts';
-import { file, inHand, printsOf } from './files.ts';
+import { file, golden as goldenOf } from './files.ts';
 import { highness, withArm } from './highness.ts';
 import { hungPlace } from './hung.ts';
 import { paintedFoe } from './foes.ts';
@@ -35,11 +35,8 @@ const COMES_UP: Readonly<Partial<Record<SpotId, readonly string[]>>> = { no: ['n
 /** A place that is not one picture and a floor (places.ts), but its own. */
 type Own = { readonly pictures: readonly string[]; world(): ReturnType<typeof placeOf>; readonly who?: Readonly<Record<string, Person>>; cart?: NonNullable<Paints['cart']> };
 
-/** What is on the stage as the last enemy of the game falls. */
-const PRINTED = ['scuff', 'board', RAIL_PICTURE, 'receiver', 'house', 'her-things', 'place.last-park-far', 'place.last-park-ground', ...KINDS.map((k) => `scuff-${k}`)];
-
 /** Her sheet and her board's, with the board she has, the wooden one or the golden; and the rail she grinds. */
-const hers = (golden: boolean): readonly string[] => [...['scuff', 'board'].map((name) => (golden ? inHand('gold', name) : null) ?? file(name)), file(RAIL_PICTURE)];
+const hers = (golden: boolean): readonly string[] => [...['scuff', 'board'].map((name) => (golden ? goldenOf(name) : null) ?? file(name)), file(RAIL_PICTURE)];
 /** For the title, where she is large: whole. */
 export const fetchHer = async (golden: boolean): Promise<void> => void (await Promise.all(hers(golden).map(fetchWhole)));
 /** What the gods whose blessings she holds have made of her, each a picture over hers. */
@@ -67,11 +64,10 @@ export function paintsOf(id: PlaceId | null): Paints {
     fetch: async () => { await oneByOne([...(pictures ?? []), ...hers(false)]);
       // Those who stand there as a fight begins are asked for by it (`fetchPeople`); everybody else in his turn, and nobody waits for him.
       fetchBehind([...new Set(people.map((foe) => file(as(foe)!.sheet)))]);
-      if (id === 'last-park') await fetchPrints(printsOf(PRINTED));
       // Nobody waits for the one who may walk in later.
       if (people.includes(SIGNS_HER)) void fetchPeople([DAEMONS.hands.small]).catch(() => undefined); },
-    world: pictures === null || id === null ? null : () => { const place = own?.world() ?? placeOf(id); if (id === 'last-park') place.root.add(printsReady()); return place; },
-    begins() { second.clear(); here.clear(); walkIn(here); pair = null; inPrint(false); },
+    world: pictures === null || id === null ? null : () => own?.world() ?? placeOf(id),
+    begins() { second.clear(); here.clear(); walkIn(here); pair = null; },
     cast(key) {
       const name = nameOf(key), who = as(name);
       if (who === null) throw new Error(`nobody has painted ${key}`);
