@@ -6,9 +6,9 @@ import type { CSSProperties } from "react";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 
 /** The pages these things were drawn on. */
-const DRAWN = { desk: { w: 1728, h: 934 }, phone: { w: 844, h: 390 } } as const;
+const DRAWN = { desk: { w: 1728, h: 934 }, phone: { w: 844, h: 390, /** As narrow as all of it still stands beside each other. */ narrow: 780 } } as const;
 /** One px of that page on this one, in design px: a page's height says how large it is, and on a phone its width too. */
-export const unitOf = (box: Pick<DesignBox, "form" | "size">): number => (box.form === "phone" ? Math.min(box.size.w / DRAWN.phone.w, box.size.h / DRAWN.phone.h) : box.size.h / DRAWN.desk.h);
+export const unitOf = (box: Pick<DesignBox, "form" | "size">): number => (box.form === "phone" ? Math.min(box.size.w / DRAWN.phone.narrow, box.size.h / DRAWN.phone.h) : box.size.h / DRAWN.desk.h);
 export const unit = (k: number): CSSProperties => ({ ["--u" as string]: `${k}px` });
 /**
  * Her board at the foot of a phone's fight, on a page that is higher for its width than the one it was drawn on: so far further down it ends (`--down`), and so much higher it is

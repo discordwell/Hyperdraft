@@ -5,7 +5,7 @@
 
 import type { ClientInfo } from "@yard/protocol";
 import type { ActionKey, BoardsNow, Clock, Coached, CoachedAt, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Intro, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, ReplayProgress, Settings, Settled, ShellState, Skin, Slice, StageApi, StageScene, ViewOf } from "../game.ts";
-import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, lessonOf, offeredAs, pageName, storageKey, undoStands } from "../game.ts";
+import { KEY, SAVE_REFUSED, introScreens, lessonOf, offeredAs, pageName, storageKey, undoStands } from "../game.ts";
 import type { Checks } from "../hooks/checks.ts";
 import { checksOf, fetchChecks } from "../hooks/checks.ts";
 import type { RunLogBox } from "../session/runlog.ts";
@@ -18,7 +18,7 @@ import type { HardNow, HardRule, LevelKept } from "../session/harder.ts";
 import { hardNow, hardWon, levelKept } from "../session/harder.ts";
 import { calledNow, levelName, withRun, withoutRun } from "../session/past.ts";
 import type { KeyValueStore } from "../session/save.ts";
-import { bringBack, firstPast, parseSettings, playedBefore, readLast, readSeed, readSettings, readSlot, storedPast, writeLast, writePast, writeSeed, writeSettings, writeSlot } from "../session/save.ts";
+import { bringBack, firstPast, firstSettings, parseSettings, playedBefore, readLast, readSeed, readSettings, readSlot, storedPast, writeLast, writePast, writeSeed, writeSettings, writeSlot } from "../session/save.ts";
 import type { Accepted } from "../session/session.ts";
 import type { WayList } from "../session/lines.ts";
 import { endsWith, linesOf, stepLines } from "../session/lines.ts";
@@ -1472,7 +1472,7 @@ export class Store<G extends GameShape> {
   }
 
   resetSettings(): void {
-    this.setSettings(DEFAULT_SETTINGS);
+    this.setSettings(firstSettings());
   }
 
   // -------------------------------------------------------------------------

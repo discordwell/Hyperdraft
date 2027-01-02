@@ -5,7 +5,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import { u } from "./unit.ts";
+import { letters, u } from "./unit.ts";
 
 export function useNamed(): boolean {
   const labels = useSnap().shell.settings.labels;
@@ -22,7 +22,7 @@ export function Named(props: { readonly name: string | null; readonly px: number
   return (
     <span style={{ position: "relative", display: "inline-flex", flex: "none" }}>
       {props.children}
-      <span aria-hidden="true" data-name-of-sign="" style={{ ...NAME, position: "absolute", top: "100%", left: "50%", translate: "-50% 0", marginTop: u(3), width: "max-content", maxWidth: `calc(100% + ${u(8)})`, fontSize: u(props.px), textWrap: "balance" }}>{props.name}</span>
+      <span aria-hidden="true" data-name-of-sign="" style={{ ...NAME, position: "absolute", top: "100%", left: "50%", translate: "-50% 0", marginTop: u(3), width: "max-content", maxWidth: `calc(100% + ${u(8)})`, fontSize: letters(props.px), textWrap: "balance" }}>{props.name}</span>
     </span>
   );
 }
@@ -31,6 +31,6 @@ export const NamedIn = (props: { readonly name: string | null; readonly px: numb
   props.name === null ? props.children : (
     <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center" }}>
       {props.children}
-      <span aria-hidden="true" data-name-of-sign="" style={{ ...NAME, fontSize: u(props.px), whiteSpace: "nowrap" }}>{props.name}</span>
+      <span aria-hidden="true" data-name-of-sign="" style={{ ...NAME, fontSize: letters(props.px), whiteSpace: "nowrap" }}>{props.name}</span>
     </span>
   );

@@ -9,7 +9,7 @@ import type { SkateObs } from "./shape.tsx";
 import { readEnd } from "./shape.tsx";
 import type { Floor } from "./sign-told.tsx";
 import { COSTS } from "./skin/palette.ts";
-import { u } from "./unit.ts";
+import { letters, u } from "./unit.ts";
 
 /** Whether a card of her deck lands the line as it is played. */
 function landsIt(o: SkateObs, uid: number): boolean {
@@ -33,7 +33,7 @@ const LOOK = { desk: { w: 330, f: 20, pad: "8px 14px" }, phone: { w: 210, f: 13.
 export function HeldNote(props: { readonly says: string; readonly form: keyof typeof LOOK; readonly on: Floor }) {
   const { on } = props, z = LOOK[props.form];
   return (
-    <span data-held-says="" role="status" style={{ position: "absolute", left: on.x, top: on.foot, translate: "0 -100%", width: "max-content", maxWidth: `min(${on.w}px, ${u(z.w)})`, boxSizing: "border-box", padding: z.pad, background: COSTS.sheet, color: COSTS.ink, fontSize: u(z.f), lineHeight: 1.25, fontWeight: 600, pointerEvents: "none", zIndex: "var(--z-live)" }}>
+    <span data-held-says="" role="status" style={{ position: "absolute", left: on.x, top: on.foot, translate: "0 -100%", width: "max-content", maxWidth: `min(${on.w}px, ${u(z.w)})`, boxSizing: "border-box", padding: z.pad, background: COSTS.sheet, color: COSTS.ink, fontSize: letters(z.f), lineHeight: 1.25, fontWeight: 600, pointerEvents: "none", zIndex: "var(--z-live)" }}>
       {props.says}
     </span>
   );
