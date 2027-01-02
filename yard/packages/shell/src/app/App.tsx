@@ -769,7 +769,8 @@ export function App() {
       {/* The game's Tutorial, by the way it is played (game.ts `lessonOf`). */}
       {taughtBy === "guided" && <TutorialLayer page={kind} covered={inert.page || wikiOpen || waits || !began.current} />}
       {/* Its box says what "Show me" shows too (lookback/show.ts), in a game that teaches otherwise. */}
-      {(taughtBy === "lesson" || store.lesson() !== null) && <LessonLayer covered={inert.page || wikiOpen || waits} />}
+      {/* Not on the title, which stands till the fight's pictures are here. Regression (a phone, 2027-01-02): "Tap Ollie Flip, then the stage" stood over it for five seconds, and there was neither. */}
+      {(taughtBy === "lesson" || store.lesson() !== null) && <LessonLayer covered={inert.page || wikiOpen || waits || kind === "title"} />}
       {taughtBy === "boards" && <BoardsLayer covered={inert.page || wikiOpen || waits} />}
       {taughtBy === "coached" && <CoachedLayer page={kind} covered={under.page || wikiOpen || waits} frame={frame} box={f.size} />}
     </>
