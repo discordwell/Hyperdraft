@@ -101,12 +101,20 @@ export function offerParts(offer: readonly HubView[]): { readonly blessings: rea
  * name, its god's and what it gives; an empty ring of the road, what hangs over one, his head and the one at the end. `tab`: who offers, over the first of them.
  */
 export const GODS_SLIP = {
-  desk: { w: 860, h: 98, apart: 8, tab: 30, pic: 92, wants: 372, name: 35, god: 20, says: 18, ring: 26, mark: 34, head: 50, end: 62, warn: 31 },
+  desk: { w: 860, h: 110, apart: 8, tab: 30, pic: 92, wants: 372, name: 35, god: 20, says: 18, ring: 26, mark: 34, head: 50, end: 62, warn: 31 },
   phone: { w: 322, h: 0, apart: 5, tab: 20, pic: 42, wants: 0, name: 20, god: 13, says: 12.5, ring: 9, mark: 14, head: 20, end: 24, warn: 14 },
 } as const;
 /** How high two of them stand on a desk with who offers them, in the same px, with TEXT at so many times the normal: what a page keeps free for them. */
 export const offerHigh = (text: number): number => GODS_SLIP.desk.tab + 2 * (slipHigh(text) + GODS_SLIP.desk.apart);
 const slipHigh = (text: number): number => Math.round(GODS_SLIP.desk.h * text);
+/** How wide a letter of what a gift gives is on a desk, of its size; its lines' height, and its name's. */
+const SAYS = { letter: 0.45, line: 1.2, name: 1.05 } as const;
+/** How large that stands on a desk's slip `w` wide, so that all its lines are on it. Regression (a stranger's run, 2027-01-01): Afterglow's name was cut off above and its last line below. */
+function saysPx(says: string, w: number, text: number): number {
+  const z = GODS_SLIP.desk, room = w - z.wants - z.pic - 30;
+  for (let px: number = z.says; px > 12; px -= 0.5) if (Math.ceil((says.length * SAYS.letter * px * text) / room) * px * SAYS.line * text + z.name * SAYS.name * text <= slipHigh(text) - 8) return px;
+  return 12;
+}
 
 /** The gods' offer on its page, `k` design px to one of its own: who offers, and each blessing its own control under them, over one another. Nothing with none. */
 export function Offer(props: OfferProps & { readonly k: number; /** How wide a slip is, where that is not as drawn. */ readonly w?: number; readonly onLook: (key: string) => void; /** Which gift she points at, for what shows of it beside the offer. */ readonly onPoint?: (id: BlessingId | null) => void; readonly style?: CSSProperties }) {
@@ -215,7 +223,7 @@ function BlessingTile(props: { readonly gifts: OfferProps["gifts"]; readonly bos
   const { def, gives, price, asWords } = readBlessing(h, props.id, props);
   const attrs = { "data-blessing": props.id, "data-god": def.god, "data-ink-slip": "" };
   const row: CSSProperties = { display: "flex", alignItems: "center", minWidth: 0 };
-  const { onPoint } = props;
+  const { onPoint } = props, says = phone ? z.says : saysPx(gives, props.w, text);
   return (
     <span {...(onPoint === undefined ? {} : { onPointerEnter: () => onPoint(props.id), onPointerLeave: () => onPoint(null), onFocus: () => onPoint(props.id), onBlur: () => onPoint(null) })} style={{ display: "block" }}>
     <LookAt
@@ -237,10 +245,11 @@ function BlessingTile(props: { readonly gifts: OfferProps["gifts"]; readonly bos
               <span className="display" style={{ display: "flex", alignItems: "baseline", gap: "0.28em", fontSize: letters(z.name), lineHeight: 1.05, whiteSpace: "nowrap" }}>
                 {h.name}{" "}
                 <ByGod god={def.god} size={z.god} />
+                {!phone && <span style={{ fontSize: letters(z.says), fontFamily: "var(--font-body)", lineHeight: 1 }}><GiftFit id={props.id} held={props.held} phone={false} /></span>}
               </span>{" "}
-              <span data-words="rules" data-tip-clear="" style={{ display: "block", fontSize: letters(z.says), lineHeight: 1.2, textWrap: "pretty" }}>
-                <RulesText text={gives} size={z.says * props.k} tips />
-                <GiftFit id={props.id} held={props.held} phone={phone} />
+              <span data-words="rules" data-tip-clear="" style={{ display: "block", fontSize: letters(says), lineHeight: SAYS.line, textWrap: "pretty" }}>
+                <RulesText text={gives} size={says * props.k} tips />
+                {phone && <GiftFit id={props.id} held={props.held} phone />}
               </span>
             </span>
           </span>

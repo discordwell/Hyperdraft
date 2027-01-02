@@ -543,8 +543,8 @@ export function ZineMap(props: ZineMapProps) {
         const key = tagOf(s);
         if (key === null) return [];
         const came = reads.came?.includes(s.id) === true;
-        const p = geo.at(s.id), size = geo.sizeOf(s, isOpen(s.id));
-        return [<TrickTag key={`${s.id}:trick`} stop={s as Stop} word={map.kinds[s.kind] ?? s.kind} reads={reads} here={map.at === s.id && way === null} shade={shadeOf(s.id)} trick={key} came={came} x={p.x} y={p.y + size * TAG_IN} px={Math.max(came ? 12 : 14, Math.round(size * (came ? 0.22 : 0.26)))} />];
+        const p = geo.at(s.id), size = geo.sizeOf(s, isOpen(s.id)), px = Math.max(came ? 12 : 14, Math.round(size * (came ? 0.22 : 0.26)));
+        return [<TrickTag key={`${s.id}:trick`} stop={s as Stop} word={map.kinds[s.kind] ?? s.kind} reads={reads} here={map.at === s.id && way === null} shade={shadeOf(s.id)} trick={key} came={came} x={p.x} y={tagY(p, size, px, map.stops.filter((o) => o.id !== s.id).map((o) => geo.at(o.id)))} px={px} />];
       })}
       {(map.shut ?? []).map((r) => {
         const p = geo.at(r.from);
@@ -1105,6 +1105,12 @@ const POSTS = 0.35;
 
 /** How far under a stop's middle the feet of whoever stands there are, and a place's tag, in its size. */
 const FEET = BASE.feet, TAG_IN = 0.52;
+/**
+ * Where the middle of a place's tag hangs, its pictures `px` large, at a stop `size` large with the `others` round it: at the foot of its ring, or whole on that ring where
+ * somebody stands close below. Regression (a stranger's run, 2027-01-01, on a desk and on a phone): the soldier's tag hung over the barrel under him, and was the barrel's.
+ */
+export const tagY = (at: Point, size: number, px: number, others: readonly Point[]): number =>
+  others.some((o) => o.y > at.y && o.y - at.y < size * 2.2 && Math.abs(o.x - at.x) < size) ? at.y + size * 0.5 - deedOf(px) / 2 : at.y + size * TAG_IN;
 
 /** How tall Brother Many stands in the hole in the street, for as long as he is there to meet, in heights of the pocket. */
 const MANY_IN_POCKET = 1.3;

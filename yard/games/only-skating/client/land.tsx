@@ -394,6 +394,12 @@ export function NoLanding(props: { readonly why: NoLand; readonly at: Point; rea
   );
 }
 
+const lostWide = (says: string, f: number): number => says.length * 0.44 * f;
+/** What his landing throws away, on his bar: as large as the numbers there, or a little smaller, and where it has no room the pointer says it. */
+function LostOn(props: { readonly says: string; readonly f: number; readonly room: number }) {
+  const f = Math.min(props.f, (props.f * props.room) / lostWide(props.says, props.f));
+  return f < props.f * 0.68 ? null : <span data-lost="" style={{ fontSize: f, whiteSpace: "nowrap", textTransform: "uppercase", color: COSTS.times, textShadow: `0 1px 0 ${COSTS.under}, 0 0 3px ${COSTS.under}` }}>{props.says}</span>;
+}
 /**
  * That on his bar (costs.ts `Left`), in one language at rest and while an end is pointed at: what it takes is scraped off, and
  * who falls by it has his scraped to its end, with the sign of what takes him on it. (Decided 2026-12-24: at rest the one who
@@ -401,7 +407,7 @@ export function NoLanding(props: { readonly why: NoLand; readonly at: Point; rea
  * Regression (a stranger's last fight, 2027-01-01): of 735 the shield had the 7, and it read as 35.
  */
 export function Scrape(props: { readonly of: Left; readonly wide: number; readonly high: number; readonly f: number; readonly clear?: number }) {
-  const { hp, max, leaves, falls, signs, up, would } = props.of, { wide, high, clear = 0 } = props;
+  const { hp, max, leaves, falls, signs, up, would, lost } = props.of, { wide, high, clear = 0 } = props;
   if (leaves >= hp && !falls && up === null) return null;
   const share = (n: number): string => `${(100 * Math.max(0, Math.min(max, n))) / max}%`, out = leaves <= 0 || falls;
   const px = high * 0.92, line = would ? { borderBottom: `2px solid ${COSTS.bone}` } : {};
@@ -411,15 +417,20 @@ export function Scrape(props: { readonly of: Left; readonly wide: number; readon
   const signed = signs.length === 0 ? 0 : px + 3, says = String(leaves).length * props.f * 0.52 + signed, fits = (wide * leaves) / max - clear > says + 8;
   // After it then, and no further on than the bar's end: past that the next one's health begins.
   const after = Math.max(clear, Math.min((wide * leaves) / max + 3, wide - says - 6));
+  // That he falls is the whole bar struck: where not both have room, what is lost stands there without the signs.
+  const beside = wide - clear - px - (signs.length - 1) * step - 12, alone = lost !== undefined && up === null && lostWide(lost, props.f) > beside;
   return (
     <span aria-hidden="true" data-scrape={leaves} {...(falls ? { "data-falls": "" } : {})} data-signs={signs.join(" ")} style={{ position: "relative", width: wide, height: high, pointerEvents: "none", fontFamily: "var(--font-display)", fontSize: props.f, lineHeight: 1, color: COSTS.bone, whiteSpace: "nowrap", textShadow: `0 1px 0 ${COSTS.under}, 0 0 4px ${COSTS.under}` }}>
       <span style={{ position: "absolute", top: 0, bottom: 0, left: out ? 0 : share(leaves), width: out ? "100%" : `calc(${share(hp)} - ${share(leaves)})`, background: out ? `repeating-linear-gradient(112deg, ${COSTS.theirsDeep} 0 2px, transparent 2px 6px), ${COSTS.ink}` : `repeating-linear-gradient(112deg, ${COSTS.bone} 0 2px, transparent 2px 6px), ${COSTS.theirsDeep}` }} />
       {out ? (
-        <span style={{ position: "absolute", inset: `0 0 0 ${clear}px`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, ...line }}>
-            <span style={{ display: "inline-flex" }}>{drawn}</span>
-            {up}
-          </span>
+        <span style={{ position: "absolute", inset: `0 0 0 ${clear}px`, display: "flex", alignItems: "center", justifyContent: "center", gap: 5 }}>
+          {!alone && (
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4, ...line }}>
+              <span style={{ display: "inline-flex" }}>{drawn}</span>
+              {up}
+            </span>
+          )}
+          {lost !== undefined && <LostOn says={lost} f={props.f} room={alone ? wide - clear - 8 : beside} />}
         </span>
       ) : (
         <span style={{ position: "absolute", top: 0, bottom: 0, display: "flex", alignItems: "center", gap: 3, ...(fits ? { right: `calc(100% - ${share(leaves)} + 4px)` } : { left: after, background: COSTS.theirsDeep, padding: "0 3px" }) }}>
@@ -427,6 +438,8 @@ export function Scrape(props: { readonly of: Left; readonly wide: number; readon
           <span style={line}>{leaves}</span>
         </span>
       )}
+      {/* He stands it: his number is at the end of the red, and this at its beginning. */}
+      {!out && lost !== undefined && fits && <span style={{ position: "absolute", top: 0, bottom: 0, left: clear + 5, display: "flex", alignItems: "center" }}><LostOn says={lost} f={props.f} room={(wide * leaves) / max - clear - says - 16} /></span>}
     </span>
   );
 }

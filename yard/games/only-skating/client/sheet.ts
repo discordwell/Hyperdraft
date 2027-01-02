@@ -399,7 +399,8 @@ const SLIP = `
 .tip[data-slip] { --fs-sm: ${read(18)}; background: var(--paper-of), #e9dfc6; background-blend-mode: multiply; color: #171b25; clip-path: polygon(0 1%,.8% 0,99.4% .8%,100% 99%,98.8% 100%,.6% 99.3%); }
 [data-form="phone"] .tip[data-slip] { --fs-sm: ${read(15)}; }
 .tip[data-slip] [data-tip-band] { background: #171b25; color: #f1ebd8; font: 400 ${read(22)}/1 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; padding: calc(var(--u) * 7) calc(var(--u) * 12) calc(var(--u) * 6); }
-.tip[data-slip] [data-tip-band] .display { letter-spacing: inherit; }
+/* A title of two lines: the display letters stand as high as their line, and the page's own line for them is lower (a stranger's run, 2027-01-01: "The Collector: The Collection" printed over itself). */
+.tip[data-slip] [data-tip-band] .display { letter-spacing: inherit; line-height: 1.05; }
 /* A kind of trick has its sign before its name (the owner's sheet, 2026-12-24). */
 ${KINDS.map((k) => `.tip[data-slip][data-tip-open="${named(k)}"] [data-tip-band] .display::before { content: ""; display: inline-block; vertical-align: -0.12em; width: 1em; height: 1em; margin-right: calc(var(--u) * 8); background: url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -15 30 30"><path fill-rule="evenodd" d="${icons[k]}" fill="${PALETTE[k]}"/></svg>`)}") 50% 50% / contain no-repeat; }`).join("\n")}
 .tip[data-slip] [data-tip-band] button { background: none; border: none; color: inherit; }
