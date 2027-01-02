@@ -319,6 +319,10 @@ const ORDERS2: Orders = {
   // Two would be 56, three 69.
   "a2-debt": [[], does("bought", "Pass It On")],
   "a2-gap": [[], does("front_trooper", "Trench Toll"), does("front_trooper", "Trench Toll", "Trench Toll")],
+  // No landing reaches him past a Crawler, so his hard ones come after two turns in which she can have cleared the way (players/least.ts: 28 on turn 2 that only Block stopped).
+  "a2-rubble": [does("crater_attendant", "Polish", "Polish")],
+  // One has hold of her while the other ties his bib on: with both at her on turn 1, and the cleaver, a poor hand lost a quarter of her health before she had done anything.
+  "a2-boss": [[], does("brute", "Plate Up")],
   // Both at once, 44, and then not again while his Fee counts twice (mechanics/line/spots2.ts).
   "a2-bigger": [[], does("front_trooper", "Trench Toll", "Bayonet", "Trench Toll", "Trench Toll"), does("front_trooper", "Trench Toll", "Bayonet", "Trench Toll", "Trench Toll")],
 };

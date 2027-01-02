@@ -106,6 +106,47 @@ Played on through the act: a plain fight costs the one who knows the genre 5.0 h
 
 *The numbers to turn:* `LEVEL[3].plain.later` for the hard blows and `hit` for the jabs; then who comes, in `WAVES3`. Health asks nothing of a line that multiplies.
 
+## The least she can lose
+
+What nobody could have helped: each fight opened from decks that runs bring to it (Act 1's ordinary ones from the first ten cards), at full health, on several shuffles, and every way of playing her first two hands
+tried (`players/least.ts`). On a middling hand no fight takes more than an eighth of her health on turn 1 or on turn 2, and on a poor one (three in four are kinder) none more than a fifth:
+what costs more than that she has chosen. Of Act 3 only the Collector himself is among the worst ten. In a share of her most health, the middling hand and the poor one:
+
+| Hard | turn 1 | turn 2 | Regular | turn 1 | turn 2 |
+|---|---|---|---|---|---|
+| The Collector, The Collection | 0, 0 | 7%, 19% | The Flyover | 0, 11% | 0, 0 |
+| Fair Shares | 0, 19% | 0, 0 | Suet the Cook | 0, 2% | 3%, 10% |
+| Boots on the Stair | 0, 1% | 13%, 14% | The Collector, The Collection | 0, 0 | 3%, 9% |
+| Pressed Men | 11%, 13% | 0, 0 | Scouts | 0, 0 | 4%, 7% |
+| Pressed Men Again | 11%, 13% | 0, 0 | The Licensed | 0, 4% | 0, 7% |
+| Scouts | 0, 0 | 7%, 13% | The Huntsman | 3%, 6% | 0, 6% |
+| The Licensed | 0, 6% | 7%, 11% | The Collector, The Deep End | 0, 0 | 3%, 5% |
+| Suet the Cook | 0, 4% | 7%, 11% | The Gatehouse Clock | 0, 0 | 3%, 4% |
+| The Huntsman | 4%, 7% | 6%, 11% | The Collector, his floor | 0, 0 | 2%, 4% |
+| The Flyover | 0, 11% | 0, 0 | The Two Brothers | 0, 0 | 0, 3% |
+
+Of 2,720 openings on each setting 2.6 in 100 on Hard and 1.1 on Regular cost more than a fifth in one of the two turns whatever she does.
+
+Who sets a fight's first moves keeps it so: two hard blows never come down together before her third turn with nobody felled, and whoever no landing reaches yet makes his light move meanwhile (`ORDERS2`, `ORDERS3`; the
+Attendant of Acquired, the second Greedygut before Suet, the third of the Loose Specimens).
+
+## What a line gains by itself
+
+A combo is something she does; a line that grows by hundreds while she plays nothing is a gift. `players/idle.ts` lays a line on turn 1 and rides it four turns with nothing played, for every card, part and gift and every two of them, in
+both orders, with a deck that is shuffled every turn and with a large one, without Block and with 200. What goes up by 90 points or symbols a turn, or doubles what it lands for:
+
+| | a turn, with nothing played | what it costs her |
+|---|---|---|
+| Dead Weight, then Ghost Ride, with 200 Block | 204 points: 35, 239, 443, 647, 851 | a wall of Block that stays, or is made again |
+| Slow Grind | three times itself: 4, 12, 36, 108, 324; all of it three times with the Jammed Scoreboard | the ride |
+| Take the Hit | what hurt her: 73 points, 302 before Ghost Ride, 436 with the Jammed Scoreboard | her health |
+| No Pads with the Knee Pads | 145 points | her Block |
+| Muscle Memory in a deck of which fewer than five cards go round | its symbols twice over, 2.8 times with the Pro Model: 6, 12, 40, 152, 600 | a deck that thin; in one of 20 cards it does next to nothing |
+| Any Second Now, or Seeing Stars | what it lands for, twice over | the hit they close in with, which doubles too |
+
+All of them stand: each is two things found or a price paid, and a ride costs a hit that doubles with each turn she doesn't land. Magazine Shin Guards were the one that paid for nothing: they count Block a hit takes off her, and not
+what falls off unused.
+
 ## The Last Park's hits
 
 What Her Highness's hits begin with on Hard (`PARK_LEVEL.hard`): the leap 56, the arabesque 36, the pirouette 16 twice. From 19 arrivals of the strongest and 10 of somebody who knows the genre, each fought once,
