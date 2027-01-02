@@ -36,8 +36,12 @@ let silent = (): boolean => false;
 let hears: Whose | null = null, wants: Whose | null = null;
 /** At a boss's gate the song has stopped, and what is heard at his fight comes in with its strongest bars. */
 let gate = false;
-/** The story's pictures, her own and all the page shows have the line before it, but not for ever: nobody fetches them for somebody who saves data, or goes on with a run. */
-const waits = (): Promise<unknown> => Promise.race([picturesHere(), new Promise((on) => setTimeout(on, 12_000))]);
+/**
+ * A song is heard at once, piece by piece; the whole of its file comes after the story's pictures, her own and all the page shows, but not
+ * for ever: nobody fetches those for somebody who saves data, or goes on with a run. Regression (the live page, 2027-01-02): all of the
+ * song waited for them, and on a fast line the title was silent for 12 s after the first press.
+ */
+const rest = (): Promise<unknown> => Promise.race([picturesHere(), new Promise((on) => setTimeout(on, 60_000))]);
 async function picturesHere(): Promise<void> {
   while (here.act === null && !waitedForHere()) await new Promise((on) => setTimeout(on, 100));
   await quiet();
@@ -45,7 +49,7 @@ async function picturesHere(): Promise<void> {
 const SONGS: Songs = Object.fromEntries(Object.entries(CUTS).map(([name, cuts]) => [name, { files: FILES[name as keyof typeof CUTS], cuts }]));
 const tune = lists({ here: (song) => SONGS[song] !== undefined, chance: Math.random });
 const songs: Readonly<Record<string, AudioBed>> = Object.fromEntries(
-  WHOSE.map((whose) => [`songs.${whose}`, songsBed(SONGS, { begins: () => tune.begins(whose), next: () => tune.next(whose), onTurn: tune.onTurn, from: () => (gate && !(gate = false) ? "strong" : "start"), waits, silent: () => silent(), began: () => ((hears = whose), void looksAhead()) })]),
+  WHOSE.map((whose) => [`songs.${whose}`, songsBed(SONGS, { begins: () => tune.begins(whose), next: () => tune.next(whose), onTurn: tune.onTurn, from: () => (gate && !(gate = false) ? "strong" : "start"), rest, silent: () => silent(), began: () => ((hears = whose), void looksAhead()) })]),
 );
 /** From so far on in an act its fights count as hard ones, of its way. */
 const FAR = 0.6;

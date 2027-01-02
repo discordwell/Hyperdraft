@@ -33,7 +33,7 @@ type Heard = { readonly song: string; readonly piece: number; readonly from: num
 async function page(asks: Partial<Asks>) {
   vi.resetModules();
   const { songsBed } = await import("../src/audio/songs.ts");
-  const heard: Heard[] = [], ctx = { currentTime: 0 } as { currentTime: number }, faded = new Map<object, number>(), lines = new Map<string, () => void>(), wholes: number[] = [];
+  const heard: Heard[] = [], ctx = { currentTime: 0 } as { currentTime: number }, faded = new Map<object, number>(), lines = new Map<string, () => void>(), wholes: number[] = [], parts: number[] = [];
   const gain = () => {
     const node: { gain: unknown; into: object | null; connect(n: object): object; disconnect(): void } = {
       into: null,
@@ -63,6 +63,7 @@ async function page(asks: Partial<Asks>) {
   const file = (url: string): string => [0, 1, 2, 3].map((i) => `${url.padEnd(8)} ${i}`).join("");
   vi.stubGlobal("fetch", async (url: string, { headers = {} }: { readonly headers?: { readonly range?: string } } = {}) => {
     const [, from = "0", to = ""] = /^bytes=(\d+)-(\d*)$/.exec(headers.range ?? "") ?? [];
+    if (to !== "") parts.push(Number(from) / 10);
     if (to !== "") return new Response(file(url).slice(Number(from), Number(to) + 1), { status: 206 });
     wholes.push(Number(from));
     return new Promise((on) => lines.set(url, () => on(new Response(file(url).slice(Number(from)), { status: from === "0" ? 200 : 206 }))));
@@ -76,7 +77,7 @@ async function page(asks: Partial<Asks>) {
   bed.live(ctx as unknown as BaseAudioContext, {} as AudioNode, 0);
   /** What sounds now: each song once, whatever pieces of it do. */
   const now = (): readonly string[] => [...new Set(heard.filter((h) => h.from <= ctx.currentTime && h.to > ctx.currentTime).map((h) => h.song))];
-  return { goes, now, heard, wholes, comes: (url: string) => lines.get(url)?.(), asks: (url: string) => lines.has(url), turns: (to: string, how = {}) => ((wants = to), turn?.(how)) };
+  return { goes, now, heard, wholes, parts, comes: (url: string) => lines.get(url)?.(), asks: (url: string) => lines.has(url), turns: (to: string, how = {}) => ((wants = to), turn?.(how)) };
 }
 
 beforeEach(() => void vi.useFakeTimers());
@@ -108,7 +109,8 @@ it("while pictures have the line a song sounds piece by piece, and its file come
   let pictures = (): void => undefined;
   const p = await page({ rest: () => new Promise<void>((on) => (pictures = on)) });
   await p.goes(5);
-  expect([p.now(), p.asks("line")]).toEqual([["line"], false]);
+  // One after another, each as it is due: the pictures have the rest of the line.
+  expect([p.now(), p.asks("line"), p.parts]).toEqual([["line"], false, [0, 1]]);
   pictures();
   await p.goes(1);
   const [from] = p.wholes, here = p.heard.length;

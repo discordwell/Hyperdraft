@@ -29,6 +29,8 @@ const OVER = 0.012;
 const IN = 0.03;
 /** The next piece is asked for so long before it is heard, s; and how often the page looks, ms. */
 const AHEAD = 10, LOOKS_MS = 400;
+/** A line is slow that takes longer than this share of what a piece lasts to bring it: the next two are asked for at once then, so many s before they are heard. Any other brings them one by one, each as it is due, and the pictures have the rest of it. */
+const SLOW = { share: 0.5, ahead: 40 } as const;
 /** How long after a file that broke off it is asked for again, ms. */
 const AGAIN_MS = [1000, 4000, 15_000] as const;
 
@@ -260,11 +262,11 @@ export type Turn = { readonly goes?: number; readonly after?: number };
 /**
  * What a bed of songs asks of its game. `begins`: the song that is to come now, `through` the one that was just heard to its end, null where none was; `from`: where it comes in (absent: at its
  * start); `next`: the one after the one that is heard, null where that goes round; `onTurn`: who is told when the song
- * that is heard is to make way for the one `begins` says then; `waits`: what has the line before them; `rest`: what has it
- * before the whole of a song, whose pieces come by themselves till then; `silent`: nobody
+ * that is heard is to make way for the one `begins` says then; `rest`: what has the line
+ * before the whole of a song, whose pieces come by themselves till then (absent: nothing); `silent`: nobody
  * hears the music, and nothing of it is fetched; `began`: a song is heard now.
  */
-export type Asks = { readonly begins: (through: string | null) => string; readonly from?: (song: string) => From; readonly next: () => string | null; readonly onTurn: (told: ((how?: Turn) => void) | null) => void; readonly waits?: () => Promise<unknown>; readonly rest?: () => Promise<unknown>; readonly silent: () => boolean; readonly began: () => void };
+export type Asks = { readonly begins: (through: string | null) => string; readonly from?: (song: string) => From; readonly next: () => string | null; readonly onTurn: (told: ((how?: Turn) => void) | null) => void; readonly rest?: () => Promise<unknown>; readonly silent: () => boolean; readonly began: () => void };
 
 /** One song as it is heard: its way out, its pieces on the clock, which of them begins when, and whether it goes on. */
 type Voice = { readonly song: string; readonly out: GainNode; readonly laid: Set<AudioBufferSourceNode>; readonly begins: (readonly [when: number, piece: number])[]; on: boolean };
@@ -313,7 +315,14 @@ export function songsBed(songs: Songs, o: Asks): AudioBed {
         while (mine() && o.silent()) await wait(LOOKS_MS);
         if (!mine()) return;
         const file = reads(files, o.rest), from = o.from?.(song) ?? "start";
-        let i = from === "strong" ? s.strong : from === "on" ? (left.get(song) ?? 0) : 0, piece = await file.piece(ctx, cuts[i]!);
+        /** The line brings a song no faster than it is heard, or hardly. */
+        let slow = false;
+        const comes = async (n: number): Promise<AudioBuffer> => {
+          const since = ctx.currentTime, piece = await file.piece(ctx, cuts[n]!, slow ? cuts[n + 1] : undefined);
+          slow = ctx.currentTime - since > SLOW.share * long(cuts[n]!);
+          return piece;
+        };
+        let i = from === "strong" ? s.strong : from === "on" ? (left.get(song) ?? 0) : 0, piece = await comes(i);
         if (!mine()) return;
         if (turn !== null) when = Math.max(when, leave(goes));
         const v: Voice = { song, out: ctx.createGain(), laid: new Set(), begins: [], on: true };
@@ -330,23 +339,19 @@ export function songsBed(songs: Songs, o: Asks): AudioBed {
           when += long(cuts[i]!);
           if (first) o.began();
           if (++i === s.to && o.next() === null) i = s.from;
-          while (!over && v.on && (ctx.currentTime < when - AHEAD || o.silent())) await wait(LOOKS_MS);
+          while (!over && v.on && (ctx.currentTime < when - (slow ? SLOW.ahead : AHEAD) || o.silent())) await wait(LOOKS_MS);
           if (over || !v.on) return;
           // The next song, unless the page turns to one meanwhile.
           if (i === cuts.length) return mine() ? begin(when + BREATH, null, song) : undefined;
-          piece = await file.piece(ctx, cuts[i]!, cuts[i + 1]);
+          piece = await comes(i);
           if (over || !v.on) return;
         }
       };
       const go = (soonest: number, turn: Turn | null): void => void begin(soonest, turn).catch((e: unknown) => console.warn("A song did not come", e));
-      let waits = true;
       o.onTurn((how = {}) => {
-        if (!over && !waits) go(0, how);
+        if (!over) go(0, how);
       });
-      void (o.waits?.() ?? Promise.resolve()).then(() => {
-        waits = false;
-        if (!over) go(at, null);
-      });
+      go(at, null);
       return (until) => {
         over = true;
         o.onTurn(null);
