@@ -30,8 +30,8 @@ import { SONGS as CUTS } from "./songs.gen.ts";
 import { type Stands, WHOSE, type Whose, lists } from "./tune.ts";
 
 /** The songs' files by their names: as many of them as are made. */
-const MUSIC = import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/music/*.{webm,m4a}", { eager: true, query: "?url", import: "default" });
-const fileOf = (name: string): string | undefined => MUSIC[`../../../../art-runs/yard-only-skating/final/music/${name}`];
+const MUSIC = import.meta.glob<string>("../audio/songs/*.{webm,m4a}", { eager: true, query: "?url", import: "default" });
+const fileOf = (name: string): string | undefined => MUSIC[`../audio/songs/${name}`];
 /** The sound or the music is turned off. */
 let silent = false;
 /** Whose song is heard; before the first press none is, and none is fetched. `wants`: whose is wanted now, null at a boss's gate. */
