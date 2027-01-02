@@ -15,8 +15,8 @@ import { gain } from "./tape.ts";
 import { ACTS, BOSS, type Song, TUNES, songOf } from "./where.ts";
 
 type Live = Extract<AudioBed, { readonly seconds: number }> & { live(ctx: BaseAudioContext, to: AudioNode, at: number): (until: number) => void };
-/** Where he stands: on a page of the act, where he wakes, in a fight, or where no song is heard. `act`: null before a run. */
-export type Stands = { readonly at: "open" | "wakes" | "fight" | "none"; readonly act: number | null; readonly boss: boolean };
+/** Where he stands: on a page of the act, where he wakes, in a fight; and where no song is heard, on the bus to the next act or anywhere else. `act`: null before a run. */
+export type Stands = { readonly at: "open" | "wakes" | "fight" | "bus" | "none"; readonly act: number | null; readonly boss: boolean };
 export type SongOfPage = { readonly bed: AudioBed; /** He stands there now. */ stand(is: Stands): void; /** The sound or the music is off: nothing of a song is fetched. */ mutes(is: boolean): void; /** The page is heard: the song of the place he comes to next may come. */ looks(): void };
 
 /**
@@ -37,17 +37,19 @@ const PACE = { comes: 1.3, goes: 0.45, clears: 0.1 } as const, COMES_S = 9;
 const there = (badly: number, was: boolean): boolean => badly < (was ? WELL.till : WELL.from);
 
 export function songOfPage(songs: Songs): SongOfPage {
-  let stood: Stands = { at: "none", act: null, boss: false }, silent = false, plays: Song | null = null;
+  let stood: Stands = { at: "none", act: null, boss: false }, silent = false, plays: Song | null = null, heard: Song | null = null;
   /** The fight he is in is won; and the act whose boss is beaten. */
   let won = false, beaten: number | null = null;
   let turns: ((how?: Turn) => void) | null = null, comes: (() => void) | null = null, stops: (() => void) | null = null;
+  const sung = (): boolean => stood.at !== "none" && stood.at !== "bus";
   const songHere = (): Song => (stood.boss && !won ? BOSS : songOf(stood.act ?? 1));
   /** What he hears next: before a run its first act's, in an act its boss's, and from that boss on the next act's. */
-  const next = (): Song | null => (stood.act !== null && (beaten === stood.act || stood.boss) ? (ACTS[stood.act] ?? null) : stood.at === "none" ? songOf(1) : BOSS);
-  const looks = songAhead(() => { const song = silent || sparing() ? null : next(); return song === null ? null : songs[song]!.files; }, () => ahead.done());
+  const next = (): Song | null => (stood.act !== null && (beaten === stood.act || stood.boss || stood.at === "bus") ? (ACTS[stood.act] ?? null) : stood.at === "none" ? songOf(1) : BOSS);
+  // The song of where he has just come has the line first, and asks for the next itself once it is heard.
+  const looks = songAhead(() => { const song = silent || sparing() || (sung() && heard !== songHere()) ? null : next(); return song === null ? null : songs[song]!.files; }, () => ahead.done());
   const all = songsBed(songs, {
     begins: () => (plays = songHere()), from: (song) => (song === BOSS ? "strong" : "on"), next: () => null, onTurn: (told) => void (turns = told),
-    waits: () => Promise.race([quiet(), new Promise((on) => setTimeout(on, 12_000))]), silent: () => silent, began: () => void looks(),
+    waits: () => Promise.race([quiet(), new Promise((on) => setTimeout(on, 12_000))]), silent: () => silent, began: () => { heard = plays; void looks(); },
   }) as Live;
 
   const live: Live["live"] = (ctx, to, at) => {
@@ -89,7 +91,7 @@ export function songOfPage(songs: Songs): SongOfPage {
     return (until) => { un(); comes = stops = null; ends(until); };
   };
   // A fight is told to be won once more as its page goes.
-  hears({ wins: () => { if (won) return; won = true; if (stood.boss) beaten = stood.act; if (stood.at !== "none") stops?.(); } });
+  hears({ wins: () => { if (won) return; won = true; if (stood.boss) beaten = stood.act; if (sung()) stops?.(); } });
   return {
     bed: { ...all, live }, looks: () => void looks(), mutes: (is) => void (silent = is),
     stand(is) {
@@ -98,7 +100,7 @@ export function songOfPage(songs: Songs): SongOfPage {
       stood = is;
       if (is.at === "fight" || is.at === "wakes") won = false;
       if (is.at === "wakes" || is.act === null) beaten = null;
-      if (is.at !== "none") comes?.();
+      if (sung()) comes?.();
     },
   };
 }

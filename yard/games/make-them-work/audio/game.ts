@@ -32,7 +32,7 @@ export function gameAudio<G extends GameShape>(o: { read(obs: ObsOf<G>, model?: 
     at(obs, model): BedAt { follows(model); const { act = null, boss = false, scene = null, next, ...is } = o.read(obs, model); if (next !== undefined) ahead(next); stands({ waits: [], ...is }); knees.row(now.waits); return { act, boss, ...(scene === null ? {} : { who: scene }) }; },
     event: (e) => o.event?.(e) ?? null, beat: () => null,
     bed(page, { who, act, boss }): BedName | readonly (BedName | "song")[] {
-      const at: Stands["at"] = act === null || page === "title" || page === "ending" || who === "won" || who === "lost" || who === "bus" ? "none" : who === "wakes" ? "wakes" : page === "fight" ? "fight" : "open";
+      const at: Stands["at"] = act === null || page === "title" || page === "ending" || who === "won" || who === "lost" ? "none" : who === "bus" || who === "wakes" ? who : page === "fight" ? "fight" : "open";
       song.stand({ at, act, boss: at === "fight" && boss });
       // What a fight has paid is shown while its noise dies away and the first bird sings: that goes on, and is not begun anew.
       if (stillWon(page) && who === undefined) return ["noise", "song"];
