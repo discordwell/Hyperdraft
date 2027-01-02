@@ -1068,7 +1068,7 @@ They are the Collector's: one small daemon of each god, out of a broken glass ca
 
 - **On the stage:** she rides the last radiator in a room where everything has been taken. Named first: the pale
   `shapes` on the wall where it hung.
-- **The rule:** all fight. Each of them hits her every turn. One can't look away from grinds, one from hand tricks, one from flips, and the one who comes in after them from
+- **The rule:** all fight. They are stiff from their case: one of them hits her on turn 1, two on turn 2 and all of them from turn 3, for 17 each. One can't look away from grinds, one from hand tricks, one from flips, and the one who comes in after them from
   spins, with the sign over him: in a turn in which she plays a trick of his kind he does nothing but watch. Felled in such a turn he leaves 25 coin. What's left
   of a landing on one of them doesn't reach the others.
 - **It asks:** as many kinds a turn as she has, and whom to fell of those she has none for.

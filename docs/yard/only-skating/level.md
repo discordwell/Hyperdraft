@@ -18,7 +18,7 @@ What Hard is meant to be, what makes it so, and what was tried. The numbers live
 On Regular a newcomer reaches Act 2 on a first or second try, and of 100 first runs by somebody who knows such games about
 30 to 40 are won ([Regular](#regular)).
 
-**Now:** played on from the arrivals at Act 3 of forty runs, somebody who knows the genre wins about 12 of 100.
+**Now:** played on from the arrivals at Act 3 of forty runs on Hard, somebody who knows the genre wins 7 of 18, about 17 of 100 runs. The strongest wins 8 of the 12 that were played to their end (five more took too long to count): more than is wanted, and what is missing is missing at the end, where it loses nobody at the Last Park ([Open](#open)).
 
 ## What stands
 
@@ -100,9 +100,9 @@ So a turn with one landing in it costs her a jab, a turn without one costs a har
 no Block helps against are one plain room's own, the price tag at Attendants on Hard, and one of the three last fights', the Collector's floor.
 
 **Counted** (the strongest test player and one who knows only the genre, each with twelve decks as they come to the act, every room from the same doors, Hard, nobody owed; `players/blows.ts --rooms`):
-a landing is for about 300 and fells one; a plain fight costs 4 health and 4 turns, half the fights cost nothing and the dearest 49. Two thirds to nine tenths of what is lost is a foe's move that stood over him for the whole of her turn;
-the rest is the price tag and what her own cards and gifts ask. The half of the decks with the least Block (18 to 24 as a turn ends) pay 4 to 6, the half with the most 2 to 3. Played on through the act by the one who knows the genre a plain
-fight costs 5.3 health and 3.8 turns, a hard one 4.9 and 4.6, the last 24 and 3.7.
+a landing is for about 300 and fells one; a plain fight costs 4 health and 4 turns, most of them nothing and the dearest 48. Nine tenths of what is lost is a foe's move that stood over him for the whole of her turn, or the price tag;
+the rest is what her own cards and gifts ask. The five decks that end their turns with the least Block (10 to 18) live by felling and pay 6 a fight (14 at the most), the seven with a wall of it (65 and more) pay 3.
+Played on through the act: a plain fight costs the one who knows the genre 5.0 health in 3.8 turns, a hard one 5.8 in 4.6, the last 26 in 3.7; the strongest 2.4 in 2.9, 2.9 in 3.0 and 15 in 2.9.
 
 *The numbers to turn:* `LEVEL[3].plain.later` for the hard blows and `hit` for the jabs; then who comes, in `WAVES3`. Health asks nothing of a line that multiplies.
 

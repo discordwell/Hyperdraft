@@ -625,7 +625,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["line"],
   },
   magazine_shin_guards: {
-    says: () => "Block you lose is added to the line.",
+    says: () => "Block a hit takes off you is added to the line.",
     did: plus,
     // About a card's Block on every other turn, multiplied as she lands.
     worth: (w) => w.turns * 3 * w.times * w.foe,

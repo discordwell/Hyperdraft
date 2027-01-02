@@ -235,9 +235,7 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   const more = s.next.draw - liftedFrom(es, s);
   const first = jammedAt(es, s);
   const handOpen = withWaiting(es, s, owed !== 0 || more !== 0 || first > 0 ? nextHand(es, energy + owed, more, first) : handFresh);
-  // The Block she has left falls off as her turn starts, and is on the line by then.
-  const falls = holds(es, "magazine_shin_guards") ? Math.max(0, es.enc.player.block - lineKeepsBlock(es, s)) : 0;
-  const open = landsNext(es, s, s.trickPoints + falls, s.plainPoints, barAtStart(es, s), handOpen);
+  const open = landsNext(es, s, s.trickPoints, s.plainPoints, barAtStart(es, s), handOpen);
   const plain = landsNext(es, fresh, 0, 0, fresh.bar, handFresh);
   // A Grip's worth: the wipe-out it saves on the share of turns she rides, the energy at what a turn's landing is worth.
   const energyHp = (FOE_HP * plain) / Math.max(1, energy);

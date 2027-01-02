@@ -64,6 +64,9 @@ const gaveHim = ({ es, s }: SpotAt, uid: number): boolean => {
   return k !== null && s.printed[k] > 0;
 };
 const NOTHING_FOR_HIM = 25;
+/** Whether he can't move yet: of the three who stand there from the start the first can on turn 1, the second on turn 2 and the third on turn 3. */
+const stiff = ({ es }: SpotAt, uid: number): boolean => es.enc.turn < Number(/^s(\d+)$/.exec(enemyByUid(es, uid as EnemyUid)?.origin ?? "")?.[1] ?? -1) + 1;
+const stiffen = (at: SpotAt): void => active(at).filter((uid) => stiff(at, uid)).forEach((uid) => waits(at.es, uid));
 
 /** The front of the queue, by uid: the rest wait. */
 const front = ({ now }: SpotAt): number | null => now.on[0] ?? null;
@@ -409,8 +412,8 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   "a3-early": {
     beside: "always",
     says: "Play a trick of his kind and he only watches. Fell him then, for coin.",
-    rule: `All fight. Each of them hits you every turn, but each has a kind of trick he can't look away from: one grinds, one hand tricks, one flips, and the one who comes in after them spins. Play a trick of his kind, and he does nothing that turn but watch. Fell him in such a turn, and he leaves ${NOTHING_FOR_HIM} coin. What's left of a landing on one of them doesn't reach the others. They are the Collector's, and have come about no debt of yours.`,
-    more: "In a turn without one he hits you. What's left of a landing on one of them doesn't reach the others.",
+    rule: `All fight. They are stiff from their case: one of them hits you on turn 1, two on turn 2 and all of them from turn 3. But each has a kind of trick he can't look away from: one grinds, one hand tricks, one flips, and the one who comes in after them spins. Play a trick of his kind, and he does nothing that turn but watch. Fell him in such a turn, and he leaves ${NOTHING_FOR_HIM} coin. What's left of a landing on one of them doesn't reach the others. They are the Collector's, and have come about no debt of yours.`,
+    more: "On turn 1 only one of them can move, on turn 2 two. What's left of a landing on one of them doesn't reach the others.",
     name: "He only watches",
     thing: "shapes",
     sign: () => figure(null, [SPARES]),
@@ -419,11 +422,14 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     again: true,
     restSkips: () => true,
     stills: ["weeper", "two_for_one", "heel", "skinner"],
-    stillSays: "You've played a trick of his kind, and he only watches.",
+    stillSays: "He does nothing this turn.",
+    // One after another they get the glass out of their joints.
+    opens: stiffen,
+    turnStarts: stiffen,
     joined: (at) => {
       for (const uid of active(at)) if (gaveHim(at, uid)) waits(at.es, uid);
     },
-    // Three of them hit her on her first turn, so each a quarter lighter than in a fight of his own.
+    // Three of them come to hit her at once, so each a quarter lighter than in a fight of his own.
     attack: (at, uid, as) => (wokenBy(at.es, uid) === null ? null : { ...as, amount: Math.round((as.amount * 3) / 4) }),
     does: (at, end) => {
       if (end.t !== "land") return null;
@@ -437,7 +443,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       const k = theirs(at.es).includes(uid) ? wokenBy(at.es, uid) : null;
       if (k === null) return [];
       const { one, many } = KIND_WORD[k];
-      return [{ id: `came_${k}`, name: `Watches ${many}`, says: gaveHim(at, uid) ? "You've played one this turn, so he only watches." : `Play a ${one} this turn, and he does nothing but watch.` }];
+      return [{ id: `came_${k}`, name: `Watches ${many}`, says: stiff(at, uid) ? `He is still stiff from his case and does nothing this turn. After that a ${one} a turn holds him.` : gaveHim(at, uid) ? "You've played one this turn, so he only watches." : `Play a ${one} this turn, and he does nothing but watch.` }];
     },
     at: ({ now }) => Math.min(1, now.n / 3),
   },

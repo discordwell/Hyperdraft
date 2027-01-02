@@ -185,7 +185,7 @@ function endAdds({ g, s, o, out }: Look, e: End, d: Did): void {
 }
 
 /** Whoever hangs on her Tow Rope takes a hit, whole. */
-const SHINS = /^Block you lose adds (\d+) to the line\.$/;
+const SHINS = /^Block their hits take off you adds (\d+) to the line\.$/;
 /** She may be down before it comes. */
 const isDown = (d: Did): boolean => d.evs.some((y) => y.e.e === "hp" && y.e.unit.unit === "player" && y.e.after <= 0);
 function shins(where: string, x: string, m: RegExpExecArray, d: Did, out: Out): void {
