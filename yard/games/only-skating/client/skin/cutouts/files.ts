@@ -9,6 +9,9 @@ const HANDS = import.meta.glob<string>('../../../../../../art-runs/yard-only-ska
 const LEAN = import.meta.glob<string>('../../../../../../art-runs/yard-only-skating/final/vigil/cutouts/lean/*.webp', { query: '?url', import: 'default', eager: true });
 const LEAN_OF: ReadonlyMap<string, string> = new Map(Object.entries(FILES).flatMap(([path, url]) => { const lean = LEAN[path.replace('/cutouts/', '/cutouts/lean/')]; return lean === undefined ? [] : [[url, lean] as const]; }));
 export const leanOf = (url: string): string | null => LEAN_OF.get(url) ?? null;
+/** A place fills the page, and a phone shows nearly all there is of it. */
+const PLACES: ReadonlySet<string> = new Set(Object.entries(FILES).flatMap(([path, url]) => (path.includes('/place.') ? [url] : [])));
+export const isPlace = (url: string): boolean => PLACES.has(url);
 export const inHand = (hand: 'print' | 'gold', name: string): string | null => HANDS[`../../../../../../art-runs/yard-only-skating/final/vigil/cutouts/${hand}/${name}.webp`] ?? null;
 export const printsOf = (names: readonly string[]): readonly (readonly [url: string, print: string])[] => names.flatMap((name) => { const print = inHand('print', name), url = fileOf(name); return print === null || url === null ? [] : [[url, print] as const]; });
 
