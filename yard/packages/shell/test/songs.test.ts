@@ -33,7 +33,7 @@ type Heard = { readonly song: string; readonly piece: number; readonly from: num
 async function page(asks: Partial<Asks>) {
   vi.resetModules();
   const { songsBed } = await import("../src/audio/songs.ts");
-  const heard: Heard[] = [], ctx = { currentTime: 0 } as { currentTime: number }, faded = new Map<object, number>(), lines = new Map<string, () => void>();
+  const heard: Heard[] = [], ctx = { currentTime: 0 } as { currentTime: number }, faded = new Map<object, number>(), lines = new Map<string, () => void>(), wholes: number[] = [];
   const gain = () => {
     const node: { gain: unknown; into: object | null; connect(n: object): object; disconnect(): void } = {
       into: null,
@@ -62,9 +62,10 @@ async function page(asks: Partial<Asks>) {
   });
   const file = (url: string): string => [0, 1, 2, 3].map((i) => `${url.padEnd(8)} ${i}`).join("");
   vi.stubGlobal("fetch", async (url: string, { headers = {} }: { readonly headers?: { readonly range?: string } } = {}) => {
-    const part = /^bytes=(\d+)-(\d+)$/.exec(headers.range ?? "");
-    if (part !== null) return new Response(file(url).slice(Number(part[1]), Number(part[2]) + 1), { status: 206 });
-    return new Promise((on) => lines.set(url, () => on(new Response(file(url)))));
+    const [, from = "0", to = ""] = /^bytes=(\d+)-(\d*)$/.exec(headers.range ?? "") ?? [];
+    if (to !== "") return new Response(file(url).slice(Number(from), Number(to) + 1), { status: 206 });
+    wholes.push(Number(from));
+    return new Promise((on) => lines.set(url, () => on(new Response(file(url).slice(Number(from)), { status: from === "0" ? 200 : 206 }))));
   });
   let turn: Parameters<Asks["onTurn"]>[0] = null, wants = "line";
   const bed = songsBed({ line: song("line"), fight: song("fight") }, { begins: () => wants, next: () => null, onTurn: (t) => void (turn = t), silent: () => false, began: () => undefined, ...asks });
@@ -72,10 +73,10 @@ async function page(asks: Partial<Asks>) {
     for (let t = 0; t < s * 10; t++) (ctx.currentTime += 0.1), await vi.advanceTimersByTimeAsync(100);
   };
   if (!("live" in bed) || bed.live === undefined) throw new Error("no live bed");
-  const ends = bed.live(ctx as unknown as BaseAudioContext, {} as AudioNode, 0);
+  bed.live(ctx as unknown as BaseAudioContext, {} as AudioNode, 0);
   /** What sounds now: each song once, whatever pieces of it do. */
   const now = (): readonly string[] => [...new Set(heard.filter((h) => h.from <= ctx.currentTime && h.to > ctx.currentTime).map((h) => h.song))];
-  return { goes, now, ends, heard, comes: (url: string) => lines.get(url)?.(), asks: (url: string) => lines.has(url), turns: (to: string, how = {}) => ((wants = to), turn?.(how)) };
+  return { goes, now, heard, wholes, comes: (url: string) => lines.get(url)?.(), asks: (url: string) => lines.has(url), turns: (to: string, how = {}) => ((wants = to), turn?.(how)) };
 }
 
 beforeEach(() => void vi.useFakeTimers());
@@ -101,15 +102,21 @@ it("a song makes way once the next is here: no silence on a slow line and never 
   expect(p.heard.find((h) => h.song === "line" && h.from > fight.from)!.piece).toBe((was.piece % 3) + 1);
 });
 
-// The same visit: for 27 s, while the pictures of the story came, there was no music.
-it("while pictures have the line a song sounds piece by piece, and its whole file is asked for after them", async () => {
+// The same visit: for 27 s, while the pictures of the story came, there was no music. And 2 January 2027, 70 KB a second: the whole
+// file began at its first byte again, and the song that was heard stopped for 12 s.
+it("while pictures have the line a song sounds piece by piece, and its file comes after them from where the pieces end", async () => {
   let pictures = (): void => undefined;
   const p = await page({ rest: () => new Promise<void>((on) => (pictures = on)) });
-  await p.goes(15);
-  expect([p.now(), p.heard.map((h) => h.piece), p.asks("line")]).toEqual([["line"], [0, 1, 2], false]);
+  await p.goes(5);
+  expect([p.now(), p.asks("line")]).toEqual([["line"], false]);
   pictures();
   await p.goes(1);
-  expect(p.asks("line")).toBe(true);
+  const [from] = p.wholes, here = p.heard.length;
+  expect(from).toBeGreaterThanOrEqual(10 * here);
+  p.comes("line");
+  await p.goes(30);
+  expect(p.now()).toEqual(["line"]);
+  expect(p.heard.slice(0, 4).map((h) => h.piece)).toEqual([0, 1, 2, 3]);
 });
 
 // The owner, 2027-01-02: with the sound off nothing of it is to be fetched.

@@ -36,47 +36,60 @@ const wait = (ms: number): Promise<void> => new Promise((on) => setTimeout(on, m
 
 // ---- the files --------------------------------------------------------------------------------------------------------
 
-/** One part of a file by itself; null where the server gives no parts. */
+/** One part of a file by itself; null where it does not come, or the server gives no parts. */
 async function alone(url: string, [at, long]: Part, signal: AbortSignal): Promise<ArrayBuffer | null> {
-  // It is small, and heard in a moment: not behind the pictures, as the whole is.
-  const r = await fetch(url, { signal, headers: { range: `bytes=${at}-${at + long - 1}` } });
-  if (r.status === 206) return r.arrayBuffer();
-  void r.body?.cancel();
+  try {
+    // It is small, and heard in a moment: not behind the pictures, as the whole is.
+    const r = await fetch(url, { signal, headers: { range: `bytes=${at}-${at + long - 1}` } });
+    if (r.status === 206) return await r.arrayBuffer();
+    void r.body?.cancel();
+  } catch {
+    // It comes with the whole.
+  }
   return null;
 }
 
+/** A part that lies so much further on in its file than what is here comes by itself, though the whole is on its way, bytes. */
+const FAR = 150_000;
+
 /**
- * A file on its way: any part of it as soon as that is here, and when all of it is, or it has not come for good. All of it
- * is asked for once `after` is over, what has the line before it; until then a part that is wanted comes by itself (`soon`: it
- * can, or is here). Regression (a first visit filmed on the owner's line, 2026-12-24): for 27 s, while the pictures came, there was no music.
+ * A file on its way: any part of it as soon as that is here (`then`: one that is wanted after it), and when all of it is, or
+ * it has not come for good. All of it is asked for once `after` is over, what has the line before it, and from where the
+ * parts end that came by themselves till then. Regressions: for 27 s, while the pictures came, there was no music (a first
+ * visit filmed on the owner's line, 2026-12-24); and the whole began at its first byte again, so that a song that was heard
+ * waited 12 s for its next part (70 KB a second, 2027-01-02).
  */
-type Coming = { readonly url: string; readonly whole: Promise<void>; state(): "comes" | "whole" | "failed"; part(p: Part): Promise<ArrayBuffer>; soon(p: Part): boolean; stop(): void };
+type Coming = { readonly url: string; readonly whole: Promise<void>; state(): "comes" | "whole" | "failed"; part(p: Part): Promise<ArrayBuffer>; then(p: Part): void; stop(): void };
 function comes(url: string, after?: () => Promise<unknown>): Coming {
-  let have = new Uint8Array(0), size = 0, over: unknown = null, state: ReturnType<Coming["state"]> = "comes", waits = after !== undefined;
-  const told = new Set<() => void>(), tell = (): void => [...told].forEach((on) => on()), no = new AbortController();
+  let have = new Uint8Array(0), size = 0, over: unknown = null, state: ReturnType<Coming["state"]> = "comes", begun = after === undefined;
+  const told = new Set<() => void>(), tell = (): void => [...told].forEach((on) => on()), no = new AbortController(), parts = new Map<number, Promise<ArrayBuffer | null>>();
+  const room = (long: number): void => {
+    if (long <= have.length) return;
+    const more = new Uint8Array(long);
+    more.set(have.subarray(0, size));
+    have = more;
+  };
+  const take = (x: Uint8Array): void => {
+    if (size + x.length > have.length) room(Math.max(2 * have.length, size + x.length));
+    have.set(x, size);
+    size += x.length;
+    tell();
+  };
   const fetches = async (): Promise<void> => {
     // Behind what the page draws.
-    const r = await fetch(url, { priority: "low", signal: no.signal } as RequestInit);
+    const r = await fetch(url, { priority: "low", signal: no.signal, ...(size > 0 ? { headers: { range: `bytes=${size}-` } } : {}) } as RequestInit);
+    // Nothing lies after what is here.
+    if (r.status === 416) return;
     if (!r.ok) throw new Error(`${r.status} ${url}`);
-    have = new Uint8Array(Number(r.headers.get("content-length")) || 1 << 21);
-    size = 0;
-    const take = (x: Uint8Array): void => {
-      if (size + x.length > have.length) {
-        const more = new Uint8Array(Math.max(2 * have.length, size + x.length));
-        more.set(have.subarray(0, size));
-        have = more;
-      }
-      have.set(x, size);
-      size += x.length;
-      tell();
-    };
+    if (r.status !== 206) size = 0;
+    room(size + (Number(r.headers.get("content-length")) || 1 << 21));
     const from = r.body?.getReader();
     if (from === undefined) return take(new Uint8Array(await r.arrayBuffer()));
     for (let got = await from.read(); !got.done; got = await from.read()) take(got.value);
   };
   const whole = (async () => {
     await after?.();
-    waits = false;
+    begun = true;
     if (no.signal.aborted) return;
     for (const ms of [...AGAIN_MS, null])
       try {
@@ -92,20 +105,40 @@ function comes(url: string, after?: () => Promise<unknown>): Coming {
       }
     tell();
   })();
+  const isHere = ([at, long]: Part): boolean => size >= at + long;
+  /** A part on its way by itself, asked for once. One that lies on from what is here is kept with that. */
+  const itself = (p: Part): Promise<ArrayBuffer | null> => {
+    const had = parts.get(p[0]);
+    if (had !== undefined) return had;
+    const comes = alone(url, p, no.signal).then((x) => {
+      if (x !== null && !begun && p[0] === size) {
+        take(new Uint8Array(x));
+        parts.delete(p[0]);
+      }
+      return x;
+    });
+    parts.set(p[0], comes);
+    return comes;
+  };
   return {
     url,
     whole,
     state: () => state,
-    soon: ([at, long]) => waits || size >= at + long,
     stop: () => no.abort(),
-    async part([at, long]) {
-      const itself = waits ? await alone(url, [at, long], no.signal).catch(() => null) : null;
-      if (itself !== null) return itself;
+    then: (p) => void (begun || isHere(p) || itself(p)),
+    async part(p) {
+      const [at, long] = p;
+      if (!isHere(p) && (!begun || parts.has(at) || at > size + FAR)) {
+        const x = await itself(p);
+        // Who plays it takes it apart: it is given away once.
+        parts.delete(at);
+        if (x !== null) return x;
+      }
       return new Promise((on, off) => {
         const look = (): void => {
-          if (size < at + long && over === null) return;
+          if (!isHere(p) && over === null) return;
           told.delete(look);
-          if (size >= at + long) on(have.slice(at, at + long).buffer);
+          if (isHere(p)) on(have.slice(at, at + long).buffer);
           else off(over);
         };
         told.add(look);
@@ -174,8 +207,8 @@ const TYPE = { webm: 'audio/webm; codecs="opus"', m4a: 'audio/mp4; codecs="mp4a.
 let kinds: readonly Kind[] | null = null;
 const kindsHere = (): readonly Kind[] => (kinds ??= (["webm", "m4a"] as const).filter((k) => typeof Audio === "undefined" || new Audio().canPlayType(TYPE[k]) !== ""));
 
-/** A song that is heard now: its pieces, each as it can be played, and whether one can be here soon. `after`: what has the line before all of it. */
-function reads(files: SongFiles, after?: () => Promise<unknown>): { soon(cut: SongCut): boolean; piece(ctx: BaseAudioContext, cut: SongCut): Promise<AudioBuffer> } {
+/** A song that is heard now: its pieces, each as it can be played; `then`: the one after it. `after`: what has the line before all of it. */
+function reads(files: SongFiles, after?: () => Promise<unknown>): { piece(ctx: BaseAudioContext, cut: SongCut, then?: SongCut): Promise<AudioBuffer> } {
   let now: { readonly kind: Kind; readonly file: Coming } | null = null;
   const file = (): NonNullable<typeof now> => {
     const kind = kindsHere()[0];
@@ -183,10 +216,11 @@ function reads(files: SongFiles, after?: () => Promise<unknown>): { soon(cut: So
     return now?.kind === kind ? now : (now = { kind, file: fileHeard(files[kind], after) });
   };
   return {
-    soon: (cut) => ((f) => f.file.soon(cut[f.kind]))(file()),
-    async piece(ctx, cut) {
+    async piece(ctx, cut, then) {
       for (;;) {
-        const f = file(), part = await f.file.part(cut[f.kind]);
+        const f = file(), comes = f.file.part(cut[f.kind]);
+        if (then !== undefined) f.file.then(then[f.kind]);
+        const part = await comes;
         try {
           return await ctx.decodeAudioData(part);
         } catch (e) {
@@ -218,7 +252,7 @@ function lay(ctx: BaseAudioContext, to: AudioNode, piece: AudioBuffer, at: numbe
 /** A breath between one song and the next, s; and how long one takes to go that makes way for another, s. */
 const BREATH = 0.5, GOES = 1.6;
 
-/** Where in itself a song comes in: at its start, with its strongest bars, or with the piece after the one it was left in. Where that is not here yet, at its start: it lies far on in the file. */
+/** Where in itself a song comes in: at its start, with its strongest bars, or with the piece after the one it was left in. */
 export type From = "start" | "strong" | "on";
 /** How the song that is heard makes way: within so many seconds, and the next comes in so many after the turn was told, where that is later. */
 export type Turn = { readonly goes?: number; readonly after?: number };
@@ -278,8 +312,8 @@ export function songsBed(songs: Songs, o: Asks): AudioBed {
         const song = o.begins(through), { files, cuts: { cuts, ...s } } = songs[song]!;
         while (mine() && o.silent()) await wait(LOOKS_MS);
         if (!mine()) return;
-        const file = reads(files, o.rest), from = o.from?.(song) ?? "start", at = from === "strong" ? s.strong : from === "on" ? (left.get(song) ?? 0) : 0;
-        let i = file.soon(cuts[at]!) ? at : 0, piece = await file.piece(ctx, cuts[i]!);
+        const file = reads(files, o.rest), from = o.from?.(song) ?? "start";
+        let i = from === "strong" ? s.strong : from === "on" ? (left.get(song) ?? 0) : 0, piece = await file.piece(ctx, cuts[i]!);
         if (!mine()) return;
         if (turn !== null) when = Math.max(when, leave(goes));
         const v: Voice = { song, out: ctx.createGain(), laid: new Set(), begins: [], on: true };
@@ -300,7 +334,7 @@ export function songsBed(songs: Songs, o: Asks): AudioBed {
           if (over || !v.on) return;
           // The next song, unless the page turns to one meanwhile.
           if (i === cuts.length) return mine() ? begin(when + BREATH, null, song) : undefined;
-          piece = await file.piece(ctx, cuts[i]!);
+          piece = await file.piece(ctx, cuts[i]!, cuts[i + 1]);
           if (over || !v.on) return;
         }
       };
