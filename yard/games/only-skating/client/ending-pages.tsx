@@ -35,10 +35,10 @@ type Strip = { readonly name: string; readonly panels: readonly Panel[]; readonl
 const NEVER: Strip = {
   name: "never", alone: 1200,
   panels: [
-    { is: [[0, 0], [0.46, 0], [0.425, 0.455], [0, 0.49]], word: { high: 0.24, left: 0.05, foot: 0.13 }, from: 150, at: "50% 40%", heard: [{ sound: "foe.cannon", gain: -7 }, { sound: "land.hit.1" }] },
-    { is: [[0.467, 0], [1, 0], [1, 0.41], [0.432, 0.4545]], word: { high: 0.24, left: 0.035, foot: 0.08 }, from: 850, at: "50% 50%", heard: [{ sound: "land.hit.2" }] },
-    { is: [[0, 0.505], [0.6, 0.458], [0.64, 1], [0, 1]], word: { high: 0.29, left: 0.02, foot: 0.06 }, from: 1550, at: "50% 25%", heard: [{ sound: "land.hit.4", dip: 8 }] },
-    { is: [[0.607, 0.4575], [1, 0.4265], [1, 1], [0.647, 1]], word: { high: 0.22, left: 0.63, foot: 0.67 }, from: 2950, at: "50% 20%", heard: [{ sound: "land.hit.3" }] },
+    { is: [[0, 0], [0.46, 0], [0.425, 0.455], [0, 0.49]], word: { high: 0.3, left: 0.05, foot: 0.11 }, from: 150, at: "50% 50%", heard: [{ sound: "foe.cannon", gain: -7 }, { sound: "land.hit.1" }] },
+    { is: [[0.467, 0], [1, 0], [1, 0.41], [0.432, 0.4545]], word: { high: 0.3, left: 0.04, foot: 0.1 }, from: 850, at: "60% 30%", heard: [{ sound: "land.hit.2" }] },
+    { is: [[0, 0.505], [0.6, 0.458], [0.64, 1], [0, 1]], word: { high: 0.34, left: 0.03, foot: 0.06 }, from: 1550, at: "50% 12%", heard: [{ sound: "land.hit.4", dip: 8 }] },
+    { is: [[0.607, 0.4575], [1, 0.4265], [1, 1], [0.647, 1]], word: { high: 0.27, left: 0.13, foot: 0.06 }, from: 2950, at: "92% 30%", heard: [{ sound: "land.hit.3" }] },
   ],
 };
 /** The fists have met as the first comes down; then both hands open and wiggle, and go on. */
