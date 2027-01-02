@@ -26,12 +26,10 @@ import { isUnder, mechOf } from "./shape.tsx";
 import { OWN_SOUNDS, droppedSound, offeredSound } from "./sounds.ts";
 import { askedOf, pressAnswered } from "./touches.ts";
 import { type Songs, fetchAhead, heardWhole, songsBed } from "./song.ts";
+import { FILES } from "./song-files.gen.ts";
 import { SONGS as CUTS } from "./songs.gen.ts";
 import { type Stands, WHOSE, type Whose, lists } from "./tune.ts";
 
-/** The songs' files by their names: as many of them as are made. */
-const MUSIC = import.meta.glob<string>("../audio/songs/*.{webm,m4a}", { eager: true, query: "?url", import: "default" });
-const fileOf = (name: string): string | undefined => MUSIC[`../audio/songs/${name}`];
 /** The sound or the music is turned off. */
 let silent = false;
 /** Whose song is heard; before the first press none is, and none is fetched. `wants`: whose is wanted now, null at a boss's gate. */
@@ -44,15 +42,10 @@ async function picturesHere(): Promise<void> {
   while (here.act === null && !waitedForHere()) await new Promise((on) => setTimeout(on, 100));
   await quiet();
 }
-const SONGS: Songs = Object.fromEntries(
-  Object.entries(CUTS).flatMap(([name, cuts]) => {
-    const webm = fileOf(`${name}.webm`), m4a = fileOf(`${name}.m4a`);
-    return webm === undefined || m4a === undefined ? [] : [[name, { files: { webm, m4a }, cuts }]];
-  }),
-);
+const SONGS: Songs = Object.fromEntries(Object.entries(CUTS).map(([name, cuts]) => [name, { files: FILES[name as keyof typeof CUTS], cuts }]));
 const tune = lists({ here: (song) => SONGS[song] !== undefined, chance: Math.random });
 const songs: Readonly<Record<string, AudioBed>> = Object.fromEntries(
-  Object.keys(SONGS).length === 0 ? [] : WHOSE.map((whose) => [`songs.${whose}`, songsBed(SONGS, { begins: () => tune.begins(whose), next: () => tune.next(whose), onTurn: tune.onTurn, strong: () => gate && !(gate = false), waits, silent: () => silent, began: () => ((hears = whose), void looksAhead()) })]),
+  WHOSE.map((whose) => [`songs.${whose}`, songsBed(SONGS, { begins: () => tune.begins(whose), next: () => tune.next(whose), onTurn: tune.onTurn, strong: () => gate && !(gate = false), waits, silent: () => silent, began: () => ((hears = whose), void looksAhead()) })]),
 );
 /** From so far on in an act its fights count as hard ones, of its way. */
 const FAR = 0.6;
