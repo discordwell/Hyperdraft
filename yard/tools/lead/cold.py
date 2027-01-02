@@ -11,6 +11,8 @@ spoken of, one said itself that it "was not fully cold" (2026-12-27). This one i
 tool but the one that opens a file (and the web, where that is asked for).
 """
 import argparse
+import contextlib
+import json
 import os
 import shutil
 import subprocess
@@ -24,6 +26,21 @@ CLAUDE = ["claude", "-p", "--setting-sources", "", "--no-session-persistence"]
 def look():
     """The order of the cold look: what stands under the line of cold.md."""
     return Path(__file__).with_name("cold.md").read_text().split("\n---\n", 1)[1].strip()
+
+
+def said(stream):
+    """Everything it said after it last opened a file. An answer longer than one message goes on in a second one, and plain `claude -p` prints the last alone: two thirds of a game's
+    hidden page were lost that way (1 January 2027)."""
+    texts = []
+    for line in stream.splitlines():
+        with contextlib.suppress(ValueError, KeyError, TypeError):
+            event = json.loads(line)
+            for block in event["message"]["content"] if event["type"] == "assistant" else ():
+                if block["type"] == "tool_use":
+                    texts = []
+                elif block["type"] == "text":
+                    texts.append(block["text"])
+    return "".join(texts).strip()
 
 
 def main():
@@ -43,10 +60,11 @@ def main():
             copies = [str(shutil.copyfile(page, Path(folder, f"page-{i}{Path(page).suffix.lower()}"))) for i, page in enumerate(a.pages, 1)]
             ask = "\n".join([f"{ask}\n\nNothing on these pages can be pressed: say only what you expect. {a.also}".rstrip(), "Open them in this order:", *copies])
         tools = "Read,WebSearch,WebFetch" if a.web else "Read"
-        run = [*CLAUDE, "--tools", tools, "--allowedTools", tools, "--model", a.model, "--effort", a.effort, "--system-prompt", who]
+        run = [*CLAUDE, "--output-format", "stream-json", "--verbose", "--tools", tools, "--allowedTools", tools, "--model", a.model, "--effort", a.effort, "--system-prompt", who]
         ran = subprocess.run(run, input=ask, text=True, capture_output=True, cwd=folder, timeout=1800, env={**os.environ, "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"})
-    print(ran.stdout.strip())
-    if ran.returncode != 0 or not ran.stdout.strip():
+    text = said(ran.stdout)
+    print(text)
+    if ran.returncode != 0 or not text:
         print(f"cold: no answer ({ran.returncode}): {ran.stderr.strip()[-400:]}", file=sys.stderr)
         return 1
     return 0

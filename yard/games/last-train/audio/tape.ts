@@ -1,6 +1,6 @@
-// Two channels of tape, and what can be written on them sample by sample: things struck, breath and steam, a bowed string,
-// a plucked one, an old piano, a bell. The page writes the train's own rolling on it (roll.ts), a slice at a time; the
-// build writes the music (score.ts, build.ts). Nothing here needs the browser's audio, so both come out the same everywhere.
+// Two channels of tape, and what can be written on them sample by sample: things struck, breath and steam, air. The page
+// writes the train's own rolling on it (roll.ts), a slice at a time. Nothing here needs the browser's audio, so it comes
+// out the same everywhere.
 //
 // owner 2026-12-02, BRIEF §5: sound effects are synthesized; no samples are downloaded.
 
@@ -9,8 +9,8 @@ import { hashString, mulberry32 } from "../../../packages/shell/src/audio/synth.
 
 const TAU = 2 * Math.PI;
 
-/** Where a thing stands: -1 left to 1 right, and how much of it goes to the room (Tape.room). */
-export type Place = { readonly pan?: number; readonly send?: number };
+/** Where a thing stands: -1 left to 1 right. */
+export type Place = { readonly pan?: number };
 
 /** One of a struck thing's modes: Hz, how long it rings to -60 dB (s), how loud. */
 export type Mode = readonly [hz: number, ring: number, amp: number];
@@ -23,18 +23,13 @@ export class Tape {
   readonly rng: Rng;
   readonly l: Float32Array;
   readonly r: Float32Array;
-  /** What is sent to the room. */
-  readonly sl: Float32Array;
-  readonly sr: Float32Array;
 
-  constructor(name: string, seconds: number, rate: number, room = true) {
+  constructor(name: string, seconds: number, rate: number) {
     this.rate = rate;
     this.rng = mulberry32(hashString(name));
     const n = Math.ceil(seconds * rate);
     this.l = new Float32Array(n);
     this.r = new Float32Array(n);
-    this.sl = new Float32Array(room ? n : 0);
-    this.sr = new Float32Array(room ? n : 0);
   }
 
   between(a: number, b: number): number {
@@ -51,7 +46,7 @@ export class Tape {
     const from = Math.round(at * this.rate);
     const long = Math.min(Math.floor((s.length - 1) / speed), this.l.length - from);
     const angle = (((place.pan ?? 0) + 1) * Math.PI) / 4;
-    const [left, right, send] = [Math.cos(angle) * Math.SQRT2 * gain, Math.sin(angle) * Math.SQRT2 * gain, this.sl.length === 0 ? 0 : (place.send ?? 0)];
+    const [left, right] = [Math.cos(angle) * Math.SQRT2 * gain, Math.sin(angle) * Math.SQRT2 * gain];
     for (let i = Math.max(0, -from); i < long; i++) {
       const x = i * speed;
       const k = x | 0;
@@ -59,9 +54,6 @@ export class Tape {
       const j = from + i;
       this.l[j]! += v * left;
       this.r[j]! += v * right;
-      if (send === 0) continue;
-      this.sl[j]! += v * left * send;
-      this.sr[j]! += v * right * send;
     }
   }
 
@@ -119,138 +111,6 @@ export class Tape {
     const top = Math.tanh(drive);
     for (let i = 0; i < s.length; i++) s[i] = Math.tanh(s[i]! * drive) / top;
     return s;
-  }
-
-  // ---- instruments, for the music --------------------------------------------------------------------------------------
-
-  /**
-   * One bowed string, into a stroke: a saw wave through the box of the instrument, whose bow bites (`bite`, s), leans in
-   * and lets go (`off`, s), brighter the harder it leans. `shake`: a tremolo so many times a second.
-   */
-  bowed(o: { readonly hz: number; readonly long: number; readonly bite: number; readonly off: number; readonly bright: number; readonly shake?: number; readonly dies?: number; readonly to?: number }): Stroke {
-    const s = this.stroke(o.long + o.off + 0.05);
-    const { rate } = this;
-    let phase = this.rng();
-    const [sway, start] = [this.between(4.6, 5.8), this.rng()];
-    let low = 0;
-    let lower = 0;
-    let grit = 0;
-    // The box: what a cello's belly gives back, each a resonance of its own.
-    const box = ([[118, 5, 0.5], [232, 6, 0.8], [415, 5, 0.75], [690, 4, 0.5], [1180, 3, 0.42], [2350, 2.2, 0.3]] as const).map(([hz, q, amp]) => ({ g: Math.tan((Math.PI * this.vary(hz, 0.03)) / rate), k: 1 / q, amp, a: 0, b: 0 }));
-    for (let i = 0; i < s.length; i++) {
-      const t = i / rate;
-      const up = Math.min(1, t / o.bite);
-      const down = t < o.long ? 1 : Math.max(0, 1 - (t - o.long) / o.off);
-      let lean = up * up * (3 - 2 * up) * down * down * (o.dies === undefined ? 1 : Math.exp(-t / o.dies));
-      if (o.shake !== undefined) lean *= 0.62 + 0.38 * Math.sin(TAU * (o.shake * t + start)) ** 2;
-      const hz = o.hz * (o.to === undefined ? 1 : (o.to / o.hz) ** Math.min(1, t / o.long)) * (1 + 0.0032 * Math.min(1, t / 0.5) * Math.sin(TAU * (sway * t + start)));
-      const d = hz / rate;
-      phase += d;
-      if (phase >= 1) phase -= 1;
-      // A saw with its corner rounded off (polyBLEP): nothing folds back.
-      let saw = 2 * phase - 1;
-      if (phase < d) saw -= 2 * (phase / d) - (phase / d) ** 2 - 1;
-      else if (phase > 1 - d) saw -= ((phase - 1) / d) ** 2 + 2 * ((phase - 1) / d) + 1;
-      grit += 0.3 * (this.rng() * 2 - 1 - grit);
-      const x = saw + grit * 0.16;
-      const cut = 1 - Math.exp((-TAU * Math.min(rate * 0.4, hz * 2 + o.bright * (0.25 + 0.75 * lean))) / rate);
-      low += cut * (x - low);
-      lower += cut * (low - lower);
-      let v = lower * 0.34;
-      for (const b of box) {
-        const w = (b.a + b.g * (lower - b.b)) / (1 + b.g * (b.g + b.k));
-        const z = b.b + b.g * w;
-        b.a = 2 * w - b.a;
-        b.b = 2 * z - b.b;
-        v += w * b.k * b.amp;
-      }
-      s[i] = v * lean;
-    }
-    return s;
-  }
-
-  /** Several of them on one note, none quite in tune with the next. */
-  section(players: number, o: Parameters<Tape["bowed"]>[0]): Stroke {
-    let all: Stroke | null = null;
-    for (let i = 0; i < players; i++) {
-      const cents = (i - (players - 1) / 2) * (11 / players) + this.between(-2.5, 2.5);
-      const k = 2 ** (cents / 1200);
-      const one = this.bowed({ ...o, hz: o.hz * k, ...(o.to === undefined ? {} : { to: o.to * k }), bite: o.bite * this.between(0.8, 1.3) });
-      if (all === null) all = one;
-      else for (let j = 0, late = Math.round(this.between(0, 0.012) * this.rate); j + late < one.length && j + late < all.length; j++) all[j + late]! += one[j]!;
-    }
-    for (let i = 0; i < all!.length; i++) all![i]! /= Math.sqrt(players);
-    return all!;
-  }
-
-  /** A gut string of an upright bass, plucked: a burst that goes round and round the string, duller each time. */
-  plucked(hz: number, long: number, dull: number): Stroke {
-    const s = this.stroke(long);
-    const n = this.rate / hz - 0.5;
-    const size = Math.ceil(n) + 2;
-    const line = new Float32Array(size);
-    let soft = 0;
-    for (let i = 0; i < size; i++) line[i] = soft += dull * (this.rng() * 2 - 1 - soft);
-    const lose = 0.001 ** (1 / (hz * long * 0.8));
-    let [at, was] = [0, 0];
-    for (let i = 0; i < s.length; i++) {
-      const back = (at - n + 2 * size) % size;
-      const k = Math.floor(back);
-      const v = line[k]! + (line[(k + 1) % size]! - line[k]!) * (back - k);
-      line[at] = lose * 0.5 * (v + was);
-      was = v;
-      s[i] = v * Math.min(1, (s.length - i) / (0.03 * this.rate));
-      at = (at + 1) % size;
-    }
-    return s;
-  }
-
-  /** The saloon's piano, long untuned: two strings a note that beat against each other, the high partials sharp and soon gone. */
-  piano(hz: number, long: number, bright: number): Stroke {
-    const s = this.stroke(long);
-    const modes: Mode[] = [];
-    for (const off of [1, 2 ** (this.between(5, 9) / 1200)])
-      for (let k = 1; k <= 14 && hz * k < this.rate * 0.42; k++) modes.push([hz * off * k * Math.sqrt(1 + 0.00055 * k * k), long * k ** -0.65, 0.3 * k ** -(1.9 - bright)]);
-    this.struck(s, 0, modes, 0.0015);
-    this.burst(s, { at: 0, rise: 0.001, fall: 0.05, hz: 900, to: 300, q: 0.9, amp: 0.1 });
-    return s;
-  }
-
-  /** A bell hung over a yard: its hum an octave under the note, a minor third in it. */
-  bell(hz: number, long: number): Stroke {
-    const s = this.struck(this.stroke(long), 0, ([[0.5, 1, 0.5], [1, 0.8, 0.7], [1.19, 0.62, 0.5], [1.5, 0.5, 0.26], [2, 0.42, 0.5], [2.52, 0.24, 0.22], [2.99, 0.2, 0.2], [4.1, 0.12, 0.16], [5.4, 0.08, 0.1]] as const).map(([k, ring, amp]) => [hz * k * this.vary(1, 0.0015), long * ring, amp] as const), 0.003);
-    return this.burst(s, { at: 0, rise: 0.0008, fall: 0.03, hz: 2300, q: 0.9, amp: 0.25 });
-  }
-
-  /**
-   * What was sent to the room, as it gives it back: eight echoes that feed each other, darker each time round, gone in
-   * `long` seconds.
-   */
-  room(o: { readonly long: number; readonly bright: number; readonly wet: number }): void {
-    const lines = [0.0297, 0.0371, 0.0411, 0.0437, 0.0503, 0.0571, 0.0617, 0.0689].map((s) => new Float32Array(Math.round(s * this.rate)));
-    const lose = lines.map((x) => 0.001 ** (x.length / this.rate / o.long));
-    const dark = 1 - Math.exp((-TAU * o.bright) / this.rate);
-    const kept = new Float64Array(8);
-    const out = new Float64Array(8);
-    const at = new Int32Array(8);
-    const near = Math.round(0.021 * this.rate);
-    for (let i = 0; i < this.l.length; i++) {
-      let sum = 0;
-      for (let k = 0; k < 8; k++) {
-        out[k] = lines[k]![at[k]!]!;
-        sum += out[k]!;
-      }
-      const [a, b] = [i < near ? 0 : this.sl[i - near]!, i < near ? 0 : this.sr[i - near]!];
-      for (let k = 0; k < 8; k++) {
-        // Each hears all the others (Householder): the echoes thicken at once.
-        const back = (out[k]! - sum * 0.25) * lose[k]!;
-        kept[k]! += dark * (back - kept[k]!);
-        lines[k]![at[k]!] = kept[k]! + (k % 2 === 0 ? a : b) * 0.5;
-        at[k] = (at[k]! + 1) % lines[k]!.length;
-      }
-      this.l[i]! += o.wet * (out[0]! - out[2]! + out[4]! - out[6]!) * 0.7;
-      this.r[i]! += o.wet * (out[1]! - out[3]! + out[5]! - out[7]!) * 0.7;
-    }
   }
 
   // ---- what goes on and on ----------------------------------------------------------------------------------------------

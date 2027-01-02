@@ -1,5 +1,5 @@
-// Which noise lies under which fight, which one wakes him, and which morning answers it. The keys are the fights' own
-// (fight/people.ts GROUPS) and the cities' (content/cities.ts CITIES).
+// Which noise lies under which fight, which one wakes him, which morning answers it, and which song is his in an act. The keys are the
+// fights' own (fight/people.ts GROUPS) and the cities' (content/cities.ts CITIES).
 
 import type { Morning } from "./morning.ts";
 import type { NoiseName } from "./noises/index.ts";
@@ -16,7 +16,7 @@ export const FIGHTS: Readonly<Record<string, NoiseName>> = {
 };
 
 /** What he wakes to as an act begins. */
-export const WAKES: Readonly<Record<string, NoiseName>> = { saltlake: "skiboots", raleigh: "icemachine", pittsburgh: "alarms", austin: "icebath", boston: "megaphone", washington: "speakercall", newyork: "rideon", sanfrancisco: "calmvoice" };
+export const WAKES: Readonly<Record<string, NoiseName>> = { saltlake: "skiboots", raleigh: "icemachine", pittsburgh: "alarms", austin: "icebath", boston: "megaphone", washington: "speakercall", newyork: "rideon", sanfrancisco: "calmvoice", grandtotal: "blower", openrange: "runclub", careful: "robotvac" };
 export const wakes = (city: string): NoiseName => WAKES[city] ?? "mower";
 
 /** The bird a place is known by comes first. Nobody explains any of it. */
@@ -29,6 +29,14 @@ export const MORNINGS: Readonly<Record<string, Morning>> = {
   pueblo: { birds: ["meadowlark", "dove", "sparrow", "robin"], far: [["sprinkler", 40], ["train", 120]], city: 0 }, altoona: { birds: ["robin", "chickadee", "cardinal", "dove"], far: [["train", 60]], city: 0 },
   saltlake: { birds: ["gull", "robin", "meadowlark", "sparrow"], far: [["tram", 50]], city: 0.3 }, raleigh: { birds: ["wren", "cardinal", "robin", "dove"], far: [["bell", 75], ["radio", 70]], city: 0.2 }, pittsburgh: { birds: ["robin", "sparrow", "cardinal", "pigeon"], far: [["train", 80], ["tram", 65]], city: 0.35 },
   austin: { birds: ["grackle", "wren", "dove", "cardinal"], far: [["radio", 48], ["truck", 90]], city: 0.4 }, boston: { birds: ["chickadee", "gull", "sparrow", "robin"], far: [["subway", 60], ["bell", 85]], city: 0.5 }, washington: { birds: ["thrush", "cardinal", "robin", "sparrow"], far: [["siren", 60], ["truck", 90]], city: 0.45 },
+  grandtotal: { birds: ["grackle", "pigeon", "sparrow", "dove"], far: [["tram", 60], ["truck", 85]], city: 0.5 }, openrange: { birds: ["meadowlark", "dove", "sparrow", "robin"], far: [["sprinkler", 45], ["train", 110]], city: 0.1 }, careful: { birds: ["thrush", "chickadee", "whitethroat", "robin"], far: [["bell", 90]], city: 0.1 },
   newyork: { birds: ["pigeon", "sparrow", "robin", "sparrow"], far: [["truck", 55], ["subway", 50], ["radio", 80], ["siren", 95]], city: 0.8 }, sanfrancisco: { birds: ["whitethroat", "gull", "sparrow", "pigeon"], far: [["foghorn", 42], ["cablecar", 60], ["tram", 90]], city: 0.6 },
 };
 export const morningOf = (city: string): Morning => MORNINGS[city] ?? MORNINGS["dayton"]!;
+
+/** The song of each act, and of whoever waits at the end of any of them: the names of their files (songs/, made by songs.ts). */
+export const ACTS = ["a-small-town", "the-city", "the-big-city", "the-campus"] as const, BOSS = "the-boss";
+export type Song = (typeof ACTS)[number] | typeof BOSS;
+export const songOf = (act: number): Song => ACTS[Math.max(1, Math.min(act, ACTS.length)) - 1]!;
+/** These noises are a tune themselves, and no song is heard beside them. */
+export const TUNES: ReadonlySet<NoiseName> = new Set<NoiseName>(["violin", "holdmusic"]);

@@ -7190,3 +7190,116 @@ About 21:37 UTC, the opening and the palace being up:
 - **The wall:** WHEELS WAS HERE, under it the faded VELVET, and under that, as faded, the four signs once and x8.
 - **Two endings.** The good one, all of it from the kiss to the palace, asks for both: the 8x4 in the last fight, and all eight blessings held with no debt left. The rules had it so and keep it (decided by the coordinator: the palace is not a third ending with a price of its own).
 - **The plain one:** Velvet's wheels come down for the first time and her hair goes white; she and Scuff skate the whole Last Park hand in hand; the zine's last page; and last the two of the steel dead on the gallery over the park, with the two lines above to the letter ("phaeron" as the word is spelt). The black sign that went on pulsing in this ending's last picture is gone: the curse is broken, and the wall now says what else there is.
+
+### 5.270 An old hand, a modern office (Stack Rank, 2026-12-31)
+
+About 03:20 UTC on 1 January, of the page with four ways to draw Stack Rank and one story set in a castle:
+
+> okay very nice, thanks for that. I'm going to give you picks in some order!
+>
+> stack rank: I like old manuscript, but brush is the clearest. I would actually like to see a tapestry look as well
+>
+> the story is perfectly serviceable; it doesn't read as slop. I don't particularly like it; I want it with the hand-drawn aesthetic but set in a modern office.
+
+- **The place is a modern office:** desks, badges, lifts, meeting rooms, a fridge. What is old and dark is the hand that draws it, and what it finds there. No castle, no crowns, no courtiers.
+- **The hand** is between an old manuscript (the one they like), the brush (the one that reads best) and a tapestry, which they asked to see; it is shown sewn and woven, each with the same room and the same six cards, so that they can be
+  compared. The pick is theirs.
+- **The story** is told three times anew for them to pick from. What went wrong with the first was no fault of its telling.
+
+The same evening, 05:35 UTC, they took **Norman** out of three: every quarter somebody has to be last and go, so the head of a small team made up a man, blamed everything on him and fired him each time; and on Monday he sits at his desk.
+
+### 5.271 Daemons collect, she dies gruesomely, and whose board it is (Only Skating, 2026-12-31)
+
+About 06:00 UTC on 1 January, after playing it:
+
+> a request for Only Skating--can we add some gruesome death scenes (varied by enemy!), and some lines besides "consequences are for other people?" when you send one of the dark gods off.
+>
+> A couple of things I'd like to tweak: the "baliff" seems a bit out of character for Khorne, Tzeentch, Nurgle, or Slaanesh. Maybe they send a lesser daemon / mid-tier daemon / greater daemon / daemon princess (they are very strong and everyone loves them and they never mess up their ballet moves), and maybe they give you a few "free" fights before coming to collect. Maybe some things get harder, like they mark some fights with a hazard and you have to path around them then kick the daemon's ass to pass. Daemons always show up for act bosses... turns out I actually kinda liked the "play now pay later" though it'll warn you if you're goign to take the boon right before!
+>
+> Also I find some of the chip damage in Act 3 to be a bit tiresome, though it'll need to be balanced around.
+>
+> At the end your skateboard has the emperor's sticker; his name is crossed out and you've written yours in.
+>
+> At the very end, on your skateboard, there's a "property of Scuff" on it; the name has been crossed out and in golden letters says "Big E"
+
+And in the quarter of an hour after it:
+
+> okay it should look like one of the daemons of their god
+
+> so like bloodletter / bloodsomething-I-dont-remember / bloodthirster
+>
+> something up to lord of change / keeper of secrets
+>
+> IDK daemon princess just seems kinda funny as a final enemy
+
+And of the small damage, when told that it was being taken out:
+
+> okay, so we can have it occasionally but it's annoying so we should have it be limited
+
+- **No Bailiffs.** Each god sends his own kind, known at a glance, in three ranks up to the great one everybody knows; our own drawings and names, as with every figure of this game (5.39). The daemon princess is one, and the final enemy.
+- **Play now, pay later stays.** After a gift some fights are free, then fights on the map are marked with a hazard one can go round, and a daemon always stands at the act's boss. Whoever is about to take a gift right before that is warned.
+- **Small damage in Act 3** may be met here and there as a place's own trait, and is no longer the rule.
+- **The last two pictures of the good ending** are the two boards: on the golden one BIG E is crossed out and SCUFF written in, and on her old one, which she left with him, SCUFF is crossed out and BIG E stands there in golden letters.
+
+### 5.272 A teaser with the game in it, and a soundtrack of its own (Only Skating, 2027-01-01)
+
+> I'd like a video teaser trailer and some of the best screenshots. Include a mix, with gameplay featured heavily.
+
+And when told that the game's one song came out of a free collection, and was Harrow's too:
+
+> okay I do hope that you didn't copy the Harrow soundtrack
+
+> like maybe I just go into suno and create a "skater alt mixed with warhammer metal" soundtrack
+
+> how about you make it?
+
+- **Most of a teaser is the game being played.** It is seen before it is posted anywhere.
+- **Only Skating gets a soundtrack made for it:** skater alt mixed with war metal, one piece for each act.
+- **No game plays another game's song.** "Passenger" was Harrow's second act before it was Only Skating's only song, and "Drunken Saloon" is Harrow's and Last Train's. Decided by the coordinator from the remark above: each game has its own.
+
+More on the music, the same evening, once the songs were being made:
+
+> okay sounds good! [...] I think instrumental works best for videogame music
+
+> we can have a couple of songs per biome!
+
+> honestly, upbeat skate punk is fine!
+
+> maybe we have like a couple of choral/metal! Maybe like 2 upbeat 1 grimdark per biome! It does take a while to play through, even though it's a roguelike, and the more music the better
+
+> in general
+
+- **Game music has no sung words.** Of the film, too: "Music without lyrics is better for the video IMO".
+- **Each act of Only Skating has two upbeat songs and a grim one,** in another order each run. More music is wanted in the other games as well.
+
+### 5.273 Nobody hits her for clearing a room, and nobody waits for her (Only Skating, 2027-01-01)
+
+> I thought you checked for instances of unavoidable damage but act 3 is still a slog. Enemies come in and deal a fuckton of damage when they come in, so I basically have to have a lot of block up at all time. It's like you just accepted that the player is going to be dealing board-clearing damage and settled for whacking them over the head if they don't tank up
+
+> the great no is now too easy
+
+> we need to not have enemies that do fucking nothing when you don't
+
+- **Whoever comes in does nothing to her that turn,** in any fight, on either setting. He shows what he will do, and she has her whole turn to answer it.
+- **An enemy acts by himself.** One who only answers what she does is not enough for a fight: the Great No had no hit of his own.
+- **Decided by the coordinator from that:** felling somebody is always good for her and never what gets her hit; a fight is not kept hard by a tax on a strong line; a hit that is only met by Block counts as unavoidable, however early it is shown.
+
+### 5.274 The pilot is too large for her ship, and a picture for every won fight (Only Skating, 2027-01-02)
+
+> ugh the "and I never fall" ended up way less cool than I had hoped, probably because you can see a giant velvet face in the window!
+
+> so my point is that velvet looks disproportionately large in the cockpit and therefore it kinda looks dumb
+
+> I'd like you to try using subrouter to drive sr gemini and tell that model how to draw things properly
+
+> it might be better at it!
+
+> okay so remember how I wanted skate graphics for when you win a fight?
+
+> okay I didn't notice them
+
+> were they there?
+
+- **People and machines keep one scale.** A ship is as large as its story says it is, and whoever sits in it is as small as that makes them. A head that fills the window turns a gunship into a toy.
+- **The skate graphic comes at every won fight.** It had been built for the game's very last opponent alone, out of "when you beat the last enemy"; the owner meant the last enemy of each fight.
+- **Decided by the coordinator:** the ship is 45 metres long; its bridge is a band of some forty small panes, as it is seen from inside on the page before; a knight reaches the hub of one of its wheels. Gemini and our own painter each paint the four panels, and the owner picks.

@@ -10,3 +10,6 @@ export const bedHand = (h: BedHand): void => void (hand = h);
 
 /** Heard now, where the page has a sound at all. */
 export const sounds = (a: SoundAsk): void => hand?.play(a);
+
+/** Whether the player has the music on. */
+export const hasMusic = (): boolean => hand?.music() === true;

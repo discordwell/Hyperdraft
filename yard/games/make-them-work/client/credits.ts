@@ -7,6 +7,7 @@ const OPEN_FONT = "the SIL Open Font License 1.1";
 
 export const CREDITS: Credits = [
   { title: "Parody", lines: [{ line: "This is a parody. The companies whose logos hang in some of its pictures had no part in it.", page: null }] },
+  { title: "Music", lines: [{ line: "Music made with Suno.", page: null }] },
   {
     title: "Letters",
     lines: [

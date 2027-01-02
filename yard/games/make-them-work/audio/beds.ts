@@ -18,7 +18,7 @@ import { morningOf } from "./where.ts";
 type Live = NonNullable<Extract<AudioBed, { readonly seconds: number }>["live"]>;
 /** The page's own context, known from the first bed that plays; and what was asked for before that. */
 let page: BaseAudioContext | null = null, asked: readonly NoiseName[] = [];
-const bed = (bus: "effects" | "music", seconds: number, live: Live, draw: (ctx: BaseAudioContext) => void | Promise<void>): AudioBed => ({ ...(bus === "effects" ? { bus } : {}), seconds, live(ctx, to, at) { page = ctx; const ends = live(ctx, to, at); ahead(asked); return ends; }, draw });
+const bed = (bus: "effects" | "music", seconds: number, live: Live, draw: (ctx: BaseAudioContext) => void | Promise<void>): AudioBed & { readonly seconds: number; readonly live: Live } => ({ ...(bus === "effects" ? { bus } : {}), seconds, live(ctx, to, at) { page = ctx; const ends = live(ctx, to, at); ahead(asked); return ends; }, draw });
 
 /** Fades itself in and out: a loop that comes when it is drawn, which may be after the page has. */
 function comes(ctx: BaseAudioContext, to: AudioNode, over: number): GainNode { const g = ctx.createGain(); g.gain.setValueAtTime(0, ctx.currentTime); g.gain.linearRampToValueAtTime(1, ctx.currentTime + over); g.connect(to); return g; }

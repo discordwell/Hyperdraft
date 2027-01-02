@@ -143,10 +143,16 @@ elevator, and the map's ground (`client/figure/plan.ts`). Which page and which f
 place of any of them by its name in `client/figure/index.tsx` `PAINTED`.
 
 **The noise that ends.** Each fight is about a noise (`audio/where.ts` says which, and how the town wakes). It comes closer as the fight goes badly and
-goes away as it goes well; as the last of them signs it stops, for almost a second there is nothing, and then that town's bird sings. No sound is a
+goes away as it goes well; as the last of them signs it stops, for almost a second there is nothing, and then that town's bird sings. None of these is a
 file: `audio/noises/` holds the code that draws one, 0.2 to 1 s of reckoning and some 18 MB each. A worker draws them (`audio/drawn.ts`), and the
 fights one can go to from here are drawn while one is on the pages before. `client/sound.ts` tells `audio/` what it has to know of the run;
 the fight's page tells it of each event as it is shown (`follows`), and `client/cues.ts` lays the sounds of a turn.
+
+**The songs** (2 January 2027) are files, one for each act and one for every boss (`audio/where.ts` `ACTS`, `BOSS`; made by `audio/songs.ts` from their wavs). An act's goes on
+from page to page and is taken up where it was left. The tune he whistles has the title, the night bus and the last page to itself: it is in G, and none of the songs is.
+How a song and a noise share a fight is in `audio/song.ts`, with what was measured: no level leaves both clear, so the noise is alone at first, the song is under it only
+while the fight goes well, and it is gone while it goes badly. Under a noise that plays a tune itself (`TUNES`) there is none. After a win nothing, the bird, and then the song.
+The boss's comes in two and a half seconds after his noise, with its strongest bars, and stays.
 
 **Who goes on his list** is asked after every won fight at which somebody signed (`fight/joins-page.tsx`). In a run with chairs it is asked as long as one is free, and with all three taken only those ask
 whom he has not passed over (`own.passed`): two players by hand had pressed NOBODY five times running.
