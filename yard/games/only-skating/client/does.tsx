@@ -42,7 +42,7 @@ const useOwn = (of: TipWords, options?: TipOpts): object => {
 };
 
 /** A name's letters, of the sign it stands under. */
-const NAMES_OF = 0.38;
+const NAMES_OF = 0.44;
 
 const said = (c: IntentChip): string => `${c.times > 1 ? `${c.times}×` : ""}${c.plus === true ? "+" : ""}${String(c.n ?? "").replace("-", "−")}`;
 /** What riding, or one who falls, makes of `n`: so many times that, so much more or less; the number itself where landing leaves nothing of it. */
