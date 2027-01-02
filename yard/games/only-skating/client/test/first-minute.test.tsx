@@ -57,7 +57,7 @@ it("the first fight has the whole kerb before a foe, those before her cards, and
 it("every song has a name in the lists, and its pieces fill its two files to the byte", () => {
   for (const [song, { cuts }] of Object.entries(CUTS)) for (const kind of ["webm", "m4a"] as const) {
     expect(ALL).toContain(song);
-    const file = readFileSync(new URL(`../../../../../art-runs/yard-only-skating/final/music/${song}.${kind}`, import.meta.url));
+    const file = readFileSync(new URL(`../../audio/songs/${song}.${kind}`, import.meta.url));
     expect(cuts.reduce((at, c) => (expect(c[kind][0]).toBe(at), at + c[kind][1]), 0), `${song}.${kind}`).toBe(file.length);
     // Each piece begins as a whole file does.
     for (const c of cuts) expect(file.subarray(c[kind][0], c[kind][0] + 8).toString("latin1"), `${song}.${kind}`).toMatch(kind === "webm" ? /^\x1aE\xdf\xa3/ : /ftyp$/);
