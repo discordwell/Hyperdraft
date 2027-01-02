@@ -2,7 +2,7 @@
 //
 //   node games/only-skating/audio/songs.ts <folder> [<song> ...]
 //
-// Each `<folder>/<song>.wav` becomes one file in two formats (art-runs/yard-only-skating/final/music/<song>.webm and .m4a)
+// Each `<folder>/<song>.wav` becomes one file in two formats (songs/<song>.webm and .m4a, beside this file: the site's build takes yard/ and the folder of the paintings along and nothing else of art-runs/, and the first sixteen songs went live without a sound, 2027-01-02)
 // and its pieces in client/songs.gen.ts. A further song is its wav, its name in client/tune.ts `SONGS`, and this run with that name;
 // another take of one is its wav laid over the last and the same run.
 //
@@ -29,7 +29,7 @@ const WEIGHS = { chords: 1.5, lost: 0.006 } as const;
 /** What a place is listened to by: frames a second, the window, samples at `HEARS`, and bands. */
 const FRAMES = 100, HEARS = 12_000, WINDOW = 512, BANDS = 24, LONG = 4096, TONES = 12;
 
-const OUT = resolve(import.meta.dirname, "../../../../art-runs/yard-only-skating/final/music"), TABLE = resolve(import.meta.dirname, "../client/songs.gen.ts");
+const OUT = resolve(import.meta.dirname, "songs"), TABLE = resolve(import.meta.dirname, "../client/songs.gen.ts");
 
 function ffmpeg(args: readonly string[], input?: Buffer): { readonly out: Buffer; readonly said: string } {
   const r = spawnSync("ffmpeg", ["-nostdin", "-hide_banner", "-y", ...args].filter((a) => input === undefined || a !== "-nostdin"), { ...(input === undefined ? {} : { input }), maxBuffer: 1 << 30 });
