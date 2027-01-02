@@ -9,7 +9,7 @@
 import { expect, it } from "vitest";
 import type { GameEvent, GameState, Observation, View } from "../../../../packages/core/src/index.ts";
 import { foldEvents, legalAction, legalActions, observe, playerEvents, playerView, statusTableOf, step } from "../../../../packages/core/src/index.ts";
-import type { Beat, Log, Speed } from "../../../../packages/shell/src/game.ts";
+import type { Beat, Log, MotionLevel, Speed } from "../../../../packages/shell/src/game.ts";
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { GOES_DOWN } from "../../../../packages/shell/src/stage/timing.ts";
@@ -23,6 +23,7 @@ import { ART } from "../shape.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
 import { FIG, KINDS } from "../shape.tsx";
 import { DIE } from "../skin/below/names.ts";
+import { STANDS, isWon } from "../win-print.tsx";
 import { paintedFoe } from "../skin/cutouts/foes.ts";
 import { paintedAs, sheetOf } from "../skin/cutouts/who.ts";
 import { godsOfRun } from "../turn.tsx";
@@ -31,12 +32,12 @@ const STATUSES = statusTableOf(game), SPEEDS: readonly (readonly [Speed, factor:
 const skate = (o: Observation): SkateObs => ({ ...o, turn: null, gods: godsOfRun(game, o.run.act, null), seized: [], held: heldOf([]) });
 
 /** One end of her turn, played back. */
-function ends(s: GameState, key: string, speed: Speed = "normal"): { readonly state: GameState; readonly laid: readonly Laid<Shape>[] } {
+function ends(s: GameState, key: string, speed: Speed = "normal", level: MotionLevel = "light"): { readonly state: GameState; readonly laid: readonly Laid<Shape>[] } {
   const done = step(game, s, legalAction(game, s, key)!.action);
   if (!done.ok) throw new Error(`${key} was refused`);
   const before = observe(game, s), after = observe(game, done.state), shown = playerEvents(done.events, before, after) as unknown as Log<GameEvent>;
   const fold = (v: View, e: GameEvent): View => foldEvents(v, [{ block: "play", label: "", children: [e] }], STATUSES);
-  return { state: done.state, laid: layoutReplay<Shape>(playerView(s), { shown, panels: [] }, { engine: { fold }, cues, obs: skate(after), before: skate(before), timing: { level: "light", reach: () => 0 } }, speed).cues };
+  return { state: done.state, laid: layoutReplay<Shape>(playerView(s), { shown, panels: [] }, { engine: { fold }, cues, obs: skate(after), before: skate(before), timing: { level, reach: () => 0 } }, speed).cues };
 }
 const endsOf = (s: GameState): string[] => legalActions(game, s).flatMap((l) => (l.action.t === "endTurn" ? [l.key as string] : []));
 const has = (c: Laid<Shape>, kind: Beat["beat"]): boolean => c.beats.some((b) => b.beat === kind);
@@ -77,7 +78,7 @@ it("turns the page once whoever fell last lies there, on every place, at Normal 
     expect(inFight(s), place).toBe(false);
     const kinds = new Map(read(game, was).enc.enemies.map((e) => [FIG.foe(e.uid as number) as string, e.enemy as string]));
     for (const [speed, factor] of SPEEDS) {
-      const { laid } = ends(was, key, speed), cut = laid.filter((c) => has(c, "cut")), falls = new Map<string, number>();
+      const { laid, state } = ends(was, key, speed), cut = laid.filter((c) => has(c, "cut")), falls = new Map<string, number>();
       expect(cut, `${place}, ${speed}`).toHaveLength(1);
       // He goes over as his health runs out, and is off the board after that.
       for (const c of laid) for (const b of c.beats) if (b.beat === "defeat" && b.how !== "flee" && !falls.has(b.who)) falls.set(b.who, c.at);
@@ -85,8 +86,16 @@ it("turns the page once whoever fell last lies there, on every place, at Normal 
         const move = b.beat === "pose" && b.pose === DIE ? DIE : b.beat === "defeat" && b.own !== undefined ? "defeat" : null, enemy = "who" in b ? kinds.get(b.who as string) : undefined, body = enemy === undefined ? null : paintedAs(enemy);
         if (move !== null && body !== null && !body.alone && !body.pair) expect(paintedFoe(ART.foe(enemy!), "", sheetOf(body.sheet)!, body.acts).plays!(move), `${place}: ${enemy!} has a "${move}" of its own`).toBe(true);
       }
+      // The owner, 2 January 2027: "remember how I wanted skate graphics for when you win a fight?" Every fight has its picture (win-print.tsx) from its last blow on, and it is off again before the page turns.
+      const blow = laid.find((c) => isWon({ ends: endingIn({ ...c, replay: 1 }), obs: skate(observe(game, state)), view: c.view }));
+      // The Collector falls for good from the third step of his pool alone, and here he comes back and it is she who is beaten.
+      if (observe(game, state).run.hp === 0) expect([place, blow]).toEqual(["a3-deep", undefined]);
+      else expect(cut[0]!.at - (blow?.at ?? Number.POSITIVE_INFINITY), `${place}, ${speed}: the picture's time`).toBeGreaterThanOrEqual(STANDS[FIGHTS[place]!.tier] * factor);
       for (const [who, at] of falls) if (kinds.has(who)) expect(cut[0]!.at - at, `${place}, ${speed}: ${kinds.get(who)!} falls`).toBeGreaterThanOrEqual(GOES_DOWN.fall * factor);
     }
+    // With motion off no blow is told of as the last: there it is won as the last of them has nothing left, and the page has not turned yet.
+    const still = ends(was, key, "normal", "off"), turns = still.laid.findIndex((c) => has(c, "cut"));
+    if (observe(game, still.state).run.hp > 0) expect(still.laid.slice(0, turns).some((c) => isWon({ ends: null, obs: skate(observe(game, still.state)), view: c.view })), `${place}, motion off`).toBe(true);
   }
 });
 

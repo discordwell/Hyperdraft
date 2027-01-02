@@ -1,0 +1,2 @@
+# In git itself: no machine that builds this game can write to the picture store.
+*.webp -filter -diff -merge -text

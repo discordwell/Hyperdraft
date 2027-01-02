@@ -359,9 +359,10 @@ const bossComes = (at: At): boolean => begins(at, (enemy) => foeWeight(enemy) ==
 /**
  * The quiet once the last of them lies, back at the replay's own pace, ms at Normal, and no less than so much of the page's own:
  * he has to be seen lying, and a body goes on settling for a moment after it has met the floor. Regression (filmed, 2026-12-24):
- * the page came 160 ms after he was down, and at Fast before he was.
+ * the page came 160 ms after he was down, and at Fast before he was. Since 2 January 2027 the won fight's picture is over him for the
+ * first of it (win-print.tsx, `STANDS`), and he is seen lying there after that: it was 400. A press goes on at once, as ever.
  */
-const LIES = { long: 400, least: 240 } as const;
+const LIES = { long: 620, least: 240 } as const;
 const LIES_SO: readonly Beat[] = [{ beat: "hold", ms: LIES.least, real: true, press: "ends" }];
 const LIES_THERE: readonly Beat[] = [{ beat: "pace", rate: 1 }, { beat: "hold", ms: LIES.long, press: "ends" }, ...LIES_SO];
 
