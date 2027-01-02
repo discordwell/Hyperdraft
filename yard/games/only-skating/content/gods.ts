@@ -7,7 +7,7 @@
 // At his own stop stands a fight of his own in the place of the one he drove out: his people first, one lot after another, and he
 // last. The place has no rule of its own there, and the coin and the card are what the other fight would have paid.
 
-import type { CaseDef, EnemyDef, EnemySlot, NonEmpty, Op, WaveDef } from "../../../packages/core/src/index.ts";
+import type { CaseDef, EnemyDef, EnemySlot, NonEmpty, WaveDef } from "../../../packages/core/src/index.ts";
 import { parties } from "../bible/story.ts";
 import type { DaemonKey, DaemonLot } from "../mechanics/debt/daemons.ts";
 import { DAEMONS, DOES, HALF, NAMES, ONE_BAR, SIZES, fightOf, healthAt, lotsOf, numbersOf } from "../mechanics/debt/daemons.ts";
@@ -50,15 +50,13 @@ function slots(x: DaemonLot, act: number): readonly EnemySlot[] {
   const bodies = ONE_BAR.has(x.key) ? x.n : 1, hp = (hard: boolean): number => healthAt(DEBT_TUNING, x.key, act, "road", hard) * bodies;
   return Array.from({ length: x.n / bodies }, () => ({ enemy: foe(x.key), cast: null, ownStep: null, hp: hp(false), hardHp: hp(true) }));
 }
-/** What a lot hits for as it steps in: nothing where it has no such blow. */
-const stepsIn = (x: DaemonLot): readonly Op[] => (x.stepsIn === 0 ? [] : [{ op: "attack", amount: { base: 0, per: x.stepsIn, of: { count: "enemiesNamed", enemy: foe(x.key) } }, times: 1 }]);
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 /** A god's fight in an act, named for the biggest who comes. Which place it is fought in is the map's to say, and the line takes its ground from there (mechanics/line/state.ts). */
 function daemonFight(god: Kind, act: 1 | 2 | 3): CaseDef {
-  const easy = lotsOf(DEBT_TUNING, god, act, false), hard = lotsOf(DEBT_TUNING, god, act, true), id = fightOf(god, act), name = NAMES[easy.at(-1)!.key].many;
+  const easy = lotsOf(DEBT_TUNING, god, act), id = fightOf(god, act), name = NAMES[easy.at(-1)!.key].many;
   const line: CaseLine = { spot: "floor", kinds: ["spin"], bare: true };
-  const wave = (x: DaemonLot, i: number): WaveDef => ({ enemies: slots(x, act) as unknown as NonEmpty<EnemySlot>, turn: null, ...(x.stepsIn === 0 ? {} : { onIn: stepsIn(x), hardOnIn: stepsIn(hard[i + 1]!) }) });
+  const wave = (x: DaemonLot): WaveDef => ({ enemies: slots(x, act) as unknown as NonEmpty<EnemySlot>, turn: null });
   return {
     id,
     name,

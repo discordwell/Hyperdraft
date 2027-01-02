@@ -490,7 +490,7 @@ counted: [hard-round-2.md](hard-round-2.md).
 - **Why:** he holds on to what he has caught, whatever it is doing.
 - **Pays:** half a landing, and the whole of it still to come.
 - **There:** a Greedygut (144), who ties his bib on first, so that being held is all of turn 1; then he bites. Then
-  another, who has hold of her as he steps in and does nothing else that turn.
+  another, who has to grab her first.
 - **The turn:** a line of 177 drags him for 88 and is bitten for 8. One of 290 or more fells him and is bitten for 14. A
   landing costs 5 and spends the line, a ride costs up to 14 and keeps it.
 - **Changed:** without the bite riding was always right: it cost nothing that landing wouldn't, and a good line felled him
@@ -535,7 +535,7 @@ counted: [hard-round-2.md](hard-round-2.md).
   loose costs anywhere.
 - **Why:** a trench goes somewhere, they are on foot and she isn't. Two rides is as far as it is to the end.
 - **Pays:** a second card of three.
-- **There:** a Greedygut (144) and a Front Trooper (72), then two Front Troopers, who hit her for 11 each as they step in.
+- **There:** a Greedygut (144) and a Front Trooper (72), then two Front Troopers.
   On Hard then a Greedygut.
   The Greedygut ties his bib on before he bites, so his 21 isn't the turn after his 13.
 - **The turn:** *a deck that rides* has 182 with 22 Block now, or rides behind a Duck for 2. *A grind deck* has 82, and
@@ -559,7 +559,7 @@ counted: [hard-round-2.md](hard-round-2.md).
   has his, and that landing and all after it are free.
 - **Why:** the licence is a paper in his hand, and whoever has it may charge the others.
 - **Pays:** 15 coin at once, and for the rest of the act no Privateer charges her for riding.
-- **There:** a Privateer (120) and a Front Trooper (72), then a Privateer, who hits her for 13 as he steps in.
+- **There:** a Privateer (120) and a Front Trooper (72), then a Privateer.
   On Hard then a Front Trooper.
 - **The turn:** *a grind deck* has 261 and *a spin deck* 205, and both clear the room. To take the licence they have to
   keep it under 120 and spend it on the man they wanted gone, with his Trooper still up. A weak deck only has to aim.
@@ -606,7 +606,7 @@ counted: [hard-round-2.md](hard-round-2.md).
   links. None: nothing. One: a card of the offer comes Fixed. Two: a part. Three: both.
 - **Why:** they are lifting it out of the ground while she is in it, and the longer she waits the further it is down.
 - **Pays:** that.
-- **There:** two Crater Attendants (128), then one more, who hits her for 13 as he steps in. They polish the end off a
+- **There:** two Crater Attendants (128), then one more. They polish the end off a
   riding line, 13, 15 and 21, both at once: 26, 30, 42. The links are the answer to that: riding, it is 17, 10, 0.
 - **The turn:** *a grind deck* has 156, and one is down and nothing for it. Or it rides: 19 gets through and two tricks
   go off the end. *A spin deck* has 345, which fells both, or rides behind its Block with 627 to land next turn, for
@@ -629,7 +629,7 @@ counted: [hard-round-2.md](hard-round-2.md).
 - **Why:** he can't come down, so somebody has to come up to him, and nobody has.
 - **Pays:** he takes the next of the Bought by the collar as he comes in, and keeps him
   up there; and 25 coin falls out of his pockets.
-- **There:** two of the Bought (112), then one more, who hits her for 11 as he steps in, unless. On Hard then one more
+- **There:** two of the Bought (112), then one more. On Hard then one more
   again. From the second turn one lashes out while the other passes it on: 22, 26, 26 for 22, 30, 22.
 - **The turn:** *a grind deck* has 221 with three rising for nothing and no fourth in its hand: land it, or ride for the
   fourth. *A flip deck* has 138 and four small ones, and has to see which goes first. The dearest card in the hand is no
@@ -654,7 +654,7 @@ counted: [hard-round-2.md](hard-round-2.md).
   reaches him. Else 4 health."
 - **Why:** it is the game skaters play with each other, and he was one before he was bought.
 - **Pays:** that.
-- **There:** two of the Bought (112), then one more, who hits her for 11 as he steps in. On Hard then one more again, and
+- **There:** two of the Bought (112), then one more. On Hard then one more again, and
   he is the last whom only his own trick fells.
 - **The turn:** *a hands deck* has 115, and can end on a spin or a flip for nothing, on hands for 97, on a grind for 82.
   *A spin deck* has 253, which clears both, so to play it has to not. It is a game of three turns in a fight that wants
@@ -678,7 +678,7 @@ counted: [hard-round-2.md](hard-round-2.md).
   then and there, and 12 to her. Block meets it, and it costs no Grip. Then it counts again.
 - **Why:** it is on the fire, and she shakes it with every trick.
 - **Pays:** 80 on every one of them.
-- **There:** a Greedygut (144) and one of the Bought (112), then a Greedygut, who hits her for 13 as he steps in. The
+- **There:** a Greedygut (144) and one of the Bought (112), then a Greedygut. The
   first one ties his bib on before he bites, so his 21 isn't the turn the Bought lashes out: 24, 15, 32 for 24, 36, 11.
   On Hard then one of the Bought.
 - **The turn:** *a grind deck* plays five cards for 203 now, so the third of next turn boils it over: Block first, then
@@ -702,7 +702,7 @@ counted: [hard-round-2.md](hard-round-2.md).
   or ridden. Neither Privateer may touch her or charge her that turn. The first time, it pays you 25 coin.
 - **Why:** each man's licence is good for his own side of the road, and she is on neither.
 - **Pays:** that.
-- **There:** two Privateers (120), then a Front Trooper (72), who needs no licence and hits her for 11 as he steps in.
+- **There:** two Privateers (120), then a Front Trooper (72), who needs no licence.
   On Hard then a Privateer.
   They were to have 160 here, and have what they have anywhere: no fight gets harder by more health on who is there.
 - **The turn:** *a spin deck* has 262, dead level as it lies, and one of them is down. *A hands deck* has 111 with four
@@ -727,7 +727,7 @@ counted: [hard-round-2.md](hard-round-2.md).
   its own. Four pays to remember were more than a sign holds.)
 - **Why:** the shelves are the Cook's, and each is as long as one good trick.
 - **Pays:** 20 coin a shelf.
-- **There:** two Greedyguts (144), then one more, who hits her for 13 as he steps in. They bite in turns: one ties his bib
+- **There:** two Greedyguts (144), then one more. They bite in turns: one ties his bib
   on while the other has his mouth full, so it is 26, 21, 21 and no longer 26, 42, 0. On Hard then one more again.
   On Hard each bites the turn after his bib and only then, and the first has his on as she comes in (25 Dec): 10, 40, 50, and
   over again. She can only reach the one who has hold of her, so she feeds the one who grabs while the other has his bib on.
@@ -756,7 +756,7 @@ counted: [hard-round-2.md](hard-round-2.md).
 - **Why:** he won't leave his dinner. When it is on the floor he comes round, and so does the other one, whose dinner it
   was as well.
 - **Pays:** the tip: the next hard fight, in whatever act, has one more part to pick from.
-- **There:** a Greedygut (144) and two Crawlers (36); then a Greedygut, who hits her for 13 as he steps in.
+- **There:** a Greedygut (144) and two Crawlers (36); then a Greedygut.
 - **The turn:** *a spin deck* has 238: 119 on each Crawler for 11 of her health, or two cards for 80 and 4 of her
   health, with the rest of the hand on Block. *A grind deck* has 119, and lands it as it is. Or she takes the Crawlers
   first and the pots next turn, and gives them a turn to call more.
@@ -1160,22 +1160,16 @@ twenty tricks is allowed. The numbers are in one place (`mechanics/line/spots-ha
   landing that wins the fight comes before them. **`FIST` makes it harder**: at 6 and through Block,
   against knights of 110 health who called each other, careful decks lost 47 health a fight, and at 0 they lost 14.
   *On the stage:* `hand` shuts, `fist` comes down.
-- **Its knights, one after another.** The first offers his pen. The second hits her as he steps in. The third steps in
-  behind his sword: no landing reaches him until he has struck, so for one turn she rides, with the bar growing under the
-  hand. The last takes the Block she has left and wears it. Nothing here has more health and nothing hits harder.
+- **Its knights, one after another.** The first offers his pen; each after him has his Great Swing over his head as he comes in.
 - **Counted** (16 decks at the door of Act 3's boss, a careful player, Hard, 2026-12-23): 9.8 health and 4.2 turns with four
   knights who did the same, 15.8 and 5.4 turns so; the middle one 8 and 15; the dearest 36 and 32. Six decks that
   break the game: 1.5 and 4.2 turns, then 11.7 and 5.2, none lost. Tried: every fist past
   the second going through her Block. A bar of 74 tricks lost 48 health a turn by it, and that deck was dead on turn 2.
-- **Private View.** "The landing that clears a room costs you 8 health for each one it fells." That is with most spins or
-  grinds on her bar, or two kinds level, and Block does nothing here. With most hand tricks she pays 25 coin for each
-  instead, with most flips a card off her next hand for each. One now and the other next turn is half the price; the landing
-  that wins costs nothing. **`HEAD` makes it harder.** *On the stage:* the `cloth` is off the mirror while this line would
-  clear the room.
-- **Why by the head.** Whoever clears a room a turn is asked whether she wants it at once, and what she would rather do
-  without. It was a price on each ×10 of the line before, and a strong deck paid it once or twice ([act3-asks.md](act3-asks.md)).
-- **Who comes.** Four Oathless of 60 health, one behind another, and in the Private View three rooms of two. There nobody
-  hits her as he steps in, and whoever comes last begins with the worst he does.
+- **Load-Bearing.** "For each one you fell, a block of the ceiling hits each of the others for 100." They hold it up between them, so whoever falls
+  leaves it to the rest. It comes down as the landing ends, before they act, and can fell them too. **`SLAB` is its number** (65 on Regular).
+  *On the stage:* the slab (`cloth`) sags while this line would bring a block of it down.
+- **Who comes.** Four Oathless of 60 health, one behind another, and in Load-Bearing three rooms of two. Whoever comes last begins
+  with the worst he does.
 - **Rows, from before the head was paid for** (ten decks of whole runs at the door on Hard, one meeting each, by a player who plays every trick that costs
   nothing; health lost on average): the Oathless 7 for three quick decks, 24 for four careful ones, one of them dead, 40 for
   three small ones, one dead; about 5 turns. The Private View 11, 27 with two dead, and 66 with two dead; about 4 turns, the small ones more.

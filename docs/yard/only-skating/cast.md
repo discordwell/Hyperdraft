@@ -187,16 +187,16 @@ Rules and numbers stay. The keys of what moves (`sea`, `curtain`, `stars` and so
 | `a3-review`, `stalls` | **The Proving Ground** (was First Night) | a Gunner and a Crusher, then Gunners | Where his guns were tried. Steel plates stand one behind the other down a long hall, each twice as thick as the one before, all of them full of old dents. Behind each lie 20 coin that nobody ever got to. | the rail the big gun ran back on | Her first landing goes through as many plates as it is worth. |
 | `a3-hook`, `frame` | **One for the Wall** (stays) | an Attendant and a Magnet, then an Attendant, then a Crusher | A wall of black iron four storeys high, and it pulls. Everything steel that ever came near it hangs there: helmets, breastplates, half a tram, and skateboards by their trucks. | a tram rail it has torn up, standing out from the wall | Her best trick flies onto the Magnet, and comes loose with everything else when she lands on him. |
 | `a3-bids`, `frame-sold` | **Poles Apart** (was Two Bidders) | two Magnets, then one more, twice | The same wall, stripped for moving. What hung on it lies in two heaps, and between them the floor is bare. | the torn rail, laid from heap to heap | The one she doesn't land on is flung out backwards, and what he carried falls off him: 35 coin, or a card. |
-| `a3-private`, `buffet` | **Load-Bearing** (was Private View) | a Crusher and a Magnet, two Attendants, a Crusher and a Magnet | The lowest cellar. The whole dome rests on one slab of stone, and the slab rests on the shoulders of whoever stands in here. | a piece of the slab that has come down already and leans like a ramp | While the line as it stands would fell all of them, the slab sags and dust runs out of its cracks. When it happens a block comes down on her for each. |
+| `a3-private`, `buffet` | **Load-Bearing** (was Private View) | a Crusher and a Magnet, two Attendants, a Crusher and a Magnet | The lowest cellar. The whole dome rests on one slab of stone, and the slab rests on the shoulders of whoever stands in here. | a piece of the slab that has come down already and leans like a ramp | While the line as it stands would fell one of them and leave another, the slab sags and dust runs out of its cracks. When it happens a block comes down on whoever is left. |
 | `a3-next`, `queue` | **Single File** (was Next in Line) | a Crusher and a Weeper, then Crushers | A passage between two walls of black stone, wide enough for one. They stand in it one behind the other. | the brass handrail, which curls into a bowl at the mouth of the passage | The stone door at the far end opens a little further with each that falls. |
 
 **Why each rule is so**
-- *Three Locks:* three locks want three different keys. Once the door is open one of its two keepers has nothing left to keep. Whoever comes next slams it back at her, as hard as she opened it.
+- *Three Locks:* three locks want three different keys. Once the door is open one of its two keepers has nothing left to keep.
 - *Play Dead:* they stop whatever moves. When she falls off and lies still they take her for one of theirs. While she can still hold on they know better.
 - *The Proving Ground:* each plate takes twice as much as the one before, and the coin is an old bet. The next Gunner has seen how hard she hits, and goes for her hand.
 - *One for the Wall:* what sticks to him comes off when he is hit, and what comes down with her trick counts too. That is the double.
-- *Poles Apart:* two magnets push each other away. Land on one, and nothing holds the other. Whoever steps in after them pulls the Block she has left onto himself.
-- *Load-Bearing:* with one of them left standing the ceiling holds. When the last fall she is out of the door.
+- *Poles Apart:* two magnets push each other away. Land on one, and nothing holds the other.
+- *Load-Bearing:* they hold the ceiling up between them. Whoever falls lets go of his share, and it comes down on those who are left.
 - *Single File:* only one can get at her, and those behind him push, so he hits once for each. Two that fall at once in a passage that narrow fall on her. The Weeper has come about the lord's own debt, for the heave in the floor of his pool.
 
 What stands over them as they open. Three Locks, Play Dead, The Proving Ground, Load-Bearing and Single File keep their sentences; two change:
@@ -221,7 +221,7 @@ The owner, 31 December 2026: "I don't see the point in having the soldiers chase
 | `a3-blind`, `post` | **Bad News** (stays) | two Crushers and a Forewarned Spear, then one more Crusher | His stamp collection: a wall of letters ten metres high. He has never opened one, for it is the stamps he wants. The two Crushers are the door before it, and the Spear stands behind them and holds a clean bandage out to her: he says she'll get hurt. | the sorting bench | One letter comes out of the wall and down into his hand. |
 
 **Why each rule is so**
-- *Still Charging:* a man charges for as long as somebody runs beside him. Alone he looks round, and sees that the war he was charging in is long over. Whoever comes after them comes through more glass, and it is the glass that costs her the health.
+- *Still Charging:* a man charges for as long as somebody runs beside him. Alone he looks round, and sees that the war he was charging in is long over.
 - *The Ditch:* it is a drain, and what she lands runs off into it. One sees his swing coming from the moment the glass goes, and the flood can take him before it does.
 - *Bad News:* two Crushers side by side are a door, and nobody gets at the one behind a door. When both are shut nobody hits her but him, and that is the turn to ride on and prove him wrong.
 
@@ -616,7 +616,6 @@ Where the game says otherwise than the pages above, the game is right:
 
 - **What a sign hits for** is 8 on Hard and 4 on Regular. With 2 and 4 The Great No cost the careful player on Hard 5 health; with 8 it is 14.4 in 2.9 turns, and with 7 it is 12.4. More health on him changes little, so he kept the 137.
 - **What a sign takes for its kind** is every trick with a symbol of it. Until 31 December it went by the one kind a card is filed under, so a fixed Boneless was no hand trick to it and Body Armour only a grind, though both cards say otherwise.
-- **LAND's words for cards lost** are "takes two cards out of your next hand" and not "shoots", because Load-Bearing uses the sentence too and nobody shoots there.
 - **Poles Apart:** the button says "The other one goes, and you get 35 coin." Every sum of coin in this game says who gets it. The sentence over the fight has him drop his load, as above.
 - **The strength of a filling Tick** is told as "counting 3 more for Filling Up by then".
 - **The map** says who stands there by their names where they are neither a whole party nor Attendants: "Two Magnets, at a gap."
@@ -626,7 +625,7 @@ Where the game says otherwise than the pages above, the game is right:
 - **Not built:** the fresh sign beside the drain of the Deep End. The pool's picture has no drain yet; when it has, the sign belongs in `client/trace.tsx`.
 - **What gets loose, in numbers** (Hard; Regular in brackets where it differs). Preserved Greedygut: 217 health (141), *Finish the Swing* 30, *Pull It Out* 12 Block, *Axe* 30. In the Ditch the Attendant looks at the
   broken glass for the first turn, so the swing comes down alone; the flood costs 14 (8). In Bad News the Spear holds out his bandage for the first turn: the two Crushers hit together on turn 1, and on turn 2 both are shut and he strikes
-  alone. In Still Charging each who steps in costs her 1 health, where he took 10 coin (6). A room's first turn takes less than half of her health (`test/bailiff.test.ts`), which is why the other two wait.
+  alone. A room's first turn takes less than half of her health (`test/bailiff.test.ts`), which is why the other two wait.
 - **What they cost** the careful player on Hard, before and after, from the same 48 doors (`players/spots.ts`): Still Charging 11.9 and 12.3, the Ditch 12.3 and 13.3, Bad News 2.2 and 2.7, each give or take 1. With a
   person's habits, from 36: 11.2 and 11.4, 11.9 and 12.6, 0.8 and 0.8.
 - **Until he has pictures of his own** the Preserved Greedygut stands in the Greedygut's (`looks`, `content/keys.ts`), and the Preserved Trooper in the Footsore Trooper's. The orders for the two and for the three rooms

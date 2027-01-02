@@ -1,27 +1,27 @@
 // The hard fights' own places (spots.ts, spot-verbs.ts). By Act 3 her energy stops being a limit, and nothing else takes
 // its place: a turn has as many cards as she likes, and two of them can be a line far too big for whoever stands there. So
 // the place of a hard fight has a price on the line itself, on the thing from before her first card, and it ticks as she
-// plays: what stands on her bar, how many a landing fells at once, how many tricks a turn has. A turn of twenty is allowed; it
+// plays: what stands on her bar, how many tricks a turn has. A turn of twenty is allowed; it
 // is paid for. A line of a few tricks hardly meets it.
 //
-// What makes each harder is its one number: `NET`, `FIST`, `HEAD`. The road's price is on the size of a landing: it reaches
-// one end of the beam, however big it is.
+// What makes each harder is its one number: `NET`, `FIST`. The road's price is on the size of a landing: it reaches
+// one end of the beam, however big it is. At Load-Bearing it is the other way round: whoever she fells brings the ceiling
+// down on the rest (`SLAB`).
 
 import type { EnemyUid } from "../../../../packages/core/src/index.ts";
-import { callWave, capitalize, caseDef, enemyByUid, enemyDef, moveEnemy } from "../../../../packages/core/src/index.ts";
+import { andList, callWave, capitalize, caseDef, enemyByUid, enemyDef, moveEnemy } from "../../../../packages/core/src/index.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe } from "../../content/keys.ts";
-import type { Bar, Kind, Landing, SpotMark, SpotNet, SpotTag } from "../types.ts";
+import type { Bar, Kind, SpotNet } from "../types.ts";
 import { KINDS, barSize } from "../types.ts";
 import { daemonsStanding } from "../state.ts";
-import { cantPay, cuts, mostKind, takesBlock } from "./arrives.ts";
 import { mostOn } from "./bar.ts";
 import { deckTricks } from "./crowd.ts";
-import { paysFor } from "./foes.ts";
+import { foeName } from "./foes.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import { landsNow } from "./landing.ts";
-import type { SpotAt, SpotRow } from "./spot-verbs.ts";
-import { bad, comeNext, costs, empties, figure, hits, isHard, kindOf, leavesDown, lotsLeft, moved, netTakes, noTrick, placeCostsHer, placeHitsHer, stepped, stepsIn, theirs, waits, wordsOnly } from "./spot-verbs.ts";
+import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
+import { bad, comeNext, costs, figure, hits, isHard, kindOf, leavesDown, leftUp, moved, netTakes, noTrick, placeCostsHer, placeHits, placeHitsHer, stepsIn, strikes, theirs, waits, wordsOnly } from "./spot-verbs.ts";
 
 /** The stone hand has five fingers. */
 const FINGERS = 5;
@@ -35,60 +35,17 @@ const fists = (tricks: number): number => Math.min(FISTS, Math.floor(tricks / FI
 const shuts = ({ s, now }: SpotAt): void => void (now.n = barSize(s.bar));
 /** The thing of the place that moves as the fists come down, whole. */
 const COMES_DOWN = "fist";
-/**
- * The knights who step in, one after another, each with something of his own (content/act3.ts has the first's swing): the
- * second hits her as he comes, the third keeps behind his sword until he has struck, so she has one turn she can't land
- * on, and the last takes the Block she has left.
- */
-const SHUTS_IN = 1, TAKES = 2;
 /** Which of those who are still to come is next, or -1. */
 const nextUp = (es: SpotAt["es"]): number => es.enc.waves.findIndex((w) => w.came === 0);
-/** Behind his sword: who, and since which turn. */
-const behindSword = ({ now }: SpotAt, uid: number): boolean => now.on[0] === uid;
 
-/**
- * What whoever clears a room at Load-Bearing pays for each one that landing fells: health, or by the kind her bar has
- * most of coin, or a card. Coin as far as it goes, and the health for each one she can't pay in full: `health` is that much
- * coin in health (foes.ts `inHealth`).
- */
-const HEAD = { hard: { health: 8, coin: 25 }, regular: { health: 5, coin: 15 } } as const;
-const head = (hard: boolean): { readonly health: number; readonly coin: number } => (hard ? HEAD.hard : HEAD.regular);
-/** Who stands there, and how many of them are paid for by a landing: all it fells, where it leaves nobody and somebody is still to come. */
-const heads = (es: SpotAt["es"]): number => es.enc.enemies.filter((e) => e.hp > 0).length;
-const paidFor = (es: SpotAt["es"], landing: Landing | null): number => (landing === null || lotsLeft(es) === 0 || !empties(es, landing) ? 0 : heads(es));
-/** What `n` of them come to with the bar and the purse as they are: what the landing takes, and what LAND, the row of who is next and the words all say. */
-type Price = { readonly health: number; readonly coin: number; readonly cards: number; /** Of those paid for in coin, how many she has none for. */ readonly short: number };
-function priceOf({ es, s }: Pick<SpotAt, "es" | "s">, n: number): Price {
-  const kind = mostKind(s), { health, coin } = head(isHard(es));
-  if (kind === "flip") return { health: 0, coin: 0, cards: n, short: 0 };
-  return kind === "hands" ? { ...paysFor(es, coin, n), cards: 0 } : { health: n * health, coin: 0, cards: 0, short: 0 };
+/** What a block of Load-Bearing's ceiling hits each of them for who is left under it, for each one a landing fells. */
+const SLAB = { hard: 100, regular: 65 } as const;
+const slab = (hard: boolean): number => (hard ? SLAB.hard : SLAB.regular);
+/** Who is left under the ceiling once an end of the turn is through, and what falls on each of them. */
+function comesDown({ es }: Pick<SpotAt, "es">, end: SpotEnd): { readonly on: readonly number[]; readonly n: number } {
+  const on = leftUp(es, end);
+  return { on, n: (theirs(es).length - on.length) * slab(isHard(es)) };
 }
-/** The same as the pictures on the button and beside who is next. */
-const inMarks = ({ health, coin, cards }: Price): readonly SpotMark[] => [...(coin > 0 ? [{ does: "coin", n: `${coin}` } as const] : []), ...(cards > 0 ? [{ does: "short", n: `${cards}` } as const] : []), ...(health > 0 ? [costs(health)] : [])];
-/** The sentence as it is true for her now: by the kind her bar has most of, and what her purse can pay of it. */
-function clearingCosts(at: SpotAt): string {
-  const { health, coin, cards, short } = priceOf(at, Math.max(1, heads(at.es))), each = head(isHard(at.es));
-  if (cards > 0) return "Clearing a room takes a card off your next hand for each one that falls.";
-  if (coin === 0) return forEach(`${each.health} health`);
-  return short === 0 ? forEach(`${each.coin} coin`) : `The landing that clears this room costs you ${coin} coin and ${health} health.`;
-}
-/** And under it what the three prices beside the slab go by. */
-const BY_KIND = "It goes by the kind your line has most of, and two level cost health. Coin you can't pay costs health instead, and the landing that wins is free.";
-/**
- * The three prices of Load-Bearing as they hang beside the slab, each for one she fells: the health for two kinds level
- * too. Regression (2026-12-24, somebody new): the sign had only what her line would pay with, so the other two were found out by paying.
- */
-function priceTags(hard: boolean, at: SpotAt | null): readonly SpotTag[] {
-  const { health, coin } = head(hard), kind = at === null ? null : mostKind(at.s), lies = at !== null && barSize(at.s.bar) > 0;
-  const lit = (on: boolean): Pick<SpotTag, "lit"> => (lies && on ? { lit: true } : {});
-  const one = at === null ? null : paysFor(at.es, coin, 1), broke = one !== null && one.coin === 0;
-  return [
-    { kinds: ["spin", "grind"], mark: costs(health), says: `Mostly spins or grinds, or two kinds level: ${health} health for each of them.`, ...lit(kind !== "hands" && kind !== "flip") },
-    { kinds: ["hands"], mark: broke ? costs(one.health) : { does: "coin", n: `${coin}` }, says: broke ? `Mostly hand tricks: ${coin} coin for each of them, and you can't pay, so ${one.health} health.` : `Mostly hand tricks: ${coin} coin for each of them.`, ...lit(kind === "hands") },
-    { kinds: ["flip"], mark: { does: "short", n: "1" }, says: "Mostly flips: one card less in your next hand for each of them.", ...lit(kind === "flip") },
-  ];
-}
-const forEach = (what: string): string => `The landing that clears a room costs you ${what} for each one it fells.`;
 
 /** What a trick of the kind the Huntsman's net hangs over costs her, past her Block. */
 export const NET = { hard: 4, regular: 2 } as const;
@@ -301,7 +258,7 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
   // on the sword it wants back.
   "a3-oath": {
     says: (h) => `Every five tricks in your line hit you for ${fist(h)} as your turn ends, up to ${FISTS * fist(h)}.`,
-    rule: (h) => `The place does this by itself, all fight. The stone hand shuts a finger for each trick in your line, and every five make a fist. As your turn ends, landed or ridden, the fists come down on you together, for ${fist(h)} each, ${numberWord(FISTS)} of them at the most, and Block stops them. A landing that wins the fight comes before them. Four knights come, one after another. The second hits you as he steps in. The third steps in behind his sword, and no landing reaches him until he has struck. The last takes the Block you have left, and wears it.`,
+    rule: (h) => `The place does this by itself, all fight. The stone hand shuts a finger for each trick in your line, and every five make a fist. As your turn ends, landed or ridden, the fists come down on you together, for ${fist(h)} each, ${numberWord(FISTS)} of them at the most, and Block stops them. A landing that wins the fight comes before them. Four knights come, one after another.`,
     more: "Each five are a fist, and it comes down whether you land or ride. Block stops it, and a landing that wins comes before it.",
     name: "The fists",
     thing: "hand",
@@ -319,23 +276,11 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
     drawn: shuts,
     played: shuts,
     turnEnds: ({ es, now }) => {
-      // He strikes in their turn, right after this one.
-      if (es.enc.turn > (now.on[1] ?? es.enc.turn)) now.on = [];
       const down = fists(now.n);
       if (down === 0) return;
       moved(es, down, 1, () => (down === 1 ? "The fist comes down." : `The fists come down, ${down} of them.`), undefined, COMES_DOWN);
       placeHitsHer(es, down * fist(isHard(es)));
     },
-    came: ({ es, now }, uid) => {
-      if (stepped(es, uid) && enemyByUid(es, uid as EnemyUid)!.origin.startsWith(`w${SHUTS_IN}s`)) now.on = [uid, es.enc.turn];
-    },
-    out: behindSword,
-    outSays: () => "He's behind his sword until he has struck.",
-    // With nobody she can reach, nobody closes in on her for riding.
-    quiet: (at) => theirs(at.es).length > 0 && theirs(at.es).every((uid) => behindSword(at, uid)),
-    stands: (at, uid) => (behindSword(at, uid) ? [{ id: "behind_sword", name: "Behind his sword", says: "No landing reaches him until he has struck." }] : []),
-    swings: ({ es }) => (nextUp(es) === SHUTS_IN ? { n: 0, says: "He steps in behind his sword: no landing reaches him until he has struck." } : null),
-    arrives: ({ es }) => (nextUp(es) === TAKES ? takesBlock(es.enc.player.block) : null),
     // A finger for each trick; a fist opens again with the trick after it.
     at: ({ now }) => (now.n === 0 ? 0 : (((now.n - 1) % FINGERS) + 1) / FINGERS),
     note: ({ now }) => {
@@ -344,37 +289,30 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
     },
     chalked: ({ es, now }) => [fists(now.n) * fist(isHard(es)) || null],
   },
-  // The whole dome rests on one slab, and the slab on the shoulders of whoever stands in here. With one of them left the ceiling
-  // holds; a block comes down on her for each where all of them fall at once, and when the last fall she is out of the door.
+  // The whole dome rests on one slab, and the slab on the shoulders of whoever stands in here.
   "a3-private": {
-    says: (h) => `The landing that clears a room costs you ${head(h).health} health for each one it fells.`,
-    rule: (h) => `The place does this by itself, all fight. A landing that leaves nobody up costs you something for each one it fells, and what it costs goes by the kind your line has most of. Spins, grinds, or two kinds level: ${head(h).health} health each, which Block doesn't stop. Hand tricks: ${head(h).coin} coin each as far as your coin goes, and ${head(h).health} health for each one you can't pay in full. Flips: for each one you draw one card fewer next turn, but never less than one. Those who step in take the coin and the cards. Fell one now and the other next turn, and you pay for one. A landing that leaves somebody up costs nothing. Nor does the one that wins the fight.`,
-    more: BY_KIND,
-    now: (at) => ({ says: clearingCosts(at), rule: BY_KIND }),
+    says: (h) => `For each one you fell, a block of the ceiling hits each of the others for ${slab(h)}.`,
+    rule: (h) => `The place does this by itself, all fight. They hold the ceiling up. For each one a landing of yours fells, a block of it falls on each of those left standing, for ${slab(h)}. It falls as the landing ends, before they act.`,
+    more: "It falls as your landing ends, before they act, and it can fell them too.",
     name: "The ceiling",
     thing: "cloth",
-    // What one of them costs, by the kind she lands most of; what clearing this room comes to stands on LAND.
-    sign: (h, at) => figure(null, [], { tags: priceTags(h, at), bad: at !== null && paidFor(at.es, landsNow(at.es, at.s)) > 0, rests: at !== null && lotsLeft(at.es) === 0 }),
+    sign: (h) => figure(null, [strikes(slab(h))]),
     pays: [],
     place: true,
     hard: true,
-    landCosts: (at, landing) => {
-      const { health, coin, short } = priceOf(at, paidFor(at.es, landing));
-      if (health === 0) return null;
-      return { n: health, says: short === 0 ? `It clears the room: you lose ${health} health.` : coin === 0 ? `It clears the room and you can't pay the coin: you lose ${health} health.` : `It clears the room: you lose ${health} health for ${cantPay(short)}.` };
+    does: (at, end) => {
+      if (end.t !== "land") return null;
+      const { on, n } = comesDown(at, end);
+      return on.length === 0 || n === 0 ? null : { n, step: true, mark: strikes(n), says: `The ceiling comes down on ${andList(on.map((uid) => foeName(at.es, uid as EnemyUid)))} for ${n}.` };
     },
-    arrives: (at, landing) => {
-      const { es } = at, kind = mostKind(at.s), n = landing === null ? heads(es) : paidFor(es, landing);
-      const { health, coin, short } = priceOf(at, n), each = head(isHard(es)).coin;
-      // On the button that asks for it, the picture of it stands under what it deals.
-      const mark = n === 0 ? {} : { mark: inMarks(priceOf(at, n))[0]! };
-      if (kind === "flip") return { ...cuts(n, "Most of your line is flips: you draw one card fewer next turn for each one that landing fells."), ...mark, paid: true };
-      if (kind !== "hands" || (n > 0 && coin === 0)) return null;
-      const owes = short === 0 ? "" : `, and you lose ${health} health for ${cantPay(short)}`;
-      return { does: "fee", n: coin, ...mark, paid: true, asks: `Most of your line is hand tricks: they take ${each} coin for each one that landing fells${owes}.`, says: n === 0 ? "" : short === 0 ? `It clears the room: they take ${coin} coin as they step in.` : `They take ${coin} coin as they step in.` };
+    did: ({ es }, _, did) => {
+      for (const uid of theirs(es)) placeHits(es, uid, did.n);
     },
-    // The slab sags while this line would clear the room.
-    at: (at) => (paidFor(at.es, landsNow(at.es, at.s)) > 0 ? 1 : 0),
+    // The slab sags while this line would bring a block of it down.
+    at: (at) => {
+      const landing = landsNow(at.es, at.s), foe = theirs(at.es)[0];
+      return landing !== null && foe !== undefined && comesDown(at, { t: "land", foe, landing }).n > 0 ? 1 : 0;
+    },
   },
 };
 

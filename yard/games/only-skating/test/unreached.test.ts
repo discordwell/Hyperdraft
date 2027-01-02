@@ -32,7 +32,7 @@ describe("who cannot be landed on", () => {
         s = endTurn(game, one, lands.length > 0 ? `land:${lands[0]!.foe}` : thing != null ? "thing" : "ride").state;
       }
     }
-    expect([...why]).toEqual(expect.arrayContaining(["Behind his sword", "Behind the pots", "Across the gap", "At the back"]));
+    expect([...why]).toEqual(expect.arrayContaining(["Behind the pots", "Across the gap", "At the back"]));
   });
   // Regression (2026-12-24, two players): somebody had hold of her, and the page said that she could land on nobody but him, while the pot's LAND
   // stood there, worked, and got her loose.
