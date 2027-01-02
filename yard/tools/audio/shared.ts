@@ -102,13 +102,13 @@ function trackBed(id: TrackId): PinnedBed {
   return { id, file: id, title: f.title, author: f.author, licence: "CC0", evidence: f.evidence, source: f.source, sha256: t.sha256, bus: t.bus, seconds: f.seconds, page: t.source, cut: t.cut, channels: t.channels };
 }
 
-/** The table of the game whose audio folder is `dir` (`yard/games/<id>/audio`), over its one track; `own`: the sounds it has beside the nine. */
-export function sharedTable(dir: string, track: TrackId, own: Readonly<Record<string, Patch>> = {}): AudioTable {
+/** The table of the game whose audio folder is `dir` (`yard/games/<id>/audio`), over its one track, or none of these (null); `own`: the sounds it has beside the nine. */
+export function sharedTable(dir: string, track: TrackId | null, own: Readonly<Record<string, Patch>> = {}): AudioTable {
   const patches: Readonly<Record<string, Patch>> = { ...SHARED_PATCHES, ...own };
   return {
     cues: CUES,
     sounds: Object.fromEntries(Object.entries(patches).map(([id, p]) => [id, { bus: "effects", variants: p.variants, level: p.level }])),
-    beds: [trackBed(track)],
+    beds: track === null ? [] : [trackBed(track)],
     targets: {
       busPeak: PEAK,
       momentaryUnderPeak: MOMENTARY_UNDER_PEAK,

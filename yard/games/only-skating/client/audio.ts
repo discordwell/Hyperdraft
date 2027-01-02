@@ -1,13 +1,13 @@
 /// <reference path="../../../packages/shell/node_modules/vite/client.d.ts" />
 // Only Skating's sound: its own (audio/patches.ts; sounds.ts), each drawn in the page, over the air of the place she is in
-// (audio/beds.ts) and one track (audio/track.ts), heard from where she is. What a fight sounds like is laid on its beats (heard.ts); here is what a
-// page sounds like as it turns, and a card as it is picked up. The track's files are built, not committed: a checkout that
-// has not built them plays no music.
+// (audio/beds.ts) and the song of that part of the game (tune.ts, song.ts), heard from where she is. What a fight sounds like is laid on
+// its beats (heard.ts); here is what a page sounds like as it turns, and a card as it is picked up.
 
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
-import { bedsOf, sharedAudio, soundsFrom } from "../../../packages/shell/src/audio/shared.ts";
+import { quiet } from "../../../packages/shell/src/art/coming.ts";
+import { soundsFrom } from "../../../packages/shell/src/audio/shared.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
-import type { AudioSound, GameAudio, HeardAs, ModelOf, PageKind, SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
+import type { AudioBed, AudioSound, GameAudio, HeardAs, ModelOf, PageKind, SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
 import { AIR, GATE, airOf } from "../audio/beds.ts";
 import { MIX } from "../audio/mix.ts";
 import type { SkateSound } from "../audio/patches.ts";
@@ -24,10 +24,41 @@ import type { Shape, SkateObs } from "./shape.tsx";
 import { isUnder, mechOf } from "./shape.tsx";
 import { OWN_SOUNDS, droppedSound, offeredSound } from "./sounds.ts";
 import { askedOf, pressAnswered } from "./touches.ts";
-import { tuneOf } from "./tune.ts";
+import { type Songs, songsBed } from "./song.ts";
+import { SONGS as CUTS } from "./songs.gen.ts";
+import { type Stands, WHOSE, lists } from "./tune.ts";
 
-const shared: GameAudio<Shape> = sharedAudio(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
-const tune = tuneOf(shared.beds, bedsOf(import.meta.glob<string>("../audio/lean/*.{webm,m4a}", { eager: true, query: "?url", import: "default" })), waitedForHere);
+/** The songs' files by their names: as many of them as are made. */
+const MUSIC = import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/music/*.{webm,m4a}", { eager: true, query: "?url", import: "default" });
+const fileOf = (name: string): string | undefined => MUSIC[`../../../../art-runs/yard-only-skating/final/music/${name}`];
+/** The sound or the music is turned off. */
+let silent = false;
+/** At a boss's gate the song has stopped, and what is heard at his fight comes in with its strongest bars. */
+let gate = false;
+/** The story's pictures, her own and all the page shows have the line before it, but not for ever. */
+const waits = async (): Promise<void> => {
+  while (!waitedForHere()) await new Promise((on) => setTimeout(on, 100));
+  await Promise.race([quiet(), new Promise((on) => setTimeout(on, 5000))]);
+};
+const SONGS: Songs = Object.fromEntries(
+  Object.entries(CUTS).flatMap(([name, cuts]) => {
+    const webm = fileOf(`${name}.webm`), m4a = fileOf(`${name}.m4a`);
+    return webm === undefined || m4a === undefined ? [] : [[name, { files: { webm, m4a }, cuts }]];
+  }),
+);
+const tune = lists({ here: (song) => SONGS[song] !== undefined, chance: Math.random });
+const songs: Readonly<Record<string, AudioBed>> = Object.fromEntries(
+  Object.keys(SONGS).length === 0 ? [] : WHOSE.map((whose) => [`songs.${whose}`, songsBed(SONGS, { begins: () => tune.begins(whose), next: () => tune.next(whose), onTurn: tune.onTurn, strong: () => gate && !(gate = false), waits, silent: () => silent, idle: quiet })]),
+);
+/** From so far on in an act its fights count as hard ones, of its way. */
+const FAR = 0.6;
+/** Where she stands, as `at` last saw it. */
+let stands: Pick<Stands, "stop" | "hard" | "boss"> = { stop: null, hard: false, boss: false };
+function standsAt(o: SkateObs, gates: boolean): typeof stands {
+  const { map } = o.run, rows = (map?.stops ?? []).map((s) => s.row), row = map?.stops.find((s) => s.id === map.at)?.row ?? 0;
+  const tier = o.screen.view === "encounter" ? FIGHTS[o.screen.case.id.replace(/_/g, "-")]?.tier : undefined;
+  return { stop: map?.at ?? null, hard: tier === "elite" || row >= FAR * Math.max(1, ...rows), boss: gates || tier === "boss" };
+}
 
 /** A choice or a play taken back, on the page it was made on; another page one goes back to stands there without a sound (the shell's audio/install.ts). */
 const TAKEN_BACK: SoundAsk = { sound: "card.back", gain: 4 };
@@ -58,6 +89,7 @@ function overTurned(from: string | null, to: string | null, o: SkateObs | null, 
 function changed(from: ModelOf<Shape>, to: ModelOf<Shape>): SoundAsk | null {
   const was = from.shell, is = to.shell;
   goesAt(is.settings.speed);
+  silent = !is.settings.sound || is.settings.music === 0;
   if (is.busy) return null;
   if (was.drawer !== is.drawer) return { sound: "page.turn", ...(is.drawer === null ? { rate: 0.88, gain: -3 } : {}) };
   return is.back === true && from.shown !== to.shown ? TAKEN_BACK : null;
@@ -119,15 +151,19 @@ function atGate(o: SkateObs): boolean {
 
 export const audio: GameAudio<Shape> = {
   sounds: { ...Object.fromEntries(FIRST.map((id) => [id, sounds[id]!])), ...sounds },
-  beds: { ...AIR, ...GATE, ...tune.beds },
+  beds: { ...AIR, ...GATE, ...songs },
   // `part`: below the city's streets, where the act's own air does not reach.
-  at: (o) => ({ act: o.run.act, boss: atGate(o), part: isUnder(o) || (o.screen.view === "encounter" && FIGHTS[o.screen.case.id.replace(/_/g, "-")]?.under === true) ? 1 : 0 }),
-  // `boss`: at his gate the song has stopped, and it begins from its first bar as he is there.
-  bed: (page, at) => {
-    const plays = tune.plays(page, at.boss || !OPEN.includes(page));
-    return [airOf(at.act, at.part === 1), ...(at.boss ? ["drum.gate"] : plays === null ? [] : [plays])];
+  at: (o) => {
+    const gates = atGate(o);
+    stands = standsAt(o, gates);
+    return { act: o.run.act, boss: gates, part: isUnder(o) || (o.screen.view === "encounter" && FIGHTS[o.screen.case.id.replace(/_/g, "-")]?.under === true) ? 1 : 0 };
   },
-  fetches: tune.fetches,
+  // `boss`: at his gate the song has stopped, and his own comes in with its strongest bars as he is there.
+  bed: (page, at) => {
+    gate ||= at.boss;
+    const whose = tune.hears({ page, act: at.act, ...stands });
+    return [airOf(at.act, at.part === 1), ...(at.boss ? ["drum.gate"] : whose === null ? [] : [`songs.${whose}`])];
+  },
   soon: () => ["drum.gate"],
   heard: (page, at) => (at.boss || OPEN.includes(page) ? null : RADIO),
   mix: MIX,

@@ -1,5 +1,4 @@
-// Only Skating's audio as the audio report reads it (tools/audio/report.ts): its own sounds (patches.ts) over the game's one
-// track. And every sound it has as the page draws and levels it (`SOUNDS`, `take`), for listen.ts to measure: these, and
+// Only Skating's audio as the audio report reads it (tools/audio/report.ts): its own sounds (patches.ts). And every sound it has as the page draws and levels it (`SOUNDS`, `take`), for listen.ts to measure: these, and
 // those with voices in them (client/sounds.ts).
 
 import { OfflineAudioContext } from "../../../packages/client/tools/audio/render-sfx.ts";
@@ -11,7 +10,6 @@ import { sharedTable } from "../../../tools/audio/shared.ts";
 import { OWN_SOUNDS } from "../client/sounds.ts";
 import { MIX } from "./mix.ts";
 import { PATCHES } from "./patches.ts";
-import { TRACK } from "./track.ts";
 
 export const SOUNDS: Readonly<Record<string, AudioSound>> = { ...soundsFrom(PATCHES), ...OWN_SOUNDS };
 
@@ -24,7 +22,8 @@ export async function take(id: string, variant: number): Promise<Float32Array> {
   return x;
 }
 
-const base = sharedTable(import.meta.dirname, TRACK);
+// Its songs are no bed of the report's: they come from no page that gives them away, and lie ready in the art run (songs.ts).
+const base = sharedTable(import.meta.dirname, null);
 
 export const audio: AudioTable = {
   ...base,
