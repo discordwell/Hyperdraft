@@ -294,9 +294,13 @@ export function useWheelStands(props: Pick<Counted, "landed" | "obs">): boolean 
   return c !== null && c.level !== "off" && (c.p.landing.rounds ?? 0) > 0 && c.t >= c.p.counted && c.t < c.p.hit;
 }
 
-/** What a phone keeps where the count climbs: it is gone from her first trick until the blow, or until the sum is gone from the thing it has landed on. */
-export function MakesRoom(props: Pick<Counted, "landed" | "obs"> & { readonly children: ReactNode }) {
-  const c = useCount(props), away = c !== null && c.t >= 0 && c.t < c.p.hit + (props.landed!.thing === true ? ON_THING + GOES_OFF : 0);
+/**
+ * What a phone keeps where the count climbs: it is gone from her first trick until the blow, or until the sum is gone from the thing it has landed on.
+ * `whole`: what only the whole sum of a great landing reaches, with what it is made of over it, and nothing before that (film, 2027-01-02: it ran behind
+ * the names of the Styles in play, and lay on the points of what hangs over the Collector's floor).
+ */
+export function MakesRoom(props: Pick<Counted, "landed" | "obs"> & { readonly whole?: true; readonly children: ReactNode }) {
+  const c = useCount(props), away = c !== null && (props.whole === true ? isBig(c.p) && c.t >= c.p.counted : c.t >= 0) && c.t < c.p.hit + (props.landed!.thing === true ? ON_THING + GOES_OFF : 0);
   return <div data-makes-room={away ? "gone" : ""} style={{ transition: "opacity 120ms linear", ...(away ? { opacity: 0 } : {}) }}>{props.children}</div>;
 }
 
