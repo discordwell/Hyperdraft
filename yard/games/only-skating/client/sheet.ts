@@ -372,6 +372,10 @@ ${RIDES}${HELD} { transform: rotate(1deg) translateY(3px); transition-duration: 
 :is([data-land], [data-answer])${HELD} > *, [data-region="fight"]:has([data-control="land-at"]${HELD}) [data-land][data-points] > * { translate: 0 2px; transition-duration: 0s; }
 /* UNDO is a strip of paper; it is grey only where the way back begins. Its small arrow stands clear of its letters and points where the list opens. */
 [data-undo] button { ${UNDO_PAPER} }
+/* It stands small on a phone, and a thumb has more about it than is drawn: the paper is cut behind the button, and not the button itself. */
+[data-form="phone"] [data-undo] button { background: none !important; clip-path: none; isolation: isolate; }
+[data-form="phone"] [data-undo] button::before { content: ""; position: absolute; z-index: -1; inset: 0; ${UNDO_PAPER} }
+[data-form="phone"] [data-undo] button::after { content: ""; position: absolute; inset: -6px -5px; }
 [data-undo] button svg:first-child { width: var(--sign); height: var(--sign); }
 [data-undo] button:disabled { opacity: 0.55; cursor: default; }
 [data-undo] [data-way-arrow] { border-width: calc(var(--sign) * .3) calc(var(--sign) * .21) 0 !important; }
@@ -403,8 +407,6 @@ const SLIP = `
 .tip[data-slip] [data-tip-band] .display { letter-spacing: inherit; line-height: 1.05; }
 /* A kind of trick has its sign before its name (the owner's sheet, 2026-12-24). */
 ${KINDS.map((k) => `.tip[data-slip][data-tip-open="${named(k)}"] [data-tip-band] .display::before { content: ""; display: inline-block; vertical-align: -0.12em; width: 1em; height: 1em; margin-right: calc(var(--u) * 8); background: url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -15 30 30"><path fill-rule="evenodd" d="${icons[k]}" fill="${PALETTE[k]}"/></svg>`)}") 50% 50% / contain no-repeat; }`).join("\n")}
-/* UNDO stands small on a phone's board, and a thumb has more about it than is drawn. */
-[data-form="phone"] [data-region="fight"] [data-control="undo"]::after { content: ""; position: absolute; inset: -6px -5px; }
 .tip[data-slip] [data-tip-band] button { background: none; border: none; color: inherit; }
 /* A finger's controls are 44 high and their band is not: they reach a little over the body. */
 [data-form="phone"] .tip[data-slip] [data-tip-head] { align-items: center; }
