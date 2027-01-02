@@ -2,7 +2,7 @@
 // first ten cards, at full health, on several shuffles, and every way of playing each hand tried, as far as `--tries` goes. So a number here is what nobody could have helped. Told for a
 // middling hand and for a poor one (three in four are kinder), in health and as a share of hers.
 //
-//   node games/only-skating/players/least.ts --doors tools/rules-counts/doors2.jsonl,tools/rules-counts/doors3.jsonl [--regular] [--hands 4] [--decks 6] [--tries 300] [--part 0/8] [--out rows.jsonl]
+//   node games/only-skating/players/least.ts --doors tools/rules-counts/doors2.jsonl,tools/rules-counts/doors3.jsonl [--regular] [--hands 4] [--decks 6] [--tries 300] [--fight a2-gap] [--part 0/8] [--out rows.jsonl]
 //   node games/only-skating/players/least.ts --read rows.jsonl
 
 import { appendFileSync, readFileSync } from "node:fs";
@@ -66,7 +66,7 @@ if (process.argv.includes("--read")) {
   const doors = (arg("--doors") ?? "").split(",").filter((f) => f !== "").map((f) => readFileSync(f, "utf8").split("\n").filter((l) => l !== "").map((l) => JSON.parse(l) as Door)), [nth, of] = (arg("--part") ?? "0/1").split("/").map(Number) as [number, number];
   const decks = Number(arg("--decks") ?? 6), hands = Number(arg("--hands") ?? 4), tries = Number(arg("--tries") ?? 300), difficulty = process.argv.includes("--regular") ? "regular" : "hard", out = arg("--out") ?? "/dev/stdout";
   for (const [i, key] of FIGHT_KEYS.entries()) {
-    if (i % of !== nth) continue;
+    if (i % of !== nth || (arg("--fight") ?? key) !== key) continue;
     const { act, tier } = FIGHTS[key]!, mine = act === 1 && tier === "normal" && !key.includes("under") ? [null] : (doors[act <= 2 ? 0 : 1] ?? []).slice(0, decks).map((d) => d.state.run);
     for (const [d, run] of mine.entries()) for (let hand = 0; hand < (run === null ? decks * hands : hands); hand++) {
       let s = opened(key, run, hand, difficulty);
