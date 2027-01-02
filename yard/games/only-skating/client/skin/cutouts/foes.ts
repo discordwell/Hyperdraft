@@ -151,6 +151,8 @@ export function paintedFoe(key: string, url: string, sheet: Sheet, acts: Acts, r
       return;
     }
     if (ms < knees) show(acts.hit, time, { over: .1*soft(ms/knees), turn: -.09*soft(ms/knees), about: [wide*.8, 0] });
+    // Who has no knees to go down on leans on, further and faster.
+    else if (ms < lies && !him.has(acts.kneels)) show(acts.hit, time, { over: .1, turn: -.09-.2*((ms-knees)/(lies-knees))**2, about: [wide*.8, 0] });
     else if (ms < lies) show(acts.kneels, time, { gives: .1*soft((ms-knees)/(lies-knees)), over: -.05*soft((ms-knees)/(lies-knees)) });
     else { const knock = Math.max(0, 1-(ms-lies)/140); show(acts.lies, time, { high: 1+.1*knock*Math.sin(knock*9), wide: 1+.03*knock }); }
   }

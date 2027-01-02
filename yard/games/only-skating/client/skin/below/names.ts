@@ -16,7 +16,3 @@ export const GULPS = 'gulps';
 /** What the front one puts into her as she rides on past: whoever has a leg kicks with it (goes.ts). */
 export const BOOT = 'boot';
 export { staysPut } from '../../../mechanics/line/in-place.ts';
-/** Whoever has no legs to give under him: he goes over where he stands, and the Giant comes apart there. */
-export const goesOver = (name: string | undefined): boolean => name === 'pay_wagon' || name === 'town_clock' || name === 'giant';
-/** Whoever has an end of its own: they, and those who go over where they stand (cast.ts, clock.ts, giant.ts). */
-export const endsItself = (name: string): boolean => isBelow(name) || goesOver(name);

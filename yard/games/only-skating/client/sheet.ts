@@ -372,6 +372,10 @@ ${RIDES}${HELD} { transform: rotate(1deg) translateY(3px); transition-duration: 
 :is([data-land], [data-answer])${HELD} > *, [data-region="fight"]:has([data-control="land-at"]${HELD}) [data-land][data-points] > * { translate: 0 2px; transition-duration: 0s; }
 /* UNDO is a strip of paper; it is grey only where the way back begins. Its small arrow stands clear of its letters and points where the list opens. */
 [data-undo] button { ${UNDO_PAPER} }
+/* It stands small on a phone, and a thumb has more about it than is drawn: the paper is cut behind the button, and not the button itself. */
+[data-form="phone"] [data-undo] button { background: none !important; clip-path: none; isolation: isolate; }
+[data-form="phone"] [data-undo] button::before { content: ""; position: absolute; z-index: -1; inset: 0; ${UNDO_PAPER} }
+[data-form="phone"] [data-undo] button::after { content: ""; position: absolute; inset: -6px -5px; }
 [data-undo] button svg:first-child { width: var(--sign); height: var(--sign); }
 [data-undo] button:disabled { opacity: 0.55; cursor: default; }
 [data-undo] [data-way-arrow] { border-width: calc(var(--sign) * .3) calc(var(--sign) * .21) 0 !important; }
