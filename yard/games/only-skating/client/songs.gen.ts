@@ -1,6 +1,6 @@
 // Written by audio/songs.ts: where each song goes round, where it is strongest, and its pieces. Not by hand.
 
-import type { SongCuts } from "./song.ts";
+import type { SongCuts } from "../../../packages/shell/src/audio/songs.ts";
 
 export const SONGS = {
   "title-1": {

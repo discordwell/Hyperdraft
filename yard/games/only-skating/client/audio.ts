@@ -1,12 +1,13 @@
 /// <reference path="../../../packages/shell/node_modules/vite/client.d.ts" />
 // Only Skating's sound: its own (audio/patches.ts; sounds.ts), each drawn in the page, over the air of the place she is in
-// (audio/beds.ts) and the song of that part of the game (tune.ts, song.ts), heard from where she is. What a fight sounds like is laid on
+// (audio/beds.ts) and the song of that part of the game (tune.ts), heard from where she is. What a fight sounds like is laid on
 // its beats (heard.ts); here is what a page sounds like as it turns, and a card as it is picked up.
 
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { quiet } from "../../../packages/shell/src/art/coming.ts";
 import { sparing } from "../../../packages/shell/src/art/ahead.ts";
 import { soundsFrom } from "../../../packages/shell/src/audio/shared.ts";
+import { type Songs, songAhead, songsBed } from "../../../packages/shell/src/audio/songs.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import type { AudioBed, AudioSound, GameAudio, HeardAs, ModelOf, PageKind, SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
 import { AIR, GATE, airOf } from "../audio/beds.ts";
@@ -25,7 +26,6 @@ import type { Shape, SkateObs } from "./shape.tsx";
 import { isUnder, mechOf } from "./shape.tsx";
 import { OWN_SOUNDS, droppedSound, offeredSound } from "./sounds.ts";
 import { askedOf, pressAnswered } from "./touches.ts";
-import { type Songs, fetchAhead, heardWhole, songsBed } from "./song.ts";
 import { FILES } from "./song-files.gen.ts";
 import { SONGS as CUTS } from "./songs.gen.ts";
 import { type Stands, WHOSE, type Whose, lists } from "./tune.ts";
@@ -45,7 +45,7 @@ async function picturesHere(): Promise<void> {
 const SONGS: Songs = Object.fromEntries(Object.entries(CUTS).map(([name, cuts]) => [name, { files: FILES[name as keyof typeof CUTS], cuts }]));
 const tune = lists({ here: (song) => SONGS[song] !== undefined, chance: Math.random });
 const songs: Readonly<Record<string, AudioBed>> = Object.fromEntries(
-  WHOSE.map((whose) => [`songs.${whose}`, songsBed(SONGS, { begins: () => tune.begins(whose), next: () => tune.next(whose), onTurn: tune.onTurn, strong: () => gate && !(gate = false), waits, silent: () => silent, began: () => ((hears = whose), void looksAhead()) })]),
+  WHOSE.map((whose) => [`songs.${whose}`, songsBed(SONGS, { begins: () => tune.begins(whose), next: () => tune.next(whose), onTurn: tune.onTurn, from: () => (gate && !(gate = false) ? "strong" : "start"), waits, silent: () => silent, began: () => ((hears = whose), void looksAhead()) })]),
 );
 /** From so far on in an act its fights count as hard ones, of its way. */
 const FAR = 0.6;
@@ -62,18 +62,16 @@ function standsAt(o: SkateObs, gates: boolean): typeof stands {
   };
 }
 /** One song comes before it is wanted: once all of the one that is heard is here, on the title her first fight's pictures too, and the page waits for nothing. Where she stands is asked after that. */
-let looks: Promise<void> | null = null;
-function looksAhead(): Promise<void> {
-  return (looks ??= (async () => {
-    await heardWhole();
-    while (here.act === null && !firstFightHere()) await new Promise((on) => setTimeout(on, 400));
-    await quiet();
-    looks = null;
+const looksAhead = songAhead(
+  () => {
     // The song of a place she has just come to has the line first, and asks again once it is heard.
     const song = silent || sparing() || (wants !== null && wants !== hears) ? null : tune.soon(here);
-    if (song !== null) fetchAhead(SONGS[song]!.files);
-  })());
-}
+    return song === null ? null : SONGS[song]!.files;
+  },
+  async () => {
+    while (here.act === null && !firstFightHere()) await new Promise((on) => setTimeout(on, 400));
+  },
+);
 
 /** A choice or a play taken back, on the page it was made on; another page one goes back to stands there without a sound (the shell's audio/install.ts). */
 const TAKEN_BACK: SoundAsk = { sound: "card.back", gain: 4 };
