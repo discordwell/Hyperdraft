@@ -1802,7 +1802,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "shins-which-block",
       q: `Which Block counts for ${PARTS.magazine_shin_guards.name}?`,
-      a: `Any that you lose and didn't spend, a point each. Block a hit eats, Block that falls off as your next turn starts and Block they take from you all go on your line. Block you spend on a card of your own doesn't.`,
+      a: `Only Block a hit takes off you, a point each. Block that's left over as your next turn starts doesn't count, nor does Block they take from you or Block you spend.`,
       also: ["Why are there points on my line and no card?", `Does Block I spend count for ${PARTS.magazine_shin_guards.name}?`, "Where do the points on my empty line come from?", "Does Block that falls off count?"],
     },
   ],

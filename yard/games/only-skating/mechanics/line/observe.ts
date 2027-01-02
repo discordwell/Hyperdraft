@@ -487,7 +487,7 @@ const towedWords = (es: EncSim, heard: readonly SpotHeard[]): readonly string[] 
 /** What Block she loses until her next turn puts on the line (Magazine Shin Guards). A hidden move of theirs may take some of it another way. */
 function shinWords(es: EncSim, heard: readonly SpotHeard[]): readonly string[] {
   const n = comesHidden(es) ? 0 : heard.reduce((sum, h) => sum + (h.part === "magazine_shin_guards" ? h.n : 0), 0);
-  return n === 0 ? [] : [`Block you lose adds ${n} to the line.`];
+  return n === 0 ? [] : [`Block their hits take off you adds ${n} to the line.`];
 }
 
 /** What the copy has over her own health: enough that no hit in it fells her, so every hit counts (core `forecastTurn`'s). */
