@@ -138,9 +138,12 @@ export function songAhead(which: () => SongFiles | null, first: () => Promise<un
   let looks: Promise<void> | null = null;
   return () =>
     (looks ??= (async () => {
-      await (heard?.whole ?? Promise.resolve());
-      await first();
-      await quiet();
+      // The page may have turned to another song meanwhile, which has the line first.
+      do {
+        await heard?.whole;
+        await first();
+        await quiet();
+      } while (heard?.state() === "comes");
       looks = null;
       const files = which();
       if (files !== null) fetchAhead(files);
@@ -202,12 +205,12 @@ export type From = "start" | "strong" | "on";
 export type Turn = { readonly goes?: number; readonly after?: number };
 
 /**
- * What a bed of songs asks of its game. `begins`: the song that is to come now; `from`: where it comes in (absent: at its
+ * What a bed of songs asks of its game. `begins`: the song that is to come now, `through` the one that was just heard to its end, null where none was; `from`: where it comes in (absent: at its
  * start); `next`: the one after the one that is heard, null where that goes round; `onTurn`: who is told when the song
  * that is heard is to make way for the one `begins` says then; `waits`: what has the line before them; `silent`: nobody
  * hears the music, and nothing of it is fetched; `began`: a song is heard now.
  */
-export type Asks = { readonly begins: () => string; readonly from?: (song: string) => From; readonly next: () => string | null; readonly onTurn: (told: ((how?: Turn) => void) | null) => void; readonly waits: () => Promise<unknown>; readonly silent: () => boolean; readonly began: () => void };
+export type Asks = { readonly begins: (through: string | null) => string; readonly from?: (song: string) => From; readonly next: () => string | null; readonly onTurn: (told: ((how?: Turn) => void) | null) => void; readonly waits: () => Promise<unknown>; readonly silent: () => boolean; readonly began: () => void };
 
 /** One song as it is heard: its way out, its pieces on the clock, which of them begins when, and whether it goes on. */
 type Voice = { readonly song: string; readonly out: GainNode; readonly laid: Set<AudioBufferSourceNode>; readonly begins: (readonly [when: number, piece: number])[]; on: boolean };
@@ -247,12 +250,12 @@ export function songsBed(songs: Songs, o: Asks): AudioBed {
         }
         return gone;
       };
-      const begin = async (soonest: number, turn: Turn | null): Promise<void> => {
+      const begin = async (soonest: number, turn: Turn | null, through: string | null = null): Promise<void> => {
         const me = ++turns, mine = (): boolean => !over && me === turns, goes = turn?.goes ?? GOES, after = turn?.after ?? 0;
         let when = Math.max(soonest, ctx.currentTime + after);
         // A silence that is meant begins at once.
         if (turn !== null && after > goes) leave(goes);
-        const song = o.begins(), { files, cuts: { cuts, ...s } } = songs[song]!;
+        const song = o.begins(through), { files, cuts: { cuts, ...s } } = songs[song]!;
         while (mine() && o.silent()) await wait(LOOKS_MS);
         if (!mine()) return;
         const file = reads(files), from = o.from?.(song) ?? "start", at = from === "strong" ? s.strong : from === "on" ? (left.get(song) ?? 0) : 0;
@@ -276,7 +279,7 @@ export function songsBed(songs: Songs, o: Asks): AudioBed {
           while (!over && v.on && (ctx.currentTime < when - AHEAD || o.silent())) await wait(LOOKS_MS);
           if (over || !v.on) return;
           // The next song, unless the page turns to one meanwhile.
-          if (i === cuts.length) return mine() ? begin(when + BREATH, null) : undefined;
+          if (i === cuts.length) return mine() ? begin(when + BREATH, null, song) : undefined;
           piece = await file.piece(ctx, cuts[i]!);
           if (over || !v.on) return;
         }

@@ -5,7 +5,7 @@ import { expect, it } from "vitest";
 import { RecordingWorld } from "../../../../packages/shell/node/audio-world.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { installAudio } from "../../../../packages/shell/src/audio/install.ts";
-import type { ActionKey, AudioSound, Touch, Touched } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, AudioSound, PageKind, Touch, Touched } from "../../../../packages/shell/src/game.ts";
 import { ManualClock } from "../../../../packages/shell/src/stage/clock.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { audio } from "../audio.ts";
@@ -14,6 +14,8 @@ import { client } from "../index.tsx";
 import type { LtState, Shape } from "../shape.tsx";
 import { ZONE } from "../shape.tsx";
 import { frameOf } from "./page-at.tsx";
+import type { Stands } from "../tune.ts";
+import { songsOf } from "../tune.ts";
 import { begun, keysOf, press } from "./play.ts";
 
 const nameOf = new Map<AudioSound, string>(Object.entries(audio.sounds).map(([id, s]) => [s as AudioSound, id]));
@@ -69,4 +71,29 @@ it("a carriage torn off is heard going under the wheels, and as no card; and wit
   const heard = await on.presses("endTurn:", null, 20_000);
   expect(heard).toContain("train.torn");
   expect(await off.presses("endTurn:", null, 20_000)).toEqual([]);
+});
+
+// 2 January 2027: four songs. The two of the fights change from fight to fight and from run to run, and the Devil's belongs to him.
+it("no two fights after one another have the same song, a run may begin with either, and only the Devil has his", () => {
+  const plain = { fight: null, boss: null, lost: false, nears: null }, run = (chance: number) => {
+    const tune = songsOf(() => chance);
+    return { tune, on: (page: PageKind, more: Partial<Stands> = {}) => tune.hears({ ...plain, page, ...more }) };
+  };
+  const line = run(0).on("title"), firsts = new Set<string | null>(), others = new Set([line]);
+  for (const chance of [0.1, 0.9]) {
+    const { tune, on } = run(chance);
+    let last: string | null = null;
+    for (const fight of ["a", "b", "c", "d"]) {
+      const soon = tune.soon(), song = on("fight", { fight });
+      expect([song === last, song === soon]).toEqual([false, true]);
+      if (last === null) firsts.add(song);
+      // It stays hers for as long as the fight goes on, and everywhere else the line's is heard.
+      expect([on("fight", { fight }), on("reward"), on("run"), on("service"), on("rest")]).toEqual([song, line, line, line, line]);
+      others.add((last = song));
+    }
+    others.add(on("fight", { fight: "boss", boss: "other" }));
+    expect(others).not.toContain(on("fight", { fight: "last", boss: "devil" }));
+    expect([on("ending"), on("ending", { lost: true })]).toEqual([line, null]);
+  }
+  expect(firsts.size).toBe(2);
 });

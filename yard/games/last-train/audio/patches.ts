@@ -5,9 +5,10 @@
 // of them over the music.
 //
 // A phone's speaker plays nothing under about 200 Hz, so each is told from the others by what lies above that, and has its
-// weight below. The whistle is tuned to the track, "Drunken Saloon": A at 440 Hz, C sharp minor, half of it over G#7 and a
-// third over F#m. Its four pipes, D sharp, F sharp, G sharp and B, are the chord of the American train horn, and of the
-// chords a whistle has they lie best on those two. An engine has one whistle, so the long pull blows the same four.
+// weight below. The whistle is tuned to the songs (client/tune.ts), which stand in A minor, D, G and E minor: its four
+// pipes, E, G, A and C, are the chord of the American train horn and lie in all four of them. A semitone lower, where
+// they stood for a tune in C sharp minor, two of the four lie in none. An engine has one whistle, so the long pull blows
+// the same four.
 //
 // A sound's name seeds its takes: renamed, it is another sound.
 //
@@ -98,13 +99,13 @@ function leaf(s: Synth, at: number, peak: number): void {
 
 // ---- the whistle ------------------------------------------------------------------------------------------------------
 
-const D4S = 311.13;
-const F4S = 369.99;
-const G4S = 415.3;
-const B4 = 493.88;
+const E4 = 329.63;
+const G4 = 392;
+const A4 = 440;
+const C5 = 523.25;
 
 /** The one whistle she has, its pipes from the longest. */
-const PIPES = [D4S, F4S, G4S, B4] as const;
+const PIPES = [E4, G4, A4, C5] as const;
 /** An overblown pipe's partials: the second and third are nearly as strong as its note, which a mouth organ's are not. */
 const PIPE = [0, 1, 0.34, 0.5, 0.13, 0.17, 0.05, 0.06] as const;
 

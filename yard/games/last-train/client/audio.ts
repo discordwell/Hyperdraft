@@ -1,37 +1,40 @@
 /// <reference path="../../../packages/shell/node_modules/vite/client.d.ts" />
 // Last Train's sound: its own (audio/patches.ts) for the lever, the fire, the train at work, the cows and a Cinder, and
-// the shell's nine for the rest, by its beats, over one track (packages/shell/src/audio/shared.ts; audio/track.ts). The
-// track's files are built, not committed: a checkout that has not built them plays no music. The player's own hand on the
-// page (audio/hand.ts) is heard by touch.ts.
+// the shell's nine for the rest (packages/shell/src/audio/shared.ts), by its beats, over the train's own rolling
+// (audio/roll.ts) and one of its four songs (tune.ts). The player's own hand on the page (audio/hand.ts) is heard by touch.ts.
 //
 // A sound that needs to know more than one event does (how many came before it, how long after its cue) is asked for by
 // the cue table (beats.tsx); what an event or a card's flight says by itself is here.
 
-import { ahead } from "../../../packages/shell/src/art/ahead.ts";
+import { sparing } from "../../../packages/shell/src/art/ahead.ts";
+import { quiet } from "../../../packages/shell/src/art/coming.ts";
 import { slowLine } from "../../../packages/shell/src/art/line.ts";
 import { filesOf } from "../../../packages/shell/src/art/resolve.ts";
 import { sharedBeat, sharedEvent, soundsFrom } from "../../../packages/shell/src/audio/shared.ts";
+import type { Songs, Turn } from "../../../packages/shell/src/audio/songs.ts";
+import { songAhead, songsBed } from "../../../packages/shell/src/audio/songs.ts";
 import { SHARED_PATCHES } from "../../../packages/shell/src/audio/patches.ts";
 import type { SharedSound } from "../../../packages/shell/src/audio/patches.ts";
 import type { Beat, GameAudio, PageKind, SoundAsk } from "../../../packages/shell/src/game.ts";
-import { bedsHere, playedOf } from "../audio/beds.ts";
 import { HAND, handBus } from "../audio/hand.ts";
 import type { HandSound } from "../audio/hand.ts";
-import { OPENS } from "../audio/score-list.ts";
+import { ROLL } from "../audio/roll.ts";
 import { SOUNDS as HERS } from "../audio/sounds.ts";
 import type { TrainSound } from "../audio/sounds.ts";
-import { TRACK } from "../audio/track.ts";
 import { art } from "./art.tsx";
-import { bedAt, bedsAhead, bedsUnder, trackOn } from "./beds.ts";
+import { bedAt, bedsAhead, bedsUnder, songAt } from "./beds.ts";
 import { kindOf, stoodStill } from "./going.ts";
 import { INTRO } from "./intro.ts";
 import { punched } from "./lesson.ts";
 import type { LtEvent, Model, Shape } from "./shape.tsx";
 import { COMES, FALLS_HOME_MS, ZONE } from "./shape.tsx";
-import { bedHand } from "./heard-now.ts";
+import { bedHand, hasMusic } from "./heard-now.ts";
 import { encounterOf } from "./table.tsx";
+import { FILES } from "./song-files.gen.ts";
+import { SONGS as CUTS } from "./songs.gen.ts";
 import { paintingsHere } from "./telling.ts";
 import { CHART_TURNS, hand, hearsThePage } from "./touch.ts";
+import { songsOf } from "./tune.ts";
 import { turnBackMs } from "../../../packages/shell/src/ui/hand/undone.ts";
 import { turnedBack } from "../../../packages/shell/src/ui/hand/way.ts";
 
@@ -97,20 +100,41 @@ const CHART: ReadonlySet<PageKind> = new Set(["run", "rest"]);
 const STOPS: ReadonlySet<PageKind> = new Set(["fight", "reward", "service"]);
 const pageSound = (from: PageKind, to: PageKind, m: Model | null): SoundAsk | null => ((CHART.has(from) && STOPS.has(to)) || (CHART.has(to) && from === "service" && (m === null || !stoodStill(m))) ? CHART_TURNS : null);
 
-const beds = bedsHere(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }), () => paintingsHere(INTRO.screens!.flatMap((s) => filesOf(art, s.picture))));
-const here = <T extends string>(ids: readonly T[]): readonly T[] => ids.filter((id) => id in beds);
+const SONGS: Songs = Object.fromEntries(Object.entries(CUTS).map(([name, cuts]) => [name, { files: FILES[name as keyof typeof CUTS], cuts }]));
+const tune = songsOf(Math.random);
+/** The song that is heard or about to be, and what has it make way for the page's. */
+let plays: string | null = null, turns: ((how: Turn) => void) | null = null;
 
-/** Whether the whole track may play, once it was asked: at once, but on a slow line as it has come, after every picture of the pages ahead. */
-let whole: boolean | null = null;
-function trackHere(): boolean {
-  const bed = beds[TRACK];
-  if (whole !== null || bed === undefined || !("files" in bed)) return whole ?? true;
-  whole = !(OPENS.id in beds && slowLine());
-  // The browser keeps it, and the track's own element reads it from there.
-  if (!whole) void ahead.done().then(() => fetch(playedOf(bed.files))).then((got) => got.arrayBuffer()).then(() => (whole = true), () => undefined);
-  return whole;
+/** The longest the page's first song waits for pictures, ms: one may never come. */
+const WAITS_MS = 12_000;
+/** What has the line before it: on a slow one the paintings of the opening, and what the page shows. */
+async function picturesHere(): Promise<void> {
+  if (slowLine()) await paintingsHere(INTRO.screens!.flatMap((s) => filesOf(art, s.picture)));
+  await quiet();
 }
-const track = trackOn(trackHere);
+/** The next place's song comes while the line is idle. */
+const looksAhead = songAhead(() => (!hasMusic() || sparing() || plays === null ? null : SONGS[tune.soon()]!.files));
+const songs = songsBed(SONGS, {
+  begins: (through) => (plays = tune.begins(through)),
+  from: tune.from,
+  next: tune.next,
+  onTurn: (told) => void (turns = told),
+  waits: async () => void (plays === null && (await Promise.race([picturesHere(), new Promise((on) => setTimeout(on, WAITS_MS))]))),
+  silent: () => !hasMusic(),
+  began: () => void looksAhead(),
+});
+
+/** How fast a song goes as a fight opens, and as she drives on from one, s. */
+const GOES = { fight: 0.6, on: 1.2 } as const;
+/** Where the songs stood as the page's run was last read (`at`); before a run, nowhere. */
+const NOWHERE: ReturnType<typeof songAt> = { fight: null, boss: null, lost: false, nears: null, comes: 0 };
+let stands = NOWHERE;
+/** The page's song comes in place of the one before it. */
+function songOn(page: PageKind): void {
+  const wants = tune.hears({ page, ...stands });
+  if (wants !== null && wants !== plays) turns?.(page === "fight" ? { goes: GOES.fight, after: stands.comes / 1000 } : { goes: GOES.on });
+  if (plays !== null) void looksAhead();
+}
 
 /**
  * In the order they are drawn, one by one: before the first press of all where the browser finds the time, else from that
@@ -124,7 +148,7 @@ hearsThePage();
 
 /**
  * A session, the chart, three fights, a shop and a boss, is heard at -20 LUFS, as every game of the
- * yard is; a chart with the track on it is no louder than the fight it leads to.
+ * yard is; a chart with its song on it is no louder than the fight it leads to.
  */
 const GAIN = { master: 5.8, music: -8 } as const;
 /** How far wheels and music stand down for a train that is lost, dB: out of hearing. */
@@ -132,12 +156,19 @@ const HUSHED = 60;
 
 export const audio: GameAudio<Shape> = {
   sounds: SOUNDS,
-  beds,
+  beds: { ...ROLL, songs },
   mix: { gain: GAIN },
   early: true,
-  at: bedAt,
-  bed: (page, at) => here(bedsUnder(page, at)).map((id) => (id === TRACK ? track(page) : id)),
-  soon: (page, at) => here(bedsAhead(page, at)),
+  at: (o, m) => {
+    if (m !== undefined) stands = songAt(o, m);
+    return bedAt(o);
+  },
+  bed: (page, at) => {
+    if (at.act === null) stands = NOWHERE;
+    songOn(page);
+    return bedsUnder(page, at);
+  },
+  soon: bedsAhead,
   // From her last blow on there is nothing under what is heard of her, until the last page is there and the wind with it.
   hush: (page, _, m) => (page === "fight" && m?.view != null && m.view.inner.hp <= 0 ? HUSHED : 0),
   event: eventSound,

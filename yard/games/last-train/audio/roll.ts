@@ -4,7 +4,8 @@
 // not the next, and the steam and the wind come and go by themselves. What is loud and known again is left out of it: a
 // thing that can be told from the rest is counted when it comes round.
 //
-// The joints come at the pace of the land in the picture (client/rail/ride.ts `JOINT`, parts.ts `CRUISE`), and all the music of a fight keeps to them (score.ts).
+// The joints come at the pace of the land in the picture (client/rail/ride.ts `JOINT`, parts.ts `CRUISE`). No song keeps to them
+// (client/tune.ts): a band's beat comes and goes by three in a hundred, so they lie far enough under it to be no drum of it.
 
 import type { AudioBed } from "../../../packages/shell/src/game.ts";
 import type { Mode, Stroke } from "./tape.ts";
@@ -120,7 +121,7 @@ function* wind(t: Tape, long: number): Generator<void> {
   const [gust, veer, sings] = [t.wander(12, long), t.wander(7, long), t.wander(9, long)];
   yield* t.air({ from: 0, to: long + TAIL, hz: (x) => 170 + 130 * gust(x), q: 0.8, amp: (x) => 0.12 * (0.35 + 0.65 * gust(x)) * edge(x), wide: 0.8 });
   yield* t.air({ from: 0, to: long + TAIL, hz: (x) => 430 + 700 * gust(x) + 90 * veer(x), q: 1.8, amp: (x) => 0.145 * (0.12 + 0.88 * gust(x) ** 1.8) * edge(x), wide: 1 });
-  // The wires: F sharp and the C sharp over it, the tune's own two notes, and only while it blows.
+  // The wires: F sharp and the C sharp over it, and only while it blows.
   for (const [hz, amp] of [[370, 0.085], [554.4, 0.058], [740, 0.027]] as const)
     yield* t.air({ from: 0, to: long + TAIL, hz: (x) => hz * (1 + 0.004 * (veer(x) - 0.5)), q: 46, amp: (x) => amp * Math.max(0, 0.75 * gust(x) + 0.5 * sings(x) - 0.45) * edge(x), wide: 0.6 });
   for (const at of [6.1, 6.9, 21.3, 34.6, 35.1, 36.3]) {
@@ -226,7 +227,7 @@ function drawn(id: string, seconds: number, rate: number, write: (t: Tape) => Ge
     tail: TAIL,
     rate,
     async draw(ctx) {
-      const t = new Tape(id, seconds + TAIL, rate, false);
+      const t = new Tape(id, seconds + TAIL, rate);
       let since = performance.now();
       for (const _ of write(t)) {
         if (performance.now() - since < SLICE_MS) continue;
@@ -249,17 +250,22 @@ function drawn(id: string, seconds: number, rate: number, write: (t: Tape) => Ge
 const JOINTS = 64;
 
 /**
- * So far in the train at speed begins, s. A fight's tune comes in on a joint of hers half a second on at the soonest
- * (packages/shell/src/audio/player.ts `TUNE`), and from her first joint on that was the next one, 0.9 s after the page:
- * the tune before had gone and nothing came. The joint after 0.4 s is 515 ms on.
+ * So far in the train at speed begins, s: a boss's wheels come in on a joint of hers half a second on at the soonest
+ * (packages/shell/src/audio/player.ts `TUNE`), and from her first joint on that would be the next one, 0.9 s after the page.
  */
 const SOONEST = 0.4;
 
+/**
+ * Her wheels at speed under a fight's song, and her bell over it, dB. Three in ten of their strokes stand out of it by 6 dB, where
+ * it was five of a tune that kept their beat; of the bell's, five.
+ */
+const UNDER_SONG = -4, OVER_SONG = 3;
+
 export const ROLL = {
   /** At speed, near: the title, and a fight. */
-  "roll.near": { ...drawn("roll.near", JOINTS * BEAT, 16_000, (t) => rolling(t, { joints: JOINTS, far: false, level: { wheels: 0.2, cars: 0.14, steam: 0.06, rumble: 0.02, wind: 0.012 } })), begins: [SOONEST] },
+  "roll.near": { ...drawn("roll.near", JOINTS * BEAT, 16_000, (t) => rolling(t, { joints: JOINTS, far: false, level: { wheels: 0.2, cars: 0.14, steam: 0.06, rumble: 0.02, wind: 0.012 } })), begins: [SOONEST], level: UNDER_SONG },
   /** Over it while she is near her end. */
-  "bell.low": { ...drawn("bell.low", 45 * BEAT, 16_000, (t) => bell(t, 45)), layerOf: "roll.near", enters: BEAT },
+  "bell.low": { ...drawn("bell.low", 45 * BEAT, 16_000, (t) => bell(t, 45)), layerOf: "roll.near", enters: BEAT, level: OVER_SONG },
   /** Over it as an act's boss draws up beside her (client/beds.ts): his wheels, and the Devil's horse. */
   "roll.comes": { ...drawn("roll.comes", COMING * BEAT, 8_000, (t) => comes(t, false)), layerOf: "roll.near", enters: BEAT },
   "roll.rides": { ...drawn("roll.rides", COMING * BEAT, 8_000, (t) => comes(t, true)), layerOf: "roll.near", enters: BEAT },
@@ -268,7 +274,7 @@ export const ROLL = {
   /** At a stop, and beside what a fight paid. */
   "roll.stands": drawn("roll.stands", 43, 16_000, (t) => standing(t, 43)),
   /** The same bell over that. */
-  "bell.rests": { ...drawn("bell.low", 45 * BEAT, 16_000, (t) => bell(t, 45)), layerOf: "roll.stands", enters: BEAT },
+  "bell.rests": { ...drawn("bell.low", 45 * BEAT, 16_000, (t) => bell(t, 45)), layerOf: "roll.stands", enters: BEAT, level: OVER_SONG },
   /** After a run that was lost. */
   "roll.wind": drawn("roll.wind", 46, 16_000, (t) => wind(t, 46)),
 } as const satisfies Readonly<Record<string, Bed>>;
