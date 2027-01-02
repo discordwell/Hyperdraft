@@ -6,7 +6,8 @@
 // So each fight has one picture of its own (art/painted/wins.json): its place, and whoever is beaten in it, printed. On the blow's own
 // frame it spreads out of the one who was struck over the whole page, in three or four frames; it stands; and it is scraped off as
 // a graphic is, along her way, with the bare board showing for a blink at the edge of each scratch, and the painted world is under it.
-// It lies over the page and takes no press, and nothing waits for it: the page turns when it would have. Its picture is fetched once the
+// It lies over the page and takes no press; for it the page turns a fifth of a second later than it did (beats.tsx `LIES`), and a press
+// goes on at once, as ever. Its picture is fetched once the
 // fight's own are here, for the fight one is in alone; one that is not here yet is not missed, and the fight is won as it is painted.
 // With motion off it is one still picture until the page turns.
 
