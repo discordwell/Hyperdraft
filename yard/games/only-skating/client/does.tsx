@@ -5,6 +5,7 @@
 
 import type { CSSProperties } from "react";
 import { createContext, useContext } from "react";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { FigureId, Intent, IntentChip } from "../../../packages/shell/src/game.ts";
 import { arrivedStyle, useAlong } from "../../../packages/shell/src/ui/presence.ts";
 import { useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -17,6 +18,8 @@ import { HITS, IF_SHE_RIDES } from "./foe-signs.ts";
 import type { Hangs } from "./his-deed.tsx";
 import { HangsOn, InOne, hangsWide } from "./his-deed.tsx";
 import { Named, useNamed } from "./named.tsx";
+import { fightId, useFirstFights } from "./first-fights.ts";
+import type { SkateObs } from "./shape.tsx";
 
 /** What one of them will do, and what the blow of one of the gods' hangs on. */
 export type OverHead = Intent & { readonly hangs?: Hangs };
@@ -52,11 +55,16 @@ const chipAttrs = (c: IntentChip) => ({ "data-chip-glyph": c.glyph, "data-chip-n
 
 /** How much is seen of what he does only once this turn is over: read at once, and no part of this one. */
 const LATER = 0.6;
+/** Whether a sign's name stands under it: with Names on, and for what he does next turn (`later`) in a player's first fights too. Regression (a stranger's run on a phone, 2027-01-01): a grey arrow and a 4 stood over somebody who had only just come, and nothing under it. */
+function useNamedIf(later: boolean): boolean {
+  const names = useNamed(), first = useFirstFights(fightId(useStore().obs() as SkateObs | null));
+  return names || (later && first);
+}
 /** One thing he does besides, in its own words. `lit`: her Block has him do it as things stand (costs.ts `Over.sign`). */
 function Does(props: { readonly chip: IntentChip; readonly h: number; readonly lit: boolean }) {
   const c = props.chip, title = useGlyphTitle(c.glyph);
   const tip = useOwn({ title, line: c.tip }, c.page === undefined ? {} : { page: c.page });
-  const says = said(c), named = useNamed();
+  const says = said(c), named = useNamedIf(c.later === true);
   return (
     <Named name={named ? title : null} px={props.h * NAMES_OF}>
     <Deed h={props.h} {...(props.lit ? { rim: "var(--hot)" } : {})} attrs={{ ...tip, ...chipAttrs(c), ...(props.lit ? { "data-lit": "" } : {}), role: "img", "aria-label": `${title}${says === "" ? "" : ` ${says}`}. ${c.tip}` }} style={{ opacity: c.later === true ? LATER : undefined }}>
@@ -71,7 +79,7 @@ function Does(props: { readonly chip: IntentChip; readonly h: number; readonly l
 /** A sign beside his blow that is about the blow: what it does besides, and what riding makes of it. */
 type Beside = { readonly glyph: string; /** What it is called under it, where that is not its picture's name. */ readonly name?: string; /** It takes of hers: a minus before it, as before what a card takes. */ readonly less?: boolean; readonly says: string; readonly tip: string; /** Nothing of it is lost by this end, or it isn't so yet. */ readonly pale?: boolean; readonly would?: boolean; /** He does it once this turn is over. */ readonly later?: boolean };
 function With(props: Beside & { readonly h: number }) {
-  const title = useGlyphTitle(props.glyph), tip = useOwn({ title, line: props.tip }), named = useNamed();
+  const title = useGlyphTitle(props.glyph), tip = useOwn({ title, line: props.tip }), named = useNamedIf(props.later === true);
   return (
     <Named name={named ? (props.name ?? title) : null} px={props.h * NAMES_OF}>
     <Deed h={props.h} attrs={{ ...tip, "data-blow-does": props.glyph, "data-blow-does-n": props.says, role: "img", "aria-label": `${title}. ${props.tip}` }} style={{ opacity: props.pale === true ? PALE : props.later === true ? LATER : undefined }}>

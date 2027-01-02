@@ -414,6 +414,11 @@ ${KINDS.map((k) => `.tip[data-slip][data-tip-open="${named(k)}"] [data-tip-band]
 /* Her line's first words, held by a finger, stand over the kerb beside the foes: what their terms are is said behind MORE. */
 [data-form="phone"] .tip[data-slip][data-tip-open^="Your line"]:has([data-tip-more]) [data-tip-terms] { display: none !important; }
 .tip[data-slip] [data-tip-body] { font: 400 var(--fs-sm)/1.24 var(--font-body); padding: calc(var(--u) * 8) calc(var(--u) * 12) calc(var(--u) * 11); text-wrap: pretty; }
+/* A card held on a phone ends over her health: it is a picture of what it becomes, and the card itself is raised whole in her hand (a stranger's run, 2027-01-01: the box lay on her health and her line). */
+[data-form="phone"] .tip[data-slip][data-pinned]:has([data-upgrades]) [data-tip-body] { padding-block: 3px 4px; }
+[data-form="phone"] .tip[data-slip][data-pinned] [data-upgrades] { margin-top: 0 !important; }
+[data-form="phone"] .tip[data-slip][data-pinned] [data-upgrades] > .small { margin-bottom: 1px !important; }
+[data-form="phone"] .tip[data-slip][data-pinned] [data-upgrades] > :last-child { zoom: .86; }
 .tip[data-slip] .kw:not(.kw-chip, [data-card] *) { font-weight: 400; }
 .tip[data-slip] .kw:not(.kw-chip, .kw-in, [data-card] *) { border-bottom: 1.5px dotted #6b6350; }
 .tip[data-slip] .kw-in:not(.kw-chip) { text-decoration: underline dotted #6b6350 1.5px; }

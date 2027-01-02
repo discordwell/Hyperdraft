@@ -517,6 +517,7 @@ export function ZineMap(props: ZineMapProps) {
               {walked && <line {...line} {...road("cased", unit)} />}
               {/* The last road crosses the dome, which is as dark as ink. */}
               {look === "open" && byId.get(b)?.kind === LAST_STOP && <line {...line} stroke={MAP.under} strokeWidth={10 * unit} opacity={0.6} />}
+              {look === "down" && <DownSays {...line} />}
               <line data-path={`${a}>${b}`} data-road={look} {...(goes === null ? {} : { "data-lit": goes })} {...line} {...road(dashed, unit)} />
               {under !== null && !walked && <line x1={under.p.x} y1={under.p.y} x2={under.q.x} y2={under.q.y} {...road(dashed, unit)} stroke={look === "down" ? POCKET.down : MAP.under} />}
             </g>
@@ -646,8 +647,15 @@ function startRoad(from: Point, to: Point, all: readonly Point[], stop: number):
  * long moving behind the stops. Its name, and what it pays once she may go there (`pays`), stand at its mouth, or run along its foot where there is no room
  * beside it. A picture, never a control.
  */
+/** What the red way is, on its name and on the way itself. Regression (a stranger's run, 2027-01-01): why the road down was red stood nowhere, and it was left alone for it. */
+const useUnderSays = () => useTip({ title: "The Undercity", line: `The red way goes down under the street: two fights and a Stash, then a ladder back up, or one hard fight more. Fights down there pay ${UNDER_PAYS === 2 ? "double" : `${UNDER_PAYS} times`} the coin.` }, { focusable: false, page: "u:undercity" });
+/** The way down, as broad as a pointer finds it by. */
+function DownSays(props: { readonly x1: number; readonly y1: number; readonly x2: number; readonly y2: number }) {
+  const { onPointerEnter, onPointerLeave, ...says } = useUnderSays() as Record<string, unknown>;
+  return <line {...props} {...says} {...({ onPointerEnter, onPointerLeave } as object)} stroke="transparent" strokeWidth={22} style={{ pointerEvents: "stroke" }} />;
+}
 function Pocket(props: { readonly box: NonNullable<ZineGeometry["below"]>; readonly w: number; readonly h: number; readonly across: boolean; readonly pays: boolean }) {
-  const { x, y, w, h } = props.box, phone = useForm() === "phone";
+  const { x, y, w, h } = props.box, phone = useForm() === "phone", says = useUnderSays();
   // The same edge each time the page is drawn: it is worn into the paper.
   const worn = (i: number): number => ((Math.sin(i * 12.9898) * 43758.5453) % 1) * 5 + Math.sin(i * 1.7) * 3;
   const edge: string[] = [];
@@ -685,7 +693,7 @@ function Pocket(props: { readonly box: NonNullable<ZineGeometry["below"]>; reado
       {props.across ? (
         <div className="col" style={{ position: "absolute", right: props.w - x + 14, ...(phone ? { bottom: props.h - y - h + (props.pays ? 6 : 26) } : { top: y + h * 0.34 }), maxWidth: x - 20, gap: 2, alignItems: "flex-end", whiteSpace: "nowrap", ...WRITTEN }}>
           {/* In two lines where there is no room for one, the first over where the one would stand. */}
-          <span className="display" style={{ display: "flex", alignItems: "flex-end", height: "1em", fontSize: phone ? "var(--fs-lg)" : asText(27), lineHeight: 1, whiteSpace: "normal", textAlign: "right" }}><span>The Undercity</span></span>
+          <span className="display" style={{ display: "flex", alignItems: "flex-end", height: "1em", fontSize: phone ? "var(--fs-lg)" : asText(27), lineHeight: 1, whiteSpace: "normal", textAlign: "right" }}><span {...says} style={{ pointerEvents: "auto" }}>The Undercity</span></span>
           {props.pays && (
             <span className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
               {!phone && <Glyph name="gold" size={24} />}
@@ -695,7 +703,7 @@ function Pocket(props: { readonly box: NonNullable<ZineGeometry["below"]>; reado
         </div>
       ) : (
         <div className="row" style={{ position: "absolute", left: x + 4, top: y + h - BELOW_NAME_H - 4, width: w - 8, height: BELOW_NAME_H, alignItems: "center", justifyContent: "center", flexWrap: "nowrap", whiteSpace: "nowrap", overflow: "hidden", textShadow: `0 1px 2px ${POCKET.shade}` }}>
-          <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1 }}>Undercity</span>
+          <span {...says} className="display" style={{ pointerEvents: "auto", fontSize: "var(--fs-md)", lineHeight: 1 }}>Undercity</span>
         </div>
       )}
     </div>

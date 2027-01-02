@@ -240,7 +240,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     things: ({ es }) => ({ rope2: lotsLeft(es) > 1 ? 1 : 0 }),
   },
   "a3-masks": {
-    says: "A turn's third trick scores nothing. Play a fourth, and it counts double.",
+    says: "A turn's third trick scores nothing. Play a fourth, and the third counts double.",
     rule: "The place does this by itself, all fight. The third trick of a turn scores no points, though its symbols count. Play a fourth trick in the same turn, and the third's points count twice. Plain cards don't count.",
     more: "It's the third's points that count double, and its symbols count either way. Plain cards don't count.",
     name: "Past the third",

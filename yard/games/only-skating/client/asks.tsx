@@ -92,7 +92,7 @@ export function Asks(props: { readonly debt: Pick<Asking, "ways" | "asks" | "sen
   const { asks, block = 0 } = props.debt, paid = props.then === PAID;
   const paying = props.debt.ways.filter((w) => w.pays);
   const ways = paying.length > 0 ? paying : props.debt.ways;
-  const tip = useTip({ title: block > 0 ? "What clears this debt" : "What sends him home", line: `${asks} Each trick in your line counts for one of them.${block > 0 ? ` Once it is clear, whoever hides in Velvet has ${block} less Block.${props.debt.alike.length > 0 ? " Each of the others wants as many again." : ""}` : ""}${props.debt.later === true ? " Not yet: he gets a turn first." : ""}` }, { focusable: false });
+  const tip = useTip({ title: block > 0 ? "What clears this debt" : "What sends him home", line: `${asks} Each trick in your line counts for one of them.${block > 0 ? ` Once it is clear, whoever comes out of Velvet has ${block} less Block.${props.debt.alike.length > 0 ? " Each of the others wants as many again." : ""}` : ""}${props.debt.later === true ? " Not yet: he gets a turn first." : ""}` }, { focusable: false });
   const then: readonly WayThen[] = props.then === null || props.then === UNSURE || props.then === PAID ? [] : props.then;
   return (
     <span {...tip} data-asks="" {...(paid ? { "data-would-pay": "" } : {})} {...(props.debt.later === true ? { "data-later": "" } : {})} role="img" aria-label={asks} style={{ pointerEvents: "auto", ...(props.debt.later === true ? { opacity: 0.5 } : {}), display: "inline-flex", alignItems: "center", gap: 3, whiteSpace: "nowrap", lineHeight: 1, color: "var(--paper)", filter: "drop-shadow(0 1px 1px var(--ink))", ...(paid ? { borderRadius: 4, boxShadow: "0 0 0 2px var(--hot)" } : {}), ...props.style }}>
