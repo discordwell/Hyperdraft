@@ -83,7 +83,7 @@ export const FOES3: readonly Foe[] = [
   {
     key: "oathless", name: "Oathless Knight", hp: 60, data: { party: "turncoats", stops: "base" },
     traits: [{ id: "sworn", name: "Sworn to Collect", says: `His hits are ${OATH_PER} more for each debt you owe.` }],
-    cycle: [move("Offer the Pen", null, [onDebt("sign")]), move("Great Swing", "club", [hit(18, { flags: ["oath"] })]), move("Backswing", "club", [hit(14, { flags: ["oath"] })])],
+    cycle: [move("Offer the Pen", null, [onDebt("sign")]), move("Great Swing", "club", [hit(20, { flags: ["oath"] })]), move("Backswing", "club", [hit(16, { flags: ["oath"] })])],
   },
   // The floor is his fight (mechanics/line/spots-bosses.ts, where his health is as well). What he does in it: he has a man
   // for each end of the floor, and every second turn he comes for her himself.
@@ -170,10 +170,10 @@ const comeIn = (rooms: typeof WAVES3): Readonly<Record<string, readonly Later[]>
 
 /** Who comes later in the hard fights. */
 const LATER3: Readonly<Record<string, readonly Later[]>> = {
-  // Four knights, two of them there at a time.
-  "a3-oath": [{ foes: ["oathless"] }, { foes: ["oathless"] }],
-  // The two who carried it are down, the gallery's own come for her with their blades up, and then the next two carriers.
-  "a3-private": [{ foes: ["deep_attendant", "deep_attendant"] }, { foes: ["mummer", "framer"] }],
+  // Four knights, and five on Hard, two of them there at a time.
+  "a3-oath": [{ foes: ["oathless"] }, { foes: ["oathless"] }, { foes: ["oathless"], onHard: true }],
+  // After the two who carried it the gallery's own come for her with their blades up, and then the next two carriers, one at a time.
+  "a3-private": [{ foes: ["deep_attendant"] }, { foes: ["deep_attendant"] }, { foes: ["mummer"] }, { foes: ["framer"] }],
 };
 
 /** A foe's moves by their names. */
