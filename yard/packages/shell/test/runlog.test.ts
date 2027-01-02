@@ -48,6 +48,8 @@ function play(s: Session<TinyShape> | Session<Shape>, cap = 400, seed = 9): void
   }
 }
 const lines = (n: { readonly came: readonly RecordChunk[] }): RecordLine[] => n.came.flatMap((c) => c.lines);
+/** The same as the server keeps it: a chunk that came by beacon and by post is one. */
+const linesOnce = (n: { readonly came: readonly RecordChunk[] }): RecordLine[] => n.came.filter((c, i) => n.came.findIndex((x) => x.chunk === c.chunk) === i).flatMap((c) => c.lines);
 const text = (all: readonly RecordLine[]): string => all.map((l) => `${JSON.stringify(l)}\n`).join("");
 
 it("a run that is played arrives at the play server, reads whole and plays again to the state it ended in", async () => {
@@ -67,6 +69,30 @@ it("a run that is played arrives at the play server, reads whole and plays again
     expect(template.engine.observe(again.run.final)).toEqual(s.obs());
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// 2027-01-02: a run on Regular sent a fight as the next one began, so of whoever left in the first one the server had that a run was begun and nothing else.
+it("what was played of a fight is sent as the page is hidden, and a run that is gone back over after that still reads and plays again to where it stands", async () => {
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const n = net(), b = box(memoryStore(), n), s = run(memoryStore(), b, seed), r = rand(seed);
+    let hidden = 0;
+    for (let i = 0; i < 400 && s.legal().length > 0; i++) {
+      play(s, 1, seed * 1000 + i);
+      if (s.undoDepth() === 0 || r() > 0.3) continue;
+      s.pageHidden();
+      await b.flush();
+      hidden++;
+      expect(linesOnce(n)).toEqual(s.recordLines());
+      for (let back = Math.floor(r() * 4); back > 0 && s.undoDepth() > 0; back--) s.undo();
+    }
+    s.pageHidden();
+    await b.flush();
+    const read = readRunLog(text(linesOnce(n)));
+    expect([hidden > 0, read.problems]).toEqual([true, []]);
+    const again = replayShellRun(tiny, read.log, null);
+    if (!again.ok) throw new Error(refusalText(again.refusal));
+    expect(engine.observe(again.run.final)).toEqual(s.obs());
   }
 });
 
