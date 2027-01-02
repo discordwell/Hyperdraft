@@ -4,6 +4,8 @@
   python3 wins.py order RAW JOBS.json [FIGHT ...]   the orders, for every fight of wins.json whose picture is not in RAW yet
   python3 wins.py lay RAW                            RAW/FIGHT.png, looked at and found good, become final/vigil/wins/FIGHT.webp
 
+Of a picture that has been looked at wins.json says where down it the middle of what happens lies ("middle", in shares), if that is not its own.
+
 An order has three pictures with it. RAW/photos/SPOT.png and SPOT.near.png are photographs of the spot's empty stage and of its ground alone, 1536 by
 1024, its floor half way down: of them goes what stands there, near to, with what is far as sharp as it was painted (RAW/../PLACE.png, as lay.py
 cuts it). Then everybody who is beaten, as he stands and as he is struck, out of the game's own sheets. Then RAW/style.jpg, the hand.
@@ -15,6 +17,7 @@ import lay
 
 HERE = Path(__file__).resolve().parent
 OUT = lay.OUT.parent / "wins"
+MIDDLES = HERE.parents[1] / "client/win-middles.ts"
 #: What of the photograph is shown, px: its floor lies two thirds down, and what is ridden on still comes in from the left.
 SEEN = (372, 0, 1524, 768)
 ORDER = (
@@ -78,6 +81,8 @@ def main(raw):
     for key in all_:
         f = raw / f"{key}.png"
         if f.exists(): Image.open(f).convert("RGB").resize((1536, 1024), Image.LANCZOS).save(OUT / f"{key}.webp", quality=82, method=6)
+    at = {k: w["middle"] for k, w in all_.items() if "middle" in w and (OUT / f"{k}.webp").exists()}
+    MIDDLES.write_text("// Written by art/painted/wins.py: do not edit. How far down a won fight's picture the middle of what happens in it lies, where it is not its own: a wide page shows little more than half of its height.\n\nexport const MIDDLES: Readonly<Record<string, number>> = {\n" + "".join(f'  "{k}": {v},\n' for k, v in at.items()) + "};\n")
     here = sorted(OUT.glob("*.webp")); print(f"{len(here)} won fights have their picture, {sum(f.stat().st_size for f in here) / 1e6:.1f} MB; the largest {max(f.stat().st_size for f in here) // 1024} KB")
 
 
