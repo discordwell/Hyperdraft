@@ -29,7 +29,7 @@ export function stands(badly: number): { readonly far: number; readonly body: nu
 /** After so long with nothing new it begins to go, s; how long it takes, s; how far, dB. */
 export const SETTLES = { after: 14, over: 22, by: -5 } as const;
 /** How near it is for the first moment, 0 to 1: a little louder than the song that breaks off for it (song.ts), -19 LUFS after -21. Until there were songs, 2 January 2027, it came into birds, and 0.62 (-24) was enough. */
-const COMES_IN = 0.8;
+const COMES_IN = 0.8, COMES_S = 2.6;
 /** From the end of what stops to the first bird, s. */
 export const NOTHING = 0.9;
 
@@ -66,11 +66,15 @@ export class Near {
     }
     this.badly = clamp(badly);
     // As he comes in it is close, so that one knows within two seconds what it is; then it is where it is.
-    if (clocks) { this.put(at, 0.001, Math.max(COMES_IN, this.badly)); this.put(at + 2.6, 0.9); } else this.put(at, 0.001);
+    this.come = clocks ? at + COMES_S : at;
+    if (clocks) this.comes(at, 0.001); else this.put(at, 0.001);
     this.strays(at); this.settles(at);
     if (clocks) (noise.happens ?? []).forEach((_, i) => this.next(i, true));
   }
   private readonly held: GainNode[] = [];
+  /** Till then it comes in. */
+  private readonly come: number;
+  private comes(at: number, slow: number): void { this.put(at, slow, Math.max(COMES_IN, this.badly)); this.put(this.come, 0.9); }
 
   private put(at: number, slow: number, badly = this.badly): void {
     const s = stands(badly), set = (p: AudioParam, v: number): void => { if (slow < 0.01) p.setValueAtTime(v, at); else p.setTargetAtTime(v, at, slow); };
@@ -79,7 +83,7 @@ export class Near {
   /** Things have changed: it is as near as they are bad, within a second, and one hears it anew. */
   goes(badly: number, at = this.ctx.currentTime): void {
     if (this.over) return;
-    this.badly = clamp(badly); this.anew(at); this.put(at, 0.35); this.settles(at);
+    this.badly = clamp(badly); this.anew(at); if (at < this.come) this.comes(at, 0.05); else this.put(at, 0.35); this.settles(at);
   }
   private settles(at: number): void {
     const p = this.settle.gain; p.cancelScheduledValues(at); p.setTargetAtTime(1, at, 0.4); p.setTargetAtTime(gain(SETTLES.by), at + SETTLES.after, SETTLES.over / 3);
