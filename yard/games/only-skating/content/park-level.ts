@@ -24,6 +24,7 @@ export type ParkLevel = {
 
 export const PARK_LEVEL: { readonly regular: ParkLevel; readonly hard: ParkLevel } = {
   regular: { velvet: 60, arm: 10, hp: 12_000, grows: 8, turn: { first: 40, more: 15 }, owed: 15, reach: 11, all: 14, hooks: 4 },
-  // Every hit about half as hard again since 1 January 2027: of 25 arrivals of the strongest player, each fought twice, those it won fell from 31 of 36 to 26 of 40, and what it cost rose from 15 health to 22.
-  hard: { velvet: 60, arm: 20, hp: 120_000, grows: 50, turn: { first: 110, more: 65 }, owed: 30, reach: 20, all: 32, hooks: 9 },
+  // What its hits begin with (`all`, `reach`, `hooks`) was 22, 14 and 6, then 32, 20 and 9 from 1 January 2027, and is this since the 2nd: by then it ended 2 of the strongest's 20 arrivals, where the last fight had ended 10 of 19.
+  // `all` stays under 60, so that hardly anybody falls from good health as it comes out (docs/yard/only-skating/level.md, "Hard, set anew").
+  hard: { velvet: 60, arm: 20, hp: 120_000, grows: 50, turn: { first: 110, more: 65 }, owed: 30, reach: 36, all: 56, hooks: 16 },
 };

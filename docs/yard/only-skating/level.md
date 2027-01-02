@@ -18,6 +18,8 @@ What Hard is meant to be, what makes it so, and what was tried. The numbers live
 On Regular a newcomer reaches Act 2 on a first or second try, and of 100 first runs by somebody who knows such games about
 30 to 40 are won ([Regular](#regular)).
 
+**Now** (2 January 2027, [Hard, set anew](#hard-set-anew)): the strongest wins about 30 of 100, somebody who knows the genre about 15. On Regular that second player wins 39.
+
 ## What stands
 
 **The rules come before the numbers.** Power doubles from act to act in a deck that works, so more health for everybody is
@@ -58,7 +60,7 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 
 | | Act 1 | Act 2 | Act 3 |
 |---|---|---|---|
-| ordinary | 1.4, 1.1 | 4, 1.7, 4 from his second move on, and 0.68 as he steps in | 6.2, 1.5, 5 from his second move on, and 4.5 as he steps in |
+| ordinary | 1.4, 1.1 | 4, 1.7, 4 from his second move on, and 0.68 as he steps in | 6.2, 1.5, 5 from his second move on, and as he steps in 6.5 (4.5 on Regular) |
 | hard | 1.68, 1.43 | 5, 1.9 | 4.8, 1.75 |
 | last | 1.68, 1.65 | 5, 1.6 | 9.5, 2.4 |
 
@@ -79,7 +81,7 @@ Act 1's numbers have not moved but for the Pay Wagon's guns, `GUN`: 2 for each t
 can, reaches Act 2 in 95 and a steadier one in 171. At 60 of the hits it was 73 and 159, since Act 1's places had begun to
 ask something of their own. A third of those who still fall do so in the undercity, which is meant to be the hardest road.
 
-**Counted** on 23 December 2026: whole runs on Hard from the same thirty starts, a few still unfinished when each count was
+**Counted then,** on 23 December 2026 (what is so now is under [Hard, set anew](#hard-set-anew)): whole runs on Hard from the same thirty starts, a few still unfinished when each count was
 closed.
 
 | | won | ended in Act 1 | in Act 2 | in Act 3 | at the Last Park |
@@ -201,13 +203,58 @@ little more, and a plain one what was wanted of it (5 to 10) where it cost 12. T
 turns with next to none pays 24 where it paid 13, and one with 46 or more 11 where it paid 13 (that count is from before those blows that go by her own line had an end).
 An act has 3 small losses in place of 12, half of them the tag's. Nearly half of all runs go through Attendants, a third meet the Collector on his floor, and three in ten meet neither.
 
+*On Hard since 2 January* the blows of 27, 32 and 41 in that table are 39, 45 and 58 ([why](#hard-set-anew)). Those the places say themselves are as they were.
+
 *The same look elsewhere.* In Act 2 a plain fight has one or two small losses, half of the health goes past Block, and two rooms charge 5 for a landing (Scouts and The Licensed). In the Last Park nothing small is
 the place's: seven tenths of what it takes is the Receiver's own blow.
 
-*The numbers to turn:* `STEPS_IN[3]` (of his first hit), `BLOWS` and the stairs' `steps` (`mechanics/line/spots3.ts`), `FIST` (`spots-hard.ts`). If the act is to be as hard again as it was, the first of them goes up. What goes by her own line has an end, 48, or the
+*The numbers to turn:* `STEPS_IN[3]` (of his first hit), `BLOWS` and the stairs' `steps` (`mechanics/line/spots3.ts`), `FIST` (`spots-hard.ts`). The first of them went up on Hard on 2 January, as far as it goes with every blow under 60. What goes by her own line has an end, 48, or the
 biggest landing of a run is what kills her (a line of 27 tricks brought the door down on her for 216). Tried: a blow from both who step in at
 the Forewarned (3 of 25 decks fell there), 12 for each trick at Three Locks (70 in one blow for a line of six), and fists of 12 (5 to 8 health, where a hard fight
 should cost 10).
+
+## Hard, set anew
+
+**Why.** On 28 December the strongest won 9 of 40 runs on Hard and somebody who knows the genre 5. Then the Bailiffs went, who took a little in every fight, Act 3 lost its small losses, and the last
+fight became one boss with one bar. On 1 January 2027, the same forty starts, gifts as the player likes: 18 and 7.
+
+| Runs that ended in | Act 1 | Act 2 | Act 3 | the Last Park | won |
+|---|---|---|---|---|---|
+| the strongest, 28 December | 4 | 5 | 12 | 10 of 19 | 9 of 40 |
+| the strongest, 1 January | 1 | 12 | 7 | 2 of 20 | 18 of 40 |
+| **the strongest, now** | 1 | 12 | 13 | 2 of 14 | **12 of 40** |
+| knows the genre, 28 December | 1 | 11 | 13 | 10 of 15 | 5 of 40 |
+| knows the genre, 1 January | 6 | 16 | 8 | 3 of 10 | 7 of 40 |
+| **knows the genre, now** | 6 | 16 | 8 | 4 of 10 | **6 of 40** |
+
+On Regular the second player won 9 of 23 on 1 January (0, 3 and 7 ended in Acts 1 to 3 and 4 of 13 at the Last Park), within the 30 to 40 of 100 that are wanted. Nothing was turned there.
+
+**What was turned,** on Hard alone:
+
+- `STEPS_IN[3]`, the blow of whoever steps in in Act 3: 3 to 4.3 of his first hit. NEXT says it from the first turn and her Block meets it. It is as high as it goes with every such blow under 60.
+- What Her Highness's hits begin with (`PARK_LEVEL.hard`): the leap 32 to 56, the arabesque 20 to 36, the pirouette 9 to 16 twice.
+
+"Now" is Acts 3 and 4 played again from the 26 and 18 arrivals at Act 3, and the acts before as they were. One run of the strongest is left out of that, a deck that goes round (No Brakes) and takes hours: it won on 1 January and is
+counted as won. Played so with nothing changed the same arrivals gave 17 of 26 and 7 of 18, as in the whole runs. The blow alone took them to 12 and 6, both together to 11 and 6.
+
+What a fight of Act 3 costs the strongest now: a plain one 10.0 health (9.4 before), a hard one 12.0 (10.4), the last 23 (25), each still within what is wanted, in 2.6, 3.5 and 3.8 turns (2.6, 3.5 and 3.4). Single fights hid what the blow does: priced
+one by one it cost next to nothing more, for most of it goes into her Block, and over an act it ends nearly twice as many runs.
+
+**Tried at the Last Park and not kept,** from 19 arrivals of the strongest and 10 of the other, each fought once. As it was they won 17 and 8.
+
+| | the strongest | knows the genre |
+|---|---|---|
+| every hit, and its top, half as hard again | 15 | 6 |
+| three times its health, with that | 15 | 5 |
+| hits twice as hard at the start | 16 | 5 |
+| the same, half as much more a turn, and a higher top | 15 | 5 |
+| the same, and three times its health | 12 | 5 |
+
+The hits it has now were tried there with three times the health only: 16 and 5. Six times its health changed nothing either, on the fourteen it was tried on. The last row is the only one that asks the strongest more, and there 4 of the 29 fell from 50 health or more on the very turn it came out. Most arrivals of the strongest
+are decks that win in one to three turns whatever stands there, or that lose whatever stands there; six or so are open.
+
+**What the count can't tell.** Forty starts are good to about 15 in 100 either way ([What a count can tell](#what-a-count-can-tell)). Act 2 ends 12 of the strongest's 40, where it ended 5, and nobody has looked at why; whoever wants Hard
+kinder begins there.
 
 ## Act 1, room by room
 
@@ -420,8 +467,8 @@ on 23 December 2026 can't be set beside a later one.
 
 - The plain Fight on the map is never the right stop on Hard: going to one wherever there is one won 3 of 19 starts where the
   strongest way wins 14. It pays too little.
-- The Last Park ends 8 of the 22 runs the strongest test player brings there, and 8 of the 14 that habits do. If that is too
-  often, its hits come down first; if strong decks walk through it, `grows` goes up. (Counted before 31 December 2026, when it got one bar: [bosses.md](bosses.md), 4.)
+- The Last Park ends 2 of the 14 runs the strongest test player brings there now, and 4 of the 10 of the one who knows the genre. Finished decks win it in one to three turns whatever its numbers are,
+  so if it is to ask the strongest more, it takes a rule and not a number ([below](#hard-set-anew)).
 
 ## A trick again is worth less
 

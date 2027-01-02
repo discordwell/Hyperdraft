@@ -164,5 +164,7 @@ it("says what a landing throws away, and whom Stomp is for and who hits her afte
   expect(lost(brothers)).toEqual([`${line(brothers) - 780} lost`, `${line(brothers) - 780} lost`]);
   const stomp = engine.observe(edit(game, plantHand(game, tricksFor(unhurt(spotFight("a3-bids", {}, ["stomp", "ollie"])), [[400, "flip"]]), ["stomp", "ollie"], 3), (es) => es.enc.enemies.forEach((e) => { e.justIn = false; })) as never) as SkateObs;
   const [uid, plain] = ["stomp", "ollie"].map((k) => stomp.run.deck.find((c) => String(c.card) === k)!.uid as number), foes = encounterOf(stomp)!.enemies.map((e) => e.uid as number);
-  expect([heldSays(stomp, uid!, foes, null), heldSays(stomp, uid!, foes, foes[0]!), heldSays(stomp, plain!, [null], null)]).toEqual(["Put it on one of them. Whoever steps in still hits you for 41.", "Whoever steps in still hits you for 41.", null]);
+  // What whoever is next hits for, as NEXT has it (a setting's number, `STEPS_IN`).
+  const swing = mechOf(stomp)!.line.nextSwing;
+  expect([heldSays(stomp, uid!, foes, null), heldSays(stomp, uid!, foes, foes[0]!), heldSays(stomp, plain!, [null], null)]).toEqual([`Put it on one of them. Whoever steps in still hits you for ${swing}.`, `Whoever steps in still hits you for ${swing}.`, null]);
 });
