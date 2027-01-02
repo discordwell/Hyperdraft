@@ -244,10 +244,9 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
   // (One that fell to this landing and is up again was out already.)
   const comesOut = own.some((y) => y.e.e === "arrived" && String(y.e.def).includes("receiver") && !felled.has(y.e.enemy));
   if (comesOut && !sentences(e.words).some((x) => COMES_OUT.test(x))) out("land/comes-out-unsaid", e.words);
-  // Regression (2026-12-25, played on Hard): where the place sends the last of them home, LAND said nothing of who steps in then, and he hit her for 4.
-  // (A hook the place has land all the same is said by itself, and is no blow of theirs.)
+  // Whoever steps in does nothing to her that turn. (A hook the place has land all the same is said by itself, and is no blow of theirs.)
   const theirs = afterWave(d) - ("hook" in p && p.hook === true ? Number(/for (\d+)\.$/.exec(p.costs ?? "")?.[1] ?? 0) : 0);
-  if (theirs > 0 && !dead && !won && !/steps? in|comes? up|bites you/i.test(e.words) && !p.words.endsWith(CAUGHT)) out("land/steps-in-unsaid", `${e.words}, and they hit for ${theirs}`);
+  if (theirs > 0 && !dead && !won) out("land/steps-in", `${e.words}, and who steps in hits for ${theirs}`);
   // Sentence by sentence, as they stand on the page.
   let heads = true;
   for (const x of sentences(e.words)) {
@@ -278,9 +277,6 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
       if (!dead && !won && (its.length !== 1 || its[0]!.n !== 0 || points < Number(m[1]))) out("land/closes", `"${x}", and the line has ${points}`);
     } else if ((m = /^.+ for (\d+) all the same/.exec(x)) !== null) {
       if (sum(line(d, LINE_EV.closedIn).map((y) => y.n)) !== Number(m[1]) && !dead) out("land/closes", `"${x}", and it was ${line(d, LINE_EV.closedIn).map((y) => y.n)}`);
-    } else if ((m = /^Who steps in hits you for (\d+)\.$/.exec(x)) !== null) {
-      const hits = afterWave(d);
-      if (hits !== Number(m[1]) && !dead) out("land/steps-in", `"${x}", and they hit for ${hits}`);
     } else if (BESIDE.test(x)) beside("land", x, d, out);
     else if ((m = /^(\d+) coin in the hat\.$/.exec(x)) !== null) {
       if (!own.some((y) => y.e.e === "gold" && y.e.delta === Number(m![1]))) out("land/hat", `"${x}", and the coin was ${own.flatMap((y) => (y.e.e === "gold" ? [y.e.delta] : []))}`);
@@ -298,30 +294,9 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
     } else if ((m = /(?:hits you(?: with .+)? for|lands all the same, for|bites you for|in your hand for) (\d+)\.$/.exec(x)) !== null) {
       const hits = d.evs.flatMap((y) => (y.e.e === "hit" && y.e.target.unit === "player" ? [y.e.amount] : []));
       if (!hits.includes(Number(m[1])) && sum(d.evs.flatMap((y) => (y.act === null && y.e.e === "hit" && y.e.target.unit === "player" ? [y.e.amount] : []))) !== Number(m[1]) && !dead && !goes) out("land/place-hits", `"${x}", and the hits were ${hits}`);
-    } else if ((m = /^Who steps in takes the (\d+) Block you have left/.exec(x)) !== null) {
-      if (!dead && !won && !goes && sum(line(d, FOE_EV.collected).map((y) => y.n)) !== Number(m[1])) out("land/in-collects", `"${x}", and it was ${line(d, FOE_EV.collected).map((y) => y.n)}`);
-    } else if (/^Who steps in takes the Block you have left as your turn ends, and wears it\.$/.test(x)) {
-      if (!goes) out("land/in-collects", x);
-    } else if ((m = /^Each of those who step in takes (\d+) coin\.$/.exec(x)) !== null) {
-      const paid = d.evs.flatMap((y) => (y.e.e === "gold" && y.e.delta < 0 ? [-y.e.delta] : []));
-      if (!dead && !won && !goes && !paid.includes(Number(m[1]))) out("land/in-coin", `"${x}", and it was ${paid}`);
-    } else if ((m = /^Those who step in (?:take|want) (\d+) coin( each)?(?:, and|:) you lose (\d+) health for the (.+) you can't pay\.$/.exec(x)) !== null) {
-      const paid = sum(line(d, FOE_EV.paid).map((y) => y.n)), health = sum(d.evs.flatMap((y) => (y.e.e === "hp" && y.e.unit.unit === "player" && y.e.delta < 0 && y.e.by?.src === "enemy" ? [-y.e.delta] : [])));
-      // They do it once the others have had their turn: not yet on a landing her turn goes on after.
-      if (!dead && !won && !goes && ((m[2] === undefined && paid !== Number(m[1])) || health !== Number(m[3]))) out("land/in-wants", `"${x}", and it was ${paid} coin and ${health} health`);
     } else if (x === p.costs && (m = /you lose (\d+) health(?: for .+)?\.$/.exec(x)) !== null) {
       const by = d.evs.flatMap((y) => (y.e.e === "hp" && y.e.unit.unit === "player" && y.e.delta < 0 && y.e.by?.src === "module" ? [-y.e.delta] : []));
       if (!dead && !by.includes(Number(m[1]))) out("land/costs", `"${x}", and it was ${by}`);
-    } else if ((m = /^(?:It clears the room: t|T)hey take (\d+) coin as they step in\.$/.exec(x)) !== null) {
-      const paid = sum(line(d, FOE_EV.paid).map((y) => y.n));
-      if (!dead && !won && !goes && paid !== Number(m[1])) out("land/in-wants", `"${x}", and it was ${paid} coin`);
-    } else if ((m = /^Who steps in ropes you off: no (.+) next turn\.$/.exec(x)) !== null) {
-      if (!dead && !won && !goes && !line(d, FOE_EV.roped).some((y) => y.told?.includes(`no ${m![1]} next turn`))) out("land/in-ropes", x);
-    } else if ((m = /^Who steps in hangs (.+) on the wall until he falls\.$/.exec(x)) !== null) {
-      if (!dead && !won && !goes && !line(d, FOE_EV.seized).some((y) => y.told?.includes(` hangs ${m![1]} on the wall`))) out("land/in-hangs", x);
-    } else if (/^He steps in behind his sword: no landing reaches him until he has struck\.$/.test(x)) {
-      const came = d.evs.flatMap((y) => (y.e.e === "arrived" ? [y.e.enemy as number] : [])), out_ = now === null ? [] : (mechOf(engine.observe(d.to))?.line.unreached ?? []).map((u) => u.foe);
-      if (!dead && !won && !goes && !came.some((u) => out_.includes(u))) out("land/in-behind", `"${x}", and ${out_} are out of reach`);
     } else if (x === "The Block you get first fells the last of them: the fight is won before you land.") {
       if (!won || line(d, LINE_EV.landed).length > 0) out("land/won-first", x);
     } else if ((m = THEN_FALLS.exec(x)) !== null) {
@@ -333,12 +308,6 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
       if (!dead && !won && m[1] !== undefined && now !== null && now.enemies.length > 1) out("land/all-go", `"${x}", and ${now.enemies.length} stand there`);
     } else if ((m = IN_DEBT.exec(x)) !== null) {
       if (!dead && !won && sum(line(d, FOE_EV.owed).map((y) => y.n)) !== Number(m[1])) out("land/in-debt", `"${x}", and it was ${line(d, FOE_EV.owed).map((y) => y.n)}`);
-    } else if (/^Who steps in takes (.+) cards? out of your next hand\.$/.test(x)) {
-      if (!dead && !won && !goes && line(d, FOE_EV.lifted).length === 0) out("land/in-lifts", x);
-    } else if (/^Who steps in has hold of you\.$/.test(x)) {
-      if (!dead && !won && !goes && line(d, FOE_EV.grabbed).length === 0) out("land/in-grabs", x);
-    } else if (/two of a kind in a row, and the second scores nothing\.$/.test(x)) {
-      if (!dead && !won && !goes && line(d, FOE_EV.heckled).length === 0) out("land/in-heckles", x);
     } else if ((m = /^(.+) stops at (\d+), and nothing carries on past her\.$/.exec(x)) !== null) {
       if (!won && hp.get(foe!) !== Number(m[2])) out("land/stops-at", `"${x}", and she is at ${hp.get(foe!)}`);
     } else if (/ is not impressed\.$/.test(x)) {
@@ -383,12 +352,12 @@ function afterWave(d: Did): number {
   return at < 0 ? 0 : sum((ends < 0 ? on : on.slice(0, ends)).flatMap((x) => (x.e.e === "hit" && x.e.target.unit === "player" ? [x.e.amount] : [])));
 }
 
-/** One of them is left, and the next steps in beside him: it is so, and that is what those who come hit her for. */
+/** One of them is left, and the next steps in beside him: it is so, and he does nothing to her. */
 function beside(kind: string, x: string, d: Did, out: Out): void {
-  const n = Number(/(\d+)\.$/.exec(x)?.[1]), hits = afterWave(d);
-  if (d.to.run.hp > 0 && (line(d, LINE_EV.beside).length !== 1 || hits !== n)) out(`${kind}/beside`, `"${x}", and they hit for ${hits}`);
+  const hits = afterWave(d);
+  if (d.to.run.hp > 0 && (line(d, LINE_EV.beside).length !== 1 || hits > 0)) out(`${kind}/beside`, `"${x}", and they hit for ${hits}`);
 }
-const BESIDE = /^One is left: the next (?:steps in and hits|\w+ step in and hit) you for \d+\.$/;
+const BESIDE = /^One is left: the next (?:steps|\w+ step) in\.$/;
 
 /** The hits that stand in the signs over them: how hard and how often, by uid. */
 const shownBy = (o: SkateObs): readonly { readonly uid: number; readonly n: number; readonly times: number; readonly waits: boolean }[] =>

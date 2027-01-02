@@ -1430,7 +1430,9 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   across: "unreached",
   behind_pots: "unreached",
   his_only: "unreached",
-  behind_sword: "unreached",
+  // How a landing goes on among the Collector's (mechanics/line/habits.ts `STOPS`).
+  on_base: "on_base",
+  holds_rope: "holds_rope",
   weakest: "praised",
   says_hurt: "letter",
   at_front: "first",

@@ -221,7 +221,13 @@ export const HIT_FLAGS: readonly HitFlag[] = ["cue", "loot", "lantern", "oath", 
  * with half its health, unless a landing with three kinds of trick felled it (`line/habits.ts` `getsUpTrait`): a hard
  * fight's or a boss's second part, and the deck and the line that answer it.
  */
-export type FoeLine = { readonly party: PartyId; readonly role?: "boss" | "velvet" | "receiver" | "rails"; readonly habit?: FoeHabit; readonly getsUp?: true; readonly takes?: FoeTakes; /** His moves after the first, by id, where they hit harder than it (content/level.ts `later`). */ readonly later?: readonly string[] };
+export type FoeLine = { readonly party: PartyId; readonly role?: "boss" | "velvet" | "receiver" | "rails"; readonly habit?: FoeHabit; readonly getsUp?: true; readonly stops?: Stops; readonly takes?: FoeTakes; /** His moves after the first, by id, where they hit harder than it (content/level.ts `later`). */ readonly later?: readonly string[] };
+/**
+ * How a landing goes on among those of Act 3, where a line has grown past anybody's health (`line/landing.ts` `carryOrder`): what is left of one on somebody
+ * else doesn't reach him (`base`, the Collector's exhibits), or nothing of one goes on past him (`rope`, his Attendants). So a room takes
+ * more than one landing, and whoever she leaves up makes his move.
+ */
+export type Stops = "base" | "rope";
 /** Her Highness's, on each setting: the most it does to her in one turn, by the turns it has been out of her (`line/park.ts` `turnsTop`), and the Block it comes out in for each debt she has not paid (content/park-level.ts has the numbers). */
 export type FoeTakes = Readonly<Record<"regular" | "hard", { readonly turn: { readonly first: number; readonly more: number }; readonly owed: number }>>;
 
@@ -329,9 +335,7 @@ export type SpotTrickView = {
   /** The sentence said large as the fight starts, and what stands beside it under the pointer (spot-verbs.ts `more`). */
   readonly says: string;
   readonly rule: string;
-  /** It can't be done any more, and what `says` says goes on all the same. */
-  readonly still: boolean;
-  /** What it would pay her now; nothing where it is `still`. */
+  /** What it would pay her now. */
   readonly pays: readonly SpotPay[];
   /** The net it holds over one kind of her tricks, where it has one. */
   readonly net?: SpotNet;
@@ -366,21 +370,6 @@ export type PriceTag = { readonly own: Kind; readonly costs: number; readonly du
 
 /** What the place turns a foe's hit into, by its picture: `plate`, he takes `n` off somebody of his own in place of her health. */
 export type SpotSign = { readonly foe: number; readonly does: "plate"; readonly n: number; readonly says: string };
-
-/**
- * What one who steps into the cleared room does as he comes (`line/arrives.ts`), in the word his kind has for it: `n` of it, 0
- * for nothing as the line stands; the kind of trick or the card it is about; what it goes by, and what a landing now would bring,
- * a sentence each. `mark`: its picture and number beside a landing that brings it. `paid`: the
- * landing that let them in is paid for with it, once for all of them together (its button has the picture too), and one who comes in by no landing asks nothing.
- */
-export type SpotArrival = { readonly does: "lift" | "rope" | "collect" | "frame" | "fee" | "heckle" | "grab"; readonly n: number; readonly kind?: Kind; readonly card?: number; readonly mark?: SpotMark; readonly paid?: true; readonly asks: string; readonly says: string };
-
-/**
- * The cards of hers that one of those shuts out of her next turn (`line/shuts.ts`), by uid: those of her hand that stay in
- * it, those still to draw, and, where these are fewer than she draws, those that are shuffled in again: what she has
- * played, and what of her hand goes there as she lands.
- */
-export type Shuts = { readonly hand: readonly number[]; readonly draw: readonly number[]; readonly played: readonly number[] };
 
 /** What the line's `spotDone` carries: what the trick pays, and what moves on the stage as it is done. */
 export type SpotDone = { readonly pays: readonly SpotPay[]; readonly thing: string; /** Where the thing is left, 0 to 1. */ readonly rests: number };
@@ -507,8 +496,6 @@ export type LineState = {
   whistled: boolean;
   sand: number;
   marked: boolean;
-  /** Those who have stepped in this turn, and what each does once the others have had theirs (`line/arrives.ts`). */
-  arrivals?: { readonly who: number; readonly what: SpotArrival }[];
   /** For her next turn: a trick of the same kind as the one before it scores nothing (`cardop.ts` `staleKind`). */
   heckled: boolean;
   /** For her next turn: the foe who has each card her draw is short of, by uid (`cardop.ts` `lineDraw`). */
@@ -983,7 +970,7 @@ export type EndPrice = {
 };
 
 /** A landing on one foe with its words (2.3, promise 3): "17 × 1.5 = 25. The Kick lets one go." `brings`: it reaches Velvet at 1, whoever it is on, and Her Highness comes out of her. `goesOn`: her turn goes on after it. */
-export type LandPrice = { readonly payload: string; readonly foe: number; readonly words: string; /** What the gods' daemons make of it: who comes as one of them falls, and what goes into a belly (`own` is in `words` too). */ readonly own?: string; /** What the mark over this fight makes of it. */ readonly mark?: MarkDoes; /** What each of the gods' daemons who still stands hits her for after it, by uid. */ readonly blows?: Readonly<Record<string, number>>; /** It leaves one of them, and whoever is next steps in beside him: the sentence of `words` that says so. */ readonly beside?: string; /** What the place asks for it, a sentence of `words`; `hook`: it is the blow of somebody it fells, and her Block meets it. */ readonly costs?: string; readonly hook?: true; /** What whoever it lets in does, where that has a picture of its own. */ readonly lets?: Pick<SpotArrival, "says"> & { readonly mark: SpotMark }; /** What whoever it lets in does to her, whether or not that has a picture of its own. */ readonly arrives?: SpotArrival; /** The Block she would have left that Her Highness takes after it, its next move's hits then, and all the Block on it then (`by`: its uid). */ readonly collected?: number; readonly nextBlow?: Blow; readonly wears?: { readonly by: number; readonly n: number }; /** What stands over some of those it leaves, as this landing would have it (`EndPrice.signs`). */ readonly signs?: readonly SpotSign[]; readonly landing: Landing; readonly letsGo: number; /** Which debts those are, a sentence of `words`. */ readonly gone?: string; readonly brings: boolean; /** What comes with that, a sentence of `words`: who goes, and the Block it wears for her debts. */ readonly comesOut?: string; readonly goesOn: boolean; /** What else comes of it as one it fells gets back up, a sentence of `words`. */ readonly besides?: string; /** The tricks in it, where it is the longest line of the run and the golden hand comes for it. */ readonly longest?: number; /** The trick the Notched Deck gives points by it, for good, a sentence of `words`. */ readonly notches?: { readonly of: number; readonly says: string }; /** The tricks it makes better for good by a card of the line (High Five), by uid, and the sentence of it. */ readonly fixes?: { readonly of: readonly number[]; readonly says: string }; /** What becomes of the cards, a sentence of `words`: one of them puts the line back on her draw pile (From the Top). */ readonly pile?: string };
+export type LandPrice = { readonly payload: string; readonly foe: number; readonly words: string; /** What the gods' daemons make of it: who comes as one of them falls, and what goes into a belly (`own` is in `words` too). */ readonly own?: string; /** What the mark over this fight makes of it. */ readonly mark?: MarkDoes; /** What each of the gods' daemons who still stands hits her for after it, by uid. */ readonly blows?: Readonly<Record<string, number>>; /** It leaves one of them, and whoever is next steps in beside him: the sentence of `words` that says so. */ readonly beside?: string; /** What the place asks for it, a sentence of `words`; `hook`: it is the blow of somebody it fells, and her Block meets it. */ readonly costs?: string; readonly hook?: true; /** The Block she would have left that Her Highness takes after it, its next move's hits then, and all the Block on it then (`by`: its uid). */ readonly collected?: number; readonly nextBlow?: Blow; readonly wears?: { readonly by: number; readonly n: number }; /** What stands over some of those it leaves, as this landing would have it (`EndPrice.signs`). */ readonly signs?: readonly SpotSign[]; readonly landing: Landing; readonly letsGo: number; /** Which debts those are, a sentence of `words`. */ readonly gone?: string; readonly brings: boolean; /** What comes with that, a sentence of `words`: who goes, and the Block it wears for her debts. */ readonly comesOut?: string; readonly goesOn: boolean; /** What else comes of it as one it fells gets back up, a sentence of `words`. */ readonly besides?: string; /** The tricks in it, where it is the longest line of the run and the golden hand comes for it. */ readonly longest?: number; /** The trick the Notched Deck gives points by it, for good, a sentence of `words`. */ readonly notches?: { readonly of: number; readonly says: string }; /** The tricks it makes better for good by a card of the line (High Five), by uid, and the sentence of it. */ readonly fixes?: { readonly of: readonly number[]; readonly says: string }; /** What becomes of the cards, a sentence of `words`: one of them puts the line back on her draw pile (From the Top). */ readonly pile?: string };
 /** A landing on the thing in the row that is no foe: what it does, and what of it each of them gets. */
 export type ThingPrice = Omit<LandPrice, "foe" | "brings" | "comesOut"> & { readonly name: string; readonly each: number };
 
@@ -1126,16 +1113,6 @@ export type LineView = {
   readonly nextThen: readonly Lot[];
   /** What they hit for between them on the first turn they do anything, all told; null with nobody to come, or where it goes by who stands. */
   readonly nextHits: number | null;
-  /** What they hit her for as they step in, all told, while they sit that turn out; 0 for none. */
-  readonly nextSwing: number;
-  /** What the place has them do as they come, in its own words; null where it leaves them to themselves. */
-  readonly nextSays: string | null;
-  /** That is health lost, and Block does not stop it. */
-  readonly nextNoHit: boolean;
-  /** What they do to her hand, her line, her Block or her coin as they come, `n` of it between them; null where they do nothing of the kind. */
-  readonly nextDoes: SpotArrival | null;
-  /** The cards that shuts out of her next turn, as the line stands; null for none. */
-  readonly nextShuts: Shuts | null;
   /** Whoever is next steps in as soon as only one of them is left (`SpotRow.beside`). */
   readonly nextAtOne: boolean;
   /** Whoever is next steps in as this turn ends, whoever still stands: in the fight of one of the gods' (`spots.ts` `nextOnTurn`). */

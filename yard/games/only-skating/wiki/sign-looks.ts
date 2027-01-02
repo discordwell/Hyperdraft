@@ -24,7 +24,7 @@ const LOOKS: Readonly<Record<string, string>> = {
   collect: "shield and a minus", "no-guard": "shield with a red slash", cleared: "map pin and a minus", sand: "heap of sand, pile", sign: "pencil, pen writing", letter: "closed envelope", first: "number one",
   // what stands on somebody
   lantern: "lantern with a purple flame", oath: "two links, chain", yanked: "broken sword", interest: "percent sign", up_late: "beetle, round belly half full", seen: "open eye",
-  fat: "drops, water, oil", gets_up: "kneeling man, arrow up", unreached: "man behind a brick wall",
+  fat: "drops, water, oil", gets_up: "kneeling man, arrow up", unreached: "man behind a brick wall", on_base: "man on a stepped stone base", holds_rope: "rope between two posts",
   // hers
   grip: "skater, arms out, balancing", guard: "white shield", energy: "lightning bolt, flash", health: "green heart", gold: "two coins", debt: "torn note, IOU", closing: "man and arrow, left",
   wipeout: "fallen skater, board upside down", held: "anvil over a head", whistled: "red stop sign, octagon", line: "zigzag line, two dots", trick: "small skateboard", times: "big yellow x, cross",
@@ -81,6 +81,8 @@ export const MORE_SIGNS: readonly SignEntry[] = [
   { sign: "fat", name: "Hot fat", line: "Part of what a landing takes off him hits you. Block stops it." },
   { sign: "gets_up", name: "Gets back up", line: "He gets up again when he falls." },
   { sign: "unreached", name: "Out of reach", line: "You can't land on him now." },
+  { sign: "on_base", name: "On his own base", line: "What's left of a landing on somebody else doesn't reach him." },
+  { sign: "holds_rope", name: "Holds the rope", line: "A landing goes no further than him." },
   { sign: "hush", name: "Scores nothing", line: "This trick scores nothing.", under: CARD },
   { sign: "no-trick", name: "Not here", line: "This card does nothing here now.", under: CARD },
   { sign: "eaten", name: "Taken next", line: "If it is still in your hand when your turn ends, it is taken.", under: CARD },

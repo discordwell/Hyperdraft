@@ -70,8 +70,6 @@ type Read = {
   held: number;
   /** What the line has just said is coming for her: her next loss is it. */
   comes: "closes" | "falls" | "hangs" | "mark" | null;
-  /** Who has just stepped in: a hit on her before anything else happens is his, as he comes (mechanics/line/spots.ts `spotCame`). */
-  came: number | null;
   /** The cards the end itself puts on top of her draw pile. */
   readonly back: Set<number>;
   /** What the last hit on her was. */
@@ -162,10 +160,9 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
       r.blocked += e.absorbed;
       r.meets ||= r.acts && (e.taken ?? 0) < e.amount;
       // What Kick Out lets down on her in the middle of his blow is counted in that blow (core's plan has all of his act in one).
-      r.hit = r.acts ? "theirs" : r.comes === "closes" || r.comes === "hangs" ? r.comes : r.came !== null ? "enters" : "strikes";
+      r.hit = r.acts ? "theirs" : r.comes === "closes" || r.comes === "hangs" ? r.comes : "strikes";
       r.bill.hit(r.hit, e.amount - (e.taken ?? 0), e.absorbed);
       if (e.absorbed >= e.amount) r.comes = null;
-      r.came = null;
       return;
     case "block":
       if (e.unit.unit === "player" && !r.over) r.bill.block(e.delta);
@@ -176,11 +173,9 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
     case "arrived":
       // Up once more, however often he fell before (the Collector under Encore).
       if (r.foes.get(e.enemy)?.falls === true) Object.assign(foeAt(r, e.enemy), { up: e.hp, twice: false });
-      else r.came = e.enemy;
       if (r.theirs && r.acts && e.name !== undefined) r.called.push(e.name);
       return;
     case "mech":
-      if (!(e.ev === LINE_EV.spotMoved && e.about?.foe === r.came)) r.came = null;
       if (e.by === DEBT && e.ev === DEBT_EV.letGo) r.says = "debt";
       else if (e.by === LINE && (e.ev === LINE_EV.spotMoved || e.ev === LINE_EV.spotDone)) r.says = "place";
       else if (e.by === LINE && (e.ev === LINE_EV.fired || e.ev === LINE_EV.landed)) r.says = null;
@@ -225,7 +220,7 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
 
 /** Reads a step's log in order, to its end or the fight's. */
 function readStep(log: readonly LogEntry[], askerOf: (by: EffectSource) => Asker): Read {
-  const r: Read = { foes: new Map(), hers: 0, coin: 0, blocked: 0, down: false, bail: 0, own: 0, price: 0, before: null, theirs: false, won: false, ultimates: new Set(), grip: 0, wipeOut: false, held: 0, comes: null, came: null, hit: "theirs", back: new Set(), stops: new Set(), trick: null, bill: new Counted(), known: [], acts: false, meets: false, over: false, answers: false, answered: null, called: [], blows: [], says: null };
+  const r: Read = { foes: new Map(), hers: 0, coin: 0, blocked: 0, down: false, bail: 0, own: 0, price: 0, before: null, theirs: false, won: false, ultimates: new Set(), grip: 0, wipeOut: false, held: 0, comes: null, hit: "theirs", back: new Set(), stops: new Set(), trick: null, bill: new Counted(), known: [], acts: false, meets: false, over: false, answers: false, answered: null, called: [], blows: [], says: null };
   let done = false;
   const visit = (x: LogEntry): void => {
     if (done) return;
@@ -325,8 +320,6 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   // The spot's trick, where this end does it, by the name its button wears.
   const did = end.t === "ride" ? line?.ride.trick : (land ?? thing)?.landing.trick;
   const row = did === undefined ? null : rowOf(line?.spot.trick?.key ?? "");
-  // Where the place has no trick of its own at this end, what whoever it lets in does stands there with its picture.
-  const lets = did === undefined && !r.won ? land?.lets : undefined, own = lets === undefined ? null : rowOf(line?.spot.trick?.key ?? "");
   // What it does to a trick still open: lost with this end, or left undone in a fight it wins.
   const open = line?.spot.trick?.state === "open" ? line.spot.trick : null;
   const loses = open !== null && r.trick !== "done" && (r.trick === "lost" || (r.trick === "lostLater" && !hidden) || (r.won && open.pays.length > 0));
@@ -357,8 +350,6 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     words,
     ...(did === undefined || row === null ? {} : { trick: { name: did.name ?? row.name, says: did.says, thing: row.thing, n: did.n, ...(did.then === undefined ? {} : { then: did.then }), ...(did.where === undefined ? {} : { where: did.where }), ...(did.mark === undefined ? {} : { mark: did.mark }), ...(did.pays === undefined ? {} : { pays: did.pays }) } }),
     ...(r.won || beside === undefined ? {} : { beside }),
-    ...(land?.arrives === undefined || r.won || (land.landing.door?.shuts ?? 0) > 0 ? {} : { arrives: land.arrives }),
-    ...(lets === undefined || own === null ? {} : { trick: { name: own.name, says: lets.says, thing: own.thing, mark: lets.mark } }),
     deals: thing?.each ?? land?.landing.deals ?? null,
     ultimates: KINDS.filter((k) => r.ultimates.has(k)),
     ...(thing === null ? {} : { gives: { n: thing.each, of: madeOf(thing.landing), ...(thing.landing.pours === undefined ? {} : { pours: thing.landing.pours.length }), ...(thing.landing.rest === undefined ? {} : { rest: thing.landing.rest.n }) } }),

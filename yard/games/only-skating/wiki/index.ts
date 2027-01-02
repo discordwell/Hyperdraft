@@ -28,7 +28,7 @@ import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { cardLineOf, caseLineOf } from "../mechanics/line/data.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
 import { CLOCK, HAMMERS } from "../mechanics/line/spots-bosses.ts";
-import { rowOf, spotSays, spotSign } from "../mechanics/line/spots.ts";
+import { besideOn, rowOf, spotSays, spotSign } from "../mechanics/line/spots.ts";
 import { numberWord } from "../mechanics/line/words.ts";
 import { letters } from "./letters.ts";
 import { IDS } from "./terms.ts";
@@ -156,8 +156,8 @@ export const wikiData: PackWikiData = {
   differ: START,
   own: {
     caseParts,
-    // On Hard the next ones step in beside the last who stands, in the places that say so (mechanics/line/spots.ts `spotBeside`).
-    nextLot: (caseId, on) => (on === "hard" && rowOf(caseLineOf(game, caseId as CaseId)?.trick ?? "")?.beside === true ? "as soon as only one still stands" : null),
+    // The next ones step in beside the last who stands, in the places that say so (mechanics/line/spots.ts `spotBeside`).
+    nextLot: (caseId, on) => (besideOn(rowOf(caseLineOf(game, caseId as CaseId)?.trick ?? ""), on === "hard") ? "as soon as only one still stands" : null),
     health,
     enemyParts,
     strongDeck,

@@ -376,13 +376,19 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "spare-damage",
       q: "What happens to damage left over?",
-      a: "It goes on to the next foe on the right, then round from the left. Each one's Block stops some of it. A few places stop it altogether, and the sign there says so.",
+      a: "It goes on to the next foe on the right, then round from the left. Each one's Block stops some of it. A few places stop it, and so do the foes of Act 3: the sign there or over the foe says so.",
       also: [
         "Can one landing hit two of them?", "Can one landing hit two foes?",
         "What happens to extra damage?", "What happens to spare damage?", "What happens to the leftover damage?", "What happens to overkill?", "Does leftover damage hit the next guy?", "Does extra damage hit the next foe?", "Does extra damage carry over?", "Does spare damage carry on?", "Does damage carry over?",
         "Does damage carry over to the next enemy?", "Is extra damage wasted?", "Is the extra damage lost?", "Is overkill wasted?", "How do I hit more than one enemy?", "How do I hit all the enemies?", "Can I hit more than one foe?", "Does a landing hit everyone?", "Does my landing hit all of them?",
         "If I overkill one does the rest hit the others?", "If I overkill one, does the rest carry over?", "Does overkill carry over?", "Does overkill hit the others?", "Does extra damage hit the others?", "Does the rest hit the next one?", "Does spare damage carry over?", "Can I hit two foes at once?", "Can I hit everyone at once?", "Does landing hit everyone?",
       ],
+    },
+    {
+      id: "why-it-stopped",
+      q: "In Act 3, why didn't the rest of my landing hit the other one?",
+      a: "Most of them stand on a base of their own: only a landing on him reaches him. And a landing goes no further than an Attendant, because he holds the rope. So where one on a base stands beside an Attendant, land on the one on the base, and the rest goes on into the Attendant. The signs over them say who is which.",
+      also: ["Why did my huge landing only fell one of them?", "What does On His Own Base mean?", "What does Holds the Rope mean?", "How do I hit two of them in Act 3?", "Why is damage lost in Act 3?"],
     },
     {
       id: "hits-after-landing",
@@ -1420,7 +1426,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "clock-land-or-ride",
       q: "Do I land or ride on at the Gatehouse Clock?",
-      a: "Look at the hour. The turn costs you that much health either way. A landing has the hour added to its multiplier, and once your turn has ended the hand drops back to one: land in the middle of a turn, and the next landing of that turn has the hour too. If you ride on, it stays where it is, and your next tricks move it on from there.",
+      a: "Look at the hour. The turn costs you that much health either way, and a turn without a trick is three hours more. A landing has the hour added to its multiplier, and once your turn has ended the hand drops back to one: land in the middle of a turn, and the next landing of that turn has the hour too. If you ride on, it stays where it is, and your next tricks move it on from there.",
       also: ["When do I land on the clock?", "Does a landing move the hand of the clock?", "Why did the clock go back to one?", "What is the clock on my multiplier?", "Does riding on stop the clock?", "How do I beat the Gatehouse Clock?"],
     },
   ],
@@ -1542,7 +1548,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "sign-not-done",
       q: "Do I lose anything if I don't do what the sign says?",
-      a: "Mostly no: you only miss what the trick pays. But a few places take health or a card from you every turn, and later there are some where every landing gets you hit until you've done the trick. The sign says so.",
+      a: "Mostly no: you only miss what the trick pays. But a few places take health or a card from you every turn, and in Act 2 there is one where every landing costs you health until you've done the trick. The sign says so.",
       also: ["Do I have to do the trick of the place?", "Can I ignore the sign and just fight?", "Do I have to do what the sign says?", "Is the sign an order?", "What happens if I ignore the spot's trick?"],
     },
     {

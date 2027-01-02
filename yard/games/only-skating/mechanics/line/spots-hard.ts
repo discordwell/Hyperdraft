@@ -25,15 +25,14 @@ import { bad, comeNext, costs, figure, hits, isHard, kindOf, leavesDown, leftUp,
 
 /** The stone hand has five fingers. */
 const FINGERS = 5;
-/** What each fist hits her for as it comes down. They come down together, as one blow, and Block meets it; and no more than `FISTS` of them, or a great bar would be the end of her. */
-export const FIST = { hard: 16, regular: 11 } as const;
-const FISTS = 3;
+/** What the fist hits her for as it comes down, at the end of every second turn. Block meets it. */
+export const FIST = { hard: 32, regular: 22 } as const;
 const fist = (hard: boolean): number => (hard ? FIST.hard : FIST.regular);
-/** How many fists so many tricks make. */
-const fists = (tricks: number): number => Math.min(FISTS, Math.floor(tricks / FINGERS));
-/** The hand has as many fingers shut as her bar has tricks. Kept as she plays: a landing clears the bar before the fists come down. */
-const shuts = ({ s, now }: SpotAt): void => void (now.n = barSize(s.bar));
-/** The thing of the place that moves as the fists come down, whole. */
+/** Whether it comes down as this turn ends, if her line leaves it a finger. */
+const closes = ({ es }: Pick<SpotAt, "es">): boolean => es.enc.turn % 2 === 0;
+/** Each trick on her bar holds a finger of the hand open. Kept as she plays: a landing clears the bar before the fist comes down. */
+const holdsOpen = ({ s, now }: SpotAt): void => void (now.n = Math.min(FINGERS, barSize(s.bar)));
+/** The thing of the place that moves as the fist comes down, whole. */
 const COMES_DOWN = "fist";
 /** Which of those who are still to come is next, or -1. */
 const nextUp = (es: SpotAt["es"]): number => es.enc.waves.findIndex((w) => w.came === 0);
@@ -130,9 +129,9 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
   // Every sign is against what she did most, so whoever does one thing pays for it more each turn, and she chooses: another
   // kind of trick, the signs, or him.
   "a1-under-last": {
-    says: "Each turn he nails up a NO to what you did most. Do it anyway: it hits you.",
-    rule: `He opens with a sign against the kind of trick your deck has most of. As each of your turns starts he nails up one more, against the kind you did most in the turn before, and after a turn without a trick against the kind your deck has most of. If a sign against that kind stands already, a second one goes up beside it. ${capitalize(numberWord(ROW_HOLDS))} stand at the most. A trick with a sign against it counts as ever, but each sign against its kind hits you as you play it, and Block stops that. A landing on a sign goes on through it into the next one, and then into him. When he falls all his signs fall with him, and you have won.`,
-    more: "The trick still counts, and Block stops the hit. A landing on a sign goes on through it, and once he is down so are all his signs.",
+    says: "Each turn he nails up one more NO. He hits you once, and again for each that stands.",
+    rule: `He opens with a sign against the kind of trick your deck has most of. As each of your turns starts he nails up one more, against the kind you did most in the turn before, and after a turn without a trick against the kind your deck has most of. If a sign against that kind stands already, a second one goes up beside it. ${capitalize(numberWord(ROW_HOLDS))} stand at the most. A trick with a sign against it counts as ever, but each sign against its kind hits you as you play it, and Block stops that. As each turn of yours ends he hits you once, and once more for each sign that still stands. A landing on a sign goes on through it into the next one, and then into him. When he falls all his signs fall with him, and you have won.`,
+    more: "Each NO is against what you did most. That trick still counts, but the sign hits you as you play it, and Block stops that.",
     name: "One more sign",
     thing: "signs",
     sign: (_, at) => figure(at === null ? 1 : null, [wordsOnly({ does: "up" })]),
@@ -154,6 +153,8 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
       const why = done ? "That's the kind you've done most this turn." : "You've done no trick yet, so it's the kind your deck has most of.";
       return [{ id: `${full ? "waits" : "next"}_${SIGNS[kind]}`, name: `Next: ${enemyDef(at.es.game.content, foe(SIGNS[kind])).name}`, says: full ? `${why} But his row is full, so he waits until a sign is down.` : why, ...(full ? {} : { n: 1 }) }];
     },
+    // He hits her once, and once more with each sign that stands as he does.
+    attack: (at, uid, as) => (greatNo(at) === uid ? { ...as, times: 1 + signsUp(at) } : null),
     at: (at) => signsUp(at) / ROW_HOLDS,
   },
   // He nets the kind of trick she does most, so a deck with one good line needs a second one for the turn after.
@@ -257,40 +258,41 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
   // The statue their order swore on, as big as a bus. It let go of its sword before they let go of their oath; what she does
   // on the sword it wants back.
   "a3-oath": {
-    says: (h) => `Every five tricks in your line hit you for ${fist(h)} as your turn ends, up to ${FISTS * fist(h)}.`,
-    rule: (h) => `The place does this by itself, all fight. The stone hand shuts a finger for each trick in your line, and every five make a fist. As your turn ends, landed or ridden, the fists come down on you together, for ${fist(h)} each, ${numberWord(FISTS)} of them at the most, and Block stops them. A landing that wins the fight comes before them. Four knights come, one after another.`,
-    more: "Each five are a fist, and it comes down whether you land or ride. Block stops it, and a landing that wins comes before it.",
-    name: "The fists",
+    beside: "always",
+    says: (h) => `Every second turn the stone fist hits you for ${fist(h)}. Five tricks in your line hold it open.`,
+    rule: (h) => `The place does this by itself, all fight. At the end of turns 2, 4, 6 and so on the stone hand closes and comes down on you as a fist, for ${fist(h)}, before they act, and Block stops it. It has five fingers, and each trick in your line holds one of them open, whether you land or ride: with five up it can't close. A landing that wins the fight comes before it. Two knights stand there at a time, four in all.`,
+    more: "It closes at the end of turns 2, 4, 6 and so on, whether you land or ride, before they act. Block stops it.",
+    name: "The fist",
     thing: "hand",
+    // The fingers that are still hers to hold, on the turn it closes; red for as long as it will.
     sign: (h, at) => {
-      const n = at?.now.n ?? 0;
-      const left = FINGERS - (n % FINGERS), all = fists(n) === FISTS;
-      return figure(all ? null : left, [hits(Math.max(1, fists(n)) * fist(h))], { bad: all || left === 1 });
+      const now = at !== null && closes(at), left = FINGERS - (at?.now.n ?? 0);
+      return figure(at === null || left > 0 ? `${FINGERS - left}/${FINGERS}` : null, [hits(fist(h))], { bad: now && left > 0, rests: at !== null && (!now || left === 0) });
     },
     skips: noTrick,
     pays: [],
     place: true,
     hard: true,
-    opens: shuts,
-    turnStarts: (at) => shuts(at),
-    drawn: shuts,
-    played: shuts,
-    turnEnds: ({ es, now }) => {
-      const down = fists(now.n);
-      if (down === 0) return;
-      moved(es, down, 1, () => (down === 1 ? "The fist comes down." : `The fists come down, ${down} of them.`), undefined, COMES_DOWN);
-      placeHitsHer(es, down * fist(isHard(es)));
+    opens: holdsOpen,
+    turnStarts: (at) => holdsOpen(at),
+    drawn: holdsOpen,
+    played: holdsOpen,
+    turnEnds: (at) => {
+      if (!closes(at) || at.now.n === FINGERS) return;
+      moved(at.es, 1, 1, () => "The stone fist comes down.", undefined, COMES_DOWN);
+      placeHitsHer(at.es, fist(isHard(at.es)));
     },
-    // A finger for each trick; a fist opens again with the trick after it.
-    at: ({ now }) => (now.n === 0 ? 0 : (((now.n - 1) % FINGERS) + 1) / FINGERS),
-    note: ({ now }) => {
-      const [left, one] = [FINGERS - (now.n % FINGERS), fists(now.n) === 0 ? "a fist" : "another fist"];
-      return now.n === 0 || fists(now.n) === FISTS ? null : left === 1 ? bad(`the next trick makes ${one}`) : `${left} more make ${one}`;
+    // It closes by a finger for each she doesn't hold, and hangs wide open on the turn between.
+    at: (at) => (closes(at) ? 1 - at.now.n / FINGERS : 0),
+    note: (at) => {
+      const left = FINGERS - at.now.n;
+      return !closes(at) ? "it closes next turn" : left === 0 ? "it can't close" : bad(`${left === 1 ? "one more trick" : `${numberWord(left)} more tricks`} to hold it`);
     },
-    chalked: ({ es, now }) => [fists(now.n) * fist(isHard(es)) || null],
+    chalked: (at) => [closes(at) && at.now.n < FINGERS ? fist(isHard(at.es)) : null],
   },
   // The whole dome rests on one slab, and the slab on the shoulders of whoever stands in here.
   "a3-private": {
+    beside: "always",
     says: (h) => `For each one you fell, a block of the ceiling hits each of the others for ${slab(h)}.`,
     rule: (h) => `The place does this by itself, all fight. They hold the ceiling up. For each one a landing of yours fells, a block of it falls on each of those left standing, for ${slab(h)}. It falls as the landing ends, before they act.`,
     more: "It falls as your landing ends, before they act, and it can fell them too.",

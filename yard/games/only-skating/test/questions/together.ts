@@ -852,12 +852,12 @@ export const PROOFS: Proofs = {
     shows: "On the Nose in a landing the room wouldn't clear without keeps out one lot and LAND says so; in one it would clear without, none; two in the line keep out two, and the last lot kept out is the fight won",
     run: () => {
       const deck: readonly CardKey[] = Array.from({ length: 24 }, (_, i) => (["kickflip", "on_the_nose", "double_take"] as const)[i % 3]!);
-      const tall = (keys: readonly CardKey[]): GameState => keys.reduce((x, k) => play(game, x, inHand(game, x, k)[0]!).state, edit(game, plantHand(game, fightOf(game, fight("a3-oath"), deck), keys, 20), (es) => es.enc.enemies.forEach((e) => Object.assign(e, { hp: PLENTY, maxHp: PLENTY, block: 0 }))));
+      const tall = (keys: readonly CardKey[]): GameState => keys.reduce((x, k) => play(game, x, inHand(game, x, k)[0]!).state, edit(game, plantHand(game, fightOf(game, fight("a3-bids"), deck), keys, 20), (es) => void (es.enc.enemies = es.enc.enemies.slice(0, 1).map((e) => Object.assign(e, { hp: PLENTY, maxHp: PLENTY, block: 0 })))));
       const land = (s: GameState) => viewOf(s).lands[0]!, deals = (keys: readonly CardKey[]): number => land(tall(keys)).landing.deals;
       const room = (keys: readonly CardKey[], health: number, how: (es: EncSim) => void = () => undefined): GameState => edit(game, tall(keys), (es) => (Object.assign(es.enc.enemies[0]!, { hp: health }), how(es)));
       const come = (s: GameState): number => read(game, s).enc.waves.filter((w) => w.came === 0).length;
-      // One lot steps in as the room empties; whoever stays out is off the list as well.
-      const out = (s: GameState): number => come(s) - come(lands(s)) - 1, alone = deals(["kickflip"]), nose = ["kickflip", "on_the_nose"] as const;
+      // Two stand there as long as anybody is to come, each a lot of his own; whoever stays out is off the list as well.
+      const out = (s: GameState): number => ((next) => come(s) - come(next) - foes(next).length)(lands(s)), alone = deals(["kickflip"]), nose = ["kickflip", "on_the_nose"] as const;
       expect([room(["kickflip"], alone), room(nose, alone), room(nose, alone + 1), room([...nose, "double_take"], deals([...nose, "double_take"]))].map(out)).toEqual([0, 0, 1, 2]);
       expect(land(room(nose, alone + 1)).words).toContain("stays out");
       const last = room(nose, alone + 1, (es) => es.enc.waves.forEach((w, i) => void (w.came = i === es.enc.waves.length - 1 ? 0 : 1)));

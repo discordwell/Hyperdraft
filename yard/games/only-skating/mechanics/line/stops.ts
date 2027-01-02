@@ -15,7 +15,7 @@ import { shareOf } from "./effects.ts";
 import { partKey, partWords } from "./parts.ts";
 import { numberWord } from "./say.ts";
 import type { LeftAt } from "./spots.ts";
-import { leftAt, readsKinds, rowOf, spotSays } from "./spots.ts";
+import { besideOn, leftAt, readsKinds, rowOf, spotSays } from "./spots.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** What says whose fight a stop is. */
@@ -186,7 +186,7 @@ export function placeDoes(g: Game, s: Named, reads: StopReads): readonly string[
   return [
     ...(trick !== null ? [trick.says] : kinds.length === 0 ? [] : [`The spot helps ${kinds.map((k) => KIND_SAID[k]).join(" and ")} tricks: ${kinds.map((k) => `${KIND_SAID[k]} for ${KIND_GIVES[k]}`).join(", ")}.`]),
     // Where on Hard the next ones don't wait for the room to be empty: what no other room does to her is known before she goes in.
-    ...(reads.hard && key !== null && rowOf(key)?.beside === true ? ["With only one left, whoever is next steps in."] : []),
+    ...(key !== null && besideOn(rowOf(key), reads.hard) ? ["With only one left, whoever is next steps in."] : []),
   ];
 }
 

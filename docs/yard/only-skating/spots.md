@@ -41,7 +41,7 @@ The word in code type is that moving thing's name, for the set to play.
 7. Nothing is capped. A deck that clears a room on turn 1 clears it, and is asked whether it could have done both.
 8. What a place does to her is said before the first card and has an answer. A blow is met by Block. A small price in health,
    every turn and past her Block, is what one plain room of an act may be about (in Act 3 Attendants, and the Collector's floor at its
-   end), and no other ([level.md](level.md#act-3-without-the-small-losses)). Where a place asks health past her Block
+   end), and no other ([level.md](level.md#act-3-two-stand-there-and-a-landing-stops)). Where a place asks health past her Block
    besides, it is once and much: other cards, a smaller landing or a ride is the way round it, and the landing that wins
    the fight is free.
 9. The trick takes the place of the spot's bonus for a kind, so there is one thing to read.
@@ -844,6 +844,13 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
 
 ## Act 3
 
+**How a landing goes on here.** Each of the Collector's exhibits stands on a base of his own: what's left of a landing on somebody else doesn't reach him (the
+Crushers, Spears, Gunners, Magnets, the Preserved and the knights). An Attendant holds the rope: a landing goes no further than him. So a landing on an
+exhibit takes the Attendant beside him with it, and one on the Attendant takes nobody else. In all the rooms but Still Charging and Single File two stand there
+as long as anybody is still to come: as soon as only one is left as her turn ends, the next steps in beside him, and does nothing that turn. A man's first move is
+light and the one after it is his hard one, and of two who stand there one is a turn behind the other, so on each of her turns one of them has his arm up:
+that is the one to fell, or to block. `FoeLine.stops`, `SpotRow.beside`, `ORDERS3` ([level.md](level.md#act-3-two-stand-there-and-a-landing-stops)).
+
 ### 1. Attendants (`a3-first-brooms`, ledges; an opening fight)
 > **Tricks you don't play stay in your hand. After turn 1, each costs 3 health.** On Hard, in its place: **Every kind of trick
 > but grinds costs you 3 health a turn.**
@@ -950,26 +957,19 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
   43.
 
 ### 6. The Ditch (`a3-ditch`, ramp)
-> **Your damage fills the ditch. At 500 a flood takes them and costs 14 health.**
+> **Every second landing floods the ditch, and the water takes everybody.**
 - **On the stage:** she rides the lip of a storm drain cut out whole and set on a plinth. Named first: the `water`. It
   stands in the drain as high as the sign's number says. There is a roar, it comes down brown, and an Attendant goes by
   holding on to a brass post.
-- **The rule:** the place's own, all fight: with the ditch between them a landing goes no further than the one it is on.
-  All of it runs into the ditch, whatever he had left. Once 500 is in it (325 on Regular), it floods as that landing ends,
-  before they act: the flood costs her 14 health (8), which Block doesn't stop, and everyone who stood there as she landed
+- **The rule:** the place's own, all fight: with the ditch between them a landing goes no further than the one it is on, and half fills
+  the ditch. At the second it floods as that landing ends, before they act: everyone who stood there as she landed
   and still stands is out of the fight. Then it is empty again. Whoever steps in on that landing stays dry.
 - **Why:** it is a drain, and what she lands runs off into it.
-- **It asks:** how large, on every turn, and on whom first.
-- **Pays:** whatever they had left.
-- **There:** a Gallery Attendant and a Preserved Greedygut, then one more Greedygut. Each Greedygut finishes the swing he was
-  stopped in first of all, the hardest first blow of the act, and then needs a turn to pull his axe out.
-- **The turn:** she sees the swing come down from the moment the fight opens. Block it, fell him under it, or land for 500
-  and have the flood take him. Whoever fells both with less than 500 in all has a ditch so full that the next landing
-  floods it and wins for nothing. Whoever lands past 500 on the way pays 14 for one man, or for nobody.
-- **Changed:** whoever she had landed on and left standing was wet, and a ride let the flood take the wet. A deck that
-  fells with every landing never had anybody wet, so the flood wasn't there for it ([act3-asks.md](act3-asks.md)). Then it
-  hit her for 20, which a strong deck had the Block for ([hard-asks.md](hard-asks.md)). Until 31 December the others here
-  were soldiers of the Levy, who are after her bag in Act 1 alone; the flood cost 15 then.
+- **It asks:** whom first. The second landing can be as small as she likes.
+- **Pays:** whoever still stands there.
+- **There:** a Gallery Attendant and a Preserved Greedygut, then an Attendant, a Greedygut and an Attendant, one after another. Each Greedygut finishes the
+  swing he was stopped in first of all, the hardest first blow of the act, and then needs a turn to pull his axe out.
+- **The turn:** she sees the swing come down from the moment the fight opens. Fell him under it or block it, and have the next landing take the rest.
 
 ### 7. First Night (`a3-review`, floor)
 > **Your first landing pays 20 coin at 250, 40 at 500, 60 at 1,000, and so on.**
@@ -1011,38 +1011,33 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
   one of twelve lost: it wants a turn of Block first.
 
 ### 9. Bad News (`a3-blind`, ledges)
-> **Land, and the Spear hits you for 24. Ride on unhurt, and he leaves.**
+> **The Spear says you'll get hurt. End a turn unhurt, and he leaves.**
 - **On the stage:** she rides the sorting bench under Lord Alabaster's stamp collection, a wall of letters he never opened.
   One `letter` comes out of the wall and down into the Spear's hand. He reads it, puts his bandage away, and goes.
-- **The rule:** all fight: she ends her turn on a ride, and if none of their hits takes her health he is out of the fight
+- **The rule:** all fight: if none of their hits takes her health in one of their turns he is out of the fight
   as her next turn begins.
-- **It asks:** a hit of 24 for each landing that leaves him standing, which Block meets. He stands at the back, out of
-  reach while anybody stands before him.
+- **It asks:** Block for all three of them, once. He stands at the back, out of
+  reach while anybody stands before him, and hits her every turn till then.
 - **Why:** he has told everybody she would ride into it and be hurt, and he has never been wrong before. The two Crushers are
   the door to the stamps, and he stands behind it.
 - **Pays:** 236 health of him.
-- **There:** two Crushers and a Forewarned Spear, then one more Crusher.
-- **The turn:** the Crushers stand open, both hit, and a ride makes that twice as much. The turn after they are both shut, and
-  nobody hits her but the Spear: that is the turn to ride. Or land on them while they are open, and have Block for him.
-- **Changed:** it was any turn of theirs that took no health, and eight decks of eleven had that on turn 1 with whatever
-  they were landing anyway. Now it is the landing or him. Only what they do counts, and not what she pays herself: a
-  Slam or a fall she chose is no blow of theirs. Until 31 December two soldiers stood before him, and two more came.
+- **There:** two Crushers and a Forewarned Spear, then one more Crusher, twice.
+- **The turn:** she has the Block for one turn of theirs, and he goes; or she fells her way through to him.
 
 ### 10. Next in Line (`a3-next`, bowl)
-> **Only the first hits you, once for each in line. Felling two costs 8 health.**
+> **Only the first in line hits you, once for each of them who stands there.**
 - **On the stage:** she rides the brass bar of a queue, wound down into a bowl. Named first: the ticket machine. Its
   `number` goes on by one with each who falls.
 - **The rule:** the place's own, all fight: two stand in line for as long as there is somebody to come. As one falls the
   next takes his place at the back at once, and does nothing that turn. Only the one at the front moves, and he hits once
   for each of them who stands there. A landing on somebody behind him, who is still up after it, puts that one at the
   front.
-- **It asks:** one at a time: 8 health for a landing that fells more than one of them, unless it wins.
+- **It asks:** to fell the first each turn: his second move hits her twice over.
 - **Why:** it is a queue, and whoever is served first is served for everybody.
 - **Pays:** say who hits her.
 - **There:** two Mummers (211 each); then a Mummer, then another. A Bailiff stood here until 1 January 2027, and nobody is to take one
   of the room's own for a debt.
-- **The turn:** fell the first, and the second is next and hits twice. Or fell both for 8 health, and nobody hits at all.
-- **Clears on turn 1:** 371, for 8 health, and there are two more in the line.
+- **The turn:** fell the first, and the second is at the front and hits twice, but with his light move. Or hurt the second and leave him up, and his light move comes in place of the first one's hard one.
 - **Changed:** the next one stepped in when the line was empty, so after turn 1 one stood at a time and there were never two
   to fell. The one still to come counted for a hit, and each hit her as he stepped in ([act3-asks.md](act3-asks.md)).
 ### 11. Two Bidders (`a3-bids`, gap; comes back after One for the Wall)
@@ -1067,31 +1062,21 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
   where it was 44.
 
 ### 12. Loose Specimens (`a3-early`, floor)
-> **Each wakes to his own kind of trick. Fell him in a turn without one for coin.**
+> **Play a trick of his kind and he only watches. Fell him then, for coin.**
 
-*Since 1 January 2027 they are the Collector's:* one small daemon of each god, out of a broken glass case and on its base, and they have come about no debt of
-hers. Felling one in a turn without his kind leaves 25 coin and lets no debt go; the rest of the rule is as it was. What follows is of *The Bailiffs*, who stood here before.
+They are the Collector's: one small daemon of each god, out of a broken glass case and on its base, and they have come about no debt of hers.
 
 - **On the stage:** she rides the last radiator in a room where everything has been taken. Named first: the pale
-  `shapes` on the wall where it hung. When they go with nothing, a chair comes back in through the door and a picture
-  goes back up on its own shape.
-- **The rule:** all fight. One has come about grinds, one about hand tricks and one about flips, with the sign over him.
-  A Bailiff whose kind she hasn't played this turn does nothing at the end of it. One who is felled by a landing in such
-  a turn has her oldest debt let go, or leaves 25 coin if she owes nothing.
-- **It asks:** whose kind to leave out. Play one, and his hook lands though her landing fells him: Block meets it.
-- **As he steps in** the fourth has come about spins, the one kind the first three leave her: a hit of 12 for each spin on
-  the line that let him in, up to 48.
-- **Why:** he is here to collect on a kind of trick, and if there wasn't one there is nothing to collect.
-- **Pays:** turns without them, and that for each.
-- **There:** three Bailiffs of the room's own size: 160 health, first hook 10 on turn 2, doubling (*Found on the way*); then one more.
-- **The turn:** *a hands deck* has 160, which is one of them to the last point; or 130 without its flips, 136 without
-  its grinds, 82 without its hands. So who doesn't collect tonight, and who falls first? *A mixed deck* has 246 with no
-  hands in it already, and 158 without the grinds as well.
-- **Clears on turn 1:** 480.
-- **Changed:** it was one pay for a fight in which nobody had collected, and since they wait turn 1 out, a landing that
-  clears them on turn 1 had it for nothing. For each, by his own kind, a big landing is asked too: which card do you
-  leave out?
-- **Rows:** none without, none with: twelve decks of twelve fell the three by turn 2. Ten of them are paid by one at least.
+  `shapes` on the wall where it hung.
+- **The rule:** all fight. Each of them hits her every turn. One can't look away from grinds, one from hand tricks, one from flips, and the one who comes in after them from
+  spins, with the sign over him: in a turn in which she plays a trick of his kind he does nothing but watch. Felled in such a turn he leaves 25 coin. What's left
+  of a landing on one of them doesn't reach the others.
+- **It asks:** as many kinds a turn as she has, and whom to fell of those she has none for.
+- **Why:** a god's own can't look away from his god's kind of trick.
+- **Pays:** turns without their hits, and 25 coin for each.
+- **There:** three of them; then one more, as soon as only one is left.
+- **The turn:** two kinds in hand hold two of them, and the landing is for the third.
+
 ### 13. The Play, Again (`a3-rewrite`, ramp; comes back after The Play)
 > **Wipe out while both of them stand, and you win.**
 - **On the stage:** the cart again, its scenery up backwards and the props all over. She goes over, they gasp, somebody
@@ -1128,25 +1113,17 @@ hers. Felling one in a turn without his kind leaves 25 coin and lets no debt go;
   stepped in took 10 coin.
 
 ### 15. The Stairs of Old (`a3-famous`, stairs)
-> **Beat your best landing at a plain fight. Until then each landing hits you for 30.**
+> **Beat your best landing at a plain fight, and a card of it is Fixed.**
 - **On the stage:** she rides the low wall down the side of twelve steps that everybody has seen a picture of. Named
   first: the `wall`, full of scratched names, a number after each. There is a chisel, and hers goes up a line with the
   new number.
-- **The rule:** once, while both stand: a landing bigger than her biggest at an ordinary fight of this run. The board
+- **The rule:** once, all fight: a landing bigger than her biggest at an ordinary fight of this run. The board
   has the number.
-- **It asks:** a hit of 30 (20) for each landing until one beats the number, which Block meets; it is open all fight.
-- **As he steps in** he has seen it all before: in her next turn a trick of the same kind as the one before it scores
-  nothing.
 - **Why:** everybody who has ever skated it has put a number on that wall, and hers is on it already.
 - **Pays:** a Fix, for one of the cards she did it with.
-- **There:** a Gallery Attendant (211) and a Long Mask (236), then an Attendant, then a Long Mask.
+- **There:** a Gallery Attendant and a Forewarned Spear, then an Attendant, a Spear and an Attendant, one after another.
 - **The turn:** *a grind deck* has 1,029 and 1,209 on the wall. *A mixed deck* has 218 and 246 on it. Land now for one
   of them, or ride and beat it tomorrow. A deck that did one great thing once has to do it again.
-- **Clears on turn 1:** 447, and has the biggest number to beat.
-- **Counted:** four hands in ten can on turn 1, one more in ten a turn later.
-- **Changed:** "a card of the offer comes Fixed" is what the Two Bidders pay, one or two fights away. This is about her
-  own line, so it pays that.
-- **Rows:** 6 without, 4 with. A new number in six of twelve. Dearest: 20 of 40 health, where it was 34.
 
 ### The hard two (`a3-oath`, `a3-private`)
 
@@ -1154,17 +1131,10 @@ By Act 3 her energy stops being a limit, and two cards can be a line far too big
 each has a price on the line itself. It stands on the thing from before her first card, it ticks as she plays, and a turn of
 twenty tricks is allowed. The numbers are in one place (`mechanics/line/spots-hard.ts`).
 
-- **The Oathless.** "Every five tricks on your bar hit you for 16 as your turn ends, up to 48." The stone hand shuts a
-  finger for each trick on her bar, those the worm holds too, and as her turn ends, landed or ridden, its fists come down
-  together, three of them at the most, as one blow, and Block meets it (until 1 January 2027 they were 4 each, and the second went through her Block). The
-  landing that wins the fight comes before them. **`FIST` makes it harder**: at 6 and through Block,
-  against knights of 110 health who called each other, careful decks lost 47 health a fight, and at 0 they lost 14.
-  *On the stage:* `hand` shuts, `fist` comes down.
-- **Its knights, one after another.** The first offers his pen; each after him has his Great Swing over his head as he comes in.
-- **Counted** (16 decks at the door of Act 3's boss, a careful player, Hard, 2026-12-23): 9.8 health and 4.2 turns with four
-  knights who did the same, 15.8 and 5.4 turns so; the middle one 8 and 15; the dearest 36 and 32. Six decks that
-  break the game: 1.5 and 4.2 turns, then 11.7 and 5.2, none lost. Tried: every fist past
-  the second going through her Block. A bar of 74 tricks lost 48 health a turn by it, and that deck was dead on turn 2.
+- **The Oathless.** "Every second turn the stone fist hits you for 32. Five tricks in your line hold it open." At the end of turns 2, 4, 6 and so on the
+  stone hand closes and comes down, before they act, and Block stops it (22 on Regular). Each trick in her line holds a finger of it open, landed or ridden: with five
+  up it can't close. So what a long line does here is help her. **`FIST` makes it harder.** *On the stage:* `hand` shuts by a finger for each she doesn't hold, `fist` comes down.
+- **Its knights.** Four, two of them there at a time. One offers his pen while the other swings.
 - **Load-Bearing.** "For each one you fell, a block of the ceiling hits each of the others for 100." They hold it up between them, so whoever falls
   leaves it to the rest. It comes down as the landing ends, before they act, and can fell them too. **`SLAB` is its number** (65 on Regular).
   *On the stage:* the slab (`cloth`) sags while this line would bring a block of it down.
@@ -1181,7 +1151,7 @@ A room of Act 3 cost a deck that got there nothing in half its meetings: she fel
 Block to spare. So each room asks something of its own (*It asks*, in the entries above), and never the same thing. She can
 go round every one of them, and LAND and RIDE ON say the sum before she presses. Until 1 January 2027 what nine of the
 fifteen asked was a small price in health past her Block, the same every turn. Now it is a real blow in most, which NEXT IN, the sign
-or LAND shows a turn ahead and Block meets ([level.md](level.md#act-3-without-the-small-losses)).
+or LAND shows a turn ahead and Block meets ([level.md](level.md#act-3-two-stand-there-and-a-landing-stops)).
 
 **And whoever steps in does his own trick as he comes** (*As he steps in*, in the entries above; [level.md](level.md) says why and
 has the count): her best kind, her next trick, her hand, her best card, her Block, her coin. The sign of who is next in shows

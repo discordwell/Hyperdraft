@@ -20,7 +20,6 @@ import { drags, heldAt, middleOf, startDrag } from "../../../packages/shell/src/
 import { homeward } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
-import { asText } from "../../../packages/shell/src/theme/text.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTextFactor, useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
@@ -36,7 +35,7 @@ import { useThing } from "./cost.tsx";
 import { lineInTheAir } from "./hand-moves.tsx";
 import { KIND_NAME, LINE_UID, landingAt, landings, sumOf, ultimateWords, useTermTip } from "./line.tsx";
 import type { N, Takes } from "./num.tsx";
-import { Taking, UNSURE, WORSE_INK, WORSE_ON_PAPER } from "./num.tsx";
+import { Taking, UNSURE, WORSE_INK } from "./num.tsx";
 import { GOES_UP, ON_HEAD, hopped, onItsHead } from "./on-head.ts";
 import { CURVE, PACE, pageRate } from "./pace.ts";
 import type { Piece } from "./brought.ts";
@@ -107,8 +106,6 @@ export type LineChip = {
   readonly closes?: { readonly n: number; readonly by: number };
   /** What it waits for before it does what it says of a landing or a ride, and how much of that there is. */
   readonly asks?: { readonly of: "third" | "grip"; readonly has: number; readonly asks: number };
-  /** What the line as it stands costs her of it, were it landed. */
-  readonly loses?: { readonly glyph: GlyphName; readonly says: string };
   /** The Fine Print keeps the place on it with a finger: how many times what it is worth he hits for. */
   readonly finger?: number;
   /** The free card the Limpet turns it into as this turn ends. */
@@ -145,7 +142,6 @@ function chipWords(t: LineChip): TipWords {
     ...(t.says === undefined ? [] : [t.says]),
     ...(t.asks === undefined ? [] : [asksWords(t.asks)]),
     ...(t.framed === undefined ? [] : [`Stuck to ${t.framed}: it counts only if you land there.`]),
-    ...(t.loses === undefined ? [] : [t.loses.says]),
     ...(t.finger === undefined ? [] : [`The Fine Print has its finger on it: it hits you for ${numberWord(t.finger)} times what this trick is worth.`]),
     ...(t.turns === undefined ? [] : [t.turns === t.name ? "As this turn ends the Limpet makes it free." : `As this turn ends the Limpet turns it into a free ${t.turns}.`]),
   ];
@@ -203,7 +199,7 @@ function stuckLay(t: LineChip, w: number, text = 1) {
   // What it waits for is counted over the signs, and is as small as it may be there: under it no sign is seen, nor which of them a ride takes.
   const waits = !apart && counted(t) !== undefined;
   const foot = Math.min(px, waits ? 13 : Math.round(h * 0.54));
-  const fixed = t.fixed === true, after = fixed && t.loses === undefined && wide(8) + PLUS.after <= inside(w);
+  const fixed = t.fixed === true, after = fixed && wide(8) + PLUS.after <= inside(w);
   sign = Math.min(Math.round(13 * text), h - foot - 1 - (waits ? ASKS.least + 1 : fixed && !after ? PLUS.least : 0));
   while (sign > 8 && wide(sign) > (after ? inside(w) - PLUS.after : room)) sign--;
   const size = after ? PLUS.after : Math.max(PLUS.least, Math.min(PLUS.after, h - foot - 1 - sign)), plus = { size, left: after || plusRight(t) ? inside(w) - size : 0 };
@@ -214,9 +210,9 @@ const PLUS = { after: 11, least: 8 } as const;
 /** How large it is written what it waits for (`Asks`), and at the least. */
 const ASKS = { most: 14, least: 11 } as const;
 /** What is counted on it of what it waits for (`Asks`), where nothing else stands in that corner. */
-const counted = (t: LineChip): LineChip["asks"] => (t.loses === undefined && t.had === undefined ? t.asks : undefined);
-/** The + of a fixed card lies at the right of what is seen of it, on every card of the line, but where something else of it stands there: what it loses, or its closing hit. */
-const plusRight = (t: LineChip): boolean => counted(t) !== undefined || (t.loses === undefined && t.closes === undefined);
+const counted = (t: LineChip): LineChip["asks"] => (t.had === undefined ? t.asks : undefined);
+/** The + of a fixed card lies at the right of what is seen of it, on every card of the line, but where something else of it stands there: its closing hit. */
+const plusRight = (t: LineChip): boolean => counted(t) !== undefined || t.closes === undefined;
 
 /** A stale trick is worn: the ink rubbed thin, more so the staler it is. */
 const wornLook = (share: number): CSSProperties => ({ opacity: 0.35 + 0.5 * share, backgroundImage: "repeating-linear-gradient(115deg, transparent 0 5px, var(--ink) 5px 6px)" });
@@ -283,16 +279,11 @@ export function Stuck(props: { readonly card: LineChip; readonly room?: number; 
         {beside && put}
         {adds.map(({ text, ink }) => <span key={ink} style={{ color: ink, whiteSpace: "nowrap" }}>{text}</span>)}
       </span>
-      {t.had !== undefined && t.loses === undefined && <span data-had={t.had} style={{ position: "absolute", top: 1, left: 1, padding: "0 3px", borderRadius: 2, background: "var(--ink)", color: "var(--game-bone)", fontSize: 15, textDecoration: "line-through", textDecorationColor: "var(--hot)", textDecorationThickness: 2 }}>+{figure(t.had)}</span>}
+      {t.had !== undefined && <span data-had={t.had} style={{ position: "absolute", top: 1, left: 1, padding: "0 3px", borderRadius: 2, background: "var(--ink)", color: "var(--game-bone)", fontSize: 15, textDecoration: "line-through", textDecorationColor: "var(--hot)", textDecorationThickness: 2 }}>+{figure(t.had)}</span>}
       {waits !== undefined && <Asks {...waits} room={seen - (t.fixed === true ? PLUS.after : 0)} stays={props.stays === true && waits.has < waits.asks} least={!beside && !apart} />}
-      {t.closes !== undefined && t.loses === undefined && <span style={{ position: "absolute", top: 1, right: CARD.w - room + 1 }}><ClosingHit n={t.closes.n} by={t.closes.by} h={17} /></span>}
-      {t.finger !== undefined && t.loses === undefined && <span data-finger={t.finger} style={{ position: "absolute", top: 0, right: CARD.w - room, display: "inline-flex", alignItems: "center", padding: "1px 2px", borderBottomLeftRadius: 3, background: "var(--ink)", color: "var(--game-gods)" }}><Glyph name="mark-hands" size={13} />×{t.finger}</span>}
-      {t.loses !== undefined && (
-        <span data-loses={t.loses.glyph} style={{ position: "absolute", top: 0, right: 0, display: "inline-flex", alignItems: "center", gap: 1, padding: "1px 3px", borderBottomLeftRadius: 3, background: "var(--paper)", color: WORSE_ON_PAPER, fontSize: asText(13) }}>
-          <Glyph name={t.loses.glyph} size={13} />
-        </span>
-      )}
-      {t.turns !== undefined && t.loses === undefined && (
+      {t.closes !== undefined && <span style={{ position: "absolute", top: 1, right: CARD.w - room + 1 }}><ClosingHit n={t.closes.n} by={t.closes.by} h={17} /></span>}
+      {t.finger !== undefined && <span data-finger={t.finger} style={{ position: "absolute", top: 0, right: CARD.w - room, display: "inline-flex", alignItems: "center", padding: "1px 2px", borderBottomLeftRadius: 3, background: "var(--ink)", color: "var(--game-gods)" }}><Glyph name="mark-hands" size={13} />×{t.finger}</span>}
+      {t.turns !== undefined && (
         <span data-turns={t.turns} style={{ position: "absolute", top: t.closes === undefined ? 0 : 19, right: CARD.w - room, display: "inline-flex", padding: "1px 2px", borderBottomLeftRadius: 3, background: "var(--paper)", color: "var(--ink)" }}>
           <Glyph name="stamped" size={13} />
         </span>
@@ -588,8 +579,7 @@ export function lineWords(v: LineView, cards: readonly LineChip[], tally: Tally,
   if (v.cards.length === 0) return { title: "Your line", line: `${v.points.tricks > 0 ? `${figure(v.points.tricks)} ${v.points.tricks === 1 ? "point is" : "points are"} on it already${v.points.from === undefined ? "" : `, left by ${andList(v.points.from)}`}. ` : ""}Every card you play goes in here. Nothing hits until you land it.` };
   const how = `${lands ? "Drag it onto the one you want to hit to land it there, or ride on." : "Ride on to end your turn."}${ultimateWords(v.stars)}`;
   const named = !each ? "" : ` In it: ${cards.filter((c) => c.comes !== true).map((c) => `${c.name} ${addsWords(c)}${c.stale === undefined ? "" : " (stale)"}${KINDS.some((k) => (c.off?.[k] ?? 0) > 0) ? ` (${kindsSaid(c.off!, "the")} came off your line as you rode on)` : ""}${c.framed === undefined ? "" : ` (${c.framed} has it in a frame: it counts only if you land there)`}`).join(", ")}.`;
-  const loses = cards.find((c) => c.loses !== undefined)?.loses?.says;
-  return { title: `Your line: ${whole(tally.total)}`, line: `${sumSaid(v, tally)}${stopWords(v)}${coin === 0 ? "" : ` It is your longest line yet: landing it gives you ${coin} coin.`}${stayedWords(v.stayed)}${each && v.times.n !== 1 ? ` The ×${figure(v.times.n)} is ${partsSaid(v.times.parts)}.` : ""}${named}${!each || loses === undefined ? "" : ` ${loses}`}${!each || v.counter === null ? "" : ` ${v.counter}.`} ${how}` };
+  return { title: `Your line: ${whole(tally.total)}`, line: `${sumSaid(v, tally)}${stopWords(v)}${coin === 0 ? "" : ` It is your longest line yet: landing it gives you ${coin} coin.`}${stayedWords(v.stayed)}${each && v.times.n !== 1 ? ` The ×${figure(v.times.n)} is ${partsSaid(v.times.parts)}.` : ""}${named}${!each || v.counter === null ? "" : ` ${v.counter}.`} ${how}` };
 }
 
 /** Dark under what lies on the stone. */

@@ -53,11 +53,10 @@ it("a place's count is full where a landing then does what the place asks, and n
 });
 
 // Regression (2026-12-25, somebody new to it): with a plain card alone in the line the Plaza's sign said the price of one trick, and the landing took six times that.
-// (The Plaza has no price since 2027-01-01.)
 it("a place's price is what the landing takes, whatever is on the line", () => {
   const price = (s: GameState): number => Number(trickOf(s).sign.marks.find((m) => m.does === "costs" || m.does === "hits")!.n!.replace("\u2212", ""));
-  const takes = (s: GameState): number => 999 - endTurn(game, s, `land:${standing(s)[0]!.uid}`).state.run.hp;
-  const quiet = edit(game, unhurt(spotFight("a3-blind")), (es) => es.enc.enemies.forEach((e) => void Object.assign(e, { justIn: true, hp: 9000 })));
+  const takes = (s: GameState): number => 999 - endTurn(game, s, `land:${standing(s).at(-1)!.uid}`).state.run.hp;
+  const quiet = edit(game, unhurt(spotFight("a2-seal")), (es) => es.enc.enemies.forEach((e) => void Object.assign(e, { justIn: true, hp: 9000 })));
   const [one, ollie] = held(quiet, ["ollie"]), plain = play(game, one, ollie!).state, tricks = tricksFor(quiet, KINDS.map((k) => [3, k]));
   expect([price(plain), price(tricks)]).toEqual([takes(plain), takes(tricks)]);
 });

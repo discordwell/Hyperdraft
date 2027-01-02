@@ -1,12 +1,12 @@
-// Whoever comes in: who he is and when is told before, and he does nothing to her that turn.
+// Whoever comes in: who he is and when is told before, and he does nothing to her that turn. Whoever stands there acts by himself.
 
 import { expect, it } from "vitest";
-import type { GameState, LogEntry } from "../../../packages/core/src/index.ts";
-import { createLog, legalActions, startEncounter } from "../../../packages/core/src/index.ts";
+import type { EnemyView, GameState, LogEntry, Observation } from "../../../packages/core/src/index.ts";
+import { createLog, legalActions, observe, startEncounter } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { FIGHTS, FIGHT_KEYS, STARTER, fight } from "../content/keys.ts";
+import { FIGHTS, FIGHT_KEYS, STARTER, fight, foe } from "../content/keys.ts";
 import { edit, endTurn, fightOf, flat, lineIn, read } from "./helpers/fight.ts";
-import { spotFight, standing, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
+import { lineFor, spotFight, standing, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
 
 /** The last one of a room felled, so that whoever is next steps in; null where that wins. What the place asks for the landing is given back. */
 function clearsRoom(s: GameState): { readonly before: GameState; readonly after: GameState; readonly came: readonly number[] } | null {
@@ -59,4 +59,38 @@ it("a Bailiff who steps in after others has the health they had", () => {
   const s = edit(game, tricksFor(unhurt(spotFight("a3-early")), [[600, "spin"], [600, "spin"], [600, "grind"]]), (es) => void es.enc.enemies.splice(1)), [last] = standing(s);
   const next = endTurn(game, s, `land:${last!.uid}`).state;
   expect(standing(next).map((e) => [e.uid !== last!.uid, e.hp])).toEqual([[true, last!.hp]]);
+});
+
+// Somebody found him too easy (2027-01-01), and rightly: only his signs hit her, for a trick of theirs, so whoever did nothing was safe with him.
+it("The Great No hits her once and once more for each of his signs that stands, as he shows: more each turn he is left to work, and less for each sign she fells", () => {
+  const him = (s: GameState): EnemyView => (observe(game, s).screen as Extract<Observation["screen"], { readonly view: "encounter" }>).enemies.find((e) => e.enemy === foe("old_no"))!;
+  const shows = (s: GameState): number => him(s).intent!.parts.reduce((n, p) => n + (p.part === "hit" ? p.perHit * p.hits : 0), 0);
+  const his = (xs: readonly LogEntry[], uid: number): readonly LogEntry[] => xs.flatMap((e) => (!("block" in e) ? [] : e.block === "enemyAct" && e.actor === uid ? e.children : his(e.children, uid)));
+  const hits = (s: GameState, end: string): number => flat(his(endTurn(game, s, end).events as unknown as LogEntry[], him(s).uid)).reduce((n, e) => n + (e.e === "hit" ? e.amount : 0), 0);
+  let s = unhurt(spotFight("a1-under-last"));
+  const each = shows(s) / 2, seen: number[] = [];
+  for (let turn = 1; turn <= 5; turn++) {
+    seen.push(shows(s));
+    expect(hits(s, "ride"), `turn ${turn}`).toBe(shows(s));
+    s = unhurt(endTurn(game, s, "ride").state);
+  }
+  expect([each > 0, seen]).toEqual([true, [2, 3, 4, 5, 6].map((n) => n * each)]);
+  const weak = edit(game, s, (es) => es.enc.enemies.forEach((e, i) => void (e.hp = i === 0 ? 1 : 900)));
+  expect(hits(lineFor(weak, 1), `land:${standing(weak)[0]!.uid}`)).toBe(5 * each);
+});
+
+// A line that had grown past anybody's health cleared a room of Act 3 each turn, so nobody there ever made his move, and what hurt her had to be a price on
+// clearing it (2027-01-01). Now a landing stops at each of them in his own way (mechanics/line/habits.ts `STOPS`), and two stand there as long as anybody is to come.
+it.each(["regular", "hard"] as const)("on %s the biggest line there is doesn't keep those of Act 3 from making a move", (difficulty) => {
+  const unmoved: string[] = [];
+  for (const key of FIGHT_KEYS.filter((k) => FIGHTS[k]!.act === 3 && FIGHTS[k]!.tier !== "boss")) {
+    let s: GameState = unhurt(fightOf(game, fight(key), STARTER, { difficulty, act: 3 })), moved = 0;
+    for (let turn = 1; turn <= 12 && s.screen.screen === "encounter"; turn++) {
+      const line = tricksFor(s, [[9_000_000, "spin"]]), { state, events } = endTurn(game, line, viewOf(line).lands[0]!.payload);
+      moved += (events as unknown as LogEntry[]).flatMap((e) => ("block" in e ? [e, ...e.children] : [e])).filter((e) => "block" in e && e.block === "enemyAct" && flat(e.children).some((x) => x.e === "hit")).length;
+      s = state.screen.screen === "encounter" ? unhurt(state) : state;
+    }
+    if (moved === 0 || s.screen.screen === "encounter") unmoved.push(key);
+  }
+  expect(unmoved).toEqual([]);
 });

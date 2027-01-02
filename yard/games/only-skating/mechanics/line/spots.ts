@@ -15,14 +15,13 @@ import { capitalize, caseDef, caseSlots, emitMech, enemyByUid } from "../../../.
 import { daemonsStanding, debtOf, featsInput, godsWatch } from "../state.ts";
 import { settle } from "../feats.ts";
 import { IN_THE_AIR, daemonOut, daemonTraits, moreOfHis } from "./daemons.ts";
-import { arrives, comesToMuch } from "./arrives.ts";
 import { barLands, withFirst } from "./bar.ts";
 import { evenShare } from "./data.ts";
 import { numberWord } from "./say.ts";
 import { owesFor, paysFor, priceTag } from "./priced.ts";
 import type { CardKey, FoeKey, PartKey } from "../../content/keys.ts";
 import { foe } from "../../content/keys.ts";
-import type { ActMark, ActMarks, BarRead, CaseLine, Kind, Landing, LineCard, LineState, Priced, SpotArrival, SpotDid, SpotDone, SpotFigure, SpotNet, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
+import type { ActMark, ActMarks, BarRead, CaseLine, Kind, Landing, LineCard, LineState, Priced, SpotDid, SpotDone, SpotFigure, SpotNet, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { SPOTS1 } from "./spots1.ts";
 import { SPOTS2 } from "./spots2.ts";
@@ -31,7 +30,7 @@ import { SPOTS4 } from "./spots4.ts";
 import { HARD_SPOTS } from "./spots-hard.ts";
 import { BOSS_SPOTS } from "./spots-bosses.ts";
 import type { Falls, Rises, Says, SpotAt, SpotBlow, SpotEnd, SpotHeard, SpotMoment, SpotRow } from "./spot-verbs.ts";
-import { HE_STRIKES, LICENCE_TRAIT, TIP_PARTS, callOff, gateOf, greatest, heHitsHer, holdsMark, homeTrait, isHard, keepingOut, kindOf, lost, marksIn, moved, pastShut, payOf, placeCostsHer, placeHits, placeHitsHer, saysLost, showing, stepped, theirs, useMark, waits, walkOff } from "./spot-verbs.ts";
+import { HE_STRIKES, LICENCE_TRAIT, TIP_PARTS, callOff, gateOf, greatest, heHitsHer, holdsMark, homeTrait, isHard, keepingOut, kindOf, lost, marksIn, moved, pastShut, payOf, placeCostsHer, placeHits, placeHitsHer, saysLost, showing, theirs, useMark, waits, walkOff } from "./spot-verbs.ts";
 
 /** A fight's row by its key ("a2-gap"), or null for one with no trick. */
 export const rowOf = (key: string): SpotRow | null => SPOTS1[key] ?? SPOTS2[key] ?? SPOTS3[key] ?? SPOTS4[key] ?? HARD_SPOTS[key] ?? BOSS_SPOTS[key] ?? null;
@@ -117,14 +116,11 @@ export const landCost = (es: EncSim, s: LineState, cost: SpotBlow | null): void 
   else if (cost !== null) placeCostsHer({ es, s }, cost.n);
 };
 
-/** What whoever steps into the cleared room hits her for as he comes, by the place's own rule, or null where it has none. */
-export function swingsHere(es: EncSim, s: LineState, landing: Landing | null): SpotBlow | null {
-  const at = here(pastShut(es, landing), s);
-  return at?.row.swings?.(at, landing) ?? null;
-}
-
 /** Whether whoever is next steps in here as soon as only one of them is left. */
-export const spotBeside = (es: EncSim, s: LineState): boolean => isHard(es) && here(es, s)?.row.beside === true;
+export const besideOn = (row: Pick<SpotRow, "beside"> | null | undefined, hard: boolean): boolean => row?.beside === "always" || (hard && row?.beside === "hard");
+export const spotBeside = (es: EncSim, s: LineState): boolean => besideOn(here(es, s)?.row, isHard(es));
+/** Whether two stand here as long as anybody is to come, so that one who has just come in gets company at once. */
+export const spotInTwos = (es: EncSim, s: LineState): boolean => here(es, s)?.row.beside === "always";
 /** In the fight of one of the gods' at his own stop, the next lot steps in as every so manieth turn ends, whoever still stands. */
 const EVERY = 2;
 /**
@@ -141,48 +137,17 @@ export const spotComes = (es: EncSim, s: LineState, n: number, goesOn: boolean):
 /** Whether what he then does goes by his place among them. */
 export const spotByPlace = (es: EncSim, s: LineState): boolean => here(es, s)?.row.byPlace === true;
 
-/** What each of those who step into the cleared room does besides, by the place's rule, or null where they do nothing but hit. */
-export function arrivesHere(es: EncSim, s: LineState, landing: Landing | null): SpotArrival | null {
-  const at = here(pastShut(es, landing), s);
-  return at?.row.arrives?.(at, landing) ?? null;
-}
-/** What the landing being dealt has them do, asked before its blow while the line lay there; undefined outside one. */
-let bringing: SpotArrival | null | undefined;
-/** Deals a landing's blow with what it has those do who step in on it already settled. */
-export function bringingIn<T>(es: EncSim, s: LineState, landing: Landing, deals: () => T): T {
-  const before = bringing;
-  bringing = arrivesHere(es, s, landing);
+/** Whether a landing is coming down now. */
+export const landsNow = (): boolean => comesDown > 0;
+let comesDown = 0;
+/** Deals a landing's blow, with whoever it keeps out kept out. */
+export function bringsDown<T>(landing: Landing, deals: () => T): T {
+  comesDown += 1;
   try {
     return keepingOut(landing, deals);
   } finally {
-    bringing = before;
+    comesDown -= 1;
   }
-}
-/** Whether a landing is coming down now. */
-export const landsNow = (): boolean => bringing !== undefined;
-/**
- * The others have had their turn: whoever stepped in this one does what he came to do. What the landing itself is to pay
- * for the room (`paid`) is asked by another where he has fallen since.
- */
-export function spotArrivals(es: EncSim, s: LineState): void {
-  const came = s.arrivals ?? [];
-  delete s.arrivals;
-  for (const { who, what } of came) {
-    if (es.enc.outcome !== null) return;
-    const up = es.enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid as number);
-    arrives(es, s, what.paid === true && !up.includes(who) ? (up[0] ?? who) : who, what);
-  }
-}
-/**
- * She lands in the middle of her turn, and it goes on: the coin they want as they step in is taken there and then, for they
- * may fall before anybody else moves. Regression (played by hand, 2026-12-28): Cannonball cleared a room of Load-Bearing,
- * LAND the next one, and nobody ever took the coin the first had cost her.
- */
-export function spotTakesCoin(es: EncSim, s: LineState): void {
-  const fees = (s.arrivals ?? []).filter((a) => a.what.does === "fee");
-  if (fees.length === 0) return;
-  s.arrivals = s.arrivals!.filter((a) => !fees.includes(a));
-  for (const { who, what } of fees) if (es.enc.outcome === null) arrives(es, s, who, what);
 }
 
 /** What this end of the turn would do at the spot, or null. Asked with the line still up; it changes nothing. */
@@ -471,14 +436,6 @@ export const spotKeepsBlock = (es: EncSim, s: LineState, uid: EnemyUid): boolean
 export function spotCame(es: EncSim, s: LineState, uid: EnemyUid): void {
   const at = openAt(es, s);
   at?.row.came?.(at, uid as number);
-  const swing = stepped(es, uid as number) ? swingsHere(es, s, null) : null;
-  if (swing !== null && swing.n > 0) {
-    if (swing.noHit === true) placeCostsHer({ es, s }, swing.n);
-    else heHitsHer(es, uid as number, swing.n);
-  }
-  const what = !stepped(es, uid as number) ? null : bringing === undefined ? arrivesHere(es, s, null) : bringing;
-  if (what?.paid === true && (bringing === undefined || s.arrivals?.some((a) => a.what === what) === true)) return;
-  if (what !== null && comesToMuch(what) && es.enc.outcome === null) s.arrivals = [...(s.arrivals ?? []), { who: uid as number, what }];
 }
 
 /** The move one of them shows for the turn to come, and his attack, as the place has them. */
@@ -571,9 +528,8 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
   if (row === null) return null;
   const at: SpotAt = { es, s, now };
   const open = now.state === "open";
-  const still = now.state === "gone" ? (row.still?.(at) ?? null) : null;
   const note = open ? (row.note?.(at) ?? null) : null;
-  const own = open ? row.now?.(at) : still === null ? undefined : { says: still, rule: still };
+  const own = open ? row.now?.(at) : undefined;
   return {
     key: now.key,
     here: row.foes === true ? "foes" : row.place === true && (row.does === undefined || row.byItself === true) && row.good === undefined ? "place" : "trick",
@@ -586,12 +542,11 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
     good: open && row.good?.(at) === true,
     says: own?.says ?? said(row.says, isHard(es)),
     rule: own?.rule ?? said(row.more ?? row.rule, isHard(es)),
-    still: still !== null,
     pays: (open ? row.paysNow?.(at) : undefined) ?? row.pays,
     ...(open && row.net !== undefined ? { net: row.net(at) } : {}),
     chalked: open ? (row.chalked?.(at) ?? []) : [],
     who: open ? (row.who?.(at) ?? []) : [],
-    sign: priced(row, isHard(es), at, open ? row.sign(isHard(es), at) : { marks: still === null ? [] : row.sign(isHard(es), at).marks.filter((m) => m.does === "costs" || m.does === "hits") }),
+    sign: priced(row, isHard(es), at, open ? row.sign(isHard(es), at) : { marks: [] }),
   };
 }
 

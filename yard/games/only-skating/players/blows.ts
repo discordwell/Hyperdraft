@@ -27,6 +27,7 @@ import { game } from "../content/index.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { daemonsStanding } from "../mechanics/state.ts";
 import type { DebtRun } from "../mechanics/types.ts";
+import { landingUntold } from "../mechanics/line/landing.ts";
 import { tricksOf } from "../mechanics/line/spot-verbs.ts";
 import { playerBy } from "./last-park.ts";
 import { lineOf } from "./record.ts";
@@ -36,8 +37,8 @@ import { startOn } from "./spots.ts";
 export type Door = { readonly seed: number; readonly act: number; readonly difficulty: Difficulty; readonly player: string; readonly state: GameState };
 /** One loss of health or one hit met: the turn, what did it, the health it took, what Block took of it, and whether it went past Block. */
 export type Blow = { readonly t: number; readonly by: string; readonly n: number; readonly met: number; readonly past: boolean };
-/** How a turn of hers ended: landed, ridden or left, the Block she had then, and the tricks on her line. */
-export type End = { readonly t: number; readonly by: "land" | "ride" | "stay"; readonly block: number; readonly tricks: number };
+/** How a turn of hers ended: landed, ridden or left, the Block she had then, the tricks on her line, how much a landing was for, and how many stood there and how many of them were left after their turn. */
+export type End = { readonly t: number; readonly by: "land" | "ride" | "stay"; readonly block: number; readonly tricks: number; readonly deals: number; readonly stood: number; readonly left: number };
 export type Fought = { readonly fight: string; readonly tier: string; readonly hpIn: number; readonly hpOut: number; readonly maxHp: number; readonly turns: number; readonly won: boolean; readonly owed: number; readonly blows: readonly Blow[]; readonly ends: readonly End[] };
 /** An act played from its door, or a room fought there (`room`). */
 export type Played = { readonly seed: number; readonly act: number; readonly difficulty: Difficulty; readonly player: string; readonly debts: string; readonly shuffle: number; readonly room?: string; readonly came: number; readonly left: number; readonly maxHp: number; readonly alive: boolean; readonly fights: readonly Fought[]; readonly secs: number; /** Past the limit before it ended. */ readonly gaveUp?: true };
@@ -132,10 +133,11 @@ function owingNobody(state: GameState): GameState {
   return { ...state, run: { ...state.run, mech: { ...state.run.mech, debt: { ...debt, owed: [], letGo: [...debt.letGo, ...debt.owed.map((d) => d.id)] } } } } as GameState;
 }
 
-function endOf(state: GameState, payload: string | undefined): End | null {
+function endOf(state: GameState, payload: string | undefined, to: GameState): End | null {
   if (state.screen.screen !== "encounter") return null;
-  const line = lineOf(state);
-  return { t: state.screen.enc.turn, by: payload?.startsWith("land") === true || payload === "thing" ? "land" : line !== null && line.cards.length > 0 ? "ride" : "stay", block: state.screen.enc.player.block, tricks: line === null ? 0 : tricksOf(line).length };
+  const line = lineOf(state), es = encSim({ game, state, log: createLog(false) }), on = /^land:(\d+)$/.exec(payload ?? "")?.[1];
+  const stood = state.screen.enc.enemies.map((e) => e.uid), after = to.screen.screen === "encounter" ? new Set(to.screen.enc.enemies.map((e) => e.uid)) : new Set();
+  return { t: state.screen.enc.turn, by: payload?.startsWith("land") === true || payload === "thing" ? "land" : line !== null && line.cards.length > 0 ? "ride" : "stay", block: state.screen.enc.player.block, tricks: line === null ? 0 : tricksOf(line).length, deals: line === null || on === undefined ? 0 : landingUntold(es, line, Number(on)).deals, stood: stood.length, left: stood.filter((uid) => after.has(uid)).length };
 }
 
 function act(state: GameState, bot: Bot): readonly [to: GameState, blows: readonly Blow[], end: End | null] {
@@ -143,7 +145,7 @@ function act(state: GameState, bot: Bot): readonly [to: GameState, blows: readon
   if (l === null) throw new Error("the player chose what is not legal");
   const { out: r, stacks } = watched(() => step(game, state, l.action, { events: true }));
   if (!r.ok) throw new Error("a legal action was rejected");
-  return [r.state, blowsOf(state, r.events, stacks), l.action.t === "endTurn" ? endOf(state, l.action.payload) : null];
+  return [r.state, blowsOf(state, r.events, stacks), l.action.t === "endTurn" ? endOf(state, l.action.payload, r.state) : null];
 }
 
 export function gather(runSeed: number, no: number, difficulty: Difficulty, player: string, bot: Bot): Door | null {
