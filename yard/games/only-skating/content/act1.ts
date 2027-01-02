@@ -350,6 +350,9 @@ export const SPOT_KINDS: Readonly<Record<string, readonly Kind[]>> = {
 /** The Field Kitchen and The Crater: plain fights whose own rules hold her there for some turns, so their men hit with every move as with their first (act2.ts). */
 const HOLDS_HER: ReadonlySet<string> = new Set(["a2-pots", "a2-bowl"]);
 
+/** Load-Bearing: a hard fight of Act 3's ordinary men, who hit there as hard as anywhere. */
+const AS_EVER = "a3-private";
+
 /**
  * A fight's line data (types.ts `CaseLine`): its spot's shape and kinds, the spot's own trick where it has
  * a row in the table (mechanics/line/spots.ts), bare floor in a new player's first fight, the Ultimate bonus where it stands, the Last Park. A spot whose first kind is not its shape's, or that wears a kind twice, fails as the pack loads.
@@ -361,7 +364,7 @@ export function spotOf(key: string, kinds: readonly Kind[] | undefined = SPOT_KI
   const free = rowOf(key)?.priced;
   if (free !== undefined && free !== kinds[0]) throw new Error(`content: ${key} is a ${f.spot}, made for ${kinds[0]}, and its price tag lets ${free} go for nothing`);
   if (f.act === 4) return { spot: f.spot, kinds, ultimate: "always", park: true, trick: key };
-  const even = f.tier === "normal" && !HOLDS_HER.has(key) ? null : evenOf(f.act);
+  const even = (f.tier === "normal" && !HOLDS_HER.has(key)) || key === AS_EVER ? null : evenOf(f.act);
   return { spot: f.spot, kinds, ...(rowOf(key) !== null ? { trick: key } : key === NEWCOMER ? { bare: true as const } : {}), ...(even === null ? {} : { even }) };
 }
 
