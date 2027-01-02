@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { VEILS } from '../../../../packages/shell/src/cinema/faint.ts';
 import type { Pt } from './materials.ts';
-import { sculpt, type Body, type Shape } from './sculpt.ts';
+import { sculpting, type Body, type Making, type Shape } from './sculpt.ts';
 import { FIVE_AT, FIVE_PARTS, held, past, type Five } from './tricks.ts';
 
 /**
@@ -76,7 +76,7 @@ const wristBody = (fore: T.Quaternion): readonly Shape[] => [-1, 1].map((s): Sha
   return { a: at(s*1.2, .2), b: at(s*1.45, -7), ra: 1.72, rb: 2.05, bone: BONE.fore };
 });
 
-function openHand(fore: T.Quaternion): T.BufferGeometry {
+function openHand(fore: T.Quaternion): Making<T.BufferGeometry> {
   const joints = FINGERS.map(f => chain(f, [.1, .1, .07]));
   const thumb: readonly Pt[] = [[2.1, 1.7, .7], [4.7, 4.9, 1.7], [6.75, 7.5, 2.05], [7.9, 9.9, 1.95]];
   const thumbBody: Body = { k: .6, of: [
@@ -84,7 +84,7 @@ function openHand(fore: T.Quaternion): T.BufferGeometry {
     { a: thumb[2]!, b: thumb[3]!, ra: 1.14, rb: .8, bone: BONE.tip }, { at: [7.35, 8.8, 2.35], r: [.95, 1.35, .75], turn: [0, 0, -.44], bone: BONE.tip },
   ] };
   const creases = FINGERS.flatMap((f, i) => [1, 2].map(j => ({ at: joints[i]![j]!, up: way(f.spread, .2), r: f.thick[j]! })).concat([{ at: add(joints[i]![0]!, way(f.spread, 0), 1.25), up: way(f.spread, 0), r: f.thick[0] }]));
-  return sculpt(
+  return sculpting(
     { k: 1.5, of: [{ k: 1.6, of: palmBody() }, { k: 1, of: wristBody(fore) }, { k: .12, of: FINGERS.map((f, i) => fingerBody(f, i, joints[i]!, true)) }, thumbBody] },
     { cell: .2, shade: 1.1, blend: .8, carve: (x, y, z) => {
       let c = 0;
@@ -99,7 +99,7 @@ function openHand(fore: T.Quaternion): T.BufferGeometry {
     } });
 }
 
-function fistHand(): T.BufferGeometry {
+function fistHand(): Making<T.BufferGeometry> {
   const joints = FINGERS.map((f, i) => chain({ ...f, x: f.x*.93, long: [f.long[0]*.97, f.long[1], f.long[2]] }, [1.42, 1.72, 1.05], [.05, .01, -.04, -.09][i]!));
   const thumb: readonly Pt[] = [[2.5, 2.2, 1.2], [4.5, 5.2, 3], [3.7, 7.1, 5.35], [1.35, 7.35, 6.15]];
   const thumbBody: Body = { k: .5, of: [
@@ -108,7 +108,7 @@ function fistHand(): T.BufferGeometry {
   ] };
   // The knuckles stand up in a row, a hollow between each two.
   const knuckles = joints.map((j, i): Shape => ({ at: add(j[0]!, [0, .35, -.25]), r: [FINGERS[i]!.thick[0]*1.02, 1.02, 1.1] }));
-  return sculpt(
+  return sculpting(
     { k: 1.1, of: [{ k: 1.3, of: palmBody().slice(0, 6) }, { k: 1, of: wristBody(new T.Quaternion()) }, { k: .1, of: joints.map((j, i) => ({ k: .35, of: [fingerBody(FINGERS[i]!, i, j, false), knuckles[i]!] })) }, thumbBody] },
     { cell: .2, shade: 1.2 });
 }
@@ -117,7 +117,7 @@ function fistHand(): T.BufferGeometry {
 const LONG = 46;
 /** Where along it the light takes the arm: gold up to the first, gone after the second. */
 const LIT = [LONG*.42, LONG*.72] as const;
-const forearm = (): T.BufferGeometry => sculpt({ k: 2.4, of: [
+const forearm = (): Making<T.BufferGeometry> => sculpting({ k: 2.4, of: [
   { a: [-1.2, -1.5, -.1], b: [-1.9, -LONG, -.2], ra: 1.9, rb: 4.1 }, { a: [1.2, -1.5, -.1], b: [2.1, -LONG, .1], ra: 1.95, rb: 4.3 },
   { a: [2.3, -8, .5], b: [3.3, -26, .6], ra: 1.5, rb: 2.9 }, { a: [-2, -9, .7], b: [-3, -24, .9], ra: 1.4, rb: 2.7 }, { a: [.3, -6, 1.2], b: [.2, -25, 1.9], ra: 1, rb: 2.4 },
 ] }, { cell: .55, shade: 3 });
@@ -147,9 +147,26 @@ function bracer(): T.BufferGeometry {
   return geo;
 }
 
-let bodies: { readonly bent: T.BufferGeometry; readonly open: T.BufferGeometry; readonly fist: T.BufferGeometry; readonly arm: T.BufferGeometry; readonly cuff: T.BufferGeometry; readonly wheel: T.BufferGeometry; readonly coin: T.BufferGeometry } | null = null;
-/** Sculpted once a page, whatever number of fights it draws. */
-const made = () => bodies ??= { bent: openHand(WAYS.golden_five.fore), open: openHand(WAYS.fist_bump.fore), fist: fistHand(), arm: forearm(), cuff: bracer(), wheel: solid(new T.TorusGeometry(.78, .34, 10, 26)), coin: solid(new T.CylinderGeometry(1, 1, .28, 22)) };
+type Bodies = { readonly bent: T.BufferGeometry; readonly open: T.BufferGeometry; readonly fist: T.BufferGeometry; readonly arm: T.BufferGeometry; readonly cuff: T.BufferGeometry; readonly wheel: T.BufferGeometry; readonly coin: T.BufferGeometry };
+function* making(): Making<Bodies> {
+  return { bent: yield* openHand(WAYS.golden_five.fore), open: yield* openHand(WAYS.fist_bump.fore), fist: yield* fistHand(), arm: yield* forearm(), cuff: bracer(), wheel: solid(new T.TorusGeometry(.78, .34, 10, 26)), coin: solid(new T.CylinderGeometry(1, 1, .28, 22)) };
+}
+let bodies: Bodies | null = null, work: Making<Bodies> | null = null;
+/** So long a frame of the stage gives to it, ms. */
+const A_FRAME = 4;
+/**
+ * Sculpted once a page, whatever number of fights it draws, `ms` of it now; null until it is done. Regression (a phone's processor,
+ * 2027-01-02): made all at once as she was first put on a stage, it stood the title still for four and a half seconds just as one
+ * would have pressed REGULAR, and nobody sees it before a line of five tricks.
+ */
+function sculptsOn(ms: number): Bodies | null {
+  const till = performance.now()+ms;
+  while (bodies === null) {
+    const it = (work ??= making()).next();
+    if (it.done) { bodies = it.value; work = null; } else if (performance.now() >= till) return null;
+  }
+  return bodies;
+}
 function solid(g: T.BufferGeometry) {
   g.setAttribute('ao', new T.BufferAttribute(new Float32Array(g.getAttribute('position').count).fill(1), 1));
   return g;
@@ -293,10 +310,23 @@ export type GoldenHand = {
 };
 
 export function goldenHand(): GoldenHand {
-  const b = made(), root = new T.Group();
+  const root = new T.Group();
   root.name = 'golden-hand';
   // Not hers to be measured by: it is out of sight till it is asked for, or warmed.
   root.visible = false;
+  let stands: GoldenHand['show'] | null = null;
+  return { root, show(five, at, time) {
+    if (stands) return stands(five, at, time);
+    // A little with every picture, and the rest of it at once where the moment is there first.
+    if (five === null && time <= 0) return;
+    const b = sculptsOn(five === null ? A_FRAME : Infinity);
+    if (b === null) return;
+    stands = standing(root, b);
+    if (five !== null) stands(five, at, time);
+  } };
+}
+/** All of it under `root`, and how it is shown. */
+function standing(root: T.Group, b: Bodies): GoldenHand['show'] {
   const hand = gold(), metal = gold(LIT), purse = gold();
   const arm = new T.Group();
   // An open hand bends at each finger's root and middle, the thumb's two, and the wrist.
@@ -393,7 +423,7 @@ export function goldenHand(): GoldenHand {
     coins.instanceMatrix.needsUpdate = true;
   }
   show(null, 0, 0);
-  return { root, show };
+  return show;
 }
 const COINS = 20;
 const set = (m: T.ShaderMaterial, on: number, time: number) => { m.uniforms['on']!.value = on; m.uniforms['time']!.value = time; };

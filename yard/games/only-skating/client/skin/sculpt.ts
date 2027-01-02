@@ -82,8 +82,10 @@ export type Sculpture = {
   readonly blend?: number;
 };
 
+/** A body in the making: it stops after every little piece of work (well under a millisecond of it on a desk), for whoever asks to go on when he likes. */
+export type Making<T> = Generator<undefined, T, undefined>;
 /** Meshes a body: `position`, `normal`, `ao` (1 open, 0 deep in a fold), and `skinIndex` and `skinWeight` by its shapes' bones. */
-export function sculpt(body: Body, { cell, carve, cut, shade = cell*5, blend = cell*4 }: Sculpture): T.BufferGeometry {
+export function* sculpting(body: Body, { cell, carve, cut, shade = cell*5, blend = cell*4 }: Sculpture): Making<T.BufferGeometry> {
   const tree = nodeOf(body), all = leaves(tree), reach = reachOf(tree), uncut = field(tree);
   const whole: Field = cut ? (x, y, z) => Math.max(uncut(x, y, z), cut(x, y, z)) : uncut;
   // The box around every shape, found by its distances: march in from far off on each side.
@@ -113,10 +115,13 @@ export function sculpt(body: Body, { cell, carve, cut, shade = cell*5, blend = c
       continue;
     }
     const f = field(prune(tree, new Set(all.filter((_, i) => near[i]! < least+2*R+reach)))!);
-    for (let k = bk; k < Math.min(nz, bk+B); k++) for (let j = bj; j < Math.min(ny, bj+B); j++) for (let i = bi; i < Math.min(nx, bi+B); i++) {
-      const x = o[0]+i*cell, y = o[1]+j*cell, z = o[2]+k*cell;
-      const own = f(x, y, z)+(carve ? carve(x, y, z) : 0);
-      d[at(i, j, k)] = cut ? Math.max(own, cut(x, y, z)) : own;
+    for (let k = bk; k < Math.min(nz, bk+B); k++) {
+      for (let j = bj; j < Math.min(ny, bj+B); j++) for (let i = bi; i < Math.min(nx, bi+B); i++) {
+        const x = o[0]+i*cell, y = o[1]+j*cell, z = o[2]+k*cell;
+        const own = f(x, y, z)+(carve ? carve(x, y, z) : 0);
+        d[at(i, j, k)] = cut ? Math.max(own, cut(x, y, z)) : own;
+      }
+      yield;
     }
   }
   // Surface nets: a point in each cell the skin passes through, a face across each edge it crosses.
@@ -125,6 +130,7 @@ export function sculpt(body: Body, { cell, carve, cut, shade = cell*5, blend = c
   const pos: number[] = [], index: number[] = [], where = new Int32Array(nx*ny*nz).fill(-1);
   const corner = [0, 1, nx, nx+1, nx*ny, nx*ny+1, nx*ny+nx, nx*ny+nx+1];
   for (let k = 0; k < nz-1; k++) for (let j = 0; j < ny-1; j++) for (let i = 0; i < nx-1; i++) {
+    if (i === 0 && j%16 === 0) yield;
     const c = at(i, j, k);
     let inside = 0;
     for (let q = 0; q < 8; q++) if (d[c+corner[q]!]! < 0) inside++;
@@ -145,6 +151,7 @@ export function sculpt(body: Body, { cell, carve, cut, shade = cell*5, blend = c
     if (flip) index.push(a, c, b, a, e, c); else index.push(a, b, c, a, c, e);
   };
   for (let k = 1; k < nz-1; k++) for (let j = 1; j < ny-1; j++) for (let i = 1; i < nx-1; i++) {
+    if (i === 1 && j%16 === 1) yield;
     const c = at(i, j, k), v = d[c]!;
     if (v < 0 !== d[c+1]! < 0) quad(where[c-nx-nx*ny]!, where[c-nx*ny]!, where[c]!, where[c-nx]!, v >= 0);
     if (v < 0 !== d[c+nx]! < 0) quad(where[c-1-nx*ny]!, where[c-1]!, where[c]!, where[c-nx*ny]!, v >= 0);
@@ -154,6 +161,7 @@ export function sculpt(body: Body, { cell, carve, cut, shade = cell*5, blend = c
   const bones = Math.max(0, ...all.map(l => l.bone))+1, skinIndex = new Uint16Array(count*4), skinWeight = new Float32Array(count*4);
   const e = cell*.5;
   for (let p = 0; p < count; p++) {
+    if (p%32 === 0) yield;
     let x = pos[p*3]!, y = pos[p*3+1]!, z = pos[p*3+2]!;
     const f0 = full(x, y, z);
     let gx = full(x+e, y, z)-f0, gy = full(x, y+e, z)-f0, gz = full(x, y, z+e)-f0;
