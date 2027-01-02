@@ -22,8 +22,8 @@ const TITLE = ["title-1", "title-2"] as const, REST = ["rest-1"] as const, BOSS 
 /** Every name there is. */
 export const ALL: readonly string[] = [...TITLE, ...ACTS.flatMap((a) => [...a.up, ...a.grim]), ...REST, ...BOSS];
 
-/** Where the page stands. `stop`: the stop of the map she is at; `hard`: her fight there is a hard one, or the act is far on; `boss`: a boss's fight, and his gate before it. */
-export type Stands = { readonly page: PageKind; readonly act: number | null; readonly stop: string | null; readonly hard: boolean; readonly boss: boolean };
+/** Where the page stands. `stop`: the stop of the map she is at; `hard`: her fight there is a hard one, or the act is far on; `boss`: a boss's fight, and his gate before it; `nears`: what has a song of its own and is the next she may come to. */
+export type Stands = { readonly page: PageKind; readonly act: number | null; readonly stop: string | null; readonly hard: boolean; readonly boss: boolean; readonly nears: "rest" | "boss" | "act" | null };
 
 /** Whose songs are heard: the title's, those of an act, of a Rest, or of a boss. Each is one of the page's beds. */
 export type Whose = "title" | "act1" | "act2" | "act3" | "act4" | "rest" | "boss";
@@ -48,7 +48,7 @@ export function lists(o: { readonly here: (song: string) => boolean; readonly ch
   };
   const after = (whose: Whose, before: string | undefined): string | null => {
     const { up, grim } = songs(whose);
-    return far && whose.startsWith("act") && grim.length > 0 && !grim.includes(before!) ? one(grim, before) : one(up.length > 0 ? up : grim, before);
+    return far && act !== null && whose === ofAct(act) && grim.length > 0 && !grim.includes(before!) ? one(grim, before) : one(up.length > 0 ? up : grim, before);
   };
   return {
     /** Whose songs a page hears; null where none are there. */
@@ -79,6 +79,18 @@ export function lists(o: { readonly here: (song: string) => boolean; readonly ch
       if (!then.has(whose)) then.set(whose, after(whose, was.get(whose)));
       const song = then.get(whose) ?? null;
       return song === was.get(whose) ? null : song;
+    },
+    /**
+     * The one song to have here before it is wanted (the owner, 2027-01-02: "we may also want to load the next song in advance!"): of the
+     * place she comes to next, and in a fight, which she is in for a while yet, the next of the same place. Null: nothing else is to come.
+     */
+    soon(s: Stands): string | null {
+      const own = s.act === null ? null : ofAct(s.act), to: Whose | null = s.page === "title" || s.page === "newRun" || s.act === null ? ofAct(1) : s.nears === "act" ? ofAct(s.act + 1) : s.page === "fight" && !s.boss ? null : s.page === "rest" && has("rest") ? own : s.nears !== null && has(s.nears) ? s.nears : null;
+      const of = to ?? own;
+      if (of === null) return null;
+      if (!then.has(of)) then.set(of, after(of, was.get(of)));
+      const song = then.get(of) ?? null;
+      return to === null && song === was.get(of) ? null : song;
     },
     /** Told when the song that is heard is to make way for the next. */
     onTurn: (told: (() => void) | null): void => void (turns = told),

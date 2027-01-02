@@ -70,7 +70,7 @@ it("an act's songs come one after another, none twice in a row, and the grim one
     let n = 0, turned = 0;
     const tune = lists({ here, chance: () => (n = (n * 7 + 3) % 10) / 10 });
     tune.onTurn(() => turned++);
-    return { ...tune, turned: () => turned, on: (page: "title" | "fight" | "run" | "reward" | "rest", act: number | null, stop: string | null, more: object = {}) => tune.hears({ page, act, stop, hard: false, boss: false, ...more }) };
+    return { ...tune, turned: () => turned, on: (page: "title" | "fight" | "run" | "reward" | "rest", act: number | null, stop: string | null, more: object = {}) => tune.hears({ page, act, stop, hard: false, boss: false, nears: null, ...more }) };
   };
   const all = of(() => true), up = /^city-[12]$/, grim = "city-3", hard = { hard: true };
   expect([all.on("title", null, null), all.on("fight", 1, "a"), all.on("reward", 1, "a"), all.on("run", 1, "a")]).toEqual(["title", "act1", "act1", "act1"]);
@@ -81,6 +81,12 @@ it("an act's songs come one after another, none twice in a row, and the grim one
   expect([all.begins("act1"), all.begins("act1"), all.begins("act1")]).toEqual([grim, expect.stringMatching(up), grim]);
   expect([all.on("fight", 1, "c", hard), all.turned()]).toEqual(["act1", 1]);
   expect([all.on("rest", 1, "d"), all.on("fight", 1, "e", { hard: true, boss: true }), all.on("fight", 4, "a")]).toEqual(["rest", "boss", "act4"]);
+  // The one song that is here before it is wanted: of the place she comes to next, which is the one that is heard there then.
+  const soon = (page: "title" | "fight" | "run" | "reward" | "rest", act: number | null, more: object = {}) => all.soon({ page, act, stop: null, hard: false, boss: false, nears: null, ...more });
+  expect([soon("run", 1, { nears: "boss" }), soon("run", 1, { nears: "rest" }), soon("fight", 1, { nears: "rest" }) === all.next("act1")]).toEqual(["boss-1", "rest-1", true]);
+  const [first, later] = [soon("title", null), soon("reward", 1, { nears: "act" })];
+  expect([first, later]).toEqual([expect.stringMatching(/^city-/), expect.stringMatching(/^battlefield-[12]$/)]);
+  expect([all.begins("act1"), all.begins("act2")]).toEqual([first, later]);
   // One that is alone goes round, and the last park, while it has none, has the museum's.
   const few = of((song) => /^(title|city|museum)-1$/.test(song));
   expect([few.on("fight", 1, "a", hard), few.begins("act1"), few.next("act1"), few.turned(), few.on("rest", 1, "b"), few.on("fight", 1, "c", { boss: true }), few.on("fight", 4, "a")]).toEqual(["act1", "city-1", null, 0, "act1", "act1", "act3"]);

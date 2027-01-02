@@ -54,6 +54,9 @@ const ahead = async (list: readonly (string | null)[]): Promise<void> => void (s
 /** Whether what a new player waits for herself is here, every picture of the story still before her and her own: her track has the line after them (tune.ts). */
 export const waitedForHere = (): boolean => missing(firstPictures().story).length === 0 && herCame();
 
+/** Whether the places her first fight may stand in are here as well. */
+export const firstFightHere = (): boolean => setsCame((begun() ?? FIGHT).at.map((a) => a.spot));
+
 type Errand = { readonly name: string; readonly go: () => Promise<unknown> };
 /**
  * The first minute as she stands now, in errands, nearest first. On the title: the map, the kerb, and each first fight, its
@@ -98,7 +101,7 @@ comesFirst(
   () => {
     if (!slowLine()) return true;
     const shell = told()?.getSnapshot().shell;
-    return shell?.screen !== "game" || !shell.intro || setsCame((begun() ?? FIGHT).at.map((a) => a.spot));
+    return shell?.screen !== "game" || !shell.intro || firstFightHere();
   },
 );
 

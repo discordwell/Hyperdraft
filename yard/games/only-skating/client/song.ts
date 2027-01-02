@@ -29,14 +29,14 @@ const AGAIN_MS = [1000, 4000, 15_000] as const;
 
 const wait = (ms: number): Promise<void> => new Promise((on) => setTimeout(on, ms));
 
-/** A file on its way: any part of it as soon as that is here. */
-type Coming = { readonly url: string; part(p: Part): Promise<ArrayBuffer> };
+/** A file on its way: any part of it as soon as that is here, and when all of it is. */
+type Coming = { readonly url: string; readonly whole: Promise<void>; part(p: Part): Promise<ArrayBuffer>; has(p: Part): boolean; stop(): void };
 function comes(url: string): Coming {
   let have = new Uint8Array(0), size = 0, over: unknown = null;
-  const told = new Set<() => void>(), tell = (): void => [...told].forEach((on) => on());
+  const told = new Set<() => void>(), tell = (): void => [...told].forEach((on) => on()), no = new AbortController();
   const fetches = async (): Promise<void> => {
     // Behind what the page draws.
-    const r = await fetch(url, { priority: "low" } as RequestInit);
+    const r = await fetch(url, { priority: "low", signal: no.signal } as RequestInit);
     if (!r.ok) throw new Error(`${r.status} ${url}`);
     have = new Uint8Array(Number(r.headers.get("content-length")) || 1 << 21);
     size = 0;
@@ -54,13 +54,15 @@ function comes(url: string): Coming {
     if (from === undefined) return take(new Uint8Array(await r.arrayBuffer()));
     for (let got = await from.read(); !got.done; got = await from.read()) take(got.value);
   };
-  void (async () => {
+  const whole = (async () => {
     for (const ms of [...AGAIN_MS, null])
       try {
         await fetches();
         over = new Error(`${url} is shorter than its table says`);
         break;
       } catch (e) {
+        // Nobody waits for it any more.
+        if (no.signal.aborted) return;
         if (ms === null) over = e;
         else await wait(ms);
       }
@@ -68,6 +70,9 @@ function comes(url: string): Coming {
   })();
   return {
     url,
+    whole,
+    has: ([at, long]) => size >= at + long,
+    stop: () => no.abort(),
     part: ([at, long]) =>
       new Promise((on, off) => {
         const look = (): void => {
@@ -82,19 +87,26 @@ function comes(url: string): Coming {
   };
 }
 
-/** So many songs are kept as they came: the one that is heard, and the one before it or the next. */
-const KEPT = 2;
-let kept: readonly Coming[] = [];
+/** What is kept of songs: the one that is heard, and one that is to come. */
+let heard: Coming | null = null, ahead: Coming | null = null;
 function fileOf(url: string): Coming {
-  const it = kept.find((x) => x.url === url) ?? comes(url);
-  kept = [it, ...kept.filter((x) => x !== it)].slice(0, KEPT);
-  return it;
+  if (heard?.url === url) return heard;
+  const it = ahead?.url === url ? ahead : comes(url);
+  if (it === ahead) ahead = null;
+  heard?.stop();
+  return (heard = it);
 }
-/** Has the next song come beside the one that is heard. */
-export function fetchSong(files: SongFiles): void {
-  const kind = kindsHere()[0];
-  if (kind !== undefined) fileOf(files[kind]);
+/** Has a song come before it is wanted, in place of the one that was to come till now. */
+export function fetchAhead(files: SongFiles): void {
+  const kind = kindsHere()[0], url = kind === undefined ? null : files[kind];
+  if (url === null || url === heard?.url || url === ahead?.url) return;
+  ahead?.stop();
+  ahead = comes(url);
 }
+/** Whether a piece of a song is here, or would be waited for. */
+const isHere = (files: SongFiles, cut: SongCut): boolean => ((kind) => kind !== undefined && fileOf(files[kind]).has(cut[kind]))(kindsHere()[0]);
+/** When all of the one that is heard is here. */
+export const heardWhole = (): Promise<void> => heard?.whole ?? Promise.resolve();
 
 const TYPE = { webm: 'audio/webm; codecs="opus"', m4a: 'audio/mp4; codecs="mp4a.40.2"' } as const;
 /** The formats this browser says it plays, the better first; one it cannot take apart after all is given up. */
@@ -134,8 +146,8 @@ function lay(ctx: BaseAudioContext, to: AudioNode, piece: AudioBuffer, at: numbe
 const BREATH = 0.5, GOES = 1.6;
 
 export type Songs = Readonly<Record<string, { readonly files: SongFiles; readonly cuts: SongCuts }>>;
-/** What a bed of songs asks: see tune.ts `lists`. `strong`: the first of them comes in with its strongest bars; `waits`: what has the line before them; `silent`: nobody hears the music, and nothing of it is fetched. */
-export type Asks = { readonly begins: () => string; readonly next: () => string | null; readonly onTurn: (told: (() => void) | null) => void; readonly strong: () => boolean; readonly waits: () => Promise<unknown>; readonly silent: () => boolean; readonly idle: () => Promise<unknown> };
+/** What a bed of songs asks: see tune.ts `lists`. `strong`: the first of them comes in with its strongest bars, where those are here: they lie far on in its file; `waits`: what has the line before them; `silent`: nobody hears the music, and nothing of it is fetched; `began`: one of them is heard now. */
+export type Asks = { readonly begins: () => string; readonly next: () => string | null; readonly onTurn: (told: (() => void) | null) => void; readonly strong: () => boolean; readonly waits: () => Promise<unknown>; readonly silent: () => boolean; readonly began: () => void };
 
 /** Somebody's songs as one of the page's beds. */
 export function songsBed(songs: Songs, o: Asks): AudioBed {
@@ -150,7 +162,7 @@ export function songsBed(songs: Songs, o: Asks): AudioBed {
         const { files, cuts: { cuts, ...s } } = songs[song]!, mine = ctx.createGain();
         [now, turned] = [mine, false];
         mine.connect(to);
-        for (let i = from === "strong" ? s.strong : 0, first = true; i < cuts.length; first = false) {
+        for (let i = from === "strong" && isHere(files, cuts[s.strong]!) ? s.strong : 0, first = true; i < cuts.length; first = false) {
           while (on() && o.silent()) await wait(LOOKS_MS);
           if (!on()) return;
           const piece = await pieceOf(ctx, files, cuts[i]!);
@@ -160,8 +172,7 @@ export function songsBed(songs: Songs, o: Asks): AudioBed {
           laid.add(it);
           it.addEventListener("ended", () => laid.delete(it));
           when = (late ? soonest : when) + long(cuts[i]!);
-          // The next song comes behind this one, on a line that is idle.
-          if (i === 2) void o.idle().then(() => { const next = on() && !o.silent() ? o.next() : null; if (next !== null) fetchSong(songs[next]!.files); });
+          if (first) o.began();
           if (++i === s.to && o.next() === null) i = s.from;
           while (on() && ctx.currentTime < when - AHEAD) await wait(LOOKS_MS);
         }

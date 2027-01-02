@@ -5,6 +5,7 @@
 
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { quiet } from "../../../packages/shell/src/art/coming.ts";
+import { sparing } from "../../../packages/shell/src/art/ahead.ts";
 import { soundsFrom } from "../../../packages/shell/src/audio/shared.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import type { AudioBed, AudioSound, GameAudio, HeardAs, ModelOf, PageKind, SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
@@ -16,7 +17,7 @@ import { FIGHTS } from "../content/keys.ts";
 import { deathSounds } from "./death.tsx";
 import { paintedDeath } from "./deaths.ts";
 import { endingSounds } from "./ending-pages.tsx";
-import { waitedForHere } from "./first.ts";
+import { firstFightHere, waitedForHere } from "./first.ts";
 import { goesAt, rodeThere } from "./heard.ts";
 import { onSmall } from "./life.ts";
 import { storyOn } from "./over.tsx";
@@ -24,22 +25,25 @@ import type { Shape, SkateObs } from "./shape.tsx";
 import { isUnder, mechOf } from "./shape.tsx";
 import { OWN_SOUNDS, droppedSound, offeredSound } from "./sounds.ts";
 import { askedOf, pressAnswered } from "./touches.ts";
-import { type Songs, songsBed } from "./song.ts";
+import { type Songs, fetchAhead, heardWhole, songsBed } from "./song.ts";
 import { SONGS as CUTS } from "./songs.gen.ts";
-import { type Stands, WHOSE, lists } from "./tune.ts";
+import { type Stands, WHOSE, type Whose, lists } from "./tune.ts";
 
 /** The songs' files by their names: as many of them as are made. */
 const MUSIC = import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/music/*.{webm,m4a}", { eager: true, query: "?url", import: "default" });
 const fileOf = (name: string): string | undefined => MUSIC[`../../../../art-runs/yard-only-skating/final/music/${name}`];
 /** The sound or the music is turned off. */
 let silent = false;
+/** Whose song is heard; before the first press none is, and none is fetched. `wants`: whose is wanted now, null at a boss's gate. */
+let hears: Whose | null = null, wants: Whose | null = null;
 /** At a boss's gate the song has stopped, and what is heard at his fight comes in with its strongest bars. */
 let gate = false;
-/** The story's pictures, her own and all the page shows have the line before it, but not for ever. */
-const waits = async (): Promise<void> => {
-  while (!waitedForHere()) await new Promise((on) => setTimeout(on, 100));
-  await Promise.race([quiet(), new Promise((on) => setTimeout(on, 5000))]);
-};
+/** The story's pictures, her own and all the page shows have the line before it, but not for ever: nobody fetches them for somebody who saves data, or goes on with a run. */
+const waits = (): Promise<unknown> => Promise.race([picturesHere(), new Promise((on) => setTimeout(on, 12_000))]);
+async function picturesHere(): Promise<void> {
+  while (here.act === null && !waitedForHere()) await new Promise((on) => setTimeout(on, 100));
+  await quiet();
+}
 const SONGS: Songs = Object.fromEntries(
   Object.entries(CUTS).flatMap(([name, cuts]) => {
     const webm = fileOf(`${name}.webm`), m4a = fileOf(`${name}.m4a`);
@@ -48,16 +52,34 @@ const SONGS: Songs = Object.fromEntries(
 );
 const tune = lists({ here: (song) => SONGS[song] !== undefined, chance: Math.random });
 const songs: Readonly<Record<string, AudioBed>> = Object.fromEntries(
-  Object.keys(SONGS).length === 0 ? [] : WHOSE.map((whose) => [`songs.${whose}`, songsBed(SONGS, { begins: () => tune.begins(whose), next: () => tune.next(whose), onTurn: tune.onTurn, strong: () => gate && !(gate = false), waits, silent: () => silent, idle: quiet })]),
+  Object.keys(SONGS).length === 0 ? [] : WHOSE.map((whose) => [`songs.${whose}`, songsBed(SONGS, { begins: () => tune.begins(whose), next: () => tune.next(whose), onTurn: tune.onTurn, strong: () => gate && !(gate = false), waits, silent: () => silent, began: () => ((hears = whose), void looksAhead()) })]),
 );
 /** From so far on in an act its fights count as hard ones, of its way. */
 const FAR = 0.6;
-/** Where she stands, as `at` last saw it. */
-let stands: Pick<Stands, "stop" | "hard" | "boss"> = { stop: null, hard: false, boss: false };
+/** Where she stands, as `at` last saw it, and on what page. */
+let stands: Omit<Stands, "page" | "act"> = { stop: null, hard: false, boss: false, nears: null }, here: Stands = { page: "title", act: null, ...stands };
 function standsAt(o: SkateObs, gates: boolean): typeof stands {
-  const { map } = o.run, rows = (map?.stops ?? []).map((s) => s.row), row = map?.stops.find((s) => s.id === map.at)?.row ?? 0;
+  const { map } = o.run, rows = (map?.stops ?? []).map((s) => s.row), now = map?.stops.find((s) => s.id === map.at), nexts = (map?.next ?? []).map((id) => map!.stops.find((s) => s.id === id)?.kind);
   const tier = o.screen.view === "encounter" ? FIGHTS[o.screen.case.id.replace(/_/g, "-")]?.tier : undefined;
-  return { stop: map?.at ?? null, hard: tier === "elite" || row >= FAR * Math.max(1, ...rows), boss: gates || tier === "boss" };
+  return {
+    stop: map?.at ?? null,
+    hard: tier === "elite" || (now?.row ?? 0) >= FAR * Math.max(1, ...rows),
+    boss: gates || tier === "boss",
+    nears: tier === "boss" || (now?.kind === LAST_STOP && !gates) ? "act" : nexts.includes(LAST_STOP) ? "boss" : nexts.includes("rest") ? "rest" : null,
+  };
+}
+/** One song comes before it is wanted: once all of the one that is heard is here, on the title her first fight's pictures too, and the page waits for nothing. Where she stands is asked after that. */
+let looks: Promise<void> | null = null;
+function looksAhead(): Promise<void> {
+  return (looks ??= (async () => {
+    await heardWhole();
+    while (here.act === null && !firstFightHere()) await new Promise((on) => setTimeout(on, 400));
+    await quiet();
+    looks = null;
+    // The song of a place she has just come to has the line first, and asks again once it is heard.
+    const song = silent || sparing() || (wants !== null && wants !== hears) ? null : tune.soon(here);
+    if (song !== null) fetchAhead(SONGS[song]!.files);
+  })());
 }
 
 /** A choice or a play taken back, on the page it was made on; another page one goes back to stands there without a sound (the shell's audio/install.ts). */
@@ -161,7 +183,9 @@ export const audio: GameAudio<Shape> = {
   // `boss`: at his gate the song has stopped, and his own comes in with its strongest bars as he is there.
   bed: (page, at) => {
     gate ||= at.boss;
-    const whose = tune.hears({ page, act: at.act, ...stands });
+    const was = here, whose = tune.hears((here = { page, act: at.act, ...stands }));
+    wants = at.boss ? null : whose;
+    if (hears !== null && (was.page !== page || was.act !== at.act || was.stop !== here.stop)) void looksAhead();
     return [airOf(at.act, at.part === 1), ...(at.boss ? ["drum.gate"] : whose === null ? [] : [`songs.${whose}`])];
   },
   soon: () => ["drum.gate"],
