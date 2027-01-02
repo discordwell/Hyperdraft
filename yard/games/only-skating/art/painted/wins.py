@@ -4,7 +4,8 @@
   python3 wins.py order RAW JOBS.json [FIGHT ...]   the orders, for every fight of wins.json whose picture is not in RAW yet
   python3 wins.py lay RAW                            RAW/FIGHT.png, looked at and found good, become final/vigil/wins/FIGHT.webp
 
-Of a picture that has been looked at wins.json says where down it the middle of what happens lies ("middle", in shares), if that is not its own.
+Of a picture that has been looked at wins.json says from where to where down it whoever is beaten and she lie ("seen", in shares): all of that is on the
+page, however wide it is (client/win-print.tsx).
 
 An order has three pictures with it. RAW/photos/SPOT.png and SPOT.near.png are photographs of the spot's empty stage and of its ground alone, 1536 by
 1024, its floor half way down: of them goes what stands there, near to, with what is far as sharp as it was painted (RAW/../PLACE.png, as lay.py
@@ -17,7 +18,7 @@ import lay
 
 HERE = Path(__file__).resolve().parent
 OUT = lay.OUT.parent / "wins"
-MIDDLES = HERE.parents[1] / "client/win-middles.ts"
+SEEN_TS = HERE.parents[1] / "client/win-seen.ts"
 #: What of the photograph is shown, px: its floor lies two thirds down, and what is ridden on still comes in from the left.
 SEEN = (372, 0, 1524, 768)
 ORDER = (
@@ -27,7 +28,7 @@ ORDER = (
     "In it, in the same print, large, in the middle and right of the middle: the enemies of the SECOND picture, just beaten{many}: {beaten}. It is slapstick: nobody is hurt, and everybody is very much surprised. "
     "On the left the skater of the third picture, a grown woman, smaller than they are, in the same print, her hair black, her parka teal, her bag and her board yellow: {she}. "
     "THE PICTURE IS CUT to a wider one later: whoever is beaten and the skater are whole between a sixth and five sixths of its height, and the top sixth and the lowest sixth have only sky, roof or ground. "
-    "No letters, numbers, emblems, no blood, no skull; every person is a grown adult. Landscape, three wide to two high, filling the frame, no border."
+    "Nobody is tied to a post, there is no fire under anybody, no horned figure has a long or hooked nose. No letters, numbers, emblems, no blood, no skull, no skeleton; every person is a grown adult. Landscape, three wide to two high, filling the frame, no border."
 )
 
 
@@ -77,12 +78,11 @@ def order(raw, jobs, only):
 
 
 def main(raw):
-    OUT.mkdir(exist_ok=True); all_ = json.loads((HERE / "wins.json").read_text())["wins"]; size = 0
+    OUT.mkdir(exist_ok=True); all_ = json.loads((HERE / "wins.json").read_text())["wins"]
     for key in all_:
         f = raw / f"{key}.png"
         if f.exists(): Image.open(f).convert("RGB").resize((1536, 1024), Image.LANCZOS).save(OUT / f"{key}.webp", quality=82, method=6)
-    at = {k: w["middle"] for k, w in all_.items() if "middle" in w and (OUT / f"{k}.webp").exists()}
-    MIDDLES.write_text("// Written by art/painted/wins.py: do not edit. How far down a won fight's picture the middle of what happens in it lies, where it is not its own: a wide page shows little more than half of its height.\n\nexport const MIDDLES: Readonly<Record<string, number>> = {\n" + "".join(f'  "{k}": {v},\n' for k, v in at.items()) + "};\n")
+    SEEN_TS.write_text("// Written by art/painted/wins.py: do not edit. From where to where down a won fight's picture whoever is beaten and she lie, in shares of its height.\n\nexport const SEEN: Readonly<Record<string, readonly [from: number, to: number]>> = {\n" + "".join(f'  "{k}": [{w["seen"][0]}, {w["seen"][1]}],\n' for k, w in all_.items() if (OUT / f"{k}.webp").exists()) + "};\n")
     here = sorted(OUT.glob("*.webp")); print(f"{len(here)} won fights have their picture, {sum(f.stat().st_size for f in here) / 1e6:.1f} MB; the largest {max(f.stat().st_size for f in here) // 1024} KB")
 
 

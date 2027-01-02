@@ -12,7 +12,6 @@ import { BOWS, COMES_OUT, FROM, OFF, UP, WORN } from '../../her-entrance.ts';
 import { DRAWN_SHARE, FEET_DROP } from '../../shape.tsx';
 import { heardNow } from '../../touches.ts';
 import { goes, wayOf } from '../goes.ts';
-import { inPrint } from '../painted.ts';
 import { BOSS_GOES } from '../plays.ts';
 import { fileOf } from './files.ts';
 import { HER_THINGS } from './house-cuts.ts';
@@ -27,8 +26,8 @@ const SLABS = [1, 45, 110] as const, KERBS = [3, 1, 2] as const, THICK = .062, L
 const AIR = .03, SINKS = .9, RISES = .34;
 /** How long a blow keeps her spinning, s, and how often round; and for how long after it both her arms are up. */
 const SPIN = { s: .44, turns: 2, up: .5 } as const;
-/** How long the last blow stays a skateboard's graphic, ms (foes.ts has the same); when she begins to sink, and when she lies, and how far to the side by then, in her heights: where she stood Velvet stands next. */
-const GRAPHIC = 1300, STILL = 600, SWAN = { sinks: 420, lies: 1250, aside: .46 } as const;
+/** When she begins to sink, and when she lies, and how far to the side by then, in her heights: where she stood Velvet stands next. */
+const SWAN = { sinks: 420, lies: 1250, aside: .46 } as const;
 /** How high her leap carries her, and how high she spins home from it, in her heights. */
 const LEAPS = { high: .34, home: .16 } as const;
 /** How high she hangs there in the middle of it while she waits for the turn to end. */
@@ -53,7 +52,7 @@ export function highness(key: string, url: string, sheet: Sheet): Cast {
   const things = fileOf('her-things'), stone = (n: number) => { const p = pane(things!, HER_THINGS, [.94, .92, .9]); p.uniforms.grounded.value = 0; p.mesh.renderOrder = -1-n*.1; p.mesh.visible = false; base.add(p.mesh); return p; };
   const slabs = things === null ? [] : SLABS.map((_, i) => ({ whole: stone(i), broken: stone(i), came: -9, went: -9, lies: false }));
 
-  let move: Move = null, worn = 0, stands = 0, lifted = AIR, was = 0, struck = -9, hits = 0, over = false, lay: number | null = null, taps = -1;
+  let move: Move = null, worn = 0, stands = 0, lifted = AIR, was = 0, struck = -9, hits = 0, over = false, taps = -1;
   /** How high she has to be for her foot to meet Scuff in the middle, and how high she was as it did. */
   let high = .32, flown = false;
   const meets = (told: Told | null | undefined): number => { const s = told?.swing; if (s?.tall === undefined) return high; const [, , , tall, , fy, tip] = cutOf('draws'); return high = Math.max(0, (s.rises ?? 0)+s.tall*.46-(fy-tip*tall)/sheet.unit); };
@@ -90,9 +89,6 @@ export function highness(key: string, url: string, sheet: Sheet): Cast {
   const inner: Cast['animate'] = (time, _attack, hit, act, told) => {
     her.uniforms.time.value = time;
     const swing = told?.swing, steps = told?.steps, felled = told?.felled ?? null, ends = act?.name === 'defeat';
-    if (felled === null && !ends) lay = null; else if (time === 0) lay ??= performance.now();
-    // The owner, 31 December 2026: "when you beat the last enemy, if the whole style transitioned briefly to the skate graphic colorful version!"
-    inPrint(ends ? act.at*BOSS_GOES.ms < GRAPHIC : time === 0 && lay !== null && performance.now()-lay < STILL);
     stonework(time, ends || over || felled ? 0 : told?.mood?.[WORN] ?? worn);
     const bobs = time > 0 ? .007*Math.sin(time*1.7) : 0;
     up.position.y = lifted+bobs;

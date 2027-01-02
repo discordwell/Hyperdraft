@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Small copies of the painted places, people and moving things for a slow line (client/skin/painted.ts): a fight opens with them,
 and the whole ones take their places once they are here. Half as wide and half as high; her own sheet, the largest by far, less.
-python3 lean.py   after lay.py, prints.py, pages.py
+python3 lean.py   after lay.py, golden.py, pages.py
 """
 from PIL import Image
 from lay import OUT

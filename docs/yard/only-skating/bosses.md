@@ -755,7 +755,7 @@ How it goes:
 | The leap every second turn | She hangs in the middle of it, legs level, and waits for the turn to end |
 | How she is loved | Everybody who ever chased Scuff stands along the rim. After each leap they are on their feet, wreaths come down round her, and a black hand comes out of each god's sign in the walls with a 10 (`client/skin/cutouts/house.ts`, `client/her-house.tsx`) |
 | The crowd's call | For each card of the called kind in Scuff's line one of them turns round and looks at Scuff |
-| The last blow | She spins and dies like a swan while the picture is a skateboard's graphic, to a standing ovation and four tens |
+| The last blow | She spins and dies like a swan, to a standing ovation and four tens, and the page is a skateboard's graphic for a moment, as after every won fight |
 
 All of it lies over whatever the fight does next. Nothing waits for it.
 

@@ -9,7 +9,7 @@ Last changed: 1 January 2027, 10:45 UTC.
 
 - **The trunk is `yard-trunk`;** `skate/main` is kept equal to it. Every batch that plays through goes onto it the same hour and is what one can play.
 - **All of it is painted miniatures since 31 December** (the owner's words: BRIEF 5.260 to 5.269; who is who: [cast.md](../../../docs/yard/only-skating/cast.md)): every cutscene, every figure, every room of the three acts and the Last Park. Three things are not, on purpose:
-  the Emperor's palace in the good ending is a skateboard's graphic in seven flat inks and moves like a comic's page (`client/ending-pages.tsx`); the last blow of the last fight turns the whole stage into the same print for a second and a bit
+  the Emperor's palace in the good ending is a skateboard's graphic in seven flat inks and moves like a comic's page (`client/ending-pages.tsx`); the blow that wins a fight, any fight, turns the whole page into a print of its own for a moment (`client/win-print.tsx`, `art/painted/wins.json`)
   (`client/skin/cutouts/`); and the game opens on a black page with a golden eagle and one sentence, once a page load, before the script (`client/opening.tsx`, printed into the page). The keys kept their old names (`lord` is **The Collector**, until 31 December
   Lord Alabaster; `bedtime` the Hungry Tick; `critic` the Gunner; `mummer` the Crusher). Nothing of his may look or sound like a mime, a clown or a circus again.
 - **Two endings.** The good one, *Emperor's Own Grind*, asks for both: the 8x4 in the last fight, and eight blessings with no debt left (`skateFor`, `mechanics/line/payload.ts`). The Wall in Act 3 shows the four signs and x8 for whoever looks. The plain one: Velvet lands for
