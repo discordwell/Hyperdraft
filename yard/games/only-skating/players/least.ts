@@ -23,7 +23,7 @@ const foesHp = (s: GameState): number => (s.screen.screen === "encounter" ? s.sc
 const seen = (s: GameState): string => s.screen.screen !== "encounter" ? "over" : JSON.stringify([s.run.hp, s.screen.enc.player.block, s.screen.enc.player.energy, s.screen.enc.piles.hand.map((h) => h.uid), foesHp(s), (s.screen.enc.mech?.["line"] as { readonly cards?: readonly { readonly uid: number }[] } | undefined)?.cards?.map((c) => c.uid)]);
 
 /** The best end of this turn: the least health lost, and of those the one that leaves them the least. */
-function bestTurn(from: GameState, tries: number): { readonly lost: number; readonly to: GameState } {
+export function bestTurn(from: GameState, tries: number): { readonly lost: number; readonly to: GameState } {
   let best: { lost: number; left: number; to: GameState } | null = null, left = tries;
   const had = new Set<string>(), stack = [from];
   while (stack.length > 0 && left > 0) {
@@ -42,19 +42,25 @@ function bestTurn(from: GameState, tries: number): { readonly lost: number; read
       left--;
       const r = step(game, s, action, { events: false });
       if (r.ok && r.state.screen.screen === "encounter") stack.push(r.state);
-      else if (r.ok && (best === null || best.lost > 0)) best = { lost: Math.max(0, from.run.hp - s.run.hp), left: -1, to: r.state };
+      // A card that wins the fight as it is played; one she falls by is nobody's best.
+      else if (r.ok && r.state.run.hp > 0) {
+        const lost = Math.max(0, from.run.hp - s.run.hp);
+        if (best === null || lost <= best.lost) best = { lost, left: -1, to: r.state };
+      }
     }
   }
   return best ?? { lost: 0, to: from };
 }
 
-function opened(key: string, run: RunState | null, hand: number, difficulty: "regular" | "hard"): GameState {
+export function opened(key: string, run: RunState | null, hand: number, difficulty: "regular" | "hard"): GameState {
   const at = seed(mix(hand + 1, 4099) >>> 0);
   if (run === null) { const s = fightOf(game, fight(key), STARTER, { difficulty, act: FIGHTS[key]!.act, seed: at as never }); return { ...s, run: { ...s.run, hp: s.run.maxHp } }; }
   return startOn(game, key, { ...run, seed: at, difficulty, act: FIGHTS[key]!.act, hp: run.maxHp } as RunState);
 }
 
-if (process.argv.includes("--read")) {
+if (!import.meta.main) {
+  // Read by another.
+} else if (process.argv.includes("--read")) {
   const rows = readFileSync(arg("--read")!, "utf8").split("\n").filter((l) => l !== "").map((l) => JSON.parse(l) as Row), at = (xs: readonly number[], q: number): number => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(xs.length * q))] ?? 0;
   const told = [...new Set(rows.map((r) => r.fight))].map((key) => {
     const rs = rows.filter((r) => r.fight === key), share = (r: Row, t: number): number => Math.round((100 * (r.turns[t] ?? 0)) / r.max);
