@@ -1,70 +1,86 @@
-// Which copy of her track is heard (packages/shell/src/art/lean.ts). On a slow line the whole one took a third of what the
-// first minute brings, from the story's pictures and the bodies of the first fight: there the lean copy plays until that
-// fight is over, and the whole one, which came while she fought, comes out of the radio on the page after it.
+// Which song is heard where. The owner, 2027-01-02: "kindly add some themed game music to only skating!", "instrumental works best for
+// videogame music", "upbeat skate punk is fine!", "like 2 upbeat 1 grimdark per biome", "the more music the better".
 //
-// The lean copy is a loop the page holds, as those it draws are, and no file the browser plays: such a file waits for
-// everything that is on its way. This one waits for what she waits for herself and for nothing else, the story's pictures
-// and her body: beside the pictures the third of them came five seconds after its press, and before her body the first
-// fight came two seconds later.
+// An act has its songs, and they go on under its map, its rooms and its fights: each whole, and then another of them. The upbeat ones come by
+// chance, so that every run has them otherwise. The grim one comes as the first fight opens that is a hard one or far on in the act,
+// and by turns with the others from there. None comes twice in a row while there is another, and one alone goes round.
+//
+// A further song is its name here and its wav made ready (audio/songs.ts).
 
-import { later } from "../../../packages/shell/src/app/later.ts";
-import { hasWhole, leanFirst } from "../../../packages/shell/src/art/lean.ts";
-import type { AudioBed, PageKind } from "../../../packages/shell/src/game.ts";
+import type { PageKind } from "../../../packages/shell/src/game.ts";
 
-type Beds = Readonly<Record<string, AudioBed>>;
-const LEAN = ".lean";
-/** How long the lean copy takes to go round, s (tools/audio/lean.ts says it), and how many samples a second hold what is left of it. */
-const ROUND = { seconds: 52.363, rate: 32_000 } as const;
-/** How often the lean copy looks whether the line is its own, ms. */
-const LOOKS_MS = 100;
+/** An act's songs by the name of their files. One whose files are not there yet is passed over. */
+type Songs = { readonly up: readonly string[]; readonly grim: readonly string[] };
+const ACTS: readonly Songs[] = [
+  { up: ["city-1", "city-2"], grim: ["city-3"] },
+  { up: ["battlefield-1", "battlefield-2"], grim: ["battlefield-3"] },
+  { up: ["museum-1", "museum-2"], grim: ["museum-3"] },
+  // The last park.
+  { up: ["park-1", "park-2"], grim: ["park-3"] },
+];
+const TITLE = ["title-1", "title-2"] as const, REST = ["rest-1"] as const, BOSS = ["boss-1"] as const;
+/** Every name there is. */
+export const ALL: readonly string[] = [...TITLE, ...ACTS.flatMap((a) => [...a.up, ...a.grim]), ...REST, ...BOSS];
 
-/** The first of these files the browser can read. */
-async function read(ctx: BaseAudioContext, files: readonly string[]): Promise<AudioBuffer> {
-  const probe = typeof Audio === "undefined" ? null : new Audio();
-  const plays = (file: string): boolean => probe === null || probe.canPlayType(file.includes(".webm") ? 'audio/webm; codecs="opus"' : 'audio/mp4; codecs="mp4a.40.2"') !== "";
-  let why: unknown = new Error("the browser plays none of its files");
-  for (const file of files.filter(plays)) {
-    const part = later(() => fetch(file).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status}`)))));
-    try {
-      if (await part.want()) return await ctx.decodeAudioData(part.now().it!);
-    } catch (e) {
-      why = e;
-    }
-  }
-  throw why;
-}
+/** Where the page stands. `stop`: the stop of the map she is at; `hard`: her fight there is a hard one, or the act is far on; `boss`: a boss's fight, and his gate before it. */
+export type Stands = { readonly page: PageKind; readonly act: number | null; readonly stop: string | null; readonly hard: boolean; readonly boss: boolean };
 
-const round = (files: readonly string[], free: () => boolean): AudioBed => ({
-  ...ROUND,
-  async draw(ctx) {
-    while (!free()) await new Promise((go) => setTimeout(go, LOOKS_MS));
-    const it = ctx.createBufferSource();
-    it.buffer = await read(ctx, files);
-    it.connect(ctx.destination);
-    it.start();
-  },
-});
+/** Whose songs are heard: the title's, those of an act, of a Rest, or of a boss. Each is one of the page's beds. */
+export type Whose = "title" | "act1" | "act2" | "act3" | "act4" | "rest" | "boss";
+export const WHOSE: readonly Whose[] = ["title", "act1", "act2", "act3", "act4", "rest", "boss"];
 
-const filesOf = (bed: AudioBed | undefined): readonly string[] => (bed !== undefined && "files" in bed ? bed.files : []);
-
-/** The beds of both copies, and which of them a page plays and fetches. `calm`: a page that hears the track through the radio, or not at all yet, where one may go over into the other. `free`: whether what she waits for herself is here, so that the track may have the line. */
-export function tuneOf(whole: Beds, lean: Beds, free: () => boolean): { readonly beds: Beds; readonly plays: (page: PageKind, calm: boolean) => string | null; readonly fetches: (page: PageKind) => readonly string[] } {
-  const id = Object.keys(whole)[0] ?? null, [file] = filesOf(whole[id ?? ""]), small = filesOf(lean[id ?? ""]);
-  /** Null until the track is first wanted: by then the page's own script has told how fast the line is. */
-  let first: boolean | null = null, fought = false, over = false;
+/** Who says which song comes. `here`: whether its files are there; `chance`: 0 to 1. */
+export function lists(o: { readonly here: (song: string) => boolean; readonly chance: () => number }) {
+  const some = (songs: readonly string[]): readonly string[] => songs.filter(o.here);
+  const songs = (whose: Whose): Songs => {
+    const all = whose === "title" ? { up: TITLE, grim: [] } : whose === "rest" ? { up: REST, grim: [] } : whose === "boss" ? { up: BOSS, grim: [] } : ACTS[Number(whose.slice(3)) - 1]!;
+    return { up: some(all.up), grim: some(all.grim) };
+  };
+  const has = (whose: Whose): boolean => { const { up, grim } = songs(whose); return up.length + grim.length > 0; };
+  /** An act none of whose songs is there has those of the one before it. */
+  const ofAct = (act: number): Whose | null => WHOSE.slice(1, 1 + Math.max(1, Math.min(act, ACTS.length))).findLast(has) ?? null;
+  /** The one heard last of each, and the one that comes after it. */
+  const was = new Map<Whose, string>(), then = new Map<Whose, string | null>();
+  let stop: string | null = null, act: number | null = null, far = false, turns: (() => void) | null = null;
+  const one = (from: readonly string[], not: string | undefined): string | null => {
+    const others = from.filter((x) => x !== not), all = others.length > 0 ? others : from;
+    return all[Math.min(all.length - 1, Math.floor(o.chance() * all.length))] ?? null;
+  };
+  const after = (whose: Whose, before: string | undefined): string | null => {
+    const { up, grim } = songs(whose);
+    return far && whose.startsWith("act") && grim.length > 0 && !grim.includes(before!) ? one(grim, before) : one(up.length > 0 ? up : grim, before);
+  };
   return {
-    beds: { ...whole, ...(small.length === 0 ? {} : { [id + LEAN]: round(small, free) }) },
-    plays(page, calm) {
-      if (id === null || file === undefined) return id;
-      first ??= small.length > 0 && leanFirst(file);
-      if (page === "fight") fought = true;
-      else if (fought && calm && !over) {
-        over = true;
-        first = false;
-        hasWhole(file);
+    /** Whose songs a page hears; null where none are there. */
+    hears(s: Stands): Whose | null {
+      const opens = s.page === "fight" && s.stop !== stop;
+      if (s.page === "fight") stop = s.stop;
+      if (s.act !== act) [act, far] = [s.act, false];
+      const own = s.act === null ? null : ofAct(s.act), whose = s.page === "title" || s.page === "newRun" || s.act === null ? "title" : s.boss && has("boss") ? "boss" : s.page === "rest" && has("rest") ? "rest" : own;
+      // As it gets hard the grim one does not wait for the other to be through.
+      if (opens && s.hard && !far) {
+        far = true;
+        if (own !== null) {
+          then.delete(own);
+          if (whose === own && was.has(own) && !songs(own).grim.includes(was.get(own)!) && songs(own).grim.length > 0) turns?.();
+        }
       }
-      return first ? id + LEAN : id;
+      return whose !== null && has(whose) ? whose : null;
     },
-    fetches: (page) => (first === true && page === "fight" && free() && id !== null ? [id] : []),
+    /** What comes next of somebody's songs, which begins now. */
+    begins(whose: Whose): string {
+      const song = then.get(whose) ?? after(whose, was.get(whose))!;
+      was.set(whose, song);
+      then.set(whose, after(whose, song));
+      return song;
+    },
+    /** What comes after the one that is heard of them; null where that is the same. */
+    next(whose: Whose): string | null {
+      if (!then.has(whose)) then.set(whose, after(whose, was.get(whose)));
+      const song = then.get(whose) ?? null;
+      return song === was.get(whose) ? null : song;
+    },
+    /** Told when the song that is heard is to make way for the next. */
+    onTurn: (told: (() => void) | null): void => void (turns = told),
   };
 }

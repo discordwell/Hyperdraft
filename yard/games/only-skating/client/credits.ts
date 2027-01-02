@@ -2,12 +2,10 @@
 // sentences with the page that states each. The shell draws them on its credits page, reached from the title and the
 // settings, and the wiki on its own (the wiki data's `credits` reads this list too). page.credits-shown holds both to
 // the game's data, so the list is made from it: a line for each of the bible's `credits/` strings, as written, and one
-// for each bed of the audio table. This game's bible names no source, so the page credits its one track (audio/track.ts).
+// for each bed of the audio table. This game's bible names no source, so the page says what its songs were made with.
 
 import type { CreditLine, Credits } from "../../../packages/protocol/src/credits.ts";
 import { shareAlike } from "../../../packages/protocol/src/credits.ts";
-import { trackCredits } from "../../../tools/audio/tracks.ts";
-import { TRACK } from "../audio/track.ts";
 import { story } from "../bible/story.ts";
 
 /** What a share-alike licence asks a credit to say (protocol `creditOf`'s words; the check reads them). */
@@ -28,4 +26,4 @@ function creditsOf(strings: readonly { readonly path: string; readonly text: str
   return lines.length === 0 ? [] : [{ title: "Story", lines }];
 }
 
-export const CREDITS: Credits = [...creditsOf(story.strings ?? []), ...trackCredits(TRACK)];
+export const CREDITS: Credits = [...creditsOf(story.strings ?? []), { title: "Music", lines: [{ line: "Music made with Suno.", page: null }] }];

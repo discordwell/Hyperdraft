@@ -3,6 +3,7 @@
 // this is the shell's (packages/shell/src/main.tsx).
 // Regressions, all measured on lines of 75 to 130 KB a second, 2026-12-24, and one on the owner's Mac.
 
+import { readFileSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import type { ComponentType } from "react";
@@ -18,6 +19,8 @@ import { PhoneFight } from "../phone/fight.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
 import { ART } from "../shape.tsx";
 import { FORMS, boxAt, live, storeAt } from "./page.tsx";
+import { SONGS as CUTS } from "../songs.gen.ts";
+import { ALL, lists } from "../tune.ts";
 
 afterEach(() => void vi.useRealTimers());
 
@@ -50,25 +53,37 @@ it("the first fight has the whole kerb before a foe, those before her cards, and
   expect(at("set nave")).toBe(Infinity);
 });
 
-// The whole track, 2.9 MB, was fetched beside the story and the first fight's bodies, a third of all that came before her first hand.
-it("her track plays by its lean copy through the first fight, and by the whole one from the page after it on and on every later visit", async () => {
-  const kept = new Map<string, string>();
-  vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
-  /** Which copy is heard on each page in turn. */
-  const visit = async (slow: boolean, pages: readonly ("title" | "fight" | "reward")[]): Promise<readonly string[]> => {
-    vi.resetModules();
-    vi.doMock("../../../../packages/shell/src/art/line.ts", () => ({ slowLine: () => slow }));
-    const { tuneOf } = await import("../tune.ts"), t = tuneOf({ passenger: { files: ["whole"] } }, { passenger: { files: ["lean"] } }, () => true);
-    return pages.map((p) => {
-      const heard = t.beds[t.plays(p, p === "reward") ?? ""], comes = t.fetches(p).length > 0 ? ", and the whole one comes" : "";
-      return `${heard === undefined ? "none" : "files" in heard ? "whole" : "lean"}${comes}`;
-    });
+// A song's table and its file are made together (audio/songs.ts), and another take is one file laid over the last.
+it("every song has a name in the lists, and its pieces fill its two files to the byte", () => {
+  for (const [song, { cuts }] of Object.entries(CUTS)) for (const kind of ["webm", "m4a"] as const) {
+    expect(ALL).toContain(song);
+    const file = readFileSync(new URL(`../../../../../art-runs/yard-only-skating/final/music/${song}.${kind}`, import.meta.url));
+    expect(cuts.reduce((at, c) => (expect(c[kind][0]).toBe(at), at + c[kind][1]), 0), `${song}.${kind}`).toBe(file.length);
+    // Each piece begins as a whole file does.
+    for (const c of cuts) expect(file.subarray(c[kind][0], c[kind][0] + 8).toString("latin1"), `${song}.${kind}`).toMatch(kind === "webm" ? /^\x1aE\xdf\xa3/ : /ftyp$/);
+  }
+});
+
+// The owner, 2027-01-02: "maybe like 2 upbeat 1 grimdark per biome".
+it("an act's songs come one after another, none twice in a row, and the grim one as it gets hard", () => {
+  const of = (here: (song: string) => boolean) => {
+    let n = 0, turned = 0;
+    const tune = lists({ here, chance: () => (n = (n * 7 + 3) % 10) / 10 });
+    tune.onTurn(() => turned++);
+    return { ...tune, turned: () => turned, on: (page: "title" | "fight" | "run" | "reward" | "rest", act: number | null, stop: string | null, more: object = {}) => tune.hears({ page, act, stop, hard: false, boss: false, ...more }) };
   };
-  expect(await visit(true, ["title"])).toEqual(["lean"]);
-  expect(await visit(true, ["title", "fight", "reward", "fight"])).toEqual(["lean", "lean, and the whole one comes", "whole", "whole"]);
-  expect(await visit(true, ["title", "fight"])).toEqual(["whole", "whole"]);
-  kept.clear();
-  expect(await visit(false, ["title", "fight", "reward"])).toEqual(["whole", "whole", "whole"]);
+  const all = of(() => true), up = /^city-[12]$/, grim = "city-3", hard = { hard: true };
+  expect([all.on("title", null, null), all.on("fight", 1, "a"), all.on("reward", 1, "a"), all.on("run", 1, "a")]).toEqual(["title", "act1", "act1", "act1"]);
+  const heard = Array.from({ length: 4 }, () => { const next = all.next("act1"), song = all.begins("act1"); return [next, song]; });
+  for (const [i, [next, song]] of heard.entries()) expect([song, song === heard[i - 1]?.[1], next]).toEqual([expect.stringMatching(up), false, song]);
+  // The song that is heard makes way for it, once.
+  expect([all.on("fight", 1, "b", hard), all.turned(), all.next("act1")]).toEqual(["act1", 1, grim]);
+  expect([all.begins("act1"), all.begins("act1"), all.begins("act1")]).toEqual([grim, expect.stringMatching(up), grim]);
+  expect([all.on("fight", 1, "c", hard), all.turned()]).toEqual(["act1", 1]);
+  expect([all.on("rest", 1, "d"), all.on("fight", 1, "e", { hard: true, boss: true }), all.on("fight", 4, "a")]).toEqual(["rest", "boss", "act4"]);
+  // One that is alone goes round, and the last park, while it has none, has the museum's.
+  const few = of((song) => /^(title|city|museum)-1$/.test(song));
+  expect([few.on("fight", 1, "a", hard), few.begins("act1"), few.next("act1"), few.turned(), few.on("rest", 1, "b"), few.on("fight", 1, "c", { boss: true }), few.on("fight", 4, "a")]).toEqual(["act1", "city-1", null, 0, "act1", "act1", "act3"]);
 });
 
 it("a page between two fights, which comes behind the title, is waited for by whoever goes to it, and stands there once it is here", async () => {
