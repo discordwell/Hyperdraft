@@ -521,7 +521,7 @@ function notesFirstWin(es: EncSim, s: LineState): void {
 }
 
 /** Who a landing aimed at `foe` is on: him, or the first she may land on where that Block has just felled him (Gravel Rash); null with nobody left. */
-const aimed = (es: EncSim, s: LineState, foe: EnemyUid): EnemyUid | null => (standing(es, foe as number) ? foe : es.enc.outcome === null ? (landable(es, s)[0] ?? null) : null);
+export const aimed = (es: EncSim, s: LineState, foe: EnemyUid): EnemyUid | null => (standing(es, foe as number) ? foe : es.enc.outcome === null ? (landable(es, s)[0] ?? null) : null);
 
 /** The fight once that Block is hers, on a copy: null where nothing she has out answers Block, and it is the fight itself. */
 function guarded(es: EncSim, s: LineState): { readonly es: EncSim; readonly s: LineState } | null {

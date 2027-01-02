@@ -8,12 +8,13 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../../packages/core/src/index.ts";
-import { legalActions, step } from "../../../../packages/core/src/index.ts";
+import { gameForRun, legalActions, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { CARD_KEYS, FIGHTS as PLACES, FIGHT_KEYS, STARTER, fight } from "../../content/keys.ts";
+import type { Kind } from "../../mechanics/types.ts";
 import { KINDS } from "../../mechanics/types.ts";
 import type { FightOpts } from "../../test/helpers/fight.ts";
-import { edit, endTurn, fightOf, lineIn, plantHand, play, read } from "../../test/helpers/fight.ts";
+import { edit, endTurn, fightOf, hisFight, holding, lineIn, plantHand, play, read } from "../../test/helpers/fight.ts";
 import { lineFor, tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import type { Asked } from "./truth/boards.ts";
 import { boardOf, goesOn, isAt, moveOf, randOf, worn } from "./truth/boards.ts";
@@ -141,6 +142,40 @@ describe("what the page says before", () => {
       ["has spent all her energy the first time", held("a3-masks", ["full_send"], { parts: ["twin_tail"] })],
     ];
     for (const [what, s] of cards) cardSays(told(what, s), read(game, s).enc.piles.hand[0]!.uid as number);
+    expect(out).toEqual([]);
+  });
+  // Regressions (dealt, 2027-01-02). Double Take after Full Send said that it costs 0, and all 5 of her energy went. With the Stencil LAND said "Five-O is
+  // Fixed for good", and both of them were. The Great No had "Next: No Hand Tricks" over his head, Ghost Ride did a spin again as she rode, and up went No Spins.
+  // And where everybody gets up once more, LAND said that the god lets a debt go for the two it sends home: the third of his got back up, and it was owed yet.
+  it("is all that a trick done again brings on, every copy a Fix takes along, and no debt gone while one who came for it gets back up", () => {
+    const out: string[] = [], told = (g: Game, s: GameState): Look => lookAt(g, s, (of, says) => out.push(`${of}: ${says}`))!;
+    const held = (at: string, hand: readonly string[], opts: FightOpts = {}): GameState => plantHand(game, fightOf(game, fight(at), [...hand, ...STARTER], { hp: 60, act: PLACES[at]!.act, ...opts }), hand, 9);
+    const laid = (s: GameState, n: number): GameState => (n === 0 ? s : laid(play(game, s, read(game, s).enc.piles.hand[0]!.uid as number).state, n - 1));
+    const sent = edit(game, laid(held("a3-collection", ["full_send", "double_take"]), 1), (es) => void (es.enc.player.energy = 5));
+    cardSays(told(game, sent), read(game, sent).enc.piles.hand[0]!.uid as number);
+    endsHold(told(game, laid(held("a3-collection", ["five_o", "high_five"], { parts: ["stencil"] }), 2)));
+    endsHold(told(game, laid(held("a1-under-last", ["nose_grab", "nose_grab", "ollie_180", "ghost_ride"]), 4)));
+    const g = gameForRun(game, { tuning: ENCORE }), his = hisFight(g, "flip", 2, STARTER);
+    // Two turns, and all three of them stand there.
+    const all = [1, 2].reduce<GameState>((s) => endTurn(g, unhurt(s), "ride").state, { ...his, run: { ...his.run, tuning: ENCORE } });
+    endsHold(told(g, tricksFor(all, ["flip", "flip", "flip", "flip", "flip", "spin", "grind"].map((k) => [900, k as Kind] as const))));
+    expect(out).toEqual([]);
+  });
+  // Regressions (dealt, 2027-01-02). Blood In takes 1 health as she lands, Knee Pads give Block for that and Gravel Rash hits for the Block, all before her own
+  // hits: LAND left somebody standing whom the landing felled; and where the first of them fell to it, LAND had her fell the second too, and she hit nobody.
+  // A trick that the board refuses was the eighth card, the pot boiled over, and its stamp said only that it scores nothing. And Long Game looked at all
+  // she had left to draw: with Hand-Me-Downs the page was sure of no flip more, and she drew one.
+  it("is what her price for a landing sets off, what a card brings down that scores nothing, and no surer than a draw after a look at the pile", () => {
+    const out: string[] = [], told = (g: Game, s: GameState): Look => lookAt(g, s, (of, says) => out.push(`${of}: ${says}`))!;
+    const held = (g: Game, at: string, hand: readonly string[], opts: FightOpts = {}): GameState => plantHand(g, fightOf(g, fight(at), [...hand, ...STARTER], { hp: 60, act: PLACES[at]!.act, ...opts }), hand, 9);
+    const first = (g: Game, s: GameState): number => read(g, s).enc.piles.hand[0]!.uid as number;
+    const rash = held(game, "a1-pilgrims", ["gravel_rash", "ollie"], { parts: ["knee_pads"], debt: holding(["bloodIn"], 0) }), up = play(game, rash, first(game, rash)).state;
+    endsHold(told(game, lineFor(edit(game, up, (es) => es.enc.enemies.forEach((e, i) => void (e.hp = [1, 9][i]!))), 8)));
+    const no = gameForRun(game, { tuning: "deal-no" }), eighth = held(no, "a2-gravy", ["five_o"]), s = edit(no, { ...eighth, run: { ...eighth.run, tuning: "deal-no" } }, (es) => { const line = lineIn(no, es.state); line.spot.trick!.n = 7; line.refused = "grind"; });
+    cardSays(told(no, s), first(no, s));
+    const looks = edit(game, held(game, "a3-collection", ["long_game"], { parts: ["hand_me_downs"] }), (es) => void (lineIn(game, es.state).grip = 30));
+    const card = legalActions(game, looks).find((l) => l.action.t === "play")!.key;
+    for (const n of [0, 1, 2, 3, 4, 5]) cardHolds(told(game, looks), card, (of) => Math.min(n, of - 1));
     expect(out).toEqual([]);
   });
   // The everyday round. Regressions its places found (2026-12-23 to 25): ALL DOWN with nothing under it took 7, or 6, or the flood's 24 where the

@@ -291,6 +291,11 @@ export function spotSigns(es: EncSim, s: LineState, heard: readonly SpotHeard[])
   const at = openAt(es, s);
   return at?.row.signs?.(at, heard) ?? [];
 }
+/** What Ride on says besides of what comes next here (`rideMakes`). */
+export function spotRideMakes(es: EncSim, s: LineState, heard: readonly SpotHeard[]): string | null {
+  const at = openAt(es, s);
+  return at?.row.rideMakes?.(at, heard) ?? null;
+}
 export function spotFell(es: EncSim, s: LineState): void {
   const [at, did] = [openAt(es, s), fallsFor(es, s)];
   if (at !== null && did !== null) finish(at, { t: "fall" }, did);

@@ -137,6 +137,8 @@ export type SpotRow = {
   /** And on every LAND too, of whoever that landing leaves standing. */
   readonly hearsLandings?: true;
   readonly signs?: (at: SpotAt, heard: readonly SpotHeard[]) => readonly SpotSign[];
+  /** What her own tricks make of his next turn as she rides, where that is not what stands over him: a sentence of Ride on's, and no doing of the place. */
+  readonly rideMakes?: (at: SpotAt, heard: readonly SpotHeard[]) => string | null;
   /** Whether her falling off does it, and what comes of it. Asked of a ride she would fall off as well: it changes nothing. */
   readonly falls?: (at: SpotAt) => SpotDid | null;
   /** What the place does at a moment of the fight: before her first turn, as each turn of hers starts, once a landing or a ride that didn't do the trick is over, as her turn ends, and as one of them goes. */

@@ -2,7 +2,7 @@
 // numbers are Hard's, and Regular's where the foes' health sets them.
 
 import type { CardUid, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
-import { actionId, emitMech, enemyByUid, toExhausted } from "../../../../packages/core/src/index.ts";
+import { actionId, copiesRaised, emitMech, enemyByUid, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { lineRunOf } from "../state.ts";
 import type { Bar, Kind, LineState, SpotDid } from "../types.ts";
@@ -52,7 +52,7 @@ function blesses({ es, now }: SpotAt, up: readonly number[]): SpotDid | null {
   const name = cardName(es, uid);
   if (taken === undefined) return { n: now.n, step: true, later: true, name: "He takes it", says: `He takes ${name} to bless.` };
   const fixed = es.run.deck[uid as CardUid]!.tier > 0;
-  return fixed ? { n: now.n, later: true, says: `He blesses ${name}: ${GOLDER} points better for good.`, pays: [] } : { n: now.n, later: true, says: `He blesses ${name}: it's Fixed.`, pays: [{ pays: "fix", of: [uid] }] };
+  return fixed ? { n: now.n, later: true, says: `He blesses ${name}: ${GOLDER} points better for good.`, pays: [] } : { n: now.n, later: true, says: `He blesses ${name}: ${copiesRaised(es.game, es.run, es.run.deck[uid as CardUid]!).length > 0 ? "every copy of it is" : "it's"} Fixed.`, pays: [{ pays: "fix", of: [uid] }] };
 }
 
 /** The most a landing on the knight may deal and still be a tap. */

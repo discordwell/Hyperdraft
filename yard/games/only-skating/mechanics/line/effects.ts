@@ -9,7 +9,7 @@
 // clause that did something says so (`LINE_EV.fired`), which a Style in play and a part flash on and the measures count.
 
 import type { CardUid, EffectSource, EncSim, EnemyUid, EventLog, Op } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, addBlock, andList, beginModuleChoice, canPractise, capitalize, cardId, cloneState, createCard, dealHit, defOf, economyValue, emitMech, encSim, endTurnThroughEnemyTurn, enemyByUid, faceOf, fact, gainGold, gainPlace, hesitate, intentHidden, loseBlock, loseForRun, loseHp, opsIn, payloadsOf, pushEffect, raiseTier, redrawPiles, toDiscard, toDrawTop } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, addBlock, andList, beginModuleChoice, canPractise, capitalize, cardId, cloneState, copiesRaised, createCard, dealHit, defOf, economyValue, emitMech, encSim, endTurnThroughEnemyTurn, enemyByUid, faceOf, fact, gainGold, gainPlace, hesitate, intentHidden, loseBlock, loseForRun, loseHp, opsIn, payloadsOf, pushEffect, raiseTier, redrawPiles, toDiscard, toDrawTop } from "../../../../packages/core/src/index.ts";
 import type { PartKey } from "../../content/keys.ts";
 import { card, part } from "../../content/keys.ts";
 import { blessingWorks, blessingsCounted, debtsLetGo, lineOf } from "../state.ts";
@@ -136,16 +136,21 @@ function fixForGood(es: EncSim, s: LineState, uid: number): void {
   else s.notches = { ...s.notches, [uid]: (s.notches[uid] ?? 0) + GOLDER };
 }
 
-/** What it comes to that these are fixed for good, one after another, a trick twice where two cards ask for it: one that is Fixed by then has more points, each time. Read before it is done. */
+/**
+ * What it comes to that these are fixed for good, one after another, a trick twice where two cards ask for it: one that is Fixed by then has more
+ * points, each time. `of`: every card it makes better, with the copies the Stencil takes along. Read before it is done. Regression (dealt,
+ * 2027-01-02): with the Stencil LAND said "Layback is Fixed for good", and all three were.
+ */
 export function fixWords(es: EncSim, all: readonly number[]): { readonly of: readonly number[]; readonly says: string } | null {
-  const of = [...new Set(all)], every = economyValue(es.game, es.run, "fixCopies") > 0, not: number[] = [];
-  // Under the Stencil a Fix takes every copy of the card along, so the second of two is Fixed by the first.
-  for (const uid of of) if (canPractise(es.game, es.run, uid as CardUid) && !(every && not.some((x) => es.run.deck[x as CardUid]!.card === es.run.deck[uid as CardUid]!.card))) not.push(uid);
-  const more = (uid: number): number => GOLDER * (all.filter((x) => x === uid).length - (not.includes(uid) ? 1 : 0));
-  const sizes = [...new Set(of.map(more))].filter((n) => n > 0).map((n) => ({ n, uids: of.filter((uid) => more(uid) === n) }));
+  const asked = [...new Set(all)], along = new Map<number, readonly number[]>();
+  // The second of two copies is Fixed by the first.
+  for (const uid of asked) if (canPractise(es.game, es.run, uid as CardUid) && ![...along.values()].flat().includes(uid)) along.set(uid, copiesRaised(es.game, es.run, es.run.deck[uid as CardUid]!).map((c) => c.uid as number));
+  const more = (uid: number): number => GOLDER * (all.filter((x) => x === uid).length - (along.has(uid) ? 1 : 0));
+  const sizes = [...new Set(asked.map(more))].filter((n) => n > 0).map((n) => ({ n, uids: asked.filter((uid) => more(uid) === n) }));
   const names = (uids: readonly number[]): string => andList(uids.map((uid) => cardName(es, uid)));
-  const says = [...(not.length === 0 ? [] : [`${names(not)} ${not.length === 1 ? "is" : "are"} Fixed for good`]), ...sizes.map(({ n, uids }) => `${names(uids)} ${uids.length === 1 ? "has" : "have"} ${n} more points for good`)];
-  return of.length === 0 ? null : { of, says: `${says.join(", and ")}.` };
+  const alone = [...along].filter(([, copies]) => copies.length === 0).map(([uid]) => cardName(es, uid)), every = [...along].filter(([, copies]) => copies.length > 0).map(([uid]) => `every ${cardName(es, uid)}`);
+  const says = [...(along.size === 0 ? [] : [`${andList([...alone, ...every])} ${along.size === 1 ? "is" : "are"} Fixed for good`]), ...sizes.map(({ n, uids }) => `${names(uids)} ${uids.length === 1 ? "has" : "have"} ${n} more points for good`)];
+  return asked.length === 0 ? null : { of: [...new Set([...asked, ...[...along.values()].flat()])], says: `${capitalize(says.join(", and "))}.` };
 }
 
 /** What a card gives her past the fight, by the word for it: a card that waited for the Picker gives it once (`LineCard.waited`), and says so. */

@@ -1169,7 +1169,7 @@ export const faceOf = (c: Parameters<FaceOf>[0], uid: number = c.uid ?? 0, her?:
     art: look.cardArt(c.card as string),
     glyph: cardGlyph(c),
     marks: cardMarks(c, her, uid),
-    cost: costShown(game.content.cards[c.card as keyof typeof game.content.cards], c.tier, c.cost, her),
+    cost: costShown(game.content.cards[c.card as keyof typeof game.content.cards], c.tier, c.cost, her, uid),
     upgraded: plus > 0,
     ...(signs === undefined ? {} : { pinned: signs }),
   } satisfies CardFace;

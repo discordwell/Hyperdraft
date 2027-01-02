@@ -109,10 +109,14 @@ export function cardFxOf(card: CardDef): CardFx | null {
   return out;
 }
 
-/** What playing a card costs her, to show on it: its cost, or all the energy she holds for one whose words spend it all (Full Send). */
-export function costShown(card: CardDef | undefined, tier: number, cost: number | null, her?: Her): number | null {
+/**
+ * What playing a card costs her, to show on it: its cost, or all the energy she holds for one whose words spend it all (Full Send), or that does
+ * such a one again (`uid`, in her hand). Regression (dealt, 2027-01-02): Double Take after Full Send said 0, and all 5 went.
+ */
+export function costShown(card: CardDef | undefined, tier: number, cost: number | null, her?: Her, uid?: number): number | null {
   const all = card !== undefined && her?.energy !== undefined && (cardFxOf(card)?.fx[at(tier)] ?? []).some((c) => c.purse === "energy" && c.spend === "all");
-  return all ? Math.max(cost ?? 0, her.energy) : cost;
+  const goes = Math.max(all ? her.energy! : 0, (uid === undefined ? undefined : her?.brings?.[uid]?.now?.spent) ?? 0);
+  return goes > (cost ?? 0) ? goes : cost;
 }
 
 /** The kind a card is filed under, a Style's too, or null for a plain card and one the line knows nothing of. */

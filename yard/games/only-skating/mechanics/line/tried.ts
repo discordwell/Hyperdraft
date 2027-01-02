@@ -18,8 +18,8 @@ import { pieceOf } from "./multiplier.ts";
 import { spotCounts, spotCountsSays } from "./spots.ts";
 import { counts, shareNext, worn } from "./stale.ts";
 
-/** What her play brings, whatever it comes from: the Block she gained, the cards she drew, the energy she got, the health she lost, and what hit her for it. */
-type Heard = { block: number; draw: number; energy: number; lost: number; hits: number; /** All of it took all her health, and Bail Money paid for her: the coin she had, and what she stands up at. */ bail: { coin: number; to: number } | null; /** A card nobody has seen came up. */ turned: boolean };
+/** What her play brings, whatever it comes from: the Block she gained, the cards she drew, the energy she got and all that went, the health she lost, and what hit her for it. */
+type Heard = { block: number; draw: number; energy: number; spent: number; lost: number; hits: number; /** All of it took all her health, and Bail Money paid for her: the coin she had, and what she stands up at. */ bail: { coin: number; to: number } | null; /** A card nobody has seen came up. */ turned: boolean };
 
 function hears(heard: Heard): EventLog {
   let short = false, coin = 0;
@@ -34,7 +34,7 @@ function hears(heard: Heard): EventLog {
       if (e.e === "cardMoved" && (e.from === "unseen" || e.from === "window")) heard.turned = true;
       if (e.e === "block" && e.unit.unit === "player" && e.delta > 0) heard.block += e.delta;
       else if (e.e === "cardMoved" && (e.from === "unseen" || e.from === "window") && e.to === "hand") heard.draw += 1;
-      else if (e.e === "energy" && e.delta > 0) heard.energy += e.delta;
+      else if (e.e === "energy") heard[e.delta > 0 ? "energy" : "spent"] += Math.abs(e.delta);
       else if (e.e === "hit" && e.target.unit === "player") heard.hits += e.amount - (e.taken ?? 0);
       else if (e.e === "hp" && e.unit.unit === "player" && e.delta < 0 && e.cause !== "damage" && !cost) heard.lost -= e.delta;
     },
@@ -77,7 +77,7 @@ const saysBlock = (clauses: readonly Clause[], effect: readonly { readonly op: s
 export type Played = { readonly now: Tried; readonly over: readonly number[]; /** The same of what its words add for each of something, by where that lies. Null where they add nothing so. */ readonly words: number | null; readonly hushed: readonly number[]; /** How many of its points are there for the first of the line (`effects.ts` `jammedAt`). */ readonly jam: number; readonly says: string | null; /** What it adds to the multiplier; null for nothing, and where that hangs on an answer of hers or on a card nobody has seen. */ readonly piece: Piece | null };
 /** `goes`: how often it goes off (`brings.ts`); `netted`: the health a net or the prices of the place take for it, which its stamp says. */
 export function triedNow(es: EncSim, was: LineState, uid: CardUid, goes: number, netted: number): Played {
-  const heard: Heard = { block: 0, draw: 0, energy: 0, lost: 0, hits: 0, bail: null, turned: false };
+  const heard: Heard = { block: 0, draw: 0, energy: 0, spent: 0, lost: 0, hits: 0, bail: null, turned: false };
   let copy = es, asks = false;
   const told = askedAs(uid, () => {
     const log = hears(heard);
@@ -116,6 +116,7 @@ export function triedNow(es: EncSim, was: LineState, uid: CardUid, goes: number,
       put: barSize(put) > 0 ? put : null,
       block: inCount ? 0 : more,
       gives: { block: heard.block, draw: heard.draw, energy: heard.energy },
+      spent: heard.spent,
       lost: Math.max(0, heard.lost - netted),
       hits: heard.hits,
       ...(heard.bail === null ? {} : { bail: heard.bail }),
