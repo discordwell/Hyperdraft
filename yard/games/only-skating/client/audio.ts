@@ -31,6 +31,8 @@ import { type Stands, WHOSE, lists } from "./tune.ts";
 /** The songs' files by their names: as many of them as are made. */
 const MUSIC = import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/music/*.{webm,m4a}", { eager: true, query: "?url", import: "default" });
 const fileOf = (name: string): string | undefined => MUSIC[`../../../../art-runs/yard-only-skating/final/music/${name}`];
+/** The sound or the music is turned off. */
+let silent = false;
 /** At a boss's gate the song has stopped, and what is heard at his fight comes in with its strongest bars. */
 let gate = false;
 /** The story's pictures, her own and all the page shows have the line before it, but not for ever. */
@@ -46,7 +48,7 @@ const SONGS: Songs = Object.fromEntries(
 );
 const tune = lists({ here: (song) => SONGS[song] !== undefined, chance: Math.random });
 const songs: Readonly<Record<string, AudioBed>> = Object.fromEntries(
-  Object.keys(SONGS).length === 0 ? [] : WHOSE.map((whose) => [`songs.${whose}`, songsBed(SONGS, { begins: () => tune.begins(whose), next: () => tune.next(whose), onTurn: tune.onTurn, strong: () => gate && !(gate = false), waits, idle: quiet })]),
+  Object.keys(SONGS).length === 0 ? [] : WHOSE.map((whose) => [`songs.${whose}`, songsBed(SONGS, { begins: () => tune.begins(whose), next: () => tune.next(whose), onTurn: tune.onTurn, strong: () => gate && !(gate = false), waits, silent: () => silent, idle: quiet })]),
 );
 /** From so far on in an act its fights count as hard ones, of its way. */
 const FAR = 0.6;
@@ -87,6 +89,7 @@ function overTurned(from: string | null, to: string | null, o: SkateObs | null, 
 function changed(from: ModelOf<Shape>, to: ModelOf<Shape>): SoundAsk | null {
   const was = from.shell, is = to.shell;
   goesAt(is.settings.speed);
+  silent = !is.settings.sound || is.settings.music === 0;
   if (is.busy) return null;
   if (was.drawer !== is.drawer) return { sound: "page.turn", ...(is.drawer === null ? { rate: 0.88, gain: -3 } : {}) };
   return is.back === true && from.shown !== to.shown ? TAKEN_BACK : null;

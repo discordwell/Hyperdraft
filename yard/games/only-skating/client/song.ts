@@ -134,8 +134,8 @@ function lay(ctx: BaseAudioContext, to: AudioNode, piece: AudioBuffer, at: numbe
 const BREATH = 0.5, GOES = 1.6;
 
 export type Songs = Readonly<Record<string, { readonly files: SongFiles; readonly cuts: SongCuts }>>;
-/** What a bed of songs asks: see tune.ts `lists`. `strong`: the first of them comes in with its strongest bars; `waits`: what has the line before them. */
-export type Asks = { readonly begins: () => string; readonly next: () => string | null; readonly onTurn: (told: (() => void) | null) => void; readonly strong: () => boolean; readonly waits: () => Promise<unknown>; readonly idle: () => Promise<unknown> };
+/** What a bed of songs asks: see tune.ts `lists`. `strong`: the first of them comes in with its strongest bars; `waits`: what has the line before them; `silent`: nobody hears the music, and nothing of it is fetched. */
+export type Asks = { readonly begins: () => string; readonly next: () => string | null; readonly onTurn: (told: (() => void) | null) => void; readonly strong: () => boolean; readonly waits: () => Promise<unknown>; readonly silent: () => boolean; readonly idle: () => Promise<unknown> };
 
 /** Somebody's songs as one of the page's beds. */
 export function songsBed(songs: Songs, o: Asks): AudioBed {
@@ -151,6 +151,8 @@ export function songsBed(songs: Songs, o: Asks): AudioBed {
         [now, turned] = [mine, false];
         mine.connect(to);
         for (let i = from === "strong" ? s.strong : 0, first = true; i < cuts.length; first = false) {
+          while (on() && o.silent()) await wait(LOOKS_MS);
+          if (!on()) return;
           const piece = await pieceOf(ctx, files, cuts[i]!);
           if (!on()) return;
           // On a line that did not bring it in time it goes on as soon as it is here.
@@ -159,7 +161,7 @@ export function songsBed(songs: Songs, o: Asks): AudioBed {
           it.addEventListener("ended", () => laid.delete(it));
           when = (late ? soonest : when) + long(cuts[i]!);
           // The next song comes behind this one, on a line that is idle.
-          if (i === 2) void o.idle().then(() => { const next = on() ? o.next() : null; if (next !== null) fetchSong(songs[next]!.files); });
+          if (i === 2) void o.idle().then(() => { const next = on() && !o.silent() ? o.next() : null; if (next !== null) fetchSong(songs[next]!.files); });
           if (++i === s.to && o.next() === null) i = s.from;
           while (on() && ctx.currentTime < when - AHEAD) await wait(LOOKS_MS);
         }
