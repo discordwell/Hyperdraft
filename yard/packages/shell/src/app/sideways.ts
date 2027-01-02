@@ -16,6 +16,7 @@ import { KEY, storageKey } from "../game.ts";
 import type { Insets } from "../layout/screens.ts";
 import { NO_INSETS, smallestFor } from "../layout/screens.ts";
 import { TURNED, fingerCanTouch } from "../theme/touch.ts";
+import { setsOut } from "./lost.ts";
 import { hostFrame, readWindow, tellInsets } from "./window.ts";
 
 export const SIDEWAYS = "play-sideways";
@@ -63,6 +64,7 @@ export async function playSideways(ns: Namespace): Promise<void> {
   // This page's script may be at work already, with a run in its hands: the page opens anew, and starts none.
   const url = new URL(location.href);
   url.searchParams.set(IN_FRAME, "0");
+  setsOut();
   location.replace(url.href);
 }
 

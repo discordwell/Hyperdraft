@@ -20,6 +20,16 @@ export const WAITS = 8;
 export const SILENT = 3;
 /** How long after a file that failed the page asks for the server. */
 export const AGAIN_MS = 2000;
+/** How long a page that has set out for another address is given to get there. */
+export const GOES_MS = 15_000;
+
+let left = -Infinity;
+/**
+ * The page sets out for another address now. Safari drops the files the page still waits for as it does, which is no lost
+ * script, and a page that stops what hangs then stops its own way there. Regression (an iPhone in another app's browser,
+ * 2027-01-02): Play sideways, pressed before the script had come, ended at "The game did not load".
+ */
+export const setsOut = (): void => void (left = Date.now());
 
 /** Whether the server the page came from answers now. */
 const answers = (): Promise<boolean> =>
@@ -69,12 +79,17 @@ export function watchScript(script: HTMLScriptElement, page: ParentNode, leaves:
   };
   const lost = async () => {
     if (over) return;
+    if (Date.now() - left < GOES_MS) {
+      clearTimeout(timer);
+      timer = setTimeout(() => void lost(), GOES_MS);
+      return;
+    }
     done();
     // Loaded anew already, by itself or by the player: what still comes may come, under the words.
     if ((performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type === "reload") return tell();
-    // What hangs holds the connections the page would ask on.
-    stop();
+    // He may have gone on by himself, and the browser has not said so: only a page that is still here then stops what hangs, which holds the connections it would ask on.
     await new Promise((on) => setTimeout(on, AGAIN_MS));
+    stop();
     if (await answers()) anew();
     else tell();
   };
@@ -95,6 +110,9 @@ export function watchScript(script: HTMLScriptElement, page: ParentNode, leaves:
     waits = silent = 0;
     wait();
   });
+  addEventListener("beforeunload", setsOut);
+  // An iPhone's browser says nothing before it goes.
+  addEventListener("click", (e) => e.target instanceof Element && e.target.closest("a[href]") !== null && setsOut());
   script.addEventListener("load", () => {
     done();
     removeEventListener("resize", put);
